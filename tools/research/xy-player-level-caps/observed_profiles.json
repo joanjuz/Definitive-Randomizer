@@ -35,6 +35,10 @@
         "RomFS/.crr/static.crr": {
           "size": 8192,
           "sha256": "D9611CA325E149A15D0B97DE5DE6FF1175D0317269CA4D4B2A7EFB6A82C93CEB"
+        },
+        "RomFS/a/2/2/0": {
+          "size": 40272,
+          "sha256": "59F9A844495D55176E57CDFA1C7CF4E317CECB4A0FC6479A2578C1B9087D352E"
         }
       }
     },
@@ -72,6 +76,10 @@
         "RomFS/.crr/static.crr": {
           "size": 8192,
           "sha256": "0637C64185F94AD937044E73600248A0CAAE811E9CD2DDBBB3E90F88E0B06248"
+        },
+        "RomFS/a/2/2/0": {
+          "size": 40272,
+          "sha256": "59F9A844495D55176E57CDFA1C7CF4E317CECB4A0FC6479A2578C1B9087D352E"
         }
       }
     }

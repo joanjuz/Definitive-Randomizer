@@ -76,7 +76,8 @@ de partidas ni la verificación del acceso nativo.
 
 `tools/research/xy-player-level-caps/observed_profiles.json` registra por título
 las huellas y tamaños de NCCH, exheader, `.code.bin`, `DllBattle.cro`,
-`DllBag.cro`, `DllField.cro`, `static.crs` y `static.crr`.
+`DllBag.cro`, `DllField.cro`, `static.crs`, `static.crr` y el catálogo de objetos
+`a/2/2/0` (718 registros).
 
 | Juego | Title ID NCCH | SHA-256 de `.code.bin` |
 |---|---|---|
@@ -161,6 +162,27 @@ de contexto explícito. Esto acredita las operaciones de esa cadena bajo sus
 precondiciones; no acredita aún la vida de ambos globals durante abortos,
 carga de partida, Bolsa y todos los modos de combate.
 
+### Comprobación previa de Caramelo Raro
+
+`replay_preflight.py` ejecuta **la función original completa** en VA `0x43EA8C`,
+incluido el decodificador nativo de parámetros en VA `0x4A22B8`, con el registro
+real de Caramelo Raro (ID 50, 36 bytes) del catálogo de cada título. Solo se
+sustituyen por contratos explícitos la asignación, carga/liberación del registro
+y getters del Pokémon (estado sin alteraciones, HP 10, HP máximo100, nivel de
+entrada y seis campos devueltos como cero). Una llamada desconocida aborta.
+
+Resultados independientes X/Y, niveles 15/16/17/99/100: devuelve 1 por debajo de
+100 y 0 a 100; consulta el parámetro `0x1D`; libera exactamente una vez el buffer
+temporal; conserva stack, r4–r11, el registro de objeto y la memoria sintética
+del Pokémon. A nivel 100 atraviesa seis consultas adicionales del getter con
+selectores0–5 antes del rechazo: cambiar solo la comparación sin revisar su
+continuación habría omitido parte de la comprobación.
+
+Estos diez casos acreditan la ruta de **preflight original** bajo esos contratos.
+No ejecutan la selección de huevos, la aplicación, la Bolsa ni el descuento de
+inventario, y no son validación de un cap personalizado. Esa separación se
+mantiene explícita en el resultado JSON.
+
 ## Diseño de hooks y barreras pendientes
 
 No basta con cambiar el literal 100. El diseño necesita:
@@ -220,6 +242,8 @@ python tools/research/xy-player-level-caps/native_inventory.py 'RAIZ_PRIVADA_Y'
 python -m pip install -r tools/research/xy-player-level-caps/requirements-replay.txt
 python tools/research/xy-player-level-caps/replay_native.py 'RAIZ_PRIVADA_X'
 python tools/research/xy-player-level-caps/replay_native.py 'RAIZ_PRIVADA_Y'
+python tools/research/xy-player-level-caps/replay_preflight.py 'RAIZ_PRIVADA_X'
+python tools/research/xy-player-level-caps/replay_preflight.py 'RAIZ_PRIVADA_Y'
 ```
 
 La raíz privada contiene `ncchheader.bin`, `exheader.bin`, `ExeFS/.code.bin` y
@@ -237,6 +261,8 @@ Resultados de esta fase:
   ambas bases sintéticas `0x1800000` y `0x1C00000`, máscaras de cero a ocho
   medallas. Ejecutan código original con imports/stubs documentados; no ejecutan
   un hook ni prueban un cap de16: el original permite seguir al nivel16.
+- **10 replays completos de preflight de Caramelo Raro**, cinco por título,
+  con su registro real y contratos de getters/asignación explícitos.
 - Rechazo real de `.code.bin` cruzado y nombre físico `DLLBattle.cro` en copias
   de X e Y, sin alterar sus originales.
 - CI añade el lector sintético. El replay comercial queda local; no se suben
