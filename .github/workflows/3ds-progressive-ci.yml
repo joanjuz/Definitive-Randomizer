@@ -10,6 +10,7 @@ on:
       - "pk3DS.Core/**"
       - "tools/research/xy-reminder-native/**"
       - "tools/research/xy-persistent-items/**"
+      - "tools/research/xy-player-level-caps/**"
       - "native/3ds/nature-mints/**"
       - "docs/contracts/**"
       - "tools/contracts/**"
@@ -28,6 +29,7 @@ on:
       - "pk3DS.Core/**"
       - "tools/research/xy-reminder-native/**"
       - "tools/research/xy-persistent-items/**"
+      - "tools/research/xy-player-level-caps/**"
       - "native/3ds/nature-mints/**"
       - "docs/contracts/**"
       - "tools/contracts/**"
@@ -91,6 +93,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'XY static research dependencies failed' }
           & $xyResearchPython -m unittest discover -s tools/research/xy-persistent-items -p 'test_*.py' -v 2>&1 | Tee-Object -FilePath validation-logs/xy-persistent-items-reader.log
           if ($LASTEXITCODE -ne 0) { throw 'XY persistent items research reader tests failed' }
+      - name: Regresiones del lector de progreso Player Level Caps XY
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tools/research/xy-player-level-caps -p 'test_*.py' -v 2>&1 | Tee-Object -FilePath validation-logs/xy-player-level-caps-research.log
+          if ($LASTEXITCODE -ne 0) { throw 'XY Player Level Caps research tests failed' }
       - name: Compilar candidatos aislados Persistent Items XY
         run: dotnet build tools/research/xy-persistent-items/playable/PersistentItems.Experiment.csproj -c Release -p:UseAppHost=true '-bl:validation-logs/build-persistent-experiment-{}.binlog'
       - name: Compilar experimento aislado del recordador XY
