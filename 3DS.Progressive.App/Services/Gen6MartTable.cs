@@ -49,14 +49,24 @@ internal sealed class Gen6MartTable
         if(_family==1)
         {
             if((long)_pointer+_shops*4>source.Length)throw new InvalidDataException("Vector de punteros XY truncado.");
-            bool relocated=TableOffset(source)!=_stock;bool complete=relocated&&I(source,_cave+4)==2;
-            var counts=complete?Counts(source):stockCounts;uint address=complete?_address:stockAddress;
-            for(int i=0;i<_shops;i++)
+            bool relocated=TableOffset(source)!=_stock;bool v2=relocated&&I(source,_cave+4)==2;
+            // Accredited vectors: stock; v1 (only the first pointer relocated); v2 (every pointer relocated). A v1 descriptor
+            // whose 26 pointers were repaired by the manual tool reparar_tiendas_XY.py carries the v2 vector (the descriptor
+            // digest does not cover the vector); the next mart edit migrates it to v2 as for any v1 descriptor.
+            int Mismatch(bool complete)
             {
-                uint expected=relocated&&i==0?_address:address;
-                if(BitConverter.ToUInt32(source,_pointer+i*4)!=expected)throw new InvalidDataException("Puntero XY desconocido en tienda "+(i+1));
-                address=checked(address+(uint)counts[i]*2);
+                var counts=complete?Counts(source):stockCounts;uint address=complete?_address:stockAddress;
+                for(int i=0;i<_shops;i++)
+                {
+                    uint expected=relocated&&i==0?_address:address;
+                    if(BitConverter.ToUInt32(source,_pointer+i*4)!=expected)return i+1;
+                    address=checked(address+(uint)counts[i]*2);
+                }
+                return 0;
             }
+            int bad=Mismatch(v2);
+            if(bad!=0&&relocated&&!v2&&Mismatch(true)==0)bad=0;
+            if(bad!=0)throw new InvalidDataException("Puntero XY desconocido en tienda "+bad);
         }
     }
     internal void ValidateHeader(){if(!SHA256.HashData(File.ReadAllBytes(_headerPath)).SequenceEqual(_headerHash))throw new IOException("ExHeader cambió desde la lectura de tiendas.");}

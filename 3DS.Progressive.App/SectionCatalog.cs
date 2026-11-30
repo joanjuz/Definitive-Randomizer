@@ -45,7 +45,7 @@ internal static class SectionCatalog
         new("MapEditor3ds","Editor de mapas","PokemonTools","mapas eventos npc warps activadores zonas"),
         new("Tutor6","Tutores BP · ORAS","Mechanics","tutores bp"),
         new("PlayerCaps","Player Level Caps","Mechanics","limite nivel jugador level cap"),
-        new("PlayerCapsXYExperimental","Player Level Caps X/Y (experimental)","Mechanics","limite nivel jugador xy experimental"),
+        new("PlayerCapsXY","Player Level Caps · X/Y","Mechanics","limite nivel jugador level cap xy medallas"),
         new("UsumRelearner","USUM Relearner","Mechanics","recordar movimientos cafeteria"),
         new("CroRecipes","CRO Recipes","Mechanics","mecanicas recetas battle cro"),
         new("Trade6","Intercambios · Gen6","Mechanics","intercambios ofertas"),

@@ -30,7 +30,6 @@
     <EmbeddedResource Include="Data\story-quote-metadata.json" LogicalName="ThreeDS.Progressive.story-quote-metadata.json" />
     <Content Include="..\pk3DS.WinForms\catch_zone_patches\*.json" Link="catch_zone_patches\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="..\native\3ds\player-level-caps-xy\payload.template.hex" LogicalName="XYExperimentalCaps.Payload" />
-    <EmbeddedResource Include="..\tools\research\xy-player-level-caps\observed_profiles.json" LogicalName="XYExperimentalCaps.Profiles" />
     <InternalsVisibleTo Include="3DS.Progressive.Tests" />
     <EmbeddedResource Include="..\tools\research\xy-nature-mints\observed_profiles.json" LogicalName="ThreeDS.Progressive.Gen6MintObservedProfiles" />
     <Content Include="Tools\Mobipeg\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
