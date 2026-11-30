@@ -120,6 +120,8 @@ public sealed class TrainerLevelCapsTemplate
 {
     public bool Enabled { get; set; } = true;
     public bool ApplyToPreviousTrainers { get; set; } = true;
+    // Story chronology (WikiDex) for regular trainers; null in templates captured before it existed.
+    public bool? StoryScaling { get; set; }
     public int PreviousTrainerGap { get; set; } = 2;
     public bool ResetUnlistedTrainers { get; set; } = true;
     public List<TrainerLevelCapTemplateEntry> Trainers { get; set; } = [];

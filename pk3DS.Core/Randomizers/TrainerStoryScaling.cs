@@ -27,12 +27,15 @@ public sealed class TrainerStoryProfile
     public IReadOnlyDictionary<int, TrainerStoryPoint> Points { get; }
     private readonly Dictionary<int, int> _milestoneStage = new();
     private readonly Dictionary<int, int[]> _orders;
+    /// <summary>Audited trainers whose whole team stays at or above the window's start (the cap of the boss just beaten).</summary>
+    public IReadOnlySet<int> Floors { get; }
 
-    public TrainerStoryProfile(string game, IReadOnlyList<TrainerStoryStage> stages, IReadOnlyDictionary<int, TrainerStoryPoint> points)
+    public TrainerStoryProfile(string game, IReadOnlyList<TrainerStoryStage> stages, IReadOnlyDictionary<int, TrainerStoryPoint> points, IReadOnlySet<int>? floors = null)
     {
         Game = game;
         Stages = stages;
         Points = points;
+        Floors = floors ?? new HashSet<int>();
         for (int s = 0; s < stages.Count; s++)
             foreach (int id in stages[s].Milestones)
                 _milestoneStage[id] = s;
@@ -63,7 +66,12 @@ public sealed class TrainerStoryProfile
         }
         if (stages.Length == 0 || stages.Any(s => s.BaseCap is < 1 or > 100))
             throw new InvalidDataException("Cronología de entrenadores sin etapas válidas.");
-        return new TrainerStoryProfile(root.GetProperty("game").GetString() ?? "", stages, points);
+        var floors = new HashSet<int>();
+        if (root.TryGetProperty("floors", out var list))
+            foreach (var f in list.EnumerateArray())
+                if (!points.TryGetValue(f.GetInt32(), out var at) || at.Stage >= stages.Length || !floors.Add(f.GetInt32()))
+                    throw new InvalidDataException("Suelo de cronología inválido: " + f.GetInt32());
+        return new TrainerStoryProfile(root.GetProperty("game").GetString() ?? "", stages, points, floors);
     }
 
     public bool IsMilestone(int trainer) => _milestoneStage.ContainsKey(trainer);
@@ -76,12 +84,29 @@ public sealed class TrainerStoryProfile
         Stages.All(s => s.Milestones.Select(originalAce).ToArray() is var aces && aces.All(a => a is > 0) && aces.Min() == s.BaseCap);
 
     /// <summary>
+    /// Structural recognition that does not depend on levels: the game has exactly <paramref name="trainerCount"/> trainer
+    /// records and every trainer of the chronology, milestones included, still has a team. A project whose bosses were already
+    /// re-levelled (a previous randomization or manual edits) keeps its chronology; a romhack that changed the roster does not.
+    /// </summary>
+    public bool MatchesLayout(int trainerCount, int expectedCount, Func<int, bool> hasTeam) =>
+        trainerCount == expectedCount && Points.Keys.All(hasTeam) && Stages.All(s => s.Milestones.All(hasTeam));
+
+    /// <summary>Trainer records of the games whose layout can be recognized structurally (trdata entries, ID 0 included).</summary>
+    public static int? LayoutCount(string key) => key switch { "XY" => 785, _ => null };
+
+    /// <summary>
     /// Level the trainer's ace should reach, or null when it is not scaled (postgame or not in the chronology).
     /// <paramref name="configuredCap"/> gives the cap a Level Cap rule sets for a window's milestone trainers (null keeps the
     /// game's own level); <paramref name="originalAce"/> gives any trainer's original ace (the first window starts at its lowest one).
     /// </summary>
     public int? Target(int trainer, Func<IReadOnlyList<int>, int?> configuredCap, Func<int, int?> originalAce, int gap, int minimumLevel = 1, double power = CurvePower)
+        => Target(trainer, configuredCap, originalAce, gap, out _, minimumLevel, power);
+
+    /// <summary>As <see cref="Target(int, Func{IReadOnlyList{int}, int?}, Func{int, int?}, int, int, double)"/>; <paramref name="windowStart"/>
+    /// is the lowest level of the trainer's window (the previous milestone's cap), or 0 when it is not scaled.</summary>
+    public int? Target(int trainer, Func<IReadOnlyList<int>, int?> configuredCap, Func<int, int?> originalAce, int gap, out int windowStart, int minimumLevel = 1, double power = CurvePower)
     {
+        windowStart = 0;
         if (!Points.TryGetValue(trainer, out var point) || point.Stage >= Stages.Count)
             return null;
         int Cap(int stage) => Math.Clamp(configuredCap(Stages[stage].Milestones) ?? Stages[stage].BaseCap, 1, 100);
@@ -118,6 +143,7 @@ public sealed class TrainerStoryProfile
         }
         double curved = Math.Pow(Math.Clamp(progress, 0, 1), power > 0 && !double.IsNaN(power) ? power : CurvePower);
         int target = (int)Math.Round(start + (end - start) * curved, MidpointRounding.AwayFromZero);
+        windowStart = Math.Max(minimumLevel, start);
         return Math.Max(minimumLevel, Math.Clamp(target, start, end));
     }
 }

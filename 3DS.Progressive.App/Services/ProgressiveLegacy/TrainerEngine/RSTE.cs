@@ -520,6 +520,8 @@ public partial class RSTE : Form
     public static TrainerBetterMovesetTemplate rTrainerBetterMovesetTemplate;
     public static TrainerMoveSettingsTemplate rGlobalMoveSettings;
     public static bool rUseLevelCaps, rLevelCapsApplyPrevious, rLevelCapsGuaranteeMega;
+    /// <summary>Lowest level of a Pokémon in an X/Y trainer team scaled by this engine.</summary>
+    internal const int XYMinimumTrainerLevel = 5;
     // "Escalado según la cronología de la historia": regular trainers follow the WikiDex chronology (TrainerStoryProfile XY/ORAS).
     public static bool rLevelCapsStory;
     private static pk3DS.Core.Randomizers.TrainerStoryProfile _story;
@@ -811,7 +813,9 @@ public partial class RSTE : Form
             .ToDictionary(id => id, id => GetAceLevel(new TrainerData6(trdata[id], trpoke[id], Main.Config.ORAS)));
         _story = rUseLevelCaps && rLevelCapsApplyPrevious && rLevelCapsStory ? pk3DS.Core.Randomizers.TrainerStoryProfile.Load(Main.Config.ORAS ? "ORAS" : "XY") : null;
         if (_story is not null && !_story.Matches(id => _originalAces.TryGetValue(id, out int a) && a > 0 ? a : null))
-            _story = null;
+            // X/Y: bosses re-levelled by an earlier randomization or manual edits keep the chronology while the trainer roster is the game's own.
+            _story = Main.Config.XY && pk3DS.Core.Randomizers.TrainerStoryProfile.LayoutCount("XY") is int layout
+                && _story.MatchesLayout(trdata.Length, layout, id => id > 0 && id < trpoke.Length && trpoke[id].Length > 0) ? _story : null;
 
         int progressTotal = Math.Max(1, CB_TrainerID.Items.Count - 1);
         using var progress = TrainerRandomizeProgress.Show(this, "Randomizing Trainers", progressTotal);
@@ -837,7 +841,7 @@ public partial class RSTE : Form
 
             int trainerAce = GetAceLevel(t);
             bool mevo = ShouldGuaranteeMega(i, trainerAce, levelCapStages);
-            int? targetLevel = GetTrainerTargetLevel(i, trainerAce, levelCapStages, out bool forceExactLevel);
+            int? targetLevel = GetTrainerTargetLevel(i, trainerAce, levelCapStages, out bool forceExactLevel, out int memberFloor);
             var moveRule = GetTrainerMoveRule(i);
 
             SetMinMaxPKM(t);
@@ -848,7 +852,7 @@ public partial class RSTE : Form
             string trainerGroup = i < rImportant.Length ? rImportant[i] ?? string.Empty : string.Empty;
             bool isImportantTrainer = !string.IsNullOrWhiteSpace(trainerGroup);
 
-            RandomizeTeam(t, move, learn, itemvals, type, mevo, typerand, targetLevel, forceExactLevel, trainerAce, moveRule, i, trainerGroup, isImportantTrainer);
+            RandomizeTeam(t, move, learn, itemvals, type, mevo, typerand, targetLevel, forceExactLevel, trainerAce, moveRule, i, trainerGroup, isImportantTrainer, memberFloor);
 
             // Final per-trainer Smart Items pass.
             // Runs once after moves are finalized so held items match the final moveset.
@@ -998,12 +1002,25 @@ public partial class RSTE : Form
         return trainer.Team.Length == 0 ? 1 : trainer.Team.Max(pk => pk.Level);
     }
 
-    private static int? GetTrainerTargetLevel(int trainerID, int trainerAce, List<TrainerLevelCapStage> stages, out bool forceExactLevel)
+    private static int? GetTrainerTargetLevel(int trainerID, int trainerAce, List<TrainerLevelCapStage> stages, out bool forceExactLevel, out int memberFloor)
     {
         forceExactLevel = false;
+        // X/Y: no member of a team scaled by this engine stays below level 5 (applied before species, evolutions and moves).
+        memberFloor = Main.Config.XY ? XYMinimumTrainerLevel : 0;
+        int minimum = Main.Config.XY ? XYMinimumTrainerLevel : 1;
 
         if (!rUseLevelCaps || stages.Count == 0)
             return null;
+
+        int? Story(Func<IReadOnlyList<int>, int?> configured, ref int floor)
+        {
+            int? target = _story.Target(trainerID, configured, id => _originalAces.TryGetValue(id, out int a) && a > 0 ? a : null,
+                rLevelCapPreviousGap, out int start, minimum, (double)rLevelCapCurvePower);
+            // Audited areas right after a boss (Team Flare arc, Victory Road): the whole team stays at the window's start.
+            if (target is not null && _story.Floors.Contains(trainerID))
+                floor = Math.Max(floor, start);
+            return target;
+        }
 
         var exact = stages.FirstOrDefault(s => s.TrainerID == trainerID);
         if (exact is not null)
@@ -1011,8 +1028,7 @@ public partial class RSTE : Form
             forceExactLevel = rLevelCapRules.First(r=>r.Enabled&&r.TrainerID==trainerID).LevelCap>0;
             // As USUM: an "Ace" (0) rule follows the story chronology; postgame or unplaced trainers keep the rule's level.
             if (!forceExactLevel && rLevelCapsApplyPrevious && _story is not null)
-                return _story.Target(trainerID, m => stages.Where(s => m.Contains(s.TrainerID)).Select(s => (int?)s.LevelCap).Min(),
-                    id => _originalAces.TryGetValue(id, out int a) && a > 0 ? a : null, rLevelCapPreviousGap, 1, (double)rLevelCapCurvePower) ?? exact.LevelCap;
+                return Story(m => stages.Where(s => m.Contains(s.TrainerID)).Select(s => (int?)s.LevelCap).Min(), ref memberFloor) ?? exact.LevelCap;
             return exact.LevelCap;
         }
 
@@ -1023,7 +1039,7 @@ public partial class RSTE : Form
         {
             // A window's cap: the lowest cap of its milestone trainers' rules; postgame and unplaced trainers keep their level.
             int? Configured(IReadOnlyList<int> milestones) => stages.Where(s => milestones.Contains(s.TrainerID)).Select(s => (int?)s.LevelCap).Min();
-            return _story.Target(trainerID, Configured, id => _originalAces.TryGetValue(id, out int a) && a > 0 ? a : null, rLevelCapPreviousGap, 1, (double)rLevelCapCurvePower);
+            return Story(Configured, ref memberFloor);
         }
 
         var next = stages.Where(s=>trainerAce<=s.OriginalAceLevel).OrderBy(s=>s.OriginalAceLevel).ThenBy(s=>s.LevelCap).FirstOrDefault();
@@ -1131,7 +1147,7 @@ public partial class RSTE : Form
             rule.MaxBST
         );
     }
-    private static void RandomizeTeam(TrainerData6 t, MoveRandomizer move, LearnsetRandomizer learn, ushort[] itemvals, int type, bool mevo, bool typerand, int? targetLevel, bool forceExactLevel, int trainerAce, TrainerMoveRule moveRule, int trainerID, string trainerGroup, bool isImportantTrainer)
+    private static void RandomizeTeam(TrainerData6 t, MoveRandomizer move, LearnsetRandomizer learn, ushort[] itemvals, int type, bool mevo, bool typerand, int? targetLevel, bool forceExactLevel, int trainerAce, TrainerMoveRule moveRule, int trainerID, string trainerGroup, bool isImportantTrainer, int memberFloor = 0)
     {
         int last = t.Team.Length - 1;
         var randomItemPool = mevo ? RemoveMegaStonesFromItemPool(itemvals) : itemvals;
@@ -1148,6 +1164,9 @@ public partial class RSTE : Form
                 pk.Level = ApplyLevelTarget(pk.Level, targetLevel, forceExactLevel, trainerAce);
             else if (rLevel)
                 pk.Level = (ushort)Randomizer.GetModifiedLevel(pk.Level, rLevelMultiplier);
+            // Only levels this engine just scaled: the floor is applied before Progressive BST, evolutions and moves read them.
+            if ((targetLevel is not null || rLevel) && pk.Level < memberFloor)
+                pk.Level = (ushort)Math.Min(100, memberFloor);
 
             if (rPKM)
             {
