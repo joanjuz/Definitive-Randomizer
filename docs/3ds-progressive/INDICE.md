@@ -7,6 +7,13 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 | Tema | Documento vigente |
 |---|---|
 | Runner de pruebas y sus opciones | [RUNNER_PRUEBAS.md](RUNNER_PRUEBAS.md) |
+| Integración X/Y: Player Level Caps general, Global/Batch, convivencia de parches, curva de Kalos, mínimo 5, clases y Better Movesets | [XY_INTEGRACION.md](XY_INTEGRACION.md) |
+| Cronología X/Y: entrenadores reubicados por equipo original y firmas pendientes | [XY_CRONOLOGIA_AUDITORIA.md](XY_CRONOLOGIA_AUDITORIA.md) |
+| Player Level Caps X/Y: auditoría de partidas, rutas EXP/Caramelo Raro y bloqueos nativos | [PLAYER_LEVEL_CAPS_GEN6_XY.md](PLAYER_LEVEL_CAPS_GEN6_XY.md) |
+| Persistent Items X/Y: investigación nativa protegida, perfiles observados y bloqueo de producción | [PERSISTENT_ITEMS_GEN6_XY.md](PERSISTENT_ITEMS_GEN6_XY.md) |
+| Persistent Items X/Y: CFG acotado, escritores directos, snapshot y modelo de procedencia | [PERSISTENT_ITEMS_GEN6_XY_STATIC_DESIGN.md](PERSISTENT_ITEMS_GEN6_XY_STATIC_DESIGN.md) |
+| Persistent Items X/Y: candidatos BNE→BHI / BEQ→B, aceptación X y validación Y separada | [PERSISTENT_ITEMS_GEN6_XY_TWO_GATES.md](PERSISTENT_ITEMS_GEN6_XY_TWO_GATES.md) |
+| Persistent Items X/Y: aceptación jugable, instalador reversible, WPF y convivencia | [PERSISTENT_ITEMS_GEN6_XY_INTEGRATION.md](PERSISTENT_ITEMS_GEN6_XY_INTEGRATION.md) |
 | Base espacial DS, fase visual 1: matrices CPUE/1 de solo lectura y caso T01 | [NDS_MAP_LAYOUT_PHASE1.md](NDS_MAP_LAYOUT_PHASE1.md) |
 | Lienzo DS esquemático de eventos, fase visual 2 (solo lectura) | [NDS_MAP_CANVAS_PHASE2.md](NDS_MAP_CANVAS_PHASE2.md) |
 | Terreno y obstáculos DS, fase visual 3 (colisión de `land_data`, solo lectura) | [NDS_MAP_TERRAIN_PHASE3.md](NDS_MAP_TERRAIN_PHASE3.md) |
@@ -26,6 +33,7 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 | Editor DS Gen5: edificios y árboles en la vista gráfica (paquetes `AB`, tabla de áreas, id big-endian, Z invertida), sombras translúcidas y selector de estación; solo lectura, Negro, Blanco y Blanco 2 | [NDS_GEN5_EDIFICIOS_ESTACIONES.md](NDS_GEN5_EDIFICIOS_ESTACIONES.md) |
 | Editor DS: lectores NSBMD/NSBTX, recursos de mapa y render cenital por software (Platino) | [NDS_MAP_RENDER_LECTORES.md](NDS_MAP_RENDER_LECTORES.md) |
 | Editor de mapas 3DS Gen6 (X/Y, OR/AS): zonas, matriz, rejilla de permisos y eventos, solo lectura | [MAPAS_3DS_GEN6.md](MAPAS_3DS_GEN6.md) |
+| Recordador de movimientos: X e Y acreditados tras pruebas jugables independientes del propietario; perfiles por huellas, historial y deshacer | [MAPAS_GEN6_RECORDADOR.md](MAPAS_GEN6_RECORDADOR.md) |
 | Editor de mapas 3DS Gen7 (Ultra Sol/Ultra Luna): mundos, matriz TR y modelos GFL2, solo lectura | [MAPAS_3DS_GEN7.md](MAPAS_3DS_GEN7.md) |
 | Editor de mapas 3DS: orientación y visión de entrenadores existentes (Gen6 y Ultra Sol/Ultra Luna) | [MAPAS_3DS_ORIENTACION_ENTRENADORES.md](MAPAS_3DS_ORIENTACION_ENTRENADORES.md) |
 | Editor de mapas 3DS: «Añadir enfermera» con el script de curación del Centro Pokémon (X/Y, OR/AS; Ultra Sol/Ultra Luna con el script común 5030 y el modelo en el paquete «AC» del área, prueba jugable pendiente) | [MAPAS_3DS_ENFERMERA.md](MAPAS_3DS_ENFERMERA.md) |
@@ -54,6 +62,9 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 | Mentas USUM fase 1: funcionalidad jugable confirmada, casos pendientes e iconos | [MENTAS_GEN7_USUM_FASE1.md](MENTAS_GEN7_USUM_FASE1.md) |
 | Iconos de mentas USUM fase 1.1: fuentes, conversión, instalación y prueba visual | [MENTAS_GEN7_USUM_ICONOS_FASE11.md](MENTAS_GEN7_USUM_ICONOS_FASE11.md) |
 | Mentas USUM fase 2: pools opcionales, distribución, Global Template y Batch | [MENTAS_GEN7_USUM_FASE2.md](MENTAS_GEN7_USUM_FASE2.md) |
+| XY-MINT: investigación nativa X/Y, replays de naturaleza/estadísticas y contrato protegido de distribución | [MENTAS_GEN6_XY.md](MENTAS_GEN6_XY.md) |
+| XY-MINT: candidato experimental X, handler ARM, instalación reversible y protocolo manual | [MENTAS_GEN6_XY_CANDIDATO.md](MENTAS_GEN6_XY_CANDIDATO.md) |
+| XY-MINT: candidato independiente Y, composición de parches y opciones Global Template / Batch | [MENTAS_GEN6_XY_GLOBAL_BATCH.md](MENTAS_GEN6_XY_GLOBAL_BATCH.md) |
 | Mentas USUM: compatibilidad por regiones y cambios acreditados | [MENTAS_GEN7_USUM_COMPATIBILIDAD.md](MENTAS_GEN7_USUM_COMPATIBILIDAD.md) |
 | Mentas USUM: convivencia con otros parches de `Bag.cro` (anclas en lugar de archivo idéntico) | [MENTAS_GEN7_USUM_CONVIVENCIA_BAG.md](MENTAS_GEN7_USUM_CONVIVENCIA_BAG.md) |
 | Definitive Game Data v1: exportación USUM e integración con Tracker | [Contrato técnico](../contracts/DEFINITIVE_GAME_DATA_V1.md) |

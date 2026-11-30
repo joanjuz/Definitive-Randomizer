@@ -19,6 +19,14 @@ Genera `pk3DS.Core/Story/<juego>.json`, la cronología que usa «Escalado según
    - Decide su nivel original cuando la guía no lo sitúa, cuando lo sitúa en una zona que solo se alcanza más tarde (Surf, Fuerza…) o cuando es incoherente.
    - Por encima del Alto Mando sin lugar en la historia, o tras el combate final, es postgame y no se escala.
 
+## Correcciones auditadas de X/Y
+
+`xy_audit.py` corrige la ventana de las zonas que la guía no sitúa y que el nivel original ubicaba antes de su jefe real (Ruta 12 y gimnasio de Témpera, gimnasio de Fluxus, Ruta 15 y siguientes, arco del Team Flare, Ruta 21 y Calle Victoria con las seis variantes del rival). Identifica cada entrenador por su equipo original; una firma ambigua se informa y no se cambia. Los entrenadores de las zonas inmediatamente posteriores a un jefe (arco Flare, Calle Victoria) se listan en `floors`: su equipo completo no baja del cap del jefe anterior. `generate.py` lo aplica al generar `XY`; para corregir un perfil existente:
+
+```
+python -I xy_audit.py ../../pk3DS.Core/Story/XY.json dumps/X.json informe.md
+```
+
 ## Uso
 
 ```

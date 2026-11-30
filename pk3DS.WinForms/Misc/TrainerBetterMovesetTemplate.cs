@@ -41,6 +41,10 @@ public sealed class TrainerBetterMovesetTemplate
         }
     }
 
+    /// <summary>A single rule for every trainer and level: the chance chosen in the interface (no TXT file involved).</summary>
+    public static TrainerBetterMovesetTemplate FromChance(int chance) =>
+        new([new TrainerBetterMovesetRule("Any", 1, 100, Math.Clamp(chance, 0, 100), TrainerBetterMovesetMode.Better)], []);
+
     public static TrainerBetterMovesetTemplate LoadOrCreateDefault()
     {
         var warnings = new List<string>();
@@ -130,11 +134,11 @@ public sealed class TrainerBetterMovesetTemplate
         return new TrainerBetterMovesetTemplate(rules, warnings);
     }
 
-    public bool ShouldApply(int trainerID, bool isImportantTrainer, string trainerGroup, int level)
+    public bool ShouldApply(int trainerID, bool isImportantTrainer, string trainerGroup, int level, bool applyWhenEmpty = false)
     {
         var rule = Rules.LastOrDefault(r => r.Matches(trainerID, isImportantTrainer, trainerGroup, level));
         if (rule is null)
-            return false;
+            return applyWhenEmpty && Rules.Length == 0 && Warnings.Count == 0;
 
         if (rule.Mode != TrainerBetterMovesetMode.Better)
             return false;

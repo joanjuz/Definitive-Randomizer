@@ -1,8 +1,16 @@
 # Runner de pruebas de 3DS.Progressive.Tests
 
+`--rom-extraction-only` ejecuta las comprobaciones sintéticas de RomFS, ExeFS, NCCH/NCSD y BLZ: relectura y SHA-256, archivos y nombres físicos, límites, rechazo de entradas dañadas y ausencia de escritura en la fuente. Está registrado en `RunnerCatalog.cs` y CI; no usa ROMs comerciales ni ejecuta un emulador.
+
 `3DS.Progressive.Tests` es un **ejecutable con runner propio**. No usa MSTest ni xUnit, así que `dotnet test` no ejecuta sus comprobaciones. La fuente de verdad es `3DS.Progressive.Tests/Program.cs`: este catálogo se generó a partir de ese archivo el 29/10/2026 y puede quedar desfasado. Si una opción no aparece aquí, buscarla en `Program.cs`.
 
 ## Uso
+
+`--gen6-persistent-items-only` comprueba perfiles sintéticos X/Y independientes, las dos condiciones ARM, firmas y hashes, rechazo de estados parciales y cambios externos, propuestas congeladas, dependencias, historial/deshacer y convivencia en ambos órdenes con tabla de tipos y Escudo Real. Conserva las regresiones del nombre físico `DllBattle.cro` y el rechazo de X/Y por el servicio USUM. `--gen6-persistent-items-ui-only` verifica fuera de pantalla el diagnóstico incompatible y el ciclo vista previa/aplicar/retirar de la vista WPF con perfiles sintéticos explícitos. Ambas suites se ejecutan en CI y no sustituyen pruebas jugables.
+
+`--xy-integration-only` comprueba sin datos comerciales el parche de Player Level Caps X/Y (reconocimiento todo o nada, normalización exacta, instrucciones desconocidas, arena ocupada, instalaciones parciales y tablas inválidas), los umbrales de amistad como edición tipada, la sincronización con Trainer Level Caps, el contrato de la acción `xy.player-level-caps` en recetas y la restauración de clases (solo el byte de clase). También corre en `--synthetic-only` (CI). Las pruebas con archivos reales están en `--xy-integration-probe` y `--xy-curve-probe`.
+
+`--gen6-mints-only` comprueba la política de las 21 naturalezas, filtros, dependencias, Global/Batch bloqueados para producción y conservación de campos desconocidos. Incluye parche ARM y perfiles X/Y sintéticos independientes, firmas, estados parciales/externos, idempotencia, propuestas alteradas, carreras, transacciones, rollback, historial y reapertura. También verifica la conversión BCLIM específica de X/Y, las 21 referencias gráficas, la conservación de las imágenes originales, la instalación parcial, fuentes/texturas modificadas y el deshacer independiente de los iconos. Los fixtures no contienen datos comerciales; la suite no demuestra funcionamiento jugable ni acreditación de otras revisiones. Los replays privados y el candidato se documentan en [MENTAS_GEN6_XY_CANDIDATO.md](MENTAS_GEN6_XY_CANDIDATO.md). Se ejecuta en CI.
 
 `--nds-trainers-only` comprueba lectura y edición manual de entrenadores, conversión de formatos, conservación de datos, rebuild/reapertura y replay de recetas históricas y nuevas (fixtures Gen4/Gen5). Se incluye en `--nds-only`.
 
@@ -119,6 +127,8 @@ dotnet .\3DS.Progressive.Tests\bin\Release\net10.0-windows\3DS.Progressive.Tests
 | `--map3ds-trainer-facing-only` | — | orientación y visión de entrenadores 3DS: valores Gen6 0–3 y alcance (0x0C/0x0E), rotación de entrenadores USUM (cuaternión), escritura byte a byte, rechazos (rutas, formas no centradas, valores sin verificar) y propiedades; sintética; sí |
 | `--map3ds-nurse-only` | — | «Añadir enfermera» Gen6: plantilla tomada de la enfermera del propio juego (script 2100, modelo único y quieta), inserción de un registro tras el último NPC conservando los demás registros, el script de entidades y las demás partes, rechazos (plantilla, dirección, casilla, recuento) validación de la casilla (ocupada, sin bloque, máximo de NPC, zonas sin casillas) y lista de modelos del área (entrada copiada del juego, añadida solo si falta, lista ilegible o llena); sintética; sí |
 | `--map3ds-nurse-ui-only` | — | botón y panel «Añadir enfermera» del editor 3DS: casilla por clic, vista previa sin escritura, dirección, guardado a través del proyecto y selección de la enfermera nueva; sí |
+| `--map3ds-reminder-ui-only` | — | panel compartido del recordador con acreditación sintética: botón, coordenadas, clic, orientación, vista previa diferenciada, invalidación al editar, guardado delegado y selección; oculto sin acreditación y en ORAS/Gen7. No acredita persistencia ni servicio jugable; sí |
+| `--map3ds-reminder-only` | — | Recordador: perfiles X/Y independientes, rechazo de revisiones no acreditadas y cabeceras contradictorias, cabeceras/huellas y bloqueos de dependencias; plantilla sintética de zona 034/NPC 2, campos/scripts, juegos excluidos, casillas/colisiones, límites, modelos, planificación sin escritura, inserción/reapertura, preservación y convivencia con enfermera; sí |
 | `--map3ds-catch-zones-only` | — | zonas de captura X/Y y OR/AS: valores por familia (hierba X/Y `0x20002004`, OR/AS `0x20004004`; tabla 0x188/0x104; 4/5 partes), copia compartida EN de OR/AS, mapa de zonas de la matriz (10×10 casillas), dueño de cada casilla, usos de cada bloque, pintar solo suelo `0x20` → `0x20002004` byte a byte, añadir la tabla de encuentros (parte 3 del ZO) a una zona sin tabla, rechazos (otra zona, muros, hierba, eventos, bloques repetidos, OR/AS) y relectura; sintética; sí |
 | `--map3ds-catch-zones-ui-only` | — | panel «Zona de captura» del editor 3DS: casillas por clic o rectángulo, origen de la tabla, vista previa obligatoria, guardado a través del proyecto; sí |
 | `--map3ds-gen7-catch-zones-only` | — | zonas de captura de Ultra Sol/Ultra Luna: regiones de encuentro (ED parte 6: registro de 28 B con tabla y máscara de atributos de suelo, caja o cilindro), paquetes ED/EA reconstruidos byte a byte (también EA vacío), añadir región y tabla, casillas de hierba 0x1F, fuentes de tablas de hierba del juego, plan de la caja, rechazos (otro suelo, sin fuente, áreas de varias zonas) y relectura; sintética; sí |
@@ -362,7 +372,11 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--pokefeur-probe` | exactamente 3 |  |
 | `--read-facilities` | 1 o más |  |
 | `--story-probe` | 1 o más |  |
+| `--xy-curve-probe` | 1 o más | Curva de entrenadores X/Y en memoria con cuatro configuraciones de Trainer Level Caps: ventanas entre jefes, suelos auditados, mínimo 5, postgame intacto y casos conocidos. No escribe. |
+| `--xy-recipe-probe` | exactamente 5 | `<salida> <extracciones> <proyecto> <receta.json> <cantidad>`: Batch real de X/Y (rebuild) y reextracción de cada ROM; comprueba contrato, Player Level Caps sincronizado, mentas, iconos, Persistent Items, recordador, clases originales y curva. Salidas nuevas; el proyecto solo se lee. |
+| `--xy-rom-check` | exactamente 4 | `<rom.3ds> <extracción nueva> <proyecto> <receta.json>`: reextrae una ROM del Batch y aplica las mismas comprobaciones que `--xy-recipe-probe`. |
 | `--trainer-dump` | exactamente 2 |  |
+| `--xy-integration-probe` | 2 o más | `inspect` o `preview` sobre un proyecto X/Y, u `order`/`apply` con pasos `caps`, `caps-update`, `caps-remove`, `mints`, `icons`, `pi`: `order` aplica, deshace en orden inverso y compara todos los bytes; `apply` conserva el resultado. Solo copias aisladas. |
 | `--template-load-probe` | exactamente 3 |  |
 | `--read-field6` | 1 o más |  |
 | `--read-hm6` | 1 o más |  |
