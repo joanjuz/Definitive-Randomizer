@@ -7,6 +7,8 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 | Tema | Documento vigente |
 |---|---|
 | Runner de pruebas y sus opciones | [RUNNER_PRUEBAS.md](RUNNER_PRUEBAS.md) |
+| Integración X/Y: Player Level Caps general, Global/Batch, convivencia de parches, curva de Kalos, mínimo 5, clases y Better Movesets | [XY_INTEGRACION.md](XY_INTEGRACION.md) |
+| Cronología X/Y: entrenadores reubicados por equipo original y firmas pendientes | [XY_CRONOLOGIA_AUDITORIA.md](XY_CRONOLOGIA_AUDITORIA.md) |
 | Player Level Caps X/Y: auditoría de partidas, rutas EXP/Caramelo Raro y bloqueos nativos | [PLAYER_LEVEL_CAPS_GEN6_XY.md](PLAYER_LEVEL_CAPS_GEN6_XY.md) |
 | Persistent Items X/Y: investigación nativa protegida, perfiles observados y bloqueo de producción | [PERSISTENT_ITEMS_GEN6_XY.md](PERSISTENT_ITEMS_GEN6_XY.md) |
 | Persistent Items X/Y: CFG acotado, escritores directos, snapshot y modelo de procedencia | [PERSISTENT_ITEMS_GEN6_XY_STATIC_DESIGN.md](PERSISTENT_ITEMS_GEN6_XY_STATIC_DESIGN.md) |
