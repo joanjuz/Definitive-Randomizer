@@ -36,9 +36,10 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
             changes.AddRange(EditorValues.Diff(id,Entries.First(e=>e.Id==id).Name,before,ReadRecord(id,records)));
         }
         GarcTransaction.ReadUnchanged(path,hash);
-        return new(ProposalOwner,"Template de evoluciones",0,Build(records),changes,new Dictionary<string,string>
-        {{"ActionId","evolutions.normalize"},{"Scope",ids.Length==Entries.Count?"All":string.Join(",",ids)},
-         {"TemplateFile",Path.GetFileName(path)},{"TemplateSha256",Convert.ToHexString(hash)},{"TemplateCSV",System.Text.Encoding.UTF8.GetString(source)}},[(path,hash)]);
+        var parameters=new Dictionary<string,string>{{"ActionId","evolutions.normalize"},{"Scope",ids.Length==Entries.Count?"All":string.Join(",",ids)}};
+        // The rules travel with the history entry: recipes and profiles never need the original file.
+        TemplateApplicationHistory.Record(parameters,TemplateApplicationHistory.Evolutions,path,source,rows);
+        return new(ProposalOwner,"Template de evoluciones",0,Build(records),changes,parameters,[(path,hash)]);
     }
     public override IReadOnlyList<EditorGroup> RandomOptions=>[new("Operación",[
         Field("Operation","Motor de evoluciones",0,0,3,[new(0,"Ajustes personalizados"),new(1,"Randomizador original"),new(2,"Evolucionar en cada nivel · original"),new(3,"Eliminar intercambios · original")])]),

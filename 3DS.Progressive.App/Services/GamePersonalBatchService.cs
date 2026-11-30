@@ -89,7 +89,7 @@ public sealed partial class GameProjectSession
             action == BatchAction.PersonalRandomize ? "Randomizar Pokémon" :
             action == BatchAction.PersonalModify ? "Modificar Pokémon" : "Excluir Shadow Tag y Arena Trap",
             s.Seed, ids.Length, changes, s.BanTraps || action == BatchAction.BanTrappingAbilities, dependencies: dependencies,
-            parameters:ProjectHistory.Settings(s,ids,dependencies));
+            parameters:ProjectHistory.Settings(s,ids,dependencies,Entries.Count));
     }
 
     public void ApplyPersonalPreview(BatchPreview preview)

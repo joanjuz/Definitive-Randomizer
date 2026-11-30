@@ -33,9 +33,15 @@ Se derivan de la receta; la lista del archivo debe coincidir con ellas (mismos `
 | `manual/personal-fields` | `manual-values` | Valores exactos de Pokémon |
 | `options/nature-mints` | `option` | Incluir las mentas Gen7 entre los objetos disponibles (solo USUM) |
 
-Operaciones manuales admitidas: `record`, `move`, `learnset`, `personal-flags`, `typechart`, `shiny`, `playercaps`, `crointegrity`, `shops6`, `shops7`, `pickup`, `machines7`, `tutors7`.
+Operaciones manuales admitidas: `record`, `move`, `learnset`, `personal-flags`, `typechart`, `shiny`, `playercaps`, `crointegrity`, `shops6`, `shops7`, `pickup`, `machines7`, `tutors7`, `template-csv` y `authored-template`.
 
-**Nunca viajan en un perfil:** recursos reemplazados (`resources`), templates creados (`authored-template`), textos del juego y cualquier ruta local. Al exportar se retiran y se informan en `omitted`; si la receta contiene una ruta local, la exportación se rechaza. Un perfil que los contenga se rechaza al importarlo.
+- `template-csv`: un template CSV de evoluciones o de balance de movimientos aplicado desde su editor, con el contenido del CSV, su alcance, los ajustes efectivos y su huella (ver [historial portable](../3ds-progressive/HISTORIAL_PORTABLE_TEMPLATES.md)). Cada aplicación es una operación: se conservan el orden y las repeticiones.
+- `authored-template`: un template del estudio de templates, solo si su contenido va incorporado en `Payload.Template` y sin la carpeta local del asset (`Asset.Directory`). Uno que solo referencia su archivo se retira al exportar y se informa en `omitted`.
+- Las instantáneas de Batch (`ProgressiveApp.MasterBatches`) con un CSV elegido llevan el CSV incorporado en `Template`; `Settings.TemplatePath` queda reducido al nombre del archivo. Una sin el CSV incorporado se retira con su acción y se informa en `omitted`. Las que ninguna acción usa no se exportan.
+
+Un perfil con estas operaciones sigue siendo del formato 1: una aplicación anterior lo rechaza al importarlo con el mensaje de operación no admitida, sin aplicar nada.
+
+**Nunca viajan en un perfil:** recursos reemplazados (`resources`), templates creados sin su contenido incorporado, textos del juego y cualquier ruta local. Al exportar se retiran y se informan en `omitted`; si la receta contiene una ruta local, la exportación se rechaza. Un perfil que los contenga se rechaza al importarlo.
 
 ## Requisitos (`requires`)
 

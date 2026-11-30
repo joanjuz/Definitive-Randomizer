@@ -24,7 +24,8 @@ internal static class ManualOperations
             switch(kind)
             {
                 case "exact-overrides":if(p["Entries"] is not JsonArray exact||exact.Count==0)throw new InvalidDataException("Faltan los valores manuales finales.");break;
-                case "authored-template":if(p["Asset"] is not JsonObject)throw new InvalidDataException("Falta el archivo del template creado.");break;
+                case "authored-template":if(p["Asset"] is not JsonObject&&p["Template"] is not JsonObject)throw new InvalidDataException("Falta el archivo del template creado.");break;
+                case TemplateApplicationHistory.Kind:TemplateApplicationHistory.Validate(p);break;
                 case "record":
                     if(!RecordEditors.Contains(p["Editor"]?.GetValue<string>())||p["Id"]?.GetValue<int>()<0||p["Values"] is not JsonObject fields||fields.Count==0)throw new InvalidDataException("Entrada manual no válida.");
                     foreach(var field in fields)_=field.Value!.GetValue<int>();
@@ -78,6 +79,7 @@ internal static class ManualOperations
                 {
                     case "exact-overrides":ManualEditTemplate.ApplyFinalOverrides(project,p,validateOnly);break;
                     case "authored-template":AuthoredTemplate.Replay(project,doc,p,validateOnly);break;
+                    case TemplateApplicationHistory.Kind:TemplateApplicationHistory.Replay(project,p,validateOnly);break;
                     case "record":
                         var editor=Editor(project,p["Editor"]!.GetValue<string>(),p["Title"]!.GetValue<string>());int id=p["Id"]!.GetValue<int>();
                         if(!editor.Entries.Any(e=>e.Id==id))throw new InvalidDataException("No existe la entrada manual: "+id);

@@ -153,21 +153,48 @@ internal sealed class GlobalTemplateDocument
         ManualEditTemplate.Capture(this, history);
         var actions=(JsonArray)_root["Actions"]!;
         var current=Actions.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var added=new Dictionary<string,JsonObject>(StringComparer.OrdinalIgnoreCase);
+        var notes=new List<string>();
         foreach(var entry in history.Entries)
         {
             if(entry.Parameters.ContainsKey("ManualOperation")||entry.Parameters.ContainsKey("ManualEdits"))continue;
-            if(!entry.Parameters.TryGetValue("ActionId",out string? id)||
-                string.IsNullOrWhiteSpace(id)||id is "usum.nature-mints.install" or "usum.nature-mints.icons.install")continue;
+            // A CSV template is replayed by «manual-edits.apply» with its own rules; its id would run the bundled default instead.
+            if(TemplateApplicationHistory.IsTemplateEntry(entry))continue;
+            // Batch tools of «Movimientos» and «Pokémon» become their native snapshot below.
+            if(NativeMasterBatchBridge.HistoryAction(entry) is not null)continue;
+            if(!entry.Parameters.TryGetValue("ActionId",out string? id)||string.IsNullOrWhiteSpace(id))
+            {
+                if(entry.Kind=="Action"&&!entry.Parameters.ContainsKey("GlobalTemplateSnapshot")&&!entry.Parameters.ContainsKey("UndoOf")&&!entry.Parameters.ContainsKey("RecordTemplateUse"))
+                    notes.Add(entry.Module+" · "+entry.Action+" ("+entry.Id+"): no tiene una acción de receta equivalente y no se incluyó.");
+                continue;
+            }
+            if(id is "usum.nature-mints.install" or "usum.nature-mints.icons.install")continue;
             if(Game.Equals("XY",StringComparison.OrdinalIgnoreCase)&&Generation==6&&id==Gen6NatureMintService.ActionId)
                 id=pk3DS.Core.Modding.Research.Gen6MintExecutionContract.InstallAction;
-            if(!current.Add(id))continue;
+            var parameters=entry.Parameters.TryGetValue("ActionParameters",out var payload)?JsonNode.Parse(payload):null;
+            if(!current.Add(id))
+            {
+                // A recipe runs each action once. A later application with other parameters is what the project shows now.
+                if(added.TryGetValue(id,out var row)&&parameters is not null&&!JsonNode.DeepEquals(row["Parameters"],parameters))
+                {row["Parameters"]=parameters;notes.Add(id+": se aplicó varias veces con parámetros distintos; la receta conserva los de la última aplicación.");}
+                continue;
+            }
             // USUM installation remains audit-only. XY exposes explicit opt-in install
             // actions; their bootstrap still validates the native dependencies.
             // History records demonstrate that a module ran, but do not invent missing
             // legacy RandSettings or detailed action parameter payloads.
-            actions.Add(new JsonObject{["Id"]=id,["Parameters"]=entry.Parameters.TryGetValue("ActionParameters",out var payload)?JsonNode.Parse(payload):new JsonObject()});
+            var action=new JsonObject{["Id"]=id,["Parameters"]=parameters??new JsonObject()};
+            actions.Add(action);added[id]=action;
         }
+        NativeMasterBatchBridge.CaptureHistory(this,history.Entries,notes);
+        // What the history applied but the recipe cannot reproduce is stated, never invented; it does not block the recipe.
+        var native=Section("ProgressiveApp") as JsonObject??new();
+        if(notes.Count>0)native["HistoryCoverage"]=new JsonObject{["Version"]=1,["Notes"]=new JsonArray(notes.Distinct().Select(n=>(JsonNode)JsonValue.Create(n)!).ToArray())};
+        else native.Remove("HistoryCoverage");
+        if(_root["ProgressiveApp"] is not null||native.Count>0)SetSection("ProgressiveApp",native);
     }
+    /// <summary>History applications that the recipe does not reproduce (empty when it reproduces all of them).</summary>
+    internal IReadOnlyList<string> HistoryCoverageNotes=>_root["ProgressiveApp"]?["HistoryCoverage"]?["Notes"] is JsonArray notes?notes.Select(n=>n!.GetValue<string>()).ToArray():[];
     internal GlobalTemplateDocument Clone()=>new((JsonObject)_root.DeepClone(),SourcePath);
     internal JsonNode? Section(string key)=>_root[key]?.DeepClone();
     internal void SetSection(string key,JsonNode? value)=>_root[key]=value?.DeepClone();

@@ -64,6 +64,10 @@ Desde Ultra Sol/Ultra Luna, `--rare-candy-only` incluye además la rutina USUM (
 
 `--player-caps-recipe-only` verifica, con binarios sintéticos de Ultra Sol y Ultra Luna, las recetas de Global Template que llevan una instalación manual de Player Level Caps: formato grabado, lectura, guardado y recarga de la receta, validación sin escritura, reproducción en otro proyecto (solo cambian Battle.cro y code.bin), reapertura, deshacer, reemplazo de una tabla instalada y rechazo sin escritura de recetas no válidas o de proyectos incompatibles.
 
+`--portable-history-only` verifica, con tablas sintéticas de Ultra Sol/Ultra Luna y X/Y, que los templates CSV de evoluciones y de balance de movimientos aplicados desde los editores quedan en el historial con su contenido, reglas normalizadas, alcance y procedencia; que la receta creada desde el historial los conserva como operaciones ordenadas (repeticiones incluidas, deshechos excluidos) junto a las modificaciones manuales posteriores y la randomización de Batch; y que una receta guardada y un perfil compartible, sin los CSV originales, reproducen en un proyecto limpio los datos deterministas con dos semillas distintas. También comprueba historiales antiguos (incorpora el CSV si sigue disponible o informa de lo que falta), parámetros repetidos, acciones sin equivalente, el CSV recordado de Batch sin ruta local y la detección de manipulaciones. No usa ROMs ni valida el juego.
+
+`--portable-history-probe export <trabajo> <copia origen> <evoluciones.csv> <evoluciones2.csv> <movimientos.csv>`, `import <trabajo> <copia limpia> recipe|profile` y `batch <trabajo> <copia limpia> <salida nueva>` se ejecutan en procesos separados sobre copias privadas. `export` copia los CSV a `<trabajo>/templates`, randomiza Pokémon, aplica los dos templates de evoluciones y el de movimientos, edita a mano, deshace una edición, reabre y guarda receta, historial y perfil en `<trabajo>/out`. Antes de `import` se borra `<trabajo>/templates`; `import` aplica la receta o el perfil con la aplicación real de Global Template en una copia limpia sin historial y compara evoluciones, movimientos, textos en español y `Battle.cro` byte a byte con el origen. `batch` ejecuta dos lotes de una ROM con semillas distintas, compara los datos deterministas, reconstruye la primera ROM, la reextrae y la compara archivo por archivo. Nunca escribe en las fuentes ni en los CSV originales; no ejecuta el juego.
+
 `--undo-template-regression-only` verifica UndoOf con historial en memoria, archivos sintéticos temporales y lectura WPF fuera de pantalla. Comprueba exportación manual (ManualEdits y ManualOperation), cadenas de restauraciones, selección de snapshots, separación de hijos GlobalApplication entre recetas con acciones del mismo tipo y opciones recuperadas al reabrir. Informa todas las expectativas antes de fallar conjuntamente si quedan regresiones. No usa ROMs. Queda fuera del recorrido predeterminado; el CI la ejecuta explícitamente y rechaza un código de salida distinto de cero.
 
 ```powershell
@@ -101,6 +105,7 @@ dotnet .\3DS.Progressive.Tests\bin\Release\net10.0-windows\3DS.Progressive.Tests
 | `--legacy-parity-only` | — | sí |
 | `--manual-edits-only` | — |  |
 | `--master-batch-only` | — |  |
+| `--portable-history-only` | — | sí |
 | `--native-gen6-only` | — |  |
 | `--native-wild7-only` | — |  |
 | `--nds-only` | — | sí |
@@ -282,6 +287,7 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--gen7-adjust-real` | exactamente 2 |  |
 | `--interrupt-save-check` | exactamente 1 |  |
 | `--nds-gen5-probe` | 1 o más |  |
+| `--portable-history-probe` | `export` + 5 · `import` + 3 · `batch` + 3 |  |
 | `--nds-data-probe` | 2 o más |  |
 | `--nds-gen4-probe` | 2 o más |  |
 | `--nds-map-layout-probe` | `<informe JSON nuevo> <ROM privada Platino CPUE/1>` | solo lectura; no copia ni exporta ROM |

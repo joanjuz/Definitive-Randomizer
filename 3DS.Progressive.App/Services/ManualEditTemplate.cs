@@ -69,8 +69,15 @@ public static class ManualEditTemplate
             int index=edits.FindIndex(e=>e.Kind==next.Kind&&e.Entry==next.Entry&&e.Field==next.Field&&e.Language==next.Language);
             if(index>=0)edits[index]=next with{Before=edits[index].Before};else edits.Add(next);
         }
-        foreach(var entry in history.Entries.Where(e=>e.Kind=="Edit"))
+        var templateMissing=new List<string>();
+        foreach(var entry in history.Entries)
         {
+            // CSV templates applied from the editors join the ordered final phase with their own rules (never the file).
+            if(entry.Kind!="Edit")
+            {
+                if(TemplateApplicationHistory.IsTemplateEntry(entry)&&TemplateApplicationHistory.Capture(entry,templateMissing) is {} template)AddOperation(template);
+                continue;
+            }
             if(entry.Parameters.TryGetValue("ManualOperation",out var operation))
             {
                 AddOperation(JsonNode.Parse(operation)!.AsObject());continue;
@@ -102,7 +109,8 @@ public static class ManualEditTemplate
                 o["Kind"]?.GetValue<string>()=="record"&&o["Payload"]?["Title"]?.GetValue<string>()==e.Module&&o["Payload"]?["Id"]?.GetValue<int>()==c.Id||
                 o["Kind"]?.GetValue<string>()=="move"&&e.Action=="Editar movimiento"&&o["Payload"]?["Id"]?.GetValue<int>()==c.Id||
                 o["Kind"]?.GetValue<string>()=="learnset"&&e.Action=="Editar movimientos por nivel"&&o["Payload"]?["Id"]?.GetValue<int>()==c.Id)))
-            .Select(e=>e.Module+" · "+e.Action+" ("+e.Id+")").ToArray();
+            .Select(e=>e.Module+" · "+e.Action+" ("+e.Id+")").Concat(templateMissing).ToArray();
+        foreach(var authored in operations.Where(o=>o["Kind"]?.GetValue<string>()=="authored-template"))AuthoredTemplate.Embed(authored,doc);
         if(edits.Count==0&&operations.Count==0&&missing.Length==0)return;
         if(doc.Game.Equals("ANY",StringComparison.OrdinalIgnoreCase))doc.SetSection("Game",JsonValue.Create(history.Game));
         if(doc.Game!=history.Game)throw new InvalidDataException("El historial de modificaciones manuales pertenece a otro juego.");

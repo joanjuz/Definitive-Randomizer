@@ -189,7 +189,9 @@ internal sealed class GlobalTemplateView : UserControl
         var template=GlobalTemplateDocument.FromHistory(_project.History.Read(),Game,_project.Generation,_loaded);
         _captureOptions?.Invoke(template);
         int missing=template.Section("ProgressiveApp")?["ManualEdits"]?["MissingHistoryPayloads"]?.AsArray().Count??0;
-        Use(template,missing>0?$"Se detectaron {missing} modificaciones antiguas sin datos suficientes. Al guardar se indicarán las entradas que necesitas editar y guardar de nuevo.":"Se incorporaron las opciones disponibles y las modificaciones manuales. Estas se aplicarán al final de la randomización. Los módulos sin configuración no se inventan.");
+        var notes=template.HistoryCoverageNotes;
+        string coverage=notes.Count==0?"":$" {notes.Count} aplicaciones del historial no tienen equivalente en la receta: "+string.Join(" ",notes.Take(3))+(notes.Count>3?" …":"");
+        Use(template,(missing>0?$"Se detectaron {missing} modificaciones antiguas sin datos suficientes. Al guardar se indicarán las entradas que necesitas editar y guardar de nuevo.":"Se incorporaron las opciones disponibles, los templates aplicados y las modificaciones manuales. Estos se aplicarán al final de la randomización. Los módulos sin configuración no se inventan.")+coverage);
     }
     private void Save()
     {

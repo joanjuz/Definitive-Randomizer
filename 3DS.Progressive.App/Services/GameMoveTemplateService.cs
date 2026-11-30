@@ -97,9 +97,15 @@ public sealed partial class GameMoveService
                 changes.AddRange(BatchDifferences.AllMoveFields(pair.Key, name, before, after, Types));
             }
             if (settings.MoveDescriptions) PreviewDescriptions(selected, files, dependencies, changes);
-            GarcTransaction.ReadUnchanged(templatePath, templateHash);
+            byte[] templateBytes = GarcTransaction.ReadUnchanged(templatePath, templateHash);
+            var parameters = ProjectHistory.Settings(settings, ids, dependencies, Entries.Count);
+            // Keep the CSV and its normalized rows in the history: recipes and profiles must not need the file.
+            // A legacy recipe without a chosen CSV keeps resolving to the bundled default, as recorded.
+            if (settings.TemplatePath is not null)
+                TemplateApplicationHistory.Record(parameters, TemplateApplicationHistory.Moves, templatePath, templateBytes, rows);
+            else { parameters["TemplateKind"] = TemplateApplicationHistory.Moves; parameters["TemplateRulesSha256"] = TemplateApplicationHistory.RulesHash(rows); }
             return new BatchPreview(_batchOwner, _sha, records, "Balance y templates", 0, ids.Length, changes,
-                additionalFiles: files, dependencies: dependencies,parameters:ProjectHistory.Settings(settings,ids,dependencies));
+                additionalFiles: files, dependencies: dependencies,parameters:parameters);
         }
         finally { if (Directory.Exists(work)) Directory.Delete(work, true); }
     }
