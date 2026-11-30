@@ -250,7 +250,7 @@ internal sealed class GlobalTemplateView : UserControl
         // Keep explicit deselections for existing rows and include new settings.
         foreach(string id in export.Actions.Where(id=>!_actions.Any(row=>row.Id.Equals(id,StringComparison.OrdinalIgnoreCase))).ToArray())_actions.Add(new ActionRow{Id=id,Changed=InvalidatePreview,Selected=!id.StartsWith("wild-encounters.",StringComparison.OrdinalIgnoreCase)||!_actions.Any(row=>row.Id.StartsWith("wild-encounters.",StringComparison.OrdinalIgnoreCase))||_actions.Any(row=>row.Id.StartsWith("wild-encounters.",StringComparison.OrdinalIgnoreCase)&&row.Selected)});
         export.Rename(_name.Text);
-        if(_project.GameConfiguration.XY)Gen6MintRecipeBridge.CaptureSelection(export,_actions.Where(a=>a.Selected).Select(a=>a.Id).ToHashSet(StringComparer.OrdinalIgnoreCase),_xyMintMarts.IsChecked==true,_xyMintField.IsChecked==true);
+        if(_project.GameConfiguration.XY)Gen6MintRecipeBridge.CaptureSelection(export,_actions.Where(a=>a.Selected).Select(a=>a.Id).ToHashSet(StringComparer.OrdinalIgnoreCase),_xyMintMarts.IsChecked==true,_xyMintField.IsChecked==true,_project);
         export.SelectActions(_actions.Where(a=>a.Selected).Select(a=>a.Id)
             .ToHashSet(StringComparer.OrdinalIgnoreCase));
         NativeRecipeCompletion.ReconcileSelection(export);
@@ -261,7 +261,7 @@ internal sealed class GlobalTemplateView : UserControl
     {
         if(_loaded is null)throw new InvalidOperationException("Carga primero un Global Template.");
         var snapshot=_loaded.Clone();snapshot.Rename(_name.Text);
-        if(_project.GameConfiguration.XY)Gen6MintRecipeBridge.CaptureSelection(snapshot,_actions.Where(a=>a.Selected).Select(a=>a.Id).ToHashSet(StringComparer.OrdinalIgnoreCase),_xyMintMarts.IsChecked==true,_xyMintField.IsChecked==true);
+        if(_project.GameConfiguration.XY)Gen6MintRecipeBridge.CaptureSelection(snapshot,_actions.Where(a=>a.Selected).Select(a=>a.Id).ToHashSet(StringComparer.OrdinalIgnoreCase),_xyMintMarts.IsChecked==true,_xyMintField.IsChecked==true,_project);
         snapshot.SelectActions(_actions.Where(row=>row.Selected).Select(row=>row.Id).ToHashSet(StringComparer.OrdinalIgnoreCase));
         NativeRecipeCompletion.ReconcileSelection(snapshot);return snapshot;
     }
@@ -312,7 +312,7 @@ internal sealed class GlobalTemplateView : UserControl
     private sealed class ActionRow
     {
         public string Id{get;init;}="";
-        public string Display=>Id switch{ManualEditTemplate.ActionId=>"Modificaciones manuales · aplicar entradas y recursos al final","xy.persistent-items"=>"Persistent Items X/Y","xy.nature-mints.install"=>"Instalar las 21 mentas de naturaleza X/Y","xy.nature-mints.icons.install"=>"Instalar los 21 iconos corregidos de mentas X/Y",_=>Id};
+        public string Display=>Id switch{ManualEditTemplate.ActionId=>"Modificaciones manuales · aplicar entradas y recursos al final","xy.persistent-items"=>"Persistent Items X/Y","xy.nature-mints.install"=>"Instalar las 21 mentas de naturaleza X/Y","xy.nature-mints.icons.install"=>"Instalar los 21 iconos corregidos de mentas X/Y","xy.player-level-caps"=>"Player Level Caps X/Y · tabla del proyecto, sincronizada con Trainer Level Caps",_=>Id};
         public Action? Changed{get;init;}
         private bool _selected;
         public bool Selected{get=>_selected;set{if(value==_selected)return;_selected=value;Changed?.Invoke();}}

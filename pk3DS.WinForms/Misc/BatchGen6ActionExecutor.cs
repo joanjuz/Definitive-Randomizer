@@ -13,7 +13,7 @@ namespace pk3DS.WinForms;
 internal static class BatchGen6ActionExecutor
 {
     internal static readonly HashSet<string> Supported=new(StringComparer.OrdinalIgnoreCase)
-    {"xy.persistent-items","xy.nature-mints.install","xy.nature-mints.icons.install","manual-edits.apply","rng.seed","moves.balance","moves.randomize","moves.metronome","personal.randomize","personal.modify-all","pokemon-stats.apply",
+    {"xy.persistent-items","xy.nature-mints.install","xy.nature-mints.icons.install","xy.player-level-caps","manual-edits.apply","rng.seed","moves.balance","moves.randomize","moves.metronome","personal.randomize","personal.modify-all","pokemon-stats.apply",
      "evolutions.randomize","evolutions.every-level","evolutions.remove-trade","evolutions.normalize","level-up-moves.randomize","level-up-moves.metronome","egg-moves.randomize","trades.accept-any","trades.randomize-offers","trainers.randomize","static-encounters.randomize","static-encounters.modify-levels","starters.randomize","tms.randomize","field-items.randomize","marts.randomize","marts.add-rare-candies","marts.add-ev-items","marts.ban-ability-capsule","items.fix-economy","pickup.randomize","wild-encounters.randomize","wild-encounters.modify-levels","wild-encounters.scale-levels","tms.sanity","tms.follow-evolutions","catchzones.enable","shiny-rate.apply","move-tutors.randomize","move-tutors.sanity","move-tutors.follow-evolutions"};
     internal static string[] GetUnsupported(IEnumerable<GlobalRandomizationAction> actions)=>(actions??Enumerable.Empty<GlobalRandomizationAction>()).Where(a=>a!=null&&!string.IsNullOrWhiteSpace(a.Id)&&!Supported.Contains(a.Id)).Select(a=>a.Id).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     internal static void Execute(GlobalRandomizationTemplate template)
@@ -87,7 +87,7 @@ internal static class BatchGen6ActionExecutor
     private static bool Extensions(GlobalRandomizationTemplate template,string method)
     {
         string json=System.Text.Json.JsonSerializer.Serialize(template);var o=pk3DS.Core.Modding.Research.Gen6MintExecutionContract.ReadOptions(json);
-        if(!o.InstallMints&&!o.InstallIcons&&!o.IncludeMarts&&!o.IncludeFieldItems&&!template.Actions.Any(a=>a.Id.Equals("xy.persistent-items",StringComparison.OrdinalIgnoreCase)))return false;
+        if(!o.InstallMints&&!o.InstallIcons&&!o.IncludeMarts&&!o.IncludeFieldItems&&!template.Actions.Any(a=>a.Id.Equals("xy.persistent-items",StringComparison.OrdinalIgnoreCase)||a.Id.Equals("xy.player-level-caps",StringComparison.OrdinalIgnoreCase)))return false;
         string path=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));
         var bridge=Assembly.LoadFrom(path).GetType("ThreeDS.Progressive.Services.Gen6MintRecipeBridge",true);
         try{bridge.GetMethod(method,BindingFlags.Public|BindingFlags.Static).Invoke(null,new object[]{Directory.GetParent(Main.RomFSPath).FullName,json});}

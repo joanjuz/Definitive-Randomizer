@@ -9,16 +9,48 @@ namespace ThreeDS.Progressive.Services;
 /// <summary>Deterministic bootstrap before the legacy randomizers; never consumes their RNG.</summary>
 public static class Gen6MintRecipeBridge
 {
-    internal static readonly string[] ActionIds=[GameGen6PersistentItemsService.ActionId,Gen6MintExecutionContract.InstallAction,Gen6MintExecutionContract.IconsAction];
-    internal static void CaptureSelection(GlobalTemplateDocument doc,IReadOnlySet<string> selected,bool marts,bool field)
+    internal static readonly string[] ActionIds=[GameGen6PersistentItemsService.ActionId,Gen6MintExecutionContract.InstallAction,Gen6MintExecutionContract.IconsAction,GameXYPlayerCapsService.ActionId];
+    internal const string CapsSyncTrainers="trainer-level-caps",CapsSyncNone="none";
+    internal static void CaptureSelection(GlobalTemplateDocument doc,IReadOnlySet<string> selected,bool marts,bool field,GameProjectSession? project=null)
     {
         var actions=(JsonArray)doc.Section("Actions")!;
         foreach(string id in ActionIds.Where(selected.Contains))if(!doc.Actions.Contains(id,StringComparer.OrdinalIgnoreCase))
-            actions.Add(new JsonObject{{"Id",id},{"Parameters",id==GameGen6PersistentItemsService.ActionId?new JsonObject{{"Enable","1"}}:new JsonObject()}});
+            actions.Add(new JsonObject{{"Id",id},{"Parameters",id==GameGen6PersistentItemsService.ActionId?new JsonObject{{"Enable","1"}}:id==GameXYPlayerCapsService.ActionId?CapsParameters(project):new JsonObject()}});
         doc.SetSection("Actions",actions);Gen6MintItemPolicy.Capture(doc,marts,field);ValidateDocument(doc);
     }
     internal static bool Selected(GlobalTemplateDocument doc)
-    {var o=Gen6MintExecutionContract.ReadOptions(doc.ToJson());return o.InstallMints||o.InstallIcons||o.IncludeMarts||o.IncludeFieldItems||doc.Actions.Contains(GameGen6PersistentItemsService.ActionId,StringComparer.OrdinalIgnoreCase);}
+    {var o=Gen6MintExecutionContract.ReadOptions(doc.ToJson());return o.InstallMints||o.InstallIcons||o.IncludeMarts||o.IncludeFieldItems||doc.Actions.Contains(GameGen6PersistentItemsService.ActionId,StringComparer.OrdinalIgnoreCase)||HasCaps(doc);}
+    internal static bool HasCaps(GlobalTemplateDocument doc)=>doc.Actions.Contains(GameXYPlayerCapsService.ActionId,StringComparer.OrdinalIgnoreCase);
+    /// <summary>A new caps action takes the installed table of the project when present, else the original boss levels,
+    /// synchronized with the recipe's Trainer Level Caps at execution. An existing action keeps its own parameters.</summary>
+    private static JsonObject CapsParameters(GameProjectSession? project)
+    {
+        int[] caps=GameXYPlayerCapsService.OriginalAces;
+        if(project is not null)try{if(new GameXYPlayerCapsService(project).Inspect().Caps is {} installed)caps=installed;}catch(InvalidDataException){}catch(IOException){}
+        return new JsonObject{{"Caps",string.Join(",",caps)},{"Sync",CapsSyncTrainers}};
+    }
+    internal static (int[] Caps,string Sync) ReadCaps(JsonObject parameters)
+    {
+        if(parameters.Any(p=>p.Key is not ("Caps" or "Sync")))throw new InvalidDataException("Player Level Caps X/Y solo admite Caps y Sync.");
+        string text=parameters["Caps"]?.ToString()??throw new InvalidDataException("Player Level Caps X/Y requiere Caps.");
+        string[] parts=text.Split(',');
+        if(parts.Length!=10||parts.Any(p=>!int.TryParse(p,System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out _)))throw new InvalidDataException("Caps requiere diez enteros separados por comas.");
+        int[] caps=parts.Select(p=>int.Parse(p,System.Globalization.CultureInfo.InvariantCulture)).ToArray();Gen6XYPlayerCapsPatch.ValidateCaps(caps);
+        string sync=parameters["Sync"]?.ToString()??CapsSyncNone;
+        if(sync is not (CapsSyncNone or CapsSyncTrainers))throw new InvalidDataException("Sync de Player Level Caps X/Y desconocido: "+sync);
+        return(caps,sync);
+    }
+    /// <summary>Caps to install: the stored table or, with Sync, the recipe's enabled Trainer Level Caps rules over it.</summary>
+    internal static int[] ResolveCaps(GlobalTemplateDocument doc)
+    {
+        var rows=((JsonArray)doc.Section("Actions")!).Where(a=>a?["Id"]?.GetValue<string>().Equals(GameXYPlayerCapsService.ActionId,StringComparison.OrdinalIgnoreCase)==true).ToArray();
+        if(rows.Length!=1)throw new InvalidDataException("La receta debe contener una sola acción de Player Level Caps X/Y.");
+        var (caps,sync)=ReadCaps(rows[0]!["Parameters"] as JsonObject??new JsonObject());
+        if(sync!=CapsSyncTrainers)return caps;
+        var levelCaps=doc.Section("Trainer")?["LevelCaps"];
+        if(levelCaps?["Enabled"]?.GetValue<bool>()!=true||levelCaps["Trainers"] is not JsonArray rules)return caps;
+        return GameXYPlayerCapsService.FromTrainerRules(caps,rules.Select(r=>(r!["TrainerID"]!.GetValue<int>(),r["Use"]?.GetValue<bool>()??false,r["LevelCap"]?.GetValue<int>()??0,r["CurrentAceLevel"]?.GetValue<int>()??0)),out _);
+    }
     internal static void ValidateDocument(GlobalTemplateDocument doc)
     {
         _=Gen6MintExecutionContract.ReadOptions(doc.ToJson());
@@ -30,6 +62,7 @@ public static class Gen6MintRecipeBridge
             var parameters=(JsonObject)row["Parameters"]!;
             if(id.Equals(GameGen6PersistentItemsService.ActionId,StringComparison.OrdinalIgnoreCase))
             {if(parameters.Any(p=>p.Key!="Enable")||parameters["Enable"] is {} enabled&&enabled.ToString()!="1")throw new InvalidDataException("Persistent Items X/Y requiere Enable=1.");}
+            else if(id.Equals(GameXYPlayerCapsService.ActionId,StringComparison.OrdinalIgnoreCase))_=ResolveCaps(doc);
             else if(parameters.Count!=0)throw new InvalidDataException("La instalación nativa de mentas/iconos no admite parámetros opacos.");
         }
     }
@@ -39,6 +72,8 @@ public static class Gen6MintRecipeBridge
     {
         ValidateDocument(doc);if(!Selected(doc))return;var o=Gen6MintExecutionContract.ReadOptions(doc.ToJson());
         bool mints=o.InstallMints||o.InstallIcons||o.IncludeMarts||o.IncludeFieldItems;
+        if(HasCaps(doc))_=new GameXYPlayerCapsService(p).Inspect();
+        if(!mints&&!doc.Actions.Contains(GameGen6PersistentItemsService.ActionId,StringComparer.OrdinalIgnoreCase))return;
         if(mints)
         {
             var state=new Gen6NatureMintService(p).Inspect();
@@ -102,6 +137,8 @@ public static class Gen6MintRecipeBridge
                 current.History.Commit(changed,pi.Title,proposal.Action,proposal.Changes,proposal.Parameters,"Mechanics");
             }
         }
+        // Last native step, deterministic and without RNG: Player Level Caps over the composed result.
+        if(HasCaps(doc))GameXYPlayerCapsService.Ensure(GameProjectSession.Open(p.ProjectRoot,false),ResolveCaps(doc));
         if(o.InstallMints||o.InstallIcons||o.IncludeMarts||o.IncludeFieldItems)_=Gen6MintRuntimeDependencies.Capture(GameProjectSession.Open(p.ProjectRoot,false));
     }
     public static void FinalizeRecipe(string root,string json)
@@ -113,6 +150,11 @@ public static class Gen6MintRecipeBridge
         var o=Gen6MintExecutionContract.ReadOptions(doc.ToJson());if(o.InstallMints||o.InstallIcons||o.IncludeMarts||o.IncludeFieldItems)_=Gen6MintRuntimeDependencies.Capture(p);
         if(doc.Actions.Contains(GameGen6PersistentItemsService.ActionId,StringComparer.OrdinalIgnoreCase)&&Gen6PersistentItemsPatcher.Inspect(File.ReadAllBytes(Path.Combine(p.GameConfiguration.RomFS,"DllBattle.cro")))!=Gen6PersistentItemsPatcher.State.Installed)
             throw new InvalidDataException("Persistent Items no permanece instalado.");
+        if(HasCaps(doc))
+        {
+            var state=new GameXYPlayerCapsService(GameProjectSession.Open(p.ProjectRoot,false)).Inspect();
+            if(state.State!=Gen6XYPlayerCapsPatch.State.Installed||!state.Caps!.SequenceEqual(ResolveCaps(doc)))throw new InvalidDataException("Player Level Caps X/Y no permanece instalado con la tabla de la receta.");
+        }
     }
     internal static EditorProposal WithEvidence(EditorProposal proposal,Gen6MintInstallation? evidence,string key,bool include)
     {
