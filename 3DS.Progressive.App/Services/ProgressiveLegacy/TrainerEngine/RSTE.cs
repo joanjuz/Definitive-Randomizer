@@ -796,7 +796,7 @@ public partial class RSTE : Form
         }
 
         rTrainerBetterMovesetTemplate = rBetterMovesets
-            ? TrainerBetterMovesetTemplate.LoadOrCreateDefault()
+            ? rGlobalMoveSettings?.BetterMovesetChance is int betterChance ? TrainerBetterMovesetTemplate.FromChance(betterChance) : TrainerBetterMovesetTemplate.LoadOrCreateDefault()
             : null;
 
         if (rTrainerBetterMovesetTemplate is not null && rTrainerBetterMovesetTemplate.Warnings.Count > 0)

@@ -113,6 +113,16 @@ internal static class XYIntegrationChecks
         reject(() => GameXYTrainerClassService.Restore(records.Take(700).ToArray()), "XYClasses_OtherRosterRejected");
         var odd = records.Select(r => (byte[])r.Clone()).ToArray(); odd[5] = new byte[24];
         reject(() => GameXYTrainerClassService.Restore(odd), "XYClasses_UnexpectedRecordSizeRejected");
+
+        // Better Movesets chance from the interface (no TXT edit needed); null keeps the level template.
+        var always = ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerBetterMovesetTemplate.FromChance(100);
+        var never = ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerBetterMovesetTemplate.FromChance(0);
+        check(Enumerable.Range(1, 100).All(l => always.ShouldApply(10, false, "", l) && always.ShouldApply(6, true, "GYM", l) && !never.ShouldApply(10, false, "", l)) && always.Warnings.Count == 0,
+            "XYMoves_ChanceFromTheInterfaceCoversEveryLevel");
+        var settings = new ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerMoveSettingsTemplate();
+        check(settings.BetterMovesetChance is null, "XYMoves_OlderTemplatesKeepTheLevelTemplate");
+        var json = System.Text.Json.JsonSerializer.Serialize(new ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerMoveSettingsTemplate { BetterMovesetChance = 70 });
+        check(System.Text.Json.JsonSerializer.Deserialize<ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerMoveSettingsTemplate>(json)!.BetterMovesetChance == 70, "XYMoves_ChanceTravelsWithTheTrainerTemplate");
     }
 
     private static string Recipe(string sync, bool trainerCaps) => $$$"""

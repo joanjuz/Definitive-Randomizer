@@ -111,7 +111,8 @@ internal sealed class TrainerLogicHost
             {
                 var better=result.SelectMany(g=>g.Fields).Where(f=>f.Key is "CHK_BetterMovesets" or "CHK_BetterMovesetsIncludeTMs" or "GlobalMoves.BetterNormal" or "GlobalMoves.BetterImportant" or "GlobalMoves.BetterBoss").ToArray();
                 result=result.Select(g=>g with {Fields=g.Fields.Except(better).ToArray()}).Where(g=>g.Fields.Count>0).ToList();
-                result.Add(new("Movimientos mejorados",[..better,F("GlobalMoves.IncludeTMs","Incluir MT/MO compatibles",template.MoveSettings?.BetterMovesetsIncludeTMs==true?1:0,0,1)]));
+                result.Add(new("Movimientos mejorados",[..better,F("GlobalMoves.IncludeTMs","Incluir MT/MO compatibles",template.MoveSettings?.BetterMovesetsIncludeTMs==true?1:0,0,1),
+                    F("GlobalMoves.BetterChance","Probabilidad (%) · −1 = plantilla por niveles (trainer_better_movesets.txt)",template.MoveSettings?.BetterMovesetChance??-1,-1,100)]));
                 var m=template.MoveSettings??new();
                 result.Add(new("Smart Items",[
                     F("GlobalItems.Smart","Smart Items",m.SmartItems?1:0,0,1),
@@ -282,6 +283,7 @@ internal sealed class TrainerLogicHost
                 m.SmartItemModeNormalTrainers=values["GlobalItems.QualityNormal"];m.SmartItemModeImportantTrainers=values["GlobalItems.QualityImportant"];m.SmartItemModeBosses=values["GlobalItems.QualityBoss"];
             }
             m.BetterMovesetsNormalTrainers=values["GlobalMoves.BetterNormal"]==1;m.BetterMovesetsImportantTrainers=values["GlobalMoves.BetterImportant"]==1;m.BetterMovesetsBosses=values["GlobalMoves.BetterBoss"]==1;
+            if(values.TryGetValue("GlobalMoves.BetterChance",out int chance))m.BetterMovesetChance=chance<0?null:chance;
         }
         if(template.LevelCaps is { } caps)
         {

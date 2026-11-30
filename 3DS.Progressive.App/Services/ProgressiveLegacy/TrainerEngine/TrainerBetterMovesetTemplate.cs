@@ -43,6 +43,10 @@ public sealed class TrainerBetterMovesetTemplate
         }
     }
 
+    /// <summary>A single rule for every trainer and level: the chance chosen in the interface (no TXT file involved).</summary>
+    public static TrainerBetterMovesetTemplate FromChance(int chance) =>
+        new([new TrainerBetterMovesetRule("Any", 1, 100, Math.Clamp(chance, 0, 100), TrainerBetterMovesetMode.Better)], []);
+
     public static TrainerBetterMovesetTemplate LoadOrCreateDefault()
     {
         var warnings = new List<string>();

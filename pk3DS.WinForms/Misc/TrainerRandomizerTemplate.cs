@@ -109,6 +109,9 @@ public sealed class TrainerMoveSettingsTemplate
     public int SmartItemModeBosses { get; set; } = -1;
     public bool ForceHighPower { get; set; }
     public int HighPowerLevel { get; set; } = 30;
+    // Better Movesets chance for every level (rule "Any | 1 | 100 | chance | Better"); null keeps the
+    // trainer_better_movesets.txt template, so older recipes and custom rules are unchanged.
+    public int? BetterMovesetChance { get; set; }
     public bool NoFixedDamage { get; set; } = true;
     public bool EnsureDamagingMoves { get; set; } = true;
     public int DamagingMoveCount { get; set; } = 2;
@@ -350,6 +353,8 @@ public static class TrainerRandomizerTemplateFile
 
             if (moves.StrongStatTolerance is < 0 or > 255)
                 throw new InvalidDataException("StrongStatTolerance must be between 0 and 255.");
+            if (moves.BetterMovesetChance is < 0 or > 100)
+                throw new InvalidDataException("BetterMovesetChance must be between 0 and 100.");
 
             if (moves.SmartItemMode < 0 || moves.SmartItemMode > 2)
                 throw new InvalidDataException("SmartItemMode must be 0 (Normal), 1 (Strong), or 2 (Competitive).");
