@@ -1,5 +1,7 @@
 # XY-MINT: primer candidato experimental de X
 
+> **Actualización 30/11/2026:** la integración X/Y y su validación jugable (mentas, iconos, tiendas y Persistent Items) se registran en [XY_INTEGRACION.md](XY_INTEGRACION.md). Los estados «pendiente» de este documento son históricos.
+
 Continuación del [PR #147](https://github.com/joanjuz/Definitive-Randomizer/pull/147), asociado al [issue #146](https://github.com/joanjuz/Definitive-Randomizer/issues/146). La investigación anterior se conserva en [MENTAS_GEN6_XY.md](MENTAS_GEN6_XY.md).
 
 ## Estado y alcance

@@ -1,5 +1,7 @@
 # XY-MINT: candidato Y y opciones Global Template / Batch
 
+> **Actualización 30/11/2026:** la integración X/Y y su validación jugable (mentas, iconos, tiendas y Persistent Items) se registran en [XY_INTEGRACION.md](XY_INTEGRACION.md). Los estados «pendiente» de este documento son históricos.
+
 Continuación del PR #147, base `182f3a1c`. No habilita automáticamente las mentas en ningún proyecto, no publica una versión y no modifica los servicios USUM. X-04 y sus iconos tienen aceptación del propietario; la comprobación jugable independiente de Y sigue pendiente.
 
 ## Candidato Y-02

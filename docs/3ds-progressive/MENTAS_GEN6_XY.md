@@ -7,7 +7,7 @@ Base: `f8f958432958df4a18b4ef482a7d5e1fe3f91b7c`, main con los PR #144 y #145 fu
 
 La continuación del candidato Y-02 y las nuevas opciones independientes de Global/Batch se documentan en [MENTAS_GEN6_XY_GLOBAL_BATCH.md](MENTAS_GEN6_XY_GLOBAL_BATCH.md). Los apartados de investigación y bloqueo inicial que siguen son históricos.
 
-El propietario validó en juego el funcionamiento de X y posteriormente los iconos corregidos de X-04 («funcionó al 100%»). El fallo de iconos vacíos de X-03 se reprodujo con la rutina nativa de expansión de paletas y se corrigió en la conversión v2. El handler, las pruebas y el protocolo se detallan en [MENTAS_GEN6_XY_CANDIDATO.md](MENTAS_GEN6_XY_CANDIDATO.md). Y e integración general siguen pendientes; los apartados siguientes conservan la investigación anterior.
+El propietario validó en juego el funcionamiento de X y posteriormente los iconos corregidos de X-04 («funcionó al 100%»). El fallo de iconos vacíos de X-03 se reprodujo con la rutina nativa de expansión de paletas y se corrigió en la conversión v2. El handler, las pruebas y el protocolo se detallan en [MENTAS_GEN6_XY_CANDIDATO.md](MENTAS_GEN6_XY_CANDIDATO.md). La integración general y la validación jugable de mentas, iconos y tiendas dentro de la integración X/Y (30/11/2026) se registran en [XY_INTEGRACION.md](XY_INTEGRACION.md); los apartados siguientes conservan la investigación anterior.
 
 ## Estado de la entrega anterior
 
@@ -150,8 +150,8 @@ dotnet build 3DS.Progressive.Tests/3DS.Progressive.Tests.csproj -c Release -p:Us
 dotnet 3DS.Progressive.Tests/bin/Release/net10.0-windows/3DS.Progressive.Tests.dll --gen6-mints-only
 python -m unittest discover -s tools/research/xy-nature-mints -p 'test_*.py' -v
 python -m pip install -r tools/research/xy-nature-mints/requirements-replay.txt
-python tools/research/xy-nature-mints/inspect_mints.py 'D:/Progra/Pokemon/Randomizer/PruebasMentasXY-X-01/Proyecto' --output 'D:/Progra/Pokemon/Randomizer/PruebasMentasXY-X-01/evidence/native-new.json'
-python tools/research/xy-nature-mints/replay_accessor.py 'D:/Progra/Pokemon/Randomizer/PruebasMentasXY-X-01/Proyecto' --output 'D:/Progra/Pokemon/Randomizer/PruebasMentasXY-X-01/evidence/replay-new.json'
+python tools/research/xy-nature-mints/inspect_mints.py '<pruebas-X>/Proyecto' --output '<pruebas-X>/evidence/native-new.json'
+python tools/research/xy-nature-mints/replay_accessor.py '<pruebas-X>/Proyecto' --output '<pruebas-X>/evidence/replay-new.json'
 ```
 
 Repetir los dos últimos comandos con la carpeta Y. Se rehúsa sobrescribir los informes. Las huellas de origen deben coincidir con el perfil; no se renormalizan para admitir otros binarios.

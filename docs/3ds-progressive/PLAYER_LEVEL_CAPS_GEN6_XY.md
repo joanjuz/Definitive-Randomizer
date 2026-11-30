@@ -2,7 +2,9 @@
 
 ## Estado y alcance
 
-Investigación nativa en curso, **sin parche instalable ni candidato jugable**.
+> **Actualización 30/11/2026.** Este documento conserva la investigación de #149. El instalador general, Global/Batch y la validación jugable aprobada (6/6 casos de Player Level Caps) están en [XY_INTEGRACION.md](XY_INTEGRACION.md). Los estados «pendiente» de abajo son históricos.
+
+Investigación nativa (histórico: entonces **sin parche instalable ni candidato jugable**).
 Seguimiento: [issue #148](https://github.com/joanjuz/Definitive-Randomizer/issues/148).
 Base: `main` `f8f958432958df4a18b4ef482a7d5e1fe3f91b7c`, con #144 y #145.
 Rama independiente: `feature/xy-player-level-caps`. XY-MINT #147 permanece separado.
@@ -273,7 +275,9 @@ Resultados de esta fase:
   `--gen6-persistent-items-only` **122**, `--map3ds-reminder-only` **72** y
   `--patch-capability-only` **129**. No se ejecutó `dotnet test` ni emulador.
 
-## Matriz jugable pendiente
+## Matriz jugable (histórica)
+
+Resultado posterior: ver la sección «Validación dentro del juego» de [XY_INTEGRACION.md](XY_INTEGRACION.md). La tabla siguiente conserva la matriz original de #149; los casos no cubiertos por esa validación siguen sin resultado individual.
 
 | Caso | X | Y |
 |---|---|---|

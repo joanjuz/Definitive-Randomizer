@@ -73,16 +73,29 @@ Nueva opción «Probabilidad (%)» junto al check global, las categorías (norma
 
 | Suite | Tipo | Resultado |
 |---|---|---|
-| `--xy-integration-only` | Sintética, también en `--synthetic-only` (CI) | 45 comprobaciones superadas. |
+| `--xy-integration-only` | Sintética, también en `--synthetic-only` (CI) | 50 comprobaciones superadas. |
 | `--requested-only` (cronología) | Sintética | 148 comprobaciones superadas, incluidas las nuevas de suelos, reconocimiento estructural y ubicaciones auditadas. |
 | `--xy-integration-probe` | Archivos reales, copias aisladas | X (volcado de referencia) e Y: caps, mentas, iconos y Persistent Items en cuatro órdenes distintos, con actualización, retirada, reinstalación y deshacer LIFO byte a byte. X con otro texto inglés: caps, actualización, retirada y reinstalación. La copia de una ROM Y randomizada con V3.2, mentas, Persistent Items y tiendas reparadas: reconocida como instalada con su tabla, actualizada, retirada, reinstalada y deshecha byte a byte. Retirar la instalación V1 de una Y devuelve exactamente los seis archivos originales. Restauración de clases en X y en la Y randomizada. |
 | `--xy-curve-probe` | Archivos reales en memoria | X original e Y randomizada con jefes ya re-nivelados, cuatro configuraciones de caps: 707 entrenadores situados entre el cap del jefe anterior y el siguiente, ninguno por debajo de 5, 59 entrenadores con suelo, postgame intacto y diferencias relativas conservadas. |
-| `--xy-recipe-probe` / `--xy-rom-check` | Batch real (LegacyBatch), rebuild y reextracción | Receta de 19 acciones (15 originales con sus CSV, mentas, iconos, Persistent Items y Player Level Caps sincronizado; mentas en tiendas y suelo; Trainer Level Caps con cronología). X: 2 ROMs (semillas 1583207607 y 540235006); Y: 2 ROMs (770248610 y 1886889428). Cada ROM: 12/12 comprobaciones. |
+| `--xy-recipe-probe` / `--xy-rom-check` | Batch real (LegacyBatch), rebuild y reextracción | Receta de 19 acciones (15 originales con sus CSV, mentas, iconos, Persistent Items y Player Level Caps sincronizado; mentas en tiendas y suelo; Trainer Level Caps con cronología). X: 3 ROMs (semillas 1583207607, 540235006 y 644215315); Y: 2 ROMs (770248610 y 1886889428). Cada ROM: 12/12 comprobaciones (13 en las candidatas jugables). |
 
 Ninguna de estas pruebas sustituye la validación dentro del juego.
 
-## 7. Limitaciones conocidas
+## 7. Validación dentro del juego
+
+El propietario jugó las candidatas independientes solicitadas en esta entrega (receta de prueba: X semilla 644215315, Y semilla 770248610; no la ROM de su partida personal) y aprobó los 20 casos solicitados (30/11/2026):
+
+| Bloque | Casos | Resultado |
+|---|---|---|
+| Player Level Caps | Primer cap; bloqueo de experiencia; Caramelo Raro rechazado sin consumo; Repartir Experiencia; cambio de cap al obtener medallas; transición Alto Mando → Dianta → postgame | 6/6 |
+| Mecánicas y tiendas | Compra y uso de mentas; iconos de mentas; Persistent Items; inventarios de tiendas ampliadas; recordador de movimientos | 5/5 |
+| Entrenadores | Nivel mínimo 5; Elisa después de Corelia; gimnasio de Valeria; Molly y Mila; arco del Team Flare; Ruta 21 y Calle Victoria; rivales de Calle Victoria; restaurar clases; probabilidad de Better Movesets | 9/9 |
+
+Alcance: es una aceptación por casos, en emulador, con esas candidatas. No acredita una partida completa con todos los eventos, consola, servicios online, otros volcados ni combinaciones de parches distintas de la receta.
+
+## 8. Limitaciones conocidas
 
 - Mentas y Persistent Items solo acreditan los textos del volcado con el que se generó su perfil. Un volcado de X con otro texto inglés (`a/0/7/4` distinto) se rechaza para mentas y Persistent Items; Player Level Caps sí lo admite porque no usa texto.
-- 7 firmas de la cronología son ambiguas (dos o tres entrenadores con el mismo equipo original) y conservan su ventana anterior.
-- Validaciones dentro del juego pendientes: X randomizado con caps, convivencia completa en X, transición de la Liga en X, y la nueva curva en una partida real.
+- 7 firmas de la cronología siguen sin asignar y conservan su ventana anterior: Amancio y Dean (Ruta 15), sin candidato; Gabrielle y Mable (Gruta Helada), Harry (gimnasio de Ástrid), Golbat del laboratorio y Scrafty de la guarida (arco Flare), con varios entrenadores que comparten el mismo equipo original. Resolverlas exige identificar cada encuentro en el juego; no se asignan por aproximación.
+- El volcado alternativo de X solo es compatible con Player Level Caps. Ampliar mentas y Persistent Items a él requiere acreditar antes su banco de texto; no se renormaliza el perfil para admitirlo.
+- La validación jugable cubre los casos de la sección 7, no una matriz exhaustiva.
