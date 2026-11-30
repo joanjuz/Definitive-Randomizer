@@ -90,7 +90,7 @@ La huella de eventos (`EditableEventsSha256`) borra solo los campos escribibles 
 - `--nds-map-render-gallery-probe` con Negro: 10 mapas (Pueblo Arcilla y sus interiores, Ruta 1, Pueblo Terracota y su Centro Pokémon, Ciudad Gres, Ciudad Esmalte y Ciudad Porcelana), 0 triángulos sin textura. Los warps caen en las puertas y los NPC del Centro Pokémon, tras el mostrador.
 - Regresión de Gen4: la lista completa del CI en local, más las sondas reales de Platino, Diamante y HeartGold.
 
-**Validación jugable pendiente.** Ninguna de estas comprobaciones sustituye una prueba en el juego.
+**Validación jugable:** el propietario aprobó en Negro IRBO/0 las cuatro comprobaciones de la ROM `Negro-eventos.nds` (24-11-2026), registradas en el PR #133. La aprobación cubre solo esas operaciones; estas comprobaciones automáticas no la sustituyen.
 
 ## Limitaciones
 
