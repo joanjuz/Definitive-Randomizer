@@ -1,0 +1,16 @@
+{
+  "purpose": "Owner-requested test values only. Not installed, not production defaults.",
+  "game": "XY",
+  "checkpoints": [
+    { "boss": "Violeta", "cap": 16 },
+    { "boss": "Lino", "cap": 30 },
+    { "boss": "Corelia", "cap": 37 },
+    { "boss": "Amaro", "cap": 45 },
+    { "boss": "Lem", "cap": 47 },
+    { "boss": "Valeria", "cap": 52 },
+    { "boss": "Ástrid", "cap": 65 },
+    { "boss": "Édel", "cap": 78 },
+    { "boss": "Alto Mando", "cap": 82 },
+    { "boss": "Dianta", "cap": 85 }
+  ]
+}

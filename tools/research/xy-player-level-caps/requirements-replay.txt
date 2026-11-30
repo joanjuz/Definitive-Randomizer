@@ -1,0 +1,2 @@
+# Only needed for original-code replay; save audit and unit tests use Python stdlib.
+unicorn==2.1.4
