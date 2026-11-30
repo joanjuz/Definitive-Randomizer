@@ -1,7 +1,7 @@
 # Story chronology profiles (pk3DS.Core/Story/<key>.json) from the WikiDex walkthroughs and the games' own trainers.
 import sys, os, re, json, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import wiki, guide, build, trainers as te
+import wiki, guide, build, trainers as te, xy_audit
 
 GAMES = {
     'DP':   dict(guide='Guía de Pokémon Diamante y Pokémon Perla', dump='D.json', leaders=r'^Leader$', e4=r'^Elite Four$', champ=r'^Champion$'),
@@ -200,5 +200,9 @@ if __name__ == '__main__':
     outdir = sys.argv[1]
     for key in sys.argv[2:]:
         profile, report = generate(key, GAMES[key])
+        if key == 'XY':
+            # Audited placements found in play (Route 12, Laverre gym, Route 15+, Team Flare, Victory Road).
+            dump = json.load(open(os.path.join(os.environ.get('STORY_DUMPS', 'dumps'), GAMES[key]['dump']), encoding='utf-8'))
+            report['audit'] = sum(1 for r in xy_audit.apply(profile, dump['Trainers']) if r[0] is not None)
         json.dump(profile, open(os.path.join(outdir, key + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         print(key, json.dumps(report, ensure_ascii=False))
