@@ -373,6 +373,8 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--read-facilities` | 1 o más |  |
 | `--story-probe` | 1 o más |  |
 | `--xy-curve-probe` | 1 o más | Curva de entrenadores X/Y en memoria con cuatro configuraciones de Trainer Level Caps: ventanas entre jefes, suelos auditados, mínimo 5, postgame intacto y casos conocidos. No escribe. |
+| `--xy-recipe-probe` | exactamente 5 | `<salida> <extracciones> <proyecto> <receta.json> <cantidad>`: Batch real de X/Y (rebuild) y reextracción de cada ROM; comprueba contrato, Player Level Caps sincronizado, mentas, iconos, Persistent Items, recordador, clases originales y curva. Salidas nuevas; el proyecto solo se lee. |
+| `--xy-rom-check` | exactamente 4 | `<rom.3ds> <extracción nueva> <proyecto> <receta.json>`: reextrae una ROM del Batch y aplica las mismas comprobaciones que `--xy-recipe-probe`. |
 | `--trainer-dump` | exactamente 2 |  |
 | `--xy-integration-probe` | 2 o más | `inspect` o `preview` sobre un proyecto X/Y, u `order`/`apply` con pasos `caps`, `caps-update`, `caps-remove`, `mints`, `icons`, `pi`: `order` aplica, deshace en orden inverso y compara todos los bytes; `apply` conserva el resultado. Solo copias aisladas. |
 | `--template-load-probe` | exactamente 3 |  |

@@ -336,6 +336,8 @@ if(args.Length==1&&args[0]=="--utility-ui-only")
 }
 if(args.Length==1&&args[0]=="--nds-ui-only"){Exception? failure=null;var thread=new Thread(()=>{try{var app=new ThreeDS.Progressive.App();app.InitializeComponent();WpfTestHost.SuppressStartup();ThreeDS.Progressive.StudioDialog.AutomatedChecks=true;NdsUiChecks.RunUi(Check);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)throw failure;Console.WriteLine($"Completed {checks} DS randomizer UI checks (off-screen; not interactive).");return;}
 if(args.Length==3&&args[0]=="--trainer-dump"){TrainerDump.Run(args[1],args[2]);return;}
+if(args.Length==5&&args[0]=="--xy-rom-check"){XYRecipeProbe.CheckRom(args[1],args[2],args[3],args[4],Check);Console.WriteLine($"Completed {checks} X/Y checks on one re-extracted Batch ROM (not in game).");return;}
+if(args.Length==6&&args[0]=="--xy-recipe-probe"){XYRecipeProbe.Run(args[1],args[2],args[3],args[4],int.Parse(args[5]),Check);Console.WriteLine($"Completed {checks} X/Y recipe checks on real Batch ROMs (rebuilt and re-extracted; not in game).");return;}
 if(args.Length>=3&&args[0]=="--xy-integration-probe")
 {
     // Writes only inside the given isolated project copy and undoes its own history entries.
