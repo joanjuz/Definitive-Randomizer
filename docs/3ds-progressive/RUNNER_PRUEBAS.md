@@ -1,10 +1,16 @@
 # Runner de pruebas de 3DS.Progressive.Tests
 
+`--rom-extraction-only` ejecuta las comprobaciones sintéticas de RomFS, ExeFS, NCCH/NCSD y BLZ: relectura y SHA-256, archivos y nombres físicos, límites, rechazo de entradas dañadas y ausencia de escritura en la fuente. Está registrado en `RunnerCatalog.cs` y CI; no usa ROMs comerciales ni ejecuta un emulador.
+
 `3DS.Progressive.Tests` es un **ejecutable con runner propio**. No usa MSTest ni xUnit, así que `dotnet test` no ejecuta sus comprobaciones. La fuente de verdad es `3DS.Progressive.Tests/Program.cs`: este catálogo se generó a partir de ese archivo el 29/10/2026 y puede quedar desfasado. Si una opción no aparece aquí, buscarla en `Program.cs`.
 
 ## Uso
 
 `--gen6-persistent-items-only` comprueba perfiles sintéticos X/Y independientes, las dos condiciones ARM, firmas y hashes, rechazo de estados parciales y cambios externos, propuestas congeladas, dependencias, historial/deshacer y convivencia en ambos órdenes con tabla de tipos y Escudo Real. Conserva las regresiones del nombre físico `DllBattle.cro` y el rechazo de X/Y por el servicio USUM. `--gen6-persistent-items-ui-only` verifica fuera de pantalla el diagnóstico incompatible y el ciclo vista previa/aplicar/retirar de la vista WPF con perfiles sintéticos explícitos. Ambas suites se ejecutan en CI y no sustituyen pruebas jugables.
+
+`--xy-integration-only` comprueba sin datos comerciales el parche de Player Level Caps X/Y (reconocimiento todo o nada, normalización exacta, instrucciones desconocidas, arena ocupada, instalaciones parciales y tablas inválidas), los umbrales de amistad como edición tipada, la sincronización con Trainer Level Caps, el contrato de la acción `xy.player-level-caps` en recetas y la restauración de clases (solo el byte de clase). También corre en `--synthetic-only` (CI). Las pruebas con archivos reales están en `--xy-integration-probe` y `--xy-curve-probe`.
+
+`--gen6-mints-only` comprueba la política de las 21 naturalezas, filtros, dependencias, Global/Batch bloqueados para producción y conservación de campos desconocidos. Incluye parche ARM y perfiles X/Y sintéticos independientes, firmas, estados parciales/externos, idempotencia, propuestas alteradas, carreras, transacciones, rollback, historial y reapertura. También verifica la conversión BCLIM específica de X/Y, las 21 referencias gráficas, la conservación de las imágenes originales, la instalación parcial, fuentes/texturas modificadas y el deshacer independiente de los iconos. Los fixtures no contienen datos comerciales; la suite no demuestra funcionamiento jugable ni acreditación de otras revisiones. Los replays privados y el candidato se documentan en [MENTAS_GEN6_XY_CANDIDATO.md](MENTAS_GEN6_XY_CANDIDATO.md). Se ejecuta en CI.
 
 `--nds-trainers-only` comprueba lectura y edición manual de entrenadores, conversión de formatos, conservación de datos, rebuild/reapertura y replay de recetas históricas y nuevas (fixtures Gen4/Gen5). Se incluye en `--nds-only`.
 
@@ -366,7 +372,11 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--pokefeur-probe` | exactamente 3 |  |
 | `--read-facilities` | 1 o más |  |
 | `--story-probe` | 1 o más |  |
+| `--xy-curve-probe` | 1 o más | Curva de entrenadores X/Y en memoria con cuatro configuraciones de Trainer Level Caps: ventanas entre jefes, suelos auditados, mínimo 5, postgame intacto y casos conocidos. No escribe. |
+| `--xy-recipe-probe` | exactamente 5 | `<salida> <extracciones> <proyecto> <receta.json> <cantidad>`: Batch real de X/Y (rebuild) y reextracción de cada ROM; comprueba contrato, Player Level Caps sincronizado, mentas, iconos, Persistent Items, recordador, clases originales y curva. Salidas nuevas; el proyecto solo se lee. |
+| `--xy-rom-check` | exactamente 4 | `<rom.3ds> <extracción nueva> <proyecto> <receta.json>`: reextrae una ROM del Batch y aplica las mismas comprobaciones que `--xy-recipe-probe`. |
 | `--trainer-dump` | exactamente 2 |  |
+| `--xy-integration-probe` | 2 o más | `inspect` o `preview` sobre un proyecto X/Y, u `order`/`apply` con pasos `caps`, `caps-update`, `caps-remove`, `mints`, `icons`, `pi`: `order` aplica, deshace en orden inverso y compara todos los bytes; `apply` conserva el resultado. Solo copias aisladas. |
 | `--template-load-probe` | exactamente 3 |  |
 | `--read-field6` | 1 o más |  |
 | `--read-hm6` | 1 o más |  |

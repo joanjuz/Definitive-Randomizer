@@ -145,6 +145,11 @@ internal sealed class SystemsView : UserControl
     internal void OpenRelearnerForChecks()=>_navigate("UsumRelearner");
     private void BuildMechanics(Panel stack)
     {
+        if(_project.GameConfiguration.XY)
+        {
+            var mints=Card("Mentas Gen6 · Pokémon X/Y","Instala las 21 mentas de naturaleza y sus iconos corregidos, también sobre datos randomizados.","Vista previa, comprobación del código nativo, integridad CRO/CRR e historial reversible.");
+            AddButton((StackPanel)mints.Child,"Abrir Mentas Gen6",()=>_navigate("Gen6NatureMints"));stack.Children.Add(mints);
+        }
         if(_project.GameConfiguration.USUM){
             var mints=Card("Mentas Gen7 — Ultra Sol / Ultra Luna","Instala 21 mentas consumibles y consulta el estado del parche. Cambian la naturaleza real del Pokémon.","Se comprueban huellas de US/UM y recursos; instalación transaccional y deshacer. Después puedes añadirlas manualmente desde Tiendas y BP.");
             AddButton((StackPanel)mints.Child,"Abrir Mentas Gen7",()=>_navigate("UsumNatureMints"));stack.Children.Add(mints);
@@ -180,6 +185,13 @@ internal sealed class SystemsView : UserControl
         open.IsEnabled=_project.GameConfiguration.USUM;
         if(!_project.GameConfiguration.USUM)open.ToolTip="Solo validado para Ultra Sun y Ultra Moon.";
         if(ProjectFeatureAvailability.Supports(_project,"PlayerCaps"))stack.Children.Add(cap);
+        if(ProjectFeatureAvailability.Supports(_project,"PlayerCapsXY"))
+        {
+            var xyCaps=Card("Player Level Caps · X/Y","Límite de nivel de tu equipo según las medallas, sincronizable con Trainer Level Caps.","X e Y originales o randomizados; convive con mentas, Persistent Items y recordador. Disponible en Global Template y Batch.","code.bin + DllBattle.cro");
+            AddButton((StackPanel)xyCaps.Child,"Abrir Player Level Caps X/Y",()=>_navigate("PlayerCapsXY"));stack.Children.Add(xyCaps);
+            var classes=Card("Clases de entrenador · X/Y","Recupera las clases originales sin volver a randomizar los equipos.","Solo cambia la clase; con vista previa e historial.","trdata");
+            AddButton((StackPanel)classes.Child,"Restaurar clases de entrenador",()=>_navigate("TrainerClassesXY"));stack.Children.Add(classes);
+        }
         if(ProjectFeatureAvailability.Supports(_project,"MegaAbilitySync"))
         {
             // Own card (USUM only): the state is read without writing; install, update and removal stay in the editor with its checks and history.

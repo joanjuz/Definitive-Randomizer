@@ -42,6 +42,18 @@ internal static class TrainerStoryChecks
         int? Lower(IReadOnlyList<int> m)=>m.Contains(200)?15:null;
         check(new[]{4,5,6}.All(id=>profile2.Target(id,Lower,Ace,2)<15),"Story_LowerLaterCapKeepsTrainersBelowIt");
         check(profile2.Matches(Ace)&&!profile2.Matches(id=>id==200?31:Ace(id)),"Story_RomhackWithOtherBossLevelsFallsBackToCapsByLevel");
+        // Structural recognition: the same roster with re-levelled bosses keeps the chronology; a different roster does not.
+        check(profile2.MatchesLayout(10,10,id=>aces.ContainsKey(id))&&!profile2.MatchesLayout(11,10,id=>aces.ContainsKey(id))&&!profile2.MatchesLayout(10,10,id=>id!=5&&aces.ContainsKey(id)),
+            "Story_LayoutRecognitionIgnoresLevelsButNotTheRoster");
+        check(profile2.Target(5,None,Ace,2,out int start)!=null&&start==20&&profile2.Target(9,None,Ace,2,out int none) is null&&none==0,"Story_WindowStartIsThePreviousCap");
+        check(profile2.Target(1,None,Ace,2,out _,5)>=5,"Story_MinimumLevelAppliesToTheFirstWindow");
+        // Audited X/Y placements (tools/story-chronology/xy_audit.py) and their floors.
+        var xy=TrainerStoryProfile.Load("XY")!;
+        check(xy.Points[151].Stage==3&&xy.Points[248].Stage==5&&xy.Points[403].Stage==6&&xy.Points[344].Stage==7&&xy.Points[536].Stage==8
+            &&new[]{341,342,343,593,594,595}.All(id=>xy.Points[id].Stage==8&&xy.Floors.Contains(id)),"Story_XYAuditedPlacementsAfterTheirBoss");
+        check(xy.Floors.Count==59&&xy.Floors.All(id=>xy.Points[id].Stage is 7 or 8)&&TrainerStoryProfile.LayoutCount("XY")==785&&TrainerStoryProfile.LayoutCount("ORAS") is null,
+            "Story_XYFloorsOnlyAfterABossAndLayoutOnlyForXY");
+        check(new[]{"ORAS","SM","DP","Pt","HGSS","BW","B2W2","SWSH"}.All(k=>TrainerStoryProfile.Load(k)!.Floors.Count==0),"Story_OtherGamesUnchangedByTheXYAudit");
     }
 
     /// <summary>

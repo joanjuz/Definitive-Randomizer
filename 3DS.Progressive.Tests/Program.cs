@@ -235,6 +235,12 @@ if(args.Length==1&&args[0]=="--gen6-persistent-items-only")
     Gen6PersistentItemsChecks.Run(Check,Reject);
     Console.WriteLine($"Completed {checks} Gen6 Persistent Items synthetic patch and transaction checks.");return;
 }
+if(args.Length==1&&args[0]=="--xy-integration-only"){XYIntegrationChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} XY integration synthetic checks (Player Level Caps, recipe contract, trainer classes); no gameplay validated.");return;}
+if(args.Length==1&&args[0]=="--gen6-mints-only")
+{
+    Gen6MintPolicyChecks.Run(Check,Reject);
+    Console.WriteLine($"Completed {checks} Gen6 mint synthetic policy, native patch and transaction checks; no gameplay validated.");return;
+}
 if(args.Length==1&&args[0]=="--patch-capability-only")
 {
     PatchCapabilityChecks.Run(Check,Reject);
@@ -318,6 +324,7 @@ if(args.Length==1&&args[0]=="--transaction-races-only"){TransactionRaceChecks.Ru
 if(args.Length==1&&args[0]=="--undo-toctou-only"){UndoToctouChecks.Run(Check);Console.WriteLine($"Completed {checks} undo TOCTOU checks.");return;}
 if(args.Length==1&&args[0]=="--history-inspection-only"){HistoryInspectionChecks.Run(Check);Console.WriteLine($"Completed {checks} history inspection checks.");return;}
 if(args.Length==1&&args[0]=="--rebuild-stability-only"){RebuildStabilityChecks.Run(Check);Console.WriteLine($"Completed {checks} rebuild stability checks.");return;}
+if(args.Length==1&&args[0]=="--rom-extraction-only"){RomExtractionChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} ROM extraction checks (synthetic containers).");return;}
 if(args.Length==1&&args[0]=="--rebuild-cache-only"){RebuildCacheChecks.Run(Check);Console.WriteLine($"Completed {checks} rebuild cache checks.");return;}
 if(args.Length==1&&args[0]=="--titles6-only"){TitleScreenChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} Gen6 title checks.");return;}
 if(args.Length==1&&args[0]=="--tutors6-only"){Tutor6Checks.Run(Check,Reject);Tutor6CompatibilityChecks.Run(Check,Reject);BatchSourcePolicyChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} ORAS tutor checks.");return;}
@@ -329,6 +336,19 @@ if(args.Length==1&&args[0]=="--utility-ui-only")
 }
 if(args.Length==1&&args[0]=="--nds-ui-only"){Exception? failure=null;var thread=new Thread(()=>{try{var app=new ThreeDS.Progressive.App();app.InitializeComponent();WpfTestHost.SuppressStartup();ThreeDS.Progressive.StudioDialog.AutomatedChecks=true;NdsUiChecks.RunUi(Check);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)throw failure;Console.WriteLine($"Completed {checks} DS randomizer UI checks (off-screen; not interactive).");return;}
 if(args.Length==3&&args[0]=="--trainer-dump"){TrainerDump.Run(args[1],args[2]);return;}
+if(args.Length==5&&args[0]=="--xy-rom-check"){XYRecipeProbe.CheckRom(args[1],args[2],args[3],args[4],Check);Console.WriteLine($"Completed {checks} X/Y checks on one re-extracted Batch ROM (not in game).");return;}
+if(args.Length==6&&args[0]=="--xy-recipe-probe"){XYRecipeProbe.Run(args[1],args[2],args[3],args[4],int.Parse(args[5]),Check);Console.WriteLine($"Completed {checks} X/Y recipe checks on real Batch ROMs (rebuilt and re-extracted; not in game).");return;}
+if(args.Length>=3&&args[0]=="--xy-integration-probe")
+{
+    // Writes only inside the given isolated project copy and undoes its own history entries.
+    string mode=args[1],root=args[2];
+    if(mode=="inspect"&&args.Length==3)XYIntegrationProbe.Inspect(root);
+    else if(mode=="preview"&&args.Length==3)XYIntegrationProbe.PreviewOnly(root,Check);
+    else if(mode=="order"&&args.Length>3)XYIntegrationProbe.Order(root,args[3..],Check);
+    else if(mode=="apply"&&args.Length>3)XYIntegrationProbe.Apply(root,args[3..],Check);
+    else{Console.Error.WriteLine("Uso: --xy-integration-probe inspect|preview <proyecto> | order|apply <proyecto> <pasos...>");Environment.Exit(2);}
+    Console.WriteLine($"Completed {checks} XY integration checks on a real project copy (not in game).");return;
+}
 if(args.Length==4&&args[0]=="--template-load-probe")
 {
     // Read only: loads a Global Template, or a history exported from «Historial», as the app does, and prints what it holds.
@@ -338,6 +358,7 @@ if(args.Length==4&&args[0]=="--template-load-probe")
     return;
 }
 if(args.Length>=2&&args[0]=="--story-probe"){Exception? failure=null;var thread=new Thread(()=>{try{var app=new ThreeDS.Progressive.App();app.InitializeComponent();WpfTestHost.SuppressStartup();ThreeDS.Progressive.StudioDialog.AutomatedChecks=true;TrainerStoryChecks.Probe(args[1..],Check);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)throw failure;Console.WriteLine($"Completed {checks} story chronology checks (real data in memory; nothing written).");return;}
+if(args.Length>=2&&args[0]=="--xy-curve-probe"){Exception? failure=null;var thread=new Thread(()=>{try{var app=new ThreeDS.Progressive.App();app.InitializeComponent();WpfTestHost.SuppressStartup();ThreeDS.Progressive.StudioDialog.AutomatedChecks=true;XYCurveProbe.Run(args[1..],Check);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)throw failure;Console.WriteLine($"Completed {checks} X/Y trainer curve checks (real data in memory; nothing written).");return;}
 if(args.Length==3&&args[0]=="--nds-ui-probe"){Exception? failure=null;var thread=new Thread(()=>{try{var app=new ThreeDS.Progressive.App();app.InitializeComponent();WpfTestHost.SuppressStartup();ThreeDS.Progressive.StudioDialog.AutomatedChecks=true;NdsUiChecks.Probe(args[1],args[2]);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)throw failure;return;}
 if(args.Length==1&&args[0]=="--nds-map-layout-only"){PlatinumMapLayoutChecks.Run(Check);Console.WriteLine($"Completed {checks} Platinum map layout checks (synthetic).");return;}
 if(args.Length==3&&args[0]=="--nds-map-terrain-probe"){PlatinumTerrainChecks.Probe(args[2],args[1]);return;}
@@ -803,7 +824,7 @@ GlobalEditorBridgeChecks.Run(Check, Reject);
 EvolutionParityChecks.Run(Check, Reject);
 BattleFacilityChecks.Run(Check, Reject);
 RestoreChecks.Run(Check, Reject);
-BatchGen6Checks.Run(Check, Reject); NativeGen6BatchChecks.Run(Check,Reject);
+BatchGen6Checks.Run(Check, Reject);XYIntegrationChecks.Run(Check,Reject); NativeGen6BatchChecks.Run(Check,Reject);
 CatchBatchChecks.Run(Check,Reject);
 ShinyBatchChecks.Run(Check,Reject);
 GlobalCompletionChecks.Run(Check,Reject);

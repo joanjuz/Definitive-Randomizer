@@ -1,0 +1,87 @@
+{
+  "purpose": "Observed research identities only. No installation admission or gameplay certification. Independent NCCH title pins; no update extrapolation.",
+  "titles": {
+    "0004000000055D00": {
+      "game": "X",
+      "resources": {
+        "ncchheader.bin": {
+          "size": 512,
+          "sha256": "C35912A8ED8296DB4758D865C5F50BB17D75FD32B404F9872ECB2C3E5B646E7F"
+        },
+        "exheader.bin": {
+          "size": 2048,
+          "sha256": "AE8BBDE2BABB4A0222CDF08D2E71DABA27EA4DEB3C4FA9D17600D2068901F4DB"
+        },
+        "ExeFS/.code.bin": {
+          "size": 5156864,
+          "sha256": "0F6D3E1D66CBCD55D46FA453DB4B6AA489E03C3537C6B24026F2A53AF142797A"
+        },
+        "RomFS/DllBattle.cro": {
+          "size": 1040384,
+          "sha256": "9C07A3342DFBA4ADFC3569271D65FE9FAD88F1E271D5BA650179377E60D0A5A1"
+        },
+        "RomFS/DllBag.cro": {
+          "size": 102400,
+          "sha256": "572FDD6305CF086B204938BD4558A3E806B1D8875FF2D9D424104F0A852854A2"
+        },
+        "RomFS/DllField.cro": {
+          "size": 1302528,
+          "sha256": "ED043EB6C5D4057D64CEEFDA99B59B0978412B982427551F6C99BF6084BE6489"
+        },
+        "RomFS/static.crs": {
+          "size": 36864,
+          "sha256": "30D10ADA3F829AE5AE2080C15D27DDF809B3D852CBAF5928C44E609764BFFDAA"
+        },
+        "RomFS/.crr/static.crr": {
+          "size": 8192,
+          "sha256": "D9611CA325E149A15D0B97DE5DE6FF1175D0317269CA4D4B2A7EFB6A82C93CEB"
+        },
+        "RomFS/a/2/2/0": {
+          "size": 40272,
+          "sha256": "59F9A844495D55176E57CDFA1C7CF4E317CECB4A0FC6479A2578C1B9087D352E"
+        }
+      }
+    },
+    "0004000000055E00": {
+      "game": "Y",
+      "resources": {
+        "ncchheader.bin": {
+          "size": 512,
+          "sha256": "C83D1FAF22DECCF1223F16ABF77219664C1E73F684922D146DA388D9A590B139"
+        },
+        "exheader.bin": {
+          "size": 2048,
+          "sha256": "F64B947A13E9B634665E5A4D7D7E7FB7410201871AD091510967BE72A7BEF47C"
+        },
+        "ExeFS/.code.bin": {
+          "size": 5156864,
+          "sha256": "62554AC3D494F6A333D92B156AD239017114ECF95367A97DB57E251456692FE7"
+        },
+        "RomFS/DllBattle.cro": {
+          "size": 1040384,
+          "sha256": "9C07A3342DFBA4ADFC3569271D65FE9FAD88F1E271D5BA650179377E60D0A5A1"
+        },
+        "RomFS/DllBag.cro": {
+          "size": 102400,
+          "sha256": "572FDD6305CF086B204938BD4558A3E806B1D8875FF2D9D424104F0A852854A2"
+        },
+        "RomFS/DllField.cro": {
+          "size": 1302528,
+          "sha256": "F4D77DD5FE18888A51513E13864F84AF0FDA2D0A3420334CD0E886BC9F080BD3"
+        },
+        "RomFS/static.crs": {
+          "size": 36864,
+          "sha256": "598EAA950FEC39DD4D7915257299B4BCECE7E143F3542A31EB5772E7F89FECBD"
+        },
+        "RomFS/.crr/static.crr": {
+          "size": 8192,
+          "sha256": "0637C64185F94AD937044E73600248A0CAAE811E9CD2DDBBB3E90F88E0B06248"
+        },
+        "RomFS/a/2/2/0": {
+          "size": 40272,
+          "sha256": "59F9A844495D55176E57CDFA1C7CF4E317CECB4A0FC6479A2578C1B9087D352E"
+        }
+      }
+    }
+  }
+}

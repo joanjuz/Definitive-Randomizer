@@ -7,6 +7,9 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 | Tema | Documento vigente |
 |---|---|
 | Runner de pruebas y sus opciones | [RUNNER_PRUEBAS.md](RUNNER_PRUEBAS.md) |
+| Integración X/Y: Player Level Caps general, Global/Batch, convivencia de parches, curva de Kalos, mínimo 5, clases y Better Movesets | [XY_INTEGRACION.md](XY_INTEGRACION.md) |
+| Cronología X/Y: entrenadores reubicados por equipo original y firmas pendientes | [XY_CRONOLOGIA_AUDITORIA.md](XY_CRONOLOGIA_AUDITORIA.md) |
+| Player Level Caps X/Y: auditoría de partidas, rutas EXP/Caramelo Raro y bloqueos nativos | [PLAYER_LEVEL_CAPS_GEN6_XY.md](PLAYER_LEVEL_CAPS_GEN6_XY.md) |
 | Persistent Items X/Y: investigación nativa protegida, perfiles observados y bloqueo de producción | [PERSISTENT_ITEMS_GEN6_XY.md](PERSISTENT_ITEMS_GEN6_XY.md) |
 | Persistent Items X/Y: CFG acotado, escritores directos, snapshot y modelo de procedencia | [PERSISTENT_ITEMS_GEN6_XY_STATIC_DESIGN.md](PERSISTENT_ITEMS_GEN6_XY_STATIC_DESIGN.md) |
 | Persistent Items X/Y: candidatos BNE→BHI / BEQ→B, aceptación X y validación Y separada | [PERSISTENT_ITEMS_GEN6_XY_TWO_GATES.md](PERSISTENT_ITEMS_GEN6_XY_TWO_GATES.md) |
@@ -58,6 +61,9 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 | Mentas USUM fase 1: funcionalidad jugable confirmada, casos pendientes e iconos | [MENTAS_GEN7_USUM_FASE1.md](MENTAS_GEN7_USUM_FASE1.md) |
 | Iconos de mentas USUM fase 1.1: fuentes, conversión, instalación y prueba visual | [MENTAS_GEN7_USUM_ICONOS_FASE11.md](MENTAS_GEN7_USUM_ICONOS_FASE11.md) |
 | Mentas USUM fase 2: pools opcionales, distribución, Global Template y Batch | [MENTAS_GEN7_USUM_FASE2.md](MENTAS_GEN7_USUM_FASE2.md) |
+| XY-MINT: investigación nativa X/Y, replays de naturaleza/estadísticas y contrato protegido de distribución | [MENTAS_GEN6_XY.md](MENTAS_GEN6_XY.md) |
+| XY-MINT: candidato experimental X, handler ARM, instalación reversible y protocolo manual | [MENTAS_GEN6_XY_CANDIDATO.md](MENTAS_GEN6_XY_CANDIDATO.md) |
+| XY-MINT: candidato independiente Y, composición de parches y opciones Global Template / Batch | [MENTAS_GEN6_XY_GLOBAL_BATCH.md](MENTAS_GEN6_XY_GLOBAL_BATCH.md) |
 | Mentas USUM: compatibilidad por regiones y cambios acreditados | [MENTAS_GEN7_USUM_COMPATIBILIDAD.md](MENTAS_GEN7_USUM_COMPATIBILIDAD.md) |
 | Mentas USUM: convivencia con otros parches de `Bag.cro` (anclas en lugar de archivo idéntico) | [MENTAS_GEN7_USUM_CONVIVENCIA_BAG.md](MENTAS_GEN7_USUM_CONVIVENCIA_BAG.md) |
 | Definitive Game Data v1: exportación USUM e integración con Tracker | [Contrato técnico](../contracts/DEFINITIVE_GAME_DATA_V1.md) |
