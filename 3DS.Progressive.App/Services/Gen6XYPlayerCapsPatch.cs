@@ -157,6 +157,24 @@ internal static class Gen6XYPlayerCapsPatch
         byte[] result = (byte[])exheader.Clone(); Put(result, 0x18, (uint)Start); return result;
     }
 
+    // Shape normalizations for the composition contract: only an exact installation is reverted. Any other content is
+    // left untouched so the accredited shape hash (not this module) decides, exactly as before Player Level Caps existed.
+    private static State? Try(Func<State> inspect) { try { return inspect(); } catch (InvalidDataException) { return null; } }
+    internal static byte[] RevertCodeIfInstalled(byte[] code) => Try(() => InspectCode(code, out _)) == State.Installed ? NormalizeCode(code) : code;
+    internal static byte[] RevertBattleIfInstalled(byte[] cro) => Try(() => InspectBattle(cro)) == State.Installed ? NormalizeBattle(cro) : cro;
+    internal static byte[] RevertExheaderIfInstalled(byte[] exheader) => Try(() => InspectExheader(exheader)) == State.Installed ? NormalizeExheader(exheader) : exheader;
+
+    /// <summary>
+    /// Rejects a partial installation: a resource whose caps words are mixed, or caps installed in some resources and not in
+    /// the others. Resources that are neither original nor installed for this module are judged by the contract's hashes.
+    /// </summary>
+    internal static void RequireConsistent(byte[] code, byte[] battle, byte[] exheader)
+    {
+        var states = new[] { Try(() => InspectCode(code, out _)), Try(() => InspectBattle(battle)), Try(() => InspectExheader(exheader)) };
+        Need(!states.Contains(State.Partial) && (!states.Contains(State.Installed) || states.All(s => s == State.Installed)),
+            "Player Level Caps X/Y parcialmente instalado; deshazlo desde el historial.");
+    }
+
     internal static byte[] PatchCode(byte[] original, IReadOnlyList<int> caps)
     {
         Need(InspectCode(original, out _) == State.Original, "code.bin no está en estado original para Player Level Caps.");

@@ -68,6 +68,16 @@ internal static class XYIntegrationChecks
         byte[] ex = Exheader(), extended = Gen6XYPlayerCapsPatch.PatchExheader(ex, true);
         check(Gen6XYPlayerCapsPatch.InspectExheader(ex) == Gen6XYPlayerCapsPatch.State.Original && Gen6XYPlayerCapsPatch.InspectExheader(extended) == Gen6XYPlayerCapsPatch.State.Installed
             && Gen6XYPlayerCapsPatch.NormalizeExheader(extended).AsSpan().SequenceEqual(ex), "XYCaps_ExheaderCodeSizeRoundTrip");
+        // Contract shape normalization: only an exact installation is reverted; foreign content is left to the shape hash.
+        var foreignBattle = (byte[])battle.Clone(); Put(foreignBattle, Gen6XYPlayerCapsPatch.BattleHook, 0xE1A00000);
+        check(ReferenceEquals(Gen6XYPlayerCapsPatch.RevertBattleIfInstalled(foreignBattle), foreignBattle) && Gen6XYPlayerCapsPatch.RevertBattleIfInstalled(bridged).AsSpan().SequenceEqual(battle)
+            && ReferenceEquals(Gen6XYPlayerCapsPatch.RevertCodeIfInstalled(partial), partial) && Gen6XYPlayerCapsPatch.RevertCodeIfInstalled(installed).AsSpan().SequenceEqual(code),
+            "XYContract_ShapeNormalizationRevertsOnlyAnExactInstall");
+        Gen6XYPlayerCapsPatch.RequireConsistent(code, battle, ex); Gen6XYPlayerCapsPatch.RequireConsistent(installed, bridged, extended); Gen6XYPlayerCapsPatch.RequireConsistent(code, foreignBattle, ex);
+        check(true, "XYContract_ConsistentStatesAccepted");
+        reject(() => Gen6XYPlayerCapsPatch.RequireConsistent(installed, battle, extended), "XYContract_CapsMissingInBattleRejected");
+        reject(() => Gen6XYPlayerCapsPatch.RequireConsistent(code, bridged, ex), "XYContract_CapsOnlyInBattleRejected");
+        reject(() => Gen6XYPlayerCapsPatch.RequireConsistent(partial, battle, ex), "XYContract_PartialCodeRejected");
         check(Gen6XYPlayerCapsPatch.Inspect(installed, bridged, extended, out var all) == Gen6XYPlayerCapsPatch.State.Installed && all!.SequenceEqual(caps)
             && Gen6XYPlayerCapsPatch.Inspect(installed, battle, extended, out _) == Gen6XYPlayerCapsPatch.State.Partial, "XYCaps_ThreeResourcesMustAgree");
 

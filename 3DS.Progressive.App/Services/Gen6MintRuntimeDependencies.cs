@@ -47,7 +47,7 @@ internal static class Gen6MintRuntimeDependencies
         Need(code.Length==shape.GetProperty("length").GetInt32(),"Tamaño de ejecutable XY desconocido.");
         // Typed native edits accredited by this contract: Player Level Caps (exact payload/hooks) and the
         // friendship-evolution thresholds. Both are restored to the original words before the complement hash.
-        code=NormalizeFriendshipThresholds(Gen6XYPlayerCapsPatch.NormalizeCode(code));
+        code=NormalizeFriendshipThresholds(Gen6XYPlayerCapsPatch.RevertCodeIfInstalled(code));
         int tm=GameMachine6Service.FindTable(code,false),pickup=Unique(code,GamePickupService.Signature,0x400000)-58;
         var hm=Gen6HmRestriction.Locate(code,false);int stock=GameMart6Service.Find(code,GameMart6Service.CountsXY.Sum()*2);
         Need(tm==shape.GetProperty("tm").GetInt32()&&pickup==shape.GetProperty("pickup").GetInt32()&&hm.Offset==shape.GetProperty("hm").GetInt32()&&stock==shape.GetProperty("stock").GetInt32(),"Una dependencia XY se desplazó.");
@@ -185,7 +185,7 @@ internal static class Gen6MintRuntimeDependencies
         return result;
     }
     internal static byte[] ExheaderShape(byte[] source)
-    {Need(source.Length==2048,"ExHeader truncado.");var result=(byte[])Gen6XYPlayerCapsPatch.NormalizeExheader(source).Clone();result[0xd]&=0xfe;return result;}
+    {Need(source.Length==2048,"ExHeader truncado.");var result=(byte[])Gen6XYPlayerCapsPatch.RevertExheaderIfInstalled(source).Clone();result[0xd]&=0xfe;return result;}
     /// <param name="requireMintTextSlots">False only for callers that never touch text (Player Level Caps): the reserved
     /// mint rows of the eight text archives are then checked only when the mints are installed.</param>
     internal static Gen6MintInstallation Capture(GameProjectSession p,bool requireInstalled=true,bool requireMintTextSlots=true)
@@ -217,7 +217,7 @@ internal static class Gen6MintRuntimeDependencies
             oldHeaders.Add(original.GetProperty("header_sha256").GetString()!);
         }
         // Player Level Caps spans code.bin, DllBattle.cro and the ExHeader: the three must agree.
-        Need(Gen6XYPlayerCapsPatch.Inspect(code,images[Array.FindIndex(files,f=>Path.GetFileName(f)=="DllBattle.cro")],Read(ex),out _)!=Gen6XYPlayerCapsPatch.State.Partial,"Player Level Caps X/Y parcialmente instalado; deshazlo desde el historial.");
+        Gen6XYPlayerCapsPatch.RequireConsistent(code,images[Array.FindIndex(files,f=>Path.GetFileName(f)=="DllBattle.cro")],Read(ex));
         byte[] crr=Read(Path.Combine(rom,".crr/static.crr"));if(requireInstalled)Need(CroIntegrity.RebuildCrr(crr,images).AsSpan().SequenceEqual(crr),"CRR no corresponde al inventario actual.");
         int at=BitConverter.ToInt32(crr,0x350),count=BitConverter.ToInt32(crr,0x354);Need(count==oldHeaders.Count&&at>=0x358&&(long)at+count*32L<=crr.Length,"Tabla CRR incompatible.");
         byte[] normalized=(byte[])crr.Clone();oldHeaders.Sort(StringComparer.Ordinal);for(int i=0;i<count;i++)Convert.FromHexString(oldHeaders[i]).CopyTo(normalized,at+i*32);
