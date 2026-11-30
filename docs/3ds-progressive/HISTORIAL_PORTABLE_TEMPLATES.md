@@ -54,7 +54,7 @@ Un perfil o un Global Template no son una copia de los resultados aleatorios: co
 ## Templates del estudio e instantáneas de Batch
 
 - `authored-template` incorpora el template (`Payload.Template`) al crear la receta si su archivo sigue disponible. Al reproducirlo se usa la copia incorporada, comprobada contra el SHA-256 registrado. Al guardar el Global Template se sigue exportando el archivo junto a la receta cuando existe.
-- Las instantáneas de Batch con un CSV elegido lo incorporan en `MasterBatches.<módulo>.Template`. Al leerlas se materializa en una carpeta temporal por SHA-256, sin necesitar la ruta original.
+- Las instantáneas de Batch con un CSV elegido lo incorporan en `MasterBatches.<módulo>.Template`. Al leerlas se usa, por este orden: en X/Y, el CSV con el mismo SHA-256 junto a la receta (comportamiento existente); el archivo de la ruta registrada si conserva el SHA-256; la copia incorporada, escrita en una carpeta temporal por SHA-256; y, solo en recetas sin copia incorporada, el archivo actual aunque haya cambiado (aviso de SHA-256, como antes).
 
 ## Compatibilidad
 
