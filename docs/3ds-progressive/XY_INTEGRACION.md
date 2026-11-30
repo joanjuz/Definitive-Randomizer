@@ -83,7 +83,7 @@ Ninguna de estas pruebas sustituye la validación dentro del juego.
 
 ## 7. Validación dentro del juego
 
-El propietario jugó las candidatas independientes solicitadas en esta entrega (receta de prueba: X semilla 644215315, Y semilla 770248610; no la ROM de su partida personal) y aprobó los 20 casos solicitados (30/11/2026):
+El propietario aprobó en juego los 20 casos solicitados para esta entrega (30/11/2026). La aceptación es funcional: no se registra en qué título (X o Y) ni en qué candidata se comprobó cada caso, así que no se atribuye a ambos juegos por separado.
 
 | Bloque | Casos | Resultado |
 |---|---|---|
@@ -91,11 +91,12 @@ El propietario jugó las candidatas independientes solicitadas en esta entrega (
 | Mecánicas y tiendas | Compra y uso de mentas; iconos de mentas; Persistent Items; inventarios de tiendas ampliadas; recordador de movimientos | 5/5 |
 | Entrenadores | Nivel mínimo 5; Elisa después de Corelia; gimnasio de Valeria; Molly y Mila; arco del Team Flare; Ruta 21 y Calle Victoria; rivales de Calle Victoria; restaurar clases; probabilidad de Better Movesets | 9/9 |
 
-Alcance: es una aceptación por casos, en emulador, con esas candidatas. No acredita una partida completa con todos los eventos, consola, servicios online, otros volcados ni combinaciones de parches distintas de la receta.
+Alcance: es una aceptación por casos, en emulador. No acredita una validación independiente de cada caso en X y en Y, ni una partida completa con todos los eventos, consola, servicios online, otros volcados ni combinaciones de parches distintas de la receta.
 
 ## 8. Limitaciones conocidas
 
 - Mentas y Persistent Items solo acreditan los textos del volcado con el que se generó su perfil. Un volcado de X con otro texto inglés (`a/0/7/4` distinto) se rechaza para mentas y Persistent Items; Player Level Caps sí lo admite porque no usa texto.
 - 7 firmas de la cronología siguen sin asignar y conservan su ventana anterior: Amancio y Dean (Ruta 15), sin candidato; Gabrielle y Mable (Gruta Helada), Harry (gimnasio de Ástrid), Golbat del laboratorio y Scrafty de la guarida (arco Flare), con varios entrenadores que comparten el mismo equipo original. Resolverlas exige identificar cada encuentro en el juego; no se asignan por aproximación.
 - El volcado alternativo de X solo es compatible con Player Level Caps. Ampliar mentas y Persistent Items a él requiere acreditar antes su banco de texto; no se renormaliza el perfil para admitirlo.
+- No se dispone de una referencia verdaderamente limpia de Pokémon Y: la copia usada como base tenía una instalación anterior de Player Level Caps en `code.bin`, `DllBattle.cro`, el CRR y el ExHeader (sus `trdata`/`trpoke` sí son originales). Una acreditación definitiva con archivos reales de Y requiere un volcado limpio.
 - La validación jugable cubre los casos de la sección 7, no una matriz exhaustiva.
