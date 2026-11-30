@@ -10,23 +10,25 @@ Versión de **acceso anticipado**. Contiene todo lo de la [1.1.0-preview.2](RELE
 
 ## Novedades de la preview.3
 
+En cada tabla, la columna **Juegos** indica dónde está implementada la función (compatibilidad técnica, acreditada con pruebas automáticas y copias reales). La columna **Evidencia** indica lo comprobado jugando: una función implementada en un juego no está validada en él si la evidencia no lo dice.
+
 ### Editores de mapas y eventos
 
 | Función | Juegos | Evidencia |
 | --- | --- | --- |
-| Orientación y visión de entrenadores, renderizado gráfico real, objetos, warps y activadores (PR #114–#117) | Nintendo DS (Platino) | Validación manual; la prueba jugable de objetos, warps y activadores (#117) está pendiente. |
+| Orientación y visión de entrenadores, renderizado gráfico real, objetos, warps y activadores (PR #114–#117) | Platino (CPUE/1) | Aprobado en juego: orientación y visión de un entrenador (Ruta 202) y las tres operaciones de #117 (warp modificado, objeto oculto desplazado y activador ampliado). El renderizado gráfico tiene revisión manual, no prueba jugable. |
 | Editor de mapas Gen6 y Gen7 y movimiento de NPC (PR #118–#121) | X/Y, OR/AS, USUM | Pruebas automáticas y revisión manual. |
-| Orientación de entrenadores (PR #122) | 3DS | Aprobado en juego en Ultra Luna. |
-| Añadir enfermera (PR #123, #130) | X (Gen6), Ultra Luna | Aprobado en juego en X y en Ultra Luna; Ultra Sol pendiente. |
-| Zonas de captura y hierba visible (PR #124–#129) | X, OR, AS, Ultra Sol/Ultra Luna | Aprobado en juego. |
-| Editor de mapas Gen4 (PR #131, #132) | Diamante/Perla, HeartGold/SoulSilver | HeartGold aprobado en juego. |
-| Editor de mapas Gen5, gráficos de edificios y estaciones (PR #133–#136) | Negro, Blanco, Blanco 2 | Negro aprobado en juego; Blanco y Blanco 2 sin prueba jugable completa. |
+| Orientación y visión de entrenadores (PR #122) | X/Y, OR/AS, Ultra Sol/Ultra Luna | Aprobado en juego solo en Ultra Luna (Ruta 1). |
+| Añadir enfermera (PR #123, #130) | X/Y, OR/AS, Ultra Sol/Ultra Luna | Aprobado en juego en X (Ruta 2) y en Ultra Luna (Pueblo Lilii); Y, OR/AS y Ultra Sol sin prueba jugable. |
+| Zonas de captura (PR #124–#127) y hierba visible (PR #128, #129) | Zonas: X/Y, OR/AS, Ultra Sol/Ultra Luna. Hierba visible: solo Ultra Sol/Ultra Luna | Zonas aprobadas en juego en X, Rubí Omega, Zafiro Alfa, Ultra Sol y Ultra Luna (un caso por juego); Y sin prueba jugable. Hierba visible aprobada en un caso en Ultra Luna. |
+| Editor de mapas Gen4 (PR #131, #132) | Diamante (ADAE/5) y HeartGold (IPKE/0). Perla y SoulSilver no tienen perfil | Aprobado en juego: cinco comprobaciones en Diamante y cinco en HeartGold. |
+| Editor de mapas Gen5 (PR #133–#135) y gráficos de edificios, árboles y estaciones de solo lectura (PR #136) | Negro (IRBO/0), Blanco (IRAS/0) y Blanco 2 (IRDO/0). Negro 2 no tiene perfil | Negro aprobado en juego (cuatro comprobaciones); Blanco y Blanco 2 sin prueba jugable. Los gráficos de #136 no tienen revisión jugable. |
 
 ### Mecánicas y CRO
 
 | Función | Juegos | Evidencia |
 | --- | --- | --- |
-| **Caramelos Raros de uso múltiple** (PR #137, #139) | Rubí Omega / Zafiro Alfa, Ultra Sol / Ultra Luna | Confirmado en juego en Rubí Omega y en USUM. |
+| **Caramelos Raros de uso múltiple** (PR #137, #139) | Rubí Omega, Ultra Sol / Ultra Luna. Zafiro Alfa no está admitido | Confirmado en juego en Rubí Omega, Ultra Sol y Ultra Luna. |
 | **Convivencia de mentas con otros parches de `Bag.cro`** (PR #138): reconocimiento por anclas en lugar de huella del archivo completo | Ultra Sol / Ultra Luna | Confirmado en juego junto con Caramelos Raros. |
 | **Habilidades especiales · Multitipo en otras especies** (PR #140), experimental | Ultra Sol / Ultra Luna | Confirmado en juego. |
 | **Habilidades especiales · Disfraz en otras especies** (PR #141), experimental | Ultra Sol / Ultra Luna | Confirmado en juego con el instalador definitivo. |
@@ -53,7 +55,7 @@ Todas las instalaciones nativas de X/Y comprueban el título y las partes del ju
 | **Tiendas ampliadas**: se actualizan los 26 punteros de tiendas de X/Y (antes solo el primero) y se reparan proyectos existentes desde Tiendas | X, Y | Aprobado en juego (inventarios ampliados). |
 | **Global Template y Batch**: instalaciones de mentas, iconos, Persistent Items y Player Level Caps (`xy.player-level-caps`), mentas en tiendas o suelo, cronología y nivel mínimo también en el motor del Batch | X, Y | Batch real con rebuild y reextracción en X e Y. |
 
-Las aprobaciones de la integración (PR #150) cubren 20 casos comprobados por el propietario. Son funcionales: no indican en qué título se comprobó cada caso.
+Las aprobaciones de la integración (PR #150) cubren 20 casos comprobados por el propietario. Son funcionales: no indican en qué título se comprobó cada caso, así que no equivalen a una validación jugable independiente en X y en Y. La compatibilidad con ambos títulos está acreditada con pruebas automáticas y con Batch, rebuild y reextracción de copias reales.
 
 **Correcciones de compatibilidad y estabilidad en X/Y:**
 
