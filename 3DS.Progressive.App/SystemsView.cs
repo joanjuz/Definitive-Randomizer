@@ -185,6 +185,11 @@ internal sealed class SystemsView : UserControl
         open.IsEnabled=_project.GameConfiguration.USUM;
         if(!_project.GameConfiguration.USUM)open.ToolTip="Solo validado para Ultra Sun y Ultra Moon.";
         if(ProjectFeatureAvailability.Supports(_project,"PlayerCaps"))stack.Children.Add(cap);
+        if(ProjectFeatureAvailability.Supports(_project,"PlayerCapsXYExperimental"))
+        {
+            var xyCaps=Card("Player Level Caps · X/Y (experimental)","Límites personalizados según medallas y Liga.","Solo copias de prueba con dependencias originales acreditadas. Validación jugable pendiente; Global y Batch no habilitados.","Prototipo nativo");
+            AddButton((StackPanel)xyCaps.Child,"Abrir Player Level Caps X/Y",()=>_navigate("PlayerCapsXYExperimental"));stack.Children.Add(xyCaps);
+        }
         if(ProjectFeatureAvailability.Supports(_project,"MegaAbilitySync"))
         {
             // Own card (USUM only): the state is read without writing; install, update and removal stay in the editor with its checks and history.

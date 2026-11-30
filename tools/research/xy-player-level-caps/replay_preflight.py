@@ -12,7 +12,7 @@ from native_inventory import inspect, require
 from inspect_persistent_items import garc_members
 
 
-def replay(code, record, level):
+def replay(code, record, level, expected_cap=100, initialize=None, hook_range=None):
     from unicorn import Uc, UC_ARCH_ARM, UC_MODE_ARM, UC_HOOK_CODE
     from unicorn.arm_const import (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2,
                                    UC_ARM_REG_R3, UC_ARM_REG_PC, UC_ARM_REG_SP, UC_ARM_REG_LR)
@@ -25,6 +25,8 @@ def replay(code, record, level):
     uc.mem_map(0x1200000, 0x1000)
     pokemon, item, heap, stack = 0x1001000, 0x1002000, 0x1003000, 0x1010000
     uc.mem_write(item, bytes(record))
+    if initialize is not None:
+        initialize(uc)
     preserved = {getattr(arm_const, f'UC_ARM_REG_R{i}'): 0xC0000000 + i for i in range(4, 12)}
     for reg, value in preserved.items():
         uc.reg_write(reg, value)
@@ -54,7 +56,8 @@ def replay(code, record, level):
             require(r0 == item, 'Release targets another allocation')
             result = 0
         else:
-            require(0x33EA8C <= offset <= 0x33F298 or 0x3A22B8 <= offset <= 0x3A2610,
+            require(0x33EA8C <= offset <= 0x33F298 or 0x3A22B8 <= offset <= 0x3A2610
+                    or (hook_range is not None and hook_range[0] <= pc < hook_range[1]),
                     f'Preflight escaped to unmodelled code 0x{offset:X}')
             if offset == 0x3A22B8:
                 require(r0 == item, 'Native parameter decoder targets another record')
@@ -70,7 +73,7 @@ def replay(code, record, level):
             'Preflight return/stack mismatch')
     require(all(uc.reg_read(reg) == value for reg, value in preserved.items()), 'Preflight callee-saved register mismatch')
     result = uc.reg_read(UC_ARM_REG_R0)
-    require(result == (1 if level < 100 else 0), 'Original Candy preflight differs from level100 rule')
+    require(result == (1 if level < expected_cap else 0), 'Candy preflight differs from expected cap')
     require(calls.count('0x1ff520') == 1 and calls.count('0x68ae4') == 1, 'Unexpected lifetime/getter count')
     require(0x1D in parameters, 'Rare Candy level parameter was not queried')
     require(bytes(uc.mem_read(pokemon, 0x100)) == bytes(0x100), 'Preflight mutated synthetic Pokemon')
