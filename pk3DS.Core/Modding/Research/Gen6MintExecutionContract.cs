@@ -77,7 +77,9 @@ public static class Gen6MintExecutionContract
         if(!root.TryGetProperty("Game",out var game)||!string.Equals(game.GetString(),"XY",StringComparison.OrdinalIgnoreCase)||
             !root.TryGetProperty("Actions",out var actions)||actions.ValueKind!=JsonValueKind.Array)return generated;
         var rows=actions.EnumerateArray().Where(a=>a.TryGetProperty("Id",out var id)&&string.Equals(id.GetString(),"rng.seed",StringComparison.OrdinalIgnoreCase)).ToArray();
-        if(rows.Length==0)return generated;
+        // Without rng.seed the batch seed is a random int: the X/Y trainer replay seed must be 0..2^31-1, so a
+        // negative draw (about half of them) aborted the ROM with "Falta la semilla del replay X/Y".
+        if(rows.Length==0)return generated&0x7fffffff;
         if(rows.Length!=1||index<0||!rows[0].TryGetProperty("Parameters",out var parameters)||!parameters.TryGetProperty("value",out var value)||
             !int.TryParse(value.ToString(),System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out int seed)||seed<0)
             throw new InvalidDataException("rng.seed requiere Parameters.value entero entre 0 y 2147483647.");

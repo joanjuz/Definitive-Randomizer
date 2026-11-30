@@ -96,6 +96,12 @@ internal static class XYIntegrationChecks
         reject(() => Gen6MintRecipeBridge.ReadCaps(new JsonObject { ["Caps"] = "16,30,37,45,47,52,65,78,82,85", ["Extra"] = "1" }), "XYRecipe_UnknownParameterRejected");
         reject(() => Gen6MintRecipeBridge.ReadCaps(new JsonObject { ["Caps"] = "16,30,37,45,47,52,65,78,82,85", ["Sync"] = "dgd" }), "XYRecipe_UnknownSyncRejected");
         reject(() => Gen6MintRecipeBridge.ReadCaps(new JsonObject { ["Caps"] = "16,30,37,45,47,52,65,78,82,-5" }), "XYRecipe_NegativeCapRejected");
+        // Batch seeds: a negative random draw must not abort the X/Y trainer replay; rng.seed keeps its exact sequence.
+        string noSeed = Recipe("none", true), withSeed = noSeed.Replace("\"Actions\":[", "\"Actions\":[{\"Id\":\"rng.seed\",\"Parameters\":{\"value\":\"1234\"}},");
+        check(pk3DS.Core.Modding.Research.Gen6MintExecutionContract.SeedForRom(noSeed, 0, -5) is >= 0 and var masked && masked == (-5 & 0x7fffffff)
+            && pk3DS.Core.Modding.Research.Gen6MintExecutionContract.SeedForRom(noSeed, 1, 77) == 77, "XYRecipe_RandomBatchSeedIsNeverNegative");
+        check(pk3DS.Core.Modding.Research.Gen6MintExecutionContract.SeedForRom(withSeed, 0, -5) == 1234 && pk3DS.Core.Modding.Research.Gen6MintExecutionContract.SeedForRom(withSeed, 1, -5) == (int)((1234u + 0x9E3779B9u) & 0x7fffffffu),
+            "XYRecipe_SavedSeedSequenceUnchanged");
         var doc = GlobalTemplateDocument.Parse(Recipe("trainer-level-caps", true), "XY", 6);
         check(Gen6MintRecipeBridge.HasCaps(doc) && Gen6MintRecipeBridge.ResolveCaps(doc)[0] == 20 && Gen6MintRecipeBridge.ResolveCaps(doc)[8] == 88, "XYRecipe_SyncFollowsTheRecipeTrainerCaps");
         check(Gen6MintRecipeBridge.ResolveCaps(GlobalTemplateDocument.Parse(Recipe("none", true), "XY", 6)).SequenceEqual(caps), "XYRecipe_WithoutSyncKeepsTheStoredTable");
