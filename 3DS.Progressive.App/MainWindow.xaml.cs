@@ -412,6 +412,7 @@ public partial class MainWindow : Window
                 "ShinyRate"=>_shinyRateView=new ShinyRateView(_session,_shinyOptions),
                 "PlayerCaps"=>new PlayerLevelCapsView(_session),
                 "PlayerCapsXY"=>new XYPlayerCapsView(_session),
+                "TrainerClassesXY"=>new XYTrainerClassView(_session),
                 "CroRecipes"=>_croRecipesView=new CroRecipesView(_session),
                 "UsumRelearner"=>_relearnerView=new UsumRelearnerView(_session),
                 "UsumNatureMints"=>new UsumNatureMintView(_session,()=>NavigateSystem("Marts")),
@@ -479,7 +480,7 @@ public partial class MainWindow : Window
             "Trainers"=>TrainersButton,"Encounters"=>EncountersButton,
             "StaticEncounters"=>StaticEncountersButton,"MachineTutor"=>MachineTutorButton,
             "LevelUp"=>LevelUpButton,"Items"=>ItemsButton,"Marts"=>MartsButton,"GameText"=>GameTextButton,"StoryText"=>StoryTextButton,
-            "History"=>HistoryButton,"PlayerCaps" or "PlayerCapsXY"=>MechanicsButton,
+            "History"=>HistoryButton,"PlayerCaps" or "PlayerCapsXY" or "TrainerClassesXY"=>MechanicsButton,
             "GlobalTemplate"=>GlobalTemplateButton,"BatchRom"=>BatchRomButton,
             _=>null
         };
@@ -498,7 +499,7 @@ public partial class MainWindow : Window
             SectionHost.Visibility=Visibility.Visible;
             return;
         }
-        if(section is "PlayerCapsXY" or "TitleScreen6" or "TitleScreen7" or "Tutor6" or "RestoreSelected" or "Graphics" or "SMDH" or "GarcShuffle")
+        if(section is "PlayerCapsXY" or "TrainerClassesXY" or "TitleScreen6" or "TitleScreen7" or "Tutor6" or "RestoreSelected" or "Graphics" or "SMDH" or "GarcShuffle")
         {Section_Click(new Button{Tag=section},new RoutedEventArgs());return;}
         if(section is "FacilityNormal" or "FacilityAlternate")
         {Section_Click(new Button{Tag=section},new RoutedEventArgs());return;}

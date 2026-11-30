@@ -189,6 +189,8 @@ internal sealed class SystemsView : UserControl
         {
             var xyCaps=Card("Player Level Caps · X/Y","Límite de nivel de tu equipo según las medallas, sincronizable con Trainer Level Caps.","X e Y originales o randomizados; convive con mentas, Persistent Items y recordador. Disponible en Global Template y Batch.","code.bin + DllBattle.cro");
             AddButton((StackPanel)xyCaps.Child,"Abrir Player Level Caps X/Y",()=>_navigate("PlayerCapsXY"));stack.Children.Add(xyCaps);
+            var classes=Card("Clases de entrenador · X/Y","Recupera las clases originales sin volver a randomizar los equipos.","Solo cambia la clase; con vista previa e historial.","trdata");
+            AddButton((StackPanel)classes.Child,"Restaurar clases de entrenador",()=>_navigate("TrainerClassesXY"));stack.Children.Add(classes);
         }
         if(ProjectFeatureAvailability.Supports(_project,"MegaAbilitySync"))
         {

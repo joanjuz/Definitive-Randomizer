@@ -16,6 +16,8 @@ public partial class TrainerRand : Form
     public TrainerRand(List<TrainerLevelCapRule> levelCapRules = null)
     {
         InitializeComponent();
+        // X/Y: class randomization is off unless saved settings or a recipe enable it explicitly.
+        if (Main.Config.XY) CHK_RandomClass.Checked = false;
         LevelCapRules = levelCapRules?.Select(r => r.Clone()).ToList() ?? [];
         MoveRules = TrainerMoveRule.FromLevelCapRules(LevelCapRules);
         AddProgressiveBSTControls();
