@@ -162,6 +162,7 @@ internal sealed class GlobalTemplateDocument
         var current=Actions.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var added=new Dictionary<string,JsonObject>(StringComparer.OrdinalIgnoreCase);
         var notes=new List<string>();
+        bool based=_root["ProgressiveApp"]?["PartialSnapshot"]?.GetValue<bool>()!=true;
         foreach(var entry in history.Entries)
         {
             if(entry.Parameters.ContainsKey("ManualOperation")||entry.Parameters.ContainsKey("ManualEdits"))continue;
@@ -181,7 +182,8 @@ internal sealed class GlobalTemplateDocument
                 id=pk3DS.Core.Modding.Research.Gen6MintExecutionContract.InstallAction;
             // An ordered recipe from the history has no settings for engine actions applied outside a Global Template:
             // only actions that need none are kept; the rest are reported instead of running with other settings.
-            if(ordered&&!entry.Parameters.ContainsKey("GlobalApplication")&&!NativeRecipeCompletion.SettingsFree(Generation,Game).Contains(id,StringComparer.OrdinalIgnoreCase)&&!current.Contains(id))
+            // With an applied Global Template as base, that recipe configures the action (previous semantics).
+            if(ordered&&!based&&!entry.Parameters.ContainsKey("GlobalApplication")&&!NativeRecipeCompletion.SettingsFree(Generation,Game).Contains(id,StringComparer.OrdinalIgnoreCase)&&!current.Contains(id))
             {notes.Add(entry.Module+" · "+entry.Action+" ("+id+"): se aplicó sin una configuración que la receta pueda reproducir y no se incluyó.");continue;}
             var parameters=entry.Parameters.TryGetValue("ActionParameters",out var payload)?JsonNode.Parse(payload):null;
             if(!current.Add(id))

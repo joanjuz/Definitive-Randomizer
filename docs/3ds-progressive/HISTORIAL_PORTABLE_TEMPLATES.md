@@ -79,7 +79,7 @@ Las operaciones aleatorias (`batch-action` de randomización, `editor-action`) s
 | Randomizar Entrenadores (con template registrado) | `editor-action` |
 | Randomizaciones de editores que registran todas sus opciones (Objetos, Megas, Movimientos huevo, Evoluciones con el motor original, MT/MO, tutores y tiendas Gen6…) | `editor-action`, si el proyecto confirma el editor y sus opciones |
 | Field Items Gen7, encuentros con template de opciones, entrenadores sin template registrado | **no reproducible**: el historial no registra su template de opciones |
-| Otras acciones del motor aplicadas fuera de un Global Template, sin configuración | **no reproducible**: no se ejecutan con otra configuración |
+| Otras acciones del motor con identificador | con un Global Template aplicado como base: acción de la receta, configurada por esa base (semántica anterior); sin base: **no reproducible**, no se ejecutan con otra configuración |
 | Ajustes Gen7 (obediencia, sin Megas, pista del Ultraumbral) | acción de la receta (no necesitan configuración) |
 | Global Templates anteriores al último | parcial: solo lo que el último también configura |
 | Ediciones manuales, recursos, parches registrados como operación manual | operaciones ordenadas (sin cambios) |
@@ -98,11 +98,16 @@ Lo no reproducible se enumera en `ProgressiveApp.HistoryCoverage.Notes`. Una rec
 - Perfiles: formato 1, según [el contrato](../contracts/SHAREABLE_PROFILE_V1.md).
 - La lista `Actions` sigue sin repeticiones: las repeticiones viven en las operaciones ordenadas.
 
-## Limitaciones
+## Limitaciones (deuda técnica)
+
+Una receta o un perfil que deja algo fuera se declara **parcial** (`HistoryCoverage.Notes`, «Receta PARCIAL», `coverage: "partial"`).
+
 
 - Las randomizaciones de editores cuyo template de opciones no registra el historial (Field Items Gen7, encuentros salvajes Gen7 con template) quedan fuera y la receta se declara parcial.
 - Solo el último Global Template aplicado es la base; los anteriores se informan.
 - Sin un Global Template intermedio no hace falta secuencia: las operaciones ya se ejecutan en el orden del historial dentro de la fase final.
+- Las acciones del motor aplicadas después de la base se ejecutan dentro del paso de la base, con su configuración.
+- Pendiente para la integración: Batch real con dos semillas sobre una copia independiente y pruebas jugables.
 
 ## Pruebas
 
