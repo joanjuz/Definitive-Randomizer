@@ -4523,7 +4523,28 @@ public partial class SMTE : Form
 
     private static int[] FinalizePower(int[] moves, int species, int level, HashSet<int> source, MoveRandomizer move, TrainerMoveRule rule, string owner)
         => _power.Finalize(moves, level, source ?? Enumerable.Range(1, Math.Min(Main.Config.Info.MaxMoveID, Main.Config.Moves.Length) - 1),
-            move.rDMG ? move.rDMGCount : 0, m => IsPowerReplacementEligible(m, species, rule, move), owner);
+            move.rDMG ? move.rDMGCount : 0, m => IsPowerReplacementEligible(m, species, rule, move), owner,
+            candidates => PickEmergencyAttack(species, rule, candidates));
+
+    /// <summary>«Garantizar al menos un movimiento ofensivo»: chooses the emergency attack among the candidates the filter
+    /// accepted. STAB moves of the Pokémon's own types that match its strongest attack stat come first, then STAB, then the
+    /// category of the stronger stat; the pick inside the best tier uses the engine's random generator.</summary>
+    private static int PickEmergencyAttack(int species, TrainerMoveRule rule, IReadOnlyList<int> candidates)
+    {
+        if (candidates.Count == 0)
+            return 0;
+        int[] types = Main.SpeciesStat[species].Types;
+        int category = rule?.UseStrongestAttackStat == true ? GetPreferredMoveCategory(species, rule.MixedTolerance) : 0;
+        bool Stab(int m) => types.Contains(Main.Config.Moves[m].Type);
+        bool Strong(int m) => category == 0 || Main.Config.Moves[m].Category == category;
+        foreach (var tier in new Func<int, bool>[] { m => Stab(m) && Strong(m), Stab, Strong, _ => true })
+        {
+            var tierMoves = candidates.Where(tier).OrderBy(m => m).ToList();
+            if (tierMoves.Count > 0)
+                return tierMoves[(int)(Util.Random32() % tierMoves.Count)];
+        }
+        return 0;
+    }
 
     /// <summary>A replacement keeps the mandatory exclusions and the status and category limits of the trainer's rule.</summary>
     private static bool IsPowerReplacementEligible(int moveID, int species, TrainerMoveRule rule, MoveRandomizer move)
