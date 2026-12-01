@@ -18,15 +18,26 @@ Opción de «Randomizar todos los Pokémon» en Level Up Moves para X/Y, Rubí O
 | Superficie | Cómo se guarda | Sin la propiedad |
 | --- | --- | --- |
 | Editor WPF | casilla «Escalar potencia según el nivel» (`LevelUpRandomSettings.ScalePowerByLevel`) | desactivada |
-| Historial | la entrada «Level Up Moves · Randomizar todos» registra `ActionId=level-up-moves.randomize`, `Scope=All` y todas sus opciones, entre ellas `ScalePowerByLevel` (0/1) | las entradas anteriores no registraban opciones: siguen sin reproducirse |
-| Receta desde el historial / perfil | operación ordenada `editor-action` (`Module` «Level Up Moves») con `Options.ScalePowerByLevel`; se reproduce con el mismo servicio WPF y, en Batch, con la semilla derivada de la ROM | desactivada |
+| Historial | la entrada «Level Up Moves · Randomizar todos» registra `ActionId=level-up-moves.randomize`, `Scope=All` y todas sus opciones, entre ellas `ScalePowerByLevel` (0/1) y `ExcludedMoves` (lista efectiva de exclusiones) | las entradas anteriores no registraban opciones: siguen sin reproducirse |
+| Receta desde el historial / perfil | operación ordenada `editor-action` (`Module` «Level Up Moves») con `Options.ScalePowerByLevel` y `Exclusions` (la lista registrada; sin ella, la del editor, con la misma secuencia aleatoria); se reproduce con el mismo servicio WPF y, en Batch, con la semilla derivada de la ROM | desactivada |
 | Global Template original y Batch (`LegacyBatch`) | `RandSettings` → `LevelUpEditor6`/`LevelUpEditor7` → `CHK_ScalePower` (`True` o `False`) (también lo escribe el Randomizado guiado) | casilla desmarcada del formulario: desactivada |
 
-Al combinar el historial con un Global Template cargado (receta clásica), la randomización del editor WPF se sigue declarando sin equivalente (`HistoryCoverage`): sus exclusiones no son las del formulario original y no se ejecuta con otra configuración. Una versión anterior que reciba la operación la rechaza explícitamente («no hay un editor Level Up Moves»).
+Al combinar el historial con un Global Template cargado (receta clásica), la randomización del editor WPF se sigue declarando sin equivalente (`HistoryCoverage`) y no se ejecuta con otra configuración (ver «Deuda técnica»). Una versión anterior que reciba la operación la rechaza explícitamente («no hay un editor Level Up Moves»).
 
 ## Diferencias conocidas
 
-- Batch Gen6 (`LevelUpEditor6`) no excluye Esquema ni Relevo, que el editor WPF sí excluye; es una diferencia previa del conjunto elegido. El orden por potencia es la misma función en los dos motores. En Gen7 las exclusiones coinciden y el resultado es idéntico byte a byte con la misma semilla.
+- Una randomización hecha en el editor y reproducida desde el historial (también en Batch) conserva sus exclusiones efectivas, Esquema y Relevo incluidos en Gen6: la operación lleva la lista y la reproducción la aplica tal cual.
+- Las recetas originales con `RandSettings` (`LevelUpEditor6`) conservan la lista de su formulario, que en Gen6 no excluye Esquema ni Relevo; no se cambia para no alterar sus resultados ni su secuencia aleatoria. El orden por potencia es la misma función en los dos motores. En Gen7 las listas coinciden y el resultado es idéntico byte a byte con la misma semilla.
+
+## Deuda técnica: historial combinado con un Global Template cargado
+
+Incorporar la randomización del editor a una receta clásica no se hace por una incompatibilidad estructural, compartida con todas las operaciones ordenadas del historial (Batch de Movimientos/Pokémon y randomizaciones de editores, que P1 tampoco incorpora en ese caso):
+
+- La receta clásica no tiene secuencia: ejecuta primero todas las acciones del template cargado y después las operaciones. Ese template no ocupa ninguna posición en el historial, así que no se puede saber si la randomización de Level Up iba antes o después de sus acciones.
+- Varias acciones leen los learnsets (`tms.sanity`, `move-tutors.sanity`, movimientos de entrenadores y estáticos) o los reescriben (`level-up-moves.*`). Ejecutar la operación al final cambiaría el resultado respecto al proyecto.
+- Convertirla en la acción `level-up-moves.randomize` la configuraría con las `RandSettings` del template (otras opciones y, en Gen6, otras exclusiones).
+
+Solución prevista: dar posición a la base cargada en `RecipeSequence` (paso de acciones explícito) o reconstruir la receta desde el historial. Hasta entonces, la receta creada solo desde el historial reproduce la randomización con sus opciones exactas.
 
 ## Pruebas
 

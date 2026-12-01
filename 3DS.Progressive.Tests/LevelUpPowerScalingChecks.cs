@@ -243,6 +243,22 @@ internal static class LevelUpPowerScalingChecks
         var data=DiskMoves(source);var sa=Sets(a);var sd=Sets(d);var all=Enumerable.Range(1,sa.Length-1).ToArray();
         check(a.SequenceEqual(b)&&!a.SequenceEqual(c),game+" Batch replay: same seed, same learnsets; another seed, others");
         check(all.All(i=>Ascending(sa[i].Moves,data)),game+" the replayed learnsets are scaled");
+
+        // Effective exclusions travel with the operation (Gen6: Sketch, Baton Pass and HMs) and the replay uses them.
+        var excluded=LevelUpRandomizationRecipe.Exclusions(ManualOperations.Read(loaded).Single(o=>o["Kind"]!.GetValue<string>()==HistoryOperationCapture.EditorKind)["Payload"]!.AsObject());
+        check(excluded is not null&&excluded.ToHashSet().SetEquals(new GameLevelUpService(source.Session).Exclusions(Settings(source,true)))&&excluded.Contains(166)&&excluded.Contains(226)&&(gen==7||excluded.Contains(57)),
+            game+" the operation records the effective exclusions (Sketch, Baton Pass"+(gen==6?", HMs":", Z-Moves")+")");
+        check(all.All(i=>!sa[i].Moves.Any(excluded!.Contains)),game+" the replayed learnsets (Batch seed) never contain an excluded move");
+        GlobalTemplateDocument Variant(Action<JsonObject> change)
+        {
+            var json=JsonNode.Parse(loaded.ToJson())!.AsObject();
+            foreach(var o in json["ProgressiveApp"]!["ManualEdits"]!["Operations"]!.AsArray())change(o!["Payload"]!.AsObject());
+            return GlobalTemplateDocument.Parse(json.ToJsonString(),game,gen);
+        }
+        check(Replay(Variant(p=>p.Remove("Exclusions")),101).SequenceEqual(a),game+" an operation without recorded exclusions keeps the editor's list and its random sequence");
+        int frequent=all.SelectMany(i=>sa[i].Moves).GroupBy(m=>m).OrderByDescending(g=>g.Count()).First().Key;
+        var tightened=Sets(Replay(Variant(p=>p["Exclusions"]!.AsArray().Add(frequent)),101));
+        check(all.All(i=>!tightened[i].Moves.Contains(frequent)),game+" the replay applies the recorded list, not one recomputed by the current editor");
         check(all.All(i=>{var copy=sd[i].Moves.ToArray();LevelUpPowerScaling.Order(copy,data);return copy.SequenceEqual(sa[i].Moves)&&sd[i].Levels.SequenceEqual(sa[i].Levels);})&&all.Count(i=>!Ascending(sd[i].Moves,data))>all.Length/2,
             game+" an earlier recipe without the option replays the random order with the same selection");
 

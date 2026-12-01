@@ -13,7 +13,7 @@ namespace ThreeDS.Progressive.Services;
 internal static class LevelUpRandomizationRecipe
 {
     internal const string ActionId="level-up-moves.randomize",Module="Level Up Moves",Action="Randomizar todos";
-    internal const string ScalePower="ScalePowerByLevel";
+    internal const string ScalePower="ScalePowerByLevel",ExcludedMoves="ExcludedMoves";
     private static readonly (string Key,int Min,int Max)[] Required=
     [
         ("AllowHms",0,1),("BiasByType",0,1),("StabPercent",0,100),("Expand",0,1),("ExpandTo",1,100),
@@ -25,7 +25,7 @@ internal static class LevelUpRandomizationRecipe
     {
         static string B(bool value)=>value?"1":"0";
         static string N(int value)=>value.ToString(CultureInfo.InvariantCulture);
-        return new Dictionary<string,string>
+        var parameters=new Dictionary<string,string>
         {
             ["ActionId"]=ActionId,["Scope"]="All",
             ["AllowHms"]=B(s.AllowHms),["BiasByType"]=B(s.BiasByType),["StabPercent"]=N(s.StabPercent),
@@ -33,6 +33,25 @@ internal static class LevelUpRandomizationRecipe
             ["Spread"]=B(s.Spread),["SpreadTo"]=N(s.SpreadTo),["ExcludeFixedDamage"]=B(s.ExcludeFixedDamage),
             [ScalePower]=B(s.ScalePowerByLevel),
         };
+        // The effective exclusions (Sketch and Baton Pass included) travel with the options.
+        if(s.Exclusions is {} excluded)parameters[ExcludedMoves]=string.Join(",",excluded.Select(N));
+        return parameters;
+    }
+
+    /// <summary>Adds the recorded exclusions to the operation captured from <paramref name="e"/>.</summary>
+    internal static void CaptureExclusions(HistoryEntry e,JsonObject payload)
+    {
+        if(!IsHistoryEntry(e)||!e.Parameters.TryGetValue(ExcludedMoves,out var raw))return;
+        payload["Exclusions"]=new JsonArray(raw.Split(',',StringSplitOptions.RemoveEmptyEntries)
+            .Select(s=>(JsonNode)JsonValue.Create(int.Parse(s,CultureInfo.InvariantCulture))!).ToArray());
+    }
+    /// <summary>Recorded exclusions of an operation; null for one recorded without them (the editor's list).</summary>
+    internal static int[]? Exclusions(JsonObject payload)
+    {
+        if(payload["Exclusions"] is null)return null;
+        if(payload["Exclusions"] is not JsonArray list||list.Count>1000)throw new InvalidDataException("Exclusiones de Level Up no válidas.");
+        var ids=list.Select(n=>n is JsonValue v&&v.TryGetValue(out int id)&&id>0?id:throw new InvalidDataException("Exclusión de Level Up no válida.")).ToArray();
+        return ids;
     }
 
     internal static bool IsHistoryEntry(HistoryEntry e)=>e.Module==Module&&e.Parameters.GetValueOrDefault("ActionId")==ActionId;
@@ -59,7 +78,7 @@ internal static class LevelUpRandomizationRecipe
     {
         if(project.Generation is not (6 or 7))return "Level Up Moves de 3DS solo se reproduce en X/Y, Rubí Omega/Zafiro Alfa, Sol/Luna y Ultra Sol/Ultra Luna";
         if(payload["Scope"] is not JsonValue scope||scope.GetValue<string>()!="All")return "la randomización de Level Up solo admite el alcance Todos";
-        try{_=Read(payload["Options"]!.AsObject());}
+        try{_=Read(payload["Options"]!.AsObject());_=Exclusions(payload);}
         catch(InvalidDataException ex){return ex.Message;}
         return null;
     }
@@ -68,7 +87,7 @@ internal static class LevelUpRandomizationRecipe
     internal static int Replay(GameProjectSession project,JsonObject payload,int seed,bool validateOnly)
     {
         if(Unsupported(project,payload) is {} why)throw new InvalidDataException("No se puede reproducir «"+Module+" · "+Action+"»: "+why+".");
-        var settings=Read(payload["Options"]!.AsObject());
+        var settings=Read(payload["Options"]!.AsObject()) with{Exclusions=Exclusions(payload)};
         var service=new GameLevelUpService(project);
         pk3DS.Core.Util.ReseedRand(seed);
         var preview=service.PrepareRandomization(settings);

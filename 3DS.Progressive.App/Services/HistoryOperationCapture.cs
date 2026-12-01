@@ -16,7 +16,7 @@ namespace ThreeDS.Progressive.Services;
 internal static class HistoryOperationCapture
 {
     internal const string BatchKind="batch-action",EditorKind="editor-action",Format="DefinitiveRandomizer.HistoryOperation.v1";
-    private static readonly string[] Meta=["Seed","SeedPolicy","Scope","ScopeAll","Dependencies","ActionId","Settings","Controls","TrainerTemplate","SectionKey"];
+    private static readonly string[] Meta=["Seed","SeedPolicy","Scope","ScopeAll","Dependencies","ActionId","Settings","Controls","TrainerTemplate","SectionKey",LevelUpRandomizationRecipe.ExcludedMoves];
     private static readonly HashSet<string> EditorActionIds=new(StringComparer.OrdinalIgnoreCase)
     {"trainers.randomize","egg-moves.randomize","evolutions.randomize","evolutions.every-level","evolutions.remove-trade","machines6.randomize","move-tutors.randomize","marts.randomize","marts.add-rare-candies",
      LevelUpRandomizationRecipe.ActionId};
@@ -71,6 +71,7 @@ internal static class HistoryOperationCapture
         var payload=new JsonObject{["Format"]=Format,["Module"]=e.Module,["Action"]=e.Action,["ActionId"]=e.Parameters.GetValueOrDefault("ActionId"),["Options"]=options,
             ["Scope"]=Scope(e.Parameters),["Semantics"]="FreshPerRun",["HistoryEntry"]=e.Id.ToString()};
         if(e.Parameters.TryGetValue("TrainerTemplate",out var template))payload["Template"]=template;
+        LevelUpRandomizationRecipe.CaptureExclusions(e,payload);
         return new JsonObject{["Kind"]=EditorKind,["Key"]=EditorKind+":"+e.Id.ToString("N"),["Payload"]=payload};
     }
 
