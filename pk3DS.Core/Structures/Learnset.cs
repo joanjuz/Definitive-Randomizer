@@ -57,6 +57,27 @@ public abstract class Learnset
         return moves;
     }
 
+    /// <summary>As <see cref="GetEncounterMoves(int)"/>, skipping the moves <paramref name="allowed"/> rejects
+    /// (Progressive Move Power): the result is the last four allowed moves learned up to <paramref name="level"/>.</summary>
+    public int[] GetEncounterMoves(int level, Func<int, bool> allowed)
+    {
+        const int count = 4;
+        int[] moves = new int[count];
+        int ctr = 0;
+        for (int i = 0; i < Moves.Length; i++)
+        {
+            if (Levels[i] > level)
+                break;
+            int move = Moves[i];
+            if (moves.AsSpan().Contains(move) || !allowed(move))
+                continue;
+
+            moves[ctr++] = move;
+            ctr &= 3;
+        }
+        return moves;
+    }
+
     /// <summary>Returns the index of the lowest level move if the Pokémon were encountered at the specified level.</summary>
     /// <remarks>Helps determine the minimum level an encounter can be at.</remarks>
     /// <param name="level">The level the Pokémon was encountered at.</param>

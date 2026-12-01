@@ -26,6 +26,11 @@ public sealed class TrainerRandomizerTemplate
     public TrainerMoveSettingsTemplate MoveSettings { get; set; }
     public TrainerLevelCapsTemplate LevelCaps { get; set; }
     public TrainerMoveRulesTemplate TrainerMoveRules { get; set; }
+
+    // Progressive Move Power: maximum power of trainer moves by final level. Absent in templates captured before it
+    // existed (and when off with the initial table), so those templates keep their JSON and replay with the option off.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public pk3DS.Core.Randomizers.TrainerMovePowerSettings MovePower { get; set; }
 }
 
 public sealed class ProgressiveBSTTemplate
@@ -343,6 +348,13 @@ public static class TrainerRandomizerTemplateFile
                 if (sorted[i].MinLevel <= sorted[i - 1].MaxLevel)
                     throw new InvalidDataException("Progressive BST ranges overlap.");
             }
+        }
+
+        if (template.MovePower is not null)
+        {
+            var errors = template.MovePower.Validate();
+            if (errors.Count != 0)
+                throw new InvalidDataException("Invalid Progressive Move Power table: " + string.Join(" ", errors));
         }
 
         if (template.MoveSettings is not null)

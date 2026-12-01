@@ -226,6 +226,8 @@ public partial class TrainerRand : Form
     private ComboBox CB_SmartHeldItemMode;
     private CheckBox CHK_BetterMovesets;
     private TrainerMoveSettingsTemplate _globalMoveSettings=new();
+    // Progressive Move Power (template node MovePower). Null: the option is off and the template carries no state.
+    private pk3DS.Core.Randomizers.TrainerMovePowerSettings _movePower;
 
     private List<ProgressiveBSTRule> ProgressiveBSTRules = GetDefaultProgressiveBSTRules();
     private List<TrainerLevelCapRule> LevelCapRules = [];
@@ -478,6 +480,7 @@ public partial class TrainerRand : Form
         RSTE.rNoFixedDamage = CHK_NoFixedDamage.Checked;
         RSTE.rBetterMovesets = CHK_BetterMovesets?.Checked ?? false;
         RSTE.rGlobalMoveSettings=_globalMoveSettings;
+        RSTE.rMovePower = _movePower?.Clone();
 
         RSTE.rMove = CB_Moves.SelectedIndex == 1;
         RSTE.rNoMove = CB_Moves.SelectedIndex == 2;
@@ -710,11 +713,15 @@ public partial class TrainerRand : Form
                     EVs = r.OverrideEVs,
                 }).ToList(),
             },
+            MovePower = _movePower is null || _movePower.IsEmptyDefault ? null : _movePower.Clone(),
         };
     }
 
     private void ApplyTrainerTemplate(TrainerRandomizerTemplate template, bool showMessage = true)
     {
+        // A template without MovePower (every template before the option existed) leaves it off.
+        _movePower = template.MovePower?.Clone();
+
         if (template.ProgressiveBST is not null)
         {
             ProgressiveBSTRules = (template.ProgressiveBST.Ranges ?? [])

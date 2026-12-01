@@ -536,6 +536,11 @@ public partial class RSTE : Form
     public static List<ProgressiveBSTRule> rProgressiveBSTRules = [];
     public static List<TrainerLevelCapRule> rLevelCapRules = [];
     public static List<TrainerMoveRule> rTrainerMoveRules = [];
+    // Progressive Move Power: persisted state (null = off) and the filter of the current randomization.
+    public static pk3DS.Core.Randomizers.TrainerMovePowerSettings rMovePower;
+    private static pk3DS.Core.Randomizers.TrainerMovePowerFilter _power;
+    /// <summary>Diagnostics of the last randomization with Progressive Move Power (null when the option was off).</summary>
+    public static pk3DS.Core.Randomizers.TrainerMovePowerDiagnostics LastMovePowerDiagnostics;
     internal static bool[] rThemedClasses = [];
     private static string[] rTags;
     private static int[] megaEvos;
@@ -683,6 +688,7 @@ public partial class RSTE : Form
         rProgressiveBSTRules = [];
         rLevelCapRules = [];
         rTrainerMoveRules = [];
+        rMovePower = null;
 
         rGiftPercent = 0;
         rForceFullyEvolvedLevel = 0;
@@ -706,6 +712,9 @@ public partial class RSTE : Form
             rDMGCount = rDMGCount,
             BannedMoves = banned,
         };
+        // Progressive Move Power reads the effective move data of the project (balances and manual edits included).
+        _power = rMovePower?.CreateFilter(Main.Config.Moves);
+        LastMovePowerDiagnostics = _power?.Diagnostics;
 
         rImportant = new string[CB_TrainerID.Items.Count];
         rTags = Main.Config.ORAS ? GetTagsORAS() : GetTagsXY();
@@ -872,6 +881,9 @@ public partial class RSTE : Form
         CB_TrainerID.SelectedIndex = 1;
         RandomizationSessionState.MarkAction("trainers.randomize");
         WinFormsUtil.Alert("Randomized all Trainers according to specification!", "Smart Items were applied only to Use-checked Move Rules trainers. Ban Bad Items applies to the regular random item pool when enabled.");
+        if (_power is not null)
+            WinFormsUtil.Alert(_power.Diagnostics.Summary());
+        _power = null;
     }
 
 
@@ -1291,10 +1303,16 @@ public partial class RSTE : Form
                 pk.Form = (ushort)Randomizer.GetRandomForme(pk.Species, rRandomMegas, true, Main.SpeciesStat);
             }
 
+            // Progressive Move Power: every move source below draws only moves inside the range of the final level.
+            var allowed = _power?.For(pk.Level);
+            var powerRule = PowerRule(moveRule, pk.Level, trainerID, p);
+
             // random
             if (rMove)
             {
+                move.CandidateFilter = allowed;
                 var pkMoves = move.GetRandomMoveset(pk.Species, 4);
+                move.CandidateFilter = null;
                 for (int m = 0; m < 4; m++)
                     pk.Moves[m] = (ushort)pkMoves[m];
             }
@@ -1303,7 +1321,9 @@ public partial class RSTE : Form
             if (rNoMove)
             {
                 t.Moves = true;
-                var pkMoves = learn.GetCurrentMoves(pk.Species, pk.Form, pk.Level, 4);
+                var pkMoves = _power is null
+                    ? learn.GetCurrentMoves(pk.Species, pk.Form, pk.Level, 4)
+                    : _power.CurrentMoves(learn.GetLearnset(pk.Species, pk.Form), pk.Level);
                 for (int m = 0; m < 4; m++)
                     pk.Moves[m] = (ushort)pkMoves[m];
             }
@@ -1316,15 +1336,19 @@ public partial class RSTE : Form
                     pk.Moves[m] = (ushort)pkMoves[m];
             }
 
-            // high-power attacks
-            if (rForceHighPower && pk.Level >= rForceHighPowerLevel)
+            // high-power attacks (with Progressive Move Power: the strongest moves of the learnset inside the range)
+            bool highPower = rForceHighPower && pk.Level >= rForceHighPowerLevel;
+            if (highPower)
             {
-                var pkMoves = learn.GetHighPoweredMoves(pk.Species, pk.Form, 4);
+                var pkMoves = _power is null
+                    ? learn.GetHighPoweredMoves(pk.Species, pk.Form, 4)
+                    : _power.HighPowered(learn.GetMovesUpToLevel(pk.Species, pk.Form, 100), pk.Level);
                 for (int m = 0; m < 4; m++)
                     pk.Moves[m] = (ushort)pkMoves[m];
             }
 
-            if (ShouldUseBetterMoveset(moveRule, trainerID, isImportantTrainer, trainerGroup, pk.Level) && !rMetronome)
+            bool betterMoveset = ShouldUseBetterMoveset(moveRule, trainerID, isImportantTrainer, trainerGroup, pk.Level) && !rMetronome;
+            if (betterMoveset)
             {
                 t.Moves = true;
                 int teamWeatherMask = GetTeamWeatherSupportMask(t);
@@ -1335,23 +1359,43 @@ public partial class RSTE : Form
                     pk.Moves.Select(z => (int)z),
                     move,
                     learn,
-                    moveRule,
+                    powerRule,
                     move.rDMG ? move.rDMGCount : 0,
                     pk.Ability,
                     6,
                     teamWeatherMask,
-                    rGlobalMoveSettings?.BetterMovesetsIncludeTMs??false
+                    rGlobalMoveSettings?.BetterMovesetsIncludeTMs??false,
+                    allowed
                 );
                 for (int m = 0; m < 4; m++)
                     pk.Moves[m] = (ushort)pkMoves[m];
             }
 
-            if (ShouldApplyMoveRule(moveRule) && !rMetronome)
+            bool ruleApplied = ShouldApplyMoveRule(moveRule) && !rMetronome;
+            var powerSource = _power is null ? null : PowerSource(pk.Species, pk.Form, pk.Level, move, learn, betterMoveset, highPower);
+            if (ruleApplied)
             {
                 t.Moves = true;
-                var pkMoves = ApplyTrainerMoveRule(pk.Moves.Select(z => (int)z).ToArray(), pk.Species, moveRule, move, move.rDMG ? move.rDMGCount : 0);
+                var pkMoves = ApplyTrainerMoveRule(pk.Moves.Select(z => (int)z).ToArray(), pk.Species, powerRule, move, move.rDMG ? move.rDMGCount : 0, powerSource, allowed);
                 for (int m = 0; m < 4; m++)
                     pk.Moves[m] = (ushort)pkMoves[m];
+            }
+
+            // Progressive Move Power: final check of the moveset before Smart Items. Metronome and movesets nothing
+            // generated (original moves kept) are left as they are and counted as preserved.
+            if (_power is not null)
+            {
+                bool generated = rMove || rNoMove || highPower || betterMoveset || ruleApplied;
+                if (!generated || (rMetronome && !highPower))
+                    _power.Diagnostics.MarkPreserved();
+                else
+                {
+                    var finalMoves = _power.Finalize(pk.Moves.Select(z => (int)z).ToArray(), pk.Level,
+                        powerSource ?? AllMoves(), move.rDMG ? move.rDMGCount : 0,
+                        m => IsPowerReplacementEligible(m, pk.Species, powerRule, move), $"Entrenador {trainerID}, Pokémon {p + 1}");
+                    for (int m = 0; m < 4; m++)
+                        pk.Moves[m] = (ushort)finalMoves[m];
+                }
             }
             // v4.8.8 final Smart Held Items pass.
             // This must run after moves are finalized so items can match the final moveset.
@@ -1437,12 +1481,55 @@ public partial class RSTE : Form
         return rTrainerBetterMovesetTemplate?.ShouldApply(trainerID, isImportantTrainer, trainerGroup, level, applyWhenEmpty: true) ?? true;
     }
 
+    /// <summary>Progressive Move Power: a rule whose minimum power exceeds the maximum of the level is resolved in favour of
+    /// the table (the minimum becomes that maximum and the conflict is reported). Without the option the rule is unchanged.</summary>
+    private static TrainerMoveRule PowerRule(TrainerMoveRule rule, int level, int trainerID, int slot)
+    {
+        if (_power is null || rule is null || rule.MinMovePower <= 0)
+            return rule;
+        int minimum = ClampMovePower(rule.MinMovePower);
+        int resolved = _power.ResolveRuleMinimum(minimum, level, $"Entrenador {trainerID}, Pokémon {slot + 1}");
+        if (resolved == minimum)
+            return rule;
+        var clone = rule.Clone();
+        clone.MinMovePower = resolved;
+        return clone;
+    }
+
+    /// <summary>
+    /// Progressive Move Power: the moves the configuration allows for this Pokémon. Better Movesets: its pool (level-up up to
+    /// the level, plus compatible TMs/HMs when enabled). Force High Power: the whole learnset. Level-up moves: the learnset up
+    /// to the level. Null: any move (random movesets and rules over original moves).
+    /// </summary>
+    private static HashSet<int> PowerSource(int species, int form, int level, MoveRandomizer move, LearnsetRandomizer learn, bool betterMoveset, bool highPower)
+    {
+        if (betterMoveset)
+            return SmartTrainerMovePicker.GetBetterMovesetPool(species, form, level, move, learn, 6, rGlobalMoveSettings?.BetterMovesetsIncludeTMs ?? false);
+        if (highPower)
+            return learn.GetMovesUpToLevel(species, form, 100).ToHashSet();
+        if (rNoMove)
+            return learn.GetMovesUpToLevel(species, form, level).ToHashSet();
+        return null;
+    }
+
+    private static IEnumerable<int> AllMoves() => Enumerable.Range(1, Math.Min(Main.Config.Info.MaxMoveID, Main.Config.Moves.Length) - 1);
+
+    /// <summary>A replacement keeps the mandatory exclusions and the status and category limits of the trainer's rule.</summary>
+    private static bool IsPowerReplacementEligible(int moveID, int species, TrainerMoveRule rule, MoveRandomizer move)
+    {
+        if (moveID <= 0 || moveID >= Main.Config.Moves.Length || move.BannedMoves.Contains(moveID))
+            return false;
+        return rule is null || !ShouldApplyMoveRule(rule) || IsMoveAllowedByTrainerRule(moveID, species, rule, move, false, true);
+    }
+
     private static bool ShouldApplyMoveRule(TrainerMoveRule rule)
     {
         return rule is not null && (rule.MinMovePower > 0 || rule.UseStrongestAttackStat || !rule.AllowStatusMoves);
     }
 
-    private static int[] ApplyTrainerMoveRule(int[] moves, int species, TrainerMoveRule rule, MoveRandomizer move, int minimumDamagingMoves = 0)
+    // pool/allowed (Progressive Move Power): replacements come from the moves the configuration permits and stay inside the
+    // power range. Both null keep the previous behaviour and random sequence.
+    private static int[] ApplyTrainerMoveRule(int[] moves, int species, TrainerMoveRule rule, MoveRandomizer move, int minimumDamagingMoves = 0, IReadOnlySet<int> pool = null, Func<int, bool> allowed = null)
     {
         if (!ShouldApplyMoveRule(rule))
             return moves;
@@ -1453,10 +1540,10 @@ public partial class RSTE : Form
         for (int i = 0; i < result.Length; i++)
         {
             int moveID = result[i];
-            if (IsMoveAllowedByTrainerRule(moveID, species, rule, move, true, true))
+            if (IsMoveAllowedByTrainerRule(moveID, species, rule, move, true, true) && (allowed is null || allowed(moveID)))
                 continue;
 
-            int replacement = GetRandomMoveByTrainerRule(species, rule, used, move);
+            int replacement = GetRandomMoveByTrainerRule(species, rule, used, move, pool, allowed);
             if (replacement <= 0)
                 continue;
 
@@ -1464,10 +1551,10 @@ public partial class RSTE : Form
             used.Add(replacement);
             result[i] = replacement;
         }
-        return EnsureMinimumDamagingMovesByTrainerRule(result, species, rule, move, minimumDamagingMoves);
+        return EnsureMinimumDamagingMovesByTrainerRule(result, species, rule, move, minimumDamagingMoves, pool, allowed);
     }
 
-    private static int[] EnsureMinimumDamagingMovesByTrainerRule(int[] moves, int species, TrainerMoveRule rule, MoveRandomizer move, int minimumDamagingMoves)
+    private static int[] EnsureMinimumDamagingMovesByTrainerRule(int[] moves, int species, TrainerMoveRule rule, MoveRandomizer move, int minimumDamagingMoves, IReadOnlySet<int> pool = null, Func<int, bool> allowed = null)
     {
         if (minimumDamagingMoves <= 0)
             return moves;
@@ -1475,7 +1562,7 @@ public partial class RSTE : Form
         var result = moves.ToArray();
         int required = Math.Clamp(minimumDamagingMoves, 0, result.Length);
 
-        int current = result.Count(m => IsDamagingMoveAllowedByTrainerRule(m, species, rule, move, true, true));
+        int current = result.Count(m => IsDamagingMoveAllowedByTrainerRule(m, species, rule, move, true, true) && (allowed is null || allowed(m)));
         if (current >= required)
             return result;
 
@@ -1484,10 +1571,10 @@ public partial class RSTE : Form
         for (int i = 0; i < result.Length && current < required; i++)
         {
             int moveID = result[i];
-            if (IsDamagingMoveAllowedByTrainerRule(moveID, species, rule, move, true, true))
+            if (IsDamagingMoveAllowedByTrainerRule(moveID, species, rule, move, true, true) && (allowed is null || allowed(moveID)))
                 continue;
 
-            int replacement = GetRandomDamagingMoveByTrainerRule(species, rule, used, move);
+            int replacement = GetRandomDamagingMoveByTrainerRule(species, rule, used, move, pool, allowed);
             if (replacement <= 0)
                 continue;
 
@@ -1509,31 +1596,38 @@ public partial class RSTE : Form
         return data.Category != 0 && data.Power > 0;
     }
 
-    private static int GetRandomDamagingMoveByTrainerRule(int species, TrainerMoveRule rule, HashSet<int> used, MoveRandomizer move)
+    // The relaxed tiers drop the rule's minimum power or category, never the Progressive Move Power range.
+    private static int GetRandomDamagingMoveByTrainerRule(int species, TrainerMoveRule rule, HashSet<int> used, MoveRandomizer move, IReadOnlySet<int> pool = null, Func<int, bool> allowed = null)
     {
-        int replacement = GetRandomDamagingMoveByTrainerRule(species, rule, used, move, true, true);
+        int replacement = GetRandomDamagingMoveByTrainerRule(species, rule, used, move, true, true, pool, allowed);
         if (replacement > 0)
             return replacement;
 
-        replacement = GetRandomDamagingMoveByTrainerRule(species, rule, used, move, false, true);
+        replacement = GetRandomDamagingMoveByTrainerRule(species, rule, used, move, false, true, pool, allowed);
         if (replacement > 0)
             return replacement;
 
-        replacement = GetRandomDamagingMoveByTrainerRule(species, rule, used, move, true, false);
+        replacement = GetRandomDamagingMoveByTrainerRule(species, rule, used, move, true, false, pool, allowed);
         if (replacement > 0)
             return replacement;
 
-        return GetRandomDamagingMoveByTrainerRule(species, rule, used, move, false, false);
+        return GetRandomDamagingMoveByTrainerRule(species, rule, used, move, false, false, pool, allowed);
     }
 
-    private static int GetRandomDamagingMoveByTrainerRule(int species, TrainerMoveRule rule, HashSet<int> used, MoveRandomizer move, bool enforcePower, bool enforceCategory)
+    private static IEnumerable<int> RuleCandidates(int maxMove, IReadOnlySet<int> pool, Func<int, bool> allowed)
+    {
+        var range = pool is null ? Enumerable.Range(1, maxMove - 1) : pool.Where(m => m > 0 && m < maxMove).Order();
+        return allowed is null ? range : range.Where(allowed);
+    }
+
+    private static int GetRandomDamagingMoveByTrainerRule(int species, TrainerMoveRule rule, HashSet<int> used, MoveRandomizer move, bool enforcePower, bool enforceCategory, IReadOnlySet<int> pool = null, Func<int, bool> allowed = null)
     {
         int maxMove = Math.Min(Main.Config.Info.MaxMoveID, Main.Config.Moves.Length);
         int[] types = species > 0 && species < Main.SpeciesStat.Length
             ? Main.SpeciesStat[species].Types
             : [];
 
-        var eligible = Enumerable.Range(1, maxMove - 1)
+        var eligible = RuleCandidates(maxMove, pool, allowed)
             .Where(m => !used.Contains(m))
             .Where(m => IsDamagingMoveAllowedByTrainerRule(m, species, rule, move, enforcePower, enforceCategory))
             .ToList();
@@ -1590,29 +1684,29 @@ public partial class RSTE : Form
         return 0; // Mixed: allow Physical and Special
     }
 
-    private static int GetRandomMoveByTrainerRule(int species, TrainerMoveRule rule, HashSet<int> used, MoveRandomizer move)
+    private static int GetRandomMoveByTrainerRule(int species, TrainerMoveRule rule, HashSet<int> used, MoveRandomizer move, IReadOnlySet<int> pool = null, Func<int, bool> allowed = null)
     {
-        int replacement = GetRandomMoveByTrainerRule(species, rule, used, move, true, true);
+        int replacement = GetRandomMoveByTrainerRule(species, rule, used, move, true, true, pool, allowed);
         if (replacement > 0)
             return replacement;
 
-        replacement = GetRandomMoveByTrainerRule(species, rule, used, move, false, true);
+        replacement = GetRandomMoveByTrainerRule(species, rule, used, move, false, true, pool, allowed);
         if (replacement > 0)
             return replacement;
 
-        replacement = GetRandomMoveByTrainerRule(species, rule, used, move, true, false);
+        replacement = GetRandomMoveByTrainerRule(species, rule, used, move, true, false, pool, allowed);
         if (replacement > 0)
             return replacement;
 
-        return GetRandomMoveByTrainerRule(species, rule, used, move, false, false);
+        return GetRandomMoveByTrainerRule(species, rule, used, move, false, false, pool, allowed);
     }
 
-    private static int GetRandomMoveByTrainerRule(int species, TrainerMoveRule rule, HashSet<int> used, MoveRandomizer move, bool enforcePower, bool enforceCategory)
+    private static int GetRandomMoveByTrainerRule(int species, TrainerMoveRule rule, HashSet<int> used, MoveRandomizer move, bool enforcePower, bool enforceCategory, IReadOnlySet<int> pool = null, Func<int, bool> allowed = null)
     {
         int maxMove = Math.Min(Main.Config.Info.MaxMoveID, Main.Config.Moves.Length);
         int[] types = Main.SpeciesStat[species].Types;
 
-        var eligible = Enumerable.Range(1, maxMove - 1)
+        var eligible = RuleCandidates(maxMove, pool, allowed)
             .Where(m => !used.Contains(m))
             .Where(m => IsMoveAllowedByTrainerRule(m, species, rule, move, enforcePower, enforceCategory))
             .ToList();

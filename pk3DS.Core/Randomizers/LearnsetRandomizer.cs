@@ -120,6 +120,13 @@ public class LearnsetRandomizer : IRandomizer
         return moves;
     }
 
+    /// <summary>The level-up learnset of the species/form, or null when it does not exist.</summary>
+    public Learnset GetLearnset(int species, int form)
+    {
+        int i = Config.Personal.GetFormIndex(species, form);
+        return (uint)i < (uint)Learnsets.Length ? Learnsets[i] : null;
+    }
+
     /// <summary>
     /// Returns every distinct level-up move the requested species/form can
     /// naturally know at or before the supplied level.

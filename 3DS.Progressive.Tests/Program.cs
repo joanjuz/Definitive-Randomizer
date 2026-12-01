@@ -298,6 +298,8 @@ if(args.Length==1&&args[0]=="--batch-gen6-only")
 if(args.Length==1&&args[0]=="--statics7-batch-only"){NativeGen7StaticChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} native Gen7 static checks.");return;}
 if(args.Length==1&&args[0]=="--master-batch-only"){MasterBatchChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} native master batch checks.");return;}
 if(args.Length>=4&&args[0]=="--portable-history-probe"&&(args[1]=="export"&&args.Length==7||args[1]=="import"&&args.Length==5&&args[4] is "recipe" or "profile"||args[1]=="batch"&&args.Length==5)){PortableHistoryProbe.Run(args,Check);Console.WriteLine($"Completed {checks} portable history real-copy checks; gameplay NOT tested.");return;}
+if(args.Length==1&&args[0]=="--trainer-move-power-only"){TrainerMovePowerChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} Progressive Move Power checks (synthetic; no ROM, not in game).");return;}
+if(args.Length==1&&args[0]=="--trainer-move-power-reference"){TrainerMovePowerScenario.PrintReference();return;}
 if(args.Length==1&&args[0]=="--levelup-power-only"){LevelUpPowerScalingChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} Level Up power scaling checks (synthetic).");return;}
 if(args.Length==1&&args[0]=="--portable-history-only"){PortableHistoryChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} portable history checks (synthetic USUM/XY tables; no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--tm-default-ui-only")

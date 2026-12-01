@@ -122,7 +122,12 @@ internal static class GlobalEditorTemplateBridge
         snapshot["Options"]=nativeOptions.DeepClone();snapshot["Scope"]=state.Scope;
         extension[key]=snapshot.DeepClone();document.SetSection("ProgressiveApp",extension);
         if(key=="Trainers"&&state.Template is not null)
-            document.SetSection("Trainer",Merge(document.Section("Trainer"),JsonNode.Parse(state.Template)));
+        {
+            var captured=JsonNode.Parse(state.Template);var merged=Merge(document.Section("Trainer"),captured);
+            // Progressive Move Power off with the initial table is stored as no node: the merge must not keep an older one.
+            if(captured is JsonObject current&&current["MovePower"] is null&&merged is JsonObject result)result.Remove("MovePower");
+            document.SetSection("Trainer",merged);
+        }
         if(editor is GameEncounterService wildAction&&wildAction.SupportsWildTemplate&&document.Actions.Any(id=>NativeGen7WildBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase)))
         {
             var actions=document.Section("Actions")!.AsArray();var kept=actions.Where(row=>!NativeGen7WildBridge.ActionIds.Contains(row?["Id"]?.GetValue<string>()??"",StringComparer.OrdinalIgnoreCase)).Select(row=>row?.DeepClone()).ToArray();actions=new JsonArray(kept);actions.Add(new JsonObject{["Id"]=NativeGen7WildBridge.ActionId(state.Options),["Parameters"]=new JsonObject()});document.SetSection("Actions",actions);
