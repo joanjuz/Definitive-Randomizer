@@ -67,7 +67,8 @@ internal static class SmartTrainerMovePicker
         int abilitySlot,
         int generation,
         int teamWeatherMask = 0,
-        bool includeTMs = false)
+        bool includeTMs = false,
+        Func<int, bool> allowed = null)
     {
         // Only confirmed weather should enable weather-dependent attacks.
         // Do not trust the incoming currentMoves here: those moves are only a pre-Better-Moveset seed
@@ -85,7 +86,10 @@ internal static class SmartTrainerMovePicker
         if (pool.Count == 0)
             return currentMoves?.Take(4).Concat(Enumerable.Repeat(0, 4)).Take(4).ToArray() ?? new int[4];
 
+        // Progressive Move Power: moves outside the power range of the Pokémon's level are not candidates, so the
+        // best moves are chosen among the allowed ones. Null keeps the previous pool and random sequence.
         var candidates = pool
+            .Where(m => allowed is null || allowed(m))
             .Select(m => BuildCandidate(m, species, rule, move, abilitySlot, teamWeatherMask))
             .Where(c => c is not null && c.Score > 0)
             .OrderByDescending(c => c.Score)
@@ -155,6 +159,10 @@ internal static class SmartTrainerMovePicker
             .Take(4)
             .ToArray();
     }
+
+    /// <summary>The Better Movesets pool (level-up moves up to <paramref name="level"/> and, optionally, compatible TMs/HMs).</summary>
+    internal static HashSet<int> GetBetterMovesetPool(int species, int form, int level, MoveRandomizer move, LearnsetRandomizer learn, int generation, bool includeTMs)
+        => BuildMovePool(species, form, level, move, learn, generation, includeTMs);
 
     private static HashSet<int> BuildMovePool(
         int species,

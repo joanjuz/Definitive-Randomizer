@@ -28,6 +28,7 @@ public partial class RecordEditorView : UserControl
     private bool _templateMode;
     private WildTableClipboard? _wildClipboard;
     private ProgressiveBstTable? _bstTable;
+    private ProgressiveMovePowerTable? _movePowerTable;
     internal IReadOnlyDictionary<string,FrameworkElement> FieldControls=>_fields;
     internal IReadOnlyDictionary<string,FrameworkElement> OptionControls=>_options;
     public RecordEditorView(IProjectEditor editor) : this(editor,null) { }
@@ -133,6 +134,8 @@ public partial class RecordEditorView : UserControl
         var values=Values(_options);
         if(Editor is ThreeDS.Progressive.Services.GameEncounterService {SupportsWildTemplate:false})
             foreach(var pair in EditorValues.Flatten(Editor.RandomOptions))values.TryAdd(pair.Key,pair.Value);
+        // Progressive Move Power: the table goes to the trainer template before any capture or preview (invalid tables are rejected).
+        if(_movePowerTable is not null&&Editor is ITrainerMovePowerEditor movePower)movePower.SetMovePowerRanges(_movePowerTable.Capture());
         if(_bstTable is not null)
         {
             foreach(var pair in _bstTable.Capture())values[pair.Key]=pair.Value;
@@ -154,7 +157,7 @@ public partial class RecordEditorView : UserControl
     private void BuildGroups(StackPanel panel,IEnumerable<EditorGroup> groups,Dictionary<string,FrameworkElement> controls,bool editor)
     {
         panel.Children.Clear();controls.Clear();
-        if(!editor)_bstTable=null;
+        if(!editor){_bstTable=null;_movePowerTable=null;}
         if(editor){_editorSections.Clear();_pokemonTabs.Clear();_slotBorders.Clear();}
         var entries=groups.ToArray();
         if(!editor&&Editor is ThreeDS.Progressive.Services.GameEncounterService {SupportsWildTemplate:false})
@@ -258,6 +261,15 @@ public partial class RecordEditorView : UserControl
                     Foreground=(Brush)FindResource("TextSoft"),TextWrapping=TextWrapping.Wrap,
                     Margin=new Thickness(10,9,10,15)
                 });
+            if(category==2&&Editor is ITrainerMovePowerEditor movePower&&controls.TryGetValue(ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLogicHost.MovePowerKey,out var movePowerControl)&&movePowerControl is CheckBox movePowerCheck)
+            {
+                var table=new ProgressiveMovePowerTable(movePower.GetMovePowerRanges());
+                table.Changed+=Invalidate;_movePowerTable=table;
+                container.Children.Add(table);
+                void Toggle(object sender,RoutedEventArgs e)=>table.Visibility=movePowerCheck.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
+                movePowerCheck.Checked+=Toggle;movePowerCheck.Unchecked+=Toggle;
+                table.Visibility=movePowerCheck.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
+            }
             if(category==4)
             {
                 var ranges=groups.SelectMany(g=>g.Fields)
@@ -900,7 +912,8 @@ public partial class RecordEditorView : UserControl
         {
             int[] scope=ScopeBox.SelectedIndex switch {1=>RecordList.Items.Cast<RecordEntry>().Select(e=>e.Id).ToArray(),2=>_id>=0?[_id]:[],_=>Editor.Entries.Select(e=>e.Id).ToArray()};
             _proposal=_templateMode&&Editor is ITemplateProjectEditor template?template.PreviewTemplate(TemplatePathText.Text,scope):Editor.Preview(OptionValues(),scope);ChangeList.ItemsSource=_proposal.Changes;
-            ProposalText.Text=$"{_proposal.Changes.Count} cambios"+(_proposal.Seed==0?"":$" · semilla {_proposal.Seed}")+". Revisa la propuesta antes de aplicar.";
+            ProposalText.Text=$"{_proposal.Changes.Count} cambios"+(_proposal.Seed==0?"":$" · semilla {_proposal.Seed}")+". Revisa la propuesta antes de aplicar."
+                +(_proposal.Parameters.TryGetValue(ThreeDS.Progressive.Services.GameTrainerService.MovePowerReportKey,out var movePowerReport)?Environment.NewLine+movePowerReport:"");
             if(_proposal.Parameters.TryGetValue("Warnings",out string? warnings)&&!string.IsNullOrWhiteSpace(warnings))ProposalText.Text+="\nAvisos: "+_proposal.Parameters.GetValueOrDefault("WarningCount")+". "+string.Join("\n",warnings.Split('\n').Take(3))+"\nEl detalle completo se conserva al aplicar en el historial.";
             ApplyButton.IsEnabled=_proposal.Changes.Count>0;
         }

@@ -5,7 +5,7 @@ using ThreeDS.Progressive.Models;
 
 namespace ThreeDS.Progressive.Services;
 
-public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplateProjectEditor,ITrainerRuleTableEditor
+public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplateProjectEditor,ITrainerRuleTableEditor,ITrainerMovePowerEditor
 {
     private ProgressiveLegacy.TrainerLogicHost? _original;
     public GameTrainerService(GameProjectSession project):base(project,"trdata","trpoke")
@@ -17,6 +17,7 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
             .Select(i=>new RecordEntry(i,i<names.Length?names[i]:$"Entrenador {i}")).ToArray();
     }
     public override string Title=>"Entrenadores";
+    internal const string MovePowerReportKey="MovePowerReport";
     private ProgressiveLegacy.TrainerLogicHost Original=>_original??=new(Config,Records()["trdata"],Records()["trpoke"]);
     public void SelectOptionsEntry(int id) {if(OperatingSystem.IsWindows())Original.SelectedTrainer=id;}
     public void ImportOptions(string path)=>Original.Restore(File.ReadAllText(path));
@@ -26,6 +27,8 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
     public IReadOnlyList<TrainerRuleTableRow> GetRuleRows()=>Original.RuleRows();
     public void UpdateRuleRows(IReadOnlyList<TrainerRuleTableRow> rows,bool levelCaps)
         =>Original.Restore(Original.SaveRuleRows(rows,levelCaps));
+    public IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> GetMovePowerRanges()=>OperatingSystem.IsWindows()?Original.MovePowerRanges():pk3DS.Core.Randomizers.TrainerMovePowerTable.Default;
+    public void SetMovePowerRanges(IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> ranges){if(OperatingSystem.IsWindows())Original.SetMovePowerRanges(ranges);}
     public override IReadOnlyList<EditorGroup> RandomOptions=>OperatingSystem.IsWindows()?Original.Options():[new("Randomización",[
         Field("Species","Randomizar especies",1,0,1),
         Field("BST","Tolerancia BST (%) · 0 = cualquier BST",30,0,100),
@@ -37,6 +40,9 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
         if(input.Remove("Species",out int species))input["CHK_RandomPKM"]=species;
         if(input.Remove("LevelScale",out int scale)) {input["CHK_Level"]=1;input[Config.Generation==7?"NUD_LevelBoost":"NUD_Level"]=scale;}
         input.Remove("BST");
+        // Controls recorded before Progressive Move Power existed lack its switch: the restored template decides (off).
+        if(!input.ContainsKey(ProgressiveLegacy.TrainerLogicHost.MovePowerKey)&&RandomOptions.SelectMany(g=>g.Fields).FirstOrDefault(f=>f.Key==ProgressiveLegacy.TrainerLogicHost.MovePowerKey) is {} movePower)
+            input[movePower.Key]=movePower.Value;
         EditorValues.Validate(RandomOptions,input);
         int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene entrenadores válidos.");
@@ -62,9 +68,11 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
             changes.AddRange(EditorValues.Diff(id,Entries.First(e=>e.Id==id).Name,before,ReadRecord(id,records)));
         }
         foreach(var d in dependencies)GarcTransaction.ReadUnchanged(d.Path,d.Fingerprint);
-        return new(ProposalOwner,"Randomizar Entrenadores",seed,Build(records),changes,
-            new Dictionary<string,string>{{"ActionId","trainers.randomize"},{"Scope",ids.Length==Entries.Count?"All":string.Join(",",ids)},
-                {"Controls",System.Text.Json.JsonSerializer.Serialize(input)},{"TrainerTemplate",engine.Capture(input)}},dependencies);
+        var parameters=new Dictionary<string,string>{{"ActionId","trainers.randomize"},{"Scope",ids.Length==Entries.Count?"All":string.Join(",",ids)},
+            {"Controls",System.Text.Json.JsonSerializer.Serialize(input)},{"TrainerTemplate",engine.Capture(input)}};
+        // Only with Progressive Move Power on: what it replaced, removed or could not satisfy.
+        if(engine.LastMovePowerReport is {} report)parameters[MovePowerReportKey]=report;
+        return new(ProposalOwner,"Randomizar Entrenadores",seed,Build(records),changes,parameters,dependencies);
     }
     protected override IReadOnlyList<EditorGroup> ReadRecord(int id,Dictionary<string,byte[][]> records)
     {

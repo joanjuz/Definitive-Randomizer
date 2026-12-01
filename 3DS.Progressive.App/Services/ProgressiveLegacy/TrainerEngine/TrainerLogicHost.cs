@@ -96,6 +96,9 @@ internal sealed class TrainerLogicHost
                     F("GlobalCaps.PreviousGap","Separación de nivel con entrenadores anteriores",caps.PreviousTrainerGap,0,20),
                     F("GlobalCaps.ResetUnlisted","Restablecer entrenadores sin reglas",caps.ResetUnlistedTrainers?1:0,0,1)
                 ],false));
+            // Progressive Move Power: the switch lives with the move options; its table travels in the template (MovePower).
+            result.Add(new("Progressive Move Power",[
+                F(MovePowerKey,"Progressive Move Power · limitar la potencia de los movimientos según el nivel final",template.MovePower?.Enabled==true?1:0,0,1)],true));
             if(template.TrainerMoveRules is { } moveRules)
                 result.Add(new("Política global de reglas de movimientos",[
                     F("GlobalMoves.ResetUnlisted","Restablecer reglas de entrenadores no listados",moveRules.ResetUnlistedTrainers?1:0,0,1)
@@ -203,6 +206,26 @@ internal sealed class TrainerLogicHost
         _template=template;
         return JsonSerializer.Serialize(template);
     }
+    internal const string MovePowerKey="GlobalMoves.MovePower";
+    /// <summary>Summary of Progressive Move Power in the last run, or null when the option was off.</summary>
+    internal string? LastMovePowerReport {get;private set;}
+    internal IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> MovePowerRanges()
+    {
+        if(_template is null)_=Options();
+        var ranges=_template?.MovePower?.ToRanges();
+        return ranges is {Count:>0}?ranges:pk3DS.Core.Randomizers.TrainerMovePowerTable.Default;
+    }
+    /// <summary>Replaces the table and keeps the switch as it was. An invalid table is rejected with every problem found.</summary>
+    internal void SetMovePowerRanges(IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> ranges)
+    {
+        var errors=pk3DS.Core.Randomizers.TrainerMovePowerTable.Validate(ranges);
+        if(errors.Count>0)throw new ArgumentException(string.Join(Environment.NewLine,errors));
+        if(_template is null)_=Options();
+        var template=JsonSerializer.Deserialize<TrainerRandomizerTemplate>(JsonSerializer.Serialize(_template))!;
+        var settings=pk3DS.Core.Randomizers.TrainerMovePowerSettings.Create(template.MovePower?.Enabled==true,ranges);
+        template.MovePower=settings.IsEmptyDefault?null:settings;
+        TrainerRandomizerTemplateFile.Validate(template,_config.Version.ToString());_template=template;
+    }
     internal string Capture(IReadOnlyDictionary<string,int> options)=>OnSta(()=>CaptureCore(options));
     private string CaptureCore(IReadOnlyDictionary<string,int> options)
     {
@@ -243,6 +266,9 @@ internal sealed class TrainerLogicHost
             TrainerRandomizerTemplateFile.ClearCurrent();
             Util.ReseedRand(seed);
             ClearMoveCaches();
+            LastMovePowerReport=null;SMTE.LastMovePowerDiagnostics=null;RSTE.LastMovePowerDiagnostics=null;
+            try
+            {
             if(_config.Generation==7)
             {
                 using var engine=new SMTE(headers,teams);Configure(engine,options);
@@ -254,6 +280,8 @@ internal sealed class TrainerLogicHost
                 try {using var engine=new RSTE(headers,teams);TrainerEngineHooks.Invoke(engine,"B_Randomize_Click");}
                 finally {TrainerEngineHooks.Configure=_=>{};}
             }
+            }
+            finally {LastMovePowerReport=(_config.Generation==7?SMTE.LastMovePowerDiagnostics:RSTE.LastMovePowerDiagnostics)?.Summary();}
             return(headers,teams);
         }
     }
@@ -296,6 +324,22 @@ internal sealed class TrainerLogicHost
             if(_config.XY&&values.TryGetValue("GlobalCaps.CurvePower",out int curve))caps.CurvePower=curve/100m;
             if(values.TryGetValue("GlobalCaps.PreviousGap",out int gap))caps.PreviousTrainerGap=gap;
             if(values.TryGetValue("GlobalCaps.ResetUnlisted",out int reset))caps.ResetUnlistedTrainers=reset==1;
+        }
+        // Progressive Move Power: on keeps the current table (the initial one when there is none); off keeps a custom
+        // table and stores nothing when the table is the initial one, so a template without the option keeps its JSON.
+        if(values.TryGetValue(MovePowerKey,out int movePower))
+        {
+            var current=template.MovePower;
+            if(movePower==1)
+            {
+                var settings=current?.Clone()??pk3DS.Core.Randomizers.TrainerMovePowerSettings.CreateDefault(true);
+                if(settings.Ranges.Count==0)settings=pk3DS.Core.Randomizers.TrainerMovePowerSettings.CreateDefault(true);
+                settings.Enabled=true;template.MovePower=settings;
+            }
+            else if(current is not null)
+            {
+                current.Enabled=false;template.MovePower=current.IsEmptyDefault?null:current;
+            }
         }
         if(template.TrainerMoveRules is { } moveRules &&
             values.TryGetValue("GlobalMoves.ResetUnlisted",out int resetRules))

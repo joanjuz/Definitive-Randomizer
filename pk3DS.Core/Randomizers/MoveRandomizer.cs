@@ -37,6 +37,12 @@ public class MoveRandomizer : IRandomizer
 
     public static readonly int[] FixedDamageMoves = [49, 82];
 
+    /// <summary>
+    /// Optional restriction of the random draws (Progressive Move Power): when set, every drawn move must pass it.
+    /// Null (default) keeps the original algorithm and its exact sequence of random numbers.
+    /// </summary>
+    public Func<int, bool> CandidateFilter { get; set; }
+
     private int loopctr;
 
     public int[] GetRandomLearnset(int index, int movecount) => GetRandomLearnset(SpeciesStat[index].Types, movecount);
@@ -74,16 +80,41 @@ public class MoveRandomizer : IRandomizer
                 moves[i] = GetRandomSTABMove(Types);
         }
 
-        for (; i < moves.Length; i++) // remainder of moves
-            moves[i] = RandMove.Next();
+        if (CandidateFilter is null)
+        {
+            for (; i < moves.Length; i++) // remainder of moves
+                moves[i] = RandMove.Next();
+            return moves;
+        }
+
+        // Filtered (Progressive Move Power): the allowed attacks can be few at low levels, so the slots still needed to
+        // reach the minimum of damaging moves are drawn among them instead of waiting for the whole moveset to qualify.
+        for (; i < moves.Length; i++)
+        {
+            int damaging = moves.Take(i).Count(move => MoveData[move].Category != 0);
+            bool needAttack = rDMG && moves.Length - i <= rDMGCount - damaging;
+            moves[i] = needAttack ? NextFiltered(move => MoveData[move].Category != 0) : NextFiltered(_ => true);
+        }
         return moves;
     }
 
     private int GetRandomSTABMove(int[] types)
     {
+        if (CandidateFilter is not null)
+            return NextFiltered(move => types.Contains(MoveData[move].Type));
         int move;
         do { move = RandMove.Next(); }
         while (!types.Contains(MoveData[move].Type));
+        return move;
+    }
+
+    /// <summary>Draws until a move passes <see cref="CandidateFilter"/> and <paramref name="wanted"/>, with a bound so a
+    /// table that rejects everything cannot loop forever (the moveset then fails its requirements and is retried).</summary>
+    private int NextFiltered(Func<int, bool> wanted)
+    {
+        int move = RandMove.Next();
+        for (int tries = 0; tries < 4096 && !(wanted(move) && CandidateFilter(move)); tries++)
+            move = RandMove.Next();
         return move;
     }
 
@@ -93,6 +124,9 @@ public class MoveRandomizer : IRandomizer
             return false;
 
         if (moves.Any(BannedMoves.Contains))
+            return false;
+
+        if (CandidateFilter is not null && !moves.All(CandidateFilter))
             return false;
 
         return moves.Distinct().Count() == count;

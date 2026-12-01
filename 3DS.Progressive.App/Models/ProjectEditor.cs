@@ -79,6 +79,13 @@ public interface ITrainerRuleTableEditor
     void UpdateRuleRows(IReadOnlyList<TrainerRuleTableRow> rows,bool levelCaps);
 }
 
+/// <summary>Trainers: the Progressive Move Power table (maximum power of trainer moves by final level).</summary>
+public interface ITrainerMovePowerEditor
+{
+    IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> GetMovePowerRanges();
+    void SetMovePowerRanges(IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> ranges);
+}
+
 public interface IContextualRecordEditor { IReadOnlyList<EditorGroup> ReadContext(int id,IReadOnlyDictionary<string,int> values); }
 
 public interface ITableEditorPresentation { bool UsesRecordTable {get;} }
