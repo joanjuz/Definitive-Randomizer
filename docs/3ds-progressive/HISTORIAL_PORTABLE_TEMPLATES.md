@@ -10,6 +10,9 @@ Comprobados con el código anterior sobre una copia privada de Ultra Luna con te
 2. **Acciones repetidas.** `MergeHistoryActions` conservaba la primera aparición de cada `ActionId` y descartaba las siguientes: dos templates de evoluciones distintos quedaban como una sola acción, y una acción repetida conservaba los parámetros de la primera aplicación.
 3. **Balance de movimientos.** La entrada de historial no tenía `ActionId` ni el contenido del CSV (solo su ruta absoluta y su SHA-256): desaparecía de la receta.
 4. **Batch de Movimientos y Pokémon.** Randomizar movimientos, Metrónomo, Randomizar Pokémon y Modificar Pokémon tampoco tenían `ActionId`: tampoco pasaban a la receta. La receta solo los recogía si la vista seguía abierta en la misma sesión.
+8. **Orden.** Las operaciones deterministas se reproducían al final, después de las randomizaciones, y de cada randomización repetida solo quedaba la última: una operación posterior podía trabajar sobre datos distintos de los originales.
+9. **Estadísticas y archivos de receta.** Modificar Pokémon con template de estadísticas y los `Assets` de las recetas dependían de archivos externos por nombre.
+10. **Acciones sin equivalente.** Randomizaciones de editores, «Excluir Shadow Tag» y otras acciones se exportaban como un identificador sin configuración (que se ejecutaría con otra) o se omitían sin aviso.
 5. **Opciones nunca aplicadas.** La captura de opciones de la interfaz podía sustituir la configuración aplicada por otra que el usuario solo había elegido.
 6. **Rutas locales.** Las instantáneas de Batch guardan la ruta absoluta del CSV: la exportación del perfil se rechazaba («ruta local»), y en otro equipo la receta pedía el archivo.
 7. **Templates creados.** Los perfiles retiraban siempre los templates del estudio porque dependían de un archivo local.
@@ -34,41 +37,74 @@ Como hasta ahora, la entrada guarda las reglas y no las tablas resultantes: el e
 
 ## Receta generada desde el historial
 
-- Cada aplicación de template es una operación `template-csv` de `ProgressiveApp.ManualEdits.Operations`, en el orden del historial y junto a las modificaciones manuales. Las repeticiones se conservan: un template posterior puede reescribir la ruta o el valor que fijó otro, así que el orden decide el resultado.
-- La operación lleva el CSV, el alcance, los ajustes, la procedencia, `RulesSha256` y `ContentSha256`. Al cargarla se comprueban las huellas; una operación modificada se rechaza.
-- Al reproducirla se escribe el CSV en una carpeta temporal y se aplica con el mismo servicio que la aplicación original. Si el lector interpreta filas distintas (por ejemplo, nombres de otro catálogo), `RulesSha256` no coincide y no se aplica nada.
-- Las aplicaciones deshechas no pasan a la receta; rehacer las devuelve (lógica `UndoOf` existente).
-- La última acción de Batch aplicada a Movimientos o Pokémon se convierte en su instantánea nativa (`MasterBatches`, `Origin: history`) con alcance Todos. Las opciones recordadas de la interfaz no la reemplazan.
-- Una acción repetida con otros parámetros conserva los de la última aplicación.
-- Lo que el historial aplicó y la receta no puede reproducir se enumera en `ProgressiveApp.HistoryCoverage.Notes` (no bloquea) y se muestra al crear la receta. Las entradas antiguas cuyo CSV ya no está disponible se informan en `MissingHistoryPayloads`, que bloquea la receta como en las modificaciones manuales. Si el CSV sigue en su ruta con el mismo SHA-256, se incorpora.
+La receta que se crea **solo desde el historial** reproduce lo aplicado **en el orden en que se aplicó**:
 
-## Semántica de reproducción
+- Cada aplicación es una operación propia de `ProgressiveApp.ManualEdits.Operations`, con la entrada de historial de la que procede (`HistoryEntry`). Se conservan las repeticiones y se excluye lo deshecho (`UndoOf`); rehacer lo devuelve.
+- `template-csv`: template CSV de evoluciones o movimientos (CSV, alcance, ajustes, procedencia, `RulesSha256` y `ContentSha256`). Se reproduce con el mismo servicio que la aplicación original; si el lector interpreta filas distintas, `RulesSha256` no coincide y no se aplica nada.
+- `batch-action`: herramientas de Batch de Movimientos y Pokémon (Randomizar movimientos, Metrónomo, Randomizar Pokémon, Modificar Pokémon —con su CSV de estadísticas incorporado— y Excluir Shadow Tag y Arena Trap), con sus ajustes y alcance.
+- `editor-action`: la randomización de un editor que registró todas sus opciones (o, en Entrenadores, sus controles y su template). Al crear la receta en la aplicación se comprueba contra el proyecto abierto (`VerifyCoverage`); si el editor no puede reproducirla con esos ajustes, se retira y se informa.
+- Las modificaciones manuales siguen siendo operaciones (`record`, `move`, recursos…). En modo ordenado no se fusionan aplicaciones distintas del mismo registro (cada una conserva `Target`, la clave compartida que usan los conflictos de perfiles). Los valores exactos de Pokémon y textos pasan a operaciones `exact-overrides` ordenadas cuando los precede una operación que modifica datos.
+- Al cargar un template y crear desde el historial (fusión), se mantiene la semántica anterior.
 
-| Tipo | Semántica | En Batch |
-| --- | --- | --- |
-| `template-csv`, `authored-template` sin aleatoriedad, `record`, `move` y demás modificaciones manuales | Determinista: mismos datos en cualquier proyecto del mismo juego | Fase final `manual-edits.apply`, igual en cada ROM |
-| Acciones de randomización (`*.randomize`, Metrónomo, Randomizar/Modificar Pokémon) | Receta reutilizable: se vuelve a ejecutar con la semilla de cada ROM | Resultado distinto con otra semilla |
+### Secuencia ordenada (`ProgressiveApp.Sequence`, versión 1)
 
-Un perfil o un Global Template no son una copia de los resultados aleatorios: conservan la configuración que los produce.
+Si el historial tiene un Global Template aplicado (la base de la receta) y operaciones **anteriores** a él, la receta lleva una secuencia de pasos: `operations` (claves de operaciones) y, una sola vez, `actions` (las acciones de la receta base con sus propias operaciones). El motor original ejecuta cada paso por separado sobre el mismo proyecto, en orden:
 
-## Templates del estudio e instantáneas de Batch
+```json
+"Sequence": {"Version": 1, "Steps": [
+  {"Kind": "operations", "Keys": ["template-csv:…#…"]},
+  {"Kind": "actions"},
+  {"Kind": "operations", "Keys": ["…"]}
+]}
+```
 
-- `authored-template` incorpora el template (`Payload.Template`) al crear la receta si su archivo sigue disponible. Al reproducirlo se usa la copia incorporada, comprobada contra el SHA-256 registrado. Al guardar el Global Template se sigue exportando el archivo junto a la receta cuando existe.
-- Las instantáneas de Batch con un CSV elegido lo incorporan en `MasterBatches.<módulo>.Template`. Al leerlas se usa, por este orden: en X/Y, el CSV con el mismo SHA-256 junto a la receta (comportamiento existente); el archivo de la ruta registrada si conserva el SHA-256; la copia incorporada, escrita en una carpeta temporal por SHA-256; y, solo en recetas sin copia incorporada, el archivo actual aunque haya cambiado (aviso de SHA-256, como antes).
+- **Dependencias técnicas obligatorias** (no las decide el usuario): dentro del paso `actions` se mantiene el orden fijo del motor (estáticos antes que entrenadores, entrenadores al final para Better Movesets, ajustes Gen7 después de las modificaciones manuales de ese paso, finalización de mentas y compras únicas); `crointegrity` va siempre al final de cada grupo de operaciones. Los finalizadores comprueban sus propias acciones o el estado del archivo y pueden ejecutarse en cada paso.
+- **Orden elegido por el usuario**: el orden entre pasos y entre operaciones es el del historial.
+- La acción marcador `recipe.ordered-sequence` acompaña a la secuencia: una versión anterior rechaza la receta explícitamente («acción no admitida») en lugar de ejecutarla en otro orden. Las recetas sin secuencia (todas las anteriores y las nuevas en las que el orden clásico ya coincide con el historial) se ejecutan igual que antes y no llevan el marcador.
+- **Migración:** una receta antigua conserva su semántica (acciones y después operaciones). Para obtener el orden efectivo de un proyecto basta con volver a crearla desde su historial: el historial ya registraba el orden, también en entradas antiguas.
+- Seleccionar acciones u operaciones (filas de Global Template, secciones de perfil) reconcilia la secuencia.
+
+### Aleatoriedad
+
+Las operaciones aleatorias (`batch-action` de randomización, `editor-action`) se vuelven a ejecutar en cada aplicación. En Batch, su semilla se deriva de la semilla de cada ROM y de la clave de la operación; fuera de Batch es nueva. Las deterministas (`template-csv`, Modificar Pokémon solo con template, Excluir Shadow Tag, ediciones) dan los mismos datos en cualquier proyecto del mismo juego. Un perfil o Global Template conserva la configuración que produce los resultados aleatorios, nunca una copia de ellos.
+
+## Cobertura del historial
+
+| Aplicado desde | Receta desde el historial |
+| --- | --- |
+| Templates CSV de evoluciones y movimientos (editor) | `template-csv` |
+| Modificar Pokémon con template de estadísticas | `batch-action` con el CSV incorporado (historial: `TemplateKind=Stats`, CSV y reglas) |
+| Randomizar movimientos, Metrónomo, Randomizar/Modificar Pokémon | `batch-action`, cada aplicación en su orden |
+| Excluir Shadow Tag y Arena Trap | `batch-action` determinista (y `ActionId` `personal.ban-trapping-abilities` en el historial) |
+| Randomizar Entrenadores (con template registrado) | `editor-action` |
+| Randomizaciones de editores que registran todas sus opciones (Objetos, Megas, Movimientos huevo, Evoluciones con el motor original, MT/MO, tutores y tiendas Gen6…) | `editor-action`, si el proyecto confirma el editor y sus opciones |
+| Field Items Gen7, encuentros con template de opciones, entrenadores sin template registrado | **no reproducible**: el historial no registra su template de opciones |
+| Otras acciones del motor aplicadas fuera de un Global Template, sin configuración | **no reproducible**: no se ejecutan con otra configuración |
+| Ajustes Gen7 (obediencia, sin Megas, pista del Ultraumbral) | acción de la receta (no necesitan configuración) |
+| Global Templates anteriores al último | parcial: solo lo que el último también configura |
+| Ediciones manuales, recursos, parches registrados como operación manual | operaciones ordenadas (sin cambios) |
+
+Lo no reproducible se enumera en `ProgressiveApp.HistoryCoverage.Notes`. Una receta con notas es **parcial**: la vista lo indica («Receta PARCIAL») y el perfil se exporta con `coverage: "partial"`. Las entradas antiguas cuyo CSV ya no está disponible se informan en `MissingHistoryPayloads`, que bloquea la receta; si el CSV sigue en su ruta con el mismo SHA-256, se incorpora.
+
+## Archivos externos de las recetas
+
+- `authored-template` incorpora el template (`Payload.Template`); al reproducirlo se usa la copia incorporada, comprobada contra el SHA-256 registrado (un archivo externo alterado ya no interviene). Al guardar el Global Template se sigue exportando el archivo junto a la receta cuando existe.
+- Las instantáneas de Batch con un CSV elegido lo incorporan en `MasterBatches.<módulo>.Template`. Orden de uso: en X/Y, el CSV con el mismo SHA-256 junto a la receta; el archivo de la ruta registrada si conserva el SHA-256; la copia incorporada; y, solo sin copia incorporada, el archivo actual aunque haya cambiado (aviso, como antes).
+- `Assets` (CSV de movimientos, evoluciones y estadísticas, `field_items.txt`, objetos y movimientos de entrenadores): al guardar, cada asset cuyo archivo local tiene el mismo SHA-256 incorpora su contenido (`Content` o `ContentBase64`). La vista previa de Global Template y Batch preparan una carpeta de dependencias con, por este orden, el mismo archivo, la copia incorporada o (sin copia) el archivo distinto con aviso. Batch solo usa esa carpeta cuando la receta lleva contenido incorporado; las recetas anteriores siguen leyendo los archivos instalados.
 
 ## Compatibilidad
 
-- Global Template sigue en `Version=1` y `ActionCoverageVersion=8`. Una versión anterior rechaza de forma explícita una receta con `template-csv` («Operación manual no reconocida»). Las recetas anteriores se leen y ejecutan igual.
+- Global Template sigue en `Version=1` y `ActionCoverageVersion=8`. Una versión anterior rechaza explícitamente las operaciones nuevas («Operación manual no reconocida») y el marcador de secuencia. Las recetas anteriores se leen y ejecutan igual.
 - Perfiles: formato 1, según [el contrato](../contracts/SHAREABLE_PROFILE_V1.md).
-- Validación de acciones únicas, selección de secciones y ejecución no cambian: las repeticiones viven en las operaciones ordenadas, no en `Actions`.
+- La lista `Actions` sigue sin repeticiones: las repeticiones viven en las operaciones ordenadas.
 
 ## Limitaciones
 
-- Las operaciones deterministas se reproducen en la fase final, después de las randomizaciones (como el contrato existente de modificaciones manuales). Si en el proyecto original se randomizó un módulo después de aplicarle un template, la receta aplica el template sobre el resultado aleatorio.
-- `Modificar Pokémon` con template de estadísticas se incluye solo si su CSV sigue disponible con el mismo SHA-256; no se registra todavía su contenido en el historial.
-- «Excluir Shadow Tag y Arena Trap» y otras acciones sin equivalente de receta se enumeran en `HistoryCoverage`.
+- Las randomizaciones de editores cuyo template de opciones no registra el historial (Field Items Gen7, encuentros salvajes Gen7 con template) quedan fuera y la receta se declara parcial.
+- Solo el último Global Template aplicado es la base; los anteriores se informan.
+- Sin un Global Template intermedio no hace falta secuencia: las operaciones ya se ejecutan en el orden del historial dentro de la fase final.
 
 ## Pruebas
 
 - `--portable-history-only` (CI): recorrido sintético completo en Ultra Sol/Ultra Luna y X/Y. Ver [runner](RUNNER_PRUEBAS.md).
-- `--portable-history-probe export|import|batch` (copias privadas): aplica templates reales, ediciones, deshacer y reapertura; exporta receta y perfil; los importa sin los CSV en copias limpias con la aplicación real de Global Template; ejecuta Batch con dos semillas, reconstruye y reextrae. No ejecuta el juego.
+- `--portable-history-probe export|import|batch` (copias privadas e independientes): template de estadísticas, randomización de Pokémon, templates reales, un Global Template intercalado (receta ordenada), ediciones, deshacer y reapertura; exporta receta y perfil; los importa sin los CSV en copias limpias con la aplicación real de Global Template; ejecuta Batch con dos semillas (reextracción opcional con `PORTABLE_PROBE_REEXTRACT=1`). No ejecuta el juego.

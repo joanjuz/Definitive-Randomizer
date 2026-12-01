@@ -71,35 +71,8 @@ internal sealed class GlobalTemplateApplication(GameProjectSession project)
             string recipe=Path.Combine(workspace,"recipe.json");
             // Save carries manual .assets while keeping their original verified hashes.
             frozen.Save(recipe);
-            var roots=new[]{Path.GetDirectoryName(document.SourcePath)??"",AppContext.BaseDirectory,Path.GetDirectoryName(BatchRomExecution.RunnerPath)!,project.ProjectRoot};
-            var folders=roots.SelectMany(root=>new[]{root,Path.Combine(root,"custom_balance_templates"),Path.Combine(root,"Templates")}).ToArray();
-            foreach(string folder in new[]{"custom_balance_templates","Templates"})
-            {
-                string target=Path.Combine(workspace,folder);Directory.CreateDirectory(target);
-                foreach(string sourceFolder in new[]{Path.Combine(Path.GetDirectoryName(BatchRomExecution.RunnerPath)!,folder),Path.Combine(AppContext.BaseDirectory,folder)}.Where(Directory.Exists))
-                    foreach(string file in Directory.EnumerateFiles(sourceFolder))File.Copy(file,Path.Combine(target,Path.GetFileName(file)),true);
-            }
-            if(frozen.Section("Assets") is JsonArray assets)
-                foreach(var entry in assets.OfType<JsonObject>())
-                {
-                    string name=entry["FileName"]?.GetValue<string>()??"";if(name.Length==0)continue;
-                    string target=Path.GetFullPath(Path.Combine(workspace,name));
-                    if(!target.StartsWith(workspace+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Asset fuera de la carpeta de receta.");
-                    string? source=OptionalTemplates.FindAsset(folders,name,entry["Sha256"]?.GetValue<string>());
-                    if(source is null)throw new FileNotFoundException("No se encontró el asset: "+name);
-                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);File.Copy(source,target,true);
-                    string? canonical=entry["Role"]?.GetValue<string>() switch
-                    {
-                        "move-balance"=>$"custom_balance_templates/moves_gen{project.Generation}.csv",
-                        "evolution-balance"=>$"custom_balance_templates/evolutions_gen{project.Generation}.csv",
-                        "pokemon-stats"=>$"custom_balance_templates/pokemon_stats_gen{project.Generation}.csv",
-                        "trainer-held-items"=>"Templates/trainer_held_items.txt",
-                        "trainer-better-movesets"=>"Templates/trainer_better_movesets.txt",
-                        "field-items"=>"custom_balance_templates/field_items.txt",_=>null
-                    };
-                    if(project.GameConfiguration.XY)canonical??=name switch{"moves_gen6.csv" or "evolutions_gen6.csv" or "pokemon_stats_gen6.csv"=>"custom_balance_templates/"+name,_=>null};
-                    if(canonical is not null&&!Path.GetFullPath(target).Equals(Path.GetFullPath(Path.Combine(workspace,canonical)),StringComparison.OrdinalIgnoreCase))File.Copy(target,Path.Combine(workspace,canonical),true);
-                }
+            // Installation templates plus the recipe assets: same file on disk, or the copy embedded in the recipe.
+            RecipeDependencies.Prepare(frozen,project,workspace);
             var preflight=await new BatchRomExecution(project).PreflightAsync(new(recipe,workspace,"preview",1,false,false,true));
             var localWarnings=frozen.CheckAssets([workspace]);
             // A missing file stops the preview; a file with another SHA-256 only warns, and the current one is used.

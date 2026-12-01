@@ -61,7 +61,12 @@ internal static class TemplateStudioChecks
                 shops.Run(p,7,false);var actual=new GameMart6Service(p).ReadAllItems();check(actual[0].All(i=>i==22)&&actual[1].All(i=>i==23),version+" exact shop inventory wins after preset randomization with custom pool");
                 string path=Path.Combine(source.Root,"shops.json");shops.Export(path);check(AuthoredTemplate.Import(p,"Shops",path).Rows.Count==slots,version+" shop template JSON roundtrip");
             }
-            string dependency=Path.Combine(Path.GetDirectoryName(global)!,ManualOperations.Read(doc)[0]["Payload"]!["Asset"]!["Directory"]!.GetValue<string>(),ManualOperations.Read(doc)[0]["Payload"]!["Asset"]!["Name"]!.GetValue<string>());File.AppendAllText(dependency,"tamper");reject(()=>ManualEditTemplate.ValidateSession(target.Session,doc),version+" modified authored dependency rejected by SHA256");
+            string dependency=Path.Combine(Path.GetDirectoryName(global)!,ManualOperations.Read(doc)[0]["Payload"]!["Asset"]!["Directory"]!.GetValue<string>(),ManualOperations.Read(doc)[0]["Payload"]!["Asset"]!["Name"]!.GetValue<string>());File.AppendAllText(dependency,"tamper");
+            // The template travels inside the operation: the external copy is not read, and the embedded one is checked by SHA-256.
+            ManualEditTemplate.ValidateSession(target.Session,doc);check(true,version+" authored template replays from its embedded copy, not the external file");
+            var tampered=JsonNode.Parse(doc.ToJson())!.AsObject();var embedded=tampered["ProgressiveApp"]!["ManualEdits"]!["Operations"]!.AsArray().First(o=>o!["Kind"]!.GetValue<string>()=="authored-template")!["Payload"]!["Template"]!.AsObject();
+            embedded["Rows"]!.AsArray()[0]!["Power"]="1";
+            reject(()=>ManualEditTemplate.ValidateSession(target.Session,GlobalTemplateDocument.Parse(tampered.ToJsonString(),version.ToString(),p.Generation,global)),version+" modified authored dependency rejected by SHA256");
         }
     }
     private static void Description(Action<bool,string> check,GameVersion version)

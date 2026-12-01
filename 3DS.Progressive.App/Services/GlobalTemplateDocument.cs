@@ -58,7 +58,10 @@ internal sealed class GlobalTemplateDocument
             var extension=template.Section("ProgressiveApp") as JsonObject??new();
             extension["PartialSnapshot"]=true;template.SetSection("ProgressiveApp",extension);
         }
-        template.MergeHistoryActions(history);
+        // A recipe built from the history alone replays it in order; merging into a loaded template keeps the previous semantics.
+        bool ordered=loaded is null;
+        template.MergeHistoryActions(history,ordered);
+        if(ordered)RecipeSequence.Build(template,history,applied?.Id);
         // Preserve the explicit opt-in when rebuilding settings after restarting the application.
         var recent=applied is null?history.Entries:history.Entries.SkipWhile(entry=>entry.Id!=applied.Id).Skip(1);
         var martEntry=recent.LastOrDefault(entry=>!string.IsNullOrEmpty(entry.Parameters.GetValueOrDefault("Gen7MartRecipe")));
@@ -113,6 +116,7 @@ internal sealed class GlobalTemplateDocument
             _root["Assets"] is not JsonArray)
             throw new InvalidDataException("Faltan RandSettings, Actions o Assets como listas JSON.");
         ManualEditTemplate.Validate(this);
+        RecipeSequence.Validate(this);
         var actions=(JsonArray)_root["Actions"]!;
         var ids=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach(var action in actions)
@@ -142,15 +146,18 @@ internal sealed class GlobalTemplateDocument
     internal void SelectActions(IReadOnlySet<string> selected)
     {
         if(_root["Actions"] is not JsonArray actions)return;
-        var filtered=actions.Where(a=>a is JsonObject obj&&selected.Contains(
-            obj["Id"]?.GetValue<string>()??"")).Select(a=>a!.DeepClone()).ToArray();
+        // The marker of an ordered recipe is not a choice: it follows its sequence.
+        bool ordered=RecipeSequence.Has(this);
+        var filtered=actions.Where(a=>a is JsonObject obj&&(selected.Contains(
+            obj["Id"]?.GetValue<string>()??"")||ordered&&obj["Id"]?.GetValue<string>()==RecipeSequence.Marker)).Select(a=>a!.DeepClone()).ToArray();
         _root["Actions"]=new JsonArray(filtered);
+        if(ordered)RecipeSequence.Reconcile(this);
     }
     internal void MergeHistoryActions(ProjectHistory history)=>MergeHistoryActions(history.Read());
-    internal void MergeHistoryActions(HistoryDocument history)
+    internal void MergeHistoryActions(HistoryDocument history,bool ordered=false)
     {
         history=EffectiveHistory.Of(history);
-        ManualEditTemplate.Capture(this, history);
+        ManualEditTemplate.Capture(this, history, ordered);
         var actions=(JsonArray)_root["Actions"]!;
         var current=Actions.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var added=new Dictionary<string,JsonObject>(StringComparer.OrdinalIgnoreCase);
@@ -160,8 +167,9 @@ internal sealed class GlobalTemplateDocument
             if(entry.Parameters.ContainsKey("ManualOperation")||entry.Parameters.ContainsKey("ManualEdits"))continue;
             // A CSV template is replayed by «manual-edits.apply» with its own rules; its id would run the bundled default instead.
             if(TemplateApplicationHistory.IsTemplateEntry(entry))continue;
-            // Batch tools of «Movimientos» and «Pokémon» become their native snapshot below.
+            // Batch tools of «Movimientos» and «Pokémon» become their native snapshot below (ordered: operations).
             if(NativeMasterBatchBridge.HistoryAction(entry) is not null)continue;
+            if(ordered&&(HistoryOperationCapture.BatchAction(entry) is not null||HistoryOperationCapture.IsEditorEntry(entry)))continue;
             if(!entry.Parameters.TryGetValue("ActionId",out string? id)||string.IsNullOrWhiteSpace(id))
             {
                 if(entry.Kind=="Action"&&!entry.Parameters.ContainsKey("GlobalTemplateSnapshot")&&!entry.Parameters.ContainsKey("UndoOf")&&!entry.Parameters.ContainsKey("RecordTemplateUse"))
@@ -171,6 +179,10 @@ internal sealed class GlobalTemplateDocument
             if(id is "usum.nature-mints.install" or "usum.nature-mints.icons.install")continue;
             if(Game.Equals("XY",StringComparison.OrdinalIgnoreCase)&&Generation==6&&id==Gen6NatureMintService.ActionId)
                 id=pk3DS.Core.Modding.Research.Gen6MintExecutionContract.InstallAction;
+            // An ordered recipe from the history has no settings for engine actions applied outside a Global Template:
+            // only actions that need none are kept; the rest are reported instead of running with other settings.
+            if(ordered&&!entry.Parameters.ContainsKey("GlobalApplication")&&!NativeRecipeCompletion.SettingsFree(Generation,Game).Contains(id,StringComparer.OrdinalIgnoreCase)&&!current.Contains(id))
+            {notes.Add(entry.Module+" · "+entry.Action+" ("+id+"): se aplicó sin una configuración que la receta pueda reproducir y no se incluyó.");continue;}
             var parameters=entry.Parameters.TryGetValue("ActionParameters",out var payload)?JsonNode.Parse(payload):null;
             if(!current.Add(id))
             {
@@ -186,13 +198,40 @@ internal sealed class GlobalTemplateDocument
             var action=new JsonObject{["Id"]=id,["Parameters"]=parameters??new JsonObject()};
             actions.Add(action);added[id]=action;
         }
-        NativeMasterBatchBridge.CaptureHistory(this,history.Entries,notes);
+        if(!ordered)NativeMasterBatchBridge.CaptureHistory(this,history.Entries,notes);
+        int applications=history.Entries.Count(e=>e.Parameters.ContainsKey("GlobalTemplateSnapshot"));
+        if(applications>1)notes.Add($"Se aplicaron {applications} Global Templates: la receta parte del último; los anteriores solo se reproducen en lo que él también configura.");
         // What the history applied but the recipe cannot reproduce is stated, never invented; it does not block the recipe.
         var native=Section("ProgressiveApp") as JsonObject??new();
         if(notes.Count>0)native["HistoryCoverage"]=new JsonObject{["Version"]=1,["Notes"]=new JsonArray(notes.Distinct().Select(n=>(JsonNode)JsonValue.Create(n)!).ToArray())};
         else native.Remove("HistoryCoverage");
         if(_root["ProgressiveApp"] is not null||native.Count>0)SetSection("ProgressiveApp",native);
     }
+    /// <summary>
+    /// Checks against the open project the editor randomizations taken from the history: one this project cannot replay with
+    /// the recorded settings is removed and reported, never run with other settings.
+    /// </summary>
+    internal void VerifyCoverage(GameProjectSession project)
+    {
+        var native=Section("ProgressiveApp") as JsonObject;if(native?["ManualEdits"]?["Operations"] is not JsonArray operations)return;
+        var notes=HistoryCoverageNotes.ToList();var kept=new JsonArray();
+        foreach(var op in operations.OfType<JsonObject>())
+        {
+            if(op["Kind"]?.GetValue<string>()==HistoryOperationCapture.EditorKind&&op["Payload"] is JsonObject p)
+            {
+                var (editor,why)=HistoryOperationCapture.Resolve(project,p);
+                if(editor is null){notes.Add(p["Module"]+" · "+p["Action"]+": "+why+"; no se incluyó.");continue;}
+                p["Editor"]=editor.GetType().Name;
+            }
+            kept.Add(op.DeepClone());
+        }
+        native["ManualEdits"]!["Operations"]=kept;
+        if(notes.Count>0)native["HistoryCoverage"]=new JsonObject{["Version"]=1,["Notes"]=new JsonArray(notes.Distinct().Select(n=>(JsonNode)JsonValue.Create(n)!).ToArray())};
+        SetSection("ProgressiveApp",native);
+        if(RecipeSequence.Has(this))RecipeSequence.Reconcile(this);
+    }
+    /// <summary>Whether the recipe reproduces everything the history applied (nothing reported, nothing missing).</summary>
+    internal bool CoverageComplete=>HistoryCoverageNotes.Count==0&&_root["ProgressiveApp"]?["ManualEdits"]?["MissingHistoryPayloads"] is not JsonArray{Count:>0};
     /// <summary>History applications that the recipe does not reproduce (empty when it reproduces all of them).</summary>
     internal IReadOnlyList<string> HistoryCoverageNotes=>_root["ProgressiveApp"]?["HistoryCoverage"]?["Notes"] is JsonArray notes?notes.Select(n=>n!.GetValue<string>()).ToArray():[];
     internal GlobalTemplateDocument Clone()=>new((JsonObject)_root.DeepClone(),SourcePath);
@@ -206,6 +245,8 @@ internal sealed class GlobalTemplateDocument
         string? folder=Path.GetDirectoryName(Path.GetFullPath(path));
         if(folder is not null)Directory.CreateDirectory(folder);
         ManualResourceReplay.ExportDependencies(this,path);
+        // External CSVs and lists travel inside the recipe when the same file (same SHA-256) is available here.
+        RecipeDependencies.Embed(this);
         File.WriteAllText(path,ToJson(),new UTF8Encoding(false));
     }
     internal IReadOnlyList<string> CheckAssets(IEnumerable<string> directories)
@@ -218,6 +259,8 @@ internal sealed class GlobalTemplateDocument
             string expected=asset["Sha256"]?.GetValue<string>()??"";
             if(file.Length==0)continue;
             string? found=OptionalTemplates.FindAsset(directories,file,expected);
+            // An embedded copy that matches its SHA-256 is what runs (RecipeDependencies); the local file is not needed.
+            if(RecipeDependencies.Embedded(asset) is not null&&(found is null||!OptionalTemplates.Sha256(found).Equals(expected,StringComparison.OrdinalIgnoreCase)))continue;
             if(found is null){messages.Add($"No se encontró el asset: {file}");continue;}
             string hash=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(found)));
             if(!hash.Equals(expected,StringComparison.OrdinalIgnoreCase))

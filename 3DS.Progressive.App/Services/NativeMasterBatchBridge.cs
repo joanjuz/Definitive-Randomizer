@@ -95,7 +95,7 @@ public static class NativeMasterBatchBridge
     internal static BatchAction? HistoryAction(HistoryEntry entry)
     {
         var p=entry.Parameters;
-        if(!p.ContainsKey("Settings")||p.ContainsKey("ManualOperation")||p.ContainsKey("GlobalApplication")||p.ContainsKey("UndoOf")||p.ContainsKey("TemplateKind"))return null;
+        if(!p.ContainsKey("Settings")||p.ContainsKey("ManualOperation")||p.ContainsKey("GlobalApplication")||p.ContainsKey("UndoOf")||TemplateApplicationHistory.IsTemplateEntry(entry))return null;
         return (entry.Module,entry.Action) switch
         {
             ("Movimientos","Randomizar movimientos")=>BatchAction.MoveRandomize,("Movimientos","Modo Metrónomo")=>BatchAction.Metronome,
@@ -123,9 +123,20 @@ public static class NativeMasterBatchBridge
             var settings=JsonSerializer.Deserialize<BatchSettings>(entry.Parameters["Settings"])!;
             if(settings.PersonalTemplate)
             {
-                string? path=settings.TemplatePath;string? sha=path is null?null:Dependency(entry,Path.GetFileName(path));
-                if(path is null||sha is null||!File.Exists(path)||!OptionalTemplates.Sha256(path).Equals(sha,StringComparison.OrdinalIgnoreCase))
-                {notes.Add(label+": el CSV de estadísticas ya no está disponible con el mismo SHA-256; no se incluyó.");continue;}
+                // The CSV recorded by the history is used first; an older entry needs the same file still in place.
+                if(entry.Parameters.TryGetValue("TemplateCSV",out var csv)||entry.Parameters.ContainsKey("TemplateCSVBase64"))
+                {
+                    byte[] bytes=csv is not null?System.Text.Encoding.UTF8.GetBytes(csv):Convert.FromBase64String(entry.Parameters["TemplateCSVBase64"]);
+                    string sha=Convert.ToHexString(SHA256.HashData(bytes));
+                    var node=new JsonObject{["Template"]=Embedded(entry.Parameters.GetValueOrDefault("TemplateFile")??"pokemon_stats.csv",bytes)};
+                    settings=settings with{TemplatePath=Materialize(node,sha)};
+                }
+                else
+                {
+                    string? path=settings.TemplatePath;string? sha=path is null?null:Dependency(entry,Path.GetFileName(path));
+                    if(path is null||sha is null||!File.Exists(path)||!OptionalTemplates.Sha256(path).Equals(sha,StringComparison.OrdinalIgnoreCase))
+                    {notes.Add(label+": el CSV de estadísticas ya no está disponible con el mismo SHA-256; no se incluyó.");continue;}
+                }
             }
             var state=new MasterBatchState(action!.Value,settings,0);
             Write(document,state,document.Generation,HistoryOrigin);

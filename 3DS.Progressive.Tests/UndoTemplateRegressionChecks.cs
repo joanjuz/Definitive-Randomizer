@@ -71,6 +71,9 @@ internal static class UndoTemplateRegressionChecks
             Expect(ReferenceEquals(EffectiveHistory.Of(legacy),legacy),"Chain_LegacyWithoutUndoIsUnchanged");
         }
 
+        // An editor randomization from the history is an ordered operation with its settings (or, merged into a loaded recipe, its action id).
+        static bool ExportsTrainers(GlobalTemplateDocument d)=>d.Actions.Contains("trainers.randomize")||ManualOperations.Read(d).Any(o=>o["Kind"]!.GetValue<string>()==HistoryOperationCapture.EditorKind&&o["Payload"]!["ActionId"]?.GetValue<string>()=="trainers.randomize");
+
         void EditorOptions()
         {
             using var f=new Fixture(GameVersion.USUM);ModuleChecks.CreateArchives(f);
@@ -79,11 +82,11 @@ internal static class UndoTemplateRegressionChecks
             h.Commit([new FileChange(file,[1],[2])],"Entrenadores","Randomizar entrenadores",[],parameters);
             var e1=h.Read().Entries.Single();
             Expect(HasTrainerOption(f),"Options_NoUndo_RealReaderRestores125");
-            Expect(Export(h.Read()).Actions.Contains("trainers.randomize"),"Merge_NoUndo_ExportsEditorAction");
+            Expect(ExportsTrainers(Export(h.Read())),"Merge_NoUndo_ExportsEditorAction");
             RestorePoints.Undo(h,f.Root,e1.Id);
             Expect(File.ReadAllBytes(file).SequenceEqual(new byte[]{1}),"Options_UndoRestoresSyntheticFile");
             Expect(!HasTrainerOption(f),"Options_UndoneEditorOptionNotShownAsApplied");
-            Expect(!Export(h.Read()).Actions.Contains("trainers.randomize"),"Merge_UndoneEditorActionAbsent");
+            Expect(!ExportsTrainers(Export(h.Read())),"Merge_UndoneEditorActionAbsent");
         }
 
         void Recipe()

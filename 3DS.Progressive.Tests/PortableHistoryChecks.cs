@@ -11,12 +11,15 @@ using ThreeDS.Progressive.Services;
 /// with their own rules, so another project reproduces them after the original CSV files are gone. Synthetic fixtures
 /// only (USUM and XY GARC tables built in memory); no ROM, no gameplay.
 /// </summary>
-internal static class PortableHistoryChecks
+internal static partial class PortableHistoryChecks
 {
     internal static void Run(Action<bool,string> check,Action<Action,string> reject)
     {
         using var state=new TestState();
         foreach(var version in new[]{GameVersion.USUM,GameVersion.XY})Journey(version,check,reject);
+        foreach(var version in new[]{GameVersion.USUM,GameVersion.XY})Order(version,check);
+        Coverage(check);
+        Interleaved(check).GetAwaiter().GetResult();
         Compatibility(check);
     }
 
@@ -54,6 +57,10 @@ internal static class PortableHistoryChecks
         string moveCsv=Csv(source,"balance_movimientos.csv","Moves",new Dictionary<string,string>{["Move"]="7",["Power"]="121",["Accuracy"]="90",["BattlePatch"]=""},new Dictionary<string,string>{["Move"]="9",["PP"]="31",["BattlePatch"]=""});
         ApplyEvolutionCsv(source,evoA);ApplyEvolutionCsv(source,evoB);ApplyEvolutionCsv(source,evoA,[1]);
         ApplyMoveCsv(source,moveCsv);
+        // B. «Modificar Pokémon» with a stats CSV (deterministic, no randomization chosen).
+        string statsCsv=Path.Combine(source.Root,"external-templates","estadisticas.csv");File.WriteAllText(statsCsv,"Entry,Pokemon,HP,ATK,DEF,SPA,SPD,SPE,Notes\n1,,120,110,100,90,80,70,Propias\n");
+        p.ApplyPersonalPreview(p.PreviewPersonal(BatchAction.PersonalModify,new BatchSettings{PersonalTemplate=true,TemplatePath=statsCsv},p.Entries.Select(e=>e.Index).ToArray()));
+        check(p.History.Read().Entries.Last().Parameters.GetValueOrDefault("TemplateKind")=="Stats"&&p.History.Read().Entries.Last().Parameters.ContainsKey("TemplateCSV"),game+" the stats template keeps its CSV and rules in the history");
         var history=p.History.Read();
         var evoEntries=history.Entries.Where(e=>e.Parameters.GetValueOrDefault("TemplateKind")=="Evolutions").ToArray();
         var moveEntry=history.Entries.Single(e=>e.Parameters.GetValueOrDefault("TemplateKind")=="Moves");
@@ -90,14 +97,17 @@ internal static class PortableHistoryChecks
         check(!recipe.Actions.Contains("evolutions.normalize")&&!recipe.Actions.Contains("moves.balance"),game+" custom templates never fall back to the bundled default action");
         int lastTemplate=Array.FindLastIndex(operations,o=>o["Kind"]!.GetValue<string>()==TemplateApplicationHistory.Kind);
         check(Array.FindIndex(operations,o=>o["Kind"]!.GetValue<string>()=="record")>lastTemplate&&Array.FindIndex(operations,o=>o["Kind"]!.GetValue<string>()=="move")>lastTemplate,game+" manual edits after the templates are ordered after them");
-        check(NativeMasterBatchBridge.Read(recipe,"Moves") is {Action:BatchAction.MoveRandomize,Scope:0}&&recipe.Actions.Contains("moves.randomize"),game+" the Batch randomization is rebuilt from the history as a random action");
+        check(operations[0]["Kind"]!.GetValue<string>()==HistoryOperationCapture.BatchKind&&operations[0]["Payload"]!["Action"]!.GetValue<string>()=="MoveRandomize"&&!recipe.Actions.Contains("moves.randomize"),game+" the Batch randomization is an ordered operation at its position (first)");
+        var stats=operations.Single(o=>o["Kind"]!.GetValue<string>()==HistoryOperationCapture.BatchKind&&o["Payload"]!["Action"]!.GetValue<string>()=="PersonalModify");
+        check(stats["Payload"]!["Template"]?["Csv"]?.GetValue<string>().Contains("120,110")==true,game+" the stats template travels inside its operation");
+        check(!RecipeSequence.Has(recipe),game+" without a Global Template in the history the classic order is already the history order (no sequence needed)");
         check(recipe.HistoryCoverageNotes.Count==0,game+" nothing applied in this history is left without an equivalent");
         var fromFile=GlobalTemplateDocument.Load(historyExport,game,gen);
         check(ManualOperations.Read(fromFile).Count(o=>o["Kind"]!.GetValue<string>()==TemplateApplicationHistory.Kind)==4,game+" an exported history file gives the same template operations");
 
-        // Options configured but never applied do not replace what the history applied.
+        // Options configured but never applied stay inert: no action selects them.
         NativeMasterBatchBridge.Capture(recipe,new MasterBatchState(BatchAction.Metronome,new BatchSettings(),0),gen);
-        check(NativeMasterBatchBridge.Read(recipe,"Moves")!.Action==BatchAction.MoveRandomize,game+" remembered UI options do not overwrite the applied history");
+        check(!NativeMasterBatchBridge.Selected(recipe,"Moves"),game+" remembered UI options never run in place of the applied history");
         check(NativeRecipeCompletion.TryComplete(reopened,recipe),game+" the history recipe completes as a native Batch recipe");
 
         string portable=Path.Combine(source.Root,"portable","receta.json");Directory.CreateDirectory(Path.GetDirectoryName(portable)!);recipe.Save(portable);
@@ -111,23 +121,23 @@ internal static class PortableHistoryChecks
 
         // 9. The original CSVs are removed.
         Directory.Delete(Path.Combine(source.Root,"external-templates"),true);
-        check(!File.Exists(evoA)&&!File.Exists(moveCsv),game+" original CSV files are gone");
+        check(!File.Exists(evoA)&&!File.Exists(moveCsv)&&!File.Exists(statsCsv),game+" original CSV files are gone");
 
         // 10-11. A clean, isolated project imports both files and reproduces the deterministic data.
         foreach(var (label,load) in new (string,Func<Fixture,GlobalTemplateDocument>)[]{
             ("Global Template",_=>GlobalTemplateDocument.Load(portable,game,gen)),
             ("perfil",target=>{var loaded=ShareableProfile.Load(profilePath);var report=loaded.Evaluate(target.Session);return loaded.Select(report,report.Sections.Where(r=>r.Selectable).Select(r=>r.Section.Id).ToArray());})})
         {
-            var seeds=new[]{101,202};var results=new List<(byte[] Evolution,byte[][] Moves)>();
+            var seeds=new[]{101,202};var results=new List<(byte[] Evolution,byte[][] Moves,byte[] Personal)>();
             foreach(int seed in seeds)
             {
                 using var target=new Fixture(version);ModuleChecks.CreateArchives(target);
                 var doc=load(target);
                 ManualEditTemplate.ValidateSession(target.Session,doc);
-                // 12. Batch order: the random engine with this run's seed, then the deterministic final phase.
-                NativeMasterBatchBridge.ExecuteSession(target.Session,doc.ToJson(),seed,"Moves");
-                ManualEditTemplate.Apply(target.Session,doc);
-                results.Add((File.ReadAllBytes(ModuleChecks.PathFor(target,"evolution")),target.MoveRecords));
+                // 12. Batch sets one seed per ROM; the ordered operations run in history order with seeds derived from it.
+                string? previous=Environment.GetEnvironmentVariable("DEFINITIVE_TEMPLATE_SEED");Environment.SetEnvironmentVariable("DEFINITIVE_TEMPLATE_SEED",seed.ToString());
+                try{ManualEditTemplate.Apply(target.Session,doc);}finally{Environment.SetEnvironmentVariable("DEFINITIVE_TEMPLATE_SEED",previous);}
+                results.Add((File.ReadAllBytes(ModuleChecks.PathFor(target,"evolution")),target.MoveRecords,File.ReadAllBytes(target.PersonalPath)));
                 var replayed=target.Session.History.Read().Entries.Where(e=>e.Parameters.GetValueOrDefault("TemplateKind") is "Evolutions" or "Moves").ToArray();
                 check(replayed.Length==4&&replayed.All(e=>e.Parameters.ContainsKey("TemplateCSV")),game+" "+label+": the replay records self-contained template entries again");
             }
@@ -138,6 +148,7 @@ internal static class PortableHistoryChecks
             check(results.All(r=>Load(r.Moves[7]).Power==121&&Load(r.Moves[7]).Accuracy==90&&Load(r.Moves[9]).PP==31&&Load(r.Moves[9]).Power==44),game+" "+label+": deterministic move values (balance + manual edit) reproduced with any seed");
             check(Load(final[7]).Power==121&&Load(final[9]).Power==44,game+" "+label+": source project holds the same deterministic values");
             check(Enumerable.Range(1,700).Any(i=>Load(results[0].Moves[i]).Type!=Load(results[1].Moves[i]).Type),game+" "+label+": the randomization follows each seed (different results)");
+            check(results.All(r=>r.Personal.SequenceEqual(File.ReadAllBytes(source.PersonalPath))),game+" "+label+": Pokémon table identical to the source (stats template without its CSV)");
         }
 
         // 14. The source project and its history were not modified by exporting.
@@ -170,10 +181,14 @@ internal static class PortableHistoryChecks
             new HistoryEntry(Guid.NewGuid(),DateTimeOffset.UtcNow,"Entrenadores","Randomizar",[],Action("{\"Level\":1}"),[],"Action"),
             new HistoryEntry(Guid.NewGuid(),DateTimeOffset.UtcNow,"Entrenadores","Randomizar",[],Action("{\"Level\":2}"),[],"Action"),
             new HistoryEntry(Guid.NewGuid(),DateTimeOffset.UtcNow,"Varios","Acción sin receta",[],new Dictionary<string,string>{["Scope"]="All"},[],"Action")]);
-        var collapsed=GlobalTemplateDocument.FromHistory(repeated,"USUM",7,null);
+        // Merged into a loaded recipe (classic semantics): the last parameters win and the collapse is reported.
+        var collapsed=GlobalTemplateDocument.Empty("USUM",7);collapsed.MergeHistoryActions(repeated);
         var row=collapsed.Section("Actions")!.AsArray().Single(a=>a!["Id"]!.GetValue<string>()=="trainers.randomize");
         check(row!["Parameters"]!["Level"]!.GetValue<int>()==2,"repeated action keeps the parameters of its last application");
         check(collapsed.HistoryCoverageNotes.Count==2,"collapsed repetitions and actions without a recipe equivalent are reported");
+        // From the history alone, an engine action without settings is reported instead of running with other settings.
+        var alone=GlobalTemplateDocument.FromHistory(repeated,"USUM",7,null);
+        check(!alone.Actions.Contains("trainers.randomize")&&alone.HistoryCoverageNotes.Any(n=>n.Contains("trainers.randomize"))&&!alone.CoverageComplete,"a history recipe never runs an action with settings it does not have; it is declared partial");
 
         // Remembered Batch options with a CSV path: the profile keeps the CSV, never the path.
         string stats=Csv(f,"balance_ui.csv","Moves",new Dictionary<string,string>{["Move"]="7",["Power"]="88",["BattlePatch"]=""});

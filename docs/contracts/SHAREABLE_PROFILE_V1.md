@@ -33,7 +33,10 @@ Se derivan de la receta; la lista del archivo debe coincidir con ellas (mismos `
 | `manual/personal-fields` | `manual-values` | Valores exactos de Pokémon |
 | `options/nature-mints` | `option` | Incluir las mentas Gen7 entre los objetos disponibles (solo USUM) |
 
-Operaciones manuales admitidas: `record`, `move`, `learnset`, `personal-flags`, `typechart`, `shiny`, `playercaps`, `crointegrity`, `shops6`, `shops7`, `pickup`, `machines7`, `tutors7`, `template-csv` y `authored-template`.
+Operaciones manuales admitidas: `record`, `move`, `learnset`, `personal-flags`, `typechart`, `shiny`, `playercaps`, `crointegrity`, `shops6`, `shops7`, `pickup`, `machines7`, `tutors7`, `template-csv`, `authored-template`, `batch-action`, `editor-action` y `exact-overrides` (solo con valores de Pokémon; nunca texto del juego).
+
+- `batch-action` y `editor-action`: acciones de Batch y randomizaciones de editores tomadas del historial, con su configuración (nunca sus resultados); ver [historial portable](../3ds-progressive/HISTORIAL_PORTABLE_TEMPLATES.md). Una receta ordenada lleva `ProgressiveApp.Sequence` y la acción `recipe.ordered-sequence`, que no forma sección propia: sigue a la secuencia al elegir secciones.
+- `coverage` (opcional, raíz): `complete` o `partial`. Un perfil creado de una receta del historial que deja algo fuera se declara `partial` y lo detalla en `omitted` (`historial`).
 
 - `template-csv`: un template CSV de evoluciones o de balance de movimientos aplicado desde su editor, con el contenido del CSV, su alcance, los ajustes efectivos y su huella (ver [historial portable](../3ds-progressive/HISTORIAL_PORTABLE_TEMPLATES.md)). Cada aplicación es una operación: se conservan el orden y las repeticiones.
 - `authored-template`: un template del estudio de templates, solo si su contenido va incorporado en `Payload.Template` y sin la carpeta local del asset (`Asset.Directory`). Uno que solo referencia su archivo se retira al exportar y se informa en `omitted`.

@@ -15,14 +15,40 @@ public static class ManualEditTemplate
     internal sealed record Edit(string Kind,int Entry,string Field,string Before,string After,int Language=-1);
     private static bool Selected(GlobalTemplateDocument doc)=>doc.Actions.Contains(ActionId,StringComparer.OrdinalIgnoreCase);
     private static Edit[] Read(GlobalTemplateDocument doc)=>doc.Section("ProgressiveApp")?["ManualEdits"]?["Entries"]?.Deserialize<Edit[]>()??[];
-    internal static void Capture(GlobalTemplateDocument doc,HistoryDocument history)
+    /// <param name="ordered">
+    /// Ordered capture (a recipe built from the history alone, see <see cref="RecipeSequence"/>): every operation keeps the
+    /// history entry it comes from (<c>HistoryEntry</c>) and is never merged with a later one, so the recipe can replay it
+    /// at its position. By default it follows the recipe: ordered when it already has a sequence.
+    /// </param>
+    internal static void Capture(GlobalTemplateDocument doc,HistoryDocument history,bool? ordered=null)
     {
         history=EffectiveHistory.Of(history);
+        bool sequence=ordered??RecipeSequence.Has(doc);
         var native=doc.Section("ProgressiveApp") as JsonObject??new();
         var edits=Read(doc).ToList();
         var operations=new List<JsonObject>();
+        HistoryEntry? source=null;
         void AddOperation(JsonObject op)
         {
+            if(sequence&&source is not null)
+            {
+                // Unique per application: the base key stays as «Target» (conflicts with the project use it).
+                var tagged=(JsonObject)op.DeepClone();string id=source.Id.ToString("N");
+                if(tagged["Kind"]?.GetValue<string>()=="exact-overrides")
+                    foreach(var editNode in tagged["Payload"]!["Entries"]!.AsArray())
+                    {
+                        var edit=editNode!.Deserialize<Edit>()!;string target=$"final-field:{edit.Kind}:{edit.Entry}:{edit.Field}:{edit.Language}";
+                        string single=target+"#"+id;
+                        operations.RemoveAll(o=>o["Key"]?.GetValue<string>()==single);
+                        operations.Add(new JsonObject{["Kind"]="exact-overrides",["Key"]=single,["Target"]=target,["HistoryEntry"]=id,["Language"]=edit.Language,["Payload"]=new JsonObject{["Entries"]=new JsonArray(editNode!.DeepClone())}});
+                    }
+                else
+                {
+                    string key=tagged["Key"]!.GetValue<string>();if(!key.EndsWith("#"+id,StringComparison.Ordinal)){tagged["Target"]??=key;tagged["Key"]=key+"#"+id;}
+                    tagged["HistoryEntry"]=id;operations.RemoveAll(o=>o["Key"]?.GetValue<string>()==tagged["Key"]!.GetValue<string>());operations.Add(tagged);
+                }
+                return;
+            }
             if(op["Kind"]?.GetValue<string>()=="resources"&&op["Payload"]?["Files"] is JsonArray resources)
             {
                 foreach(var f in resources)
@@ -72,10 +98,14 @@ public static class ManualEditTemplate
         var templateMissing=new List<string>();
         foreach(var entry in history.Entries)
         {
+            source=entry;
             // CSV templates applied from the editors join the ordered final phase with their own rules (never the file).
             if(entry.Kind!="Edit")
             {
                 if(TemplateApplicationHistory.IsTemplateEntry(entry)&&TemplateApplicationHistory.Capture(entry,templateMissing) is {} template)AddOperation(template);
+                // In an ordered recipe the Batch tools and editor randomizations replay at their position too.
+                else if(sequence&&HistoryOperationCapture.BatchAction(entry) is not null&&HistoryOperationCapture.CaptureBatch(entry,templateMissing) is {} batch)AddOperation(batch);
+                else if(sequence&&HistoryOperationCapture.IsEditorEntry(entry))AddOperation(HistoryOperationCapture.CaptureEditor(entry));
                 continue;
             }
             if(entry.Parameters.TryGetValue("ManualOperation",out var operation))
@@ -84,7 +114,9 @@ public static class ManualEditTemplate
             }
             if(entry.Parameters.TryGetValue("ManualEdits",out var replay))
             {
-                foreach(var value in JsonSerializer.Deserialize<Edit[]>(replay)??[])Merge(value);
+                var values=JsonSerializer.Deserialize<Edit[]>(replay)??[];
+                if(sequence&&values.Length>0&&operations.Any(o=>o["Kind"]?.GetValue<string>() is HistoryOperationCapture.BatchKind or HistoryOperationCapture.EditorKind or TemplateApplicationHistory.Kind))AddOperation(new JsonObject{["Kind"]="exact-overrides",["Key"]="final-fields",["Payload"]=new JsonObject{["Entries"]=JsonSerializer.SerializeToNode(values)}});
+                else foreach(var value in values)Merge(value);
                 continue;
             }
             string kind=entry.Action switch {"Editar Pokémon"=>"personal","Editar Game Text"=>"gametext","Editar Story Text"=>"storytext",_=>""};
@@ -94,7 +126,9 @@ public static class ManualEditTemplate
             foreach(var change in entry.Changes)
             {
                 var next=new Edit(kind,change.Id,change.Field,change.Before,change.After,language);
-                bool followsTemplate=operations.Any(o=>o["Kind"]?.GetValue<string>()=="authored-template")||operations.Any(o=>o["Kind"]?.GetValue<string>()=="exact-overrides");
+                // Exact values become ordered operations once an operation that changes data precedes them.
+                bool followsTemplate=operations.Any(o=>o["Kind"]?.GetValue<string>() is "authored-template" or "exact-overrides")||
+                    sequence&&operations.Any(o=>o["Kind"]?.GetValue<string>() is HistoryOperationCapture.BatchKind or HistoryOperationCapture.EditorKind or TemplateApplicationHistory.Kind);
                 if(followsTemplate)
                 {
                     edits.RemoveAll(e=>e.Kind==next.Kind&&e.Entry==next.Entry&&e.Field==next.Field&&e.Language==next.Language);

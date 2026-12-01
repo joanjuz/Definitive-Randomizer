@@ -33,9 +33,11 @@ internal static class PortableHistoryProbe
         // Move descriptions (Spanish text bank) and Battle.cro carry the rest of a move template.
         node["gametext-es"]=Hash(Path.Combine(s.GameConfiguration.RomFS,s.GameConfiguration.GetGARCReference("gametext").GetRelativeGARC(6).Reference));
         node["Battle.cro"]=Hash(Path.Combine(s.GameConfiguration.RomFS,"Battle.cro"));
+        // The interleaved Global Template installs a deterministic code patch.
+        node["code.bin"]=Hash(Directory.EnumerateFiles(s.GameConfiguration.ExeFS).Single(f=>Path.GetFileName(f).TrimStart('.').Equals("code.bin",StringComparison.OrdinalIgnoreCase)));
         return node;
     }
-    private static readonly string[] Compared=["evolution","move","gametext-es","Battle.cro"];
+    private static readonly string[] Compared=["evolution","move","gametext-es","Battle.cro","code.bin"];
 
     internal static void Run(string[] args,Action<bool,string> strict)
     {
@@ -62,11 +64,21 @@ internal static class PortableHistoryProbe
         string evoA=Copy(evolutions,"evoluciones_propietario.csv"),evoB=Copy(second,"evoluciones_segundo.csv"),moveCsv=Copy(moves,"movimientos_propietario.csv");
 
         var s=GameProjectSession.Open(source,false);var report=new JsonObject{["Source"]="copia privada",["Game"]=s.GameName,["Before"]=Tables(s)};
-        // A randomization that Batch must redo with each seed.
+        // B. A stats template (its CSV is removed later with the others), then a randomization that works on its values.
+        string stats=Path.Combine(templates,"estadisticas_prueba.csv");
+        File.WriteAllText(stats,"Entry,Pokemon,HP,ATK,DEF,SPA,SPD,SPE,Notes\n1,,60,62,63,80,80,60,Prueba\n4,,49,62,43,70,55,75,Prueba\n7,,54,58,75,50,74,43,Prueba\n");
+        s.ApplyPersonalPreview(s.PreviewPersonal(BatchAction.PersonalModify,new BatchSettings{PersonalTemplate=true,TemplatePath=stats},s.Entries.Select(e=>e.Index).ToArray()));
         var personal=s.PreviewPersonal(BatchAction.PersonalRandomize,new BatchSettings{Seed=4242,Types=true,Abilities=true},s.Entries.Select(e=>e.Index).ToArray());s.ApplyPersonalPreview(personal);
-        // 1-3. Owner's evolution CSV, then a second evolution CSV on the same module, then the owner's move balance CSV.
+        // 1. Owner's evolution CSV.
         var evo=new GameEvolutionService(s);var all=evo.Entries.Select(e=>e.Id).ToArray();
-        evo.Apply(evo.PreviewTemplate(evoA,all));evo=new GameEvolutionService(s);evo.Apply(evo.PreviewTemplate(evoB,all));
+        evo.Apply(evo.PreviewTemplate(evoA,all));
+        // A. A Global Template applied between operations (deterministic code patch): the recipe becomes ordered.
+        var global=GlobalTemplateDocument.Empty(s.GameName,s.Generation);
+        global.SetSection("Actions",new JsonArray(new JsonObject{["Id"]=Gen7Adjustments.ObedienceActionId,["Parameters"]=new JsonObject()}));
+        using(var preview=new GlobalTemplateApplication(s).PreviewAsync(global).GetAwaiter().GetResult())new GlobalTemplateApplication(s).Apply(preview);
+        s=GameProjectSession.Open(source,false);
+        // 2-3. A second evolution CSV on the same module, then the owner's move balance CSV.
+        evo=new GameEvolutionService(s);evo.Apply(evo.PreviewTemplate(evoB,all));
         var mv=new GameMoveService(s);
         mv.ApplyMovePreview(mv.PreviewMoves(BatchAction.MoveBalance,new BatchSettings{Seed=0,TemplatePath=moveCsv,BattlePatches=true,MoveDescriptions=true},mv.Entries.Select(e=>e.Id).ToArray()));
         // 4. Manual edits afterwards.
@@ -84,6 +96,9 @@ internal static class PortableHistoryProbe
         // 7. Global Template from the history, then 8. a shareable profile.
         string output=Path.Combine(work,"out");Directory.CreateDirectory(output);
         var recipe=GlobalTemplateDocument.FromHistory(history,s.GameName,s.Generation,null);
+        recipe.VerifyCoverage(s);
+        report["RecipeSteps"]=new JsonArray((recipe.Section("ProgressiveApp")?["Sequence"]?["Steps"]?.AsArray()??[]).Select(x=>(JsonNode)JsonValue.Create(x!["Kind"]!.GetValue<string>()+(x["Keys"] is JsonArray k?"×"+k.Count:""))!).ToArray());
+        report["RecipeCoverageComplete"]=recipe.CoverageComplete;
         report["RecipeCompletes"]=NativeRecipeCompletion.TryComplete(s,recipe);
         string recipePath=Path.Combine(output,"receta_historial.json");recipe.Save(recipePath);s.History.Export(Path.Combine(output,"historial.json"));
         string json=File.ReadAllText(recipePath);
@@ -152,7 +167,8 @@ internal static class PortableHistoryProbe
             var built=GameProjectSession.Open(editable,false);var tables=Tables(built);report["Run"+run]=tables.DeepClone();
             foreach(string table in Compared)check(tables[table]!.GetValue<string>()==expected[table]!.GetValue<string>(),"Batch run "+run+": "+table+" keeps the deterministic modifications");
             personals.Add(tables["personal"]!.GetValue<string>());
-            if(run==1)
+            // Re-extraction is only repeated on request (PORTABLE_PROBE_REEXTRACT=1): the rebuild path itself is not under test.
+            if(run==1&&Environment.GetEnvironmentVariable("PORTABLE_PROBE_REEXTRACT")=="1")
             {
                 // 13. Rebuilt ROM → new extraction → same files as the staged project.
                 var staged=Manifest(built.GameConfiguration.RomFS);

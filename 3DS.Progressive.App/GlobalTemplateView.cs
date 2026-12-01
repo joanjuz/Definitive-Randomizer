@@ -187,10 +187,12 @@ internal sealed class GlobalTemplateView : UserControl
     {
         // Capture only visited editors; do not invent the other legacy modules.
         var template=GlobalTemplateDocument.FromHistory(_project.History.Read(),Game,_project.Generation,_loaded);
+        template.VerifyCoverage(_project);
         _captureOptions?.Invoke(template);
         int missing=template.Section("ProgressiveApp")?["ManualEdits"]?["MissingHistoryPayloads"]?.AsArray().Count??0;
         var notes=template.HistoryCoverageNotes;
-        string coverage=notes.Count==0?"":$" {notes.Count} aplicaciones del historial no tienen equivalente en la receta: "+string.Join(" ",notes.Take(3))+(notes.Count>3?" …":"");
+        // A recipe that leaves something out says so: it is never presented as a complete reproduction.
+        string coverage=notes.Count==0?(RecipeSequence.Has(template)?" Reproduce las operaciones en el mismo orden en que se aplicaron.":""):$" Receta PARCIAL: {notes.Count} aplicaciones del historial quedan fuera: "+string.Join(" ",notes.Take(3))+(notes.Count>3?" …":"");
         Use(template,(missing>0?$"Se detectaron {missing} modificaciones antiguas sin datos suficientes. Al guardar se indicarán las entradas que necesitas editar y guardar de nuevo.":"Se incorporaron las opciones disponibles, los templates aplicados y las modificaciones manuales. Estos se aplicarán al final de la randomización. Los módulos sin configuración no se inventan.")+coverage);
     }
     private void Save()
@@ -223,7 +225,7 @@ internal sealed class GlobalTemplateView : UserControl
             FileName="perfil_"+Game.ToLowerInvariant()+ShareableProfile.Extension,OverwritePrompt=true};
         if(dialog.ShowDialog(Window.GetWindow(this))!=true)return;
         profile.Save(dialog.FileName);
-        _status.Text=$"Perfil «{profile.Name}» exportado: {profile.Sections.Count} secciones"+(profile.Omitted.Count>0?$"; {profile.Omitted.Sum(o=>o.Count)} elementos no compartibles quedaron fuera":"")+". El proyecto no cambió.";
+        _status.Text=$"Perfil «{profile.Name}» exportado{(profile.Partial?" como PARCIAL":"")}: {profile.Sections.Count} secciones"+(profile.Omitted.Count>0?$"; {profile.Omitted.Sum(o=>o.Count)} elementos no compartibles quedaron fuera":"")+". El proyecto no cambió.";
     }
     private void ImportProfile()
     {

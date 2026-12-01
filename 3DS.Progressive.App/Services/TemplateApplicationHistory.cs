@@ -17,7 +17,7 @@ namespace ThreeDS.Progressive.Services;
 internal static class TemplateApplicationHistory
 {
     internal const string Kind="template-csv",Format="DefinitiveRandomizer.TemplateApplication.v1";
-    internal const string Evolutions="Evolutions",Moves="Moves";
+    internal const string Evolutions="Evolutions",Moves="Moves",Stats="Stats";
     private const string MoveAction="Balance y templates";
     private static readonly JsonSerializerOptions Compact=new();
 
