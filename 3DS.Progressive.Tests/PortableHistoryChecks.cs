@@ -21,6 +21,7 @@ internal static partial class PortableHistoryChecks
         Coverage(check);
         Interleaved(check).GetAwaiter().GetResult();
         Compatibility(check);
+        XyNativeMechanics(check);
     }
 
     private static string Csv(Fixture f,string name,string kind,Dictionary<string,string> first,params Dictionary<string,string>[] more)
@@ -206,5 +207,42 @@ internal static partial class PortableHistoryChecks
         var plain=GlobalTemplateDocument.Empty("USUM",7);plain.SetSection("Actions",new JsonArray(new JsonObject{["Id"]="trainers.randomize",["Parameters"]=new JsonObject()}));
         var reparsed=GlobalTemplateDocument.Parse(plain.ToJson(),"USUM",7);
         check(reparsed.Actions.SequenceEqual(new[]{"trainers.randomize"})&&reparsed.HistoryCoverageNotes.Count==0,"recipes without template operations are unchanged");
+    }
+    /// <summary>X/Y native mechanics: the recipe built from the history carries their effective parameters in order, never a
+    /// retired one, and keeps them only while the project really has them installed.</summary>
+    private static void XyNativeMechanics(Action<bool,string> check)
+    {
+        using var f=new Fixture(GameVersion.XY);ModuleChecks.CreateArchives(f);
+        HistoryEntry Entry(string module,string action,Dictionary<string,string> p,Guid? id=null)=>new(id??Guid.NewGuid(),DateTimeOffset.UtcNow,module,action,[],p,[],"Action");
+        var mints=Entry("Mecánicas/CRO","Instalar mentas",new(){["ActionId"]=Gen6NatureMintService.ActionId});
+        var icons=Entry("Mentas XY","Instalar iconos",new(){["ActionId"]=Gen6MintIconService.ActionId});
+        var items=Entry("Persistent","Instalar",new(){["ActionId"]=GameGen6PersistentItemsService.ActionId,["Enable"]="1"});
+        var capsOld=Entry("Player Level Caps","Instalar",new(){["ActionId"]=GameXYPlayerCapsService.ActionId,["Caps"]="12,25,32,34,37,42,48,59,65,68",["Enable"]="1"});
+        var capsNew=Entry("Player Level Caps","Actualizar",new(){["ActionId"]=GameXYPlayerCapsService.ActionId,["Caps"]="16,30,37,45,47,52,65,78,82,85",["Enable"]="1"});
+        var history=new HistoryDocument(2,"XY","p",[mints,icons,items,capsOld,capsNew]);
+        var recipe=GlobalTemplateDocument.FromHistory(history,"XY",6,null);
+        var rows=recipe.Section("Actions")!.AsArray().Select(a=>a!).ToArray();
+        string[] ids=rows.Select(a=>a["Id"]!.GetValue<string>()).ToArray();
+        var caps=rows.Single(a=>a["Id"]!.GetValue<string>()==GameXYPlayerCapsService.ActionId)["Parameters"]!;
+        check(ids.Contains(GameGen6PersistentItemsService.ActionId)&&ids.Contains(GameXYPlayerCapsService.ActionId)&&ids.Contains(Gen6MintRecipeBridge.ActionIds[1])&&ids.Contains(Gen6MintRecipeBridge.ActionIds[2])
+            &&caps["Caps"]!.GetValue<string>()=="16,30,37,45,47,52,65,78,82,85"&&caps["Sync"]!.GetValue<string>()=="none"&&ids.Count(i=>i==GameXYPlayerCapsService.ActionId)==1,
+            "XyMechanics_TheRecipeCarriesTheEffectiveParametersOfTheLastApplication");
+        check(!recipe.HistoryCoverageNotes.Any(n=>n.Contains("sin una configuración")),"XyMechanics_NothingIsReportedAsMissingAnyMore");
+        Gen6MintRecipeBridge.ValidateDocument(recipe);
+        // Retired: Enable=0 and undone entries leave the recipe.
+        var retired=Entry("Persistent","Retirar",new(){["ActionId"]=GameGen6PersistentItemsService.ActionId,["Enable"]="0"});
+        var noCaps=Entry("Player Level Caps","Retirar",new(){["ActionId"]=GameXYPlayerCapsService.ActionId,["Caps"]="",["Enable"]="0"});
+        var without=GlobalTemplateDocument.FromHistory(new HistoryDocument(2,"XY","p",[items,capsNew,retired,noCaps,mints]),"XY",6,null);
+        string[] left=without.Actions.ToArray();
+        check(!left.Contains(GameGen6PersistentItemsService.ActionId)&&!left.Contains(GameXYPlayerCapsService.ActionId)&&left.Contains(Gen6MintRecipeBridge.ActionIds[1]),"XyMechanics_RetiredMechanicsAreNotInTheRecipe");
+        var undo=Entry("Deshacer","Deshacer",new(){["UndoOf"]=items.Id.ToString()});
+        var undone=GlobalTemplateDocument.FromHistory(new HistoryDocument(2,"XY","p",[items,mints,undo]),"XY",6,null);
+        check(!undone.Actions.Contains(GameGen6PersistentItemsService.ActionId)&&undone.Actions.Contains(Gen6MintRecipeBridge.ActionIds[1]),"XyMechanics_AnUndoneInstallationIsNotInTheRecipe");
+        // An entry alone does not prove the installation: a project without the mechanics drops them and says so.
+        recipe.VerifyCoverage(f.Session);
+        check(!recipe.Actions.Any(id=>Gen6MintRecipeBridge.ActionIds.Contains(id))&&recipe.HistoryCoverageNotes.Count(n=>n.Contains("no se incluyó en la receta"))==4&&!recipe.CoverageComplete,
+            "XyMechanics_AMechanicNotInstalledInTheProjectIsReportedAndNotDeclared");
+        // Other (non X/Y) recipes are unchanged.
+        check(GlobalTemplateDocument.FromHistory(new HistoryDocument(2,"USUM","p",[]),"USUM",7,null).Actions.Count==0,"XyMechanics_OtherGamesAreNotAffected");
     }
 }
