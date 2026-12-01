@@ -717,6 +717,9 @@ public partial class RSTE : Form
         // Progressive Move Power reads the effective move data of the project (balances and manual edits included).
         _power = rMovePower?.CreateFilter(Main.Config.Moves);
         LastMovePowerDiagnostics = _power?.Diagnostics;
+        // A blocking conflict restores these copies, so nothing of the run is applied.
+        byte[][] powerData = _power is null ? null : trdata.Select(b => b.ToArray()).ToArray();
+        byte[][] powerTeams = _power is null ? null : trpoke.Select(b => b.ToArray()).ToArray();
 
         rImportant = new string[CB_TrainerID.Items.Count];
         rTags = Main.Config.ORAS ? GetTagsORAS() : GetTagsXY();
@@ -879,6 +882,16 @@ public partial class RSTE : Form
 
             trdata[i] = t.Write();
             trpoke[i] = t.WriteTeam();
+        }
+        if (_power?.Diagnostics.IsBlocked == true)
+        {
+            // Progressive Move Power: some Pokémon have no usable moveset inside the table. The maximum is never
+            // exceeded; the run is discarded and reported so the configuration can be adjusted.
+            Array.Copy(powerData, trdata, trdata.Length);
+            Array.Copy(powerTeams, trpoke, trpoke.Length);
+            var blocked = _power;
+            _power = null;
+            blocked.ThrowIfBlocked();
         }
         CB_TrainerID.SelectedIndex = 1;
         RandomizationSessionState.MarkAction("trainers.randomize");

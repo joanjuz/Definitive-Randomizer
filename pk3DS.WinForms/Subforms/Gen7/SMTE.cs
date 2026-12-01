@@ -3981,6 +3981,9 @@ public partial class SMTE : Form
         // Progressive Move Power reads the effective move data of the project (balances and manual edits included).
         _power = _movePower?.CreateFilter(Main.Config.Moves);
         LastMovePowerDiagnostics = _power?.Diagnostics;
+        // A blocking conflict restores these copies, so nothing of the run is applied.
+        byte[][] powerData = _power is null ? null : trdata.Select(b => b.ToArray()).ToArray();
+        byte[][] powerTeams = _power is null ? null : trpoke.Select(b => b.ToArray()).ToArray();
 
         var normalItems = Randomizer.GetRandomItemList();
 
@@ -4395,6 +4398,18 @@ public partial class SMTE : Form
                     TrackItemClause(pk.Item, usedHeldItems);
                 }
             }            SaveData(tr, i);
+        }
+        if (_power?.Diagnostics.IsBlocked == true)
+        {
+            // Progressive Move Power: some Pokémon have no usable moveset inside the table. The maximum is never
+            // exceeded; the run is discarded (data and loaded trainers) and reported so the configuration can be adjusted.
+            Array.Copy(powerData, trdata, trdata.Length);
+            Array.Copy(powerTeams, trpoke, trpoke.Length);
+            for (int i = 1; i < Trainers.Length && i < trdata.Length; i++)
+                Trainers[i] = new TrainerData7(trdata[i], trpoke[i]) { Name = trName[i], ID = i };
+            var blocked = _power;
+            _power = null;
+            blocked.ThrowIfBlocked();
         }
         RandomizationSessionState.MarkAction("trainers.randomize");
         WinFormsUtil.Alert("Randomized all Trainers according to specification!", "Press the Dump to .TXT button to view the new Trainer information!");

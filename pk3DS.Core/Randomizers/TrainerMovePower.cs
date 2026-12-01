@@ -258,20 +258,33 @@ public sealed class TrainerMovePowerDiagnostics
     public int PokemonPreserved { get; internal set; }
     public int MovesReplaced { get; internal set; }
     public int MovesRemoved { get; internal set; }
-    public int Forced { get; internal set; }
+    /// <summary>Pokémon without any usable moveset inside the table: the randomization is blocked (see
+    /// <see cref="TrainerMovePowerFilter.ThrowIfBlocked"/>) so the configuration can be adjusted.</summary>
+    public int Blocked { get; internal set; }
     public int Insufficient { get; internal set; }
     public int RuleConflicts { get; internal set; }
     public List<string> Details { get; } = [];
+    /// <summary>The blocking conflicts (first <c>DetailLimit</c>), also listed in <see cref="Details"/>.</summary>
+    public List<string> Conflicts { get; } = [];
 
     /// <summary>A Pokémon left as it was (original moves or Metronome): not filtered, counted apart.</summary>
     public void MarkPreserved() => PokemonPreserved++;
 
-    public bool HasIssues => MovesRemoved + Forced + Insufficient + RuleConflicts > 0;
+    public bool HasIssues => MovesRemoved + Blocked + Insufficient + RuleConflicts > 0;
+    public bool IsBlocked => Blocked > 0;
 
     internal void Add(string detail)
     {
         if (Details.Count < DetailLimit)
             Details.Add(detail);
+    }
+
+    internal void AddConflict(string detail)
+    {
+        Blocked++;
+        if (Conflicts.Count < DetailLimit)
+            Conflicts.Add(detail);
+        Add(detail);
     }
 
     public string Summary()
@@ -280,7 +293,7 @@ public sealed class TrainerMovePowerDiagnostics
         sb.Append(CultureInfo.InvariantCulture, $"Progressive Move Power: {PokemonChecked} Pokémon comprobados, {MovesReplaced} movimientos sustituidos");
         if (MovesRemoved > 0) sb.Append(CultureInfo.InvariantCulture, $", {MovesRemoved} retirados sin alternativa");
         if (Insufficient > 0) sb.Append(CultureInfo.InvariantCulture, $", {Insufficient} sin el mínimo de ofensivos");
-        if (Forced > 0) sb.Append(CultureInfo.InvariantCulture, $", {Forced} con un movimiento por encima del máximo para no quedar sin movimientos");
+        if (Blocked > 0) sb.Append(CultureInfo.InvariantCulture, $", {Blocked} sin ningún moveset válido dentro del rango (aleatorización bloqueada)");
         if (RuleConflicts > 0) sb.Append(CultureInfo.InvariantCulture, $", {RuleConflicts} conflictos con la potencia mínima de una regla");
         if (PokemonPreserved > 0) sb.Append(CultureInfo.InvariantCulture, $"; {PokemonPreserved} conservan sus movimientos originales o Metrónomo (sin filtrar)");
         sb.Append('.');
@@ -375,12 +388,23 @@ public sealed class TrainerMovePowerFilter
     }
 
     /// <summary>
+    /// Stops the randomization when a Pokémon had no usable moveset inside the table. The engines call it once every
+    /// trainer has been generated and before committing anything, so the user can adjust the table or the options.
+    /// </summary>
+    public void ThrowIfBlocked()
+    {
+        if (Diagnostics.IsBlocked)
+            throw new TrainerMovePowerConflictException(Diagnostics);
+    }
+
+    /// <summary>
     /// Final validation of a trainer Pokémon's moveset, before Smart Items. Moves the table does not allow are replaced by
     /// the strongest allowed damaging move of <paramref name="source"/> (the sets the configuration permits, without
     /// duplicates and passing <paramref name="eligible"/>); without an alternative they are removed. The result keeps
     /// at least one damaging move — and <paramref name="minimumDamaging"/> when the source allows it — whenever a valid
-    /// one exists. Only when the moveset would end empty is the weakest damaging move of the source kept, and it is
-    /// reported. Draws no random numbers.
+    /// one exists. A moveset that would end empty takes the allowed status moves of the source; without any, the maximum
+    /// is still respected: nothing above it is kept, the Pokémon is reported as a blocking conflict and the engine aborts
+    /// the randomization (<see cref="ThrowIfBlocked"/>). Draws no random numbers.
     /// </summary>
     public int[] Finalize(int[] moves, int level, IEnumerable<int> source, int minimumDamaging, Func<int, bool> eligible, string owner)
     {
@@ -462,17 +486,20 @@ public sealed class TrainerMovePowerFilter
 
         if (result.All(m => m <= 0))
         {
-            int forced = pool.Where(m => IsDamaging(m) && Classify(m) is not (TrainerMovePowerClass.OneHitKO or TrainerMovePowerClass.Unrepresentable))
-                .OrderBy(m => NominalPower(m)).ThenBy(m => m).FirstOrDefault();
-            if (forced <= 0)
-                forced = moves.Where(m => m > 0 && Classify(m) is not (TrainerMovePowerClass.OneHitKO or TrainerMovePowerClass.Unrepresentable or TrainerMovePowerClass.None))
-                    .OrderBy(m => NominalPower(m) ?? 0).ThenBy(m => m).FirstOrDefault();
-            if (forced > 0)
+            // No attack fits: the status moves the configuration allows keep the moveset usable (never a move above
+            // the maximum). The source already carries the exclusions, the rule and the learnset of natural moves.
+            int occupied = Math.Max(1, moves.Count(m => m > 0));
+            var support = pool.Where(m => !IsDamaging(m) && Allows(m, level) && used.Add(m)).OrderBy(m => m).Take(occupied).ToArray();
+            for (int i = 0; i < support.Length; i++)
             {
+                result[i] = support[i];
+                Diagnostics.MovesReplaced++;
                 changed = true;
-                result[0] = forced;
-                Diagnostics.Forced++;
-                Diagnostics.Add($"{owner} (nivel {level}): ningún movimiento cabe en el rango; se mantiene el {forced} (potencia {NominalPower(forced)}) para no dejarlo sin movimientos.");
+            }
+            if (support.Length == 0)
+            {
+                Diagnostics.AddConflict($"{owner} (nivel {level}): ningún movimiento permitido por la configuración cabe en el rango de potencia {RangeFor(level).MinPower}–{RangeFor(level).MaxPower}.");
+                return new int[length];
             }
         }
 
@@ -483,6 +510,28 @@ public sealed class TrainerMovePowerFilter
         while (compact.Count < length)
             compact.Add(0);
         return compact.ToArray();
+    }
+}
+
+/// <summary>Progressive Move Power found Pokémon without any usable moveset inside the table; nothing was applied.</summary>
+public sealed class TrainerMovePowerConflictException : InvalidOperationException
+{
+    public TrainerMovePowerConflictException(TrainerMovePowerDiagnostics diagnostics)
+        : base(BuildMessage(diagnostics)) => Diagnostics = diagnostics;
+
+    public TrainerMovePowerDiagnostics Diagnostics { get; }
+
+    private static string BuildMessage(TrainerMovePowerDiagnostics diagnostics)
+    {
+        ArgumentNullException.ThrowIfNull(diagnostics);
+        var sb = new StringBuilder();
+        sb.Append(CultureInfo.InvariantCulture, $"Progressive Move Power: {diagnostics.Blocked} Pokémon no tienen ningún movimiento válido dentro del rango de potencia de su nivel. ");
+        sb.Append("No se ha aplicado la aleatorización de entrenadores. Ajusta la tabla (sube la potencia máxima o baja la mínima de esos niveles) o amplía los movimientos permitidos.");
+        foreach (string c in diagnostics.Conflicts)
+            sb.Append('\n').Append("· ").Append(c);
+        if (diagnostics.Blocked > diagnostics.Conflicts.Count)
+            sb.Append('\n').Append(CultureInfo.InvariantCulture, $"· … y {diagnostics.Blocked - diagnostics.Conflicts.Count} más.");
+        return sb.ToString();
     }
 }
 

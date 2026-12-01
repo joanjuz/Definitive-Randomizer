@@ -158,9 +158,23 @@ internal static class TrainerMovePowerChecks
         var minimumDamage=only.Finalize([45,14,33,0],16,[45,14,33,52,44],3,_=>true,"t");
         check(minimumDamage.Count(m=>m>0&&only.IsDamaging(m))>=3,"MovePower_MinimumOfOffensiveMovesIsKeptInsideTheRange");
         check(!only.Finalize([45,0,0,0],16,[44,52],0,m=>m!=44,"t").Contains(44),"MovePower_ReplacementsKeepTheMandatoryExclusions");
-        var forced=new TrainerMovePowerFilter([new(1,100,1,10)],data);
-        var kept=forced.Finalize([682,89,0,0],16,[682,89],0,_=>true,"t");
-        check(kept.SequenceEqual(new[]{89,0,0,0})&&forced.Diagnostics.Forced==1&&forced.Diagnostics.HasIssues,"MovePower_EmptyMovesetKeepsTheWeakestMoveAndReportsIt");
+        // Without any allowed attack the maximum is still respected: allowed status moves of the source keep the moveset
+        // usable; without them the Pokémon is a blocking conflict (nothing above the maximum is ever kept).
+        var tight=new TrainerMovePowerFilter([new(1,100,1,10)],data);
+        var support=tight.Finalize([682,89,0,0],16,[682,89,45,14,12],0,m=>m!=14,"t");
+        check(support.SequenceEqual(new[]{45,0,0,0})&&!tight.Diagnostics.IsBlocked&&tight.Diagnostics.Insufficient==1,
+            "MovePower_WithoutAllowedAttacksAnAllowedStatusMoveOfTheSourceIsUsed");
+        var two=tight.Finalize([682,89,0,0],16,[682,89,45,14],0,_=>true,"t");
+        check(two.SequenceEqual(new[]{14,45,0,0})&&two.Distinct().Count(m=>m>0)==2,"MovePower_StatusAlternativesFillTheOccupiedSlotsWithoutDuplicates");
+        var none=tight.Finalize([682,89,0,0],16,[682,89,12],0,_=>true,"Entrenador 9, Pokémon 2");
+        check(none.All(m=>m==0)&&tight.Diagnostics.Blocked==1&&tight.Diagnostics.IsBlocked&&tight.Diagnostics.Conflicts.Single().Contains("Entrenador 9, Pokémon 2")
+            &&tight.Diagnostics.Summary().Contains("bloqueada"),"MovePower_WithoutAnyUsableMovesetNothingAboveTheMaximumIsKeptAndItIsReported");
+        string? blockedMessage=null;
+        try{tight.ThrowIfBlocked();}catch(TrainerMovePowerConflictException ex){blockedMessage=ex.Message;}
+        check(blockedMessage?.Contains("No se ha aplicado")==true&&blockedMessage.Contains("Entrenador 9, Pokémon 2")&&blockedMessage.Contains("Ajusta la tabla"),
+            "MovePower_ABlockingConflictStopsTheRandomizationWithAClearMessage");
+        bool quiet=true;try{only.ThrowIfBlocked();}catch(TrainerMovePowerConflictException){quiet=false;}
+        check(quiet,"MovePower_WithoutConflictsNothingIsBlocked");
         // Conflicting configuration: the table's maximum prevails over a rule's minimum, and it is reported.
         check(filter.ResolveRuleMinimum(100,16,"t")==65&&filter.ResolveRuleMinimum(60,16,"t")==60&&filter.ResolveRuleMinimum(0,16,"t")==0&&filter.Diagnostics.RuleConflicts==1,
             "MovePower_RuleMinimumAboveTheMaximumIsLoweredAndReported");
@@ -252,6 +266,17 @@ internal static class TrainerMovePowerChecks
         var records=f.MoveRecords;Move vcreate=f.Game.Generation==7?new Move7(records[682]):new Move6(records[682]);vcreate.Power=60;records[682]=vcreate.Write();WriteMoves(f,records);
         var rebalanced=RunEngine(f,2,null,("CHK_ForceHighPower",1),("NUD_ForceHighPower",1),(On,1));
         check(Team(f,rebalanced.Teams).Where(p=>p.Level==16).All(p=>p.Moves.Contains(682)),v+" a balanced power (V-create 60) is read from the project data");
+        // No usable moveset (no attack inside the table and no allowed status move): the run is blocked and reported,
+        // nothing is applied and the next run is not affected.
+        records=f.MoveRecords;Move growl=f.Game.Generation==7?new Move7(records[45]):new Move6(records[45]);growl.Category=1;growl.Power=0;records[45]=growl.Write();WriteMoves(f,records);
+        var host=new Legacy.TrainerLogicHost(f.Game,ModuleChecks.Read(f,"trdata"),ModuleChecks.Read(f,"trpoke"));
+        host.Restore(Template(game,true,[new(1,100,900,1000)]));
+        string? blocked=null;
+        try{host.Run(Options(host,2,[(On,1)]),Seed);}catch(TrainerMovePowerConflictException ex){blocked=ex.Message;}
+        check(blocked?.Contains("No se ha aplicado")==true&&host.LastMovePowerReport?.Contains("bloqueada")==true,v+" without any usable moveset inside the table the randomization is blocked and reported");
+        var afterBlock=RunEngine(f,2,null,(On,1));
+        var current=new TrainerMovePowerFilter(TrainerMovePowerTable.Default,f.Game.Moves);
+        check(Team(f,afterBlock.Teams).All(p=>p.Moves.All(m=>m==0||current.Allows(m,p.Level)))&&afterBlock.Report?.Contains("bloqueada")==false,v+" a blocked run leaves the next one unaffected");
         // 10. Smart Items run after the final check (call order in the engines of the app and of LegacyBatch).
     }
 
@@ -390,6 +415,13 @@ internal static class TrainerMovePowerChecks
             int smart=calls.FindIndex(c=>c.DeclaringType?.Name is "SmartTrainerItemPicker" or "TrainerHeldItemTemplate"&&c.Name is "Pick" or "PickNormalRelevant" or "PickItem");
             int high=calls.FindIndex(c=>c.Name=="HighPowered");int better=calls.FindIndex(c=>c.Name=="PickBetterMoveset");
             check(final>=0&&smart>final&&high>=0&&high<final&&better>=0&&better<final,name+": the final check follows every move source and precedes Smart Items");
+            // A blocking conflict is raised after every trainer is generated and before the run is reported as done.
+            var run=type.GetMethod(type.Name=="RSTE"?"Randomize":"B_Randomize_Click",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)!;
+            var runCalls=Calls(run);
+            int block=runCalls.FindIndex(c=>c.Name=="ThrowIfBlocked");
+            int written=runCalls.FindLastIndex(c=>c.Name is "WriteTeam" or "SaveData");
+            int done=runCalls.FindIndex(c=>c.Name=="MarkAction");
+            check(block>written&&written>=0&&done>block,name+": a Progressive Move Power conflict blocks the run after generating and before completing it");
         }
     }
 

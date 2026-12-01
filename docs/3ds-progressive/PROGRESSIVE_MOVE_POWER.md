@@ -106,12 +106,13 @@ Antes de Smart Items (y en Gen7 antes del cristal Z y después de sanear movimie
 
 1. Un movimiento fuera del rango se sustituye por el ofensivo permitido más potente del conjunto de alternativas, sin duplicados y respetando las exclusiones y la regla del entrenador. Si no hay alternativa, se retira.
 2. Se garantiza al menos un movimiento ofensivo, y el mínimo de ofensivos configurado, cuando exista una alternativa válida.
-3. Solo si el moveset quedara vacío se mantiene el ofensivo más débil disponible, aunque supere el máximo, y se informa.
-4. Un moveset ya válido se conserva exactamente. La validación no extrae números aleatorios.
+3. El máximo de la tabla nunca se supera. Si ningún ataque cabe en el rango, el moveset usa los movimientos de estado que la configuración permite (del mismo conjunto de alternativas, sin duplicados) y se informa como «sin el mínimo de ofensivos».
+4. Si tampoco hay movimientos de estado permitidos y el moveset quedaría vacío, es un **conflicto bloqueante**: la aleatorización de entrenadores se detiene sin aplicar nada (vista previa, historial, Global Template y Batch fallan con el mensaje), y se indica cada entrenador y Pokémon afectado para que ajustes la tabla o los movimientos permitidos.
+5. Un moveset ya válido se conserva exactamente. La validación no extrae números aleatorios.
 
 ### Diagnósticos
 
-La vista previa muestra un resumen: Pokémon comprobados, movimientos sustituidos y retirados, conjuntos sin el mínimo de ofensivos, movimientos mantenidos para no dejar el moveset vacío, conflictos con reglas y Pokémon conservados sin filtrar (Metrónomo y movimientos originales). El historial lo guarda en `MovePowerReport` y el motor original lo muestra como aviso.
+La vista previa muestra un resumen: Pokémon comprobados, movimientos sustituidos y retirados, conjuntos sin el mínimo de ofensivos, Pokémon sin ningún moveset válido (aleatorización bloqueada), conflictos con reglas y Pokémon conservados sin filtrar (Metrónomo y movimientos originales). El historial lo guarda en `MovePowerReport` y el motor original lo muestra como aviso.
 
 ## Persistencia
 
@@ -123,7 +124,7 @@ La vista previa muestra un resumen: Pokémon comprobados, movimientos sustituido
 
 ## Pruebas
 
-`--trainer-move-power-only` (en CI) comprueba en memoria, con tablas sintéticas de los cuatro juegos: tabla, CSV y validación; clasificación de movimientos especiales; nivel 16 con máximo 65 (sin V de Fuego ni Terremoto); multigolpe; balances; Better Movesets, StrongStat y «Forzar ataques potentes»; configuraciones contradictorias y conjuntos insuficientes; nivel final de cada miembro; Metrónomo y movimientos originales; resultados con la opción desactivada fijados contra el código anterior; historial, receta, recetas antiguas, Global Template y template de LegacyBatch; equivalencia aplicación/LegacyBatch y Gen6/Gen7, y orden de llamadas (validación final antes de Smart Items).
+`--trainer-move-power-only` (en CI) comprueba en memoria, con tablas sintéticas de los cuatro juegos: tabla, CSV y validación; clasificación de movimientos especiales; nivel 16 con máximo 65 (sin V de Fuego ni Terremoto); multigolpe; balances; Better Movesets, StrongStat y «Forzar ataques potentes»; configuraciones contradictorias y conjuntos insuficientes; nivel final de cada miembro; Metrónomo y movimientos originales; conflicto bloqueante sin superar el máximo (los cuatro motores lo comprueban después de generar y antes de terminar, y LegacyBatch restaura los datos); resultados con la opción desactivada fijados contra el código anterior; historial, receta, recetas antiguas, Global Template y template de LegacyBatch; equivalencia aplicación/LegacyBatch y Gen6/Gen7, y orden de llamadas (validación final antes de Smart Items).
 
 `--trainer-move-power-reference` imprime las huellas de esos escenarios con la opción desactivada; sirve para regenerar la referencia.
 
