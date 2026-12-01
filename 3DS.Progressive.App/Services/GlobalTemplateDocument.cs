@@ -184,6 +184,25 @@ internal sealed class GlobalTemplateDocument
             if(id is "usum.nature-mints.install" or "usum.nature-mints.icons.install")continue;
             if(Game.Equals("XY",StringComparison.OrdinalIgnoreCase)&&Generation==6&&id==Gen6NatureMintService.ActionId)
                 id=pk3DS.Core.Modding.Research.Gen6MintExecutionContract.InstallAction;
+            // The native X/Y mechanics record their effective parameters flat in the entry (not as ActionParameters): the
+            // recipe takes them from there, in history order. Whether each one is still installed is checked against the
+            // project in VerifyCoverage; an entry alone never proves it.
+            if(Game.Equals("XY",StringComparison.OrdinalIgnoreCase)&&Generation==6&&Gen6MintRecipeBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase))
+            {
+                var mechanic=Gen6MintRecipeBridge.FromHistoryEntry(id,entry.Parameters);
+                if(added.TryGetValue(id,out var previous))
+                {
+                    // A later application replaces the earlier one; a removal (Enable=0) takes the action out of the recipe.
+                    if(mechanic is null){actions.Remove(previous);added.Remove(id);current.Remove(id);}
+                    else previous["Parameters"]=mechanic;
+                }
+                else if(mechanic is not null&&current.Add(id))
+                {
+                    var row=new JsonObject{["Id"]=id,["Parameters"]=mechanic};
+                    actions.Add(row);added[id]=row;
+                }
+                continue;
+            }
             // An ordered recipe from the history has no settings for engine actions applied outside a Global Template:
             // only actions that need none are kept; the rest are reported instead of running with other settings.
             // With an applied Global Template as base, that recipe configures the action (previous semantics).
@@ -219,6 +238,7 @@ internal sealed class GlobalTemplateDocument
     /// </summary>
     internal void VerifyCoverage(GameProjectSession project)
     {
+        VerifyXyMechanics(project);
         var native=Section("ProgressiveApp") as JsonObject;if(native?["ManualEdits"]?["Operations"] is not JsonArray operations)return;
         var notes=HistoryCoverageNotes.ToList();var kept=new JsonArray();
         foreach(var op in operations.OfType<JsonObject>())
@@ -237,6 +257,32 @@ internal sealed class GlobalTemplateDocument
         }
         native["ManualEdits"]!["Operations"]=kept;
         if(notes.Count>0)native["HistoryCoverage"]=new JsonObject{["Version"]=1,["Notes"]=new JsonArray(notes.Distinct().Select(n=>(JsonNode)JsonValue.Create(n)!).ToArray())};
+        SetSection("ProgressiveApp",native);
+        if(RecipeSequence.Has(this))RecipeSequence.Reconcile(this);
+    }
+    /// <summary>
+    /// X/Y native mechanics (Player Level Caps, nature mints, mint icons, Persistent Items) taken from the history stay in the
+    /// recipe only while the open project really has them installed: an action whose installation is not found (undone,
+    /// partial or never applied here) is removed and reported, and the caps take the table installed in the project.
+    /// </summary>
+    private void VerifyXyMechanics(GameProjectSession project)
+    {
+        if(project.Generation!=6||!Game.Equals("XY",StringComparison.OrdinalIgnoreCase)||!Actions.Any(id=>Gen6MintRecipeBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase)))return;
+        // Only the actions the history contributed are checked: a recipe loaded from a Global Template keeps its own semantics.
+        if(Section("ProgressiveApp")?["PartialSnapshot"]?.GetValue<bool>()!=true)return;
+        var notes=HistoryCoverageNotes.ToList();var kept=new JsonArray();bool changed=false;
+        foreach(var row in ((JsonArray)Section("Actions")!).OfType<JsonObject>())
+        {
+            string id=row["Id"]?.GetValue<string>()??"";
+            if(!Gen6MintRecipeBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase)){kept.Add(row.DeepClone());continue;}
+            string? why=Gen6MintRecipeBridge.InstalledProblem(project,id,row);
+            if(why is null)kept.Add(row.DeepClone());
+            else{notes.Add(id+": "+why+"; no se incluyó en la receta.");changed=true;}
+        }
+        if(!changed&&notes.Count==HistoryCoverageNotes.Count){SetSection("Actions",kept);return;}
+        SetSection("Actions",kept);
+        var native=Section("ProgressiveApp") as JsonObject??new();
+        native["HistoryCoverage"]=new JsonObject{["Version"]=1,["Notes"]=new JsonArray(notes.Distinct().Select(n=>(JsonNode)JsonValue.Create(n)!).ToArray())};
         SetSection("ProgressiveApp",native);
         if(RecipeSequence.Has(this))RecipeSequence.Reconcile(this);
     }

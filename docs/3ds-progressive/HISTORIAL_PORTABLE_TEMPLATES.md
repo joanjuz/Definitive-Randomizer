@@ -114,3 +114,12 @@ Una receta o un perfil que deja algo fuera se declara **parcial** (`HistoryCover
 
 - `--portable-history-only` (CI): recorrido sintético completo en Ultra Sol/Ultra Luna y X/Y. Ver [runner](RUNNER_PRUEBAS.md).
 - `--portable-history-probe export|import|batch` (copias privadas e independientes): template de estadísticas, randomización de Pokémon, templates reales, un Global Template intercalado (receta ordenada), ediciones, deshacer y reapertura; exporta receta y perfil; los importa sin los CSV en copias limpias con la aplicación real de Global Template; ejecuta Batch con dos semillas (reextracción opcional con `PORTABLE_PROBE_REEXTRACT=1`). No ejecuta el juego.
+
+## Mecánicas nativas de X/Y en la receta desde el historial
+
+Player Level Caps, mentas, iconos de mentas y Persistent Items de X/Y registran sus parámetros efectivos directamente en la entrada del historial (no como `ActionParameters`). Antes una receta creada solo desde el historial los omitía con la nota «se aplicó sin una configuración que la receta pueda reproducir». Ahora:
+
+- La receta incluye cada acción con los parámetros de su **última aplicación efectiva**, en el orden del historial: Persistent Items `Enable=1`; Player Level Caps con la tabla instalada y `Sync=none` (reproduce lo instalado, no lo que daría una regla de Trainer Level Caps); mentas e iconos sin parámetros.
+- Una retirada (`Enable=0`) o una entrada deshecha no deja la acción en la receta.
+- Una entrada no prueba la instalación: al verificar la cobertura contra el proyecto abierto (`VerifyCoverage`), la acción se conserva solo si el proyecto la tiene instalada (los Caps se toman de la tabla instalada); si no, se retira y se declara en las notas de cobertura.
+- No se modifican los payloads ARM ni el orden de ejecución de Batch (estas acciones siguen ejecutándose primero, sin consumir números aleatorios).

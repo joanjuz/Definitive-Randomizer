@@ -29,6 +29,47 @@ public static class Gen6MintRecipeBridge
         if(project is not null)try{if(new GameXYPlayerCapsService(project).Inspect().Caps is {} installed)caps=installed;}catch(InvalidDataException){}catch(IOException){}
         return new JsonObject{{"Caps",string.Join(",",caps)},{"Sync",CapsSyncTrainers}};
     }
+    /// <summary>Parameters of a native X/Y action as its history entry recorded them, or null when that entry retired it
+    /// (Persistent Items or Player Level Caps with Enable=0). Player Level Caps replay their recorded table with no
+    /// synchronization: the recipe reproduces what was installed, not what a Trainer Level Caps rule would give now.</summary>
+    internal static JsonObject? FromHistoryEntry(string id,IReadOnlyDictionary<string,string> entry)
+    {
+        bool enabled=entry.GetValueOrDefault("Enable","1")!="0";
+        if(id.Equals(GameGen6PersistentItemsService.ActionId,StringComparison.OrdinalIgnoreCase))
+            return enabled?new JsonObject{{"Enable","1"}}:null;
+        if(id.Equals(GameXYPlayerCapsService.ActionId,StringComparison.OrdinalIgnoreCase))
+        {
+            string caps=entry.GetValueOrDefault("Caps","");
+            return enabled&&caps.Length>0?new JsonObject{{"Caps",caps},{"Sync",CapsSyncNone}}:null;
+        }
+        return new JsonObject();
+    }
+    /// <summary>Why the project does not have the mechanic of <paramref name="row"/> installed (null when it does).</summary>
+    internal static string? InstalledProblem(GameProjectSession project,string id,JsonObject row)
+    {
+        try
+        {
+            if(id.Equals(GameXYPlayerCapsService.ActionId,StringComparison.OrdinalIgnoreCase))
+            {
+                var snapshot=new GameXYPlayerCapsService(project).Inspect();
+                if(snapshot.State!=Gen6XYPlayerCapsPatch.State.Installed||snapshot.Caps is null)return "el proyecto no tiene los Player Level Caps instalados";
+                row["Parameters"]=new JsonObject{{"Caps",string.Join(",",snapshot.Caps)},{"Sync",CapsSyncNone}};
+                return null;
+            }
+            if(id.Equals(GameGen6PersistentItemsService.ActionId,StringComparison.OrdinalIgnoreCase))
+            {
+                var state=GameGen6PersistentItemsService.Inspect(project);
+                return state.Allowed&&state.State.StartsWith("Instalado",StringComparison.Ordinal)?null:"el proyecto no tiene Persistent Items instalado";
+            }
+            if(id.Equals(Gen6MintExecutionContract.InstallAction,StringComparison.OrdinalIgnoreCase))
+                return new Gen6NatureMintService(project).Inspect().State==Gen6MintNativeState.Installed?null:"el proyecto no tiene las mentas instaladas";
+            if(id.Equals(Gen6MintExecutionContract.IconsAction,StringComparison.OrdinalIgnoreCase))
+                return Gen6MintIconService.Mapping(File.ReadAllBytes(Path.Combine(project.GameConfiguration.ExeFS,".code.bin")),true)?null:"el proyecto no tiene los iconos de mentas instalados";
+        }
+        catch(Exception ex) when(ex is InvalidDataException or IOException or InvalidOperationException)
+        {return "no se pudo acreditar la instalación ("+ex.Message+")";}
+        return null;
+    }
     internal static (int[] Caps,string Sync) ReadCaps(JsonObject parameters)
     {
         if(parameters.Any(p=>p.Key is not ("Caps" or "Sync")))throw new InvalidDataException("Player Level Caps X/Y solo admite Caps y Sync.");
