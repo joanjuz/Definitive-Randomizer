@@ -43,6 +43,8 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
         // Controls recorded before Progressive Move Power existed lack its switch: the restored template decides (off).
         if(!input.ContainsKey(ProgressiveLegacy.TrainerLogicHost.MovePowerKey)&&RandomOptions.SelectMany(g=>g.Fields).FirstOrDefault(f=>f.Key==ProgressiveLegacy.TrainerLogicHost.MovePowerKey) is {} movePower)
             input[movePower.Key]=movePower.Value;
+        if(!input.ContainsKey(ProgressiveLegacy.TrainerLogicHost.MovePowerGuaranteeKey)&&RandomOptions.SelectMany(g=>g.Fields).FirstOrDefault(f=>f.Key==ProgressiveLegacy.TrainerLogicHost.MovePowerGuaranteeKey) is {} guarantee)
+            input[guarantee.Key]=guarantee.Value;
         EditorValues.Validate(RandomOptions,input);
         int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene entrenadores válidos.");

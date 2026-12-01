@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Serialization;
 using pk3DS.Core.Structures;
 
 namespace pk3DS.Core.Randomizers;
@@ -212,6 +213,19 @@ public static class TrainerMovePowerPolicy
         [255] = 300,              // Spit Up (three Stockpiles)
     };
 
+    /// <summary>Damaging moves that are not a sensible emergency attack: they faint the user, depend on a condition the
+    /// Pokémon will not meet (sleeping target, a previous flinch, no held item…) or have an effect that is not a real attack.
+    /// Only the emergency choice of «Garantizar al menos un movimiento ofensivo» excludes them.</summary>
+    public static readonly IReadOnlySet<int> UnreliableEmergencyMoves = new HashSet<int>
+    {
+        120, 153, 515, 802,  // Self-Destruct, Explosion, Final Gambit, Misty Explosion (the user faints)
+        138, 173,            // Dream Eater, Snore (sleeping target / sleeping user)
+        264, 252, 660,       // Focus Punch, Fake Out, First Impression (fail after the first turn or when hit)
+        387, 562,            // Last Resort, Belch (need earlier moves / a berry)
+        255, 251, 283,       // Spit Up, Beat Up, Endeavor (depend on prior state)
+        165,                 // Struggle
+    };
+
     public static TrainerMovePowerClass Classify(int move, IReadOnlyList<Move> data)
     {
         if (data is null || move <= 0 || move >= data.Count || data[move] is not { } m)
@@ -263,6 +277,9 @@ public sealed class TrainerMovePowerDiagnostics
     public int Blocked { get; internal set; }
     public int Insufficient { get; internal set; }
     public int RuleConflicts { get; internal set; }
+    /// <summary>Pokémon that ended without any damaging move and received an emergency attack from outside their natural
+    /// or configured set («Garantizar al menos un movimiento ofensivo»).</summary>
+    public int EmergencyAttacks { get; internal set; }
     public List<string> Details { get; } = [];
     /// <summary>The blocking conflicts (first <c>DetailLimit</c>), also listed in <see cref="Details"/>.</summary>
     public List<string> Conflicts { get; } = [];
@@ -295,6 +312,7 @@ public sealed class TrainerMovePowerDiagnostics
         if (Insufficient > 0) sb.Append(CultureInfo.InvariantCulture, $", {Insufficient} sin el mínimo de ofensivos");
         if (Blocked > 0) sb.Append(CultureInfo.InvariantCulture, $", {Blocked} sin ningún moveset válido dentro del rango (aleatorización bloqueada)");
         if (RuleConflicts > 0) sb.Append(CultureInfo.InvariantCulture, $", {RuleConflicts} conflictos con la potencia mínima de una regla");
+        if (EmergencyAttacks > 0) sb.Append(CultureInfo.InvariantCulture, $", {EmergencyAttacks} Pokémon recibieron un ataque de emergencia ajeno a su conjunto");
         if (PokemonPreserved > 0) sb.Append(CultureInfo.InvariantCulture, $"; {PokemonPreserved} conservan sus movimientos originales o Metrónomo (sin filtrar)");
         sb.Append('.');
         foreach (string d in Details)
@@ -324,6 +342,10 @@ public sealed class TrainerMovePowerFilter
     }
 
     public IReadOnlyList<TrainerMovePowerRange> Ranges => _ranges;
+
+    /// <summary>«Garantizar al menos un movimiento ofensivo»: a moveset left without any damaging move may take one
+    /// emergency attack from outside its natural or configured set.</summary>
+    public bool GuaranteeOffensive { get; init; }
     public TrainerMovePowerDiagnostics Diagnostics { get; } = new();
 
     public TrainerMovePowerRange RangeFor(int level) => TrainerMovePowerTable.Find(_ranges, level)!.Value;
@@ -406,7 +428,8 @@ public sealed class TrainerMovePowerFilter
     /// is still respected: nothing above it is kept, the Pokémon is reported as a blocking conflict and the engine aborts
     /// the randomization (<see cref="ThrowIfBlocked"/>). Draws no random numbers.
     /// </summary>
-    public int[] Finalize(int[] moves, int level, IEnumerable<int> source, int minimumDamaging, Func<int, bool> eligible, string owner)
+    public int[] Finalize(int[] moves, int level, IEnumerable<int> source, int minimumDamaging, Func<int, bool> eligible, string owner,
+        Func<IReadOnlyList<int>, int> emergencyPick = null)
     {
         ArgumentNullException.ThrowIfNull(moves);
         eligible ??= _ => true;
@@ -478,6 +501,39 @@ public sealed class TrainerMovePowerFilter
             Diagnostics.MovesReplaced++;
             changed = true;
         }
+        if (GuaranteeOffensive && emergencyPick is not null && Damaging() == 0)
+        {
+            // Emergency attack (only when the option is on): any move the mandatory exclusions and the trainer's rule allow,
+            // inside the power range, damaging and not already in the moveset. The engine picks among them (STAB and the
+            // strongest attack stat first) with its own random generator; nothing above the maximum is ever chosen.
+            var candidates = Enumerable.Range(1, Math.Max(0, _data.Count - 1))
+                .Where(m => !used.Contains(m) && !TrainerMovePowerPolicy.UnreliableEmergencyMoves.Contains(m)
+                    && IsDamaging(m) && Allows(m, level) && eligible(m))
+                .ToArray();
+            int chosen = candidates.Length == 0 ? 0 : emergencyPick(candidates);
+            if (chosen > 0 && Array.IndexOf(candidates, chosen) >= 0)
+            {
+                int slot = Array.FindIndex(result, m => m <= 0);
+                if (slot < 0)
+                    slot = Array.FindLastIndex(result, m => m > 0 && !IsDamaging(m));
+                if (slot < 0)
+                    slot = length - 1;
+                if (result[slot] > 0)
+                    used.Remove(result[slot]);
+                result[slot] = chosen;
+                used.Add(chosen);
+                Diagnostics.EmergencyAttacks++;
+                Diagnostics.MovesReplaced++;
+                Diagnostics.Add($"{owner} (nivel {level}): sin ataques válidos en su conjunto; ataque de emergencia {chosen}.");
+                changed = true;
+            }
+            else
+            {
+                Diagnostics.AddConflict($"{owner} (nivel {level}): ningún ataque permitido por las exclusiones y las reglas cabe en el rango de potencia {RangeFor(level).MinPower}–{RangeFor(level).MaxPower}; no se puede garantizar un movimiento ofensivo.");
+                return new int[length];
+            }
+        }
+
         if (Damaging() < required)
         {
             Diagnostics.Insufficient++;
@@ -540,11 +596,16 @@ public sealed class TrainerMovePowerConflictException : InvalidOperationExceptio
 public sealed class TrainerMovePowerSettings
 {
     public bool Enabled { get; set; }
+    /// <summary>«Garantizar al menos un movimiento ofensivo». Subordinate to <see cref="Enabled"/>; absent from the JSON
+    /// while off, so a template or recipe saved before the option existed keeps its exact content and meaning.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool GuaranteeOffensive { get; set; }
     public List<TrainerMovePowerRow> Ranges { get; set; } = [];
 
-    public static TrainerMovePowerSettings Create(bool enabled, IEnumerable<TrainerMovePowerRange> ranges) => new()
+    public static TrainerMovePowerSettings Create(bool enabled, IEnumerable<TrainerMovePowerRange> ranges, bool guaranteeOffensive = false) => new()
     {
         Enabled = enabled,
+        GuaranteeOffensive = guaranteeOffensive,
         Ranges = ranges.Select(r => new TrainerMovePowerRow { MinLevel = r.MinLevel, MaxLevel = r.MaxLevel, MinPower = r.MinPower, MaxPower = r.MaxPower }).ToList(),
     };
 
@@ -553,7 +614,7 @@ public sealed class TrainerMovePowerSettings
     public List<TrainerMovePowerRange> ToRanges() =>
         (Ranges ?? []).Select(r => new TrainerMovePowerRange(r.MinLevel, r.MaxLevel, r.MinPower, r.MaxPower)).OrderBy(r => r.MinLevel).ToList();
 
-    public TrainerMovePowerSettings Clone() => Create(Enabled, ToRanges());
+    public TrainerMovePowerSettings Clone() => Create(Enabled, ToRanges(), GuaranteeOffensive);
 
     /// <summary>Problems of the persisted state (empty when valid). Without rows only a disabled state is valid.</summary>
     public IReadOnlyList<string> Validate()
@@ -565,10 +626,10 @@ public sealed class TrainerMovePowerSettings
     }
 
     /// <summary>The filter for one randomization, or null when the option is off.</summary>
-    public TrainerMovePowerFilter CreateFilter(IReadOnlyList<Move> data) => Enabled ? new TrainerMovePowerFilter(ToRanges(), data) : null;
+    public TrainerMovePowerFilter CreateFilter(IReadOnlyList<Move> data) => Enabled ? new TrainerMovePowerFilter(ToRanges(), data) { GuaranteeOffensive = GuaranteeOffensive } : null;
 
     /// <summary>A disabled state with the initial table carries nothing: it is stored as no state at all.</summary>
-    public bool IsEmptyDefault => !Enabled && (Ranges is null || Ranges.Count == 0 || TrainerMovePowerTable.IsDefault(ToRanges()));
+    public bool IsEmptyDefault => !Enabled && !GuaranteeOffensive && (Ranges is null || Ranges.Count == 0 || TrainerMovePowerTable.IsDefault(ToRanges()));
 }
 
 public sealed class TrainerMovePowerRow
