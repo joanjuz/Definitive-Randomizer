@@ -39,7 +39,7 @@ internal sealed class BatchRomExecution
     internal static bool Supports(string actionId)=>SupportedActionIds.Contains(actionId)||Gen6MintRecipeBridge.ActionIds.Contains(actionId,StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> SupportedActionIds=new(StringComparer.OrdinalIgnoreCase)
     {
-        "manual-edits.apply","rng.seed","moves.balance","moves.randomize","moves.metronome",
+        "manual-edits.apply",RecipeSequence.Marker,"rng.seed","moves.balance","moves.randomize","moves.metronome",
         "personal.randomize","personal.modify-all","pokemon-stats.apply",
         "personal.ban-trapping-abilities","evolutions.normalize","evolutions.randomize",
         "evolutions.remove-trade","evolutions.every-level","level-up-moves.randomize",
@@ -62,7 +62,7 @@ internal sealed class BatchRomExecution
     };
     private readonly GameProjectSession _project;
     internal static readonly HashSet<string> Gen6ActionIds=new(StringComparer.OrdinalIgnoreCase)
-    {"xy.persistent-items","xy.nature-mints.install","xy.nature-mints.icons.install","xy.player-level-caps","manual-edits.apply","rng.seed","moves.balance","moves.randomize","moves.metronome","personal.randomize","personal.modify-all","pokemon-stats.apply",
+    {"xy.persistent-items","xy.nature-mints.install","xy.nature-mints.icons.install","xy.player-level-caps","manual-edits.apply",RecipeSequence.Marker,"rng.seed","moves.balance","moves.randomize","moves.metronome","personal.randomize","personal.modify-all","pokemon-stats.apply",
      "evolutions.randomize","evolutions.every-level","evolutions.remove-trade","evolutions.normalize","level-up-moves.randomize","level-up-moves.metronome","egg-moves.randomize","trades.accept-any","trades.randomize-offers","trainers.randomize","static-encounters.randomize","static-encounters.modify-levels","starters.randomize","tms.randomize","field-items.randomize","marts.randomize","marts.add-rare-candies","marts.add-ev-items","marts.ban-ability-capsule","items.fix-economy","pickup.randomize","wild-encounters.randomize","wild-encounters.modify-levels","wild-encounters.scale-levels","tms.sanity","tms.follow-evolutions","catchzones.enable","shiny-rate.apply","move-tutors.randomize","move-tutors.sanity","move-tutors.follow-evolutions"};
     private readonly string _game;
     internal static string RunnerPath=>Path.Combine(AppContext.BaseDirectory,
@@ -97,7 +97,7 @@ internal sealed class BatchRomExecution
         NativeGen7WildBridge.ValidateSession(_project,template);NativeRecipeCompletion.ValidateGen7Parameters(_project,template);_=NativeGen7MartBridge.ValidateSession(_project,template);NativeGen7MachineBridge.ValidateSession(_project,template);NativeMasterBatchBridge.ValidateSession(_project,template);if(_project.Generation==7)NativeGen7FieldBridge.ValidateSession(_project,template);
         UsumMintItemPolicy.ValidateSession(_project,template);ManualEditTemplate.ValidateSession(_project,template);
         if(template.Actions.Count==0)throw new InvalidDataException("El template no tiene acciones de batch.");
-        if(template.SettingsCount==0&&template.Actions.Any(id=>id!="rng.seed"&&id!=ManualEditTemplate.ActionId&&!(_project.Generation==6&&Gen6MintRecipeBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase))&&!NativeMasterBatchBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase)&&!(_project.Generation==7&&NativeGen7FieldBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase))&&!(_project.Generation==7&&NativeGen7MachineBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase))&&!(_project.Generation==7&&NativeGen7MartBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase))&&!(_project.Generation==7&&NativeRecipeCompletion.Gen7ParameterActions.Contains(id,StringComparer.OrdinalIgnoreCase))&&!(_project.Generation==7&&NativeGen7WildBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase))&&!(_project.Generation==7&&Gen7Adjustments.ActionIds(_project.GameConfiguration.USUM).Contains(id,StringComparer.OrdinalIgnoreCase))&&!(_project.Generation==6?NativeBatchGen6Bridge.ActionIds:NativeBatchGen7StaticBridge.ActionIds).Contains(id,StringComparer.OrdinalIgnoreCase)))
+        if(template.SettingsCount==0&&template.Actions.Any(id=>id!="rng.seed"&&id!=ManualEditTemplate.ActionId&&id!=RecipeSequence.Marker&&!(_project.Generation==6&&Gen6MintRecipeBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase))&&!NativeMasterBatchBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase)&&!(_project.Generation==7&&NativeGen7FieldBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase))&&!(_project.Generation==7&&NativeGen7MachineBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase))&&!(_project.Generation==7&&NativeGen7MartBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase))&&!(_project.Generation==7&&NativeRecipeCompletion.Gen7ParameterActions.Contains(id,StringComparer.OrdinalIgnoreCase))&&!(_project.Generation==7&&NativeGen7WildBridge.ActionIds.Contains(id,StringComparer.OrdinalIgnoreCase))&&!(_project.Generation==7&&Gen7Adjustments.ActionIds(_project.GameConfiguration.USUM).Contains(id,StringComparer.OrdinalIgnoreCase))&&!(_project.Generation==6?NativeBatchGen6Bridge.ActionIds:NativeBatchGen7StaticBridge.ActionIds).Contains(id,StringComparer.OrdinalIgnoreCase)))
             throw new InvalidDataException("Este template se creó solo desde historial: no contiene RandSettings. Importa y guarda una receta completa antes de construir.");
         var supported=_project.Generation==6?Gen6ActionIds:SupportedActionIds;
         var unsupported=template.Actions.Where(id=>!supported.Contains(id)&&id!=ManualEditTemplate.ActionId).ToArray();
@@ -172,6 +172,12 @@ internal sealed class BatchRomExecution
             string scratch=Path.Combine(options.OutputDirectory,".definitive-temp-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(scratch);scratchToClean=Path.GetFullPath(scratch);
             process.StartInfo.Environment["TEMP"]=scratch;process.StartInfo.Environment["TMP"]=scratch;
+            // A recipe that carries its external files runs with them, not with the installation's copies.
+            if(RecipeDependencies.HasEmbedded(template))
+            {
+                string dependencies=Path.Combine(scratch,"recipe-dependencies");RecipeDependencies.Prepare(template,_project,dependencies);
+                process.StartInfo.Environment["DEFINITIVE_GLOBAL_PREVIEW_ROOT"]=dependencies;
+            }
             if(!process.Start())throw new InvalidOperationException("No se pudo iniciar el constructor original.");
             string progressFile=Path.Combine(options.OutputDirectory,
                 options.BaseName+"_batch-progress.json");

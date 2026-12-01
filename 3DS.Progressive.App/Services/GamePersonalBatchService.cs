@@ -39,12 +39,14 @@ public sealed partial class GameProjectSession
             throw new ArgumentException("Las opciones seleccionadas no corresponden a este juego.");
         var dependencies = new List<(string Path, byte[] Fingerprint)>();
         var statRows = Array.Empty<PokemonStatTemplates.PokemonStatPatchRow>();
+        string? statPath = null; byte[]? statBytes = null;
         if (s.PersonalTemplate)
         {
             if (action != BatchAction.PersonalModify || Generation is not (6 or 7))
                 throw new ArgumentException("El template de estadísticas corresponde a Modificar Pokémon.");
             string path = Path.GetFullPath(s.TemplatePath ?? OptionalTemplates.LegacyStatsTemplate(Generation));
-            dependencies.Add((path, SHA256.HashData(File.ReadAllBytes(path))));
+            statPath = path; statBytes = File.ReadAllBytes(path);
+            dependencies.Add((path, SHA256.HashData(statBytes)));
             string[] names = Enumerable.Range(0, EntryCount).Select(id => Entries.FirstOrDefault(e => e.Index == id)?.Name ?? "—").ToArray();
             statRows = PokemonStatTemplates.Load(path, names);
             if (statRows.Length == 0 || !statRows.Any(r => ids.Contains(r.Entry)))
@@ -89,7 +91,17 @@ public sealed partial class GameProjectSession
             action == BatchAction.PersonalRandomize ? "Randomizar Pokémon" :
             action == BatchAction.PersonalModify ? "Modificar Pokémon" : "Excluir Shadow Tag y Arena Trap",
             s.Seed, ids.Length, changes, s.BanTraps || action == BatchAction.BanTrappingAbilities, dependencies: dependencies,
-            parameters:ProjectHistory.Settings(s,ids,dependencies));
+            parameters:Parameters(action,s,ids,dependencies,statPath,statBytes,statRows));
+    }
+    private Dictionary<string,string> Parameters(BatchAction action,BatchSettings s,int[] ids,List<(string Path,byte[] Fingerprint)> dependencies,string? statPath,byte[]? statBytes,PokemonStatTemplates.PokemonStatPatchRow[] statRows)
+    {
+        var parameters=ProjectHistory.Settings(s,ids,dependencies,Entries.Count);
+        // «Excluir Shadow Tag y Arena Trap» is the recipe action of the original engine.
+        if(action==BatchAction.BanTrappingAbilities)parameters["ActionId"]="personal.ban-trapping-abilities";
+        // The stats CSV travels with the history entry: recipes and profiles never need the original file.
+        if(statPath is not null&&statBytes is not null&&s.TemplatePath is not null)
+            TemplateApplicationHistory.Record(parameters,TemplateApplicationHistory.Stats,statPath,statBytes,statRows);
+        return parameters;
     }
 
     public void ApplyPersonalPreview(BatchPreview preview)

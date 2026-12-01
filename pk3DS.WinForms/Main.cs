@@ -435,7 +435,7 @@ public sealed partial class Main : Form
                     Environment.SetEnvironmentVariable("DEFINITIVE_TEMPLATE_PATH",options.TemplatePath);
                     Environment.SetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY","1");
                     if(Config.XY)Environment.SetEnvironmentVariable(pk3DS.Core.Modding.Research.Gen6MintExecutionContract.ReplaySeedEnvironment,seed.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                    try{if(batchGeneration==6)BatchGen6ActionExecutor.Execute(template);else BatchGen7ActionExecutor.Execute(template);}
+                    try{BatchSequenceExecutor.Execute(template,step=>{if(batchGeneration==6)BatchGen6ActionExecutor.Execute(step);else BatchGen7ActionExecutor.Execute(step);});}
                     finally{Environment.SetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY",previousReplay);Environment.SetEnvironmentVariable("DEFINITIVE_TEMPLATE_PATH",previousTemplate);Environment.SetEnvironmentVariable(pk3DS.Core.Modding.Research.Gen6MintExecutionContract.ReplaySeedEnvironment,previousXySeed);}
 
                     if (File.Exists(outputPath))

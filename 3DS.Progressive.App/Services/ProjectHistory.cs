@@ -146,10 +146,12 @@ public sealed partial class ProjectHistory
         .Where(c=>c.Before!=c.After);
     internal static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
     internal static Dictionary<string,string> Settings(BatchSettings settings,IEnumerable<int>? scope=null,
-        IEnumerable<(string Path,byte[] Fingerprint)>? dependencies=null)
+        IEnumerable<(string Path,byte[] Fingerprint)>? dependencies=null,int? total=null)
     {
         var result=new Dictionary<string,string> { ["Settings"]=JsonSerializer.Serialize(settings), ["Seed"]=settings.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture) };
         if(scope is not null)result["Scope"]=string.Join(",",scope);
+        // Whether the action covered the whole table: only then can a recipe replay it with scope «Todos».
+        if(scope is not null&&total is int all)result["ScopeAll"]=scope.Distinct().Count()==all?"true":"false";
         if(dependencies is not null)result["Dependencies"]=JsonSerializer.Serialize(dependencies.Select(d=>new {FileName=Path.GetFileName(d.Path),Sha256=Convert.ToHexString(d.Fingerprint)}));
         return result;
     }

@@ -637,6 +637,7 @@ internal static class BatchGen7ActionExecutor
     private static readonly HashSet<string> Supported = new(StringComparer.OrdinalIgnoreCase)
     {
         "manual-edits.apply",
+        BatchSequenceExecutor.Marker,
         "rng.seed",
         "moves.balance",
         "moves.randomize",

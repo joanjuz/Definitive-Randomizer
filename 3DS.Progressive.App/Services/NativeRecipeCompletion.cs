@@ -21,10 +21,14 @@ internal static class NativeRecipeCompletion
     }
     // A history snapshot is complete only for the actions actually selected,
     // and only when the native engine can validate all configuration and sources.
+    /// <summary>Actions a recipe can run with its own native configuration, without the original RandSettings.</summary>
+    internal static string[] Native(int generation,string game)=>(generation==6?NativeBatchGen6Bridge.ActionIds:NativeBatchGen7StaticBridge.ActionIds).Concat(generation==6?Gen6MintRecipeBridge.ActionIds:[]).Concat(NativeMasterBatchBridge.ActionIds).Append(ManualEditTemplate.ActionId).Append(RecipeSequence.Marker).Concat(generation==7?NativeGen7FieldBridge.ActionIds:[]).Concat(generation==7?NativeGen7MachineBridge.ActionIds:[]).Concat(generation==7?NativeGen7MartBridge.ActionIds:[]).Concat(generation==7?Gen7ParameterActions:[]).Concat(generation==7?NativeGen7WildBridge.ActionIds:[]).Concat(generation==7?Gen7Adjustments.ActionIds(game.Equals("USUM",StringComparison.OrdinalIgnoreCase)):[]).ToArray();
+    /// <summary>Actions that run without any configuration of their own (deterministic patches applied by their id).</summary>
+    internal static string[] SettingsFree(int generation,string game)=>generation==7?[..Gen7Adjustments.ActionIds(game.Equals("USUM",StringComparison.OrdinalIgnoreCase)),"rng.seed"]:["rng.seed"];
     internal static bool TryComplete(GameProjectSession project,GlobalTemplateDocument document)
     {
         if(document.Section("ProgressiveApp")?["PartialSnapshot"]?.GetValue<bool>()!=true)return false;
-        var allowed=(project.Generation==6?NativeBatchGen6Bridge.ActionIds:NativeBatchGen7StaticBridge.ActionIds).Concat(project.Generation==6?Gen6MintRecipeBridge.ActionIds:[]).Concat(NativeMasterBatchBridge.ActionIds).Append(ManualEditTemplate.ActionId).Concat(project.Generation==7?NativeGen7FieldBridge.ActionIds:[]).Concat(project.Generation==7?NativeGen7MachineBridge.ActionIds:[]).Concat(project.Generation==7?NativeGen7MartBridge.ActionIds:[]).Concat(project.Generation==7?Gen7ParameterActions:[]).Concat(project.Generation==7?NativeGen7WildBridge.ActionIds:[]).Concat(project.Generation==7?Gen7Adjustments.ActionIds(project.GameConfiguration.USUM):[]).ToArray();
+        var allowed=Native(project.Generation,project.GameName);
         if(project.Generation is not (6 or 7)||document.Actions.Count==0||document.Actions.All(id=>id=="rng.seed")||document.Actions.Any(id=>id!="rng.seed"&&!allowed.Contains(id,StringComparer.OrdinalIgnoreCase))||!HasAllSelectedSnapshots(document))return false;
         UsumMintItemPolicy.ValidateSession(project,document);ManualEditTemplate.ValidateSession(project,document);
         NativeGen7WildBridge.ValidateSession(project,document);ValidateGen7Parameters(project,document);NativeMasterBatchBridge.ValidateSession(project,document);
@@ -52,6 +56,7 @@ internal static class NativeRecipeCompletion
     }
     internal static void ReconcileSelection(GlobalTemplateDocument document)
     {
+        if(RecipeSequence.Has(document))RecipeSequence.Reconcile(document);
         var native=document.Section("ProgressiveApp") as JsonObject;
         if(native is null)return;
         foreach(var (key,sanity,follow) in new[]{("MachineCompatibility","tms.sanity","tms.follow-evolutions"),("TutorCompatibility","move-tutors.sanity","move-tutors.follow-evolutions")})

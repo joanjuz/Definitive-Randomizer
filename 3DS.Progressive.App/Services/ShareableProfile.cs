@@ -42,7 +42,12 @@ internal sealed class ShareableProfile
 
     /// <summary>Manual operations a profile may carry: final values chosen by the author, never bytes or text of the game.</summary>
     internal static readonly IReadOnlySet<string> ShareableOperations = new HashSet<string>
-        { "record", "move", "learnset", "personal-flags", "typechart", "shiny", "playercaps", "crointegrity", "shops6", "shops7", "pickup", "machines7", "tutors7" };
+        { "record", "move", "learnset", "personal-flags", "typechart", "shiny", "playercaps", "crointegrity", "shops6", "shops7", "pickup", "machines7", "tutors7",
+          // Templates carry the author's rules inside the operation, never a file of this computer.
+          TemplateApplicationHistory.Kind, "authored-template",
+          // Ordered history operations: Batch tools and editor randomizations (their settings, never their results)
+          // and exact Pokémon values (never game text).
+          HistoryOperationCapture.BatchKind, HistoryOperationCapture.EditorKind, "exact-overrides" };
 
     private static readonly (string Prefix, string Title)[] Titles =
     [
@@ -57,6 +62,8 @@ internal sealed class ShareableProfile
         ["record"] = "Entradas editadas a mano", ["move"] = "Movimientos editados a mano", ["learnset"] = "Movimientos por nivel editados", ["personal-flags"] = "Compatibilidades MT/tutores",
         ["typechart"] = "Tabla de tipos", ["shiny"] = "Probabilidad shiny (parche)", ["playercaps"] = "Player Level Caps", ["crointegrity"] = "Integridad CRO/CRR",
 ["shops6"] = "Tiendas editadas a mano", ["shops7"] = "Tiendas editadas a mano", ["pickup"] = "Recogida editada a mano", ["machines7"] = "MT editadas a mano", ["tutors7"] = "Tutores editados a mano",
+        [TemplateApplicationHistory.Kind] = "Templates CSV aplicados (evoluciones y movimientos)", ["authored-template"] = "Templates creados en el estudio",
+        [HistoryOperationCapture.BatchKind] = "Batch de Movimientos y Pokémon (incluye templates de estadísticas)", [HistoryOperationCapture.EditorKind] = "Randomizaciones de editores", ["exact-overrides"] = "Valores exactos de Pokémon",
     };
 
     private readonly JsonObject _root;
@@ -90,8 +97,10 @@ internal sealed class ShareableProfile
         if (name.Length == 0) throw new ArgumentException("El perfil necesita un nombre.");
         var recipe = export.Clone();
         if (recipe.Game.Equals("ANY", StringComparison.OrdinalIgnoreCase)) recipe.SetSection("Game", JsonValue.Create(game));
+        if (RecipeSequence.Has(recipe)) RecipeSequence.Reconcile(recipe);
         recipe.Validate(game, generation);
         var omitted = Strip(recipe);
+        if (RecipeSequence.Has(recipe)) RecipeSequence.Reconcile(recipe);
         recipe.Validate(game, generation);
         var node = JsonNode.Parse(recipe.ToJson())!.AsObject();
         RejectLocalPaths(node, "recipe", project.ProjectRoot);
@@ -108,8 +117,11 @@ internal sealed class ShareableProfile
             {
                 ["id"] = s.Id, ["kind"] = s.Kind, ["title"] = s.Title, ["summary"] = s.Summary, ["requires"] = new JsonArray(s.Requires.Select(r => (JsonNode)JsonValue.Create(r)!).ToArray()),
             }).ToArray()),
-            ["dependencies"] = recipe.Section("Assets") ?? new JsonArray(),
+            // Names and SHA-256 only: the content, when present, is inside the recipe.
+            ["dependencies"] = new JsonArray(((recipe.Section("Assets") as JsonArray) ?? []).OfType<JsonObject>().Select(a => { var d = (JsonObject)a.DeepClone(); d.Remove("Content"); d.Remove("ContentBase64"); return (JsonNode)d; }).ToArray()),
             ["omitted"] = new JsonArray(omitted.Select(o => (JsonNode)new JsonObject { ["what"] = o.What, ["count"] = o.Count, ["reason"] = o.Reason }).ToArray()),
+            // A recipe from the history that leaves something out is declared partial, never presented as complete.
+            ["coverage"] = recipe.CoverageComplete ? "complete" : "partial",
             ["recipe"] = node, ["recipeSha256"] = Sha(node),
         };
         var json = root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
@@ -148,11 +160,24 @@ internal sealed class ShareableProfile
             foreach (var group in operations.Select(o => o!.AsObject()).GroupBy(o => o["Kind"]?.GetValue<string>() ?? ""))
             {
                 bool shareable = ShareableOperations.Contains(group.Key);
-                if (shareable) foreach (var operation in group) kept.Add(operation.DeepClone());
-                else omitted.Add(new(group.Key, group.Count(), group.Key switch
+                int left = 0, texts = 0;
+                if (shareable) foreach (var operation in group)
+                {
+                    // A created template travels only when its content is in the operation; the local folder never does.
+                    // Exact values travel only for Pokémon fields; an operation with game text stays out.
+                    if (group.Key == "exact-overrides" && !PersonalOnly(operation)) { texts++; continue; }
+                    if (group.Key == "authored-template")
+                    {
+                        if (operation["Payload"]?["Template"] is not JsonObject) { left++; continue; }
+                        var copy = (JsonObject)operation.DeepClone(); (copy["Payload"]!["Asset"] as JsonObject)?.Remove("Directory"); kept.Add(copy); continue;
+                    }
+                    kept.Add(operation.DeepClone());
+                }
+                if (left > 0) omitted.Add(new(group.Key, left, "Templates creados cuyo contenido ya no está disponible en este equipo."));
+                if (texts > 0) omitted.Add(new("text", texts, "Textos editados: incluyen texto del juego."));
+                if (!shareable) omitted.Add(new(group.Key, group.Count(), group.Key switch
                 {
                     "resources" => "Recursos reemplazados: contienen datos del juego o archivos propios y no se comparten.",
-                    "authored-template" => "Templates creados: dependen de un archivo local.",
                     "exact-overrides" => "Valores exactos de textos: incluyen texto del juego.",
                     _ => "Operación no compartible en el formato 1.",
                 }));
@@ -163,12 +188,41 @@ internal sealed class ShareableProfile
             manual["Operations"] = kept; manual["Entries"] = personal;
             if (kept.Count == 0 && personal.Count == 0) native.Remove("ManualEdits");
         }
+        StripMasterBatches(recipe, native, omitted);
+        if (native["HistoryCoverage"]?["Notes"] is JsonArray { Count: > 0 } notes)
+            omitted.Add(new("historial", notes.Count, "Aplicaciones del historial que la receta no reproduce; el detalle está en la receta."));
         recipe.SetSection("ProgressiveApp", native);
         if (native["ManualEdits"] is null)
             recipe.SelectActions(recipe.Actions.Where(id => !id.Equals(ManualEditTemplate.ActionId, StringComparison.OrdinalIgnoreCase)).ToHashSet(StringComparer.OrdinalIgnoreCase));
         return omitted;
     }
 
+    /// <summary>
+    /// Batch snapshots keep their CSV inside the recipe; the path of the author's computer is reduced to the file name.
+    /// A snapshot without its CSV, or one no action uses, is left out.
+    /// </summary>
+    private static void StripMasterBatches(GlobalTemplateDocument recipe, JsonObject native, List<ProfileOmission> omitted)
+    {
+        if (native["MasterBatches"] is not JsonObject batches) return;
+        foreach (var (module, node) in batches.ToArray())
+        {
+            if (node is not JsonObject snapshot || !NativeMasterBatchBridge.Selected(recipe, module)) { batches.Remove(module); continue; }
+            if (snapshot["Settings"] is JsonObject settings && settings["TemplatePath"]?.GetValue<string>() is { } path)
+            {
+                if (snapshot["Template"] is JsonObject) settings["TemplatePath"] = Path.GetFileName(path);
+                else
+                {
+                    batches.Remove(module);
+                    string id = snapshot["ActionId"]?.GetValue<string>() ?? "";
+                    recipe.SelectActions(recipe.Actions.Where(a => !a.Equals(id, StringComparison.OrdinalIgnoreCase)).ToHashSet(StringComparer.OrdinalIgnoreCase));
+                    omitted.Add(new(id, 1, "Su CSV no está incorporado en la receta: vuelve a elegirlo en Batch y guarda la configuración."));
+                }
+            }
+        }
+        if (batches.Count == 0) native.Remove("MasterBatches");
+    }
+
+    private static bool PersonalOnly(JsonObject operation) => operation["Payload"]?["Entries"] is JsonArray entries && entries.All(e => e?["Kind"]?.GetValue<string>() == "personal");
     private static readonly Regex LocalPath = new(@"(^|[\s""'=(])([A-Za-z]:[\\/]|\\\\[^\\]|/home/|/Users/)", RegexOptions.Compiled);
     private static void RejectLocalPaths(JsonNode? node, string at, string projectRoot)
     {
@@ -198,7 +252,7 @@ internal sealed class ShareableProfile
     {
         var sections = new List<ProfileSection>();
         string only = GameRequirement(recipe.Game);
-        foreach (var group in recipe.Actions.Where(id => !id.Equals(ManualEditTemplate.ActionId, StringComparison.OrdinalIgnoreCase))
+        foreach (var group in recipe.Actions.Where(id => !id.Equals(ManualEditTemplate.ActionId, StringComparison.OrdinalIgnoreCase) && !id.Equals(RecipeSequence.Marker, StringComparison.OrdinalIgnoreCase))
                      .GroupBy(id => id.Contains('.') ? id[..id.IndexOf('.')] : id, StringComparer.OrdinalIgnoreCase))
         {
             string prefix = group.Key.ToLowerInvariant();
@@ -274,6 +328,10 @@ internal sealed class ShareableProfile
         { throw new InvalidDataException("La receta del perfil no es válida: " + e.Message); }
         if (Operations(recipe).FirstOrDefault(o => !ShareableOperations.Contains(o["Kind"]?.GetValue<string>() ?? "")) is { } foreign)
             throw new InvalidDataException("El perfil contiene una operación que un perfil no puede llevar: " + (foreign["Kind"]?.GetValue<string>() ?? "?"));
+        if (Operations(recipe).Any(o => o["Kind"]?.GetValue<string>() == "exact-overrides" && !PersonalOnly(o)))
+            throw new InvalidDataException("El perfil contiene textos del juego, que un perfil no puede llevar.");
+        if (Operations(recipe).Any(o => o["Kind"]?.GetValue<string>() == "authored-template" && (o["Payload"]?["Template"] is not JsonObject || o["Payload"]?["Asset"]?["Directory"] is not null)))
+            throw new InvalidDataException("El perfil contiene un template creado sin su contenido o con una ruta local.");
         if (recipe.Section("ProgressiveApp")?["ManualEdits"]?["Entries"] is JsonArray entries && entries.Any(e => e?["Kind"]?.GetValue<string>() != "personal"))
             throw new InvalidDataException("El perfil contiene textos del juego, que un perfil no puede llevar.");
         if (recipe.Section("ProgressiveApp")?["ManualEdits"]?["MissingHistoryPayloads"] is JsonArray { Count: > 0 })
@@ -316,7 +374,7 @@ internal sealed class ShareableProfile
         }
         var history = EffectiveHistory.Of(project.History.Read());
         var applied = history.Entries.Select(e => e.Parameters.GetValueOrDefault("ActionId") ?? "").Where(id => id.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var current = Operations(GlobalTemplateDocument.FromHistory(history, Game, Generation, null)).GroupBy(o => o["Key"]!.GetValue<string>()).ToDictionary(g => g.Key, g => g.Last()["Payload"]!.ToJsonString());
+        var current = Operations(GlobalTemplateDocument.FromHistory(history, Game, Generation, null)).GroupBy(Target).ToDictionary(g => g.Key, g => g.Last()["Payload"]!.ToJsonString());
         var reports = new List<ProfileSectionReport>();
         foreach (var section in Sections)
         {
@@ -388,9 +446,21 @@ internal sealed class ShareableProfile
             return installed.ToBytes().SequenceEqual(table.ToBytes()) ? (ProfileSectionStatus.Compatible, "El proyecto ya tiene instalada esta misma tabla.") :
                 (ProfileSectionStatus.Conflict, $"Sustituiría la tabla instalada ({installed.Entries.Count} puntos) por la del perfil ({table.Entries.Count} puntos).");
         }
-        int replaced = Operations(_recipe).Count(o => o["Kind"]!.GetValue<string>() == kind && current.TryGetValue(o["Key"]!.GetValue<string>(), out var payload) && payload != o["Payload"]!.ToJsonString());
+        if (kind is TemplateApplicationHistory.Kind or "authored-template")
+        {
+            // Templates act on what is there (an evolution template adds or rewrites routes): applying one again is not neutral.
+            string Content(JsonObject o) => kind == "authored-template" ? o["Key"]!.GetValue<string>() : o["Payload"]?["ContentSha256"]?.GetValue<string>() ?? "";
+            var done = Operations(GlobalTemplateDocument.FromHistory(EffectiveHistory.Of(project.History.Read()), Game, Generation, null))
+                .Where(o => o["Kind"]!.GetValue<string>() == kind).Select(Content).ToHashSet();
+            int again = Operations(_recipe).Count(o => o["Kind"]!.GetValue<string>() == kind && done.Contains(Content(o)));
+            return again == 0 ? null : (ProfileSectionStatus.Conflict, again == 1 ? "Este proyecto ya aplicó 1 de estos templates: se volvería a aplicar sobre el resultado actual." : $"Este proyecto ya aplicó {again} de estos templates: se volverían a aplicar sobre el resultado actual.");
+        }
+        int replaced = Operations(_recipe).Count(o => o["Kind"]!.GetValue<string>() == kind && current.TryGetValue(Target(o), out var payload) && payload != o["Payload"]!.ToJsonString());
         return replaced == 0 ? null : (ProfileSectionStatus.Conflict, replaced == 1 ? "Reemplazaría 1 modificación manual que ya tiene el proyecto." : $"Reemplazaría {replaced} modificaciones manuales que ya tiene el proyecto.");
     }
+    /// <summary>What an operation changes: ordered recipes key each application separately and keep the shared target.</summary>
+    private static string Target(JsonObject o) => o["Target"]?.GetValue<string>() ?? o["Key"]!.GetValue<string>();
+    internal bool Partial => _root["coverage"]?.GetValue<string>() == "partial";
     private string[] ActionsOf(ProfileSection section)
     {
         string prefix = section.Id[ActionPrefix.Length..];

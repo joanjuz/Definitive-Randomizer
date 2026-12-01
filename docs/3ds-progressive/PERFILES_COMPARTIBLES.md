@@ -23,7 +23,8 @@ En **Global Template**:
 ## Límites del formato 1
 
 - Proyectos de X/Y, Rubí Omega/Zafiro Alfa, Sol/Luna y Ultra Sol/Ultra Luna. Un perfil solo sirve en el juego del que salió: en otro, todas sus secciones aparecen como no compatibles. Player Level Caps y las mentas solo existen en USUM.
-- No lleva recursos reemplazados, templates creados ni textos editados: se informa de ellos al exportar.
+- No lleva recursos reemplazados ni textos editados: se informa de ellos al exportar.
+- Los templates CSV de evoluciones y de balance de movimientos aplicados desde el historial viajan con su contenido, en su orden, sin los archivos originales ni rutas de este equipo; también los templates del estudio cuyo contenido sigue disponible al exportar. Ver [historial portable](HISTORIAL_PORTABLE_TEMPLATES.md).
 - Las dependencias externas de la receta (`Assets`) no se incrustan: se comprueban al importar y la vista previa las exige.
 - La procedencia es la que declara el archivo; no hay firma.
 - No hay biblioteca en línea.

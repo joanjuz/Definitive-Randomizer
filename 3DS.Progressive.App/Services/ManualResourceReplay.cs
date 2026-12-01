@@ -79,7 +79,8 @@ internal static class ManualResourceReplay
     {
         string name=asset["Name"]!.GetValue<string>(),hash=asset["Sha256"]!.GetValue<string>();
         if(name!=Path.GetFileName(name)||name!=hash+".bin"||hash.Length!=64||!hash.All(Uri.IsHexDigit))throw new InvalidDataException("Dependencia manual no válida.");
-        string directory=asset["Directory"]!.GetValue<string>();
+        // A recipe that carries the content itself (profiles) has no folder for it.
+        string directory=asset["Directory"]?.GetValue<string>()??throw new FileNotFoundException("La dependencia manual no tiene carpeta: "+name);
         if(!Path.IsPathRooted(directory))directory=Path.Combine(Path.GetDirectoryName(doc.SourcePath)??throw new InvalidDataException("Falta la ruta del template para sus dependencias."),directory);
         string path=Path.Combine(directory,name);if(!File.Exists(path))throw new FileNotFoundException("Falta una dependencia manual del template.",path);
         var bytes=File.ReadAllBytes(path);if(Hash(bytes)!=hash)throw new InvalidDataException("SHA-256 distinto en dependencia manual: "+name);return bytes;
@@ -134,9 +135,15 @@ internal static class ManualResourceReplay
         string folder=Path.GetFileNameWithoutExtension(target)+".assets",directory=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(target))!,folder);
         var assets=operations.Where(o=>o?["Kind"]?.GetValue<string>()=="resources").SelectMany(o=>o!["Payload"]!["Files"]!.AsArray()).Select(f=>f?["Asset"] as JsonObject).OfType<JsonObject>()
             .Concat(operations.Where(o=>o?["Kind"]?.GetValue<string>()=="authored-template").Select(o=>o!["Payload"]!["Asset"]!.AsObject()));
+        // An authored template copied into its operation does not need its file: it is still written when available
+        // (older versions read the file), and otherwise the recipe keeps no path of this computer.
+        var embedded=operations.Where(o=>o?["Kind"]?.GetValue<string>()=="authored-template"&&o["Payload"]?["Template"] is JsonObject).Select(o=>o!["Payload"]!["Asset"]).OfType<JsonObject>().ToHashSet();
         foreach(var asset in assets)
         {
-            var bytes=ReadAsset(asset,doc);Directory.CreateDirectory(directory);string path=Path.Combine(directory,asset["Name"]!.GetValue<string>());
+            byte[] bytes;
+            try{bytes=ReadAsset(asset,doc);}
+            catch(Exception e) when(embedded.Contains(asset)&&e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException){asset.Remove("Directory");continue;}
+            Directory.CreateDirectory(directory);string path=Path.Combine(directory,asset["Name"]!.GetValue<string>());
             if(File.Exists(path)){if(!File.ReadAllBytes(path).SequenceEqual(bytes))throw new IOException("Dependencia de destino distinta; no se sobrescribió.");}else File.WriteAllBytes(path,bytes);
             asset["Directory"]=folder;
         }

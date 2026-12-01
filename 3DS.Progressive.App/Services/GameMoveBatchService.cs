@@ -35,7 +35,7 @@ public sealed partial class GameMoveService
         }
         return new BatchPreview(_batchOwner, _sha, records,
             action == BatchAction.Metronome ? "Modo Metrónomo" : "Randomizar movimientos", settings.Seed, ids.Length, changes,
-            parameters:ProjectHistory.Settings(settings,ids));
+            parameters:ProjectHistory.Settings(settings,ids,total:Entries.Count));
     }
 
     public void ApplyMovePreview(BatchPreview preview)

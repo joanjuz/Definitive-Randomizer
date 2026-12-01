@@ -139,11 +139,31 @@ internal sealed partial class AuthoredTemplate
         if(!File.Exists(path))File.WriteAllBytes(path,bytes);if(!File.ReadAllBytes(path).SequenceEqual(bytes))throw new IOException("La copia de template existente no coincide.");
         return new(){["Asset"]=new JsonObject{["Name"]=name,["Sha256"]=hash,["Directory"]=directory},["TemplateKind"]=d.Kind};
     }
+    /// <summary>
+    /// Copies the template into its own operation, so the recipe and a profile no longer need the stored file. The asset
+    /// reference stays as provenance. A file that cannot be read is left as before (the replay reports it).
+    /// </summary>
+    internal static void Embed(JsonObject operation,GlobalTemplateDocument doc)
+    {
+        if(operation["Payload"] is not JsonObject payload||payload["Template"] is JsonObject||payload["Asset"] is not JsonObject asset)return;
+        try{payload["Template"]=JsonNode.Parse(ManualResourceReplay.ReadAsset(asset,doc));}
+        catch(Exception e) when(e is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException){}
+    }
+    /// <summary>The template bytes: the embedded copy (checked against the recorded SHA-256) or else the stored file.</summary>
+    private static byte[] Bytes(JsonObject payload,GlobalTemplateDocument doc)
+    {
+        if(payload["Template"] is not JsonObject embedded)return ManualResourceReplay.ReadAsset(payload["Asset"]!.AsObject(),doc);
+        var d=embedded.Deserialize<AuthoredTemplate>()??throw new InvalidDataException("Template vacío.");
+        byte[] bytes=Encoding.UTF8.GetBytes(d.Serialize());
+        if(payload["Asset"]?["Sha256"]?.GetValue<string>() is {} expected&&!Convert.ToHexString(SHA256.HashData(bytes)).Equals(expected,StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("El template incorporado no coincide con su SHA-256.");
+        return bytes;
+    }
     internal static int Replay(GameProjectSession p,GlobalTemplateDocument doc,JsonObject payload,bool validateOnly)
     {
-        byte[] bytes=ManualResourceReplay.ReadAsset(payload["Asset"]!.AsObject(),doc);var d=JsonSerializer.Deserialize<AuthoredTemplate>(bytes)??throw new InvalidDataException("Template vacío.");
+        byte[] bytes=Bytes(payload,doc);var d=JsonSerializer.Deserialize<AuthoredTemplate>(bytes)??throw new InvalidDataException("Template vacío.");
         d.ValidateShape(p);int seed=int.TryParse(Environment.GetEnvironmentVariable("DEFINITIVE_TEMPLATE_SEED"),out int value)?value:payload["Seed"]?.GetValue<int>()??12345;
-        var recorded=(JsonObject)payload.DeepClone();var asset=recorded["Asset"]!.AsObject();string directory=asset["Directory"]!.GetValue<string>();if(!Path.IsPathRooted(directory))asset["Directory"]=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(doc.SourcePath)!,directory));
+        var recorded=(JsonObject)payload.DeepClone();recorded.Remove("Template");var asset=recorded["Asset"]!.AsObject();string directory=asset["Directory"]?.GetValue<string>()??"";if(!Path.IsPathRooted(directory)&&doc.SourcePath is not null)asset["Directory"]=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(doc.SourcePath)!,directory));
         if(!validateOnly){recorded=Store(p,d);if(payload["Seed"] is {} savedSeed)recorded["Seed"]=savedSeed.DeepClone();}
         int count=d.Run(p,seed,validateOnly,recorded);if(!validateOnly)p.History.RecordTemplateUse(recorded);return count;
     }
