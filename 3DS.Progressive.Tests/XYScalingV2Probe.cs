@@ -100,6 +100,73 @@ internal static class XYScalingV2Probe
         }
     }
 
+    /// <summary>
+    /// --xy-scaling-persistence-probe &lt;extracción&gt;: the effective scaling parameters survive a captured trainer template (the
+    /// JSON that history, Global Template, profiles and Batch carry): curve 2.40 and separation 3 replay the same levels and differ
+    /// from 1.60; a template without curve or version replays 1.60 and version 1; caps below the minimum of 5 stay explicit.
+    /// In memory; the source is not written.
+    /// </summary>
+    internal static void RunPersistence(string source, Action<bool, string> check)
+    {
+        string romfs = Directory.GetDirectories(source).First(d => Path.GetFileName(d).Contains("rom", StringComparison.OrdinalIgnoreCase) && Directory.Exists(Path.Combine(d, "a")));
+        string exefs = Directory.GetDirectories(source).First(d => Path.GetFileName(d).Contains("exe", StringComparison.OrdinalIgnoreCase));
+        var config = new GameConfig(Directory.EnumerateFiles(Path.Combine(romfs, "a"), "*", SearchOption.AllDirectories).Count(f => Path.GetFileName(f).Length == 1));
+        config.Initialize(romfs, exefs, 2);
+        byte[][] headers = config.GetGARCData("trdata").Files, teams = config.GetGARCData("trpoke").Files;
+        int[] caps = Configurations[0].Caps;
+        Dictionary<string, int> Values(ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLogicHost host, int version, int curve, int gap, int[] c)
+        {
+            var values = EditorValues.Flatten(host.Options()).ToDictionary(p => p.Key, p => p.Value);
+            foreach (var (k, v) in new[] { ("CHK_RandomPKM", 0), ("CHK_Level", 0), ("CHK_LevelCaps", 1), ("GlobalCaps.ApplyPrevious", 1), ("GlobalCaps.Story", 1),
+                         ("GlobalCaps.StoryVersion", version), ("GlobalCaps.CurvePower", curve), ("GlobalCaps.PreviousGap", gap) })
+                values[k] = v;
+            foreach (string k in values.Keys.Where(k => k.StartsWith("Rule.", StringComparison.Ordinal) && k.EndsWith(".LevelCap", StringComparison.Ordinal)).ToArray()) values[k] = 0;
+            for (int m = 0; m < Milestones.Length; m++)
+                foreach (int id in Milestones[m])
+                {
+                    values[$"Rule.{id}.CapUse"] = 1; values[$"Rule.{id}.LevelCap"] = c[m]; values[$"Rule.{id}.Nerf"] = 0; values[$"Rule.{id}.Mega"] = 0;
+                    values[$"Rule.{id}.MoveUse"] = 0; values[$"Rule.{id}.Status"] = 1; values[$"Rule.{id}.EV"] = -1;
+                }
+            return values;
+        }
+        ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLogicHost Host() => new(config, headers, teams);
+        Dictionary<int, int[]> Levels2((byte[][] H, byte[][] T) r) => Levels(config, r.H, r.T);
+        bool Same(Dictionary<int, int[]> a, Dictionary<int, int[]> b) => a.Count == b.Count && a.All(p => b[p.Key].SequenceEqual(p.Value));
+
+        // Curve 2.40 and separation 3: captured, restored in a new session and replayed from the template alone.
+        var first = Host();
+        var direct = Levels2(first.Run(Values(first, 2, 240, 3, caps), 7));
+        string json = first.Capture(Values(first, 2, 240, 3, caps));
+        var restored = Host();
+        restored.Restore(json);
+        var options = EditorValues.Flatten(restored.Options()).ToDictionary(p => p.Key, p => p.Value);
+        check(options["GlobalCaps.CurvePower"] == 240 && options["GlobalCaps.PreviousGap"] == 3 && options["GlobalCaps.StoryVersion"] == 2,
+            "ScalingV2 the captured template keeps curve 2.40, separation 3 and version 2");
+        var replayed = Levels2(restored.Run(options, 7));
+        var standard = Levels2(Host().Run(Values(Host(), 2, 160, 3, caps), 7));
+        check(Same(direct, replayed) && !Same(direct, standard), "ScalingV2 curve 2.40 replays the same levels from the template and differs from 1.60");
+
+        // A template captured before curve and version were saved replays 1.60 and version 1.
+        var node = System.Text.Json.Nodes.JsonNode.Parse(json)!;
+        node["LevelCaps"]!.AsObject().Remove("CurvePower");
+        node["LevelCaps"]!.AsObject().Remove("StoryScalingVersion");
+        var older = Host();
+        older.Restore(node.ToJsonString());
+        var oldOptions = EditorValues.Flatten(older.Options()).ToDictionary(p => p.Key, p => p.Value);
+        check(oldOptions["GlobalCaps.CurvePower"] == 160 && oldOptions["GlobalCaps.StoryVersion"] == 1, "ScalingV2 a template without curve or version shows 1.60 and version 1");
+        check(Same(Levels2(older.Run(oldOptions, 7)), Levels2(Host().Run(Values(Host(), 1, 160, 3, caps), 7))), "ScalingV2 a template without curve or version replays the historical scaling");
+
+        // Exceptionally low caps: bosses keep their explicit cap (even under 5) and every other placed trainer stays below its boss.
+        int[] low = [3, 4, 4, 6, 6, 5, 8, 10, 12, 14];
+        var lowLevels = Levels2(Host().Run(Values(Host(), 2, 160, 2, low), 7));
+        var story = TrainerStoryProfile.Load("XY.v2")!;
+        bool bosses = Milestones.Select((ids, m) => ids.All(id => lowLevels[id].Max() == low[m])).All(v => v);
+        var above = story.Points.Where(p => p.Value.Stage < story.Stages.Count && !story.IsMilestone(p.Key) && !story.Optional.Contains(p.Key) && lowLevels.ContainsKey(p.Key)
+            && lowLevels[p.Key].Max() >= Math.Max(2, low[p.Value.Stage])).ToArray();
+        foreach (var p in above.Take(5)) Console.WriteLine($"  no por debajo #{p.Key} ventana {p.Value.Stage}: {string.Join("/", lowLevels[p.Key])}");
+        check(bosses && above.Length == 0 && lowLevels.Values.All(l => l.All(x => x >= 1)), "ScalingV2 caps under 5: bosses on their cap and trainers below their boss");
+    }
+
     private static Dictionary<int, int[]> Run(GameConfig config, byte[][] headers, byte[][] teams, int[] caps, int version)
     {
         var host = new ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLogicHost(config, headers, teams);

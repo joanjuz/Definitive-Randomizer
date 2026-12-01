@@ -206,10 +206,15 @@ public sealed class TrainerStoryProfile
 
     // ---- Version 2 (XY.v2): windows from the configured caps only, explicit cap relations and a team model. ----
 
+    /// <summary>Version 2: the minimum level of a window whose next boss has <paramref name="nextCap"/>: never at or above that cap.</summary>
+    public static int EffectiveMinimum(int nextCap, int minimumLevel) => Math.Max(1, Math.Min(minimumLevel, Math.Clamp(nextCap, 1, 100) - 1));
+
     /// <summary>
     /// Version 2 window of <paramref name="stage"/>. Its end is <paramref name="gap"/> levels below the next milestone's cap and
     /// always below that cap; its start is the previous milestone's cap (the first window starts at the profile's recorded level,
     /// so the current project's levels never move it). Equal or decreasing caps leave no room: the whole window stays at its end.
+    /// The minimum level (5 in X/Y) is a protection, never above a configured cap: for a next cap of 5 or less it drops to that
+    /// cap − 1 (at least 1), so the window stays below its boss (<see cref="EffectiveMinimum"/>).
     /// </summary>
     public TrainerStoryWindow Window(int stage, Func<IReadOnlyList<int>, int?> configuredCap, int gap, int minimumLevel = 1)
     {
@@ -217,6 +222,7 @@ public sealed class TrainerStoryProfile
             throw new ArgumentOutOfRangeException(nameof(stage));
         int Cap(int s) => Math.Clamp(configuredCap(Stages[s].Milestones) ?? Stages[s].BaseCap, 1, 100);
         int next = Cap(stage);
+        minimumLevel = EffectiveMinimum(next, minimumLevel);
         int ceiling = Math.Max(minimumLevel, next - 1);
         int wanted = Math.Clamp(next - Math.Max(0, gap), 1, 100);
         if (stage == 0)
@@ -247,7 +253,8 @@ public sealed class TrainerStoryProfile
             return null;
         window = Window(point.Stage, configuredCap, gap, minimumLevel);
         if (_milestoneStage.TryGetValue(trainer, out int milestone))
-            return configuredCap(Stages[milestone].Milestones) is int configured ? Math.Max(minimumLevel, Math.Clamp(configured, 1, 100)) : null;
+            // An explicit cap is the user's rule: the minimum protection does not raise it.
+            return configuredCap(Stages[milestone].Milestones) is int configured ? Math.Clamp(configured, 1, 100) : null;
         var orders = _orders.TryGetValue(point.Stage, out var o) ? o : [];
         double progress = 1.0;
         if (orders.Length > 1)
@@ -269,7 +276,7 @@ public sealed class TrainerStoryProfile
     /// </summary>
     public int MemberFloor(int trainer, TrainerStoryWindow window, int gap, int minimumLevel = 1) =>
         Math.Clamp(Floors.Contains(trainer) || window.Kind == TrainerStoryWindowKind.First ? window.Start : window.Start - Math.Max(2, gap),
-            Math.Max(1, minimumLevel), 100);
+            Math.Max(1, Math.Min(minimumLevel, window.Start)), 100);
 
     /// <summary>
     /// Version 2 team levels: the ace (highest member) lands on <paramref name="target"/> and every other member keeps its distance

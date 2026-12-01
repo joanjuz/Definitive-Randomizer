@@ -128,6 +128,9 @@ public sealed class TrainerLevelCapsTemplate
     // Version of the story scaling: 2 is the X/Y chronology placed by evidence (XY.v2) with its team model. Null in templates
     // captured before it existed: they replay version 1, so older recipes keep their results.
     public int? StoryScalingVersion { get; set; }
+    // X/Y: power of the curve inside each story window. Null in templates captured before it was saved: they replay the
+    // historical 1.6, the only value those recipes could use.
+    public decimal? CurvePower { get; set; }
     public int PreviousTrainerGap { get; set; } = 2;
     public bool ResetUnlistedTrainers { get; set; } = true;
     public List<TrainerLevelCapTemplateEntry> Trainers { get; set; } = [];
@@ -377,6 +380,8 @@ public static class TrainerRandomizerTemplateFile
                 throw new InvalidDataException("PreviousTrainerGap must be between 0 and 20.");
             if (caps.StoryScalingVersion is not null and not (1 or 2))
                 throw new InvalidDataException("StoryScalingVersion must be 1 or 2.");
+            if (caps.CurvePower is not null and (< 0.5m or > 4m))
+                throw new InvalidDataException("CurvePower must be between 0.5 and 4.");
 
             var entries = caps.Trainers ?? [];
             if (entries.Any(e => e.TrainerID <= 0))

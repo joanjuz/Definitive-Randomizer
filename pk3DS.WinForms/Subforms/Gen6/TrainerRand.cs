@@ -682,6 +682,7 @@ public partial class TrainerRand : Form
                 ApplyToPreviousTrainers = ApplyCapsToPreviousTrainers,
                 StoryScaling = StoryScaling,
                 StoryScalingVersion = Main.Config.XY ? StoryScalingVersion : null,
+                CurvePower = Main.Config.XY ? RegularTrainerCurvePower : null,
                 PreviousTrainerGap = PreviousTrainerGap,
                 ResetUnlistedTrainers = true,
                 Trainers = LevelCapRules.Where(r => r.Enabled).Select(r => new TrainerLevelCapTemplateEntry
@@ -755,6 +756,8 @@ public partial class TrainerRand : Form
             ApplyCapsToPreviousTrainers = template.LevelCaps.ApplyToPreviousTrainers;
             StoryScaling = template.LevelCaps.StoryScaling == true;
             StoryScalingVersion = template.LevelCaps.StoryScalingVersion ?? 1;
+            if (Main.Config.XY)
+                RegularTrainerCurvePower = template.LevelCaps.CurvePower ?? 1.6m;
             PreviousTrainerGap = template.LevelCaps.PreviousTrainerGap;
             CHK_LevelCaps.Checked = template.LevelCaps.Enabled && LevelCapRules.Count > 0;
         }

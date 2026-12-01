@@ -80,5 +80,45 @@ internal static class TrainerStoryV2Checks
             try{ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerRandomizerTemplateFile.Validate(template,"XY");return true;}catch(InvalidDataException){return false;}
         }
         check(Valid(null)&&Valid(1)&&Valid(2)&&!Valid(3)&&!Valid(0),"StoryV2_UnknownVersionRejected");
+        template.LevelCaps.StoryScalingVersion=2;
+        bool Curve(decimal? curve){template.LevelCaps.CurvePower=curve;return Valid(2);}
+        check(Curve(null)&&Curve(0.5m)&&Curve(2.4m)&&Curve(4m)&&!Curve(0.4m)&&!Curve(4.1m),"StoryV2_CurvePowerRange");
+
+        // The effective parameters travel in the Trainer node of a Global Template (also history recipes, profiles and Batch,
+        // which keep that JSON whole); a recipe without them replays the historical values.
+        template.LevelCaps.CurvePower=2.4m;template.LevelCaps.PreviousTrainerGap=3;
+        var global=ThreeDS.Progressive.Services.GlobalTemplateDocument.Empty("XY",6);
+        global.SetSection("Trainer",System.Text.Json.Nodes.JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(template)));
+        var reread=ThreeDS.Progressive.Services.GlobalTemplateDocument.Parse(global.ToJson(),"XY",6);
+        var caps=System.Text.Json.JsonSerializer.Deserialize<Template>(reread.Section("Trainer")!.ToJsonString())!.LevelCaps;
+        check(caps is {CurvePower:2.4m,PreviousTrainerGap:3,StoryScalingVersion:2,StoryScaling:true},"StoryV2_ParametersTravelInTheGlobalTemplate");
+        var old=System.Text.Json.JsonSerializer.Deserialize<Template>("{\"Version\":1,\"Game\":\"XY\",\"LevelCaps\":{\"StoryScaling\":true,\"PreviousTrainerGap\":2}}")!.LevelCaps;
+        check(old.CurvePower is null&&old.StoryScalingVersion is null,"StoryV2_OldRecipesCarryNoCurveNorVersion");
+
+        // The minimum of 5 is a protection: it never reaches a configured cap and never raises an explicit one.
+        check(TrainerStoryProfile.EffectiveMinimum(12,5)==5&&TrainerStoryProfile.EffectiveMinimum(6,5)==5&&TrainerStoryProfile.EffectiveMinimum(5,5)==4
+            &&TrainerStoryProfile.EffectiveMinimum(3,5)==2&&TrainerStoryProfile.EffectiveMinimum(1,5)==1,"StoryV2_EffectiveMinimum");
+        TrainerStoryWindow M(int stage,params int[] c)=>p.Window(stage,m=>Caps(m,c),2,5);
+        check(M(0,3,4,50) is {Start:2,End:2}&&M(1,3,4,50) is {Start:3,End:3,Kind:TrainerStoryWindowKind.Narrow}&&M(1,5,5,50) is {Start:4,End:4,Kind:TrainerStoryWindowKind.Equal}
+            &&M(1,8,4,50) is {Start:3,End:3,Kind:TrainerStoryWindowKind.Decreasing}&&M(1,20,30,50) is {Start:20,End:28},"StoryV2_LowCapsStayBelowTheirBoss");
+        check(p.TargetV2(100,m=>Caps(m,[3,4,50]),2,out _,5)==3&&p.TargetV2(1,m=>Caps(m,[3,4,50]),2,out var low,5)==2&&p.MemberFloor(1,low,2,5)==2,
+            "StoryV2_ExplicitLowCapIsNotRaised");
+        // Every pair of caps: the window stays below its boss, inside [1, cap − 1], and keeps 5 whenever the boss allows it.
+        bool all=true;
+        for(int prev=1;prev<=100&&all;prev++)
+            for(int next=1;next<=100&&all;next++)
+                foreach(int gap in new[]{0,2,5})
+                {
+                    var w1=p.Window(1,m=>Caps(m,[prev,next,50]),gap,5);
+                    int floor=p.MemberFloor(4,w1,gap,5);
+                    var team=TrainerStoryProfile.DistributeTeam([3,20,9],w1.End,floor);
+                    all&=w1.Start>=1&&w1.Start<=w1.End&&(next==1?w1.End==1:w1.End<next)&&(next<=6||w1.Start>=5)&&team.Max()==w1.End&&team.Min()>=floor&&(next<=6||floor>=5);
+                    if(prev==1)
+                    {
+                        var w0=p.Window(0,m=>Caps(m,[next,60,70]),gap,5);
+                        all&=w0.Start<=w0.End&&(next==1?w0.End==1:w0.End<next)&&(next<=6||w0.Start>=5);
+                    }
+                }
+        check(all,"StoryV2_AllCapPairsRespectBossAndMinimum");
     }
 }

@@ -38,6 +38,26 @@ El nivel original solo es evidencia auxiliar: se informa cuando contradice la ub
 - **Opcionales:** los 70 entrenadores del Château anteriores al postgame se sitúan, pero no cuentan como posiciones de su ventana (como los opcionales de USUM).
 - **Suelos auditados:** se conservan los 59 de la versión 1 (arco Flare, Ruta 21 y Calle Victoria).
 
+### Registros de confianza D (259)
+
+Clasificados solo con los datos ya reunidos (clase, nombre en el texto, equipo, ventana anterior); no se investigó cada registro:
+
+| Categoría | Registros | Evidencia | IDs / notas |
+|---|---:|---|---|
+| Sin uso probable | 172 | Sin nombre en el texto del juego («[~ n]» o vacío); muchos con equipos de relleno (Patrat Nv. 1/5/10) o Pokémon de Teselia | No se juegan en la historia; no afecta a la curva que se escalen |
+| Aventura principal: rival y aliado | 12 | Kalm y Serena con las tres variantes de inicial | 130–132 y 575–577 (Espurr 18, Absol 18); 435–437 y 596–598 (aliado del multicombate de la Ruta 7). Ventana de Lino, coherente con el walkthrough |
+| Aventura principal: Team Flare | 6 | Clase Team Flare con nombre o rango | 307, 471, 474, 475, 551, 553; 471, 474 y 475 son comandantes de la guarida (ventana de Édel) |
+| Opcional: restaurantes de Luminalia | 26 | Clases Garçon, Camarera, Propietario y Cocinero; la parte 3 del walkthrough marca «Restaurant Le Nah» | 8 en la ventana de Corelia (Nv. 31) y 18 en la del Alto Mando (Nv. 63–65) |
+| Instalación: Batalla Maison | 4 | Damas del Combate | 559–562 (Nv. 50) |
+| Postgame por nivel | 1 | Ace por encima del Alto Mando sin ubicación | 495 |
+| Incierto | 38 | Con nombre, sin ubicación en walkthrough ni mapa | Ver abajo |
+
+Inciertos que siguen en la ventana de su nivel original:
+- **Jovencitas con Kimono, Nv. 65** (294–297, 442–449): cuatro nombres con dos y tres Pokémon, patrón de instalación o restaurante (formatos de combate); sin evidencia directa.
+- **Conductores** (485–489, Sandile Nv. 33; 490–494, Krokorok Nv. 55): cinco nombres por nivel, mismo patrón de instalación; sin evidencia directa.
+- **Médiums, Nv. 46** (173, 373–375): mismo equipo y clase que los del gimnasio de Fluxus (Harry es el 171); probablemente duplicados.
+- **Otros** (51, 54, 62, 73–75, 94, 103, 159, 405, 417, 418): entrenadores con nombre sin combate en el walkthrough ni NPC en el mapa.
+
 ## 3. Algoritmo (`TrainerStoryProfile`, versión 2)
 
 - **Ventana** (`Window`): solo depende de los caps configurados. El fin queda «separación» niveles por debajo del cap del jefe siguiente y siempre por debajo de él. El inicio es el cap del jefe anterior. La primera ventana empieza en el nivel registrado en el perfil (3, el ace original más bajo situado por evidencia), no en los niveles del proyecto. Cada relación entre caps es explícita:
@@ -49,13 +69,15 @@ El nivel original solo es evidencia auxiliar: se informa cuando contradice la ub
 - **Equipo** (`DistributeTeam`): el ace va al objetivo y cada miembro mantiene su distancia al ace. Si la dispersión no cabe por encima del suelo de miembros, se comprime en proporción y conserva el orden. Con el mismo número de Pokémon se usa la dispersión **original** registrada en el perfil, también en un proyecto ya randomizado; si cambió el tamaño del equipo, la actual.
 - **Suelo de miembros** (`MemberFloor`): el inicio de la ventana menos max(2, separación). En la primera ventana y en los suelos auditados, el propio inicio.
 - **Mínimo 5:** se conserva como protección defensiva en X/Y. Sin ella, la versión 2 no baja de 3, el ace original más bajo de la primera ventana; nunca 1.
-- **Sin cambios:** reglas con cap positivo (nivel exacto), «Ace» (0) siguiendo la cronología, curva y separación configurables, multiplicador de nivel y postgame. Los niveles se fijan antes de Progressive BST, las evoluciones y los movimientos.
+- **Mínimo frente a caps bajos** (`EffectiveMinimum`): la protección nunca alcanza un cap configurado. Si el jefe siguiente tiene cap 5 o menos, el mínimo de esa ventana pasa a cap − 1 (al menos 1) y los entrenadores quedan por debajo del jefe. Un cap explícito por debajo de 5, de jefe o de entrenador, se respeta y no se sube a 5. Con cap 1 no existe un nivel inferior: los entrenadores quedan en 1, igual que el jefe. Lo mismo vale para las ventanas sin margen (Narrow, Equal, Decreasing).
+- **Sin cambios:** reglas con cap positivo (nivel exacto), «Ace» (0) siguiendo la cronología, separación configurable, multiplicador de nivel y postgame. Los niveles se fijan antes de Progressive BST, las evoluciones y los movimientos.
 
 ## 4. Compatibilidad y configuración
 
 - **Plantilla de entrenadores:** nuevo campo `LevelCaps.StoryScalingVersion` (`1` o `2`; otro valor se rechaza al validar). Viaja dentro del nodo `Trainer` de Global Template, historial portátil, perfiles y Batch (motor WinForms), que conservan el JSON completo.
 - **Reproducción de recetas:** una plantilla, receta o historial sin el campo reproduce la versión 1 con `XY.json` y el algoritmo anterior, sin cambios. Los ajustes nuevos de X/Y usan la versión 2.
-- **Interfaz:** en «Política global de Level Caps» de X/Y aparece «Versión del escalado por cronología · 1 = anterior, 2 = Kalos V2». En otros juegos no se muestra y no se guarda.
+- **Curva:** nuevo campo `LevelCaps.CurvePower` (0,5–4, solo X/Y). Antes no se guardaba ni se podía cambiar en Gen6: una plantilla sin el campo reproduce 1,6, el único valor posible. La separación (`PreviousTrainerGap`) ya se guardaba.
+- **Interfaz:** en «Política global de Level Caps» de X/Y aparecen «Versión del escalado por cronología · 1 = anterior, 2 = Kalos V2» y «Curvatura del escalado dentro de cada etapa (1,60 por defecto)». En otros juegos no se muestran ni se guardan.
 - **Reconocimiento:** la versión 2 se activa por estructura (785 registros y todos los entrenadores del perfil con equipo), tanto en proyectos originales como en proyectos ya randomizados. Un romhack con otra plantilla de entrenadores vuelve al escalado por nivel.
 - **Sin cambios:** Player Level Caps y sus payloads ARM, USUM, Sol/Luna, Rubí Omega/Zafiro Alfa (perfiles versión 1), Nintendo DS y Espada/Escudo.
 
@@ -66,6 +88,9 @@ El nivel original solo es evidencia auxiliar: se informa cuando contradice la ub
 | `--requested-only` (`TrainerStoryV2Checks`) | Sintética | 174 comprobaciones superadas. Incluyen ventanas Rising/Narrow/Equal/Decreasing, modelo de equipo, suelos, opcionales, perfil inválido, plantilla y casos conocidos del perfil |
 | `--xy-scaling-report` | Datos reales en memoria; las fuentes no se escriben (SHA-256 de `trpoke` comprobado antes y después) | 81/81 en X original y en una copia de Y ya randomizada y re-nivelada, con 5 configuraciones de caps |
 | `--xy-curve-probe` | Datos reales en memoria, versión 1 | 60/60: el escalado anterior no cambia |
+| `--requested-only` (ajustes de cierre) | Sintética | 181. Añade el rango de la curva, parámetros en Global Template, recetas antiguas sin curva ni versión, mínimo efectivo y todas las parejas de caps 1–100 con separaciones 0, 2 y 5 |
+| `--legacy-parity-only` | Sintética, LegacyBatch | 15: el Batch lee y valida curva, separación y versión como la app |
+| `--xy-scaling-persistence-probe` | Datos reales en memoria (X) | 5/5: curva 2,40 y separación 3 se reproducen desde la plantilla y difieren de 1,60; una plantilla sin curva ni versión reproduce el escalado histórico; con caps 3/4/4/6/6/5/8/10/12/14 los jefes conservan su cap y el resto queda por debajo |
 
 Comparación con `--xy-scaling-report` y `tools/story-chronology/xy_report.py`. Configuraciones:
 
@@ -117,4 +142,5 @@ python -I tools/story-chronology/xy_report.py <salida> <nombre de la extracción
 - **Entrenadores D:** 259 conservan la ventana por nivel de la versión 1, por ejemplo restaurantes de Luminalia, combates de instalaciones y registros sin uso.
 - **Château:** sus rangos por puntos (Conde y Marqués regulares) se sitúan con el nivel del rango como evidencia auxiliar.
 - **Walkthrough:** el combate del rival en la Fábrica de Poké Balls figura con un nivel distinto al del juego (Absol 39 frente a 37). Se emparejó por especies con un margen de 2 niveles por Pokémon (confianza B).
-- **Curva:** sigue configurándose en el diálogo de Level Caps y no viaja en la plantilla, como antes.
+- **Registros D:** 38 inciertos (§2).
+- **Pendiente de prueba en juego:** Batch real con curva distinta de 1,6, rebuild de ROM y progresión jugable.

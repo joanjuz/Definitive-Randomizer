@@ -1015,6 +1015,14 @@ public partial class RSTE : Form
             ? pk3DS.Core.Randomizers.TrainerStoryProfile.Load("XY.v2")
             : pk3DS.Core.Randomizers.TrainerStoryProfile.Load(Main.Config.ORAS ? "ORAS" : "XY");
 
+    /// <summary>Version 2: a configured cap below the X/Y minimum is the user's explicit rule and the minimum does not raise it.</summary>
+    private static int ExplicitBelowMinimum(int level, bool team, ref int memberFloor)
+    {
+        if (_story is { Version: >= 2 } && !team)
+            memberFloor = Math.Min(memberFloor, level);
+        return level;
+    }
+
     /// <param name="storyTeam">Version 2 placed the trainer: its whole team is laid out by TrainerStoryProfile.DistributeTeam.</param>
     private static int? GetTrainerTargetLevel(int trainerID, int trainerAce, List<TrainerLevelCapStage> stages, out bool forceExactLevel, out int memberFloor, out bool storyTeam)
     {
@@ -1036,7 +1044,8 @@ public partial class RSTE : Form
                 int? planned = _story.TargetV2(trainerID, configured, rLevelCapPreviousGap, out var window, minimum, (double)rLevelCapCurvePower);
                 if (planned is not null && !_story.IsMilestone(trainerID))
                 {
-                    floor = Math.Max(floor, _story.MemberFloor(trainerID, window, rLevelCapPreviousGap, minimum));
+                    // The window's own floor replaces the generic minimum: it never reaches the next boss's cap.
+                    floor = _story.MemberFloor(trainerID, window, rLevelCapPreviousGap, minimum);
                     team = true;
                 }
                 return planned;
@@ -1058,9 +1067,9 @@ public partial class RSTE : Form
             {
                 int? fromStory = Story(m => stages.Where(s => m.Contains(s.TrainerID)).Select(s => (int?)s.LevelCap).Min(), ref memberFloor);
                 storyTeam = team;
-                return fromStory ?? exact.LevelCap;
+                return ExplicitBelowMinimum(fromStory ?? exact.LevelCap, team, ref memberFloor);
             }
-            return exact.LevelCap;
+            return ExplicitBelowMinimum(exact.LevelCap, false, ref memberFloor);
         }
 
         if (!rLevelCapsApplyPrevious)
