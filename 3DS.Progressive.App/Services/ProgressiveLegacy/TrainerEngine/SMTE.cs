@@ -4176,6 +4176,9 @@ public partial class SMTE : Form
                     pk.Level = Randomizer.GetModifiedLevel(pk.Level, NUD_LevelBoost.Value);
 
 
+                // A Mega chosen by the engine (a replaced Mega holder or the guaranteed Mega slot) needs its stone: the item
+                // passes below leave that Pokémon alone.
+                bool megaAssigned = false;
                 if (CHK_RandomPKM.Checked)
                 {
                     int Type = CHK_TypeTheme.Checked ? (int)Util.Random32() % 17 : -1;
@@ -4188,6 +4191,7 @@ public partial class SMTE : Form
                         pk.Species = species;
                         pk.Item = mega[Util.Rand.Next(0, mega.Length)];
                         pk.Form = 0; // allow it to Mega Evolve naturally
+                        megaAssigned = true;
                     }
 
                     // every other pkm
@@ -4249,6 +4253,7 @@ public partial class SMTE : Form
                     pk.Species = species;
                     pk.Item = mega[Util.Rand.Next(0, mega.Length)];
                     pk.Form = 0; // allow it to Mega Evolve naturally
+                    megaAssigned = true;
                 }
 
                 if (CHK_RandomShiny.Checked)
@@ -4365,6 +4370,7 @@ public partial class SMTE : Form
                     CHK_RandomItems.Checked &&
                     !protectEarlyHau &&
                     !(forceMega && p == tr.Pokemon.Count - 1) &&
+                    !megaAssigned &&
                     !(forceZMove && p == zMoveSlot);
 
                 int[] slotItemPool =
