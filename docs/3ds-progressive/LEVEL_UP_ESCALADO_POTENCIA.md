@@ -28,6 +28,7 @@ Al combinar el historial con un Global Template cargado (receta clásica), la ra
 
 - Una randomización hecha en el editor y reproducida desde el historial (también en Batch) conserva sus exclusiones efectivas, Esquema y Relevo incluidos en Gen6: la operación lleva la lista y la reproducción la aplica tal cual.
 - Las recetas originales con `RandSettings` (`LevelUpEditor6`) conservan la lista de su formulario, que en Gen6 no excluye Esquema ni Relevo; no se cambia para no alterar sus resultados ni su secuencia aleatoria. El orden por potencia es la misma función en los dos motores. En Gen7 las listas coinciden y el resultado es idéntico byte a byte con la misma semilla.
+- La lista de exclusiones solo contiene movimientos que existen en el juego: en X/Y y Rubí Omega/Zafiro Alfa (617 movimientos) se omiten Fuerza Lunar hiperespacial y los Movimientos Z, que son de Gen7. Sin este filtro la randomización guiada de Level Up fallaba con «Las exclusiones contienen un movimiento inexistente» en esos juegos.
 
 ## Deuda técnica: historial combinado con un Global Template cargado
 

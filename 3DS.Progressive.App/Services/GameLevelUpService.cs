@@ -162,6 +162,8 @@ public sealed class GameLevelUpService:ILevelUpSource
         // Gen6 HM compatibility: the original game requires these machine moves.
         if(!settings.AllowHms&&_config.Generation==6)
             banned.UnionWith([15,19,57,70,127,249,291]);
+        // Moves of later generations (Z-Moves, Hyperspace Fury) do not exist in this game: they cannot be excluded or learned.
+        banned.RemoveWhere(id=>id<1||id>=Moves.Count);
         return banned;
     }
     /// <summary>Read the exact frozen proposed GARC without touching disk or recomputing randomization.</summary>

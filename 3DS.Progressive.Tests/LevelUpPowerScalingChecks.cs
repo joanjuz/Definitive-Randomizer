@@ -286,6 +286,14 @@ internal static class LevelUpPowerScalingChecks
             }
             check(Rows(false).Contains("CHK_ScalePower\\tFalse")&&Rows(true).Contains("CHK_ScalePower\\tTrue")&&Rows(true).Contains(form),version+" guided Global Template writes the option to "+form+" (off by default)");
         }
+        // The default exclusions only name moves that exist in the game (X/Y and ORAS have 617 moves, not the Z-Moves of Gen 7).
+        foreach(var version in new[]{GameVersion.XY,GameVersion.ORAS,GameVersion.SM,GameVersion.USUM})
+        {
+            using var f=new Fixture(version);ModuleChecks.CreateArchives(f);var service=new GameLevelUpService(f.Session);
+            var banned=service.Exclusions(Settings(f,true));
+            check(banned.Count>0&&banned.All(id=>id>=1&&id<service.Moves.Count),version+" default exclusions only name moves that exist in the game");
+            check(f.Game.Generation!=6||banned.Contains(166)&&banned.Contains(226)&&banned.Contains(57),version+" default exclusions keep Struggle, Relay-like moves and the HMs in Gen 6");
+        }
         // The packaged original engine (Batch) has the option on both forms, inside the group its RandSettings restore.
         var assembly=Assembly.LoadFrom(Path.ChangeExtension(BatchRomExecution.RunnerPath,".dll"));
         foreach(string form in new[]{"LevelUpEditor6","LevelUpEditor7"})
