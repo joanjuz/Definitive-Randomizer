@@ -90,6 +90,9 @@ internal sealed class TrainerLogicHost
                     F("GlobalCaps.ApplyPrevious","Escalado progresivo de entrenadores sin cap",caps.ApplyToPreviousTrainers?1:0,0,1),
                     // XY, ORAS and SM: the scaling follows the WikiDex story chronology (USUM always uses its own audited table).
                     ..(_config.Version==GameVersion.USUM?Array.Empty<EditorField>():[F("GlobalCaps.Story","Escalado según la cronología de la historia (WikiDex)",caps.StoryScaling??true?1:0,0,1)]),
+                    // X/Y: version 2 places Kalos by evidence and keeps each team's spread; templates without a version replay 1.
+                    ..(_config.XY?[F("GlobalCaps.StoryVersion","Versión del escalado por cronología · 1 = anterior, 2 = Kalos V2",caps.StoryScalingVersion??1,1,2),
+                        new EditorField("GlobalCaps.CurvePower","Curvatura del escalado dentro de cada etapa (1,60 por defecto)",(int)Math.Round((caps.CurvePower??1.6m)*100),50,400,Scale:100)]:Array.Empty<EditorField>()),
                     F("GlobalCaps.PreviousGap","Separación de nivel con entrenadores anteriores",caps.PreviousTrainerGap,0,20),
                     F("GlobalCaps.ResetUnlisted","Restablecer entrenadores sin reglas",caps.ResetUnlistedTrainers?1:0,0,1)
                 ],false));
@@ -289,6 +292,8 @@ internal sealed class TrainerLogicHost
         {
             if(values.TryGetValue("GlobalCaps.ApplyPrevious",out int previous))caps.ApplyToPreviousTrainers=previous==1;
             if(values.TryGetValue("GlobalCaps.Story",out int story))caps.StoryScaling=story==1;
+            if(_config.XY&&values.TryGetValue("GlobalCaps.StoryVersion",out int storyVersion))caps.StoryScalingVersion=storyVersion;
+            if(_config.XY&&values.TryGetValue("GlobalCaps.CurvePower",out int curve))caps.CurvePower=curve/100m;
             if(values.TryGetValue("GlobalCaps.PreviousGap",out int gap))caps.PreviousTrainerGap=gap;
             if(values.TryGetValue("GlobalCaps.ResetUnlisted",out int reset))caps.ResetUnlistedTrainers=reset==1;
         }

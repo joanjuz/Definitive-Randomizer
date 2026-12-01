@@ -31,6 +31,21 @@ internal static class LegacyParityChecks
         }
         finally{romFS.SetValue(null,oldRomFS);exeFS.SetValue(null,oldExeFS);}
 
+        // X/Y trainer scaling: LegacyBatch reads the same LevelCaps parameters as the app (curve, separation, version) and
+        // validates them the same way; a recipe without them carries none (the engine replays 1.6 and version 1).
+        var batchTemplate=assembly.GetType("pk3DS.WinForms.TrainerRandomizerTemplate",true)!;
+        var batchFile=assembly.GetType("pk3DS.WinForms.TrainerRandomizerTemplateFile",true)!;
+        object Read(string json)=>System.Text.Json.JsonSerializer.Deserialize(json,batchTemplate)!;
+        object? Caps(object template)=>batchTemplate.GetProperty("LevelCaps")!.GetValue(template);
+        object? Value(object? caps,string name)=>caps!.GetType().GetProperty(name)!.GetValue(caps);
+        bool BatchValid(object template){try{batchFile.GetMethod("Validate")!.Invoke(null,[template,"XY"]);return true;}catch(TargetInvocationException e) when(e.InnerException is InvalidDataException){return false;}}
+        var current=Read("{\"Version\":1,\"Game\":\"XY\",\"LevelCaps\":{\"StoryScaling\":true,\"StoryScalingVersion\":2,\"CurvePower\":2.4,\"PreviousTrainerGap\":3}}");
+        var historical=Read("{\"Version\":1,\"Game\":\"XY\",\"LevelCaps\":{\"StoryScaling\":true,\"PreviousTrainerGap\":2}}");
+        check((decimal?)Value(Caps(current),"CurvePower")==2.4m&&(int?)Value(Caps(current),"StoryScalingVersion")==2&&(int)(Value(Caps(current),"PreviousTrainerGap")!)==3
+            &&Value(Caps(historical),"CurvePower") is null&&Value(Caps(historical),"StoryScalingVersion") is null,"LegacyBatch reads the X/Y scaling curve, separation and version");
+        check(BatchValid(current)&&!BatchValid(Read("{\"Version\":1,\"Game\":\"XY\",\"LevelCaps\":{\"CurvePower\":9}}"))&&!BatchValid(Read("{\"Version\":1,\"Game\":\"XY\",\"LevelCaps\":{\"StoryScalingVersion\":3}}")),
+            "LegacyBatch validates the X/Y scaling parameters like the app");
+
         (int Result,byte[] Bytes,bool Found) Apply(string name,byte[] battle,bool useBatch)
         {
             string root=Path.Combine(Path.GetTempPath(),"legacy-parity-"+Guid.NewGuid().ToString("N"));string rom=Path.Combine(root,"RomFS"),path=Path.Combine(rom,"Battle.cro");

@@ -237,6 +237,8 @@ public partial class TrainerRand : Form
     private bool ApplyCapsToPreviousTrainers = true;
     // Story chronology (WikiDex) for regular trainers; false for templates captured before it existed.
     private bool StoryScaling;
+    // X/Y: new settings use version 2 of the story scaling; an applied template without a version replays version 1.
+    private int StoryScalingVersion = 2;
     private int PreviousTrainerGap = 2;
     private decimal RegularTrainerCurvePower = 1.6m;
     private bool GuaranteeMegaInImportantBattles = false;
@@ -469,6 +471,7 @@ public partial class TrainerRand : Form
         RSTE.rLevelCapRules = LevelCapRules.Select(r => r.Clone()).ToList();
         RSTE.rLevelCapsApplyPrevious = ApplyCapsToPreviousTrainers;
         RSTE.rLevelCapsStory = StoryScaling;
+        RSTE.rLevelCapsStoryVersion = StoryScalingVersion;
         RSTE.rLevelCapPreviousGap = PreviousTrainerGap;
         RSTE.rLevelCapCurvePower = RegularTrainerCurvePower;
         RSTE.rLevelCapsGuaranteeMega = GuaranteeMegaInImportantBattles;
@@ -681,6 +684,8 @@ public partial class TrainerRand : Form
                 Enabled = CHK_LevelCaps.Checked,
                 ApplyToPreviousTrainers = ApplyCapsToPreviousTrainers,
                 StoryScaling = StoryScaling,
+                StoryScalingVersion = Main.Config.XY ? StoryScalingVersion : null,
+                CurvePower = Main.Config.XY ? RegularTrainerCurvePower : null,
                 PreviousTrainerGap = PreviousTrainerGap,
                 ResetUnlistedTrainers = true,
                 Trainers = LevelCapRules.Where(r => r.Enabled).Select(r => new TrainerLevelCapTemplateEntry
@@ -753,6 +758,9 @@ public partial class TrainerRand : Form
         {
             ApplyCapsToPreviousTrainers = template.LevelCaps.ApplyToPreviousTrainers;
             StoryScaling = template.LevelCaps.StoryScaling == true;
+            StoryScalingVersion = template.LevelCaps.StoryScalingVersion ?? 1;
+            if (Main.Config.XY)
+                RegularTrainerCurvePower = template.LevelCaps.CurvePower ?? 1.6m;
             PreviousTrainerGap = template.LevelCaps.PreviousTrainerGap;
             CHK_LevelCaps.Checked = template.LevelCaps.Enabled && LevelCapRules.Count > 0;
         }

@@ -27,6 +27,24 @@ Genera `pk3DS.Core/Story/<juego>.json`, la cronología que usa «Escalado según
 python -I xy_audit.py ../../pk3DS.Core/Story/XY.json dumps/X.json informe.md
 ```
 
+## X/Y, versión 2 (`XY.v2.json`)
+
+`xy_chronology.py` genera la cronología de Kalos de la versión 2 sin decidir la etapa por el nivel original (detalle en `docs/3ds-progressive/ESCALADO_ENTRENADORES_XY_V2.md`):
+
+- `bulbapedia.py`: lee el walkthrough de Bulbapedia (*Walkthrough:Pokémon X and Y*, partes 1–17) por la API, con caché en `cache/` (o `STORY_CACHE`). Extrae cada combate en orden con su equipo (número nacional y nivel), los requisitos de acceso de cada tabla («Requires Surf»…) y dónde se obtiene cada MO.
+- `xy_rom.py`: lee, solo para consulta, la extracción de X/Y. Obtiene el entrenador de cada NPC (script 3000 + ID) y el nombre de lugar de su zona en inglés y español.
+- `xy_chronology.py`: cruza walkthrough, mapas, requisitos y el perfil de la versión 1 (WikiDex). Escribe `XY.v2.json` y la procedencia de cada entrenador con su confianza A–D (`xy_v2_provenance.csv`).
+- `xy_report.py`: resume los CSV de `--xy-scaling-report` (original, versión 1 y versión 2) con la procedencia.
+
+```
+dotnet 3DS.Progressive.Tests.dll --trainer-dump <extracción X> dumps/X.json
+python -I xy_chronology.py <extracción X> dumps/X.json ../../pk3DS.Core/Story/XY.json ../../pk3DS.Core/Story/XY.v2.json xy_v2_provenance.csv
+dotnet 3DS.Progressive.Tests.dll --xy-scaling-report <salida> <extracción X> [<otra extracción X/Y>]
+python -I xy_report.py <salida> <nombre de la extracción> xy_v2_provenance.csv <informe.md>
+```
+
+`XY.json` (versión 1) no se regenera: las plantillas sin versión siguen reproduciéndolo.
+
 ## Uso
 
 ```

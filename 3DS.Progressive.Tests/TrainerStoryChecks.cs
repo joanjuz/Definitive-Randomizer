@@ -54,6 +54,8 @@ internal static class TrainerStoryChecks
         check(xy.Floors.Count==59&&xy.Floors.All(id=>xy.Points[id].Stage is 7 or 8)&&TrainerStoryProfile.LayoutCount("XY")==785&&TrainerStoryProfile.LayoutCount("ORAS") is null,
             "Story_XYFloorsOnlyAfterABossAndLayoutOnlyForXY");
         check(new[]{"ORAS","SM","DP","Pt","HGSS","BW","B2W2","SWSH"}.All(k=>TrainerStoryProfile.Load(k)!.Floors.Count==0),"Story_OtherGamesUnchangedByTheXYAudit");
+        check(new[]{"XY","ORAS","SM","DP","Pt","HGSS","BW","B2W2","SWSH"}.All(k=>TrainerStoryProfile.Load(k)!.Version==1),"Story_ShippedProfilesKeepVersion1");
+        TrainerStoryV2Checks.Run(check);
     }
 
     /// <summary>
@@ -98,7 +100,7 @@ internal static class TrainerStoryChecks
         var host=new ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLogicHost(config,headers,teams);
         var values=EditorValues.Flatten(host.Options()).ToDictionary(p=>p.Key,p=>p.Value);
         // Only the levels move: no species, no level boost; Level Caps on with the scaling and the chronology.
-        foreach(var (k,v) in new[]{("CHK_RandomPKM",0),("CHK_Level",0),("CHK_LevelCaps",1),("GlobalCaps.ApplyPrevious",1),("GlobalCaps.Story",1),("GlobalCaps.PreviousGap",2)})
+        foreach(var (k,v) in new[]{("CHK_RandomPKM",0),("CHK_Level",0),("CHK_LevelCaps",1),("GlobalCaps.ApplyPrevious",1),("GlobalCaps.Story",1),("GlobalCaps.StoryVersion",1),("GlobalCaps.PreviousGap",2)})
             if(values.ContainsKey(k))values[k]=v;
         var (h2,t2)=host.Run(values,12345);
         return (key,original,Aces(h2,t2));

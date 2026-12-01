@@ -41,7 +41,7 @@ internal static class XYCurveProbe
             {
                 var host = new ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLogicHost(config, headers, teams);
                 var values = EditorValues.Flatten(host.Options()).ToDictionary(p => p.Key, p => p.Value);
-                foreach (var (k, v) in new[] { ("CHK_RandomPKM", 0), ("CHK_Level", 0), ("CHK_LevelCaps", 1), ("GlobalCaps.ApplyPrevious", 1), ("GlobalCaps.Story", 1), ("GlobalCaps.PreviousGap", 2) })
+                foreach (var (k, v) in new[] { ("CHK_RandomPKM", 0), ("CHK_Level", 0), ("CHK_LevelCaps", 1), ("GlobalCaps.ApplyPrevious", 1), ("GlobalCaps.Story", 1), ("GlobalCaps.StoryVersion", 1), ("GlobalCaps.PreviousGap", 2) })
                     if (values.ContainsKey(k)) values[k] = v;
                 // Non-milestone rules in "Ace" (0), as in the owner's recipe: they follow the chronology.
                 foreach (string k in values.Keys.Where(k => k.StartsWith("Rule.", StringComparison.Ordinal) && k.EndsWith(".LevelCap", StringComparison.Ordinal)).ToArray()) values[k] = 0;

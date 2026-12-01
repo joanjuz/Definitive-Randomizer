@@ -41,6 +41,8 @@ La cronología de cada juego está en `pk3DS.Core/Story/<juego>.json` y se gener
 
 USUM sigue usando su tabla manual.
 
+**X/Y, versión 2:** la cronología de Kalos situada por evidencias (walkthrough de Bulbapedia, mapas del juego y requisitos de acceso) y su modelo de equipo están en [ESCALADO_ENTRENADORES_XY_V2.md](ESCALADO_ENTRENADORES_XY_V2.md). Las plantillas sin versión siguen usando lo descrito aquí.
+
 ## Cómo se aplica
 
 La opción visible es «Escalado según la cronología de la historia (WikiDex)», en «Política global de Level Caps» (Espada: «Niveles de entrenadores»). Está activada por defecto y actúa junto a «Escalado progresivo de entrenadores sin cap».

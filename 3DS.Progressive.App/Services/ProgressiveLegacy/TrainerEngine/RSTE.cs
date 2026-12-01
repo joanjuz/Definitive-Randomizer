@@ -524,6 +524,9 @@ public partial class RSTE : Form
     internal const int XYMinimumTrainerLevel = 5;
     // "Escalado según la cronología de la historia": regular trainers follow the WikiDex chronology (TrainerStoryProfile XY/ORAS).
     public static bool rLevelCapsStory;
+    // Version of that scaling: 1 replays the original profiles; 2 (X/Y) uses the Kalos chronology placed by evidence (XY.v2)
+    // and its team model. Templates captured before version 2 existed carry no version and replay 1.
+    public static int rLevelCapsStoryVersion = 1;
     private static pk3DS.Core.Randomizers.TrainerStoryProfile _story;
     private static Dictionary<int, int> _originalAces = [];
     public static bool rRandomDoubleBattles;
@@ -666,6 +669,7 @@ public partial class RSTE : Form
         rSmart = rProgressiveBST = false;
         rUseLevelCaps = rLevelCapsApplyPrevious = rLevelCapsGuaranteeMega = false;
         rLevelCapsStory = false;
+        rLevelCapsStoryVersion = 1;
         rBanBadTrainerItems = false;
         rItemClause = false;
         rBetterMovesets = false;
@@ -811,8 +815,12 @@ public partial class RSTE : Form
         // Original aces before any trainer changes: the chronology starts its first window at the lowest of them.
         _originalAces = Enumerable.Range(1, Math.Max(0, trdata.Length - 1)).Where(id => trpoke[id].Length > 0)
             .ToDictionary(id => id, id => GetAceLevel(new TrainerData6(trdata[id], trpoke[id], Main.Config.ORAS)));
-        _story = rUseLevelCaps && rLevelCapsApplyPrevious && rLevelCapsStory ? pk3DS.Core.Randomizers.TrainerStoryProfile.Load(Main.Config.ORAS ? "ORAS" : "XY") : null;
-        if (_story is not null && !_story.Matches(id => _originalAces.TryGetValue(id, out int a) && a > 0 ? a : null))
+        _story = rUseLevelCaps && rLevelCapsApplyPrevious && rLevelCapsStory ? LoadStoryProfile() : null;
+        if (_story is { Version: >= 2 })
+            // Version 2 is recognized by structure only: the trainer roster of X/Y, original or already randomized.
+            _story = pk3DS.Core.Randomizers.TrainerStoryProfile.LayoutCount("XY") is int layoutV2
+                && _story.MatchesLayout(trdata.Length, layoutV2, id => id > 0 && id < trpoke.Length && trpoke[id].Length > 0) ? _story : null;
+        else if (_story is not null && !_story.Matches(id => _originalAces.TryGetValue(id, out int a) && a > 0 ? a : null))
             // X/Y: bosses re-levelled by an earlier randomization or manual edits keep the chronology while the trainer roster is the game's own.
             _story = Main.Config.XY && pk3DS.Core.Randomizers.TrainerStoryProfile.LayoutCount("XY") is int layout
                 && _story.MatchesLayout(trdata.Length, layout, id => id > 0 && id < trpoke.Length && trpoke[id].Length > 0) ? _story : null;
@@ -841,7 +849,7 @@ public partial class RSTE : Form
 
             int trainerAce = GetAceLevel(t);
             bool mevo = ShouldGuaranteeMega(i, trainerAce, levelCapStages);
-            int? targetLevel = GetTrainerTargetLevel(i, trainerAce, levelCapStages, out bool forceExactLevel, out int memberFloor);
+            int? targetLevel = GetTrainerTargetLevel(i, trainerAce, levelCapStages, out bool forceExactLevel, out int memberFloor, out bool storyTeam);
             var moveRule = GetTrainerMoveRule(i);
 
             SetMinMaxPKM(t);
@@ -852,7 +860,7 @@ public partial class RSTE : Form
             string trainerGroup = i < rImportant.Length ? rImportant[i] ?? string.Empty : string.Empty;
             bool isImportantTrainer = !string.IsNullOrWhiteSpace(trainerGroup);
 
-            RandomizeTeam(t, move, learn, itemvals, type, mevo, typerand, targetLevel, forceExactLevel, trainerAce, moveRule, i, trainerGroup, isImportantTrainer, memberFloor);
+            RandomizeTeam(t, move, learn, itemvals, type, mevo, typerand, targetLevel, forceExactLevel, trainerAce, moveRule, i, trainerGroup, isImportantTrainer, memberFloor, storyTeam);
 
             // Final per-trainer Smart Items pass.
             // Runs once after moves are finalized so held items match the final moveset.
@@ -1002,9 +1010,24 @@ public partial class RSTE : Form
         return trainer.Team.Length == 0 ? 1 : trainer.Team.Max(pk => pk.Level);
     }
 
-    private static int? GetTrainerTargetLevel(int trainerID, int trainerAce, List<TrainerLevelCapStage> stages, out bool forceExactLevel, out int memberFloor)
+    private static pk3DS.Core.Randomizers.TrainerStoryProfile LoadStoryProfile() =>
+        Main.Config.XY && rLevelCapsStoryVersion >= 2
+            ? pk3DS.Core.Randomizers.TrainerStoryProfile.Load("XY.v2")
+            : pk3DS.Core.Randomizers.TrainerStoryProfile.Load(Main.Config.ORAS ? "ORAS" : "XY");
+
+    /// <summary>Version 2: a configured cap below the X/Y minimum is the user's explicit rule and the minimum does not raise it.</summary>
+    private static int ExplicitBelowMinimum(int level, bool team, ref int memberFloor)
+    {
+        if (_story is { Version: >= 2 } && !team)
+            memberFloor = Math.Min(memberFloor, level);
+        return level;
+    }
+
+    /// <param name="storyTeam">Version 2 placed the trainer: its whole team is laid out by TrainerStoryProfile.DistributeTeam.</param>
+    private static int? GetTrainerTargetLevel(int trainerID, int trainerAce, List<TrainerLevelCapStage> stages, out bool forceExactLevel, out int memberFloor, out bool storyTeam)
     {
         forceExactLevel = false;
+        storyTeam = false;
         // X/Y: no member of a team scaled by this engine stays below level 5 (applied before species, evolutions and moves).
         memberFloor = Main.Config.XY ? XYMinimumTrainerLevel : 0;
         int minimum = Main.Config.XY ? XYMinimumTrainerLevel : 1;
@@ -1012,8 +1035,21 @@ public partial class RSTE : Form
         if (!rUseLevelCaps || stages.Count == 0)
             return null;
 
+        bool team = false;
         int? Story(Func<IReadOnlyList<int>, int?> configured, ref int floor)
         {
+            if (_story.Version >= 2)
+            {
+                // Version 2: the window comes from the configured caps only and the team keeps its spread inside it.
+                int? planned = _story.TargetV2(trainerID, configured, rLevelCapPreviousGap, out var window, minimum, (double)rLevelCapCurvePower);
+                if (planned is not null && !_story.IsMilestone(trainerID))
+                {
+                    // The window's own floor replaces the generic minimum: it never reaches the next boss's cap.
+                    floor = _story.MemberFloor(trainerID, window, rLevelCapPreviousGap, minimum);
+                    team = true;
+                }
+                return planned;
+            }
             int? target = _story.Target(trainerID, configured, id => _originalAces.TryGetValue(id, out int a) && a > 0 ? a : null,
                 rLevelCapPreviousGap, out int start, minimum, (double)rLevelCapCurvePower);
             // Audited areas right after a boss (Team Flare arc, Victory Road): the whole team stays at the window's start.
@@ -1028,8 +1064,12 @@ public partial class RSTE : Form
             forceExactLevel = rLevelCapRules.First(r=>r.Enabled&&r.TrainerID==trainerID).LevelCap>0;
             // As USUM: an "Ace" (0) rule follows the story chronology; postgame or unplaced trainers keep the rule's level.
             if (!forceExactLevel && rLevelCapsApplyPrevious && _story is not null)
-                return Story(m => stages.Where(s => m.Contains(s.TrainerID)).Select(s => (int?)s.LevelCap).Min(), ref memberFloor) ?? exact.LevelCap;
-            return exact.LevelCap;
+            {
+                int? fromStory = Story(m => stages.Where(s => m.Contains(s.TrainerID)).Select(s => (int?)s.LevelCap).Min(), ref memberFloor);
+                storyTeam = team;
+                return ExplicitBelowMinimum(fromStory ?? exact.LevelCap, team, ref memberFloor);
+            }
+            return ExplicitBelowMinimum(exact.LevelCap, false, ref memberFloor);
         }
 
         if (!rLevelCapsApplyPrevious)
@@ -1039,7 +1079,9 @@ public partial class RSTE : Form
         {
             // A window's cap: the lowest cap of its milestone trainers' rules; postgame and unplaced trainers keep their level.
             int? Configured(IReadOnlyList<int> milestones) => stages.Where(s => milestones.Contains(s.TrainerID)).Select(s => (int?)s.LevelCap).Min();
-            return Story(Configured, ref memberFloor);
+            int? fromStory = Story(Configured, ref memberFloor);
+            storyTeam = team;
+            return fromStory;
         }
 
         var next = stages.Where(s=>trainerAce<=s.OriginalAceLevel).OrderBy(s=>s.OriginalAceLevel).ThenBy(s=>s.LevelCap).FirstOrDefault();
@@ -1147,8 +1189,16 @@ public partial class RSTE : Form
             rule.MaxBST
         );
     }
-    private static void RandomizeTeam(TrainerData6 t, MoveRandomizer move, LearnsetRandomizer learn, ushort[] itemvals, int type, bool mevo, bool typerand, int? targetLevel, bool forceExactLevel, int trainerAce, TrainerMoveRule moveRule, int trainerID, string trainerGroup, bool isImportantTrainer, int memberFloor = 0)
+    private static void RandomizeTeam(TrainerData6 t, MoveRandomizer move, LearnsetRandomizer learn, ushort[] itemvals, int type, bool mevo, bool typerand, int? targetLevel, bool forceExactLevel, int trainerAce, TrainerMoveRule moveRule, int trainerID, string trainerGroup, bool isImportantTrainer, int memberFloor = 0, bool storyTeam = false)
     {
+        // Version 2 story scaling: the whole team at once, from the original spread when the team still has its original size
+        // (the project may be randomized already), else from the current one.
+        int[] storyLevels = null;
+        if (storyTeam && targetLevel is not null && !forceExactLevel && t.Team.Length > 0)
+        {
+            int[] spread = _story?.OriginalTeam(trainerID) is { } original && original.Length == t.Team.Length ? original : t.Team.Select(pk => (int)pk.Level).ToArray();
+            storyLevels = pk3DS.Core.Randomizers.TrainerStoryProfile.DistributeTeam(spread, targetLevel.Value, memberFloor);
+        }
         int last = t.Team.Length - 1;
         var randomItemPool = mevo ? RemoveMegaStonesFromItemPool(itemvals) : itemvals;
         if (randomItemPool.Length == 0)
@@ -1160,7 +1210,9 @@ public partial class RSTE : Form
             int[] stones = null;
             int[] slotItemPool = ApplyItemClauseToPool(randomItemPool.Select(z => (int)z), usedHeldItems);
 
-            if (targetLevel is not null)
+            if (storyLevels is not null)
+                pk.Level = (ushort)storyLevels[p];
+            else if (targetLevel is not null)
                 pk.Level = ApplyLevelTarget(pk.Level, targetLevel, forceExactLevel, trainerAce);
             else if (rLevel)
                 pk.Level = (ushort)Randomizer.GetModifiedLevel(pk.Level, rLevelMultiplier);
