@@ -390,6 +390,11 @@ internal static class TrainerMovePowerChecks
         check(settings.Enabled&&settings.ToRanges().Count==2&&Valid(on)&&!Valid(Read(Template("USUM",true,[new(1,50,1,80)])))&&batchTemplate.GetProperty("MovePower")!.GetValue(Read("{\"Version\":1,\"Game\":\"USUM\"}")) is null,
             "LegacyBatch reads and validates the Progressive Move Power node like the app");
         check(JsonNode.Parse(JsonSerializer.Serialize(Read("{\"Version\":1,\"Game\":\"USUM\"}"),batchTemplate))!["MovePower"] is null,"LegacyBatch keeps templates without the option unchanged");
+        // «Garantizar al menos un movimiento ofensivo» travels in the same node: LegacyBatch reads it and absent means off.
+        var guaranteed=Read(JsonSerializer.Serialize(new JsonObject{["Version"]=1,["Game"]=JsonValue.Create("USUM"),["MovePower"]=JsonNode.Parse(JsonSerializer.Serialize(TrainerMovePowerSettings.Create(true,TrainerMovePowerTable.Default,true)))}));
+        var guaranteedSettings=(TrainerMovePowerSettings)batchTemplate.GetProperty("MovePower")!.GetValue(guaranteed)!;
+        check(guaranteedSettings.GuaranteeOffensive&&Valid(guaranteed)&&!((TrainerMovePowerSettings)batchTemplate.GetProperty("MovePower")!.GetValue(on)!).GuaranteeOffensive
+            &&JsonNode.Parse(JsonSerializer.Serialize(guaranteed,batchTemplate))!["MovePower"]!["GuaranteeOffensive"]!.GetValue<bool>(),"LegacyBatch keeps the guarantee of an offensive move in the template and treats its absence as off");
     }
 
     // ---- app / LegacyBatch -------------------------------------------------------------------------------------------
@@ -466,6 +471,7 @@ internal static class TrainerMovePowerChecks
             int smart=calls.FindIndex(c=>c.DeclaringType?.Name is "SmartTrainerItemPicker" or "TrainerHeldItemTemplate"&&c.Name is "Pick" or "PickNormalRelevant" or "PickItem");
             int high=calls.FindIndex(c=>c.Name=="HighPowered");int better=calls.FindIndex(c=>c.Name=="PickBetterMoveset");
             check(final>=0&&smart>final&&high>=0&&high<final&&better>=0&&better<final,name+": the final check follows every move source and precedes Smart Items");
+            check(type.GetMethod("PickEmergencyAttack",BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public) is not null,name+": the emergency attack of the offensive guarantee is chosen by the engine");
             // A blocking conflict is raised after every trainer is generated and before the run is reported as done.
             var run=type.GetMethod(type.Name=="RSTE"?"Randomize":"B_Randomize_Click",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)!;
             var runCalls=Calls(run);
