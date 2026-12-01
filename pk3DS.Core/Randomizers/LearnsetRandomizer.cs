@@ -30,7 +30,11 @@ public class LearnsetRandomizer : IRandomizer
     public int SpreadTo = 75;
     public bool STABFirst = false; // retained for compatibility; no special first move is forced
     public bool Learn4Level1 = false;
-    public bool OrderByPower = false; // learnset order remains randomized
+    /// <summary>
+    /// «Escalar potencia según el nivel». Off (default): the learnset order stays completely random. On: offensive
+    /// moves go from lower to higher power (<see cref="LevelUpPowerScaling"/>); no extra random numbers are drawn.
+    /// </summary>
+    public bool OrderByPower = false;
 
     public bool STAB { set => moverand.rSTAB = value; }
     public IList<int> BannedMoves { set => moverand.BannedMoves = value; }
@@ -92,9 +96,11 @@ public class LearnsetRandomizer : IRandomizer
         // percentage; there is no longer a special/forced level-1 move.
         var moves = moverand.GetRandomLearnset(index, count);
 
-        // Keep the resulting learnset in random order instead of sorting damaging
-        // moves from lower to higher power.
+        // Random order; with OrderByPower the offensive moves are then sorted from lower to higher power
+        // among their own positions (status and non-nominal moves keep theirs). Sorting draws no random numbers.
         Util.Shuffle(moves);
+        if (OrderByPower)
+            LevelUpPowerScaling.Order(moves, Config.Moves);
         return moves;
     }
 

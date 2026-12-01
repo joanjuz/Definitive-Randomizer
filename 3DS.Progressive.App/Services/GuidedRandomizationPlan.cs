@@ -69,7 +69,7 @@ internal sealed class GuidedRandomizationPlan
             new("Estadísticas y tipos",[Flag("Shuffle","Reordenar estadísticas"),new("Deviation","Variación de estadísticas (%)",25,0,100),new("SingleTypeChance","Probabilidad de un solo tipo (%)",50,0,100)]),
             new("Habilidades",[Flag("WonderGuard","Permitir Superguarda"),Flag("BanTraps","Prohibir habilidades que impiden escapar")])],
         "Moves"=>[new("Movimientos",[Flag("MoveTypes","Randomizar tipos"),Flag("MoveCategories","Randomizar categorías")])],
-        "LevelUp"=>[new("Aprendizajes",[Flag("CHK_HMs","Permitir MO / HM"),Flag("CHK_STAB","Sesgo por tipo (STAB)"),new("NUD_STAB","STAB (%)",15,0,100),Flag("CHK_NoFixedDamage","Excluir movimientos de daño fijo",true)]),
+        "LevelUp"=>[new("Aprendizajes",[Flag("CHK_HMs","Permitir MO / HM"),Flag("CHK_STAB","Sesgo por tipo (STAB)"),new("NUD_STAB","STAB (%)",15,0,100),Flag("CHK_NoFixedDamage","Excluir movimientos de daño fijo",true),Flag("CHK_ScalePower","Escalar potencia según el nivel")]),
             new("Cantidad y niveles",[Flag("CHK_Expand","Expandir cantidad de movimientos"),new("NUD_Moves","Cantidad de movimientos",25,25,75),Flag("CHK_4MovesLvl1","Comenzar con 4 movimientos"),Flag("CHK_Spread","Distribuir niveles uniformemente"),new("NUD_Level","Nivel final",79,1,100)])],
         "Machines"=>[new("Compatibilidad MT",[Flag("Randomize","Randomizar MT",true),Flag("Sanity","TM Sanity · movimientos aprendidos por nivel"),Flag("Follow","TM Follow Evolutions · heredar compatibilidad")])],
         "Tutors"=>[new("Tutores",[Flag("Randomize","Randomizar tutores",true),Flag("Free","Tutores gratuitos"),Flag("Sanity","Sanity · movimientos aprendidos por nivel"),Flag("Follow","Follow Evolutions · heredar compatibilidad")])],

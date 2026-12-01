@@ -80,6 +80,7 @@ internal static class AuditImprovementChecks
         // Level Up: type, category, power and accuracy next to each move.
         var levelUp=new LevelUpView(f.Session);Layout(levelUp,1170,760);
         check(levelUp.MoveTables[0].Columns.Select(c=>c.Header as string).SequenceEqual(["Nivel","Movimiento","Tipo","Cat.","Pot.","Prec."]),"LevelUp_ShowsMoveDetails");
+        check(Descendants<System.Windows.Controls.CheckBox>(levelUp).SingleOrDefault(c=>c.Content as string=="Escalar potencia según el nivel") is {IsChecked:false},"LevelUp_PowerScalingOptionIsOffByDefault");
         Capture(levelUp,1170,760,"audit-levelup");
         // Static encounters (Gen7): nature 0 means random, so the list is shifted by one.
         var statics=new GameStaticEncounterService(f.Session);

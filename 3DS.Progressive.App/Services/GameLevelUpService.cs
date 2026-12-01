@@ -125,13 +125,16 @@ public sealed class GameLevelUpService:ILevelUpSource
             // Gen6 HM compatibility: the original game requires these machine moves.
             if(!settings.AllowHms&&_config.Generation==6)
                 banned.UnionWith([15,19,57,70,127,249,291]);
+            // The power order reads the move data now on disk (CSV balances and edits included), not a cached copy.
+            // Without the option nothing is reloaded, so the previous behaviour and its random sequence stay identical.
+            if(settings.ScalePowerByLevel)_config.InitializeMoves();
             var randomizer=new LearnsetRandomizer(_config,sets)
             {
                 Expand=settings.Expand,ExpandTo=settings.ExpandTo,
                 Spread=settings.Spread,SpreadTo=settings.SpreadTo,
                 STAB=settings.BiasByType,STABPercent=settings.StabPercent,
                 STABFirst=settings.BiasByType,BannedMoves=banned.ToArray(),
-                Learn4Level1=settings.StartWithFour
+                Learn4Level1=settings.StartWithFour,OrderByPower=settings.ScalePowerByLevel
             };
             randomizer.Execute();
         }
@@ -170,8 +173,10 @@ public sealed class GameLevelUpService:ILevelUpSource
         byte[] before=GarcTransaction.ReadUnchanged(_path,_sha);
         if(!before.AsSpan().SequenceEqual(preview.Original))
             throw new IOException("El GARC cambió desde la vista previa. Vuelve a generar la randomización.");
+        // A randomization records its complete options (never its results) so a recipe can replay it.
         _project.History.Commit([new FileChange(_path,before,preview.Output)],
-            "Level Up Moves",preview.Action,preview.Changes);
+            "Level Up Moves",preview.Action,preview.Changes,
+            preview.Settings is {} settings?LevelUpRandomizationRecipe.HistoryParameters(settings):null);
         _sha=SHA256.HashData(preview.Output);
         _config.InitializeLearnset();
     }
@@ -189,8 +194,10 @@ public sealed class GameLevelUpService:ILevelUpSource
     }
 }
 
+/// <param name="ScalePowerByLevel">3DS only: offensive moves from lower to higher power along the learnset. Off (default)
+/// keeps the fully random order; the DS and Switch sources ignore it.</param>
 public sealed record LevelUpRandomSettings(bool AllowHms,bool BiasByType,int StabPercent,
-    bool Expand,int ExpandTo,bool StartWithFour,bool Spread,int SpreadTo,bool ExcludeFixedDamage);
+    bool Expand,int ExpandTo,bool StartWithFour,bool Spread,int SpreadTo,bool ExcludeFixedDamage,bool ScalePowerByLevel=false);
 public sealed record LevelUpBatchPreview(byte[] Original,byte[] Output,
     IReadOnlyList<BatchChange> Changes,string Action,LevelUpRandomSettings? Settings)
 {

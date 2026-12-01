@@ -36,6 +36,7 @@ partial class LevelUpEditor7
         this.groupBox1 = new System.Windows.Forms.GroupBox();
         this.CHK_NoFixedDamage = new System.Windows.Forms.CheckBox();
         this.CHK_4MovesLvl1 = new System.Windows.Forms.CheckBox();
+        this.CHK_ScalePower = new System.Windows.Forms.CheckBox();
         this.L_Moves = new System.Windows.Forms.Label();
         this.NUD_Moves = new System.Windows.Forms.NumericUpDown();
         this.CHK_Expand = new System.Windows.Forms.CheckBox();
@@ -115,6 +116,7 @@ partial class LevelUpEditor7
         // 
         this.groupBox1.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
                                                                       | System.Windows.Forms.AnchorStyles.Right)));
+        this.groupBox1.Controls.Add(this.CHK_ScalePower);
         this.groupBox1.Controls.Add(this.CHK_NoFixedDamage);
         this.groupBox1.Controls.Add(this.CHK_4MovesLvl1);
         this.groupBox1.Controls.Add(this.L_Moves);
@@ -130,7 +132,7 @@ partial class LevelUpEditor7
         this.groupBox1.Controls.Add(this.CHK_HMs);
         this.groupBox1.Location = new System.Drawing.Point(296, 65);
         this.groupBox1.Name = "groupBox1";
-        this.groupBox1.Size = new System.Drawing.Size(95, 343);
+        this.groupBox1.Size = new System.Drawing.Size(95, 400);
         this.groupBox1.TabIndex = 6;
         this.groupBox1.TabStop = false;
         this.groupBox1.Text = "Options";
@@ -146,6 +148,16 @@ partial class LevelUpEditor7
         this.CHK_NoFixedDamage.TabIndex = 13;
         this.CHK_NoFixedDamage.Text = "No Fixed\nDamage\nMoves\n(Dragon Rage\n+ Sonic Boom)";
         this.CHK_NoFixedDamage.UseVisualStyleBackColor = true;
+        // 
+        // CHK_ScalePower
+        // 
+        this.CHK_ScalePower.AutoSize = true;
+        this.CHK_ScalePower.Location = new System.Drawing.Point(5, 343);
+        this.CHK_ScalePower.Name = "CHK_ScalePower";
+        this.CHK_ScalePower.Size = new System.Drawing.Size(70, 43);
+        this.CHK_ScalePower.TabIndex = 15;
+        this.CHK_ScalePower.Text = "Scale Power\nby Level";
+        this.CHK_ScalePower.UseVisualStyleBackColor = true;
         // 
         // CHK_4MovesLvl1
         // 
@@ -314,7 +326,7 @@ partial class LevelUpEditor7
         // 
         this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-        this.ClientSize = new System.Drawing.Size(404, 412);
+        this.ClientSize = new System.Drawing.Size(404, 470);
         this.Controls.Add(this.B_Metronome);
         this.Controls.Add(this.PB_MonSprite);
         this.Controls.Add(this.groupBox1);
@@ -362,6 +374,7 @@ partial class LevelUpEditor7
     private System.Windows.Forms.CheckBox CHK_Expand;
     private System.Windows.Forms.PictureBox PB_MonSprite;
     private System.Windows.Forms.CheckBox CHK_4MovesLvl1;
+    private System.Windows.Forms.CheckBox CHK_ScalePower;
     private System.Windows.Forms.CheckBox CHK_NoFixedDamage;
     private System.Windows.Forms.Button B_Metronome;
 }
