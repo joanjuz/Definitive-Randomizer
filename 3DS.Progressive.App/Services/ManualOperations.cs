@@ -82,7 +82,7 @@ internal static class ManualOperations
                     case "authored-template":AuthoredTemplate.Replay(project,doc,p,validateOnly);break;
                     case TemplateApplicationHistory.Kind:TemplateApplicationHistory.Replay(project,p,validateOnly);break;
                     case HistoryOperationCapture.BatchKind:HistoryOperationCapture.ReplayBatch(project,op["Key"]!.GetValue<string>(),p,validateOnly);break;
-                    case HistoryOperationCapture.EditorKind:HistoryOperationCapture.ReplayEditor(project,p,validateOnly);break;
+                    case HistoryOperationCapture.EditorKind:HistoryOperationCapture.ReplayEditor(project,p,validateOnly,op["Key"]!.GetValue<string>());break;
                     case "record":
                         var editor=Editor(project,p["Editor"]!.GetValue<string>(),p["Title"]!.GetValue<string>());int id=p["Id"]!.GetValue<int>();
                         if(!editor.Entries.Any(e=>e.Id==id))throw new InvalidDataException("No existe la entrada manual: "+id);

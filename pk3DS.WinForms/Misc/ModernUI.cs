@@ -660,6 +660,7 @@ internal static class ModernUI
             MoveAndSize(FindControl<Label>(options, "L_Scale2"), 40, 294, 70, 18);
             MoveAndSize(FindControl<NumericUpDown>(options, "NUD_Level"), 138, 290, 62, 22);
             MoveAndSize(FindControl<CheckBox>(options, "CHK_NoFixedDamage"), 16, 338, 195, 82);
+            MoveAndSize(FindControl<CheckBox>(options, "CHK_ScalePower"), 16, 426, 195, 40);
 
             SetDependentEnabled(options, "CHK_STAB", "NUD_STAB", "L_STAB");
             SetDependentEnabled(options, "CHK_Expand", "NUD_Moves", "L_Moves");

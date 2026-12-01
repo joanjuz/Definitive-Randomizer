@@ -68,6 +68,7 @@ internal static class RunnerCatalog
         new("--manual-edits-only","",RunnerCategory.Synthetic,false),
         new("--master-batch-only","",RunnerCategory.Synthetic,false),
         new("--portable-history-only","",RunnerCategory.Synthetic,true),
+        new("--levelup-power-only","",RunnerCategory.Synthetic,true),
         new("--portable-history-probe","export <trabajo> <copia origen> <evoluciones.csv> <evoluciones2.csv> <movimientos.csv> | import <trabajo> <copia limpia> recipe|profile | batch <trabajo> <copia limpia> <salida nueva>",RunnerCategory.Real,false),
         new("--native-gen6-only","",RunnerCategory.Synthetic,false),
         new("--native-wild7-only","",RunnerCategory.Synthetic,false),

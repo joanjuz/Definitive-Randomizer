@@ -171,6 +171,10 @@ internal sealed class GlobalTemplateDocument
             // Batch tools of «Movimientos» and «Pokémon» become their native snapshot below (ordered: operations).
             if(NativeMasterBatchBridge.HistoryAction(entry) is not null)continue;
             if(ordered&&(HistoryOperationCapture.BatchAction(entry) is not null||HistoryOperationCapture.IsEditorEntry(entry)))continue;
+            // Merged into a loaded template, a Level Up randomization of the editor has no equivalent original configuration
+            // (its options and exclusions are not the legacy form's): reported as before, never run with other settings.
+            if(LevelUpRandomizationRecipe.IsHistoryEntry(entry))
+            {notes.Add(entry.Module+" · "+entry.Action+" ("+entry.Id+"): no tiene una acción de receta equivalente y no se incluyó; una receta creada solo desde el historial la reproduce.");continue;}
             if(!entry.Parameters.TryGetValue("ActionId",out string? id)||string.IsNullOrWhiteSpace(id))
             {
                 if(entry.Kind=="Action"&&!entry.Parameters.ContainsKey("GlobalTemplateSnapshot")&&!entry.Parameters.ContainsKey("UndoOf")&&!entry.Parameters.ContainsKey("RecordTemplateUse"))
@@ -219,7 +223,11 @@ internal sealed class GlobalTemplateDocument
         var notes=HistoryCoverageNotes.ToList();var kept=new JsonArray();
         foreach(var op in operations.OfType<JsonObject>())
         {
-            if(op["Kind"]?.GetValue<string>()==HistoryOperationCapture.EditorKind&&op["Payload"] is JsonObject p)
+            if(op["Kind"]?.GetValue<string>()==HistoryOperationCapture.EditorKind&&op["Payload"] is JsonObject levelUp&&LevelUpRandomizationRecipe.IsOperation(levelUp))
+            {
+                if(LevelUpRandomizationRecipe.Unsupported(project,levelUp) is {} why){notes.Add(levelUp["Module"]+" · "+levelUp["Action"]+": "+why+"; no se incluyó.");continue;}
+            }
+            else if(op["Kind"]?.GetValue<string>()==HistoryOperationCapture.EditorKind&&op["Payload"] is JsonObject p)
             {
                 var (editor,why)=HistoryOperationCapture.Resolve(project,p);
                 if(editor is null){notes.Add(p["Module"]+" · "+p["Action"]+": "+why+"; no se incluyó.");continue;}

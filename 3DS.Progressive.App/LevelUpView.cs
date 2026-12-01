@@ -45,6 +45,8 @@ internal sealed class LevelUpView : UserControl
     private readonly CheckBox _startFour=new() {Content="Comenzar con 4 movimientos"};
     private readonly CheckBox _spread=new() {Content="Distribuir niveles uniformemente"};
     private readonly CheckBox _excludeFixed=new() {Content="Excluir movimientos de daño fijo",IsChecked=true};
+    // 3DS only: offensive moves from lower to higher power along the learn levels. Off keeps the fully random order.
+    private readonly CheckBox _scalePower=new() {Content="Escalar potencia según el nivel",IsChecked=false};
     private readonly TextBox _stabPercent=new() {Text="15"};
     private readonly TextBox _expandTo=new() {Text="25"};
     private readonly TextBox _spreadTo=new() {Text="79"};
@@ -164,6 +166,12 @@ internal sealed class LevelUpView : UserControl
         AddChoice(_expand,_expandTo,$"Movimientos por Pokémon (1–{_service.MaxMoves})");
         AddChoice(_startFour);AddChoice(_spread,_spreadTo,"Último nivel de aprendizaje (1–100)");
         AddChoice(_excludeFixed);
+        if(_service is GameLevelUpService)
+        {
+            _scalePower.ToolTip="Los movimientos ofensivos elegidos se ordenan de menor a mayor potencia (datos de movimientos actuales del proyecto). "+
+                "Los de estado, daño fijo y potencia variable conservan su posición aleatoria. No cambia los movimientos ni los niveles.";
+            AddChoice(_scalePower);
+        }
         var bulkButtons=new WrapPanel {Margin=new Thickness(0,4,0,4)};
         settingsBody.Children.Add(bulkButtons);
         var randomAll=new Button {Content="Generar vista previa · Randomizar TODOS",Margin=new Thickness(0,0,8,0)};
@@ -303,7 +311,7 @@ internal sealed class LevelUpView : UserControl
             Number(_stabPercent,0,100,"STAB"),_expand.IsChecked==true,
             Number(_expandTo,1,_service.MaxMoves,"Movimientos"),_startFour.IsChecked==true,
             _spread.IsChecked==true,Number(_spreadTo,1,100,"Nivel final"),
-            _excludeFixed.IsChecked==true);
+            _excludeFixed.IsChecked==true,_service is GameLevelUpService&&_scalePower.IsChecked==true);
     }
     private async void PrepareBulk(bool metronome)
     {

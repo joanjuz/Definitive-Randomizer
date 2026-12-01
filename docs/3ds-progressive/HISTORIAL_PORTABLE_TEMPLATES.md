@@ -77,6 +77,7 @@ Las operaciones aleatorias (`batch-action` de randomización, `editor-action`) s
 | Randomizar movimientos, Metrónomo, Randomizar/Modificar Pokémon | `batch-action`, cada aplicación en su orden |
 | Excluir Shadow Tag y Arena Trap | `batch-action` determinista (y `ActionId` `personal.ban-trapping-abilities` en el historial) |
 | Randomizar Entrenadores (con template registrado) | `editor-action` |
+| Level Up Moves · Randomizar todos (3DS, entradas que registran sus opciones) | `editor-action` (`Module` «Level Up Moves»); ver [escalado de potencia](LEVEL_UP_ESCALADO_POTENCIA.md) |
 | Randomizaciones de editores que registran todas sus opciones (Objetos, Megas, Movimientos huevo, Evoluciones con el motor original, MT/MO, tutores y tiendas Gen6…) | `editor-action`, si el proyecto confirma el editor y sus opciones |
 | Field Items Gen7, encuentros con template de opciones, entrenadores sin template registrado | **no reproducible**: el historial no registra su template de opciones |
 | Otras acciones del motor con identificador | con un Global Template aplicado como base: acción de la receta, configurada por esa base (semántica anterior); sin base: **no reproducible**, no se ejecutan con otra configuración |

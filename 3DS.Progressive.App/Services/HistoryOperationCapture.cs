@@ -16,9 +16,10 @@ namespace ThreeDS.Progressive.Services;
 internal static class HistoryOperationCapture
 {
     internal const string BatchKind="batch-action",EditorKind="editor-action",Format="DefinitiveRandomizer.HistoryOperation.v1";
-    private static readonly string[] Meta=["Seed","SeedPolicy","Scope","ScopeAll","Dependencies","ActionId","Settings","Controls","TrainerTemplate","SectionKey"];
+    private static readonly string[] Meta=["Seed","SeedPolicy","Scope","ScopeAll","Dependencies","ActionId","Settings","Controls","TrainerTemplate","SectionKey",LevelUpRandomizationRecipe.ExcludedMoves];
     private static readonly HashSet<string> EditorActionIds=new(StringComparer.OrdinalIgnoreCase)
-    {"trainers.randomize","egg-moves.randomize","evolutions.randomize","evolutions.every-level","evolutions.remove-trade","machines6.randomize","move-tutors.randomize","marts.randomize","marts.add-rare-candies"};
+    {"trainers.randomize","egg-moves.randomize","evolutions.randomize","evolutions.every-level","evolutions.remove-trade","machines6.randomize","move-tutors.randomize","marts.randomize","marts.add-rare-candies",
+     LevelUpRandomizationRecipe.ActionId};
 
     private static bool Plain(HistoryEntry e)=>e.Kind=="Action"&&!e.Parameters.ContainsKey("ManualOperation")&&!e.Parameters.ContainsKey("ManualEdits")&&
         !e.Parameters.ContainsKey("GlobalApplication")&&!e.Parameters.ContainsKey("GlobalTemplateSnapshot")&&!e.Parameters.ContainsKey("UndoOf")&&!TemplateApplicationHistory.IsTemplateEntry(e);
@@ -70,6 +71,7 @@ internal static class HistoryOperationCapture
         var payload=new JsonObject{["Format"]=Format,["Module"]=e.Module,["Action"]=e.Action,["ActionId"]=e.Parameters.GetValueOrDefault("ActionId"),["Options"]=options,
             ["Scope"]=Scope(e.Parameters),["Semantics"]="FreshPerRun",["HistoryEntry"]=e.Id.ToString()};
         if(e.Parameters.TryGetValue("TrainerTemplate",out var template))payload["Template"]=template;
+        LevelUpRandomizationRecipe.CaptureExclusions(e,payload);
         return new JsonObject{["Kind"]=EditorKind,["Key"]=EditorKind+":"+e.Id.ToString("N"),["Payload"]=payload};
     }
 
@@ -159,9 +161,12 @@ internal static class HistoryOperationCapture
         if(editor is not GameTrainerService&&!fields.All(recorded.Contains))return (null,"el historial no registró todas las opciones de «"+module+"»");
         return (editor,null);
     }
-    internal static int ReplayEditor(GameProjectSession project,JsonObject p,bool validateOnly)
+    internal static int ReplayEditor(GameProjectSession project,JsonObject p,bool validateOnly,string? key=null)
     {
-        Validate(EditorKind,p);var (editor,why)=Resolve(project,p);
+        Validate(EditorKind,p);
+        // Level Up Moves (3DS) is not a record editor: it replays through its own service with a seed derived from the run.
+        if(LevelUpRandomizationRecipe.IsOperation(p))return LevelUpRandomizationRecipe.Replay(project,p,Seed(key??EditorKind+":"+p["HistoryEntry"]),validateOnly);
+        var (editor,why)=Resolve(project,p);
         if(editor is null)throw new InvalidDataException("No se puede reproducir «"+p["Module"]+" · "+p["Action"]+"»: "+why+".");
         // Trainers recorded the exact controls they ran with; the other editors their complete option set.
         var options=editor is GameTrainerService?new Dictionary<string,int>():EditorValues.Flatten(editor.RandomOptions);

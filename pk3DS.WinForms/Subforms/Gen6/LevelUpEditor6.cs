@@ -152,6 +152,7 @@ public partial class LevelUpEditor6 : Form
             STABFirst = CHK_STAB.Checked,
             BannedMoves = [.. banned],
             Learn4Level1 = CHK_4MovesLvl1.Checked,
+            OrderByPower = CHK_ScalePower.Checked,
         };
         rand.Execute();
         sets.Select(z => z.Write()).ToArray().CopyTo(files, 0);
