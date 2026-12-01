@@ -426,6 +426,7 @@ public partial class RecordEditorView : UserControl
         ("SimilarBST",["BST"]),
         ("ScaleLevels",["LevelScale","LevelFlat"]),
         ("ForceFinal",["FinalLevel"]),
+        ("GlobalMoves.MovePower",["GlobalMoves.MovePowerGuarantee"]),
         ("GlobalMoves.Better",["GlobalMoves.IncludeTMs","GlobalMoves.BetterNormal","GlobalMoves.BetterImportant","GlobalMoves.BetterBoss"]),
         ("GlobalMoves.StrongStat",["GlobalMoves.Tolerance","GlobalMoves.StrongNormal","GlobalMoves.StrongImportant","GlobalMoves.StrongBoss"]),
         ("GlobalItems.Smart",["GlobalItems.Normal","GlobalItems.Important","GlobalItems.Boss","GlobalItems.QualityNormal","GlobalItems.QualityImportant","GlobalItems.QualityBoss","GlobalItems.Quality"]),

@@ -110,6 +110,18 @@ Antes de Smart Items (y en Gen7 antes del cristal Z y después de sanear movimie
 4. Si tampoco hay movimientos de estado permitidos y el moveset quedaría vacío, es un **conflicto bloqueante**: la aleatorización de entrenadores se detiene sin aplicar nada (vista previa, historial, Global Template y Batch fallan con el mensaje), y se indica cada entrenador y Pokémon afectado para que ajustes la tabla o los movimientos permitidos.
 5. Un moveset ya válido se conserva exactamente. La validación no extrae números aleatorios.
 
+### Garantizar al menos un movimiento ofensivo
+
+Opción subordinada a Progressive Move Power (`GlobalMoves.MovePowerGuarantee`; en el template, `MovePower.GuaranteeOffensive`). Desactivada por defecto y ausente del JSON mientras está apagada: los templates, recetas e historiales anteriores conservan su contenido y su significado.
+
+Con la opción activada, la validación final busca primero ataques válidos en el conjunto natural o configurado. Solo si el Pokémon sigue sin ningún movimiento ofensivo se le asigna **excepcionalmente un ataque ajeno a ese conjunto**:
+
+- Candidatos: ataques de cualquier movimiento del juego que estén dentro del rango de potencia del nivel, respeten las exclusiones obligatorias y las reglas aplicables del entrenador y no estén ya en el moveset. Se excluyen los que dejan fuera de combate al usuario o dependen de condiciones que el Pokémon no cumplirá (Explosión, Sorpresa, Come Sueños, Puño Certero…; `TrainerMovePowerPolicy.UnreliableEmergencyMoves`).
+- Prioridad: STAB con la categoría de su mejor estadística (si StrongStat está activo), STAB, categoría de la mejor estadística y cualquiera; dentro del mejor grupo se elige con el generador aleatorio del motor.
+- Nunca supera la potencia máxima. Si no existe ningún candidato válido, se bloquea la aleatorización con un diagnóstico por Pokémon.
+- Se registra cuántos Pokémon la necesitaron (`EmergencyAttacks`, en el informe).
+- Metrónomo y los movimientos originales conservados siguen siendo excepciones: no se tocan.
+
 ### Diagnósticos
 
 La vista previa muestra un resumen: Pokémon comprobados, movimientos sustituidos y retirados, conjuntos sin el mínimo de ofensivos, Pokémon sin ningún moveset válido (aleatorización bloqueada), conflictos con reglas y Pokémon conservados sin filtrar (Metrónomo y movimientos originales). El historial lo guarda en `MovePowerReport` y el motor original lo muestra como aviso.

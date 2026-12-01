@@ -98,7 +98,8 @@ internal sealed class TrainerLogicHost
                 ],false));
             // Progressive Move Power: the switch lives with the move options; its table travels in the template (MovePower).
             result.Add(new("Progressive Move Power",[
-                F(MovePowerKey,"Progressive Move Power · limitar la potencia de los movimientos según el nivel final",template.MovePower?.Enabled==true?1:0,0,1)],true));
+                F(MovePowerKey,"Progressive Move Power · limitar la potencia de los movimientos según el nivel final",template.MovePower?.Enabled==true?1:0,0,1),
+                F(MovePowerGuaranteeKey,"Garantizar al menos un movimiento ofensivo · si un Pokémon se queda sin ataques válidos, se le asigna excepcionalmente un ataque ajeno a su conjunto natural o configurado (respeta la potencia máxima, las exclusiones y las reglas; prioriza STAB y la mejor estadística)",template.MovePower?.GuaranteeOffensive==true?1:0,0,1)],true));
             if(template.TrainerMoveRules is { } moveRules)
                 result.Add(new("Política global de reglas de movimientos",[
                     F("GlobalMoves.ResetUnlisted","Restablecer reglas de entrenadores no listados",moveRules.ResetUnlistedTrainers?1:0,0,1)
@@ -207,6 +208,7 @@ internal sealed class TrainerLogicHost
         return JsonSerializer.Serialize(template);
     }
     internal const string MovePowerKey="GlobalMoves.MovePower";
+    internal const string MovePowerGuaranteeKey="GlobalMoves.MovePowerGuarantee";
     /// <summary>Summary of Progressive Move Power in the last run, or null when the option was off.</summary>
     internal string? LastMovePowerReport {get;private set;}
     internal IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> MovePowerRanges()
@@ -222,7 +224,7 @@ internal sealed class TrainerLogicHost
         if(errors.Count>0)throw new ArgumentException(string.Join(Environment.NewLine,errors));
         if(_template is null)_=Options();
         var template=JsonSerializer.Deserialize<TrainerRandomizerTemplate>(JsonSerializer.Serialize(_template))!;
-        var settings=pk3DS.Core.Randomizers.TrainerMovePowerSettings.Create(template.MovePower?.Enabled==true,ranges);
+        var settings=pk3DS.Core.Randomizers.TrainerMovePowerSettings.Create(template.MovePower?.Enabled==true,ranges,template.MovePower?.GuaranteeOffensive==true);
         template.MovePower=settings.IsEmptyDefault?null:settings;
         TrainerRandomizerTemplateFile.Validate(template,_config.Version.ToString());_template=template;
     }
@@ -334,11 +336,14 @@ internal sealed class TrainerLogicHost
             {
                 var settings=current?.Clone()??pk3DS.Core.Randomizers.TrainerMovePowerSettings.CreateDefault(true);
                 if(settings.Ranges.Count==0)settings=pk3DS.Core.Randomizers.TrainerMovePowerSettings.CreateDefault(true);
-                settings.Enabled=true;template.MovePower=settings;
+                settings.Enabled=true;
+                // The guarantee is subordinate: a recorded run without its switch keeps the state the template carries.
+                if(values.TryGetValue(MovePowerGuaranteeKey,out int guarantee))settings.GuaranteeOffensive=guarantee==1;
+                template.MovePower=settings;
             }
             else if(current is not null)
             {
-                current.Enabled=false;template.MovePower=current.IsEmptyDefault?null:current;
+                current.Enabled=false;current.GuaranteeOffensive=false;template.MovePower=current.IsEmptyDefault?null:current;
             }
         }
         if(template.TrainerMoveRules is { } moveRules &&

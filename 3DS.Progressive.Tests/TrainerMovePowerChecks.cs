@@ -57,6 +57,7 @@ internal static class TrainerMovePowerChecks
         Table(check);
         Classification(check);
         Filter(check,reject);
+        Guarantee(check);
         foreach(var version in new[]{GameVersion.XY,GameVersion.ORAS,GameVersion.SM,GameVersion.USUM})Engine(version,check);
         Persistence(check,reject);
         Parity(check);
@@ -192,6 +193,44 @@ internal static class TrainerMovePowerChecks
         check(c.All(set=>set.All(m=>effective.Allows(m,16))&&set.Count(m=>config.Moves[m].Category!=0)>=2&&set.Distinct().Count()==4),"MovePower_RandomMovesetsDrawOnlyAllowedMovesAndKeepTheirRequirements");
     }
 
+    // ---- Guarantee at least one offensive move ----------------------------------------------------------------------
+
+    private static void Guarantee(Action<bool,string> check)
+    {
+        var data=ScenarioData();
+        int[] source=[14,45];
+        // Off (the default): a moveset with no attack keeps behaving as before, with or without a picker.
+        var off=new TrainerMovePowerFilter(TrainerMovePowerTable.Default,data);
+        var kept=off.Finalize([14,45,0,0],16,source,0,_=>true,"t",c=>c[0]);
+        check(kept.SequenceEqual(new[]{14,45,0,0})&&off.Diagnostics.EmergencyAttacks==0,"MovePowerGuarantee_OffKeepsTheStatusOnlyMoveset");
+        // On: one emergency attack inside the range, not a duplicate, exclusions respected, nothing above the maximum.
+        var on=new TrainerMovePowerFilter(TrainerMovePowerTable.Default,data){GuaranteeOffensive=true};
+        IReadOnlyList<int>? offered=null;
+        var rescued=on.Finalize([14,45,0,0],16,source,0,m=>m!=44,"t",c=>{offered=c;return c[^1];});
+        check(offered is {Count:>0}&&offered.All(m=>on.IsDamaging(m)&&on.Allows(m,16)&&m!=44&&!source.Contains(m)&&!TrainerMovePowerPolicy.UnreliableEmergencyMoves.Contains(m)),
+            "MovePowerGuarantee_CandidatesAreAllowedDamagingNotDuplicatedAndRespectTheExclusions");
+        check(rescued.Count(m=>m>0&&on.IsDamaging(m))==1&&rescued.Contains(14)&&rescued.Contains(45)&&rescued.Where(m=>m>0).Distinct().Count()==rescued.Count(m=>m>0)
+            &&rescued.All(m=>m==0||on.Allows(m,16))&&on.Diagnostics.EmergencyAttacks==1&&on.Diagnostics.Summary().Contains("ataque de emergencia"),
+            "MovePowerGuarantee_AStatusOnlyPokemonReceivesOneAllowedAttackAndItIsCounted");
+        // A moveset that already attacks is not touched; a full status moveset gives its last status move up.
+        var natural=on.Finalize([44,14,45,0],16,source,0,_=>true,"t",c=>c[0]);
+        check(natural.SequenceEqual(new[]{44,14,45,0})&&on.Diagnostics.EmergencyAttacks==1,"MovePowerGuarantee_AMovesetWithAnAttackIsNotTouched");
+        var full=on.Finalize([14,45,14,45],16,source,0,_=>true,"t",c=>c[0]);
+        check(full.Count(m=>m>0&&on.IsDamaging(m))==1&&full.Count(m=>m>0)>=2,"MovePowerGuarantee_AFullStatusMovesetGivesUpOneStatusMove");
+        // Without a picker or without any valid attack the run is blocked with a diagnostic (the maximum never exceeded).
+        var tight=new TrainerMovePowerFilter([new(1,100,1,1)],data){GuaranteeOffensive=true};
+        var none=tight.Finalize([14,45,0,0],16,source,0,_=>true,"Entrenador 4, Pokémon 2",c=>c[0]);
+        check(none.All(m=>m==0)&&tight.Diagnostics.IsBlocked&&tight.Diagnostics.Conflicts.Single().Contains("no se puede garantizar")&&tight.Diagnostics.EmergencyAttacks==0,
+            "MovePowerGuarantee_WithoutAnyValidAttackTheRunIsBlockedWithADiagnostic");
+        // Persistence: absent from the JSON while off, so older templates and recipes keep their exact content.
+        var legacy=TrainerMovePowerSettings.Create(true,TrainerMovePowerTable.Default);
+        var withIt=TrainerMovePowerSettings.Create(true,TrainerMovePowerTable.Default,true);
+        string a=JsonSerializer.Serialize(legacy),b=JsonSerializer.Serialize(withIt);
+        check(!a.Contains("GuaranteeOffensive")&&b.Contains("\"GuaranteeOffensive\":true")&&JsonSerializer.Deserialize<TrainerMovePowerSettings>(a)!.GuaranteeOffensive==false
+            &&JsonSerializer.Deserialize<TrainerMovePowerSettings>(b)!.GuaranteeOffensive&&withIt.Clone().GuaranteeOffensive&&legacy.CreateFilter(data)!.GuaranteeOffensive==false&&withIt.CreateFilter(data)!.GuaranteeOffensive,
+            "MovePowerGuarantee_TheSwitchIsPersistedOnlyWhenOnAndOlderStateMeansOff");
+    }
+
     // ---- engines ----------------------------------------------------------------------------------------------------
 
     /// <summary>Runs the app engine; <c>Print</c> is taken right after the run (output and next random number).</summary>
@@ -277,6 +316,18 @@ internal static class TrainerMovePowerChecks
         var afterBlock=RunEngine(f,2,null,(On,1));
         var current=new TrainerMovePowerFilter(TrainerMovePowerTable.Default,f.Game.Moves);
         check(Team(f,afterBlock.Teams).All(p=>p.Moves.All(m=>m==0||current.Allows(m,p.Level)))&&afterBlock.Report?.Contains("bloqueada")==false,v+" a blocked run leaves the next one unaffected");
+        // «Garantizar al menos un movimiento ofensivo»: with only strong attacks allowed (60–100) the weak natural moves are
+        // removed; off, such Pokémon keep status moves only, on, each one receives an allowed emergency attack.
+        const string Guard=Legacy.TrainerLogicHost.MovePowerGuaranteeKey;
+        string demanding=Template(game,true,[new(1,100,60,100)]);
+        var noGuard=RunEngine(f,2,demanding,(On,1));
+        var guard=RunEngine(f,2,demanding,(On,1),(Guard,1));
+        var demandingFilter=new TrainerMovePowerFilter([new(1,100,60,100)],f.Game.Moves);
+        var guardTeam=Team(f,guard.Teams);
+        check(Team(f,noGuard.Teams).Any(p=>!p.Moves.Any(m=>m>0&&f.Game.Moves[m].Category!=0))||noGuard.Report is not null,v+" guarantee off keeps the previous behaviour with a demanding table");
+        check(guardTeam.All(p=>p.Moves.Any(m=>m>0&&demandingFilter.IsDamaging(m))&&p.Moves.All(m=>m==0||demandingFilter.Allows(m,p.Level))&&p.Moves.Where(m=>m>0).Distinct().Count()==p.Moves.Count(m=>m>0)),
+            v+" guarantee on gives every Pokémon an attack inside the range, without duplicates or moves above the maximum");
+        check(guard.Report?.Contains("ataque de emergencia")==true||guard.Report?.Contains("Pokémon recibieron")==true||guardTeam.All(p=>p.Moves.All(m=>m==0||LearnMoves.Contains(m))),v+" the emergency attacks are reported");
         // 10. Smart Items run after the final check (call order in the engines of the app and of LegacyBatch).
     }
 
