@@ -125,6 +125,9 @@ public sealed class TrainerLevelCapsTemplate
     public bool ApplyToPreviousTrainers { get; set; } = true;
     // Story chronology (WikiDex) for regular trainers; null in templates captured before it existed.
     public bool? StoryScaling { get; set; }
+    // Version of the story scaling: 2 is the X/Y chronology placed by evidence (XY.v2) with its team model. Null in templates
+    // captured before it existed: they replay version 1, so older recipes keep their results.
+    public int? StoryScalingVersion { get; set; }
     public int PreviousTrainerGap { get; set; } = 2;
     public bool ResetUnlistedTrainers { get; set; } = true;
     public List<TrainerLevelCapTemplateEntry> Trainers { get; set; } = [];
@@ -372,6 +375,8 @@ public static class TrainerRandomizerTemplateFile
             var caps = template.LevelCaps;
             if (caps.PreviousTrainerGap < 0 || caps.PreviousTrainerGap > 20)
                 throw new InvalidDataException("PreviousTrainerGap must be between 0 and 20.");
+            if (caps.StoryScalingVersion is not null and not (1 or 2))
+                throw new InvalidDataException("StoryScalingVersion must be 1 or 2.");
 
             var entries = caps.Trainers ?? [];
             if (entries.Any(e => e.TrainerID <= 0))

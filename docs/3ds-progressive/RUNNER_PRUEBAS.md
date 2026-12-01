@@ -378,7 +378,8 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--pokefeur-probe` | exactamente 3 |  |
 | `--read-facilities` | 1 o más |  |
 | `--story-probe` | 1 o más |  |
-| `--xy-curve-probe` | 1 o más | Curva de entrenadores X/Y en memoria con cuatro configuraciones de Trainer Level Caps: ventanas entre jefes, suelos auditados, mínimo 5, postgame intacto y casos conocidos. No escribe. |
+| `--xy-curve-probe` | 1 o más | Curva de entrenadores X/Y en memoria con cuatro configuraciones de Trainer Level Caps: ventanas entre jefes, suelos auditados, mínimo 5, postgame intacto y casos conocidos. Fija la versión 1 del escalado por cronología. No escribe. |
+| `--xy-scaling-report` | `<salida>` + 1 o más extracciones X/Y | Escalado de entrenadores X/Y versión 2 en memoria con cinco configuraciones de caps (incluidas iguales y decrecientes): ventanas, suelos de miembros, orden de la historia, jefes, postgame, mínimo 5, casos conocidos, versión por defecto y reproducción de plantillas sin versión, y mismos niveles en un proyecto ya randomizado. Escribe en `<salida>` un CSV por extracción y configuración (original, versión 1, versión 2 y versión 2 sin mínimo) para `tools/story-chronology/xy_report.py`. No escribe en las fuentes. |
 | `--xy-recipe-probe` | exactamente 5 | `<salida> <extracciones> <proyecto> <receta.json> <cantidad>`: Batch real de X/Y (rebuild) y reextracción de cada ROM; comprueba contrato, Player Level Caps sincronizado, mentas, iconos, Persistent Items, recordador, clases originales y curva. Salidas nuevas; el proyecto solo se lee. |
 | `--xy-rom-check` | exactamente 4 | `<rom.3ds> <extracción nueva> <proyecto> <receta.json>`: reextrae una ROM del Batch y aplica las mismas comprobaciones que `--xy-recipe-probe`. |
 | `--trainer-dump` | exactamente 2 |  |

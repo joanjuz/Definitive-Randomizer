@@ -294,6 +294,7 @@ internal static class RunnerCatalog
         new("--read-facilities","1 o más",RunnerCategory.Real,false),
         new("--story-probe","1 o más",RunnerCategory.Real,false),
         new("--xy-curve-probe","1 o más",RunnerCategory.Real,false),
+        new("--xy-scaling-report","<salida> + 1 o más extracciones",RunnerCategory.Real,false),
         new("--xy-recipe-probe","exactamente 5",RunnerCategory.Real,false),
         new("--xy-rom-check","exactamente 4",RunnerCategory.Real,false),
         new("--trainer-dump","exactamente 2",RunnerCategory.Real,false),
