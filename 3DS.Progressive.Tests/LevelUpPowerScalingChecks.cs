@@ -304,6 +304,25 @@ internal static class LevelUpPowerScalingChecks
         check(rescued.Length==3&&rescued.Distinct().Count()==3&&rescued.All(m=>m<=3&&!onlyFew.Contains(m)),v+" when the random attempts run out the set is built only from allowed moves");
         var noAttacks=Enumerable.Range(1,moves.Length-1).Where(m=>moves[m].Category!=0).Concat(banned).Distinct().ToArray();
         reject(()=>new MoveRandomizer(f.Game){BannedMoves=noAttacks,rSTAB=false}.GetRandomLearnset(new[]{0,0},1),v+" a learnset with no valid combination reports the conflict");
+        // The alternative route honours the configured STAB share when a viable combination exists, and relaxes it (never
+        // the exclusions or the attack minimum) when it does not.
+        int[] types=[0,0];
+        int[] StabAttacks()=>Enumerable.Range(1,moves.Length-1).Where(m=>moves[m].Type==0&&moves[m].Category!=0&&!banned.Contains(m)).ToArray();
+        int[] Others()=>Enumerable.Range(1,moves.Length-1).Where(m=>moves[m].Type!=0&&!banned.Contains(m)).Take(8).ToArray();
+        foreach(int stabAvailable in new[]{3,1,0})
+        {
+            var keep=StabAttacks().Take(stabAvailable).Concat(Others()).ToHashSet();
+            var allBanned=Enumerable.Range(1,moves.Length-1).Where(m=>!keep.Contains(m)).ToArray();
+            int worst=0,stabMin=int.MaxValue;
+            for(int seed=1;seed<=100;seed++)
+            {
+                var m4=new MoveRandomizer(f.Game){BannedMoves=allBanned,rSTAB=true,rSTABPercent=50};
+                Util.ReseedRand(seed);var set4=m4.GetRandomLearnset(types,4);
+                if(set4.Length!=4||set4.Any(allBanned.Contains)||set4.Distinct().Count()!=4||set4.Count(x=>moves[x].Category!=0)<2)worst++;
+                stabMin=Math.Min(stabMin,set4.Count(x=>moves[x].Type==0));
+            }
+            check(worst==0&&stabMin>=Math.Min(2,stabAvailable),v+" the alternative route keeps the STAB share when "+stabAvailable+" STAB moves are allowed (fewest STAB "+stabMin+", invalid "+worst+")");
+        }
         // Trainer movesets keep their own requirement (rDMGCount is restored).
         var restore=new MoveRandomizer(f.Game){BannedMoves=banned,rSTAB=false};restore.GetRandomLearnset(new[]{0,0},1);
         check(restore.rDMGCount==2,v+" the attack minimum of trainer movesets is not changed by a learnset");

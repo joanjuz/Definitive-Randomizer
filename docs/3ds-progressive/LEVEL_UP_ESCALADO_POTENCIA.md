@@ -52,5 +52,7 @@ Solución prevista: dar posición a la base cargada en `RecipeSequence` (paso de
 - El resultado siempre respeta las exclusiones. Si los intentos aleatorios se agotan, se construye un conjunto válido con los movimientos permitidos; si no existe ninguno, se informa con `InvalidOperationException`.
 - No se modifica a ninguna especie en concreto ni la selección de movimientos de entrenadores (`GetRandomMoveset` y `rDMGCount` no cambian fuera del aprendizaje).
 
+**Ruta alternativa y STAB:** el conjunto construido al agotarse los intentos respeta la proporción STAB configurada cuando existe una combinación viable (primero ataques STAB, luego otros movimientos STAB). Si hay menos movimientos STAB permitidos de los pedidos, o el mínimo de ataques no deja hueco, se usan los que caben y el resto se sortea libremente: el STAB es una preferencia y nunca invalida un conjunto. Los requisitos obligatorios son las exclusiones, no repetir movimientos y el mínimo de ataques; si no se pueden cumplir, se informa del conflicto con `InvalidOperationException`.
+
 **Secuencia aleatoria:** los aprendizajes de dos o más movimientos que ya daban un resultado válido usan exactamente los mismos sorteos. Los de un solo movimiento consumen menos números aleatorios que antes, de modo que, en una receta o semilla anterior, los aprendizajes y las acciones posteriores que comparten el generador (otros aprendizajes, entrenadores…) pueden diferir al reproducirla con la nueva versión. Las ROM ya generadas no cambian.
 

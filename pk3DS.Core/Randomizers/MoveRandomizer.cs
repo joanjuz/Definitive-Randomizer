@@ -65,7 +65,7 @@ public class MoveRandomizer : IRandomizer
             rSTABCount = (int)(rSTABPercent * movecount / 100);
             rDMGCount = Math.Min(rDMGCount, movecount);
             int[] moves = GetRandomMoveset(Types, movecount);
-            return IsMovesetMeetingRequirements(moves, movecount) ? moves : BuildValidLearnset(movecount);
+            return IsMovesetMeetingRequirements(moves, movecount) ? moves : BuildValidLearnset(Types, movecount);
         }
         finally
         {
@@ -74,29 +74,45 @@ public class MoveRandomizer : IRandomizer
         }
     }
 
-    /// <summary>A valid set after the random attempts failed: the required attacks first, then any other allowed move,
-    /// drawn without replacement. Nothing banned is ever returned.</summary>
-    private int[] BuildValidLearnset(int movecount)
+    /// <summary>
+    /// A valid set after the random attempts failed. Hard requirements: nothing banned, no repeats and the attacks the size
+    /// allows. The configured STAB share (<see cref="rSTABCount"/>) is honoured as far as the allowed moves permit: it takes
+    /// STAB attacks first, then other STAB moves; when fewer STAB moves are allowed than requested (or the attack minimum
+    /// leaves no room), as many as fit are used and the rest are drawn freely, because STAB is a preference and never
+    /// makes a set invalid. When no valid set exists at all, <see cref="InvalidOperationException"/> reports it.
+    /// </summary>
+    private int[] BuildValidLearnset(int[] types, int movecount)
     {
         var allowed = Enumerable.Range(1, Math.Min(maxMoveID, MoveData.Length) - 1).Where(m => !BannedMoves.Contains(m)).ToList();
         int attacksNeeded = rDMG ? Math.Min(rDMGCount, movecount) : 0;
-        var attacks = allowed.Where(m => MoveData[m].Category != 0).ToList();
-        if (allowed.Count < movecount || attacks.Count < attacksNeeded)
+        if (allowed.Count < movecount || allowed.Count(m => MoveData[m].Category != 0) < attacksNeeded)
             throw new InvalidOperationException($"No existe ningún aprendizaje de {movecount} movimientos con {attacksNeeded} ataques que respete las exclusiones.");
+        int stabLeft = rSTAB ? Math.Min(rSTABCount, movecount) : 0;
+        bool IsStab(int m) => types.Contains(MoveData[m].Type);
+        int Draw(List<int> pool)
+        {
+            int move = pool[(int)(Util.Random32() % (uint)pool.Count)];
+            allowed.Remove(move);
+            if (IsStab(move) && stabLeft > 0)
+                stabLeft--;
+            return move;
+        }
         var result = new List<int>();
         for (int i = 0; i < attacksNeeded; i++)
         {
-            int move = attacks[(int)(Util.Random32() % (uint)attacks.Count)];
-            attacks.Remove(move);
-            allowed.Remove(move);
-            result.Add(move);
+            var attacks = allowed.Where(m => MoveData[m].Category != 0).ToList();
+            var stabAttacks = stabLeft > 0 ? attacks.Where(IsStab).ToList() : [];
+            result.Add(Draw(stabAttacks.Count > 0 ? stabAttacks : attacks));
+        }
+        while (stabLeft > 0 && result.Count < movecount)
+        {
+            var stab = allowed.Where(IsStab).ToList();
+            if (stab.Count == 0)
+                break;
+            result.Add(Draw(stab));
         }
         while (result.Count < movecount)
-        {
-            int move = allowed[(int)(Util.Random32() % (uint)allowed.Count)];
-            allowed.Remove(move);
-            result.Add(move);
-        }
+            result.Add(Draw(allowed));
         return result.ToArray();
     }
 
