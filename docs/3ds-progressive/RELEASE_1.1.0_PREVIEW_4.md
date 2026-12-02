@@ -14,7 +14,7 @@ En cada tabla, la columna **Juegos** indica dónde está implementada la funció
 
 | Función | Juegos | Valor predeterminado | Evidencia |
 | --- | --- | --- | --- |
-| **Historial, Global Template y perfiles portátiles** (PR #152, #158) | Nintendo 3DS | Siempre activo | Receta y perfil importados sin los archivos originales y reproducidos con Batch en Y y Ultra Luna; aprobado en juego en ambos. |
+| **Historial, Global Template y perfiles portátiles** (PR #152, #158) | Nintendo 3DS | Siempre activo | Y: receta y perfil importados en copias limpias sin los archivos originales, y la receta reproducida con Batch. Ultra Luna: receta importada sin los archivos originales y reproducida con Batch (su perfil se generó, pero su importación no se probó). Aprobado en juego en ambos. |
 | **Progressive Trainer Scaling V2** (PR #153) | Solo X/Y | Los ajustes nuevos usan la versión 2; las plantillas y recetas sin el campo siguen reproduciendo la versión 1 | Aprobado en juego en Y (caps 16, 30, 37, 45, 47, 52, 65, 78, 82 y 85, curva 2,4, separación 3). |
 | **Progressive Level Up Moves** («Escalar potencia según el nivel») (PR #154, #156) | X/Y, Rubí Omega/Zafiro Alfa, Sol/Luna, Ultra Sol/Ultra Luna | Desactivada | Aprobado en juego en Y y Ultra Luna. |
 | **Progressive Move Power** con tabla configurable (PR #155) | X/Y, Rubí Omega/Zafiro Alfa, Sol/Luna, Ultra Sol/Ultra Luna | Desactivada; tabla inicial de diez filas | Aprobado en juego en Y (tabla personalizada) y Ultra Luna (tabla inicial). |
@@ -28,7 +28,7 @@ Un Global Template o un perfil compartible creado desde el historial reproduce l
 
 ### Progressive Trainer Scaling V2 (solo Pokémon X/Y)
 
-Nueva cronología de Kalos situada por evidencias (walkthrough, mapas del juego y requisitos de acceso) y un cálculo del equipo completo dentro de la ventana disponible. Se configura en «Política global de Level Caps»: **versión del escalado** (1 = anterior, 2 = Kalos V2) y **curvatura** (1,60 por defecto, de 0,5 a 4), junto con la separación de nivel con los entrenadores anteriores. Una plantilla sin el campo de versión reproduce la versión 1 sin cambios. Limitaciones: 259 entrenadores sin evidencia de ubicación conservan la ventana de la versión 1; Sol/Luna, Ultra Sol/Ultra Luna, Rubí Omega/Zafiro Alfa, Nintendo DS y Switch no cambian. Detalle: [ESCALADO_ENTRENADORES_XY_V2.md](ESCALADO_ENTRENADORES_XY_V2.md).
+Nueva cronología de Kalos situada por evidencias (walkthrough, mapas del juego y requisitos de acceso) y un cálculo del equipo completo dentro de la ventana disponible. Se configura en «Política global de Level Caps»: **versión del escalado** (1 = anterior, 2 = Kalos V2) y **curvatura** (1,60 por defecto, de 0,5 a 4), junto con la separación de nivel con los entrenadores anteriores. Una plantilla sin el campo de versión reproduce la versión 1 sin cambios. Los siete entrenadores que la versión 1 dejaba sin asignar ya no son una limitación: cuatro (Amancio, Dean, Gabrielle y Harry) quedan identificados por walkthrough y mapa, y los otros tres (Mable, el Golbat del laboratorio y el Scrafty de la guarida) comparten equipo con otro registro que cae en la misma ventana, así que su nivel no cambia. Limitaciones: 259 entrenadores sin evidencia de ubicación conservan la ventana de la versión 1 (restaurantes, instalaciones y registros sin uso); Sol/Luna, Ultra Sol/Ultra Luna, Rubí Omega/Zafiro Alfa, Nintendo DS y Switch no cambian. Detalle: [ESCALADO_ENTRENADORES_XY_V2.md](ESCALADO_ENTRENADORES_XY_V2.md).
 
 ### Progressive Level Up Moves (Nintendo 3DS)
 
@@ -61,12 +61,12 @@ Batch reproduce recetas con las opciones anteriores, incluidas las de X/Y (caps,
 ## Riesgos y limitaciones
 
 - Las funciones de esta preview están **implementadas en los juegos indicados**; no las presentes como disponibles en otros. Progressive Trainer Scaling V2 es solo de X/Y.
-- La evidencia jugable de la preview.4 es de Pokémon Y y Pokémon Ultra Luna; Rubí Omega/Zafiro Alfa, Sol/Luna y Ultra Sol tienen pruebas automáticas, no prueba jugable de estas funciones.
+- La evidencia jugable de la preview.4 es de Pokémon Y y Pokémon Ultra Luna (ROM generadas con Batch desde una receta); Rubí Omega/Zafiro Alfa, Sol/Luna y Ultra Sol tienen pruebas automáticas, no prueba jugable de estas funciones.
 - Un Pokémon puede recibir un ataque de emergencia ajeno a su learnset si activas la garantía ofensiva.
 - Progressive Move Power con la fuente «Original» no limita los movimientos originales ni los implícitos.
 - Con Progressive Move Power activado, una configuración sin ningún moveset válido se bloquea con un diagnóstico.
 - Un Global Template cargado combinado con el historial es deuda técnica documentada.
-- Las limitaciones de la preview.3 (validación jugable por casos, mentas y Persistent Items solo con los textos de los volcados acreditados, siete entrenadores sin identificar en la curva de Kalos…) y de la preview.2 siguen vigentes; ver sus notas y [LIMITACIONES_ESTABLE.md](LIMITACIONES_ESTABLE.md).
+- Las limitaciones de la preview.3 (validación jugable por casos y mentas y Persistent Items solo con los textos de los volcados acreditados) y de la preview.2 siguen vigentes, salvo la de los siete entrenadores ambiguos de la curva de Kalos, resuelta por la versión 2 de Trainer Scaling; ver sus notas y [LIMITACIONES_ESTABLE.md](LIMITACIONES_ESTABLE.md).
 - Trabaja siempre con copias y respalda tus partidas.
 
 @DISTRIBUTION_WORKFLOW@
