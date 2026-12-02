@@ -22,7 +22,10 @@ public class MoveRandomizer : IRandomizer
         MoveData = config.Moves;
         SpeciesStat = config.Personal.Table;
         RandMove = new GenericRandomizer(Enumerable.Range(1, MaxMoveID - 1).ToArray());
+        maxMoveID = MaxMoveID;
     }
+
+    private readonly int maxMoveID;
 
     public void Execute()
     {
@@ -47,13 +50,54 @@ public class MoveRandomizer : IRandomizer
 
     public int[] GetRandomLearnset(int index, int movecount) => GetRandomLearnset(SpeciesStat[index].Types, movecount);
 
+    /// <summary>
+    /// Random level-up learnset. The minimum of attacking moves is adapted to the number of moves available (a one-move
+    /// learnset needs one attack, not <see cref="rDMGCount"/>), and the result always honours <see cref="BannedMoves"/>:
+    /// when the random attempts run out, a valid set is built from the allowed moves, or the conflict is reported with
+    /// <see cref="InvalidOperationException"/> when none exists. Learnsets of two or more moves keep the previous draws.
+    /// </summary>
     public int[] GetRandomLearnset(int[] Types, int movecount)
     {
         var oldSTABCount = rSTABCount;
-        rSTABCount = (int)(rSTABPercent * movecount / 100);
-        int[] moves = GetRandomMoveset(Types, movecount);
-        rSTABCount = oldSTABCount;
-        return moves;
+        var oldDMGCount = rDMGCount;
+        try
+        {
+            rSTABCount = (int)(rSTABPercent * movecount / 100);
+            rDMGCount = Math.Min(rDMGCount, movecount);
+            int[] moves = GetRandomMoveset(Types, movecount);
+            return IsMovesetMeetingRequirements(moves, movecount) ? moves : BuildValidLearnset(movecount);
+        }
+        finally
+        {
+            rSTABCount = oldSTABCount;
+            rDMGCount = oldDMGCount;
+        }
+    }
+
+    /// <summary>A valid set after the random attempts failed: the required attacks first, then any other allowed move,
+    /// drawn without replacement. Nothing banned is ever returned.</summary>
+    private int[] BuildValidLearnset(int movecount)
+    {
+        var allowed = Enumerable.Range(1, Math.Min(maxMoveID, MoveData.Length) - 1).Where(m => !BannedMoves.Contains(m)).ToList();
+        int attacksNeeded = rDMG ? Math.Min(rDMGCount, movecount) : 0;
+        var attacks = allowed.Where(m => MoveData[m].Category != 0).ToList();
+        if (allowed.Count < movecount || attacks.Count < attacksNeeded)
+            throw new InvalidOperationException($"No existe ningún aprendizaje de {movecount} movimientos con {attacksNeeded} ataques que respete las exclusiones.");
+        var result = new List<int>();
+        for (int i = 0; i < attacksNeeded; i++)
+        {
+            int move = attacks[(int)(Util.Random32() % (uint)attacks.Count)];
+            attacks.Remove(move);
+            allowed.Remove(move);
+            result.Add(move);
+        }
+        while (result.Count < movecount)
+        {
+            int move = allowed[(int)(Util.Random32() % (uint)allowed.Count)];
+            allowed.Remove(move);
+            result.Add(move);
+        }
+        return result.ToArray();
     }
 
     public int[] GetRandomMoveset(int index, int movecount = 4) => GetRandomMoveset(SpeciesStat[index].Types, movecount);

@@ -23,6 +23,7 @@ internal static class LevelUpPowerScalingChecks
         foreach(var version in new[]{GameVersion.XY,GameVersion.ORAS,GameVersion.USUM})Balance(version,check);
         foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})Persistence(version,check,reject);
         Surfaces(check);
+        foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})SmallLearnsets(version,check,reject);
     }
 
     // ---- fixtures -------------------------------------------------------------------------------------------------
@@ -268,6 +269,44 @@ internal static class LevelUpPowerScalingChecks
         var bad=JsonNode.Parse(loaded.ToJson())!.AsObject();
         foreach(var o in bad["ProgressiveApp"]!["ManualEdits"]!["Operations"]!.AsArray())o!["Payload"]!["Options"]!["ScalePowerByLevel"]=2;
         reject(()=>{using var target=Create(version);ManualEditTemplate.Apply(target.Session,GlobalTemplateDocument.Parse(bad.ToJsonString(),game,gen));},game+" an out-of-range option is rejected");
+    }
+
+    // ---- 9. learnsets of any size always honour the exclusions ----------------------------------------------------------
+
+    private static void SmallLearnsets(GameVersion version,Action<bool,string> check,Action<Action,string> reject)
+    {
+        using var f=Create(version);string v=version.ToString();f.Game.InitializeMoves();f.Game.InitializePersonal();
+        var service=new GameLevelUpService(f.Session);var banned=service.Exclusions(Settings(f,true)).ToArray();
+        Learnset6 Set(int count)=>new(new byte[4]){Count=count,Moves=Enumerable.Range(1,count).ToArray(),Levels=Enumerable.Repeat(1,count).ToArray()};
+        var moves=f.Game.Moves;
+        // 0, 1, 2 and several moves, many seeds: no banned or repeated move and the attacks the size allows.
+        int invalid=0,sets=0;
+        foreach(int count in new[]{0,1,2,3,6,25})
+            for(int seed=1;seed<=200;seed++)
+            {
+                Util.ReseedRand(seed);
+                var learn=new[]{Set(count)};
+                new LearnsetRandomizer(f.Game,learn){Expand=false,Spread=false,STAB=true,BannedMoves=banned,STABPercent=52.3m}.Execute();
+                var m=learn[0].Moves;sets++;
+                if(m.Length!=count||m.Any(banned.Contains)||m.Distinct().Count()!=count||m.Count(x=>moves[x].Category!=0)<Math.Min(2,count))invalid++;
+            }
+        check(invalid==0,v+" learnsets of 0, 1, 2 and several moves never contain an excluded or repeated move and keep the attacks the size allows ("+invalid+" of "+sets+" invalid)");
+        // Previous behaviour kept for sizes that already worked: the draws equal the plain moveset draws.
+        var plain=new MoveRandomizer(f.Game){BannedMoves=banned,rSTAB=true,rSTABPercent=100};
+        Util.ReseedRand(77);var viaLearnset=plain.GetRandomLearnset(new[]{0,0},4);
+        var reference=new MoveRandomizer(f.Game){BannedMoves=banned,rSTAB=true,rSTABCount=4};
+        Util.ReseedRand(77);var direct=reference.GetRandomMoveset(new[]{0,0},4);
+        check(viaLearnset.SequenceEqual(direct),v+" learnsets of 2 or more moves keep the previous random draws");
+        // Attempts exhausted: a valid set is built from the allowed moves; without any valid set the conflict is reported.
+        var onlyFew=Enumerable.Range(1,moves.Length-1).Where(m=>m>3).Concat(banned).Distinct().ToArray();
+        var scarce=new MoveRandomizer(f.Game){BannedMoves=onlyFew,rSTAB=false};
+        Util.ReseedRand(5);var rescued=scarce.GetRandomLearnset(new[]{0,0},3);
+        check(rescued.Length==3&&rescued.Distinct().Count()==3&&rescued.All(m=>m<=3&&!onlyFew.Contains(m)),v+" when the random attempts run out the set is built only from allowed moves");
+        var noAttacks=Enumerable.Range(1,moves.Length-1).Where(m=>moves[m].Category!=0).Concat(banned).Distinct().ToArray();
+        reject(()=>new MoveRandomizer(f.Game){BannedMoves=noAttacks,rSTAB=false}.GetRandomLearnset(new[]{0,0},1),v+" a learnset with no valid combination reports the conflict");
+        // Trainer movesets keep their own requirement (rDMGCount is restored).
+        var restore=new MoveRandomizer(f.Game){BannedMoves=banned,rSTAB=false};restore.GetRandomLearnset(new[]{0,0},1);
+        check(restore.rDMGCount==2,v+" the attack minimum of trainer movesets is not changed by a learnset");
     }
 
     // ---- 8. editors and legacy forms -------------------------------------------------------------------------------
