@@ -53,7 +53,8 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 | Estable WPF: pulido de interfaz (tutores, modo recordado, contraste, Inicio, Deshacer, Mega Ability Sync) | [PULIDO_ESTABLE_1.0.0.md](PULIDO_ESTABLE_1.0.0.md) |
 | Balance Eris-Ultranova como paquete opcional (sin balance por defecto) | [PLANTILLAS_OPCIONALES_ERIS.md](PLANTILLAS_OPCIONALES_ERIS.md) |
 | Estable WPF: notas v1.0.0 (rama `release/1.0`), todavía no publicada | [RELEASE_1.0.0.md](RELEASE_1.0.0.md) |
-| Acceso anticipado: notas v1.1.0-preview.3 (`main`; incluye la integración X/Y), todavía no publicada | [RELEASE_1.1.0_PREVIEW_3.md](RELEASE_1.1.0_PREVIEW_3.md) |
+| Acceso anticipado: notas v1.1.0-preview.4 (historial portátil, Trainer Scaling V2 de X/Y, Level Up y Move Power progresivos, garantía ofensiva) | [RELEASE_1.1.0_PREVIEW_4.md](RELEASE_1.1.0_PREVIEW_4.md) |
+| Acceso anticipado: notas v1.1.0-preview.3 (anterior; incluye la integración X/Y) | [RELEASE_1.1.0_PREVIEW_3.md](RELEASE_1.1.0_PREVIEW_3.md) |
 | Acceso anticipado: notas v1.1.0-preview.2 (anterior) | [RELEASE_1.1.0_PREVIEW_2.md](RELEASE_1.1.0_PREVIEW_2.md) |
 | Acceso anticipado: notas v1.1.0-preview.1, sustituida por la preview.2 y nunca entregada | [RELEASE_1.1.0_PREVIEW_1.md](RELEASE_1.1.0_PREVIEW_1.md) |
 | Líneas de versión: estable y acceso anticipado | [LINEAS_DE_VERSION.md](LINEAS_DE_VERSION.md) |
