@@ -149,6 +149,7 @@ internal static class TemplateApplicationHistory
     /// <summary>Applies the operation through the same editor service as the original application. Returns the changed values.</summary>
     internal static int Replay(GameProjectSession project,JsonObject payload,bool validateOnly)
     {
+        using var replay=HistoryCapture.Suppress();
         Validate(payload);
         string kind=payload["TemplateKind"]!.GetValue<string>();byte[]? bytes=Content(payload);
         string folder=Path.Combine(Path.GetTempPath(),"definitive-template-"+Guid.NewGuid().ToString("N"));

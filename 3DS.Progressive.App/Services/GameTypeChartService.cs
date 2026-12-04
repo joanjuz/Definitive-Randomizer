@@ -79,7 +79,10 @@ internal sealed class GameTypeChartService
     }
     internal void Apply(FileChange file,IReadOnlyList<BatchChange> changes)
     {
-        byte[] proposed=file.Proposed();using var manual=ManualOperationScope.Begin("typechart","typechart",new{Values=proposed.AsSpan(FindOffset(proposed),324).ToArray()});
+        byte[] proposed=file.Proposed(),previous=file.Original();int at=FindOffset(proposed),old=FindOffset(previous);
+        var cells=new System.Text.Json.Nodes.JsonArray();
+        for(int i=0;i<324;i++)if(previous[old+i]!=proposed[at+i])cells.Add(new System.Text.Json.Nodes.JsonObject{["Record"]=i,["Field"]="Effectiveness",["Value"]=proposed[at+i],["Previous"]=previous[old+i]});
+        using var manual=ManualOperationScope.Begin("typechart","typechart",new{Values=proposed.AsSpan(at,324).ToArray()},new System.Text.Json.Nodes.JsonObject{["Cells"]=cells});
         GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
         _project.History.Commit([file],"Mecánicas y CRO","Editar tabla de tipos",changes,
             new Dictionary<string,string>{{"CellsChanged",changes.Count.ToString()},

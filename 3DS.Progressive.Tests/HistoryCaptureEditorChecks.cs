@@ -49,7 +49,7 @@ internal static partial class HistoryCaptureChecks
         check(Count(f)==before,label+" preparing records nothing");
         apply();
         var (entry,op)=Last(f);
-        check(Count(f)==(before.Item1+1,before.Item2+1)&&op.Type==type&&op.Rng?.Seed32==seed&&op.Coverage=="complete"&&op.Reproduction.Verified is null&&
+        check(Count(f)==(before.Item1+1,before.Item2+1)&&op.Type==type&&op.Rng?.Seed32==seed&&op.Coverage==(type=="map.restore"?"none":"complete")&&op.Reproduction.Verified is null&&
             (seed is null?op.Rng is null:op.Reproduction.Potential=="seeded"),label+" records "+type+" with the seed used");
         check(entry.Files.All(x=>op.Dependencies.Any(d=>d.Sha256==x.BeforeSha256))&&op.Dependencies.All(d=>!Path.IsPathRooted(d.Ref))&&
             !(entry.Kind=="Action"&&entry.Parameters.ContainsKey("Seed")),label+" previous fingerprints without local paths; bulk journal entry without seed");
@@ -83,12 +83,12 @@ internal static partial class HistoryCaptureChecks
         foreach(string key in new[]{"Randomize","BanCapsule","Candies","EVItems"})options[key]=0;options["UseChecks"]=1;
         var draft=service.ReadAllItems().Select(a=>(int[])a.Clone()).ToArray();draft[0][0]=draft[0][0]==23?24:23;
         var count=Count(f);service.Apply(service.PrepareDraft(draft,options,ids,5));
-        check(Count(f)==(count.Entries+1,count.Operations),v+" shops: a hand edited draft is not captured as a randomization");
+        check(Count(f)==(count.Entries+1,count.Operations+1)&&Last(f).Operation is {Type:"record.edit",Rng:null}&&Last(f).Operation.Config["ManualBeforeRules"]!["Edits"]!.AsArray().Count==1,v+" shops: a hand edited draft is a manual edit of one slot");
         service=new GameMart6Service(f.Session);options["Randomize"]=1;draft=service.ReadAllItems().Select(a=>(int[])a.Clone()).ToArray();draft[1][0]=draft[1][0]==23?24:23;
         var banned=new HashSet<int>([12,11]);count=Count(f);
         var proposal=service.PrepareDraft(draft,options,ids,-31,fixedPrices:[10],banned:banned);
         op=Applied(f,check,v+" shop draft:","shops.randomize",-31,()=>service.Apply(proposal),count);
-        check(op.Config["ManualShops"]!.AsArray().Count==1&&op.Config["Banned"]!.AsArray().Select(n=>n!.GetValue<int>()).SequenceEqual([11,12])&&op.Config["FixedPrices"]!.AsArray().Count==1,v+" shop draft: manual rows, exclusions and prices");
+        check(op.Config["ManualBeforeRules"]!["Edits"]!.AsArray().Single()!["Shop"]!.GetValue<int>()==2&&op.Config["Banned"]!.AsArray().Select(n=>n!.GetValue<int>()).SequenceEqual([11,12])&&op.Config["FixedPrices"]!.AsArray().Count==1,v+" shop draft: manual rows, exclusions and prices");
         service=new GameMart6Service(f.Session);options=EditorValues.Flatten(service.RandomOptions);options["UseChecks"]=0;
         var stale=service.Preview(options,ids);File.AppendAllText(Path.Combine(f.Game.ExeFS,"code.bin"),"x");count=Count(f);
         reject(()=>service.Apply(stale),v+" shops: a stale proposal fails");
@@ -154,7 +154,7 @@ internal static partial class HistoryCaptureChecks
         var service=new GameMachineTutorService(f.Session);var count=Count(f);
         service.RandomizeTutorMoves(-21);var preview=service.PreviewTutorEdits();
         var op=Applied(f,check,v+" tutors:","tutors.randomize",-21,()=>service.ApplyTutorEdits(preview),count);
-        check(op.Config["Seeds"]!.AsArray().Count==1&&op.Config["Excluded"]!.AsArray().Count==4&&op.Config["ManualRows"]!.AsArray().Count==0,v+" tutors: seed and exclusions");
+        check(op.Config["Seeds"]!.AsArray().Count==1&&op.Config["Excluded"]!.AsArray().Count==4&&op.Config["ManualAfter"]!["Edits"]!.AsArray().Count==0,v+" tutors: seed and exclusions");
         var sets=ModuleChecks.Read(f,"levelup");var learned=new byte[8];BitConverter.GetBytes((ushort)new GameMachineTutorService(f.Session).Tutors[0].MoveId).CopyTo(learned,0);BitConverter.GetBytes((ushort)1).CopyTo(learned,2);learned.AsSpan(4).Fill(0xFF);
         sets[1]=learned;f.WriteGarc(ModuleChecks.PathFor(f,"levelup"),sets,f.Game.GetGARCReference("levelup"));
         var personal=new pk3DS.Core.CTR.GARC.MemGARC(File.ReadAllBytes(f.PersonalPath)).Files;
@@ -202,6 +202,9 @@ internal static partial class HistoryCaptureChecks
 
     private static void FieldItems7(Fixture f,string v,Action<bool,string> check)
     {
+        // Distinct items, so any shuffle changes something and the checks do not depend on the seed drawn.
+        var items=new GameFieldItemsService(f.Session);int[] all=items.Entries.Select(e=>e.Id).ToArray();
+        for(int i=0;i<all.Length&&i<12;i++){var values=EditorValues.Flatten(items.Read(all[i]));values["Item"]=17+i;items.Save(all[i],values);}
         var op=Editor(f,check,v+" field items:","field-items.randomize",()=>new GameFieldItemsService(f.Session),o=>o["ExcludeKey"]=1);
         check(op.Config["Options"]!["ExcludeKey"]!.GetValue<int>()==1&&op.Config["Options"]!["IncludeEI"] is not null&&op.Config["IncludeMints"] is not null&&op.Embedded.Length==1,v+" field items: complete configuration and template");
     }
@@ -258,12 +261,12 @@ internal static partial class HistoryCaptureChecks
         var service=new GamePickupService(f.Session);var count=Count(f);
         var rows=service.Randomize(service.Read(),-8);var proposal=service.Preview(rows);
         var op=Applied(f,check,v+" Pickup:","pickup.randomize",-8,()=>service.Apply(proposal),count);
-        check(op.Config["Rows"]!.GetValue<int>()==rows.Count&&op.Config["Rates"]!.AsArray().Count==rows.Count&&op.Config["ManualItems"]!.AsArray().Count==0,v+" Pickup: effective table configuration");
+        check(op.Preconditions.Length>=0&&op.Config["Rows"]!.GetValue<int>()==rows.Count&&op.Config["Rates"]!.AsArray().Count==rows.Count&&op.Config["ManualItems"]!.AsArray().Count==0,v+" Pickup: effective table configuration");
         service=new GamePickupService(f.Session);rows=service.Randomize(service.Read(),99);rows[0].Item=rows[0].Item==1?2:1;service.Apply(service.Preview(rows));
         check(Last(f).Operation.Config["ManualItems"]!.AsArray().Count==1,v+" Pickup: hand changes over the randomization are stated");
         service=new GamePickupService(f.Session);_=service.Randomize(service.Read(),5);service.DiscardRandomization();
         rows=service.Read();rows[0].Item=rows[0].Item==3?4:3;count=Count(f);service.Apply(service.Preview(rows));
-        check(Count(f)==(count.Entries+1,count.Operations),v+" Pickup: a discarded randomization is never captured");
+        check(Count(f)==(count.Entries+1,count.Operations+1)&&Last(f).Operation is {Type:"record.edit",Rng:null}&&Last(f).Operation.Config["Edits"]!.AsArray().Count==1,v+" Pickup: a discarded randomization is never captured, only the hand edit");
     }
 
     private static void MartsSm(Fixture f,string v,Action<bool,string> check)
@@ -282,7 +285,7 @@ internal static partial class HistoryCaptureChecks
         editor=new GameMartService(f.Session);editor.FreeMegaStoneBP();var free=editor.Prepare();count=Count(f);
         Applied(f,check,v+" shop presets:","shops.presets",null,()=>editor.Apply(free),count);
         editor=new GameMartService(f.Session);editor.RegularShops[0].Rows[0].ItemId=editor.RegularShops[0].Rows[0].ItemId==1?2:1;count=Count(f);editor.Apply(editor.Prepare());
-        check(Count(f)==(count.Entries+1,count.Operations),v+" shops: slot edits alone are not captured as presets");
+        check(Count(f)==(count.Entries+1,count.Operations+1)&&Last(f).Operation.Type=="record.edit",v+" shops: slot edits alone are a manual edit");
     }
 
     private static void Machines7(Fixture f,string v,Action<bool,string> check)
@@ -295,8 +298,8 @@ internal static partial class HistoryCaptureChecks
         var service=new GameMachineTutorService(f.Session);var count=Count(f);
         service.RandomizeMachines(-3);service.RandomizeMachines(606);service.Machines[0].MoveId=service.Machines[0].MoveId==1?2:1;
         var op=Applied(f,check,v+" TMs:","machines.randomize",606,()=>service.SaveMachines(),count);
-        check(op.Config["Seeds"]!.AsArray().Select(n=>n!.GetValue<int>()).SequenceEqual([-3,606])&&op.Config["ManualRows"]!.AsArray().Count==1&&!op.Config["SynchronizeDescriptions"]!.GetValue<bool>(),v+" TMs: seeds, manual rows and options");
+        check(op.Config["Seeds"]!.AsArray().Select(n=>n!.GetValue<int>()).SequenceEqual([-3,606])&&op.Config["ManualAfter"]!["Edits"]!.AsArray().Count==1&&!op.Config["SynchronizeDescriptions"]!.GetValue<bool>(),v+" TMs: seeds, manual rows and options");
         service=new GameMachineTutorService(f.Session);count=Count(f);service.Machines[1].MoveId=service.Machines[1].MoveId==1?2:1;service.SaveMachines();
-        check(Count(f)==(count.Entries+1,count.Operations),v+" TMs: manual saves are not captured as randomizations");
+        check(Count(f)==(count.Entries+1,count.Operations+1)&&Last(f).Operation is {Type:"record.edit",Rng:null}&&Last(f).Operation.Config["Classification"]!.GetValue<string>()=="after-random",v+" TMs: a manual save over a randomized table is contextual");
     }
 }

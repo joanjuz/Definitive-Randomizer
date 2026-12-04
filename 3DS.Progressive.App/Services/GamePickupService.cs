@@ -126,13 +126,31 @@ public sealed class GamePickupService
         }
         return new(_owner,"Editar Pickup",_randomSeed??0,[new FileChange(_path,source,output)],changes,
             UsumMintItemPolicy.Parameters(new Dictionary<string,string>{{"ActionId",_randomSeed is null?"pickup.edit":"pickup.randomize"},{"Seed",(_randomSeed??0).ToString()}},IncludeMints),dependency?.Files)
-            {Capture=Capture(rows,dependency?.Files)};
+            {Capture=Capture(rows,dependency?.Files)??CaptureHandEdits(before,rows,source,output,dependency?.Files)};
+    }
+    private CapturedOperation? CaptureHandEdits(IReadOnlyList<PickupRow> before,PickupRow[] rows,byte[] source,byte[] output,IReadOnlyList<(string Path,byte[] Fingerprint)>? reads)
+    {
+        var edits=new System.Text.Json.Nodes.JsonArray();
+        for(int i=0;i<Math.Max(before.Count,rows.Length);i++)
+        {
+            if(i>=rows.Length){edits.Add(new System.Text.Json.Nodes.JsonObject{["Record"]=i,["Field"]="RemoveRow"});continue;}
+            if(i>=before.Count){edits.Add(new System.Text.Json.Nodes.JsonObject{["Record"]=i,["Field"]="AddRow",["Value"]=rows[i].Item,["Rates"]=HistoryCapture.Numbers(rows[i].Rates)});continue;}
+            if(before[i].Item!=rows[i].Item)edits.Add(new System.Text.Json.Nodes.JsonObject{["Record"]=i,["Field"]="Item",["Value"]=rows[i].Item,["Previous"]=before[i].Item});
+            for(int c=0;c<10;c++)if(before[i].Rates[c]!=rows[i].Rates[c])edits.Add(new System.Text.Json.Nodes.JsonObject{["Record"]=i,["Field"]="Rate"+c,["Value"]=rows[i].Rates[c],["Previous"]=before[i].Rates[c]});
+        }
+        if(edits.Count==0)return null;
+        var root=_project.History.ProjectRoot;var history=_project.History.ReadExtended();
+        var earlier=HistoryManualCapture.EarlierRandom(history.Document,
+            id=>history.Links.TryGetValue(id,out var link)&&link.Op is {Rng:not null} op?op.InstanceId:null,[HistoryCapture.Reference(root,_path)]);
+        var config=new System.Text.Json.Nodes.JsonObject{["Kind"]="pickup",["Edits"]=edits};
+        HistoryManualCapture.Classify(config,earlier.Any?HistoryManualCapture.AfterRandom:HistoryManualCapture.Relative,earlier.Instances);
+        return new("record.edit",config){Reads=reads??[],Preconditions=HistoryRecords.Before(root,[new FileChange(_path,source,output)]),Reason="La edición depende del contenido anterior de la tabla."};
     }
     private CapturedOperation? Capture(PickupRow[] rows,IReadOnlyList<(string Path,byte[] Fingerprint)>? reads)
     {
         if(_draftRandom is not {} draft)return null;
         var manual=new System.Text.Json.Nodes.JsonArray(rows.Select((r,i)=>(r,i)).Where(x=>x.i>=draft.Items.Length||x.r.Item!=draft.Items[x.i])
-            .Select(x=>(System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonObject{["Row"]=x.i,["Item"]=x.r.Item}).ToArray());
+            .Select(x=>(System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonObject{["Row"]=x.i,["Item"]=x.r.Item,["Previous"]=x.i<draft.Items.Length?draft.Items[x.i]:null}).ToArray());
         var config=new System.Text.Json.Nodes.JsonObject{["IncludeMints"]=draft.Mints,["Rows"]=rows.Length,["ManualItems"]=manual,
             ["Rates"]=new System.Text.Json.Nodes.JsonArray(rows.Select(r=>(System.Text.Json.Nodes.JsonNode)HistoryCapture.Numbers(r.Rates)).ToArray())};
         return HistoryCapture.Seeded("pickup.randomize",config,draft.Seed,reads);

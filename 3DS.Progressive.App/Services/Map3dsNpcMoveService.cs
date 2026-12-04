@@ -58,7 +58,8 @@ internal sealed class Map3dsNpcMoveService
             { "Zone", zone.ToString(System.Globalization.CultureInfo.InvariantCulture) }, { "Npc", npc.ToString(System.Globalization.CultureInfo.InvariantCulture) },
             { "From", from }, { "To", to }, { "Gameplay", "not tested" },
         };
-        return new EditorProposal(_owner, $"Mover NPC {npc} de la zona {zone:000} a {to}", 0, [new FileChange(_path, source, output)], changes, parameters);
+        return new EditorProposal(_owner, $"Mover NPC {npc} de la zona {zone:000} a {to}", 0, [new FileChange(_path, source, output)], changes, parameters)
+            { Capture = HistoryRecords.Map("map.npc-move", parameters, [HistoryRecords.Member(_project.History.ProjectRoot, _path, zone, backend.ZoneBytes(zone))]) };
     }
 
     /// <summary>
@@ -86,7 +87,8 @@ internal sealed class Map3dsNpcMoveService
             { "Sight", (newSight ?? view.Sight ?? 0).ToString(inv) }, { "Gameplay", "not tested" },
         };
         string what = string.Join(" y ", changes.Select(c => c.Field.Split(" · ")[1]));
-        return new EditorProposal(_owner, $"Cambiar {what} del NPC {npc} de la zona {zone:000}", 0, [new FileChange(_path, source, output)], changes, parameters);
+        return new EditorProposal(_owner, $"Cambiar {what} del NPC {npc} de la zona {zone:000}", 0, [new FileChange(_path, source, output)], changes, parameters)
+            { Capture = HistoryRecords.Map("map.npc-view", parameters, [HistoryRecords.Member(_project.History.ProjectRoot, _path, zone, backend.ZoneBytes(zone))]) };
     }
 
     internal const string ViewActionId = "map3ds.npc.view";
@@ -147,7 +149,9 @@ internal sealed class Map3dsNpcMoveService
             if(!crr.AsSpan().SequenceEqual(next))files.Add(new(crrPath,crr,next));runtime.VerifyUnchanged();
             changes.Add(new(zone,"Integridad nativa","CRO/CRR","Hashes obsoletos de datos acreditados","Hashes regenerados; firmas y código conservados"));
         }
-        return new EditorProposal(_owner, $"Añadir recordador en la zona {zone:000} ({x}, {y})", 0, files, changes, parameters, dependencies);
+        return new EditorProposal(_owner, $"Añadir recordador en la zona {zone:000} ({x}, {y})", 0, files, changes, parameters, dependencies)
+            { Capture = HistoryRecords.Map("map.move-reminder", parameters, [HistoryRecords.Member(_project.History.ProjectRoot, _path, zone, backend.ZoneBytes(zone)),
+                HistoryRecords.Member(_project.History.ProjectRoot, ModelArchive, area, backend.ModelList(area)!), HistoryRecords.Member(_project.History.ProjectRoot, _path, reminder.Zone, backend.ZoneBytes(reminder.Zone))]) };
     }
 
     /// <summary>
@@ -182,7 +186,9 @@ internal sealed class Map3dsNpcMoveService
             { "TemplateZone", nurse.Zone.ToString(inv) }, { "TemplateNpc", nurse.Index.ToString(inv) },
             { "Area", area.ToString(inv) }, { "AreaModelAdded", addModel ? "true" : "false" }, { "Gameplay", "not tested" },
         };
-        return new EditorProposal(_owner, $"Añadir enfermera en la zona {zone:000} ({x}, {y})", 0, [.. files], [.. changes], parameters);
+        return new EditorProposal(_owner, $"Añadir enfermera en la zona {zone:000} ({x}, {y})", 0, [.. files], [.. changes], parameters)
+            { Capture = HistoryRecords.Map("map.nurse", parameters, [HistoryRecords.Member(_project.History.ProjectRoot, _path, zone, backend.ZoneBytes(zone)),
+                HistoryRecords.Member(_project.History.ProjectRoot, ModelArchive, area, backend.ModelList(area)!), HistoryRecords.Member(_project.History.ProjectRoot, _path, nurse.Zone, backend.ZoneBytes(nurse.Zone))]) };
     }
 
     /// <summary>Path of the model lists per area (X/Y a/1/4/9, OR/AS a/1/3/7).</summary>
@@ -250,7 +256,8 @@ internal sealed class Map3dsNpcMoveService
         if (proposal.Owner != _owner) throw new InvalidOperationException("La propuesta pertenece a otro editor.");
         using var dependencies = new Map3dsDependencyLease(proposal);
         foreach (var file in proposal.Files) GarcTransaction.ReadUnchanged(file.Path, file.Fingerprint);
-        _project.History.Commit(proposal.Files, Module, proposal.Action, proposal.Changes, proposal.Parameters);
+        _project.History.Commit(proposal.Files, Module, proposal.Action, proposal.Changes, proposal.Parameters,
+            operation: HistoryCapture.Describe(_project.History.ProjectRoot, proposal.Capture, proposal.Files));
         _hash = SHA256.HashData(File.ReadAllBytes(_path));
     }
 

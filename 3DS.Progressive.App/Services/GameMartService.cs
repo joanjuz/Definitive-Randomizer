@@ -29,7 +29,10 @@ public sealed class MartShop
     public string Name { get; }
     public ObservableCollection<MartSlotRow> Rows { get; }
     public MartShop(int index, bool isBP, string name, IEnumerable<MartSlotRow> rows)
-    { Index = index; IsBP = isBP; Name = name; Rows = new ObservableCollection<MartSlotRow>(rows); }
+    { Index = index; IsBP = isBP; Name = name; Rows = new ObservableCollection<MartSlotRow>(rows); Remember(); }
+    /// <summary>The rows as the editor or a preset last left them; any later difference was made by hand.</summary>
+    internal (MartSlotRow Row,int Item,int Price)[] Known {get;private set;}=[];
+    internal void Remember()=>Known=Rows.Select(r=>(r,r.ItemId,r.Price)).ToArray();
     public override string ToString() => Name;
 }
 
@@ -84,7 +87,7 @@ public sealed partial class GameMartService
     public void SinglePurchaseSpecials()
     {
         if(!_project.GameConfiguration.USUM)throw new NotSupportedException("Solo un objeto por tienda especial está disponible únicamente en USUM.");
-        _singlePurchase=true;if(!_presets.Contains(SinglePurchaseAction)){_presets.Add(SinglePurchaseAction);Step(SinglePurchaseAction);}
+        _singlePurchase=true;if(!_presets.Contains(SinglePurchaseAction)){FlushHandEdits();_presets.Add(SinglePurchaseAction);Step(SinglePurchaseAction);}
     }
     private readonly GameProjectSession _project;
     private readonly string _path;
@@ -173,19 +176,72 @@ public sealed partial class GameMartService
     }
 
     public MartShopPreview Prepare(){var preview=Build();return preview with{Capture=Capture(preview)};}
-    /// <summary>The presets of this draft, frozen with the preview. Slot edits alone are manual edits.</summary>
+    /// <summary>
+    /// The presets and the hand edits of this draft in the order they happened, frozen with the preview. A hand edit keeps
+    /// only the values the user changed, so randomized contents are never fixed by accident.
+    /// </summary>
     private CapturedOperation? Capture(MartShopPreview preview)
     {
-        if(_steps.Count==0&&_singlePurchaseExempt is null)return null;
-        System.Text.Json.Nodes.JsonObject Shop(MartShop shop)=>new(){["Id"]=shop.Index,["Bp"]=shop.IsBP,["Items"]=HistoryCapture.Numbers(shop.Rows.Select(r=>r.ItemId)),["Prices"]=HistoryCapture.Numbers(shop.Rows.Select(r=>r.Price))};
-        var config=new System.Text.Json.Nodes.JsonObject{["Steps"]=new System.Text.Json.Nodes.JsonArray(_steps.Select(s=>(System.Text.Json.Nodes.JsonNode)s.DeepClone()).ToArray()),
-            ["SinglePurchase"]=_singlePurchase,["SinglePurchaseExempt"]=HistoryCapture.Numbers(SinglePurchaseExempt.Select(i=>(int)i)),
-            // Shops whose final content differs from what the presets left: edited by hand.
-            ["ManualShops"]=new System.Text.Json.Nodes.JsonArray(RegularShops.Concat(BpShops).Where(s=>ManualShop(s,preview)).Select(s=>(System.Text.Json.Nodes.JsonNode)Shop(s)).ToArray())};
+        var steps=_steps.Select(s=>(System.Text.Json.Nodes.JsonObject)s.DeepClone()).ToList();
+        string? problem=_unfaithful;
+        if(HandEdits(ref problem) is {} pending)steps.Add(pending);
+        if(steps.Count==0&&_singlePurchaseExempt is null&&problem is null)return null;
+        var root=_project.History.ProjectRoot;
+        var written=new FileChange(_path,_original,preview.Output);
+        var history=_project.History.ReadExtended();
+        var earlier=HistoryManualCapture.EarlierRandom(history.Document,
+            id=>history.Links.TryGetValue(id,out var link)&&link.Op is {Rng:not null} op?op.InstanceId:null,[HistoryCapture.Reference(root,_path)]);
+        bool random=earlier.Any;
+        foreach(var step in steps)
+        {
+            if(step["Action"]!.GetValue<string>()==Manual)HistoryManualCapture.Classify(step,random?HistoryManualCapture.AfterRandom:HistoryManualCapture.Relative,earlier.Instances);
+            else random|=step["Seed"] is not null;
+        }
+        var config=new System.Text.Json.Nodes.JsonObject{["Kind"]="shops7",["Steps"]=new System.Text.Json.Nodes.JsonArray(steps.Select(s=>(System.Text.Json.Nodes.JsonNode)s).ToArray()),
+            ["SinglePurchase"]=_singlePurchase,["SinglePurchaseExempt"]=HistoryCapture.Numbers(SinglePurchaseExempt.Select(i=>(int)i))};
+        if(problem is not null)config["Diagnostic"]=problem;
+        var preconditions=HistoryRecords.Before(root,[written]);
         var reads=preview.MintDependencies.Concat(HistoryCapture.Tables(_project.GameConfiguration,"item")).ToArray();
-        var seeds=_steps.Where(s=>s["Seed"] is not null).Select(s=>s["Seed"]!.GetValue<int>()).ToArray();
-        return seeds.Length==0?new("shops.presets",config){Reads=reads,Reason=HistoryCapture.SessionTables}
-            :HistoryCapture.Seeded("shops.randomize",config,seeds[0],reads);
+        var seeds=steps.Where(s=>s["Seed"] is not null).Select(s=>s["Seed"]!.GetValue<int>()).ToArray();
+        var capture=seeds.Length>0?HistoryCapture.Seeded("shops.randomize",config,seeds[0],reads)
+            :steps.Any(s=>s["Action"]!.GetValue<string>()!=Manual)||_singlePurchaseExempt is not null?new("shops.presets",config){Reads=reads,Reason=HistoryCapture.SessionTables}
+            :new CapturedOperation("record.edit",config){Reads=reads,Reason="La edición depende del contenido anterior de las tiendas."};
+        capture=capture with{Preconditions=preconditions};
+        return problem is null?capture:capture with{Coverage="partial",Potential="rules",Reason=problem};
+    }
+    private const string Manual="manual";
+    /// <summary>What was changed by hand since the last preset; null when nothing. Rows moved among themselves cannot be told apart.</summary>
+    private System.Text.Json.Nodes.JsonObject? HandEdits(ref string? problem)
+    {
+        var edits=new System.Text.Json.Nodes.JsonArray();
+        foreach(var shop in RegularShops.Concat(BpShops))
+        {
+            System.Text.Json.Nodes.JsonObject Edit(string field,int slot,int? value,int? previous)
+            {
+                var edit=new System.Text.Json.Nodes.JsonObject{["Shop"]=shop.Index,["Bp"]=shop.IsBP,["Slot"]=slot,["Field"]=field};
+                if(value is {} v)edit["Value"]=v;if(previous is {} p)edit["Previous"]=p;
+                return edit;
+            }
+            var known=shop.Known;
+            var kept=shop.Rows.Where(r=>known.Any(k=>ReferenceEquals(k.Row,r))).ToArray();
+            if(!kept.SequenceEqual(known.Select(k=>k.Row).Where(shop.Rows.Contains)))
+            {problem??="Se reordenaron ranuras a mano en «"+shop.Name+"»: la secuencia no se puede reconstruir.";continue;}
+            for(int i=0;i<known.Length;i++)if(!shop.Rows.Contains(known[i].Row))edits.Add(Edit("RemoveSlot",i+1,null,known[i].Item));
+            for(int i=0;i<shop.Rows.Count;i++)
+            {
+                var row=shop.Rows[i];int at=Array.FindIndex(known,k=>ReferenceEquals(k.Row,row));
+                if(at<0){edits.Add(Edit("AddSlot",i+1,row.ItemId,null));if(shop.IsBP)edits.Add(Edit("Price",i+1,row.Price,null));continue;}
+                if(row.ItemId!=known[at].Item)edits.Add(Edit("Item",i+1,row.ItemId,known[at].Item));
+                if(row.Price!=known[at].Price)edits.Add(Edit("Price",i+1,row.Price,known[at].Price));
+            }
+        }
+        return edits.Count==0?null:new(){["Action"]=Manual,["Edits"]=edits};
+    }
+    /// <summary>Keeps the hand edits at their place in the timeline, before whatever happens next.</summary>
+    private void FlushHandEdits()
+    {
+        if(HandEdits(ref _unfaithful) is {} step)_steps.Add(step);
+        foreach(var shop in RegularShops.Concat(BpShops))shop.Remember();
     }
     private MartShopPreview Build()
     {
@@ -291,8 +347,16 @@ public sealed partial class GameMartService
     private sealed class EndPreset(Action finish):IDisposable {public void Dispose()=>finish();}
     private IDisposable TrackPreset()
     {
+        FlushHandEdits();int steps=_steps.Count;
         var before=RegularShops.Concat(BpShops).ToDictionary(s=>(s.IsBP,s.Index),ShopValues);
-        return new EndPreset(()=>{foreach(var shop in RegularShops.Concat(BpShops)){string after=ShopValues(shop);if(before[(shop.IsBP,shop.Index)]!=after)_presetResults[(shop.IsBP,shop.Index)]=after;}});
+        return new EndPreset(()=>
+        {
+            bool changed=false;
+            foreach(var shop in RegularShops.Concat(BpShops)){string after=ShopValues(shop);if(before[(shop.IsBP,shop.Index)]!=after){_presetResults[(shop.IsBP,shop.Index)]=after;changed=true;}}
+            // A preset that stopped halfway left changes that are neither its recorded result nor hand edits.
+            if(changed&&_steps.Count==steps)_unfaithful??="Un preset se interrumpió después de modificar tiendas.";
+            foreach(var shop in RegularShops.Concat(BpShops))shop.Remember();
+        });
     }
     private bool ManualShop(MartShop shop,MartShopPreview preview)=>preview.Changes.Any(c=>c.Id==shop.Index&&c.Name==shop.Name)&&(!_presetResults.TryGetValue((shop.IsBP,shop.Index),out var preset)||preset!=ShopValues(shop));
     internal void RestoreManualItemEffects(System.Text.Json.Nodes.JsonObject payload)

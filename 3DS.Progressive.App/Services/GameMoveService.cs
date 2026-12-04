@@ -90,7 +90,10 @@ public sealed partial class GameMoveService
     public void Save(int id, MoveValues changes)
     {
         MoveValues beforeValues=Read(id);
-        using var manual=ManualOperationScope.Begin("move","move:"+id,new{Id=id,Values=changes,Fields=ProjectHistory.ValueChanges(id,"",beforeValues,changes).Select(c=>c.Field).ToArray()});
+        var editedFields=ProjectHistory.ValueChanges(id,"",beforeValues,changes).Select(c=>c.Field).ToArray();
+        var previous=System.Text.Json.JsonSerializer.SerializeToNode(beforeValues)!.AsObject();
+        var evidence=new System.Text.Json.Nodes.JsonObject{["Before"]=new System.Text.Json.Nodes.JsonObject(editedFields.Select(f=>KeyValuePair.Create(f,previous[f]?.DeepClone())))};
+        using var manual=ManualOperationScope.Begin("move","move:"+id,new{Id=id,Values=changes,Fields=editedFields},evidence);
         if (id < 1 || id >= _config.Moves.Length)
             throw new ArgumentOutOfRangeException(nameof(id));
         if (changes.Type < 0 || changes.Type >= Types.Count ||

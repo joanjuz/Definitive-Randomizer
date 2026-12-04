@@ -18,6 +18,53 @@ public sealed partial class GameMart6Service
     }
     internal static readonly string[] PresetKeys=["Randomize","Candies","EVItems","BanCapsule"];
     internal int[][] ReadAllItems()=>Entries.Select(e=>Read(e.Id).SelectMany(g=>g.Fields).Select(f=>f.Value).ToArray()).ToArray();
+    /// <summary>
+    /// The draft edited by hand comes first and the rules run over it. Only changed slots are kept; when the change cannot
+    /// be told apart from rows moving, nothing is invented and the operation is declared partial.
+    /// </summary>
+    private CapturedOperation? CaptureDraft(IReadOnlyList<int[]> before,IReadOnlyList<int[]> inventories,IReadOnlyDictionary<string,int> options,int[] ids,int seed,bool random,
+        bool mints,IReadOnlyList<int>? fixedPrices,IReadOnlyList<int>? customPool,IReadOnlySet<int>? banned,IReadOnlyDictionary<int,int[]>? exactShops,
+        EditorProposal proposal,IReadOnlyList<FileChange> files)
+    {
+        var edits=new System.Text.Json.Nodes.JsonArray();string? problem=null;
+        for(int shop=0;shop<inventories.Count;shop++)
+        {
+            int[] old=before[shop],next=inventories[shop];if(old.SequenceEqual(next))continue;
+            System.Text.Json.Nodes.JsonObject Edit(string field,int slot)=>new(){["Shop"]=shop+1,["Slot"]=slot+1,["Field"]=field};
+            int common=Math.Min(old.Length,next.Length);
+            var changed=Enumerable.Range(0,common).Where(n=>old[n]!=next[n]).ToArray();
+            bool moved=changed.Any(n=>changed.Any(m=>m!=n&&old[m]==next[n]))||old.Length!=next.Length&&changed.Length>0;
+            if(moved){problem="El borrador de la tienda "+(shop+1)+" desplaza ranuras: no se puede saber qué valores se escribieron a mano.";var unknown=Edit("Unresolved",0);edits.Add(unknown);continue;}
+            foreach(int n in changed){var edit=Edit("Item",n);edit["Value"]=next[n];edit["Previous"]=old[n];edits.Add(edit);}
+            for(int n=common;n<next.Length;n++){var edit=Edit("AddSlot",n);edit["Value"]=next[n];edits.Add(edit);}
+            for(int n=common;n<old.Length;n++){var edit=Edit("RemoveSlot",n);edit["Previous"]=old[n];edits.Add(edit);}
+        }
+        bool presets=options["Candies"]==1||options["EVItems"]==1;
+        if(!random&&!presets&&edits.Count==0)return null;
+        var root=_project.History.ProjectRoot;
+        System.Text.Json.Nodes.JsonObject Shop(int index,IEnumerable<int> items)=>new(){["Id"]=index+1,["Items"]=HistoryCapture.Numbers(items)};
+        var config=new System.Text.Json.Nodes.JsonObject{["Kind"]="shops6",["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),["IncludeMints"]=mints};
+        if(edits.Count>0)
+        {
+            var history=_project.History.ReadExtended();
+            var earlier=HistoryManualCapture.EarlierRandom(history.Document,
+                id=>history.Links.TryGetValue(id,out var link)&&link.Op is {Rng:not null} op?op.InstanceId:null,[HistoryCapture.Reference(root,_codePath)]);
+            var step=new System.Text.Json.Nodes.JsonObject{["Action"]="manual",["Edits"]=edits};
+            HistoryManualCapture.Classify(step,earlier.Any?HistoryManualCapture.AfterRandom:HistoryManualCapture.Relative,earlier.Instances);
+            // Always first: the rules of this same operation run over the edited draft.
+            config["ManualBeforeRules"]=step;
+        }
+        if(fixedPrices is not null)config["FixedPrices"]=HistoryCapture.Numbers(fixedPrices);
+        if(customPool is not null)config["CustomPool"]=HistoryCapture.Numbers(customPool);
+        if(banned is not null)config["Banned"]=HistoryCapture.Numbers(banned.Order());
+        if(exactShops is not null)config["ExactShops"]=new System.Text.Json.Nodes.JsonArray(exactShops.OrderBy(p=>p.Key).Select(p=>(System.Text.Json.Nodes.JsonNode)Shop(p.Key-1,p.Value)).ToArray());
+        if(problem is not null)config["Diagnostic"]=problem;
+        var capture=random?HistoryCapture.Seeded("shops.randomize",config,seed,proposal.Dependencies)
+            :presets?new("shops.presets",config){Reads=proposal.Dependencies}
+            :new CapturedOperation("record.edit",config){Reads=proposal.Dependencies,Reason="La edición depende del contenido anterior de las tiendas."};
+        capture=capture with{Preconditions=HistoryRecords.Before(root,files)};
+        return problem is null?capture:capture with{Coverage="partial",Potential="rules",Reason=problem};
+    }
     internal EditorProposal PrepareDraft(IReadOnlyList<int[]> inventories,IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed,IReadOnlyList<int>? fixedPrices=null,IReadOnlyList<int>? customPool=null,IReadOnlySet<int>? banned=null,IReadOnlyDictionary<int,int[]>? exactShops=null)
     {
         EditorValues.Validate(RandomOptions,options);byte[] source=Source();var before=ReadAllItems();var rows=inventories.Select(r=>r.ToList()).ToArray();
@@ -60,16 +107,6 @@ public sealed partial class GameMart6Service
         var proposal=new EditorProposal(_owner,"Tiendas Gen6 y presets",seed,files,changes,parameters);
         if(admitted.Evidence is not null)proposal=Gen6MintRecipeBridge.WithEvidence(proposal,admitted.Evidence,"Gen6MintItems.IncludeMarts",true);
         bool random=options["Randomize"]==1||options["BanCapsule"]==1||banned is not null;
-        // A draft edited by hand without any rule is a manual edit, not an operation of this kind.
-        if(!random&&options["Candies"]==0&&options["EVItems"]==0)return proposal;
-        System.Text.Json.Nodes.JsonObject Shop(int index,IEnumerable<int> items)=>new(){["Id"]=index+1,["Items"]=HistoryCapture.Numbers(items)};
-        var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
-            ["IncludeMints"]=admitted.Evidence is not null,
-            ["ManualShops"]=new System.Text.Json.Nodes.JsonArray(inventories.Select((row,i)=>(row,i)).Where(x=>!x.row.SequenceEqual(before[x.i])).Select(x=>(System.Text.Json.Nodes.JsonNode)Shop(x.i,x.row)).ToArray())};
-        if(fixedPrices is not null)captured["FixedPrices"]=HistoryCapture.Numbers(fixedPrices);
-        if(customPool is not null)captured["CustomPool"]=HistoryCapture.Numbers(customPool);
-        if(banned is not null)captured["Banned"]=HistoryCapture.Numbers(banned.Order());
-        if(exactShops is not null)captured["ExactShops"]=new System.Text.Json.Nodes.JsonArray(exactShops.OrderBy(p=>p.Key).Select(p=>(System.Text.Json.Nodes.JsonNode)Shop(p.Key-1,p.Value)).ToArray());
-        return proposal.Captured(random?HistoryCapture.Seeded("shops.randomize",captured,seed,proposal.Dependencies):new("shops.presets",captured){Reads=proposal.Dependencies});
+        return proposal.Captured(CaptureDraft(before,inventories,options,ids,seed,random,admitted.Evidence is not null,fixedPrices,customPool,banned,exactShops,proposal,files));
     }
 }

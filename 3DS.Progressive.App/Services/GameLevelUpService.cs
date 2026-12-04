@@ -76,7 +76,9 @@ public sealed class GameLevelUpService:ILevelUpSource
     }
     public void Save(int species,IReadOnlyList<LevelUpMoveEntry> rows)
     {
-        using var manual=ManualOperationScope.Begin("learnset","learnset:"+species,new{Id=species,Rows=rows});
+        // The previous rows, so the history extension keeps only what this edit added or removed.
+        var previousRows=species>0&&species<ReadRecords().Length?Read(species):[];
+        using var manual=ManualOperationScope.Begin("learnset","learnset:"+species,new{Id=species,Rows=rows},RowChanges(previousRows,rows));
         if(species<=0||!Entries.Any(e=>e.Index==species))throw new ArgumentOutOfRangeException(nameof(species));
         if(rows.Count>100)throw new ArgumentException("No se admiten más de 100 movimientos por especie.");
         if(rows.Any(row=>row.Level is <1 or >100||row.Move<1||row.Move>=Moves.Count))
@@ -101,6 +103,33 @@ public sealed class GameLevelUpService:ILevelUpSource
             before==after?[]:[new BatchChange(species,name,"Aprendizaje por nivel",before,after)]);
         _sha=SHA256.HashData(output);
         _config.InitializeLearnset();
+    }
+    /// <summary>
+    /// What a manual learnset edit did, without repeating untouched rows: rows removed, rows added with their place among
+    /// the rows of their level, and how the surviving rows of a level changed order. The order of rows of one level is
+    /// data; it is recorded as positions, so the moves that were there (randomized or not) never become fixed values.
+    /// </summary>
+    internal static System.Text.Json.Nodes.JsonObject RowChanges(IReadOnlyList<LevelUpMoveEntry> before,IReadOnlyList<LevelUpMoveEntry> after)
+    {
+        var added=new System.Text.Json.Nodes.JsonArray();var removed=new System.Text.Json.Nodes.JsonArray();var reordered=new System.Text.Json.Nodes.JsonArray();
+        foreach(int level in before.Concat(after).Select(r=>r.Level).Distinct().Order())
+        {
+            // The same stable order the editor saves.
+            int[] old=before.Where(r=>r.Level==level).Select(r=>r.Move).ToArray(),next=after.Where(r=>r.Level==level).Select(r=>r.Move).ToArray();
+            var used=new bool[old.Length];var source=new int[next.Length];
+            for(int n=0;n<next.Length;n++)
+            {
+                source[n]=-1;
+                for(int o=0;o<old.Length;o++)if(!used[o]&&old[o]==next[n]){source[n]=o;used[o]=true;break;}
+                if(source[n]<0)added.Add(new System.Text.Json.Nodes.JsonObject{["Level"]=level,["Move"]=next[n],["At"]=n});
+            }
+            for(int o=0;o<old.Length;o++)if(!used[o])removed.Add(new System.Text.Json.Nodes.JsonObject{["Level"]=level,["Move"]=old[o],["At"]=o});
+            // Order[i]: which of the surviving rows, counted in their previous order, now comes i-th.
+            int[] survivors=Enumerable.Range(0,old.Length).Where(o=>used[o]).ToArray();
+            int[] order=source.Where(o=>o>=0).Select(o=>Array.IndexOf(survivors,o)).ToArray();
+            if(!order.SequenceEqual(Enumerable.Range(0,order.Length)))reordered.Add(new System.Text.Json.Nodes.JsonObject{["Level"]=level,["Order"]=HistoryCapture.Numbers(order)});
+        }
+        return new(){["Added"]=added,["Removed"]=removed,["Reordered"]=reordered};
     }
     public LevelUpBatchPreview PrepareRandomization(LevelUpRandomSettings settings,bool metronome=false)=>Prepare(settings,metronome,null);
     /// <summary>Randomizes from a seed the caller created, so the history can record the one actually used.</summary>

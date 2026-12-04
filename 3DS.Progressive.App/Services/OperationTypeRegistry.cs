@@ -22,7 +22,7 @@ internal static class OperationTypeRegistry
         (Deterministic,["machines.compatibility","tutors.compatibility","shops.presets","machines.presets","tutors.presets",
             "statics.totem-level-caps","statics.gift-baseline","records.without-megas","moves.metronome","level-up-moves.metronome","evolutions.remove-trade","personal.modify","personal.ban-traps","template.csv","template.stats"]),
         (FixedValues,["record.edit","resource.replace"]),
-        (MapEdit,["map.catch-zone","map.visible-grass","map.nurse","map.npc-move","map.move-reminder","map.trainer-facing"]),
+        (MapEdit,["map.npc-view","map.restore","map.catch-zone","map.visible-grass","map.nurse","map.npc-move","map.move-reminder","map.trainer-facing"]),
         (NativePatch,["trades.accept-any","patch.player-level-caps","patch.nature-mints","patch.persistent-items","patch.rare-candy","patch.disguise","patch.multitype",
             "patch.alpha-system","patch.mega-ability-sync","patch.o-power","patch.shiny-rate","patch.gen7-adjustments","patch.cro-integrity"]));
     private static Dictionary<string,OperationType> Build(params (string Kind,string[] Ids)[] groups)=>

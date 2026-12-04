@@ -68,7 +68,8 @@ internal sealed class Map3dsGen7VisibleGrassService
             { "Centre", $"{centre.X},{centre.Y}" }, { "Offset", $"{plan.Delta.X.ToString("0.##", inv)},{plan.Delta.Y.ToString("0.##", inv)},{plan.Delta.Z.ToString("0.##", inv)}" },
             { "Cells", plan.Covered.Count.ToString(inv) }, { "Gameplay", "not tested" },
         };
-        return new EditorProposal(_owner, $"Hierba visible en el bloque {plan.TargetBlock} (área {area:000}, {plan.Covered.Count} casillas)", 0, [new FileChange(_path, source, output)], [.. changes], parameters);
+        return new EditorProposal(_owner, $"Hierba visible en el bloque {plan.TargetBlock} (área {area:000}, {plan.Covered.Count} casillas)", 0, [new FileChange(_path, source, output)], [.. changes], parameters)
+            { Capture = HistoryRecords.Map("map.visible-grass", parameters, [HistoryRecords.Member(_project.History.ProjectRoot, _path, plan.TargetBlock, backend.BlockBytes(plan.TargetBlock)!), HistoryRecords.Member(_project.History.ProjectRoot, _path, plan.TemplateBlock, backend.BlockBytes(plan.TemplateBlock)!)]) };
     }
 
     private static byte[] Decode(byte[] raw)
@@ -112,6 +113,7 @@ internal sealed class Map3dsGen7VisibleGrassService
     {
         if (proposal.Owner != _owner) throw new InvalidOperationException("La propuesta pertenece a otro editor.");
         foreach (var file in proposal.Files) GarcTransaction.ReadUnchanged(file.Path, file.Fingerprint);
-        _project.History.Commit(proposal.Files, Module, proposal.Action, proposal.Changes, proposal.Parameters);
+        _project.History.Commit(proposal.Files, Module, proposal.Action, proposal.Changes, proposal.Parameters,
+            operation: HistoryCapture.Describe(_project.History.ProjectRoot, proposal.Capture, proposal.Files));
     }
 }
