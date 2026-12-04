@@ -134,6 +134,7 @@ public static class NativeBatchGen6Bridge
     public static void ExecuteSession(GameProjectSession project,string templateJson,int seed)=>ExecuteSession(project,templateJson,seed,null);
     internal static void ExecuteSession(GameProjectSession project,string templateJson,int seed,string? catchManifest)
     {
+        using var replay=HistoryCapture.Suppress();
         if(project.Generation!=6)throw new InvalidDataException("El puente nativo requiere Gen6.");
         var doc=GlobalTemplateDocument.Parse(templateJson,project.GameName,6);ValidateDocument(doc);
         var actions=SelectedActions(doc).OrderBy(a=>a.Equals("catchzones.enable",StringComparison.OrdinalIgnoreCase)?0:Key(a.ToLowerInvariant()) is "MachineCompatibility" or "TutorCompatibility"?2:1).ToArray();

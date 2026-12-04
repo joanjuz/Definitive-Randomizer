@@ -54,9 +54,16 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
     public override EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)
     {
         EditorValues.Validate(RandomOptions,options);
-        if(options["Operation"]==0)return base.Preview(options,scope);
+        if(options["Operation"]==0)
+        {
+            var tables=HistoryCapture.Tables(Config,"personal");var custom=base.Preview(options,scope);
+            return new(custom.Owner,custom.Action,custom.Seed,custom.Files,custom.Changes,custom.Parameters,custom.Dependencies)
+            {Capture=Capture("evolutions.customize",options,scope,["Operation","Species","BST","Trade","TradeLevel"],tables,
+                RngContext.Legacy(custom.Seed,RngContext.LocalRandom),"seeded","Usa las tablas Personal cargadas en la sesión.")};
+        }
         int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene evoluciones válidas.");
+        var reads=HistoryCapture.Tables(Config,"personal");
         var records=Records();var sets=records["evolution"].Select(bytes=>Config.Generation==6?(EvolutionSet)new EvolutionSet6(bytes):new EvolutionSet7(bytes)).ToArray();
         var engine=new EvolutionRandomizer(Config,sets);
         engine.Randomizer.rBST=options["OriginalBST"]==1;engine.Randomizer.rEXP=options["Experience"]==1;
@@ -68,7 +75,18 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
         var parameters=options.ToDictionary(p=>p.Key,p=>p.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         parameters["Scope"]=string.Join(",",ids);parameters["Seed"]=seed.ToString();
         parameters["ActionId"]=options["Operation"] switch{1=>"evolutions.randomize",2=>"evolutions.every-level",_=>"evolutions.remove-trade"};
-        return new(ProposalOwner,"Evoluciones · motor original",seed,Build(records),changes,parameters);
+        string[] filters=["Operation","OriginalBST","Experience","Type","Legends","Events"];
+        var capture=options["Operation"]==3?Capture("evolutions.remove-trade",options,ids,["Operation"],reads,null,"exact",null):
+            Capture(options["Operation"]==1?"evolutions.randomize":"evolutions.every-level",options,ids,filters,reads,
+                RngContext.Legacy(seed,RngContext.GlobalUtilRand),"seeded",HistoryCapture.SharedGenerator);
+        return new(ProposalOwner,"Evoluciones · motor original",seed,Build(records),changes,parameters){Capture=capture};
+    }
+    private CapturedOperation Capture(string type,IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,string[] used,
+        IReadOnlyList<(string Path,byte[] Fingerprint)> reads,RngContext? rng,string potential,string? reason)
+    {
+        int[] ids=scope.Distinct().Order().ToArray();
+        var config=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options,used),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
+        return new(type,config){Rng=rng,Reads=reads,Potential=potential,Reason=reason};
     }
     protected override IReadOnlyList<EditorGroup> ReadRecord(int id,Dictionary<string,byte[][]> records)
     {

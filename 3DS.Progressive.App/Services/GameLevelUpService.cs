@@ -102,7 +102,10 @@ public sealed class GameLevelUpService:ILevelUpSource
         _sha=SHA256.HashData(output);
         _config.InitializeLearnset();
     }
-    public LevelUpBatchPreview PrepareRandomization(LevelUpRandomSettings settings,bool metronome=false)
+    public LevelUpBatchPreview PrepareRandomization(LevelUpRandomSettings settings,bool metronome=false)=>Prepare(settings,metronome,null);
+    /// <summary>Randomizes from a seed the caller created, so the history can record the one actually used.</summary>
+    internal LevelUpBatchPreview PrepareSeededRandomization(LevelUpRandomSettings settings,int seed)=>Prepare(settings,false,seed);
+    private LevelUpBatchPreview Prepare(LevelUpRandomSettings settings,bool metronome,int? seed)
     {
         if(settings.ExpandTo is <1 or >100||settings.SpreadTo is <1 or >100||
            settings.StabPercent is <0 or >100)
@@ -111,6 +114,7 @@ public sealed class GameLevelUpService:ILevelUpSource
         byte[][] files=new GARC.MemGARC(before).Files;
         var sets=files.Select(data=>new Learnset6(data)).ToArray();
         var effective=settings;
+        var reads=HistoryCapture.Tables(_config,"personal","move");
         if(metronome)
         {
             for(int i=1;i<sets.Length;i++)
@@ -135,6 +139,8 @@ public sealed class GameLevelUpService:ILevelUpSource
                 STABFirst=settings.BiasByType,BannedMoves=banned.ToArray(),
                 Learn4Level1=settings.StartWithFour,OrderByPower=settings.ScalePowerByLevel
             };
+            // Same engine and draws; the seed only fixes where the sequence starts.
+            if(seed is {} start)pk3DS.Core.Util.ReseedRand(start);
             randomizer.Execute();
         }
         var changes=new List<BatchChange>();
@@ -150,7 +156,20 @@ public sealed class GameLevelUpService:ILevelUpSource
         byte[] result=GarcTransaction.Build(before,_config.GetGARCReference("levelup"),files,
             preserveRecordSize:false);
         return new LevelUpBatchPreview(before,result,changes,metronome?"Modo Metrónomo (todos)":"Randomizar todos",
-            metronome?null:effective);
+            metronome?null:effective){Capture=Capture(metronome?null:effective,seed,reads)};
+    }
+    private static CapturedOperation Capture(LevelUpRandomSettings? settings,int? seed,IReadOnlyList<(string Path,byte[] Fingerprint)> reads)
+    {
+        var config=new System.Text.Json.Nodes.JsonObject{["Scope"]="All"};
+        if(settings is null)return new("level-up-moves.metronome",config){Potential="exact",Reads=reads};
+        config["Settings"]=System.Text.Json.JsonSerializer.SerializeToNode(settings with{Exclusions=null});
+        config["Settings"]!.AsObject().Remove("Exclusions");
+        config["Exclusions"]=HistoryCapture.Numbers(settings.Exclusions??[]);
+        return new("level-up-moves.randomize",config)
+        {
+            Rng=seed is {} used?RngContext.Legacy(used,RngContext.GlobalUtilRand):null,Reads=reads,
+            Potential=seed is null?"rules":"seeded",Reason=seed is null?"Se preparó sin una semilla registrable.":HistoryCapture.SharedGenerator
+        };
     }
     /// <summary>Moves the editor's randomization never picks (Struggle, Sketch, Baton Pass, Hyperspace Fury, Z-Moves, and the
     /// chosen fixed-damage and Gen6 HM exclusions). Batch's original Gen6 form keeps its own list for older recipes.</summary>
@@ -187,9 +206,11 @@ public sealed class GameLevelUpService:ILevelUpSource
         if(!before.AsSpan().SequenceEqual(preview.Original))
             throw new IOException("El GARC cambió desde la vista previa. Vuelve a generar la randomización.");
         // A randomization records its complete options (never its results) so a recipe can replay it.
-        _project.History.Commit([new FileChange(_path,before,preview.Output)],
+        FileChange[] files=[new FileChange(_path,before,preview.Output)];
+        _project.History.Commit(files,
             "Level Up Moves",preview.Action,preview.Changes,
-            preview.Settings is {} settings?LevelUpRandomizationRecipe.HistoryParameters(settings):null);
+            preview.Settings is {} settings?LevelUpRandomizationRecipe.HistoryParameters(settings):null,
+            operation:HistoryCapture.Describe(_project.History.ProjectRoot,preview.Capture,files));
         _sha=SHA256.HashData(preview.Output);
         _config.InitializeLearnset();
     }
@@ -221,4 +242,5 @@ public sealed record LevelUpBatchPreview(byte[] Original,byte[] Output,
 {
     /// <summary>The source's own proposal (Nintendo DS); the 3DS one is the GARC above.</summary>
     public object? Token {get;init;}
+    internal CapturedOperation? Capture {get;init;}
 }

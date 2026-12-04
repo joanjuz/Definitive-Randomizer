@@ -118,6 +118,7 @@ internal static class HistoryOperationCapture
 
     internal static int ReplayBatch(GameProjectSession project,string key,JsonObject p,bool validateOnly)
     {
+        using var replay=HistoryCapture.Suppress();
         Validate(BatchKind,p);var action=Enum.Parse<BatchAction>(p["Action"]!.GetValue<string>());
         var settings=p["Settings"]!.Deserialize<BatchSettings>()??throw new InvalidDataException("Ajustes vacíos.");settings=settings with{Seed=Seed(key),TemplatePath=null};
         string? folder=null;
@@ -163,6 +164,7 @@ internal static class HistoryOperationCapture
     }
     internal static int ReplayEditor(GameProjectSession project,JsonObject p,bool validateOnly,string? key=null)
     {
+        using var replay=HistoryCapture.Suppress();
         Validate(EditorKind,p);
         // Level Up Moves (3DS) is not a record editor: it replays through its own service with a seed derived from the run.
         if(LevelUpRandomizationRecipe.IsOperation(p))return LevelUpRandomizationRecipe.Replay(project,p,Seed(key??EditorKind+":"+p["HistoryEntry"]),validateOnly);

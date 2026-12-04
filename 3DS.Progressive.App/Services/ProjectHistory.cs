@@ -144,11 +144,12 @@ public sealed partial class ProjectHistory
         }).ToArray()
     };
     internal byte[] CommitGarc(string path,pk3DS.Core.GARCReference reference,byte[] fingerprint,byte[][] records,
-        string module,string action,IEnumerable<BatchChange> changes,IReadOnlyDictionary<string,string>? parameters=null,bool mini=false)
+        string module,string action,IEnumerable<BatchChange> changes,IReadOnlyDictionary<string,string>? parameters=null,bool mini=false,CapturedOperation? capture=null)
     {
         byte[] source=GarcTransaction.ReadUnchanged(path,fingerprint);
         byte[] output=GarcTransaction.Build(source,reference,records,mini);
-        Commit([new FileChange(path,source,output)],module,action,changes,parameters);
+        FileChange[] files=[new FileChange(path,source,output)];
+        Commit(files,module,action,changes,parameters,operation:HistoryCapture.Describe(_root,capture,files));
         return SHA256.HashData(output);
     }
     internal static IEnumerable<BatchChange> ValueChanges<T>(int id,string name,T before,T after)=>

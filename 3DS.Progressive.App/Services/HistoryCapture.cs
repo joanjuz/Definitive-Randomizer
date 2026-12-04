@@ -1,0 +1,76 @@
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+using pk3DS.Core;
+
+namespace ThreeDS.Progressive.Services;
+
+/// <summary>
+/// What a proposal actually ran with, frozen when it was prepared: later changes in the interface never reach it.
+/// <see cref="Reads"/> are the other files the randomization read, with the fingerprint they had then.
+/// </summary>
+internal sealed record CapturedOperation(string Type,JsonObject Config)
+{
+    internal RngContext? Rng {get;init;}
+    internal IReadOnlyList<(string Path,byte[] Fingerprint)> Reads {get;init;}=[];
+    internal IReadOnlyList<byte[]> Embedded {get;init;}=[];
+    internal string Potential {get;init;}="rules";
+    internal string? Reason {get;init;}
+}
+
+internal static class HistoryCapture
+{
+    internal const string SharedGenerator="Usa el generador global compartido y estados estáticos sin aislar.";
+    private static readonly AsyncLocal<int> Suppressed=new();
+
+    /// <summary>
+    /// Replays of recipes, templates and Batch run the same editor services. They are not captured as editor operations:
+    /// their identity belongs to the recipe that runs them.
+    /// </summary>
+    internal static IDisposable Suppress(){Suppressed.Value++;return new Release();}
+    private sealed class Release:IDisposable{private bool _done;public void Dispose(){if(!_done){_done=true;Suppressed.Value--;}}}
+
+    /// <summary>The description that joins the commit of <paramref name="targets"/>; each applied proposal is a new application.</summary>
+    internal static HistoryOperation? Describe(string root,CapturedOperation? capture,IReadOnlyList<FileChange> targets)
+    {
+        if(capture is null||Suppressed.Value>0)return null;
+        // Previous fingerprints: of every file the commit may write, and of the other files that were read.
+        var files=targets.Select(f=>(f.Path,f.Fingerprint)).Concat(capture.Reads)
+            .Select(f=>new HistoryReference("file",Reference(root,f.Path),Convert.ToHexString(f.Fingerprint)))
+            .DistinctBy(r=>r.Ref,StringComparer.OrdinalIgnoreCase).OrderBy(r=>r.Ref,StringComparer.Ordinal).ToArray();
+        return new HistoryOperation(capture.Type,capture.Config,Guid.NewGuid(),HistoryApplication.Editor())
+        {Rng=capture.Rng,Dependencies=files,Embedded=capture.Embedded,Potential=capture.Potential,Reason=capture.Reason};
+    }
+    /// <summary>Project-relative path; a file outside the project keeps only its name (its content travels embedded).</summary>
+    private static string Reference(string root,string path)
+    {
+        string relative=Path.GetRelativePath(root,path).Replace('\\','/');
+        return Path.IsPathRooted(relative)||relative==".."||relative.StartsWith("../",StringComparison.Ordinal)?"external:"+Path.GetFileName(path):relative;
+    }
+
+    internal static JsonNode Scope(IReadOnlyList<int> ids,int total)=>ids.Count==total?JsonValue.Create("All")!:Numbers(ids);
+    internal static JsonArray Numbers(IEnumerable<int> values)=>new(values.Select(v=>(JsonNode)JsonValue.Create(v)).ToArray());
+    internal static JsonObject Options(IReadOnlyDictionary<string,int> options,IEnumerable<string>? keys=null)
+    {
+        var result=new JsonObject();
+        foreach(string key in (keys??options.Keys).Order(StringComparer.Ordinal))if(options.TryGetValue(key,out int value))result[key]=value;
+        return result;
+    }
+    internal static byte[] Text(string text)=>Encoding.UTF8.GetBytes(text);
+
+    internal static List<(string Path,byte[] Fingerprint)> Tables(GameConfig config,params string[] names)
+    {
+        var result=new List<(string,byte[])>();
+        foreach(string name in names)
+        {
+            if(config.GetGARCReference(name) is not {} reference)continue;
+            string path=Path.Combine(config.RomFS,reference.Reference);
+            if(File.Exists(path))result.Add((path,SHA256.HashData(File.ReadAllBytes(path))));
+        }
+        return result;
+    }
+    internal static List<(string Path,byte[] Fingerprint)> Code(GameConfig config)=>
+        (Directory.Exists(config.ExeFS)?Directory.EnumerateFiles(config.ExeFS):[]).Where(p=>Path.GetFileNameWithoutExtension(p).Contains("code"))
+            .Select(p=>(p,SHA256.HashData(File.ReadAllBytes(p)))).ToList();
+}

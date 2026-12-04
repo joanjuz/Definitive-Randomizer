@@ -91,7 +91,32 @@ public sealed partial class GameProjectSession
             action == BatchAction.PersonalRandomize ? "Randomizar Pokémon" :
             action == BatchAction.PersonalModify ? "Modificar Pokémon" : "Excluir Shadow Tag y Arena Trap",
             s.Seed, ids.Length, changes, s.BanTraps || action == BatchAction.BanTrappingAbilities, dependencies: dependencies,
-            parameters:Parameters(action,s,ids,dependencies,statPath,statBytes,statRows));
+            parameters:Parameters(action,s,ids,dependencies,statPath,statBytes,statRows)){Capture=Capture(action,s,ids,dependencies,statPath,statBytes)};
+    }
+    /// <summary>Only the settings this action read, with the session rules that overrode them.</summary>
+    private CapturedOperation Capture(BatchAction action,BatchSettings s,int[] ids,List<(string Path,byte[] Fingerprint)> dependencies,string? statPath,byte[]? statBytes)
+    {
+        var config=new System.Text.Json.Nodes.JsonObject{["Action"]=action.ToString(),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
+        var all=System.Text.Json.JsonSerializer.SerializeToNode(s)!.AsObject();
+        string[] used=action switch
+        {
+            BatchAction.PersonalRandomize=>["Stats","Shuffle","StatSlots","Deviation","Types","SingleTypeChance","Abilities","WonderGuard","Items","Catch","Eggs","SameEggChance","Tms","Hms","TypeTutors","SpecialTutors"],
+            BatchAction.PersonalModify=>["PersonalTemplate","RemoveEvs","SlowGrowth","ScaleExperience","ExperiencePercent","ClearCompatibility","FullTms","FullHms","FullTypeTutors","FullSpecialTutors","QuickHatch","SetCatch","CatchValue","SetCall","CallValue"],
+            _=>[]
+        };
+        foreach(string key in used)config[key]=all[key]?.DeepClone();
+        if(action==BatchAction.PersonalRandomize){config["Hms"]=SupportsHms&&s.Hms;config["SpecialTutors"]=SupportsSpecialTutors&&s.SpecialTutors;}
+        if(action!=BatchAction.BanTrappingAbilities)config["BanTraps"]=s.BanTraps||TrappingAbilitiesBanned;
+        var embedded=new List<byte[]>();
+        if(statPath is not null&&statBytes is not null)
+        {config["Template"]=new System.Text.Json.Nodes.JsonObject{["FileName"]=Path.GetFileName(statPath),["Sha256"]=ProjectHistory.Hash(statBytes)};embedded.Add(statBytes);}
+        var reads=dependencies.Concat(HistoryCapture.Code(_config)).ToList();
+        return action switch
+        {
+            BatchAction.PersonalRandomize=>new("personal.randomize",config){Rng=RngContext.Legacy(s.Seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=HistoryCapture.SharedGenerator,Reads=reads},
+            BatchAction.PersonalModify=>new("personal.modify",config){Potential="exact",Reads=reads,Embedded=embedded},
+            _=>new("personal.ban-traps",config){Potential="exact",Reads=reads}
+        };
     }
     private Dictionary<string,string> Parameters(BatchAction action,BatchSettings s,int[] ids,List<(string Path,byte[] Fingerprint)> dependencies,string? statPath,byte[]? statBytes,PokemonStatTemplates.PokemonStatPatchRow[] statRows)
     {
@@ -110,7 +135,7 @@ public sealed partial class GameProjectSession
             throw new InvalidOperationException("La vista previa pertenece a otra sesión o quedó desactualizada.");
         foreach (var dependency in preview.Dependencies) GarcTransaction.ReadUnchanged(dependency.Path, dependency.Fingerprint);
         _diskFingerprint = History.CommitGarc(_personalPath, _config.GetGARCReference("personal"),
-            preview.Fingerprint, preview.CopyRecords(),"Pokémon",preview.Action,preview.Changes,preview.Parameters);
+            preview.Fingerprint, preview.CopyRecords(),"Pokémon",preview.Action,preview.Changes,preview.Parameters,capture:preview.Capture);
         _config.InitializePersonal();
         if (preview.BanTraps) TrappingAbilitiesBanned = true;
     }

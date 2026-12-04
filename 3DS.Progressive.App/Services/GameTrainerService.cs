@@ -74,7 +74,13 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
             {"Controls",System.Text.Json.JsonSerializer.Serialize(input)},{"TrainerTemplate",engine.Capture(input)}};
         // Only with Progressive Move Power on: what it replaced, removed or could not satisfy.
         if(engine.LastMovePowerReport is {} report)parameters[MovePowerReportKey]=report;
-        return new(ProposalOwner,"Randomizar Entrenadores",seed,Build(records),changes,parameters,dependencies);
+        // The template the engine ran with holds the rules, caps, scaling, move power, items and exclusions.
+        byte[] template=HistoryCapture.Text(parameters["TrainerTemplate"]);
+        var captured=new System.Text.Json.Nodes.JsonObject{["Controls"]=HistoryCapture.Options(input),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
+            ["TemplateSha256"]=ProjectHistory.Hash(template)};
+        return new(ProposalOwner,"Randomizar Entrenadores",seed,Build(records),changes,parameters,dependencies)
+        {Capture=new("trainers.randomize",captured){Rng=RngContext.Legacy(seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=HistoryCapture.SharedGenerator,
+            Reads=dependencies,Embedded=[template]}};
     }
     protected override IReadOnlyList<EditorGroup> ReadRecord(int id,Dictionary<string,byte[][]> records)
     {

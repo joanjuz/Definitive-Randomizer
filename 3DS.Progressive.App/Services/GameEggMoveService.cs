@@ -66,15 +66,17 @@ public sealed class GameEggMoveService : ArchiveProjectEditor
         var archives=Records();var all=archives["eggmove"];
         var original=all.Select(x=>x.ToArray()).ToArray();
         EggMoves[] sets=all.Select(Make).ToArray();
+        var reads=HistoryCapture.Tables(Config,"personal","move");
+        int[] banned=Config.Generation==6
+            ? [165,621,..(options["Hms"]==0?new[]{15,19,57,70,127,249,291}:Array.Empty<int>())]
+            : [165,621,464,..Legal.Z_Moves];
         var engine=new EggMoveRandomizer(Config,sets)
         {
             Expand=options["Expand"]==1,
             ExpandTo=options["Count"],
             STAB=options["STAB"]==1,
             STABPercent=options["STABPercent"],
-            BannedMoves=Config.Generation==6
-                ? [165,621,..(options["Hms"]==0?new[]{15,19,57,70,127,249,291}:Array.Empty<int>())]
-                : [165,621,464,..Legal.Z_Moves]
+            BannedMoves=banned
         };
         Util.ReseedRand(seed);
         engine.Execute();
@@ -92,7 +94,10 @@ public sealed class GameEggMoveService : ArchiveProjectEditor
         var props=options.ToDictionary(p=>p.Key,p=>p.Value.ToString());
         props["Scope"]=string.Join(",",ids);props["Seed"]=seed.ToString();
         props["ActionId"]="egg-moves.randomize";
+        var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
+            ["BannedMoves"]=HistoryCapture.Numbers(banned)};
         return new EditorProposal(ProposalOwner,"Randomizar Egg Moves",seed,
-            Build(archives),changes,props);
+            Build(archives),changes,props)
+        {Capture=new("egg-moves.randomize",captured){Rng=RngContext.Legacy(seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=HistoryCapture.SharedGenerator,Reads=reads}};
     }
 }

@@ -88,6 +88,7 @@ internal static class LevelUpRandomizationRecipe
     {
         if(Unsupported(project,payload) is {} why)throw new InvalidDataException("No se puede reproducir «"+Module+" · "+Action+"»: "+why+".");
         var settings=Read(payload["Options"]!.AsObject()) with{Exclusions=Exclusions(payload)};
+        using var replay=HistoryCapture.Suppress();
         var service=new GameLevelUpService(project);
         pk3DS.Core.Util.ReseedRand(seed);
         var preview=service.PrepareRandomization(settings);

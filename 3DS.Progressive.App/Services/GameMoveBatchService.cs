@@ -35,7 +35,14 @@ public sealed partial class GameMoveService
         }
         return new BatchPreview(_batchOwner, _sha, records,
             action == BatchAction.Metronome ? "Modo Metrónomo" : "Randomizar movimientos", settings.Seed, ids.Length, changes,
-            parameters:ProjectHistory.Settings(settings,ids,total:Entries.Count));
+            parameters:ProjectHistory.Settings(settings,ids,total:Entries.Count)){Capture=Capture(action,settings,ids)};
+    }
+    private CapturedOperation Capture(BatchAction action,BatchSettings s,int[] ids)
+    {
+        var config=new System.Text.Json.Nodes.JsonObject{["Action"]=action.ToString(),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
+        if(action==BatchAction.Metronome)return new("moves.metronome",config){Potential="exact"};
+        config["MoveTypes"]=s.MoveTypes;config["MoveCategories"]=s.MoveCategories;config["TypeCount"]=Types.Count;
+        return new("moves.randomize",config){Rng=RngContext.Legacy(s.Seed,RngContext.LocalRandom),Potential="exact"};
     }
 
     public void ApplyMovePreview(BatchPreview preview)
@@ -47,7 +54,7 @@ public sealed partial class GameMoveService
         byte[] source = GarcTransaction.ReadUnchanged(_path, preview.Fingerprint);
         byte[] output = GarcTransaction.Build(source, _config.GetGARCReference("move"), preview.CopyRecords(), !_config.XY);
         var files = new[] { new FileChange(_path, source, output) }.Concat(preview.AdditionalFiles).ToArray();
-        _history.Commit(files,"Movimientos",preview.Action,preview.Changes,preview.Parameters);
+        _history.Commit(files,"Movimientos",preview.Action,preview.Changes,preview.Parameters,operation:HistoryCapture.Describe(_history.ProjectRoot,preview.Capture,files));
         _sha = SHA256.HashData(output);
         _config.InitializeMoves();
         if (_config.Language == 6 && preview.AdditionalFiles.Any(f => f.Path == Path.Combine(_config.RomFS, _config.GetGARCFileName("gametext"))))

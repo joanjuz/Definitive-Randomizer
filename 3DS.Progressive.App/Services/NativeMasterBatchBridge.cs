@@ -184,6 +184,7 @@ public static class NativeMasterBatchBridge
     public static void Execute(string root,string templateJson,int seed,string module)=>ExecuteSession(GameProjectSession.Open(root,recoverInterruptedSave:false),templateJson,seed,module);
     public static void ExecuteSession(GameProjectSession project,string templateJson,int seed,string module)
     {
+        using var replay=HistoryCapture.Suppress();
         var document=GlobalTemplateDocument.Parse(templateJson,project.GameName,project.Generation,project.GameConfiguration.XY?Environment.GetEnvironmentVariable("DEFINITIVE_TEMPLATE_PATH"):null);ProjectFeatureAvailability.ValidateActions(project,document.Actions);ValidateDocument(document);
         if(!Selected(document,module))throw new InvalidDataException("No hay configuración nativa seleccionada: "+module);
         var result=Preview(project,module,Read(document,module)!,seed);
