@@ -24,6 +24,27 @@ La entrada del diario se escribe en su forma normalizada de siempre (sin `Seed` 
 | Level Up | `level-up-moves.randomize` / `.metronome` | `global-util-rand` / ninguna | sembrada / exacta |
 | Entrenadores | `trainers.randomize` (template efectivo incorporado: reglas, límites, escalado, potencia de movimientos, objetos y exclusiones) | `global-util-rand` | sembrada |
 
+### Editores secundarios
+
+| Editor (juegos) | Tipos | Qué se registra |
+| --- | --- | --- |
+| MT/MO (X/Y, ORAS, SM, USUM) | `machines.randomize`, `machines.presets`, `machines.compatibility` | opciones, exclusiones, semillas, filas cambiadas a mano; la compatibilidad, sus dos ajustes |
+| Tutores (ORAS, USUM) | `tutors.randomize`, `tutors.presets`, `tutors.compatibility` | alcance, exclusiones, precios, semillas |
+| Tiendas (X/Y, ORAS) | `shops.randomize`, `shops.presets` | opciones, alcance, catálogo y prohibidos, precios fijos, borrador manual, mentas |
+| Tiendas (SM, USUM) | `shops.randomize`, `shops.presets` | cada preset en orden con su semilla y restricciones, compra única y lista blanca, tiendas tocadas a mano |
+| Intercambios | `trades.randomize`, `trades.accept-any` | opciones |
+| Estáticos (X/Y, ORAS, SM, USUM) | `statics.randomize`, `statics.totem-bst`, `statics.totem-level-caps`, `statics.gift-baseline` | opciones (en Gen6, las efectivas de cada perfil), reglas Totem |
+| Salvajes | `encounters.randomize` | opciones y rangos BST; en SM/USUM, el template Wild efectivo incorporado |
+| Objetos de campo | `field-items.randomize` | opciones, alcance elegible, mentas y template efectivo (en SM/USUM el diario solo guarda identificador, alcance y semilla) |
+| Pickup | `pickup.randomize` | tabla de probabilidades, mentas y objetos cambiados a mano |
+| «Quitar formas Mega obtenibles» | `records.without-megas` | editor |
+
+- Las aleatorias usan generador propio pero tablas cargadas en la sesión: capacidad `seeded`. Las compatibilidades MT/tutores, que solo usan bytes verificados, quedan como `exact` potencial.
+- Los estáticos Totem reciben la semilla desde la vista; la lógica no cambia.
+- En tiendas SM/USUM con varios presets aleatorios, la semilla principal es la del primero y cada paso guarda la suya.
+- No se registran todavía: ediciones manuales sin randomización, diálogos de intercambios, precios de objetos y mecánicas nativas.
+- Volver a activar «aceptar cualquier Pokémon» cuando ya está activo no crea entrada.
+
 - Se registra lo que se aplicó: la configuración queda congelada al preparar la propuesta. Una propuesta descartada, cancelada o fallida no deja entrada.
 - Dependencias: huella previa de los archivos que se escriben y de los leídos que se conocen. Las tablas en memoria son las de la sesión.
 - Level Up: el editor 3DS crea la semilla antes de generar la vista previa; antes la secuencia partía de un estado no registrado. El motor y sus sorteos son los mismos.

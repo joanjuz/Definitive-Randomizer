@@ -183,14 +183,19 @@ public sealed partial class GameFieldItems6Service : IProjectEditor,IOptionTempl
             for(int i=values.Length-1;i>0;i--){int j=random.Next(i+1);(values[i],values[j])=(values[j],values[i]);}
         }
         var proposal=Prepare(ids.Select((id,i)=>(id,values[i])).ToDictionary(p=>p.id,p=>p.Item2),"Randomizar objetos de campo",seed);
-        return mintEvidence is null?proposal:Gen6MintRecipeBridge.WithEvidence(proposal,mintEvidence,"Gen6MintItems.IncludeFieldItems",true);
+        if(mintEvidence is not null)proposal=Gen6MintRecipeBridge.WithEvidence(proposal,mintEvidence,"Gen6MintItems.IncludeFieldItems",true);
+        byte[] template=HistoryCapture.Text(CaptureOptions(options));
+        var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
+            ["IncludeMints"]=mintEvidence is not null,["TemplateSha256"]=ProjectHistory.Hash(template)};
+        return proposal.Captured(HistoryCapture.Seeded("field-items.randomize",captured,seed,proposal.Dependencies,[template]));
     }
     public void Apply(EditorProposal proposal)
     {
         if(proposal.Owner!=_owner)throw new InvalidOperationException("La propuesta pertenece a otra sesión.");
         _=ReadSource();foreach(var f in proposal.Files)GarcTransaction.ReadUnchanged(f.Path,f.Fingerprint);
         using var held=MintItemDependency.Lock(_project,proposal.Dependencies,proposal.Files);
-        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters);
+        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters,
+            operation:HistoryCapture.Describe(_project.History.ProjectRoot,proposal.Capture,proposal.Files));
         _scriptsHash=SHA256.HashData(File.ReadAllBytes(_scriptsPath));if(_codePath!=null)_codeHash=SHA256.HashData(File.ReadAllBytes(_codePath));
         var display=ReadSource();RefreshDisplay(display.Records,display.Code);
     }

@@ -41,6 +41,7 @@ public sealed partial class GameMachineTutorService
     private readonly int[] _originalPrices;
     private readonly int[] _originalTutorMoves;
     private int[]? _generatedMachines,_generatedTutorMoves;
+    private readonly List<int> _machineSeeds=[],_tutorSeeds=[];
     private object[] ManualMachines()=>Machines.Where((row,i)=>row.MoveId!=(_generatedMachines is null?_originalTm[i]:_generatedMachines[i])).Select(r=>(object)new{r.Number,r.MoveId}).ToArray();
     private object[] ManualTutors(bool full)=>Tutors.Select((r,i)=>new{r.Number,r.MoveId,r.Price,MoveChanged=full&&r.MoveId!=(_generatedTutorMoves is null?_originalTutorMoves[i]:_generatedTutorMoves[i]),PriceChanged=r.Price!=_originalPrices[i]}).Where(r=>r.MoveChanged||r.PriceChanged).Cast<object>().ToArray();
     public IReadOnlyList<MachineMoveRow> Machines {get;}
@@ -116,7 +117,14 @@ public sealed partial class GameMachineTutorService
         foreach(var row in Machines)
             if(!excluded.Contains(row.MoveId)&&!Legal.Z_Moves.Contains(row.MoveId))
                 row.MoveId=pool[cursor++];
-        _generatedMachines=Machines.Select(r=>r.MoveId).ToArray();
+        _generatedMachines=Machines.Select(r=>r.MoveId).ToArray();_machineSeeds.Add(seed);
+    }
+    private CapturedOperation? CaptureMachines(bool synchronizeDescriptions,object[] manual)
+    {
+        if(_machineSeeds.Count==0)return null;
+        var config=new System.Text.Json.Nodes.JsonObject{["Seeds"]=HistoryCapture.Numbers(_machineSeeds),["Excluded"]=HistoryCapture.Numbers([165,621,166,226]),["ExcludeZMoves"]=true,
+            ["SynchronizeDescriptions"]=synchronizeDescriptions,["ManualRows"]=System.Text.Json.JsonSerializer.SerializeToNode(manual)};
+        return HistoryCapture.Seeded("machines.randomize",config,_machineSeeds[^1],HistoryCapture.Tables(_project.GameConfiguration,"move"));
     }
     internal (IReadOnlyList<FileChange> Files,IReadOnlyList<BatchChange> Changes) PrepareMachines(bool synchronizeDescriptions)
     {
@@ -137,7 +145,9 @@ public sealed partial class GameMachineTutorService
         var explicitRows=ManualMachines();
         using var manual=Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1"?null:explicitRows.Length>0?ManualOperationScope.Begin("machines7","machines7",new{Rows=explicitRows,SynchronizeDescriptions=synchronizeDescriptions}):_generatedMachines is not null?ManualOperationScope.Begin("random-only","",new{ActionId="tms.randomize"}):null;
         var preview=PrepareMachines(synchronizeDescriptions);
-        _project.History.Commit(preview.Files,"MT y tutores","Editar MT",preview.Changes);
+        _project.History.Commit(preview.Files,"MT y tutores","Editar MT",preview.Changes,
+            operation:HistoryCapture.Describe(_project.History.ProjectRoot,CaptureMachines(synchronizeDescriptions,explicitRows),preview.Files));
+        _machineSeeds.Clear();
         if(synchronizeDescriptions)_project.GameConfiguration.InitializeGameText();
         _project.RefreshMoveAssignments();
         // The shell refreshes assignment names only after project reload; do not trust cached IDs.

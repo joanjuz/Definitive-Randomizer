@@ -9,7 +9,10 @@ namespace ThreeDS.Progressive.Services;
 /// <summary>Frozen Shop.cro + code.bin update, both verified before any write.</summary>
 public sealed record TutorEditPreview(
     byte[] ShopOriginal, byte[] ShopOutput, byte[] CodeOriginal, byte[] CodeOutput,
-    IReadOnlyList<BatchChange> Changes, int CodeSlotsChanged);
+    IReadOnlyList<BatchChange> Changes, int CodeSlotsChanged)
+{
+    internal CapturedOperation? Capture {get;init;}
+}
 
 public sealed partial class GameMachineTutorService
 {
@@ -31,7 +34,7 @@ public sealed partial class GameMachineTutorService
             if(Tutors[i].MoveId!=pool[i])differences++;
             Tutors[i].MoveId=pool[i];
         }
-        _generatedTutorMoves=Tutors.Select(r=>r.MoveId).ToArray();
+        _generatedTutorMoves=Tutors.Select(r=>r.MoveId).ToArray();_tutorSeeds.Add(seed);
         return differences;
     }
 
@@ -95,7 +98,14 @@ public sealed partial class GameMachineTutorService
             ?UsumTutorCodePatch.Prepare(_codeOriginal,Tutors.Select(t=>(ushort)t.MoveId).ToArray())
             :new((byte[])_codeOriginal.Clone(),0,0);
         return new TutorEditPreview((byte[])_shopOriginal.Clone(),shop,
-            (byte[])_codeOriginal.Clone(),code.Output,differences,code.ChangedSlots);
+            (byte[])_codeOriginal.Clone(),code.Output,differences,code.ChangedSlots){Capture=CaptureTutors()};
+    }
+    private CapturedOperation? CaptureTutors()
+    {
+        if(_tutorSeeds.Count==0)return null;
+        var config=new System.Text.Json.Nodes.JsonObject{["Seeds"]=HistoryCapture.Numbers(_tutorSeeds),["Excluded"]=HistoryCapture.Numbers(TutorExceptions),["ExcludeZMoves"]=true,
+            ["ManualRows"]=System.Text.Json.JsonSerializer.SerializeToNode(ManualTutors(true))};
+        return HistoryCapture.Seeded("tutors.randomize",config,_tutorSeeds[^1],HistoryCapture.Tables(_project.GameConfiguration,"move"));
     }
 
     public void ApplyTutorEdits(TutorEditPreview preview)
@@ -125,7 +135,8 @@ public sealed partial class GameMachineTutorService
             {
                 ["CodeSyncSlots"]=preview.CodeSlotsChanged.ToString(),
                 ["Formato"]="USUM Tutor native ARM table (67 slots)"
-            });
+            },operation:HistoryCapture.Describe(_project.History.ProjectRoot,preview.Capture,files));
+        _tutorSeeds.Clear();
         _project.RefreshMoveAssignments();
     }
 }

@@ -247,13 +247,17 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
             if(rowOptions["RemoveLocks"]==1)v["ShinyLock"]=0;
             Write(id,v,result);changes.AddRange(EditorValues.Diff(id,Entries.First(e=>e.Id==id).Name,old,Read(id,result)));
         }
-        return Build(before,result,changes,"Randomizar "+Title,seed,options.ToDictionary(p=>p.Key,p=>p.Value.ToString()));
+        var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
+            ["Profiles"]=new System.Text.Json.Nodes.JsonObject(profileOptions.Select(p=>KeyValuePair.Create(p.Key,(System.Text.Json.Nodes.JsonNode?)HistoryCapture.Options(p.Value.ToDictionary(o=>o.Key,o=>o.Value)))))};
+        return Build(before,result,changes,"Randomizar "+Title,seed,options.ToDictionary(p=>p.Key,p=>p.Value.ToString()))
+            .Captured(HistoryCapture.Seeded("statics.randomize",captured,seed,HistoryCapture.Tables(_game,"personal")));
     }
     public void Apply(EditorProposal proposal)
     {
         if(proposal.Owner!=_owner)throw new InvalidOperationException("La propuesta pertenece a otra sesión.");
         GarcTransaction.ReadUnchanged(_path,_hash);
-        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters);
+        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters,
+            operation:HistoryCapture.Describe(_project.History.ProjectRoot,proposal.Capture,proposal.Files));
         _hash=SHA256.HashData(File.ReadAllBytes(_path));
     }
 }

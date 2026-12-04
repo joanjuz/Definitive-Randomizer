@@ -244,6 +244,15 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
         };
     }
 
+    private protected override CapturedOperation CaptureRandomization(IReadOnlyDictionary<string,int> options,int[] ids,int seed)
+    {
+        var config=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
+        var embedded=new List<byte[]>();
+        // The effective Wild template: the loaded one (with anything this version does not edit) plus the applied options.
+        if(SupportsWildTemplate){byte[] template=HistoryCapture.Text(CaptureOptions(options));embedded.Add(template);config["TemplateSha256"]=ProjectHistory.Hash(template);}
+        var reads=HistoryCapture.Tables(Config,Config.Generation==7?["personal","zonedata","worlddata"]:["personal"]);
+        return HistoryCapture.Seeded("encounters.randomize",config,seed,reads,embedded);
+    }
     protected override Dictionary<string,int> Randomize(int id,IReadOnlyDictionary<string,int> options,Dictionary<string,byte[][]> records,Random random)
     {
         var values=EditorValues.Flatten(ReadRecord(id,records));

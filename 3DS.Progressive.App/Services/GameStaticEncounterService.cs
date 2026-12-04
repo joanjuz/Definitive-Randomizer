@@ -158,7 +158,7 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
             {
                 ["Scope"]="Regalos 3+, excluyendo iniciales 0-2",
                 ["Rule"]="Regalos 4-13: Squirtle / restantes: Arcanine"
-            });
+            }){Capture=new("statics.gift-baseline",new System.Text.Json.Nodes.JsonObject{["Scope"]="GiftsFrom3"}){Potential="exact"}};
     }
 
     private const int TradeHookOffset=0x2843F4;
@@ -222,16 +222,24 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
                 ["Scope"]="Todos los intercambios USUM",
                 ["Patch"]="TradeHook 2843F4 / Wrapper 4B9C00",
                 ["Integrity"]="Hook original y code-cave comprobados; escritura atómica de los dos archivos"
-            });
+            }){Capture=new("trades.accept-any",new System.Text.Json.Nodes.JsonObject{["Scope"]="All"}){Potential="exact"}};
     }
-    public EditorProposal PreviewTotemRules(IReadOnlyList<TotemRuleRow> rules,bool bstMode)
+    public EditorProposal PreviewTotemRules(IReadOnlyList<TotemRuleRow> rules,bool bstMode)=>
+        PreviewTotemRules(rules,bstMode,System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue));
+    internal EditorProposal PreviewTotemRules(IReadOnlyList<TotemRuleRow> rules,bool bstMode,int seed)
     {
         if(!SupportsTotemRules)throw new NotSupportedException("Solo USUM.");
         if(rules.GroupBy(x=>x.Id).Any(x=>x.Count()>1))
             throw new ArgumentException("La tabla de Totem contiene índices duplicados.");
         var records=Records();
         var baseline=TotemRules().ToDictionary(r=>r.Id);
-        var random=new Random(System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue));
+        var used=new System.Text.Json.Nodes.JsonArray(rules.Where(x=>x.Use).Select(x=>(System.Text.Json.Nodes.JsonNode)(bstMode
+            ?new System.Text.Json.Nodes.JsonObject{["Id"]=x.Id,["RecordId"]=x.RecordId,["MinBST"]=x.MinBST,["MaxBST"]=x.MaxBST}
+            :new System.Text.Json.Nodes.JsonObject{["Id"]=x.Id,["RecordId"]=x.RecordId,["LevelCap"]=x.LevelCap})).ToArray());
+        var reads=HistoryCapture.Tables(Config,"personal","levelup");
+        var captured=new System.Text.Json.Nodes.JsonObject{["Rules"]=used};
+        var capture=bstMode?HistoryCapture.Seeded("statics.totem-bst",captured,seed,reads):new CapturedOperation("statics.totem-level-caps",captured){Reads=reads,Reason=HistoryCapture.SessionTables};
+        var random=new Random(seed);
         var changes=new List<BatchChange>();
         foreach(var rule in rules.Where(x=>x.Use))
         {
@@ -281,7 +289,7 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
             {
                 ["Scope"]=string.Join(",",rules.Where(x=>x.Use).Select(x=>x.Id)),
                 ["RuleType"]=bstMode?"TotemBST":"TotemLevelCaps"
-            });
+            }){Capture=capture};
     }
     protected override IReadOnlyList<EditorGroup> ReadRecord(int id,Dictionary<string,byte[][]> records)
     {
@@ -459,6 +467,11 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
         if(playerReceived&&options["NoLegendGifts"]==1)
             pool=pool.Where(s=>!Legal.Legendary_USUM.Contains(s)&&!Legal.Mythical_USUM.Contains(s)&&s is not (772 or 789 or 790 or 803));
         return pool.Distinct().Where(s=>s>0&&s<=Config.MaxSpeciesID&&s<Config.Personal.Table.Length).ToArray();
+    }
+    private protected override CapturedOperation CaptureRandomization(IReadOnlyDictionary<string,int> options,int[] ids,int seed)
+    {
+        var config=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
+        return HistoryCapture.Seeded("statics.randomize",config,seed,HistoryCapture.Tables(Config,"personal","move","levelup").Concat(HistoryCapture.Code(Config)).ToArray());
     }
     protected override Dictionary<string,int> Randomize(int id,IReadOnlyDictionary<string,int> options,
         Dictionary<string,byte[][]> records,Random random)

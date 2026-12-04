@@ -94,12 +94,17 @@ public sealed class GameTrade6Service : IProjectEditor
                 values["Offer"+i]=pick;
             }
         }
-        return Build(values,seed,options["Offers"]==1?"Habilitar y randomizar ofertas":"Habilitar aceptar cualquier Pokémon");
+        var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]="All"};
+        var proposal=Build(values,seed,options["Offers"]==1?"Habilitar y randomizar ofertas":"Habilitar aceptar cualquier Pokémon");
+        if(options["Offers"]==1)return proposal.Captured(HistoryCapture.Seeded("trades.randomize",captured,seed,HistoryCapture.Tables(_project.GameConfiguration,"personal")));
+        // Enabling what is already enabled is not an operation: it stays out of the history, as before.
+        return proposal.Files.All(file=>!file.Changed)?proposal:proposal.Captured(new("trades.accept-any",captured));
     }
     public void Apply(EditorProposal proposal)
     {
         if(proposal.Owner!=_owner)throw new InvalidOperationException("La propuesta pertenece a otro editor.");
         _=Source();foreach(var file in proposal.Files)GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
-        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters);_hash=SHA256.HashData(File.ReadAllBytes(_path));
+        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters,
+            operation:HistoryCapture.Describe(_project.History.ProjectRoot,proposal.Capture,proposal.Files));_hash=SHA256.HashData(File.ReadAllBytes(_path));
     }
 }

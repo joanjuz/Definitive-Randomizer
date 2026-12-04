@@ -62,6 +62,7 @@ internal static class ManualOperations
     }
     internal static void Apply(GameProjectSession project,GlobalTemplateDocument doc,bool validateOnly)
     {
+        using var replay=HistoryCapture.Suppress();
         var ordered=new List<JsonObject>();
         foreach(var operation in Read(doc).OrderBy(o=>o["Kind"]?.GetValue<string>()=="crointegrity"?1:0))
         {

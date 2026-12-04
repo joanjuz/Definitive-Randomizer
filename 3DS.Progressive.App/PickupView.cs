@@ -41,7 +41,7 @@ internal sealed class PickupView : UserControl
             Add(buttons,"Añadir fila",()=>{if(!CommitEdits())return;_manualChanged=true;_rows.Add(new(){Group=$"Fila {_rows.Count+1:00}"});Invalidate();});
             Add(buttons,"Quitar última fila",()=>{if(!CommitEdits()||_rows.Count<=1)return;_manualChanged=true;_rows.RemoveAt(_rows.Count-1);Invalidate();});
         }
-        Add(buttons,"Restaurar al abrir",()=>SetRows(_original.Select(r=>r.Copy())));
+        Add(buttons,"Restaurar al abrir",()=>{_service.DiscardRandomization();SetRows(_original.Select(r=>r.Copy()));});
         Add(buttons,"Generar vista previa",Preview);
         _apply=Add(buttons,"Aplicar y verificar",Apply);_apply.IsEnabled=false;
         _status=new TextBlock{Text="Sin cambios guardados.",Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,10,0,0),TextWrapping=TextWrapping.Wrap};

@@ -34,6 +34,7 @@ public static class NativeGen7WildBridge
     public static void Execute(string root,string json,int seed)=>ExecuteSession(GameProjectSession.Open(root,recoverInterruptedSave:false),json,seed);
     public static void ExecuteSession(GameProjectSession project,string json,int seed)
     {
+        using var replay=HistoryCapture.Suppress();
         if(project.Generation!=7)throw new InvalidDataException("El puente Wild requiere Gen7.");var doc=GlobalTemplateDocument.Parse(json,project.GameName,7);ValidateDocument(doc);
         if(!Selected(doc))throw new InvalidDataException("No hay acción Wild nativa seleccionada.");var editor=new GameEncounterService(project);var options=Restore(editor,doc);editor.Apply(editor.Preview(options,editor.Entries.Select(row=>row.Id).ToArray(),seed));
     }

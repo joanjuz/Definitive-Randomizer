@@ -37,6 +37,17 @@ public sealed partial class GameMartService
     internal bool? MintInclusion {get;set;}
     internal Gen7MartState? RecipeState {get;set;}
     private bool _mintOperation;
+    /// <summary>The presets applied to this draft, in order, with the settings and seeds they really used.</summary>
+    private readonly List<System.Text.Json.Nodes.JsonObject> _steps=[];
+    private void Step(string action,int? seed=null,IReadOnlyList<int>? customPool=null,IReadOnlySet<int>? banned=null,bool? mints=null)
+    {
+        var step=new System.Text.Json.Nodes.JsonObject{["Action"]=action};
+        if(seed is {} used)step["Seed"]=used;
+        if(mints is {} include)step["IncludeMints"]=include;
+        if(customPool is not null)step["CustomPool"]=HistoryCapture.Numbers(customPool);
+        if(banned is not null)step["Banned"]=HistoryCapture.Numbers(banned.Order());
+        _steps.Add(step);
+    }
     public int AddNatureMints()
     {
         _= _project.MintItems.Capture();
@@ -45,7 +56,7 @@ public sealed partial class GameMartService
             throw new InvalidOperationException("No caben las 21 mentas en algún stock general; no se modifica ninguna tienda.");
         using var preset=TrackPreset();
         foreach(var row in missing)foreach(int id in row.Ids)row.Shop.Rows.Add(new(row.Shop.Rows.Count+1,id));
-        _mintOperation=true;RecipeState=(RecipeState??new()) with{AddMints=true};_presets.Add(UsumMintItemPolicy.AddGeneralAction);
+        _mintOperation=true;RecipeState=(RecipeState??new()) with{AddMints=true};_presets.Add(UsumMintItemPolicy.AddGeneralAction);Step(UsumMintItemPolicy.AddGeneralAction,mints:true);
         return missing.Sum(row=>row.Ids.Length);
     }
 
@@ -72,12 +83,15 @@ public sealed partial class GameMartService
         int[] pool=candidates.Where(id=>id>0&&id<_project.ItemNames.Count&&(banned is null||!banned.Contains(id))&&
             (!_banCapsule||id!=AbilityCapsuleUSUM)).ToArray();
         if(pool.Length==0)throw new InvalidDataException("No hay objetos válidos para randomizar.");
+        int used=seed??RandomNumberGenerator.GetInt32(int.MaxValue);
         int count=RandomizeSlots(RegularShops,BpShops,pool,
-            new Random(seed??RandomNumberGenerator.GetInt32(int.MaxValue)),bp,specialsOnly,protectX,requireDifferent:customPool is null,
+            new Random(used),bp,specialsOnly,protectX,requireDifferent:customPool is null,
             unprotected:mint?UsumMintItemPolicy.Ids:null);
         _mintOperation|=mint;
         RecipeState=bp?(RecipeState??new()) with{RandomBP=true}:(RecipeState??new()) with{RandomRegular=true,SpecialsOnly=specialsOnly,ProtectX=protectX};
         _presets.Add(bp?"marts.randomize-bp":specialsOnly?"marts.randomize:special-only":"marts.randomize");
+        Step(_presets[^1],used,customPool,banned,mint);
+        if(!bp)_steps[^1]["ProtectX"]=protectX;
         return count;
     }
 
@@ -127,13 +141,13 @@ public sealed partial class GameMartService
         if(!SupportsExpansion)
         {
             int count=0;foreach(var shop in RegularShops.Take(8))if(shop.Rows[^1].ItemId!=candy){shop.Rows[^1].ItemId=candy;count++;}
-            _setCandyPrice=true;RecipeState=(RecipeState??new()) with{Candies=true};_presets.Add("marts.add-rare-candies:SM-fixed-slots");return count;
+            _setCandyPrice=true;RecipeState=(RecipeState??new()) with{Candies=true};_presets.Add("marts.add-rare-candies:SM-fixed-slots");Step(_presets[^1]);return count;
         }
         var missing=RegularShops.Take(8).Where(s=>s.Rows.All(r=>r.ItemId!=candy)).ToArray();
         if(missing.Any(s=>s.Rows.Count>=Gen7ExpandedMartTable.MaximumSlotsPerMart))
             throw new InvalidOperationException("Alguna tienda de progreso ya alcanzó el máximo de ranuras.");
         foreach(var shop in missing)shop.Rows.Add(new MartSlotRow(shop.Rows.Count+1,candy));
-        _setCandyPrice=true;RecipeState=(RecipeState??new()) with{Candies=true};_presets.Add("marts.add-rare-candies:expanded");
+        _setCandyPrice=true;RecipeState=(RecipeState??new()) with{Candies=true};_presets.Add("marts.add-rare-candies:expanded");Step(_presets[^1]);
         return missing.Length;
     }
     public int AddVitamins252()
@@ -179,7 +193,7 @@ public sealed partial class GameMartService
                 shop.Rows.Add(new MartSlotRow(slot+1,proposed[mart][slot]));
         }
         _vitaminIds=vitamins;_enableVitamin252=true;_setKeyPrice=true;
-        RecipeState=(RecipeState??new()) with{Vitamins=true};_presets.Add("marts.add-ev-items:vitamins-252");
+        RecipeState=(RecipeState??new()) with{Vitamins=true};_presets.Add("marts.add-ev-items:vitamins-252");Step(_presets[^1]);
         return changes;
     }
     public int BanAbilityCapsule()=>BanAbilityCapsule(RandomNumberGenerator.GetInt32(int.MaxValue));
@@ -197,7 +211,7 @@ public sealed partial class GameMartService
         foreach(var shop in RegularShops.Concat(BpShops))
             foreach(var row in shop.Rows)
                 if(row.ItemId==capsule){row.ItemId=pool[rng.Next(pool.Length)];changed++;}
-        _mintOperation|=mint;_banCapsule=true;RecipeState=(RecipeState??new()) with{BanCapsule=true};_presets.Add("marts.ban-ability-capsule");
+        _mintOperation|=mint;_banCapsule=true;RecipeState=(RecipeState??new()) with{BanCapsule=true};_presets.Add("marts.ban-ability-capsule");Step(_presets[^1],seed,customPool,banned,mint);
         return changed;
     }
     private void ValidateVitamins(IReadOnlyList<int> ids,byte[][]? records=null)

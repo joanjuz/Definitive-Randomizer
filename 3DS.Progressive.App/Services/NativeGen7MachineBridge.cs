@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Text.Json.Nodes;
 namespace ThreeDS.Progressive.Services;
 
@@ -49,6 +49,7 @@ public static class NativeGen7MachineBridge
     public static void Execute(string root,string json,int seed,string key)=>ExecuteSession(GameProjectSession.Open(root,recoverInterruptedSave:false),json,seed,key);
     public static void ExecuteSession(GameProjectSession project,string json,int seed,string key)
     {
+        using var replay=HistoryCapture.Suppress();
         var doc=GlobalTemplateDocument.Parse(json,project.GameName,project.Generation);ValidateSession(project,doc,seed);var s=Read(doc)!;
         if(key is not ("Machines" or "Tutors")||!Selected(doc,key))throw new InvalidDataException("No hay acciones nativas seleccionadas para "+key);
         var service=new GameMachineTutorService(project);

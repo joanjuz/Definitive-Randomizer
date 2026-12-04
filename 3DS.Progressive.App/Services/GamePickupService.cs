@@ -26,6 +26,9 @@ public sealed class GamePickupService
     private bool IncludeMints=>MintInclusion??_project.MintItems.Include;
     private int? _randomSeed;
     private bool _randomMints;
+    /// <summary>The randomization of the unsaved draft; cleared when it is saved or discarded.</summary>
+    private (int Seed,bool Mints,int[] Items)? _draftRandom;
+    internal void DiscardRandomization()=>_draftRandom=null;
     public bool Gen7=>_project.Generation==7;
     public IReadOnlyList<MoveChoice> Items {get;}
     public GamePickupService(GameProjectSession project)
@@ -82,7 +85,7 @@ public sealed class GamePickupService
             if(cursor==pool.Length){random.Shuffle(pool);cursor=0;}
             row.Item=pool[cursor++];
         }
-        _randomSeed=seed;_randomMints=include;return output;
+        _randomSeed=seed;_randomMints=include;_draftRandom=(seed,include,output.Select(r=>r.Item).ToArray());return output;
     }
     public EditorProposal Preview(IReadOnlyList<PickupRow> draft)
     {
@@ -122,14 +125,26 @@ public sealed class GamePickupService
             if(Gen7)for(int c=0;c<10;c++)if(before[i].Rates[c]!=rows[i].Rates[c])changes.Add(new(i,"Pickup",$"Niveles {c*10+1}–{(c+1)*10}",before[i].Rates[c]+" %",rows[i].Rates[c]+" %"));
         }
         return new(_owner,"Editar Pickup",_randomSeed??0,[new FileChange(_path,source,output)],changes,
-            UsumMintItemPolicy.Parameters(new Dictionary<string,string>{{"ActionId",_randomSeed is null?"pickup.edit":"pickup.randomize"},{"Seed",(_randomSeed??0).ToString()}},IncludeMints),dependency?.Files);
+            UsumMintItemPolicy.Parameters(new Dictionary<string,string>{{"ActionId",_randomSeed is null?"pickup.edit":"pickup.randomize"},{"Seed",(_randomSeed??0).ToString()}},IncludeMints),dependency?.Files)
+            {Capture=Capture(rows,dependency?.Files)};
+    }
+    private CapturedOperation? Capture(PickupRow[] rows,IReadOnlyList<(string Path,byte[] Fingerprint)>? reads)
+    {
+        if(_draftRandom is not {} draft)return null;
+        var manual=new System.Text.Json.Nodes.JsonArray(rows.Select((r,i)=>(r,i)).Where(x=>x.i>=draft.Items.Length||x.r.Item!=draft.Items[x.i])
+            .Select(x=>(System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonObject{["Row"]=x.i,["Item"]=x.r.Item}).ToArray());
+        var config=new System.Text.Json.Nodes.JsonObject{["IncludeMints"]=draft.Mints,["Rows"]=rows.Length,["ManualItems"]=manual,
+            ["Rates"]=new System.Text.Json.Nodes.JsonArray(rows.Select(r=>(System.Text.Json.Nodes.JsonNode)HistoryCapture.Numbers(r.Rates)).ToArray())};
+        return HistoryCapture.Seeded("pickup.randomize",config,draft.Seed,reads);
     }
     public void Apply(EditorProposal proposal)
     {
         if(proposal.Owner!=_owner)throw new InvalidOperationException("La propuesta pertenece a otro editor.");
         foreach(var file in proposal.Files)GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
         using var mintLocks=MintItemDependency.Lock(_project,proposal.Dependencies,proposal.Files);
-        _project.History.Commit(proposal.Files,"Pickup",proposal.Action,proposal.Changes,proposal.Parameters);
+        _project.History.Commit(proposal.Files,"Pickup",proposal.Action,proposal.Changes,proposal.Parameters,
+            operation:HistoryCapture.Describe(_project.History.ProjectRoot,proposal.Capture,proposal.Files));
+        if(proposal.Capture is not null)_draftRandom=null;
         _hash=SHA256.HashData(File.ReadAllBytes(_path));
     }
 }

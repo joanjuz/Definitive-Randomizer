@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Text.Json.Nodes;
 using ThreeDS.Progressive.Models;
 namespace ThreeDS.Progressive.Services;
@@ -34,6 +34,7 @@ public static class NativeGen7FieldBridge
     public static void Execute(string root,string json,int seed,string key)=>ExecuteSession(GameProjectSession.Open(root,recoverInterruptedSave:false),json,seed,key);
     public static void ExecuteSession(GameProjectSession project,string json,int seed,string key)
     {
+        using var replay=HistoryCapture.Suppress();
         if(project.Generation!=7)throw new InvalidDataException("El puente requiere Gen7.");var document=GlobalTemplateDocument.Parse(json,project.GameName,7);ValidateSession(project,document);
         if(!Selected(document,key))throw new InvalidDataException("No hay configuración nativa seleccionada: "+key);
         if(key=="FieldItems"){var editor=new GameFieldItemsService(project);editor.Apply(editor.Preview(Options(document,editor,key),editor.Entries.Select(row=>row.Id).ToArray(),seed));}
