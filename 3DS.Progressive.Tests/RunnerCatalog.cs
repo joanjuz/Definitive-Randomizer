@@ -59,6 +59,7 @@ internal static class RunnerCatalog
         new("--global-options-only","",RunnerCategory.Synthetic,true),
         new("--guidance-only","",RunnerCategory.Synthetic,true),
         new("--history-inspection-only","",RunnerCategory.Synthetic,true),
+        new("--history-v3-only","",RunnerCategory.Synthetic,true),
         new("--transaction-races-only","",RunnerCategory.Synthetic,true),
         new("--interrupt-transaction-races","1 o 2 (interno; raíz sintética propia y modo validado)",RunnerCategory.Synthetic,false),
         new("--undo-toctou-only","",RunnerCategory.Synthetic,true),

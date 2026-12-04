@@ -59,7 +59,7 @@ public sealed class HistoryView : UserControl
         {
             var dialog=new Microsoft.Win32.SaveFileDialog {FileName="historial-progressive.json",Filter="Historial JSON|*.json"};
             if(dialog.ShowDialog(Window.GetWindow(this))!=true)return;
-            try{history.Export(dialog.FileName);StudioDialog.Notice(Window.GetWindow(this),"Historial exportado","El archivo contiene las acciones confirmadas y sus parámetros.");}
+            try{var omitted=history.Export(dialog.FileName);StudioDialog.Notice(Window.GetWindow(this),"Historial exportado","El archivo contiene las acciones confirmadas y sus parámetros."+(omitted.Count==0?"":"\n\nAvisos:\n"+string.Join("\n",omitted.Take(5))));}
             catch(Exception ex){StudioDialog.Error(Window.GetWindow(this),"No se pudo exportar",ex.Message);}
         };
         var verify=new Button{Content="Comprobar archivos actuales",Margin=new Thickness(0,0,8,8)};

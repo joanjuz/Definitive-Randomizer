@@ -47,14 +47,17 @@ public sealed partial class ProjectHistory
                 ?? throw new InvalidDataException("El historial no tiene un formato válido."))
             : new(1,_game,Path.GetFileName(_root),[]);}
     }
-    internal void RecoverPending(){lock(_gate){StandaloneTransactions.RecoverPending(_root);RecoveryJournal.Recover(_path+".pending",_root,_path);}}
+    internal void RecoverPending(){lock(_gate){StandaloneTransactions.RecoverPending(_root);RecoveryJournal.Recover(_path+".pending",_root,_path,ExtensionPath);}}
+    /// <summary>Test seam: runs after each target of a commit is replaced.</summary>
+    internal Action<int>? AfterReplace {get;set;}
     internal void RejectPending(){StandaloneTransactions.RecoverPending(_root,recover:false);if(Directory.Exists(_path+".pending"))throw new InterruptedSaveException("El proyecto tiene un guardado interrumpido. La lectura de diagnóstico no lo modifica; ábrelo en la aplicación para recuperarlo.",_path+".pending");}
     internal void Commit(IReadOnlyList<FileChange> files,string module,string action,
-        IEnumerable<BatchChange> changes,IReadOnlyDictionary<string,string>? parameters=null,string? section=null)
+        IEnumerable<BatchChange> changes,IReadOnlyDictionary<string,string>? parameters=null,string? section=null,HistoryOperation? operation=null)
     {
         lock(_gate)
         {
             RecoverPending();
+            var described=operation is null?null:Describe(operation);
             var actual=files.Where(f=>f.Changed).ToArray();
             if(actual.Length==0&&parameters?.ContainsKey("RecordTemplateUse")!=true)return;
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
@@ -91,9 +94,10 @@ public sealed partial class ProjectHistory
                 actual.Select(f=>new HistoryFile(Path.GetRelativePath(_root,f.Path),Hash(f.Original()),Hash(f.Proposed()))).ToArray(),bulk?"Action":"Edit",values.Length);
             entry=entry with {Section=section??SectionProgress.RouteFor(entry)};
             byte[] proposed=JsonSerializer.SerializeToUtf8Bytes(document with {Version=2,Entries=document.Entries.Append(entry).ToArray()},Json);
-            FileChange[] commit=[..actual,new FileChange(_path,source,proposed)];
-            using var recovery=RecoveryJournal.Begin(_path+".pending",_root,_path,commit);
-            FileTransaction.Commit(commit,recovery:recovery);
+            var extension=PrepareExtension(document,proposed,entry.Id,operation,described);
+            FileChange[] commit=[..actual,new FileChange(_path,source,proposed),..extension is null?Array.Empty<FileChange>():[extension]];
+            using var recovery=RecoveryJournal.Begin(_path+".pending",_root,_path,commit,ExtensionPath);
+            FileTransaction.Commit(commit,AfterReplace,recovery);
             // «Deshacer»: copy of the files as they were before this entry (best effort, never fails the commit).
             RestorePoints.Save(StorageDirectory,_root,entry,actual);
         }
@@ -107,7 +111,6 @@ public sealed partial class ProjectHistory
         var operation=new System.Text.Json.Nodes.JsonObject{["Kind"]="authored-template",["Key"]="template:"+payload["Asset"]!["Sha256"]!.GetValue<string>(),["Payload"]=payload.DeepClone()};
         Commit([],"Templates","Usar template · "+(payload["TemplateKind"]!.GetValue<string>() switch{"Moves"=>"Movimientos","Evolutions"=>"Evoluciones","Stats"=>"Estadísticas Pokémon","FieldItems"=>"Objetos de campo","Shops"=>"Tiendas",_=>"Personalizado"}),[],new Dictionary<string,string>{{"ManualOperation",operation.ToJsonString()},{"RecordTemplateUse","true"}});
     }
-    public void Export(string path) => File.WriteAllBytes(path,JsonSerializer.SerializeToUtf8Bytes(Read(),Json));
     /// <summary>The history in <paramref name="json"/> when it is a history export (Entries without RandSettings or Actions); otherwise null.</summary>
     internal static HistoryDocument? TryParseExport(string json)
     {
