@@ -98,6 +98,7 @@ public static class Gen7Adjustments
     /// <summary>Global/Batch entry point (called by the LegacyBatch backend after every other action and the manual edits).</summary>
     public static string Execute(string root,string actionId)
     {
+        using var replay=HistoryCapture.Suppress();
         var project=GameProjectSession.Open(root,recoverInterruptedSave:false);
         switch(actionId)
         {

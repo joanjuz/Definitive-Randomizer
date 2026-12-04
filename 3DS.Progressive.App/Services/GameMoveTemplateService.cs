@@ -104,8 +104,10 @@ public sealed partial class GameMoveService
             if (settings.TemplatePath is not null)
                 TemplateApplicationHistory.Record(parameters, TemplateApplicationHistory.Moves, templatePath, templateBytes, rows);
             else { parameters["TemplateKind"] = TemplateApplicationHistory.Moves; parameters["TemplateRulesSha256"] = TemplateApplicationHistory.RulesHash(rows); }
+            // Described here so that a repeated application that changes nothing is recorded too.
             return new BatchPreview(_batchOwner, _sha, records, "Balance y templates", 0, ids.Length, changes,
-                additionalFiles: files, dependencies: dependencies,parameters:parameters);
+                additionalFiles: files, dependencies: dependencies,parameters:parameters)
+                {Capture=HistoryRegistryCapture.Template("Movimientos","Balance y templates",parameters)};
         }
         finally { if (Directory.Exists(work)) Directory.Delete(work, true); }
     }

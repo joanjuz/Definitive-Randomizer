@@ -161,6 +161,7 @@ internal sealed partial class AuthoredTemplate
     }
     internal static int Replay(GameProjectSession p,GlobalTemplateDocument doc,JsonObject payload,bool validateOnly)
     {
+        using var replay=HistoryCapture.Suppress();
         byte[] bytes=Bytes(payload,doc);var d=JsonSerializer.Deserialize<AuthoredTemplate>(bytes)??throw new InvalidDataException("Template vacío.");
         d.ValidateShape(p);int seed=int.TryParse(Environment.GetEnvironmentVariable("DEFINITIVE_TEMPLATE_SEED"),out int value)?value:payload["Seed"]?.GetValue<int>()??12345;
         var recorded=(JsonObject)payload.DeepClone();recorded.Remove("Template");var asset=recorded["Asset"]!.AsObject();string directory=asset["Directory"]?.GetValue<string>()??"";if(!Path.IsPathRooted(directory)&&doc.SourcePath is not null)asset["Directory"]=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(doc.SourcePath)!,directory));
@@ -169,7 +170,6 @@ internal sealed partial class AuthoredTemplate
     }
     internal int Run(GameProjectSession p,int seed,bool validateOnly,JsonObject? payload=null)
     {
-        using var replay=HistoryCapture.Suppress();
         ValidateShape(p);string? temp=null;using var scope=payload is null?null:ManualOperationScope.Begin("authored-template","template:"+payload["Asset"]!["Sha256"]!.GetValue<string>(),payload);
         try
         {

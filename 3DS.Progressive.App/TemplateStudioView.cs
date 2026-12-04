@@ -277,7 +277,7 @@ internal sealed class TemplateStudioView : UserControl
             int count=await Task.Run(()=>
             {
                 if(!apply)return d.Run(_project,_seed,true);
-                var payload=AuthoredTemplate.Store(_project,d);payload["Seed"]=_seed;int changes=d.Run(_project,_seed,false,payload);_project.History.RecordTemplateUse(payload);return changes;
+                var payload=AuthoredTemplate.Store(_project,d);payload["Seed"]=_seed;using var block=HistoryBlock.Authored(d,_seed);int changes=d.Run(_project,_seed,false,payload);_project.History.RecordTemplateUse(payload);return changes;
             });
             _preview.ItemsSource=d.LastChanges;
             _status.Text=apply?$"Template aplicado y registrado · {count} cambios. Global Template incluirá el archivo y Batch lo reproducirá al final.":$"Comprobación correcta · {count} cambios. Revisa la pestaña Cambios previstos y pulsa Usar template para aplicarlos.";

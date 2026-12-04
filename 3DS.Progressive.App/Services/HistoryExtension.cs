@@ -53,7 +53,9 @@ internal sealed record HistoryExtensionSnapshot(HistoryDocument Document,History
     /// Coverage of what still applies: complete only when every effective entry has a fully described operation. One that
     /// cannot travel (a restoration, an undescribed entry) keeps the whole from being complete; nothing is simplified away.
     /// </summary>
-    internal string Coverage()=>EffectiveHistory.Entries(Document.Entries).Where(e=>!e.Parameters.ContainsKey("UndoOf"))
+    internal string Coverage()=>EffectiveHistory.Entries(Document.Entries).Where(e=>!e.Parameters.ContainsKey("UndoOf")&&
+            // Rows of a Global Template are part of its application; the record of a template use adds nothing on its own.
+            !(e.Parameters.ContainsKey("GlobalApplication")&&!e.Parameters.ContainsKey("GlobalTemplateSnapshot"))&&!(e.Files.Count==0&&e.Parameters.ContainsKey("RecordTemplateUse")))
         .All(e=>Links.TryGetValue(e.Id,out var link)&&link.Op is {Coverage:"complete"})?"complete":"partial";
     /// <summary>Potential reproduction of an entry. Entries without a valid extension are never better than «rules».</summary>
     internal string Potential(HistoryEntry entry)

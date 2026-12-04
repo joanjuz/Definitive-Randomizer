@@ -42,13 +42,12 @@ La entrada del diario se escribe en su forma normalizada de siempre (sin `Seed` 
 - Las aleatorias usan generador propio pero tablas cargadas en la sesión: capacidad `seeded`. Las compatibilidades MT/tutores, que solo usan bytes verificados, quedan como `exact` potencial.
 - Los estáticos Totem reciben la semilla desde la vista; la lógica no cambia.
 - En tiendas SM/USUM con varios presets aleatorios, la semilla principal es la del primero y cada paso guarda la suya.
-- No se registran todavía: diálogos de intercambios y mecánicas nativas.
 - Volver a activar «aceptar cualquier Pokémon» cuando ya está activo no crea entrada.
 
 - Se registra lo que se aplicó: la configuración queda congelada al preparar la propuesta. Una propuesta descartada, cancelada o fallida no deja entrada.
 - Dependencias: huella previa de los archivos que se escriben y de los leídos que se conocen. Las tablas en memoria son las de la sesión.
 - Level Up: el editor 3DS crea la semilla antes de generar la vista previa; antes la secuencia partía de un estado no registrado. El motor y sus sorteos son los mismos.
-- Los replays de recetas, templates y Batch no se registran como operaciones de editor: su historial queda como antes.
+- Los replays de recetas, templates y Batch no se registran como operaciones: su historial queda como antes.
 - Las propuestas sin cambios no se pueden aplicar desde los botones de varios editores; si se aplican, se registran.
 - Capacidad exacta es potencial: ninguna operación queda verificada.
 
@@ -81,7 +80,27 @@ Las ediciones de Pokémon, movimientos, evoluciones, Level Up, entrenadores, enc
 - Tiendas X/Y y ORAS: el borrador manual precede a las reglas (`ManualBeforeRules`).
 - Filas reordenadas o desplazadas, o un preset interrumpido: cobertura `partial` con `Diagnostic`; no se inventa el orden.
 - MT, tutores y Pickup distinguen los cambios manuales posteriores a su randomización y su valor anterior.
-- No se registran como edición manual: textos y recursos, mecánicas nativas ni templates. Los replays de recetas no se registran.
+- Textos, recursos, mecánicas nativas y templates tienen sus propios tipos (abajo). Los replays de recetas no se registran.
+
+## Mecánicas nativas
+
+Player Level Caps, mentas e iconos, Persistent Items, Caramelo multiuso, Mega Ability Sync, Disfraz, Multitipo, Sistema Alfa, O-Poderes, Shiny Rate, ajustes Gen7, integridad CRO, activación de zonas de captura, recordador USUM, Mega desde el inicio y clases de entrenadores X/Y se registran como instrucción (`patch.*`): estado (`enabled`, `disabled`, `removed`, `applied`), requisitos de juego y capacidad, parámetros y ajustes efectivos y huellas previas de los bytes o registros que cambian. Nunca se copia el binario. Las recetas CRO externas contienen bytes del juego: se registran sin cobertura.
+
+## Templates
+
+- CSV de movimientos y evoluciones (`template.csv`): contenido incorporado por SHA-256, ajustes, alcance y reglas, con el formato portátil del Global Template. Cada aplicación se registra, también repetida o sin cambios. El template de estadísticas viaja dentro de `personal.modify`.
+- Templates del estudio (`template.authored`): un solo bloque con sus reglas y semilla, aunque haga varios guardados.
+
+## Aplicaciones de Global Template
+
+- Cada aplicación es un bloque heredado (`global-template.apply`) en su entrada principal; las filas por acción no son operaciones aparte. Cargar o editar no registra nada.
+- Guarda el nombre y la huella de la receta, sus acciones en orden, la semilla, la semántica `legacy-shared-stream` y una copia de la receta incorporada por SHA-256.
+- La copia se filtra como un perfil compartible: sin textos, recursos ni rutas locales. Lo que queda fuera se enumera y la cobertura pasa a `partial`. Capacidad potencial máxima `seeded`.
+- Deshacer y rehacer actúan sobre el bloque y conservan su identidad. Varias aplicaciones consecutivas se conservan todas.
+
+## Textos, GARC y recursos
+
+Textos, diálogos de intercambios, GARC Shuffler, imágenes, vídeos, SMDH, recursos y restauraciones de archivos se registran como locales (`text.*`, `garc.shuffle`, `resource.replace`, `local.restore`): sin cobertura ni reproducción, con el motivo, sin textos ni contenido.
 
 ## Contrato
 
