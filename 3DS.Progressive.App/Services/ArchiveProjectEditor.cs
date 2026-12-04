@@ -136,7 +136,8 @@ public abstract class ArchiveProjectEditor : IProjectEditor
     private void Commit(EditorProposal proposal)
     {
         foreach(var file in proposal.Files)GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
-        Project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters);
+        Project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters,
+            operation:HistoryCapture.Describe(Project.History.ProjectRoot,proposal.Capture,proposal.Files));
         foreach(string name in _archives.Keys.ToArray())
         {
             var value=_archives[name];byte[] bytes=File.ReadAllBytes(value.Path);

@@ -169,6 +169,7 @@ internal sealed partial class AuthoredTemplate
     }
     internal int Run(GameProjectSession p,int seed,bool validateOnly,JsonObject? payload=null)
     {
+        using var replay=HistoryCapture.Suppress();
         ValidateShape(p);string? temp=null;using var scope=payload is null?null:ManualOperationScope.Begin("authored-template","template:"+payload["Asset"]!["Sha256"]!.GetValue<string>(),payload);
         try
         {

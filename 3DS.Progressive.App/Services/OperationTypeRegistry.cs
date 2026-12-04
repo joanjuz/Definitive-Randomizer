@@ -16,10 +16,10 @@ internal static class OperationTypeRegistry
 {
     internal const string Random="random",Deterministic="deterministic",FixedValues="fixed-values",MapEdit="map-edit",NativePatch="native-patch";
     private static readonly Dictionary<string,OperationType> Types=Build(
-        (Random,["moves.randomize","moves.metronome","personal.randomize","evolutions.randomize","egg-moves.randomize","level-up-moves.randomize",
+        (Random,["moves.randomize","personal.randomize","evolutions.customize","evolutions.randomize","evolutions.every-level","egg-moves.randomize","level-up-moves.randomize",
             "trainers.randomize","machines.randomize","tutors.randomize","shops.randomize","trades.randomize","statics.randomize","field-items.randomize",
             "encounters.randomize","pickup.randomize","text.randomize","garc.shuffle","template.authored","global-template.apply"]),
-        (Deterministic,["personal.modify","template.csv","template.stats"]),
+        (Deterministic,["moves.metronome","level-up-moves.metronome","evolutions.remove-trade","personal.modify","personal.ban-traps","template.csv","template.stats"]),
         (FixedValues,["record.edit","resource.replace"]),
         (MapEdit,["map.catch-zone","map.visible-grass","map.nurse","map.npc-move","map.move-reminder","map.trainer-facing"]),
         (NativePatch,["patch.player-level-caps","patch.nature-mints","patch.persistent-items","patch.rare-candy","patch.disguise","patch.multitype",

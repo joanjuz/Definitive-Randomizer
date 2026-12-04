@@ -328,6 +328,12 @@ if(args.Length==1&&args[0]=="--undo-template-regression-only")
 }
 if(args.Length==1&&args[0]=="--transaction-races-only"){TransactionRaceChecks.Run(Check);Console.WriteLine($"Completed {checks} transaction race checks.");return;}
 if(args.Length==1&&args[0]=="--undo-toctou-only"){UndoToctouChecks.Run(Check);Console.WriteLine($"Completed {checks} undo TOCTOU checks.");return;}
+if(args.Length==1&&args[0]=="--history-capture-only")
+{
+    HistoryCaptureChecks.Run(Check,Reject);
+    Exception? failure=null;var thread=new Thread(()=>{try{var app=new ThreeDS.Progressive.App();app.InitializeComponent();WpfTestHost.SuppressStartup();ThreeDS.Progressive.StudioDialog.AutomatedChecks=true;HistoryCaptureChecks.RunUi(Check);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+    Console.WriteLine($"Completed {checks} history capture checks (synthetic USUM/XY tables; no ROM, not in game).");return;
+}
 if(args.Length==1&&args[0]=="--history-v3-only"){HistoryV3Checks.Run(Check,Reject);Console.WriteLine($"Completed {checks} history extension checks (synthetic; no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--history-inspection-only"){HistoryInspectionChecks.Run(Check);Console.WriteLine($"Completed {checks} history inspection checks.");return;}
 if(args.Length==1&&args[0]=="--rebuild-stability-only"){RebuildStabilityChecks.Run(Check);Console.WriteLine($"Completed {checks} rebuild stability checks.");return;}

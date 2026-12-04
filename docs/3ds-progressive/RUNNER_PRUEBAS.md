@@ -72,6 +72,8 @@ Desde Ultra Sol/Ultra Luna, `--rare-candy-only` incluye además la rutina USUM (
 
 `--history-v3-only` verifica con archivos sintéticos la extensión V3 del historial ([HISTORIAL_EXTENSION_V3.md](HISTORIAL_EXTENSION_V3.md)): contrato, codificación canónica, persistencia, historiales anteriores, reescritura por una versión anterior, extensión alterada, corrupta o incompatible, interrupciones y recuperación, deshacer/rehacer y exportación/importación. No usa ROMs.
 
+`--history-capture-only` verifica con tablas sintéticas de Ultra Sol/Ultra Luna y X/Y lo que registran en la extensión V3 los batch de Pokémon y movimientos, Metrónomo, evoluciones, movimientos huevo, Level Up y entrenadores: configuración aplicada, semilla usada, identidades, dependencias, templates incorporados, cancelación, fallo, ejecución sin cambios, deshacer/rehacer y que los replays no se capturan. Incluye una comprobación fuera de pantalla del editor de Level Up. No usa ROMs ni valida el juego.
+
 `--portable-history-only` verifica con tablas sintéticas de Ultra Sol/Ultra Luna y X/Y el historial portable: templates CSV de evoluciones, movimientos y estadísticas sin sus archivos; operaciones ordenadas con randomizaciones repetidas e intercaladas (un template previo vuelve a randomizarse, uno posterior se conserva; estadísticas antes de randomizar Pokémon); deshacer y reconstruir la secuencia; un Global Template intercalado ejecutado por pasos con el motor original (`LegacyBatch`) sobre un proyecto sintético; receta y perfil importados en proyectos limpios con dos semillas; cobertura parcial declarada (randomización sin configuración, «Excluir Shadow Tag» reproducido); historiales antiguos, parámetros repetidos, CSV de Batch sin ruta local y manipulaciones. No usa ROMs ni valida el juego.
 
 `--portable-history-probe export <trabajo> <copia origen> <evoluciones.csv> <evoluciones2.csv> <movimientos.csv>`, `import <trabajo> <copia limpia> recipe|profile` y `batch <trabajo> <copia limpia> <salida nueva>` se ejecutan en procesos separados sobre copias privadas independientes. `export` copia los CSV a `<trabajo>/templates`, aplica un template de estadísticas y una randomización de Pokémon, un template de evoluciones, un Global Template intercalado (parche determinista de obediencia), el segundo template de evoluciones y el de movimientos, edita a mano, deshace una edición, reabre y guarda receta ordenada, historial y perfil en `<trabajo>/out`. Antes de `import` se borra `<trabajo>/templates`; `import` aplica la receta o el perfil con la aplicación real de Global Template en una copia limpia sin historial y compara evoluciones, movimientos, textos en español, `Battle.cro` y `code.bin` byte a byte con el origen. `batch` ejecuta dos lotes de una ROM con semillas distintas y compara los datos deterministas; con `PORTABLE_PROBE_REEXTRACT=1` también reextrae la primera ROM. Nunca escribe en las fuentes ni en los CSV originales; no ejecuta el juego.
@@ -107,6 +109,7 @@ dotnet .\3DS.Progressive.Tests\bin\Release\net10.0-windows\3DS.Progressive.Tests
 | `--guidance-only` | — | sí |
 | `--history-inspection-only` | — | sí |
 | `--history-v3-only` | — | sí |
+| `--history-capture-only` | — | sí |
 | `--transaction-races-only` | — | sí |
 | `--undo-toctou-only` | — | sí |
 | `--undo-template-regression-only` | — | sí |

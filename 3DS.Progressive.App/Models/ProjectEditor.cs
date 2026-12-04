@@ -16,6 +16,7 @@ public sealed class EditorProposal
     public IReadOnlyList<BatchChange> Changes {get;}
     internal IReadOnlyDictionary<string,string> Parameters {get;}
     internal IReadOnlyList<(string Path,byte[] Fingerprint)> Dependencies {get;}
+    internal Services.CapturedOperation? Capture {get;init;}
     internal EditorProposal(Guid owner,string action,int seed,IEnumerable<FileChange> files,
         IEnumerable<BatchChange> changes,IReadOnlyDictionary<string,string> parameters,IEnumerable<(string Path,byte[] Fingerprint)>? dependencies=null)
     {Owner=owner;Action=action;Seed=seed;Files=files.ToArray();Changes=changes.ToArray();Parameters=new Dictionary<string,string>(parameters);Dependencies=dependencies?.ToArray()??[];}

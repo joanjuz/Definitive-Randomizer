@@ -1,6 +1,6 @@
 # Historial: extensión V3
 
-Infraestructura para registrar, junto al historial del proyecto, los datos que una operación necesita para describirse y reproducirse. En esta entrega **ningún editor registra todavía operaciones** y los generadores aleatorios no cambian: un proyecto se comporta como antes.
+Registra, junto al historial del proyecto, los datos que una operación necesita para describirse y reproducirse. Los algoritmos de randomización no cambian y el diario se escribe como antes.
 
 ## Archivos
 
@@ -11,6 +11,25 @@ Infraestructura para registrar, junto al historial del proyecto, los datos que u
 | `.progressive-blobs/<SHA-256>` | Contenidos incorporados, verificados por su huella. |
 
 La entrada del diario se escribe en su forma normalizada de siempre (sin `Seed` en las randomizaciones). La semilla usada queda solo en la extensión.
+
+## Operaciones registradas
+
+| Editor | Tipo | Semilla y generador | Capacidad potencial |
+| --- | --- | --- | --- |
+| Batch de movimientos | `moves.randomize` / `moves.metronome` | propia (`local-random`) / ninguna | exacta |
+| Batch de Pokémon | `personal.randomize` | `global-util-rand` | sembrada |
+| Batch de Pokémon | `personal.modify` (template de estadísticas incorporado) / `personal.ban-traps` | ninguna | exacta |
+| Evoluciones | `evolutions.randomize`, `.every-level` / `.customize` / `.remove-trade` | global / propia con tablas de sesión / ninguna | sembrada / sembrada / exacta |
+| Movimientos huevo | `egg-moves.randomize` | `global-util-rand` | sembrada |
+| Level Up | `level-up-moves.randomize` / `.metronome` | `global-util-rand` / ninguna | sembrada / exacta |
+| Entrenadores | `trainers.randomize` (template efectivo incorporado: reglas, límites, escalado, potencia de movimientos, objetos y exclusiones) | `global-util-rand` | sembrada |
+
+- Se registra lo que se aplicó: la configuración queda congelada al preparar la propuesta. Una propuesta descartada, cancelada o fallida no deja entrada.
+- Dependencias: huella previa de los archivos que se escriben y de los leídos que se conocen. Las tablas en memoria son las de la sesión.
+- Level Up: el editor 3DS crea la semilla antes de generar la vista previa; antes la secuencia partía de un estado no registrado. El motor y sus sorteos son los mismos.
+- Los replays de recetas, templates y Batch no se registran como operaciones de editor: su historial queda como antes.
+- Las propuestas sin cambios no se pueden aplicar desde los botones de varios editores; si se aplican, se registran.
+- Capacidad exacta es potencial: ninguna operación queda verificada.
 
 ## Contrato
 
@@ -41,4 +60,4 @@ La entrada del diario se escribe en su forma normalizada de siempre (sin `Seed` 
 
 ## Pruebas
 
-`--history-v3-only` (sintética, en CI). No hay comprobación en juego: no cambia datos del juego.
+`--history-v3-only` y `--history-capture-only` (sintéticas, en CI). No hay comprobación en juego.
