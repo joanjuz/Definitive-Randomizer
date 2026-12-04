@@ -94,12 +94,20 @@ public sealed partial class ProjectHistory
                 }
             }
             if(unchanged)options[NoFileChanges]="true";
-            // Manual edits of the 3DS editors are described here, from the same data the journal records.
-            else if(operation is null&&!HistoryCapture.IsSuppressed)
+            var block=HistoryBlock.Current;
+            if(block is not null)
+            {
+                // An application made of several commits is described once; its inner operations are not.
+                operation=block.Describe(_root,actual,options.ContainsKey("RecordTemplateUse"));
+                described=operation is null?null:Describe(operation);
+            }
+            // Everything that is not a data editor with its own description is described here, from the same data the journal records.
+            else if(!unchanged&&operation is null&&!HistoryCapture.IsSuppressed)
             {
                 var extended=ReadExtended();
                 operation=HistoryManualCapture.Describe(_root,_game,module,action,options,values,ManualOperationScope.Evidence,document,
-                    id=>extended.Links.TryGetValue(id,out var link)&&link.Op is {Rng:not null} random?random.InstanceId:null,actual);
+                    id=>extended.Links.TryGetValue(id,out var link)&&link.Op is {Rng:not null} random?random.InstanceId:null,actual)
+                    ??HistoryRegistryCapture.Describe(_root,_game,module,action,options,values,actual);
                 if(operation is not null)described=Describe(operation);
             }
             var entry=new HistoryEntry(Guid.NewGuid(),DateTimeOffset.UtcNow,module,action,bulk?[]:values,options,
@@ -110,6 +118,7 @@ public sealed partial class ProjectHistory
             FileChange[] commit=[..actual,new FileChange(_path,source,proposed),..extension is null?Array.Empty<FileChange>():[extension]];
             using var recovery=RecoveryJournal.Begin(_path+".pending",_root,_path,commit,ExtensionPath);
             FileTransaction.Commit(commit,AfterReplace,recovery);
+            if(operation is not null)block?.Recorded();
             // «Deshacer»: copy of the files as they were before this entry (best effort, never fails the commit).
             RestorePoints.Save(StorageDirectory,_root,entry,actual);
         }

@@ -39,7 +39,8 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
         var parameters=new Dictionary<string,string>{{"ActionId","evolutions.normalize"},{"Scope",ids.Length==Entries.Count?"All":string.Join(",",ids)}};
         // The rules travel with the history entry: recipes and profiles never need the original file.
         TemplateApplicationHistory.Record(parameters,TemplateApplicationHistory.Evolutions,path,source,rows);
-        return new(ProposalOwner,"Template de evoluciones",0,Build(records),changes,parameters,[(path,hash)]);
+        return new(ProposalOwner,"Template de evoluciones",0,Build(records),changes,parameters,[(path,hash)])
+        {Capture=HistoryRegistryCapture.Template(Title,"Template de evoluciones",parameters)};
     }
     public override IReadOnlyList<EditorGroup> RandomOptions=>[new("Operación",[
         Field("Operation","Motor de evoluciones",0,0,3,[new(0,"Ajustes personalizados"),new(1,"Randomizador original"),new(2,"Evolucionar en cada nivel · original"),new(3,"Eliminar intercambios · original")])]),

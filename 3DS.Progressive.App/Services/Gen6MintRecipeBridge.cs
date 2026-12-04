@@ -175,7 +175,7 @@ public static class Gen6MintRecipeBridge
                 changed.Add(new(crrPath,crr,CroIntegrity.RebuildCrr(crr,images)));
                 runtime?.VerifyUnchanged();
                 using var held=MintItemDependency.Lock(current,MergeDependencies(proposal.Dependencies,runtime),changed);
-                current.History.Commit(changed,pi.Title,proposal.Action,proposal.Changes,proposal.Parameters,"Mechanics");
+                using(HistoryCapture.Suppress())current.History.Commit(changed,pi.Title,proposal.Action,proposal.Changes,proposal.Parameters,"Mechanics");
             }
         }
         // Last native step, deterministic and without RNG: Player Level Caps over the composed result.

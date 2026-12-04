@@ -146,7 +146,7 @@ internal sealed class ShareableProfile
     }
 
     /// <summary>Removes what a profile must not carry and says what was left out.</summary>
-    private static List<ProfileOmission> Strip(GlobalTemplateDocument recipe)
+    internal static List<ProfileOmission> Strip(GlobalTemplateDocument recipe)
     {
         var omitted = new List<ProfileOmission>();
         if (recipe.Section("ProgressiveApp") is not JsonObject native) return omitted;
@@ -224,7 +224,7 @@ internal sealed class ShareableProfile
 
     private static bool PersonalOnly(JsonObject operation) => operation["Payload"]?["Entries"] is JsonArray entries && entries.All(e => e?["Kind"]?.GetValue<string>() == "personal");
     private static readonly Regex LocalPath = new(@"(^|[\s""'=(])([A-Za-z]:[\\/]|\\\\[^\\]|/home/|/Users/)", RegexOptions.Compiled);
-    private static void RejectLocalPaths(JsonNode? node, string at, string projectRoot)
+    internal static void RejectLocalPaths(JsonNode? node, string at, string projectRoot)
     {
         switch (node)
         {

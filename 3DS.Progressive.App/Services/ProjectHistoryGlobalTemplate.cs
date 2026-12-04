@@ -27,10 +27,16 @@ public sealed partial class ProjectHistory
                 var row=new HistoryEntry(Guid.NewGuid(),DateTimeOffset.UtcNow,"Global Template",id,[],parameters,final,"Action");
                 entries.Add(row with {Section=SectionProgress.RouteFor(row)});
             }
+            // The application is one operation, described on its master entry; the per action rows are not operations.
+            var master=entries[current.Entries.Count];
+            if(changed.Length==0)entries[current.Entries.Count]=master=master with {Parameters=new Dictionary<string,string>(master.Parameters){[NoFileChanges]="true"}};
             var proposed=JsonSerializer.SerializeToUtf8Bytes(current with {Version=2,Entries=entries},Json);
-            FileChange[] transaction=[..changed,new FileChange(_path,original,proposed)];
-            using var recovery=RecoveryJournal.Begin(_path+".pending",_root,_path,transaction);
-            FileTransaction.Commit(transaction,recovery:recovery);
+            var operation=HistoryCapture.IsSuppressed?null:HistoryCapture.Describe(_root,HistoryGlobalCapture.Describe(template,seed,_root,_game,template.Generation),changed);
+            if(operation is not null)operation=operation with {Application=new("legacy",null,null,null,HistoryApplication.CurrentEngine)};
+            var extension=operation is null?null:PrepareExtension(current,proposed,master.Id,operation,Describe(operation));
+            FileChange[] transaction=[..changed,new FileChange(_path,original,proposed),..extension is null?Array.Empty<FileChange>():[extension]];
+            using var recovery=RecoveryJournal.Begin(_path+".pending",_root,_path,transaction,ExtensionPath);
+            FileTransaction.Commit(transaction,AfterReplace,recovery);
             // The whole recipe is undone at once, from the entry that applied it.
             if(entries.FirstOrDefault(e=>e.Parameters.ContainsKey("GlobalTemplateSnapshot")&&e.Parameters.GetValueOrDefault("GlobalApplication")==batch) is {} applied)
                 RestorePoints.Save(StorageDirectory,_root,applied,changed);
