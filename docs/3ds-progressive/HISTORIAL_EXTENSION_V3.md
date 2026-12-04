@@ -62,7 +62,7 @@ La entrada del diario se escribe en su forma normalizada de siempre (sin `Seed` 
 | Hierba visible (USUM) | `map.visible-grass` | bloque destino y bloque plantilla |
 | Restauraciones (USUM) | `map.restore` | registros actuales; nombra la instancia que restaura |
 
-Cada registro guarda la instrucción, sus parámetros e identificadores. No incorpora contenido del juego; los respaldos para deshacer siguen siendo locales. Restaurar no es volver a ejecutar: su reproducción es `none`. Los ejecutores de reproducción no existen todavía.
+Cada registro guarda la instrucción, sus parámetros e identificadores. No incorpora contenido del juego; los respaldos para deshacer siguen siendo locales. Restaurar no es volver a ejecutar: su cobertura y su reproducción son `none`, lo contenido nunca resulta completo y una receta creada desde el historial la informa como omitida. No se simplifica con la operación que revierte. Los ejecutores de reproducción no existen todavía.
 
 ## Ediciones manuales
 
@@ -74,6 +74,7 @@ Las ediciones de Pokémon, movimientos, evoluciones, Level Up, entrenadores, enc
 | `relative` | depende de la estructura del registro (ranuras, filas, bits) | sí |
 | `after-random` | el archivo lo había escrito una randomización que sigue vigente | sí |
 
+- En Level Up se registran las filas quitadas, las añadidas con su lugar dentro de su nivel y el cambio de orden de las que siguen (posiciones, no movimientos).
 - Las precondiciones son huellas de los miembros afectados (los movimientos empaquetados, uno a uno) o de los bytes que cambian en un archivo plano; nunca de la ROM completa.
 - La detección de `after-random` es por archivo: puede ser más estricta de lo necesario. Un resultado aleatorio no se convierte en valor fijo.
 - Tiendas SM/USUM: `Steps` conserva en orden los presets (cada uno con su semilla) y las ediciones manuales intercaladas (`manual`), ranura a ranura; cambiar un precio no fija el objeto.

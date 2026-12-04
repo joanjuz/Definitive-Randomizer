@@ -166,6 +166,9 @@ internal sealed class GlobalTemplateDocument
         foreach(var entry in history.Entries)
         {
             if(entry.Parameters.ContainsKey("ManualOperation")||entry.Parameters.ContainsKey("ManualEdits"))continue;
+            // Restoring a local map backup cannot travel: it is always reported, also over a loaded template.
+            if(entry.Parameters.GetValueOrDefault("ActionId") is {} restoration&&restoration.StartsWith("map3ds.",StringComparison.Ordinal)&&restoration.EndsWith(".restore",StringComparison.Ordinal))
+            {notes.Add(entry.Module+" · "+entry.Action+" ("+entry.Id+"): restaura un respaldo local y no se puede reproducir; no se incluyó.");continue;}
             // A CSV template is replayed by «manual-edits.apply» with its own rules; its id would run the bundled default instead.
             if(TemplateApplicationHistory.IsTemplateEntry(entry))continue;
             // Batch tools of «Movimientos» and «Pokémon» become their native snapshot below (ordered: operations).

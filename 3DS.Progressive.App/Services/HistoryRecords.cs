@@ -81,7 +81,8 @@ internal static class HistoryRecords
         var config=Instruction(parameters);config["RestoresKey"]=currentKey;
         var restored=history.ReadExtended().Effective().LastOrDefault(e=>e.Operation.Config["ResultKey"]?.GetValue<string>()==currentKey);
         if(restored.Operation is not null)config["RestoresInstance"]=restored.Operation.InstanceId;
-        return new("map.restore",config){Preconditions=preconditions,Potential="none",Reason="Restaura un respaldo local; no se puede repetir desde el historial."};
+        // Without coverage: nothing in it can travel, so whatever contains it is never complete.
+        return new("map.restore",config){Preconditions=preconditions,Coverage="none",Potential="none",Reason="Restaura un respaldo local; no se puede repetir desde el historial."};
     }
     private static JsonObject Instruction(IReadOnlyDictionary<string,string> parameters)
     {

@@ -49,6 +49,12 @@ internal sealed record HistoryExtensionSnapshot(HistoryDocument Document,History
     /// <summary>Operations whose journal entry still describes the project. The journal alone decides it.</summary>
     internal IEnumerable<(HistoryEntry Entry,HistoryOperationRecord Operation)> Effective()=>
         EffectiveHistory.Entries(Document.Entries).Where(e=>Links.TryGetValue(e.Id,out var link)&&link.Op is not null).Select(e=>(e,Links[e.Id].Op!));
+    /// <summary>
+    /// Coverage of what still applies: complete only when every effective entry has a fully described operation. One that
+    /// cannot travel (a restoration, an undescribed entry) keeps the whole from being complete; nothing is simplified away.
+    /// </summary>
+    internal string Coverage()=>EffectiveHistory.Entries(Document.Entries).Where(e=>!e.Parameters.ContainsKey("UndoOf"))
+        .All(e=>Links.TryGetValue(e.Id,out var link)&&link.Op is {Coverage:"complete"})?"complete":"partial";
     /// <summary>Potential reproduction of an entry. Entries without a valid extension are never better than «rules».</summary>
     internal string Potential(HistoryEntry entry)
     {

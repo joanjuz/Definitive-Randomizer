@@ -49,7 +49,7 @@ internal static partial class HistoryCaptureChecks
         check(Count(f)==before,label+" preparing records nothing");
         apply();
         var (entry,op)=Last(f);
-        check(Count(f)==(before.Item1+1,before.Item2+1)&&op.Type==type&&op.Rng?.Seed32==seed&&op.Coverage=="complete"&&op.Reproduction.Verified is null&&
+        check(Count(f)==(before.Item1+1,before.Item2+1)&&op.Type==type&&op.Rng?.Seed32==seed&&op.Coverage==(type=="map.restore"?"none":"complete")&&op.Reproduction.Verified is null&&
             (seed is null?op.Rng is null:op.Reproduction.Potential=="seeded"),label+" records "+type+" with the seed used");
         check(entry.Files.All(x=>op.Dependencies.Any(d=>d.Sha256==x.BeforeSha256))&&op.Dependencies.All(d=>!Path.IsPathRooted(d.Ref))&&
             !(entry.Kind=="Action"&&entry.Parameters.ContainsKey("Seed")),label+" previous fingerprints without local paths; bulk journal entry without seed");

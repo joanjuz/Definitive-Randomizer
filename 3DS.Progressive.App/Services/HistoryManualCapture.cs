@@ -99,7 +99,7 @@ internal static class HistoryManualCapture
             // Only the rows that were added or removed: untouched (possibly randomized) rows are not repeated.
             case "learnset":
                 return evidence?["Added"] is JsonArray added&&evidence["Removed"] is JsonArray removed
-                    ?(new(){["Kind"]=kind,["Record"]=payload["Id"]!.DeepClone(),["Added"]=added.DeepClone(),["Removed"]=removed.DeepClone()},true):(null,false);
+                    ?(new(){["Kind"]=kind,["Record"]=payload["Id"]!.DeepClone(),["Added"]=added.DeepClone(),["Removed"]=removed.DeepClone(),["Reordered"]=evidence["Reordered"]?.DeepClone()},true):(null,false);
             case "typechart":
                 return evidence?["Cells"] is JsonArray cells?(new(){["Kind"]=kind,["Edits"]=cells.DeepClone()},false):(null,false);
             case "machines7":

@@ -110,6 +110,14 @@ internal static partial class HistoryCaptureChecks
         var restored=Map(f,check,"USUM restoration:","map.restore",()=>service.Apply(restore),count);
         check(restored.Config["RestoresInstance"]!.GetValue<string>()==op.InstanceId&&restored.Reproduction.Potential=="none"&&Members(path)[11].SequenceEqual(original[11])&&
             f.Session.History.ReadExtended().Effective().Count(e=>e.Operation.Type=="map.nurse")==1,"USUM restoration: names the operation it restores and is not a new run of it");
+        var snapshot=f.Session.History.ReadExtended();
+        check(restored.Coverage=="none"&&snapshot.Coverage()=="partial"&&snapshot.Effective().Count()==2,"USUM restoration: it keeps the whole from being complete and removes nothing");
+        foreach(bool ordered in new[]{true,false})
+        {
+            var recipe=GlobalTemplateDocument.Empty(f.Session.GameName,7);recipe.MergeHistoryActions(snapshot.Document,ordered);
+            check(recipe.HistoryCoverageNotes.Any(n=>n.Contains("restaura un respaldo local"))&&!recipe.Actions.Any(a=>a.EndsWith(".restore",StringComparison.Ordinal)),
+                "USUM restoration: a recipe reports it and never lists it as an action "+ordered);
+        }
         var movement=new Map3dsGen7NpcMoveService(f.Session);var disk=Members(path);
         var current=Map3dsGen7NurseChecks.Backend(areas);var npc=current.ZoneEvents(1).First(e=>e.Kind==MapEventKind.Npc);(int X,int Y) cell=default;
         for(int x=0;x<20&&cell==default;x++)for(int y=0;y<10&&cell==default;y++)if(current.ValidateMove(1,MapEventKind.Npc,npc.Index,x,y).Allowed&&(x,y)!=((int)npc.X,(int)npc.Y))cell=(x,y);
@@ -197,6 +205,18 @@ internal static partial class HistoryCaptureChecks
         var trainers=new GameTrainerService(p);var trainer=EditorValues.Flatten(trainers.Read(1));trainer["P0.Level"]=trainer["P0.Level"]==33?34:33;
         op=Manually(f,check,v+" trainer:","relative",()=>trainers.Save(1,trainer));
         check(op.Config["Edits"]!.AsArray().All(e=>e!["Field"]!.GetValue<string>().StartsWith("P0.",StringComparison.Ordinal)),v+" trainer: only the edited team slot");
+
+        // Reordering moves of one level changes the data without adding or removing anything.
+        learn=new GameLevelUpService(p);var ordered=learn.Read(2).ToList();
+        ordered=[new(){Level=1,Move=10},new(){Level=1,Move=11},new(){Level=1,Move=12},new(){Level=9,Move=13}];
+        learn.Save(2,ordered);learn=new GameLevelUpService(p);byte[] previous=Bytes(f,"levelup");
+        (ordered[0],ordered[2])=(ordered[2],ordered[0]);
+        op=Manually(f,check,v+" learnset order:","after-random",()=>learn.Save(2,ordered));
+        check(!Bytes(f,"levelup").SequenceEqual(previous)&&op.Config["Added"]!.AsArray().Count==0&&op.Config["Removed"]!.AsArray().Count==0&&
+            op.Config["Reordered"]!.AsArray().Single()!.ToJsonString()=="{\"Level\":1,\"Order\":[2,1,0]}"&&op.Coverage=="complete"&&
+            op.Preconditions.Single().Ref==Relative(f,ModuleChecks.PathFor(f,"levelup"))+"#2",v+" learnset order: positions and the record, no moves fixed");
+        var mixed=GameLevelUpService.RowChanges([new(){Level=1,Move=1},new(){Level=1,Move=2},new(){Level=1,Move=3}],[new(){Level=1,Move=3},new(){Level=1,Move=9},new(){Level=1,Move=1}]);
+        check(mixed["Added"]![0]!["At"]!.GetValue<int>()==1&&mixed["Removed"]![0]!["Move"]!.GetValue<int>()==2&&mixed["Reordered"]![0]!["Order"]!.ToJsonString()=="[1,0]",v+" learnset order: additions, removals and order together");
 
         // Recipe replays of manual operations and older entries stay as they were.
         count=Count(f);var recipe=GlobalTemplateDocument.FromHistory(p.History.Read(),p.GameName,p.Generation,null);
