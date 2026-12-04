@@ -28,6 +28,12 @@ La entrada del diario se escribe en su forma normalizada de siempre (sin `Seed` 
 - Una versión anterior puede reescribir el diario: los registros siguen válidos y sus entradas nuevas quedan sin extensión.
 - Con carpeta de estado externa (`PROGRESSIVE_STATE_DIR`), un guardado con extensión interrumpido solo lo recupera una versión que la conozca; una anterior lo rechaza sin modificar nada.
 
+## Operaciones sin cambios, canceladas y fallidas
+
+- Una operación descrita que termina bien y no cambia ningún archivo se registra, con la marca `NoFileChanges`: con otra semilla las mismas reglas pueden cambiar algo. Las ediciones sin operación descrita siguen sin crear entrada.
+- Cancelar no llega a guardar; un fallo revierte la transacción. Ninguno deja entrada.
+- Esa entrada se deshace y rehace desde el historial (punto de restauración vacío, contado aparte). «Deshacer último cambio» sigue buscando cambios de archivos.
+
 ## Deshacer, rehacer, exportar
 
 - Deshacer una entrada con extensión registra la reversión de su instancia (`revert`); deshacer el deshacer la restaura (`restore`). Se restauran archivos: no se vuelve a randomizar.

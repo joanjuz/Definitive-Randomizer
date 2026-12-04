@@ -48,6 +48,8 @@ internal static class HistoryV3Checks
             Damage(root,check);
             Interruptions(root,check,reject);
             UndoRedo(root,check);
+            Unchanged(root,check,reject);
+            FirstCreation(root,check,reject);
             ExportImport(root,check);
         }
         finally{try{Directory.Delete(root,true);}catch(IOException){}catch(UnauthorizedAccessException){}}
@@ -257,6 +259,66 @@ internal static class HistoryV3Checks
         var plain=new Fixture(root,"undo-plain");var entry=plain.Commit();
         RestorePoints.Undo(plain.History(),plain.Root,entry.Id);
         check(!File.Exists(plain.Extension),"HistoryV3_UndoOfOldEntryCreatesNoExtension");
+    }
+
+    private static void Unchanged(string root,Action<bool,string> check,Action<Action,string> reject)
+    {
+        var f=new Fixture(root,"unchanged");
+        var history=f.History();
+        void Run(HistoryOperation? operation,params FileChange[] files)=>history.Commit(files,"Tests","Randomizar prueba",[],new Dictionary<string,string>{{"Scope","All"}},operation:operation);
+        Run(null,f.Change(0));Run(null);
+        check(!File.Exists(f.Journal)||history.Read().Entries.Count==0,"HistoryV3_UndescribedNoChangeIsStillIgnored");
+        f.Commit(history:history);
+        Run(Operation(5),f.Change(f.Value));
+        var entry=history.Read().Entries[^1];
+        check(history.Read().Entries.Count==2&&entry.Files.Count==0&&entry.Parameters[ProjectHistory.NoFileChanges]=="true","HistoryV3_SuccessfulNoChangeIsRecorded");
+        check(history.ReadExtended().Effective().Single().Operation.Rng!.Seed32==5,"HistoryV3_NoChangeKeepsItsSeed");
+        byte[] journal=File.ReadAllBytes(f.Journal),extension=File.ReadAllBytes(f.Extension);
+        history.AfterReplace=_=>throw new IOException("synthetic failure");
+        reject(()=>Run(Operation(6)),"HistoryV3_FailedNoChangeOperation");
+        history.AfterReplace=null;
+        check(File.ReadAllBytes(f.Journal).SequenceEqual(journal)&&File.ReadAllBytes(f.Extension).SequenceEqual(extension),"HistoryV3_FailureLeavesNoEntry");
+        check(RestorePoints.LatestUndoable(history,f.Root)?.Id==history.Read().Entries[0].Id,"HistoryV3_LastChangeSkipsOperationsWithoutChanges");
+        RestorePoints.Undo(history,f.Root,entry.Id);
+        var undo=history.Read().Entries[^1];
+        check(f.Value==1&&undo.Files.Count==0&&!history.ReadExtended().Effective().Any()&&RestorePoints.WhyNot(history.StorageDirectory,f.Root,entry.Id) is not null,"HistoryV3_UndoOfNoChangeRevertsOnce");
+        reject(()=>RestorePoints.Undo(history,f.Root,entry.Id),"HistoryV3_NoChangeCannotBeUndoneTwice");
+        history=f.History();
+        RestorePoints.Undo(history,f.Root,undo.Id);
+        check(history.ReadExtended().Effective().Single().Entry.Id==entry.Id&&f.Value==1,"HistoryV3_RedoOfNoChange");
+        for(int i=0;i<RestorePoints.Keep+3;i++)Run(Operation(i));
+        check(RestorePoints.WhyNot(history.StorageDirectory,f.Root,history.Read().Entries[0].Id) is null,"HistoryV3_NoChangePointsDoNotEvictFileCopies");
+    }
+
+    private static void FirstCreation(string root,Action<bool,string> check,Action<Action,string> reject)
+    {
+        foreach(bool external in new[]{true,false})
+        {
+            string label=external?"external":"inside";
+            var f=new Fixture(root,"first-"+label,external);f.Commit();
+            byte[] data=File.ReadAllBytes(f.Data),journal=File.ReadAllBytes(f.Journal);
+            var history=f.History();history.AfterReplace=n=>{if(n==2)throw new IOException("synthetic interruption");};
+            reject(()=>f.Commit(Operation(),history),"HistoryV3_FirstCreationFailure_"+label);
+            // Reading first: it is what runs the recovery.
+            bool Intact()=>f.History().ReadExtended() is {Links.Count:0,Diagnostics.Count:0}&&
+                File.ReadAllBytes(f.Data).SequenceEqual(data)&&File.ReadAllBytes(f.Journal).SequenceEqual(journal);
+            check(Intact(),"HistoryV3_FirstCreationFailureLeavesNoLinks_"+label);
+            byte[] empty=File.ReadAllBytes(f.Extension);
+            f.Commit(Operation());
+            byte[][] after=[File.ReadAllBytes(f.Data),File.ReadAllBytes(f.Journal),File.ReadAllBytes(f.Extension)];
+            byte[][] before=[data,journal,empty];string[] paths=[f.Data,f.Journal,f.Extension];
+            for(int written=0;written<=3;written++)
+            {
+                for(int i=0;i<3;i++)File.WriteAllBytes(paths[i],before[i]);
+                using(var recovery=RecoveryJournal.Begin(f.Journal+".pending",f.Root,f.Journal,paths.Select((p,i)=>new FileChange(p,before[i],after[i])).ToArray(),f.Extension))
+                    for(int i=0;i<written;i++)File.WriteAllBytes(paths[i],after[i]);
+                check(Intact()&&File.ReadAllBytes(f.Extension).SequenceEqual(empty),$"HistoryV3_FirstCreationCrashAfter{written}_{label}");
+            }
+            // Killed before the recovery manifest existed: only the empty extension remains.
+            check(Intact(),"HistoryV3_ResidualEmptyExtensionIsHarmless_"+label);
+            var entry=f.Commit(Operation());
+            check(f.History().ReadExtended() is {Links.Count:1,Diagnostics.Count:0} resumed&&resumed.Links.ContainsKey(entry.Id),"HistoryV3_ResidualEmptyExtensionIsReused_"+label);
+        }
     }
 
     private static void ExportImport(string root,Action<bool,string> check)

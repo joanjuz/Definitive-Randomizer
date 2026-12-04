@@ -59,7 +59,10 @@ public sealed partial class ProjectHistory
             RecoverPending();
             var described=operation is null?null:Describe(operation);
             var actual=files.Where(f=>f.Changed).ToArray();
-            if(actual.Length==0&&parameters?.ContainsKey("RecordTemplateUse")!=true)return;
+            // A described operation that ran successfully is recorded even when it changed nothing: with another seed the same
+            // rules may change something. Cancelled or failed operations never reach a verified commit, so they leave no entry.
+            bool unchanged=actual.Length==0&&(operation is not null||UndoesUnchanged(parameters));
+            if(actual.Length==0&&!unchanged&&parameters?.ContainsKey("RecordTemplateUse")!=true)return;
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             // The transaction requires a target. Initializing the empty journal changes no game data.
             if(!File.Exists(_path)) File.WriteAllBytes(_path,JsonSerializer.SerializeToUtf8Bytes(Read(),Json));
@@ -70,7 +73,7 @@ public sealed partial class ProjectHistory
             var options=new Dictionary<string,string>(parameters??new Dictionary<string,string>());
             if(ManualOperationScope.Current?["Kind"]?.GetValue<string>()=="random-only"){options["ActionId"]=ManualOperationScope.Current["Payload"]!["ActionId"]!.GetValue<string>();options["Scope"]="All";}
             else if(ManualOperationScope.Current is {} manual)options["ManualOperation"]=manual.ToJsonString();
-            else if(ManualResourceReplay.ShouldCapture(action,options))
+            else if(!unchanged&&ManualResourceReplay.ShouldCapture(action,options))
                 options["ManualOperation"]=ManualResourceReplay.Capture(_root,Path.GetDirectoryName(_path)!,actual).ToJsonString();
             if(options.TryGetValue("ManualOperation",out string? command))
             {
@@ -90,6 +93,7 @@ public sealed partial class ProjectHistory
                     node?.Remove("Seed");if(node is not null)options["Settings"]=node.ToJsonString();
                 }
             }
+            if(unchanged)options[NoFileChanges]="true";
             var entry=new HistoryEntry(Guid.NewGuid(),DateTimeOffset.UtcNow,module,action,bulk?[]:values,options,
                 actual.Select(f=>new HistoryFile(Path.GetRelativePath(_root,f.Path),Hash(f.Original()),Hash(f.Proposed()))).ToArray(),bulk?"Action":"Edit",values.Length);
             entry=entry with {Section=section??SectionProgress.RouteFor(entry)};
@@ -104,6 +108,11 @@ public sealed partial class ProjectHistory
         // Presentation only (sidebar marks, Inicio summary): raised after the verified commit; a listener can never undo or fail it.
         try{Committed?.Invoke();}catch(Exception){}
     }
+    /// <summary>Marks the entry of a described operation (or of undoing one) that wrote no game file.</summary>
+    internal const string NoFileChanges="NoFileChanges";
+    private bool UndoesUnchanged(IReadOnlyDictionary<string,string>? parameters)=>
+        parameters is not null&&parameters.TryGetValue("UndoOf",out var raw)&&Guid.TryParse(raw,out var target)&&
+        Read().Entries.Any(e=>e.Id==target&&e.Parameters.ContainsKey(NoFileChanges));
     /// <summary>Raised after an entry was committed. It may be raised from a worker thread.</summary>
     internal event Action? Committed;
     internal void RecordTemplateUse(System.Text.Json.Nodes.JsonObject payload)
