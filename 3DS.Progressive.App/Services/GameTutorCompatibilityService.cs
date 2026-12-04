@@ -13,7 +13,10 @@ public sealed record TutorCompatibilityPreview(
     byte[] PersonalOriginal, byte[] PersonalOutput,
     byte[] LearnsetHash, byte[] EvolutionHash, byte[] ShopHash,
     bool Sanity, bool FollowEvolutions, int AddedSanityFlags,
-    int AddedInheritedFlags, IReadOnlyList<BatchChange> Changes);
+    int AddedInheritedFlags, IReadOnlyList<BatchChange> Changes)
+{
+    internal CapturedOperation? Capture {get;init;}
+}
 
 /// <summary>
 /// WPF port of TutorEditor7's two compatibility algorithms.
@@ -116,10 +119,12 @@ public sealed class GameTutorCompatibilityService
                verified.Where((bytes,i)=>!bytes.AsSpan().SequenceEqual(records[i])).Any())
                 throw new InvalidDataException("La relectura del GARC Personal no coincide con la vista previa.");
         }
+        var captured=new System.Text.Json.Nodes.JsonObject{["Sanity"]=sanity,["FollowEvolutions"]=followEvolutions};
         return new TutorCompatibilityPreview((byte[])_personalOriginal.Clone(),result,
             SHA256.HashData(_learnsetOriginal),SHA256.HashData(_evolutionOriginal),
             SHA256.HashData(_shopOriginal),sanity,followEvolutions,
-            sanityCount,followCount,changes);
+            sanityCount,followCount,changes)
+        {Capture=new("tutors.compatibility",captured){Potential="exact",Reads=[(_learnsetPath,SHA256.HashData(_learnsetOriginal)),(_evolutionPath,SHA256.HashData(_evolutionOriginal)),(_shopPath,SHA256.HashData(_shopOriginal))]}};
     }
 
     public void Apply(TutorCompatibilityPreview preview)
@@ -147,7 +152,7 @@ public sealed class GameTutorCompatibilityService
                 ["AddedSanity"]=preview.AddedSanityFlags.ToString(),
                 ["AddedFollow"]=preview.AddedInheritedFlags.ToString(),
                 ["Dependencies"]="Shop.cro, levelup GARC, evolution GARC"
-            });
+            },operation:HistoryCapture.Describe(_project.History.ProjectRoot,preview.Capture,[new FileChange(_personalPath,original,preview.PersonalOutput)]));
         _project.RefreshPersonalAfterExternalEdit();
     }
 

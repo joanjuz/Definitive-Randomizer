@@ -132,14 +132,18 @@ public sealed partial class GameMart6Service : IProjectEditor
         if(candy)parameters["price"]="10";else {parameters["specialOnly"]=(options["SpecialOnly"]==1).ToString();parameters["keepXItems"]=(options["KeepX"]==1).ToString();}
         parameters["ActionId"]=candy?"marts.add-rare-candies":"marts.randomize";
         var proposal=new EditorProposal(_owner,candy?"Añadir Caramelos Raros":"Randomizar tiendas",seed,files,changes,parameters);
-        return mintEvidence is null?proposal:Gen6MintRecipeBridge.WithEvidence(proposal,mintEvidence,"Gen6MintItems.IncludeMarts",true);
+        if(mintEvidence is not null)proposal=Gen6MintRecipeBridge.WithEvidence(proposal,mintEvidence,"Gen6MintItems.IncludeMarts",true);
+        var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options,candy?["Operation","UseChecks"]:["Operation","UseChecks","SpecialOnly","KeepX"]),
+            ["Scope"]=HistoryCapture.Scope(ids,Entries.Count),["IncludeMints"]=mintEvidence is not null};
+        return proposal.Captured(candy?new("shops.presets",captured){Reads=proposal.Dependencies}:HistoryCapture.Seeded("shops.randomize",captured,seed,proposal.Dependencies));
     }
     public void Apply(EditorProposal proposal)
     {
         if(proposal.Owner!=_owner)throw new InvalidOperationException("La propuesta pertenece a otro editor.");
         _=Source();foreach(var file in proposal.Files)GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
         using var held=MintItemDependency.Lock(_project,proposal.Dependencies,proposal.Files);
-        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters);
+        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters,
+            operation:HistoryCapture.Describe(_project.History.ProjectRoot,proposal.Capture,proposal.Files));
         byte[] saved=File.ReadAllBytes(_codePath);_codeHash=SHA256.HashData(saved);
         if(_structure is not null){int offset=_structure.TableOffset(saved);var counts=_structure.Counts(saved);for(int i=0;i<_counts.Length;i++){_counts[i]=counts[i];_offsets[i]=offset;offset+=2*_counts[i];}}
         if(proposal.Files.Any(f=>f.Path==_itemPath))_itemHash=SHA256.HashData(File.ReadAllBytes(_itemPath));

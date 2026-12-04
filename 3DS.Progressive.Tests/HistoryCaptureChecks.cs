@@ -12,7 +12,7 @@ using Legacy=ThreeDS.Progressive.Services.ProgressiveLegacy;
 /// The main randomizations record what they really ran with in the history extension. Synthetic USUM and X/Y fixtures;
 /// no ROM, not in game. The engines are covered by their own suites.
 /// </summary>
-internal static class HistoryCaptureChecks
+internal static partial class HistoryCaptureChecks
 {
     internal static void Run(Action<bool,string> check,Action<Action,string> reject)
     {
@@ -23,7 +23,9 @@ internal static class HistoryCaptureChecks
             Moves(f,v,check,reject);Pokemon(f,v,check);Evolutions(f,v,check);EggMoves(f,v,check);LevelUp(f,v,check,reject);
             // Its own tables: Progressive Move Power needs valid moves for every level.
             if(OperatingSystem.IsWindows()){using var clean=TrainerMovePowerScenario.Create(version);Trainers(clean,v,check,reject);}
+
         }
+        Editors(check,reject);
     }
     internal static Fixture Create(GameVersion version)
     {

@@ -124,13 +124,16 @@ public sealed class GameMachine6Service : IProjectEditor
         }
         if(options["HmRestriction"]!=0)values["ForgetHms"]=options["HmRestriction"]==1?1:0;
         var parameters=options.ToDictionary(p=>p.Key,p=>p.Value.ToString());parameters["ActionId"]="machines6.randomize";parameters["Scope"]="All";
-        return Build(values,seed,"Randomizar MT/MO",parameters);
+        bool draws=options["Tms"]==1||options["Hms"]==1;
+        var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]="All",["Excluded"]=HistoryCapture.Numbers(banned),["FieldMoves"]=HistoryCapture.Numbers(field)};
+        return Build(values,seed,"Randomizar MT/MO",parameters).Captured(draws?HistoryCapture.Seeded("machines.randomize",captured,seed):new("machines.presets",captured));
     }
     public void Apply(EditorProposal proposal)
     {
         if(proposal.Owner!=_owner)throw new InvalidOperationException("La propuesta pertenece a otro editor.");
         _=Code();_=Text();foreach(var file in proposal.Files)GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
-        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters);
+        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters,
+            operation:HistoryCapture.Describe(_project.History.ProjectRoot,proposal.Capture,proposal.Files));
         _codeHash=SHA256.HashData(File.ReadAllBytes(_codePath));_textHash=SHA256.HashData(File.ReadAllBytes(_textPath));
         _project.GameConfiguration.GameTextStrings[_itemIndex]=Descriptions(Text()).Items;
         _project.RefreshMoveAssignments();

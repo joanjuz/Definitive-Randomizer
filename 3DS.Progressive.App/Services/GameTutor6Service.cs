@@ -54,12 +54,14 @@ public sealed class GameTutor6Service : IProjectEditor
         var values=new Dictionary<int,IReadOnlyDictionary<string,int>>();byte[] source=Code();
         for(int i=0;i<scope.Count;i++){int id=scope[i];var row=EditorValues.Flatten(Read(id,source));if(options["Moves"]==1)row["Move"]=pool[i];if(options["Prices"]!=0)row["Price"]=options["Prices"]==1?0:options["Price"];values.Add(id,row);}
         var parameters=options.ToDictionary(pair=>pair.Key,pair=>pair.Value.ToString());parameters["ActionId"]="move-tutors.randomize";parameters["Scope"]=scope.Count==60?"All":string.Join(",",scope);
-        return Build(values,seed,"Randomizar tutores ORAS",parameters);
+        var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(scope.ToArray(),60),["Excluded"]=HistoryCapture.Numbers(banned),["Hms"]=HistoryCapture.Numbers(hms)};
+        return Build(values,seed,"Randomizar tutores ORAS",parameters).Captured(options["Moves"]==1?HistoryCapture.Seeded("tutors.randomize",captured,seed):new("tutors.presets",captured));
     }
     public void Apply(EditorProposal proposal)
     {
         if(proposal.Owner!=_owner)throw new InvalidOperationException("La propuesta pertenece a otro editor de tutores.");
         _=Code();foreach(var file in proposal.Files)GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
-        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters);_hash=SHA256.HashData(File.ReadAllBytes(_path));
+        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters,
+            operation:HistoryCapture.Describe(_project.History.ProjectRoot,proposal.Capture,proposal.Files));_hash=SHA256.HashData(File.ReadAllBytes(_path));
     }
 }

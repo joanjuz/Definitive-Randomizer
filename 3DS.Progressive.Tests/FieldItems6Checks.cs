@@ -6,7 +6,7 @@ using ThreeDS.Progressive.Services;
 
 internal static class FieldItems6Checks
 {
-    private static byte[] Script(params (int Offset,int Item)[] entries)
+    internal static byte[] Script(params (int Offset,int Item)[] entries)
     {
         byte[] instructions=new byte[0x1800];foreach(var e in entries)BitConverter.GetBytes((ushort)e.Item).CopyTo(instructions,e.Offset);
         instructions[^4]=0x4A;var code=Gen6ScriptCodec.Encode(instructions);var raw=new byte[32+code.Length+3];

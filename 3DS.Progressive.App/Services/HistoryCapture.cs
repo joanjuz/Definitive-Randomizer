@@ -22,6 +22,7 @@ internal sealed record CapturedOperation(string Type,JsonObject Config)
 internal static class HistoryCapture
 {
     internal const string SharedGenerator="Usa el generador global compartido y estados estáticos sin aislar.";
+    internal const string SessionTables="Usa tablas cargadas en la sesión; la equivalencia de entradas no está verificada.";
     private static readonly AsyncLocal<int> Suppressed=new();
 
     /// <summary>
@@ -34,7 +35,7 @@ internal static class HistoryCapture
     /// <summary>The description that joins the commit of <paramref name="targets"/>; each applied proposal is a new application.</summary>
     internal static HistoryOperation? Describe(string root,CapturedOperation? capture,IReadOnlyList<FileChange> targets)
     {
-        if(capture is null||Suppressed.Value>0)return null;
+        if(capture is null||Suppressed.Value>0||Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1")return null;
         // Previous fingerprints: of every file the commit may write, and of the other files that were read.
         var files=targets.Select(f=>(f.Path,f.Fingerprint)).Concat(capture.Reads)
             .Select(f=>new HistoryReference("file",Reference(root,f.Path),Convert.ToHexString(f.Fingerprint)))
@@ -49,6 +50,9 @@ internal static class HistoryCapture
         return Path.IsPathRooted(relative)||relative==".."||relative.StartsWith("../",StringComparison.Ordinal)?"external:"+Path.GetFileName(path):relative;
     }
 
+    /// <summary>A randomization with its own generator over session tables: reproducible rules and seed, not yet an accredited result.</summary>
+    internal static CapturedOperation Seeded(string type,JsonObject config,int seed,IReadOnlyList<(string Path,byte[] Fingerprint)>? reads=null,IReadOnlyList<byte[]>? embedded=null)=>
+        new(type,config){Rng=RngContext.Legacy(seed,RngContext.LocalRandom),Potential="seeded",Reason=SessionTables,Reads=reads??[],Embedded=embedded??[]};
     internal static JsonNode Scope(IReadOnlyList<int> ids,int total)=>ids.Count==total?JsonValue.Create("All")!:Numbers(ids);
     internal static JsonArray Numbers(IEnumerable<int> values)=>new(values.Select(v=>(JsonNode)JsonValue.Create(v)).ToArray());
     internal static JsonObject Options(IReadOnlyDictionary<string,int> options,IEnumerable<string>? keys=null)

@@ -87,6 +87,7 @@ public abstract class ArchiveProjectEditor : IProjectEditor
         EditorValues.Validate(RandomOptions,options);
         int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene entradas válidas.");
+        var capture=CaptureRandomization(options,ids,seed);
         var random=new Random(seed);
         var records=Records();var changes=new List<BatchChange>();
         foreach(int id in ids)
@@ -111,8 +112,10 @@ public abstract class ArchiveProjectEditor : IProjectEditor
         }
         var parameters=options.ToDictionary(p=>p.Key,p=>p.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         parameters["Seed"]=seed.ToString();parameters["Scope"]=string.Join(",",ids);
-        return new(ProposalOwner,"Randomizar "+Title,seed,Build(records),changes,parameters);
+        return new(ProposalOwner,"Randomizar "+Title,seed,Build(records),changes,parameters){Capture=capture};
     }
+    /// <summary>What a randomization of this editor ran with, frozen before it draws; null when the editor is not described.</summary>
+    private protected virtual CapturedOperation? CaptureRandomization(IReadOnlyDictionary<string,int> options,int[] ids,int seed)=>null;
     private protected virtual IReadOnlyList<FileChange> Build(Dictionary<string,byte[][]> records)=>_archives.Select(p=>
     {
         byte[] source=GarcTransaction.ReadUnchanged(p.Value.Path,p.Value.Hash);
@@ -163,7 +166,9 @@ public abstract class ArchiveProjectEditor : IProjectEditor
             WriteRecord(entry.Id,values,records);
             changes.AddRange(EditorValues.Diff(entry.Id,entry.Name,before,ReadRecord(entry.Id,records)));
         }
-        return new(ProposalOwner,"Quitar formas Mega obtenibles",0,Build(records),changes,new Dictionary<string,string>{["ActionId"]=NoMegasActionId});
+        var captured=new System.Text.Json.Nodes.JsonObject{["Editor"]=GetType().Name,["Scope"]="Obtainable"};
+        return new(ProposalOwner,"Quitar formas Mega obtenibles",0,Build(records),changes,new Dictionary<string,string>{["ActionId"]=NoMegasActionId})
+        {Capture=new("records.without-megas",captured)};
     }
     protected IReadOnlyList<MoveChoice> Choices(TextName text)
     {if(!_choices.TryGetValue(text,out var choices))_choices[text]=choices=Config.GetText(text).Select((n,i)=>new MoveChoice(i,n)).ToArray();return choices;}

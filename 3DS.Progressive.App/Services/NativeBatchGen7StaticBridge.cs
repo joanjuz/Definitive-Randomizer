@@ -39,6 +39,7 @@ public static class NativeBatchGen7StaticBridge
     public static void Execute(string root, string templateJson, int seed) => ExecuteSession(GameProjectSession.Open(root,recoverInterruptedSave:false), templateJson, seed);
     public static void ExecuteSession(GameProjectSession project, string templateJson, int seed)
     {
+        using var replay=HistoryCapture.Suppress();
         if (project.Generation != 7) throw new InvalidDataException("El puente de estáticos requiere Gen7.");
         var document = GlobalTemplateDocument.Parse(templateJson,project.GameName,7); ValidateSession(project,document);
         if (!Selected(document)) throw new InvalidDataException("La receta no selecciona estáticos nativos Gen7.");

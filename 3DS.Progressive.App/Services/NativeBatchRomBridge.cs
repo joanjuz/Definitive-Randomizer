@@ -1,4 +1,4 @@
-﻿namespace ThreeDS.Progressive.Services;
+namespace ThreeDS.Progressive.Services;
 
 /// <summary>Shared safe rebuild path for the packaged Gen6/Gen7 original batch host.</summary>
 public static class NativeBatchRomBridge
@@ -12,6 +12,7 @@ public static class NativeBatchRomBridge
     }
     internal static void ApplyPickupSession(GameProjectSession project,int seed,bool includeMints=false)
     {
+        using var replay=HistoryCapture.Suppress();
         if(project.Generation!=7)throw new System.IO.InvalidDataException("El replay de Pickup requiere Gen7.");var editor=new GamePickupService(project){MintInclusion=includeMints};var proposal=editor.Preview(editor.Randomize(editor.Read(),seed));if(proposal.Changes.Count>0)editor.Apply(proposal);
     }
     public static void ApplyShiny(string root,int rerolls,bool everything)

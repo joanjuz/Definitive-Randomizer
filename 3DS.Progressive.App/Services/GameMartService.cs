@@ -39,6 +39,7 @@ public sealed record MartShopPreview(byte[] Original, byte[] Output,
 {
     internal IReadOnlyList<FileChange> ExtraFiles {get;init;}=[];
     internal IReadOnlyList<(string Path,byte[] Fingerprint)> MintDependencies {get;init;}=[];
+    internal CapturedOperation? Capture {get;init;}
 }
 
 /// <summary>
@@ -83,7 +84,7 @@ public sealed partial class GameMartService
     public void SinglePurchaseSpecials()
     {
         if(!_project.GameConfiguration.USUM)throw new NotSupportedException("Solo un objeto por tienda especial está disponible únicamente en USUM.");
-        _singlePurchase=true;if(!_presets.Contains(SinglePurchaseAction))_presets.Add(SinglePurchaseAction);
+        _singlePurchase=true;if(!_presets.Contains(SinglePurchaseAction)){_presets.Add(SinglePurchaseAction);Step(SinglePurchaseAction);}
     }
     private readonly GameProjectSession _project;
     private readonly string _path;
@@ -171,7 +172,22 @@ public sealed partial class GameMartService
         }
     }
 
-    public MartShopPreview Prepare()
+    public MartShopPreview Prepare(){var preview=Build();return preview with{Capture=Capture(preview)};}
+    /// <summary>The presets of this draft, frozen with the preview. Slot edits alone are manual edits.</summary>
+    private CapturedOperation? Capture(MartShopPreview preview)
+    {
+        if(_steps.Count==0&&_singlePurchaseExempt is null)return null;
+        System.Text.Json.Nodes.JsonObject Shop(MartShop shop)=>new(){["Id"]=shop.Index,["Bp"]=shop.IsBP,["Items"]=HistoryCapture.Numbers(shop.Rows.Select(r=>r.ItemId)),["Prices"]=HistoryCapture.Numbers(shop.Rows.Select(r=>r.Price))};
+        var config=new System.Text.Json.Nodes.JsonObject{["Steps"]=new System.Text.Json.Nodes.JsonArray(_steps.Select(s=>(System.Text.Json.Nodes.JsonNode)s.DeepClone()).ToArray()),
+            ["SinglePurchase"]=_singlePurchase,["SinglePurchaseExempt"]=HistoryCapture.Numbers(SinglePurchaseExempt.Select(i=>(int)i)),
+            // Shops whose final content differs from what the presets left: edited by hand.
+            ["ManualShops"]=new System.Text.Json.Nodes.JsonArray(RegularShops.Concat(BpShops).Where(s=>ManualShop(s,preview)).Select(s=>(System.Text.Json.Nodes.JsonNode)Shop(s)).ToArray())};
+        var reads=preview.MintDependencies.Concat(HistoryCapture.Tables(_project.GameConfiguration,"item")).ToArray();
+        var seeds=_steps.Where(s=>s["Seed"] is not null).Select(s=>s["Seed"]!.GetValue<int>()).ToArray();
+        return seeds.Length==0?new("shops.presets",config){Reads=reads,Reason=HistoryCapture.SessionTables}
+            :HistoryCapture.Seeded("shops.randomize",config,seeds[0],reads);
+    }
+    private MartShopPreview Build()
     {
         Validate();
         bool newMints=_project.GameConfiguration.USUM&&(RegularShops.Any(shop=>shop.Rows.Where((row,i)=>UsumMintItemPolicy.Ids.Contains(row.ItemId)&&
@@ -318,7 +334,7 @@ public sealed partial class GameMartService
                 ["Acciones"] = string.Join(";", _presets),
                 ["Gen7MartRecipe"] = RecipeState is not null&&recipe.Actions.Count>0?recipe.ToJson():"",
                 ["Scope"] = _project.GameConfiguration.USUM?"USUM tiendas normales y BP":"SM tiendas normales y BP"
-            },MintInclusion??_project.MintItems.Include));
+            },MintInclusion??_project.MintItems.Include),operation:HistoryCapture.Describe(_project.History.ProjectRoot,preview.Capture,files));
         _project.RefreshMoveAssignments();
     }
 
@@ -341,7 +357,7 @@ public sealed partial class GameMartService
             throw new InvalidDataException("No existe la tienda BP de megapiedras.");
         foreach (var row in BpShops[5].Rows)
             row.Price = 0;
-        RecipeState=(RecipeState??new()) with{FreeMega=true};_presets.Add("marts.free-mega-stones");
+        RecipeState=(RecipeState??new()) with{FreeMega=true};_presets.Add("marts.free-mega-stones");Step(_presets[^1]);
     }
 
     private string ItemLabel(int id) =>

@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Text.Json.Nodes;
 namespace ThreeDS.Progressive.Services;
 
@@ -86,6 +86,7 @@ public static class NativeGen7MartBridge
     public static void Execute(string root,string json,int seed)=>ExecuteSession(GameProjectSession.Open(root,recoverInterruptedSave:false),json,seed);
     public static void ExecuteSession(GameProjectSession project,string json,int seed)
     {
+        using var replay=HistoryCapture.Suppress();
         var doc=GlobalTemplateDocument.Parse(json,project.GameName,project.Generation);_=ValidateSession(project,doc,seed);if(!Selected(doc))throw new InvalidDataException("No hay acciones nativas de tiendas seleccionadas.");
         var editor=new GameMartService(project){MintInclusion=UsumMintItemPolicy.Read(doc)};var preview=Prepare(editor,Read(doc)!,seed);if(preview.Changes.Count>0)editor.Apply(preview);
     }

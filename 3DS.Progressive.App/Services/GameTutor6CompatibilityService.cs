@@ -6,7 +6,10 @@ using pk3DS.Core.Structures;
 using pk3DS.Core.Structures.PersonalInfo;
 using ThreeDS.Progressive.Models;
 namespace ThreeDS.Progressive.Services;
-internal sealed record Tutor6CompatibilityPreview(Guid Owner,FileChange File,IReadOnlyList<BatchChange> Changes,bool Sanity,bool Follow,int AddedSanity,int AddedInherited);
+internal sealed record Tutor6CompatibilityPreview(Guid Owner,FileChange File,IReadOnlyList<BatchChange> Changes,bool Sanity,bool Follow,int AddedSanity,int AddedInherited)
+{
+    internal CapturedOperation? Capture {get;init;}
+}
 internal sealed class GameTutor6CompatibilityService
 {
     private readonly GameProjectSession _project;
@@ -41,14 +44,16 @@ internal sealed class GameTutor6CompatibilityService
             changes.Add(new(id,_project.Entries.FirstOrDefault(row=>row.Index==id)?.Name??"Pokémon "+id,"Compatibilidad tutor ORAS","Conservar flags originales","+"+changedBits));records[id]=next;
         }
         byte[] output=_personal;if(changes.Count>0){GarcTransaction.RebuildPersonalMaster(records);output=GarcTransaction.Build(_personal,_project.GameConfiguration.GetGARCReference("personal"),records);}
-        return new(_owner,new FileChange(_personalPath,_personal,output),changes.AsReadOnly(),sanity,follow,addedSanity,addedFollow);
+        var captured=new System.Text.Json.Nodes.JsonObject{["Sanity"]=sanity,["FollowEvolutions"]=follow};
+        return new(_owner,new FileChange(_personalPath,_personal,output),changes.AsReadOnly(),sanity,follow,addedSanity,addedFollow)
+        {Capture=new("tutors.compatibility",captured){Potential="exact",Reads=new[]{(_learnPath,_learn),(_evoPath,_evo),(_codePath,_code)}.Select(f=>(f.Item1,SHA256.HashData(f.Item2))).ToArray()}};
     }
     internal void Apply(Tutor6CompatibilityPreview preview)
     {
         using var manual=Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1"?null:ManualOperationScope.Flags(preview.File.Original(),preview.File.Proposed(),"GameTutor6CompatibilityService");
         if(preview.Owner!=_owner||preview.Changes.Count==0)throw new InvalidOperationException("La propuesta no pertenece a este servicio o no tiene cambios.");
         foreach(var (path,bytes) in new[]{(_personalPath,_personal),(_learnPath,_learn),(_evoPath,_evo),(_codePath,_code)})GarcTransaction.ReadUnchanged(path,SHA256.HashData(bytes));
-        _project.History.Commit([preview.File],"Tutores ORAS","Sanity / Follow Evolutions",preview.Changes,new Dictionary<string,string>{{"Scope","All"},{"TutorSanity",preview.Sanity.ToString()},{"TutorFollowEvolutions",preview.Follow.ToString()},{"Dependencies","code.bin, levelup, evolution"}});
+        _project.History.Commit([preview.File],"Tutores ORAS","Sanity / Follow Evolutions",preview.Changes,new Dictionary<string,string>{{"Scope","All"},{"TutorSanity",preview.Sanity.ToString()},{"TutorFollowEvolutions",preview.Follow.ToString()},{"Dependencies","code.bin, levelup, evolution"}},operation:HistoryCapture.Describe(_project.History.ProjectRoot,preview.Capture,[preview.File]));
         _project.RefreshPersonalAfterExternalEdit();
     }
 }

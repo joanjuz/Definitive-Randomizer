@@ -12,7 +12,10 @@ public sealed record TmCompatibilityPreview(
     byte[] PersonalOriginal, byte[] PersonalOutput,
     byte[] CodeHash, byte[] LearnsetHash, byte[] EvolutionHash,
     bool Sanity, bool FollowEvolutions, int AddedSanityFlags,
-    int AddedInheritedFlags, IReadOnlyList<BatchChange> Changes);
+    int AddedInheritedFlags, IReadOnlyList<BatchChange> Changes)
+{
+    internal CapturedOperation? Capture {get;init;}
+}
 
 /// <summary>
 /// WPF port of TMEditor7.ApplyTMSanity / ApplyTMFollowEvolutions.
@@ -108,9 +111,11 @@ public sealed class GameTmCompatibilityService
                check.Where((bytes,i)=>!bytes.AsSpan().SequenceEqual(records[i])).Any())
                 throw new InvalidDataException("El GARC Personal reconstruido no coincide con su vista previa.");
         }
+        var captured=new System.Text.Json.Nodes.JsonObject{["Sanity"]=sanity,["FollowEvolutions"]=follow};
         return new TmCompatibilityPreview((byte[])_personalOriginal.Clone(),output,
             (byte[])_codeHash.Clone(),SHA256.HashData(_learnsetOriginal),
-            SHA256.HashData(_evolutionOriginal),sanity,follow,sanityAdded,followAdded,changes);
+            SHA256.HashData(_evolutionOriginal),sanity,follow,sanityAdded,followAdded,changes)
+        {Capture=new("machines.compatibility",captured){Potential="exact",Reads=[(_codePath,(byte[])_codeHash.Clone()),(_learnsetPath,SHA256.HashData(_learnsetOriginal)),(_evolutionPath,SHA256.HashData(_evolutionOriginal))]}};
     }
 
     public void Apply(TmCompatibilityPreview preview)
@@ -138,7 +143,7 @@ public sealed class GameTmCompatibilityService
                 ["AddedSanity"]=preview.AddedSanityFlags.ToString(),
                 ["AddedFollow"]=preview.AddedInheritedFlags.ToString(),
                 ["Dependencies"]="code.bin, levelup GARC, evolution GARC"
-            });
+            },operation:HistoryCapture.Describe(_project.History.ProjectRoot,preview.Capture,[new FileChange(_personalPath,current,preview.PersonalOutput)]));
         _project.RefreshPersonalAfterExternalEdit();
     }
 

@@ -58,6 +58,18 @@ public sealed partial class GameMart6Service
         var parameters=options.ToDictionary(p=>p.Key,p=>p.Value.ToString());
         if(Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")!="1"&&inventories.Where((row,i)=>!row.SequenceEqual(before[i])).Any())parameters["ManualOperation"]=System.Text.Json.JsonSerializer.Serialize(new{Kind="shops6",Key="shops6",Payload=new{Shops=rows.Select((row,i)=>new{Id=i+1,Items=row.ToArray()}).Where(row=>!inventories[row.Id-1].SequenceEqual(before[row.Id-1])).ToArray(),Prices=prices.ToArray()}});
         var proposal=new EditorProposal(_owner,"Tiendas Gen6 y presets",seed,files,changes,parameters);
-        return admitted.Evidence is null?proposal:Gen6MintRecipeBridge.WithEvidence(proposal,admitted.Evidence,"Gen6MintItems.IncludeMarts",true);
+        if(admitted.Evidence is not null)proposal=Gen6MintRecipeBridge.WithEvidence(proposal,admitted.Evidence,"Gen6MintItems.IncludeMarts",true);
+        bool random=options["Randomize"]==1||options["BanCapsule"]==1||banned is not null;
+        // A draft edited by hand without any rule is a manual edit, not an operation of this kind.
+        if(!random&&options["Candies"]==0&&options["EVItems"]==0)return proposal;
+        System.Text.Json.Nodes.JsonObject Shop(int index,IEnumerable<int> items)=>new(){["Id"]=index+1,["Items"]=HistoryCapture.Numbers(items)};
+        var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
+            ["IncludeMints"]=admitted.Evidence is not null,
+            ["ManualShops"]=new System.Text.Json.Nodes.JsonArray(inventories.Select((row,i)=>(row,i)).Where(x=>!x.row.SequenceEqual(before[x.i])).Select(x=>(System.Text.Json.Nodes.JsonNode)Shop(x.i,x.row)).ToArray())};
+        if(fixedPrices is not null)captured["FixedPrices"]=HistoryCapture.Numbers(fixedPrices);
+        if(customPool is not null)captured["CustomPool"]=HistoryCapture.Numbers(customPool);
+        if(banned is not null)captured["Banned"]=HistoryCapture.Numbers(banned.Order());
+        if(exactShops is not null)captured["ExactShops"]=new System.Text.Json.Nodes.JsonArray(exactShops.OrderBy(p=>p.Key).Select(p=>(System.Text.Json.Nodes.JsonNode)Shop(p.Key-1,p.Value)).ToArray());
+        return proposal.Captured(random?HistoryCapture.Seeded("shops.randomize",captured,seed,proposal.Dependencies):new("shops.presets",captured){Reads=proposal.Dependencies});
     }
 }

@@ -198,9 +198,14 @@ public sealed partial class GameFieldItemsService : IProjectEditor,IOptionTempla
         }
         ChangeMany(lazy,edits);
         byte[] output=lazy.Save();
+        // Complete configuration: the journal of this editor only keeps identifier, scope and seed.
+        byte[] template=HistoryCapture.Text(CaptureOptions(options));
+        var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
+            ["IncludeMints"]=IncludeMints,["TemplateSha256"]=ProjectHistory.Hash(template)};
+        var capture=HistoryCapture.Seeded("field-items.randomize",captured,seed,mintDependency?.Files.Select(f=>(f.Path,f.Fingerprint)).ToArray(),[template]);
         return new EditorProposal(_owner,"Randomizar Field Items",seed,
             [new FileChange(_path,source,output)],changes,
-            UsumMintItemPolicy.Parameters(new Dictionary<string,string> {["ActionId"]="field-items.randomize",["Scope"]=ids.Length==Entries.Count?"All":string.Join(",",ids),["Seed"]=seed.ToString()},IncludeMints),mintDependency?.Files);
+            UsumMintItemPolicy.Parameters(new Dictionary<string,string> {["ActionId"]="field-items.randomize",["Scope"]=ids.Length==Entries.Count?"All":string.Join(",",ids),["Seed"]=seed.ToString()},IncludeMints),mintDependency?.Files){Capture=capture};
     }
     public void Apply(EditorProposal proposal)
     {
@@ -208,7 +213,8 @@ public sealed partial class GameFieldItemsService : IProjectEditor,IOptionTempla
         _=Original();
         foreach(var file in proposal.Files)GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
         using var mintLocks=MintItemDependency.Lock(_project,proposal.Dependencies,proposal.Files);
-        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters);
+        _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters,
+            operation:HistoryCapture.Describe(_project.History.ProjectRoot,proposal.Capture,proposal.Files));
         byte[] bytes=File.ReadAllBytes(_path);
         _sha=SHA256.HashData(bytes);
         var source=new GARC.LazyGARC(bytes);
