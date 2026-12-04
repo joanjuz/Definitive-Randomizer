@@ -29,7 +29,8 @@ internal static class RestorePoints
         try
         {
             var game=files.Where(f=>f.Changed).ToArray();
-            if(game.Length==0||game.Sum(f=>(long)f.Original().Length)>MaxBytes)return;
+            // An operation without file changes gets an empty point: undoing it only records that it no longer applies.
+            if(game.Length==0&&!entry.Parameters.ContainsKey(ProjectHistory.NoFileChanges)||game.Sum(f=>(long)f.Original().Length)>MaxBytes)return;
             string folder=Path.Combine(Root(storage),entry.Id.ToString("N"));
             Directory.CreateDirectory(folder);
             var rows=new List<RestorePointFile>();
@@ -48,7 +49,9 @@ internal static class RestorePoints
     private static void Prune(string storage)
     {
         var points=Directory.Exists(Root(storage))?new DirectoryInfo(Root(storage)).GetDirectories().OrderByDescending(d=>d.CreationTimeUtc).ToArray():[];
-        foreach(var old in points.Skip(Keep))try{old.Delete(true);}catch(IOException){}catch(UnauthorizedAccessException){}
+        // Empty points are counted apart, so they never evict the copies of real file changes.
+        foreach(var group in points.GroupBy(d=>Find(storage,Guid.TryParse(d.Name,out var id)?id:Guid.Empty) is {Files.Count:0}))
+            foreach(var old in group.Skip(Keep))try{old.Delete(true);}catch(IOException){}catch(UnauthorizedAccessException){}
     }
     internal static RestorePointManifest? Find(string storage,Guid entry)
     {
@@ -98,7 +101,8 @@ internal static class RestorePoints
     {
         foreach(var entry in history.Read().Entries.Reverse())
         {
-            if(entry.Parameters.ContainsKey("UndoOf"))continue;
+            // «Deshacer último cambio» looks for file changes; an operation without them is undone from the history.
+            if(entry.Parameters.ContainsKey("UndoOf")||entry.Parameters.ContainsKey(ProjectHistory.NoFileChanges))continue;
             if(Find(history.StorageDirectory,entry.Id) is null)continue;
             return WhyNot(history.StorageDirectory,projectRoot,entry.Id) is null?entry:null;
         }

@@ -21,7 +21,7 @@ internal sealed class RecoveryJournal : IDisposable
         string pending=Path.Combine(_directory,"manifest.tmp"),target=Path.Combine(_directory,"manifest.json");
         Write(pending,JsonSerializer.SerializeToUtf8Bytes(_manifest));File.Move(pending,target,true);
     }
-    private static void ValidateTargets(Manifest manifest,string root,string history)
+    private static void ValidateTargets(Manifest manifest,string root,string history,string? extension)
     {
         if(manifest.Version!=1||!Guid.TryParseExact(manifest.Token,"N",out _)||manifest.Files is null||manifest.Files.Length==0||manifest.Files.Length>4096||
             manifest.Files.Any(f=>f is null||string.IsNullOrWhiteSpace(f.Path)||f.Before is null||f.After is null)||
@@ -32,15 +32,16 @@ internal sealed class RecoveryJournal : IDisposable
         {
             string full=Path.GetFullPath(file.Path);
             if(!string.Equals(file.Path,full,StringComparison.OrdinalIgnoreCase)||
-                !full.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)&&!string.Equals(full,Path.GetFullPath(history),StringComparison.OrdinalIgnoreCase)||
+                !full.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)&&!string.Equals(full,Path.GetFullPath(history),StringComparison.OrdinalIgnoreCase)&&
+                    !(extension is not null&&string.Equals(full,Path.GetFullPath(extension),StringComparison.OrdinalIgnoreCase))||
                 file.Before.Length!=64||file.After.Length!=64)
                 throw new InvalidDataException("La recuperación contiene un archivo fuera del proyecto.");
         }
     }
-    internal static RecoveryJournal Begin(string directory,string root,string history,IReadOnlyList<FileChange> files)
+    internal static RecoveryJournal Begin(string directory,string root,string history,IReadOnlyList<FileChange> files,string? extension=null)
     {
         var manifest=new Manifest(1,false,Guid.NewGuid().ToString("N"),files.Select(f=>new Entry(f.Path,Hash(f.Original()),Hash(f.Proposed()))).ToArray());
-        ValidateTargets(manifest,root,history);
+        ValidateTargets(manifest,root,history,extension);
         var lease=new FileStream(directory+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         try
         {
@@ -87,7 +88,7 @@ internal sealed class RecoveryJournal : IDisposable
         foreach(string name in new[]{"manifest.tmp","manifest.json"}){string path=Path.Combine(directory,name);if(File.Exists(path))File.Delete(path);}
         if(!Directory.EnumerateFileSystemEntries(directory).Any())Directory.Delete(directory);
     }
-    internal static void Recover(string directory,string root,string history)
+    internal static void Recover(string directory,string root,string history,string? extension=null)
     {
         if(!Directory.Exists(directory))return;
         using var lease=new FileStream(directory+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
@@ -100,7 +101,7 @@ internal sealed class RecoveryJournal : IDisposable
         }
         if(new FileInfo(path).Length>10_000_000)throw new InvalidDataException("Registro de recuperación demasiado grande.");
         var manifest=JsonSerializer.Deserialize<Manifest>(File.ReadAllBytes(path))??throw new InvalidDataException("Registro de recuperación vacío.");
-        ValidateTargets(manifest,root,history);
+        ValidateTargets(manifest,root,history,extension);
         if(manifest.Complete||!manifest.Ready){Clean(directory,manifest);return;}
         // Validate the entire set before recovering any target or trusting a backup.
         var originals=new byte[manifest.Files.Length][];
