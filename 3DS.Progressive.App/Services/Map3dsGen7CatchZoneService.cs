@@ -84,7 +84,10 @@ internal sealed class Map3dsGen7CatchZoneService
             { "RestoreBlob", key }, { "Gameplay", "not tested" },
             { "Experimental", experimentalSoil is uint e ? $"suelo 0x{e:X2} sin precedente; regla de terreno compartido omitida" : "no" },
         };
-        return new EditorProposal(_owner, $"Zona de captura en el área {area:000} ({plan.Cells} casillas)", 0, [new FileChange(_path, source0, output)], [.. changes], parameters);
+        var preconditions = new List<HistoryReference> { HistoryRecords.Member(_project.History.ProjectRoot, _path, ev, events), HistoryRecords.Member(_project.History.ProjectRoot, _path, tb, tables) };
+        if (plan.SourceArea != area) preconditions.Add(HistoryRecords.Member(_project.History.ProjectRoot, _path, TablesMember(plan.SourceArea), backend.TableBytes(plan.SourceArea)));
+        return new EditorProposal(_owner, $"Zona de captura en el área {area:000} ({plan.Cells} casillas)", 0, [new FileChange(_path, source0, output)], [.. changes], parameters)
+            { Capture = HistoryRecords.Map("map.catch-zone", parameters, preconditions, new System.Text.Json.Nodes.JsonObject { ["CellList"] = HistoryRecords.Cells(cells) }) };
     }
 
     private static byte[] Decode(byte[] raw) => raw.Length > 0 && raw[0] == 0x11 ? Decompress(raw) : raw;
@@ -124,9 +127,13 @@ internal sealed class Map3dsGen7CatchZoneService
         for (int i = 0; i < after.Length; i++)
             if (i != ev && i != tb && !after[i].AsSpan().SequenceEqual(original[i])) throw new InvalidDataException("La reconstrucción cambió otro archivo de campo. No se restauró nada.");
         var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var parameters = new Dictionary<string, string> { { "ActionId", ActionId + ".restore" }, { "Game", "USUM" }, { "Area", area.ToString(inv) } };
+        var current = Current(area);
+        var capture = HistoryRecords.Restoration(_project.History, parameters, current.Key, [HistoryRecords.Member(_project.History.ProjectRoot, _path, EventsMember(area), Decode(current.Records[EventsMember(area)])),
+            HistoryRecords.Member(_project.History.ProjectRoot, _path, TablesMember(area), Decode(current.Records[TablesMember(area)]))]);
         return new EditorProposal(_owner, $"Restaurar regiones y tablas del área {area:000} antes de la última zona de captura", 0, [new FileChange(_path, source, output)],
             [new BatchChange(area, $"Área {area:000}", "Regiones y tablas de encuentro", key[..12], "estado anterior", "catch.restore")],
-            new Dictionary<string, string> { { "ActionId", ActionId + ".restore" }, { "Game", "USUM" }, { "Area", area.ToString(inv) } });
+            parameters) { Capture = capture };
     }
 
     internal void Apply(EditorProposal proposal)
@@ -140,7 +147,8 @@ internal sealed class Map3dsGen7CatchZoneService
             if (!File.Exists(Path.Combine(folder, "eventos.bin"))) File.WriteAllBytes(Path.Combine(folder, "eventos.bin"), keep.Events);
             if (!File.Exists(Path.Combine(folder, "tablas.bin"))) File.WriteAllBytes(Path.Combine(folder, "tablas.bin"), keep.Tables);
         }
-        _project.History.Commit(proposal.Files, Module, proposal.Action, proposal.Changes, proposal.Parameters);
+        _project.History.Commit(proposal.Files, Module, proposal.Action, proposal.Changes, proposal.Parameters,
+            operation: HistoryCapture.Describe(_project.History.ProjectRoot, proposal.Capture, proposal.Files));
     }
 
     private static byte[] Decompress(byte[] raw)

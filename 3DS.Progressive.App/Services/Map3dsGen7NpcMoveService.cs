@@ -55,7 +55,9 @@ internal sealed class Map3dsGen7NpcMoveService
         string restoreKey = Convert.ToHexString(SHA256.HashData(encoded));
         parameters["RestoreBlob"] = restoreKey;
         _pendingOriginal = (restoreKey, raw);
-        return new EditorProposal(_owner, $"Mover NPC (zona {r.Zone}, fila {r.Row}) del área {area:000}", 0, [new FileChange(_path, source, output)], changes, parameters);
+        return new EditorProposal(_owner, $"Mover NPC (zona {r.Zone}, fila {r.Row}) del área {area:000}", 0, [new FileChange(_path, source, output)], changes, parameters)
+            { Capture = HistoryRecords.Map("map.npc-move", parameters, [HistoryRecords.Member(_project.History.ProjectRoot, _path, area * Gen7MapBackend.SlotsPerWorld, backend.EventBytes(area))],
+                new System.Text.Json.Nodes.JsonObject { ["Cell"] = HistoryCapture.Numbers([x, y]) }) };
     }
 
     internal const string ViewActionId = "map3ds.gen7.trainer.facing";
@@ -82,7 +84,8 @@ internal sealed class Map3dsGen7NpcMoveService
         string restoreKey = Convert.ToHexString(SHA256.HashData(encoded));
         parameters["RestoreBlob"] = restoreKey;
         _pendingOriginal = (restoreKey, raw);
-        return new EditorProposal(_owner, $"Girar entrenador (zona {r.Zone}, fila {r.Row}) del área {area:000} hacia {to}", 0, [new FileChange(_path, source, output)], changes, parameters);
+        return new EditorProposal(_owner, $"Girar entrenador (zona {r.Zone}, fila {r.Row}) del área {area:000} hacia {to}", 0, [new FileChange(_path, source, output)], changes, parameters)
+            { Capture = HistoryRecords.Map("map.trainer-facing", parameters, [HistoryRecords.Member(_project.History.ProjectRoot, _path, area * Gen7MapBackend.SlotsPerWorld, backend.EventBytes(area))]) };
     }
 
     /// <summary>
@@ -154,9 +157,12 @@ internal sealed class Map3dsGen7NpcMoveService
         for (int i = 0; i < after.Length; i++)
             if (i != member && !after[i].AsSpan().SequenceEqual(before[i])) throw new InvalidDataException("La reconstrucción cambió otro archivo de campo. No se restauró nada.");
         var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var parameters = new Dictionary<string, string> { { "ActionId", ActionId + ".restore" }, { "Game", "USUM" }, { "Area", area.ToString(inv) } };
+        byte[] current = before[member];
+        var capture = HistoryRecords.Restoration(_project.History, parameters, key, [HistoryRecords.Member(_project.History.ProjectRoot, _path, member, current.Length > 0 && current[0] == 0x11 ? Decompress(current) : current)]);
         return new EditorProposal(_owner, $"Restaurar eventos del área {area:000} antes del último cambio", 0, [new FileChange(_path, source, output)],
             [new BatchChange(area, $"Área {area:000}", "Paquete de eventos", key[..12], Convert.ToHexString(SHA256.HashData(original))[..12], "npc.position.restore")],
-            new Dictionary<string, string> { { "ActionId", ActionId + ".restore" }, { "Game", "USUM" }, { "Area", area.ToString(inv) } });
+            parameters) { Capture = capture };
     }
 
     internal void Apply(EditorProposal proposal)
@@ -169,7 +175,8 @@ internal sealed class Map3dsGen7NpcMoveService
             string blob = Path.Combine(OriginalsFolder, key + ".bin");
             if (!File.Exists(blob)) File.WriteAllBytes(blob, keep.Original);
         }
-        _project.History.Commit(proposal.Files, Module, proposal.Action, proposal.Changes, proposal.Parameters);
+        _project.History.Commit(proposal.Files, Module, proposal.Action, proposal.Changes, proposal.Parameters,
+            operation: HistoryCapture.Describe(_project.History.ProjectRoot, proposal.Capture, proposal.Files));
         _hash = SHA256.HashData(File.ReadAllBytes(_path));
     }
 

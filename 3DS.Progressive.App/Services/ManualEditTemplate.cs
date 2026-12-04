@@ -193,6 +193,7 @@ public static class ManualEditTemplate
     }
     internal static void ApplyFinalOverrides(GameProjectSession project,JsonObject payload,bool validateOnly)
     {
+        using var replay=HistoryCapture.Suppress();
         var local=GlobalTemplateDocument.Empty(project.GameName,project.Generation);
         local.SetSection("Actions",new JsonArray(new JsonObject{["Id"]=ActionId,["Parameters"]=new JsonObject()}));
         local.SetSection("ProgressiveApp",new JsonObject{["ManualEdits"]=new JsonObject{["Version"]=2,["Game"]=project.GameName,["Generation"]=project.Generation,["Entries"]=payload["Entries"]!.DeepClone()}});
@@ -207,6 +208,7 @@ public static class ManualEditTemplate
     }
     internal static void Apply(GameProjectSession project,GlobalTemplateDocument doc,bool validateOnly=false,bool ignoreTextOrigin=false)
     {
+        using var replay=HistoryCapture.Suppress();
         Validate(doc);if(!Selected(doc))return;
         if(doc.Game!=project.GameName||doc.Generation!=project.Generation)throw new InvalidDataException("Juego incompatible con las modificaciones manuales.");
         var edits=Read(doc);var config=project.GameConfiguration;

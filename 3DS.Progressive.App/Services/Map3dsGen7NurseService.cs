@@ -78,7 +78,8 @@ internal sealed class Map3dsGen7NurseService
             { "EventId", plan.EventId.ToString(inv) }, { "Model", Gen7Nurse.Model.ToString(inv) }, { "Script", Gen7Nurse.HealScript.ToString(inv) },
             { "AddsModel", characters is not null ? "yes" : "no" }, { "RestoreBlob", key }, { "Gameplay", "not tested" },
         };
-        return new EditorProposal(_owner, $"Enfermera en el área {area:000} (casilla {where})", 0, [new FileChange(_path, source, output)], [.. changes], parameters);
+        return new EditorProposal(_owner, $"Enfermera en el área {area:000} (casilla {where})", 0, [new FileChange(_path, source, output)], [.. changes], parameters)
+            { Capture = HistoryRecords.Map("map.nurse", parameters, [HistoryRecords.Member(_project.History.ProjectRoot, _path, ev, backend.EventBytes(area)), HistoryRecords.Member(_project.History.ProjectRoot, _path, ch, backend.CharacterBytes(area))]) };
     }
 
     private static byte[] Decode(byte[] raw)
@@ -124,9 +125,13 @@ internal sealed class Map3dsGen7NurseService
         for (int i = 0; i < after.Length; i++)
             if (i != ev && i != ch && !after[i].AsSpan().SequenceEqual(original[i])) throw new InvalidDataException("La reconstrucción cambió otro archivo de campo. No se restauró nada.");
         var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var parameters = new Dictionary<string, string> { { "ActionId", ActionId + ".restore" }, { "Game", "USUM" }, { "Area", area.ToString(inv) } };
+        var current = Current(area);
+        var capture = HistoryRecords.Restoration(_project.History, parameters, current.Key, [HistoryRecords.Member(_project.History.ProjectRoot, _path, EventsMember(area), Decode(current.Records[EventsMember(area)])),
+            HistoryRecords.Member(_project.History.ProjectRoot, _path, CharactersMember(area), Decode(current.Records[CharactersMember(area)]))]);
         return new EditorProposal(_owner, $"Restaurar NPC y modelos del área {area:000} antes de la última enfermera", 0, [new FileChange(_path, source, output)],
             [new BatchChange(area, $"Área {area:000}", "NPC y modelos de personaje", key[..12], "estado anterior", "nurse.restore")],
-            new Dictionary<string, string> { { "ActionId", ActionId + ".restore" }, { "Game", "USUM" }, { "Area", area.ToString(inv) } });
+            parameters) { Capture = capture };
     }
 
     internal void Apply(EditorProposal proposal)
@@ -140,6 +145,7 @@ internal sealed class Map3dsGen7NurseService
             if (!File.Exists(Path.Combine(folder, "eventos.bin"))) File.WriteAllBytes(Path.Combine(folder, "eventos.bin"), keep.Events);
             if (!File.Exists(Path.Combine(folder, "personajes.bin"))) File.WriteAllBytes(Path.Combine(folder, "personajes.bin"), keep.Characters);
         }
-        _project.History.Commit(proposal.Files, Module, proposal.Action, proposal.Changes, proposal.Parameters);
+        _project.History.Commit(proposal.Files, Module, proposal.Action, proposal.Changes, proposal.Parameters,
+            operation: HistoryCapture.Describe(_project.History.ProjectRoot, proposal.Capture, proposal.Files));
     }
 }

@@ -94,6 +94,14 @@ public sealed partial class ProjectHistory
                 }
             }
             if(unchanged)options[NoFileChanges]="true";
+            // Manual edits of the 3DS editors are described here, from the same data the journal records.
+            else if(operation is null&&!HistoryCapture.IsSuppressed)
+            {
+                var extended=ReadExtended();
+                operation=HistoryManualCapture.Describe(_root,_game,module,action,options,values,ManualOperationScope.Evidence,document,
+                    id=>extended.Links.TryGetValue(id,out var link)&&link.Op is {Rng:not null} random?random.InstanceId:null,actual);
+                if(operation is not null)described=Describe(operation);
+            }
             var entry=new HistoryEntry(Guid.NewGuid(),DateTimeOffset.UtcNow,module,action,bulk?[]:values,options,
                 actual.Select(f=>new HistoryFile(Path.GetRelativePath(_root,f.Path),Hash(f.Original()),Hash(f.Proposed()))).ToArray(),bulk?"Action":"Edit",values.Length);
             entry=entry with {Section=section??SectionProgress.RouteFor(entry)};

@@ -39,6 +39,7 @@ public sealed partial class GameMartService
     private bool _mintOperation;
     /// <summary>The presets applied to this draft, in order, with the settings and seeds they really used.</summary>
     private readonly List<System.Text.Json.Nodes.JsonObject> _steps=[];
+    private string? _unfaithful;
     private void Step(string action,int? seed=null,IReadOnlyList<int>? customPool=null,IReadOnlySet<int>? banned=null,bool? mints=null)
     {
         var step=new System.Text.Json.Nodes.JsonObject{["Action"]=action};

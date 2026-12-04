@@ -69,7 +69,15 @@ internal sealed class Map3dsCatchZoneService
             { "Value", "0x" + backend.CatchFormat.EncounterGrass.ToString("X8", inv) },
             { "TableSource", newTable ? sourceZone!.Value.ToString(inv) : "existing" }, { "Gameplay", "not tested" },
         };
-        return new EditorProposal(_owner, $"Zona de captura en la zona {zone:000} ({cells.Count} casillas)", 0, [.. files], [.. changes], parameters);
+        var preconditions = byBlock.Keys.Order().Select(b => HistoryRecords.Member(_project.History.ProjectRoot, BlockArchive, b, backend.BlockBytes(b)!)).ToList();
+        preconditions.Add(HistoryRecords.Member(_project.History.ProjectRoot, ZoneArchive, zone, backend.ZoneBytes(zone)!));
+        if (newTable)
+        {
+            preconditions.Add(HistoryRecords.Member(_project.History.ProjectRoot, ZoneArchive, sourceZone!.Value, backend.ZoneBytes(sourceZone!.Value)!));
+            if (config.ORAS) preconditions.Add(HistoryRecords.Member(_project.History.ProjectRoot, ZoneArchive, backend.SharedTablesMember, backend.SharedTables!));
+        }
+        return new EditorProposal(_owner, $"Zona de captura en la zona {zone:000} ({cells.Count} casillas)", 0, [.. files], [.. changes], parameters)
+            { Capture = HistoryRecords.Map("map.catch-zone", parameters, preconditions, new System.Text.Json.Nodes.JsonObject { ["CellList"] = HistoryRecords.Cells(cells) }) };
     }
 
     /// <summary>
@@ -112,7 +120,8 @@ internal sealed class Map3dsCatchZoneService
     {
         if (proposal.Owner != _owner) throw new InvalidOperationException("La propuesta pertenece a otro editor.");
         foreach (var file in proposal.Files) GarcTransaction.ReadUnchanged(file.Path, file.Fingerprint);
-        _project.History.Commit(proposal.Files, Module, proposal.Action, proposal.Changes, proposal.Parameters);
+        _project.History.Commit(proposal.Files, Module, proposal.Action, proposal.Changes, proposal.Parameters,
+            operation: HistoryCapture.Describe(_project.History.ProjectRoot, proposal.Capture, proposal.Files));
     }
 
     private static byte[] Decompress(byte[] raw)

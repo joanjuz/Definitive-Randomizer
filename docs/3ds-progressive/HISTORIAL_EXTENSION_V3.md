@@ -42,7 +42,7 @@ La entrada del diario se escribe en su forma normalizada de siempre (sin `Seed` 
 - Las aleatorias usan generador propio pero tablas cargadas en la sesión: capacidad `seeded`. Las compatibilidades MT/tutores, que solo usan bytes verificados, quedan como `exact` potencial.
 - Los estáticos Totem reciben la semilla desde la vista; la lógica no cambia.
 - En tiendas SM/USUM con varios presets aleatorios, la semilla principal es la del primero y cada paso guarda la suya.
-- No se registran todavía: ediciones manuales sin randomización, diálogos de intercambios, precios de objetos y mecánicas nativas.
+- No se registran todavía: diálogos de intercambios y mecánicas nativas.
 - Volver a activar «aceptar cualquier Pokémon» cuando ya está activo no crea entrada.
 
 - Se registra lo que se aplicó: la configuración queda congelada al preparar la propuesta. Una propuesta descartada, cancelada o fallida no deja entrada.
@@ -51,6 +51,36 @@ La entrada del diario se escribe en su forma normalizada de siempre (sin `Seed` 
 - Los replays de recetas, templates y Batch no se registran como operaciones de editor: su historial queda como antes.
 - Las propuestas sin cambios no se pueden aplicar desde los botones de varios editores; si se aplican, se registran.
 - Capacidad exacta es potencial: ninguna operación queda verificada.
+
+## Mapas (X/Y, ORAS, USUM)
+
+| Edición | Tipo | Precondiciones (huella del registro antes de editar) |
+| --- | --- | --- |
+| Mover u orientar NPC y entrenadores | `map.npc-move`, `map.npc-view`, `map.trainer-facing` | zona (X/Y, ORAS) o paquete de eventos del área (USUM) |
+| Enfermera y recordador | `map.nurse`, `map.move-reminder` | zona, lista de modelos del área y zona de la plantilla copiada; en USUM, eventos y personajes |
+| Zonas de captura | `map.catch-zone` | bloques o regiones, zona, tablas y origen de la tabla copiada; celdas elegidas |
+| Hierba visible (USUM) | `map.visible-grass` | bloque destino y bloque plantilla |
+| Restauraciones (USUM) | `map.restore` | registros actuales; nombra la instancia que restaura |
+
+Cada registro guarda la instrucción, sus parámetros e identificadores. No incorpora contenido del juego; los respaldos para deshacer siguen siendo locales. Restaurar no es volver a ejecutar: su reproducción es `none`. Los ejecutores de reproducción no existen todavía.
+
+## Ediciones manuales
+
+Las ediciones de Pokémon, movimientos, evoluciones, Level Up, entrenadores, encuentros, estáticos, objetos, tabla de tipos, MT, tutores, Pickup y tiendas se registran como `record.edit`, solo con los valores que el usuario cambió.
+
+| Clasificación | Significado | Exige precondiciones |
+| --- | --- | --- |
+| `absolute` | el valor significa lo mismo sea cual sea el registro | no |
+| `relative` | depende de la estructura del registro (ranuras, filas, bits) | sí |
+| `after-random` | el archivo lo había escrito una randomización que sigue vigente | sí |
+
+- Las precondiciones son huellas de los miembros afectados (los movimientos empaquetados, uno a uno) o de los bytes que cambian en un archivo plano; nunca de la ROM completa.
+- La detección de `after-random` es por archivo: puede ser más estricta de lo necesario. Un resultado aleatorio no se convierte en valor fijo.
+- Tiendas SM/USUM: `Steps` conserva en orden los presets (cada uno con su semilla) y las ediciones manuales intercaladas (`manual`), ranura a ranura; cambiar un precio no fija el objeto.
+- Tiendas X/Y y ORAS: el borrador manual precede a las reglas (`ManualBeforeRules`).
+- Filas reordenadas o desplazadas, o un preset interrumpido: cobertura `partial` con `Diagnostic`; no se inventa el orden.
+- MT, tutores y Pickup distinguen los cambios manuales posteriores a su randomización y su valor anterior.
+- No se registran como edición manual: textos y recursos, mecánicas nativas ni templates. Los replays de recetas no se registran.
 
 ## Contrato
 

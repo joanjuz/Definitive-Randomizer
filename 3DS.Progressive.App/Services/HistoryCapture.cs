@@ -15,6 +15,8 @@ internal sealed record CapturedOperation(string Type,JsonObject Config)
     internal RngContext? Rng {get;init;}
     internal IReadOnlyList<(string Path,byte[] Fingerprint)> Reads {get;init;}=[];
     internal IReadOnlyList<byte[]> Embedded {get;init;}=[];
+    internal IReadOnlyList<HistoryReference> Preconditions {get;init;}=[];
+    internal string Coverage {get;init;}="complete";
     internal string Potential {get;init;}="rules";
     internal string? Reason {get;init;}
 }
@@ -30,21 +32,22 @@ internal static class HistoryCapture
     /// their identity belongs to the recipe that runs them.
     /// </summary>
     internal static IDisposable Suppress(){Suppressed.Value++;return new Release();}
+    internal static bool IsSuppressed=>Suppressed.Value>0||Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1";
     private sealed class Release:IDisposable{private bool _done;public void Dispose(){if(!_done){_done=true;Suppressed.Value--;}}}
 
     /// <summary>The description that joins the commit of <paramref name="targets"/>; each applied proposal is a new application.</summary>
     internal static HistoryOperation? Describe(string root,CapturedOperation? capture,IReadOnlyList<FileChange> targets)
     {
-        if(capture is null||Suppressed.Value>0||Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1")return null;
+        if(capture is null||IsSuppressed)return null;
         // Previous fingerprints: of every file the commit may write, and of the other files that were read.
         var files=targets.Select(f=>(f.Path,f.Fingerprint)).Concat(capture.Reads)
             .Select(f=>new HistoryReference("file",Reference(root,f.Path),Convert.ToHexString(f.Fingerprint)))
             .DistinctBy(r=>r.Ref,StringComparer.OrdinalIgnoreCase).OrderBy(r=>r.Ref,StringComparer.Ordinal).ToArray();
         return new HistoryOperation(capture.Type,capture.Config,Guid.NewGuid(),HistoryApplication.Editor())
-        {Rng=capture.Rng,Dependencies=files,Embedded=capture.Embedded,Potential=capture.Potential,Reason=capture.Reason};
+        {Rng=capture.Rng,Preconditions=capture.Preconditions,Dependencies=files,Embedded=capture.Embedded,Coverage=capture.Coverage,Potential=capture.Potential,Reason=capture.Reason};
     }
     /// <summary>Project-relative path; a file outside the project keeps only its name (its content travels embedded).</summary>
-    private static string Reference(string root,string path)
+    internal static string Reference(string root,string path)
     {
         string relative=Path.GetRelativePath(root,path).Replace('\\','/');
         return Path.IsPathRooted(relative)||relative==".."||relative.StartsWith("../",StringComparison.Ordinal)?"external:"+Path.GetFileName(path):relative;

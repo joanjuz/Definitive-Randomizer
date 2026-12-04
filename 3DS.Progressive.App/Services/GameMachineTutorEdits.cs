@@ -98,13 +98,17 @@ public sealed partial class GameMachineTutorService
             ?UsumTutorCodePatch.Prepare(_codeOriginal,Tutors.Select(t=>(ushort)t.MoveId).ToArray())
             :new((byte[])_codeOriginal.Clone(),0,0);
         return new TutorEditPreview((byte[])_shopOriginal.Clone(),shop,
-            (byte[])_codeOriginal.Clone(),code.Output,differences,code.ChangedSlots){Capture=CaptureTutors()};
+            (byte[])_codeOriginal.Clone(),code.Output,differences,code.ChangedSlots){Capture=CaptureTutors() is {} captured?captured with{Preconditions=HistoryRecords.Before(_project.History.ProjectRoot,
+                [new FileChange(_shopPath,_shopOriginal,shop),new FileChange(_codePath,_codeOriginal,code.Output)])}:null};
     }
     private CapturedOperation? CaptureTutors()
     {
         if(_tutorSeeds.Count==0)return null;
+        // Only the field the user changed: a price edit never fixes the randomized move of that row.
+        var manual=new System.Text.Json.Nodes.JsonObject{["Action"]="manual",["Edits"]=HistoryManualCapture.TutorEdits(System.Text.Json.JsonSerializer.SerializeToNode(ManualTutors(true))!.AsArray())};
+        HistoryManualCapture.Classify(manual,HistoryManualCapture.AfterRandom,[]);
         var config=new System.Text.Json.Nodes.JsonObject{["Seeds"]=HistoryCapture.Numbers(_tutorSeeds),["Excluded"]=HistoryCapture.Numbers(TutorExceptions),["ExcludeZMoves"]=true,
-            ["ManualRows"]=System.Text.Json.JsonSerializer.SerializeToNode(ManualTutors(true))};
+            ["ManualAfter"]=manual};
         return HistoryCapture.Seeded("tutors.randomize",config,_tutorSeeds[^1],HistoryCapture.Tables(_project.GameConfiguration,"move"));
     }
 

@@ -76,7 +76,9 @@ public sealed class GameLevelUpService:ILevelUpSource
     }
     public void Save(int species,IReadOnlyList<LevelUpMoveEntry> rows)
     {
-        using var manual=ManualOperationScope.Begin("learnset","learnset:"+species,new{Id=species,Rows=rows});
+        // The previous rows, so the history extension keeps only what this edit added or removed.
+        var previousRows=species>0&&species<ReadRecords().Length?Read(species):[];
+        using var manual=ManualOperationScope.Begin("learnset","learnset:"+species,new{Id=species,Rows=rows},RowChanges(previousRows,rows));
         if(species<=0||!Entries.Any(e=>e.Index==species))throw new ArgumentOutOfRangeException(nameof(species));
         if(rows.Count>100)throw new ArgumentException("No se admiten más de 100 movimientos por especie.");
         if(rows.Any(row=>row.Level is <1 or >100||row.Move<1||row.Move>=Moves.Count))
@@ -101,6 +103,18 @@ public sealed class GameLevelUpService:ILevelUpSource
             before==after?[]:[new BatchChange(species,name,"Aprendizaje por nivel",before,after)]);
         _sha=SHA256.HashData(output);
         _config.InitializeLearnset();
+    }
+    private static System.Text.Json.Nodes.JsonObject RowChanges(IReadOnlyList<LevelUpMoveEntry> before,IReadOnlyList<LevelUpMoveEntry> after)
+    {
+        static System.Text.Json.Nodes.JsonArray Missing(IReadOnlyList<LevelUpMoveEntry> from,IReadOnlyList<LevelUpMoveEntry> others)
+        {
+            var left=others.GroupBy(r=>(r.Level,r.Move)).ToDictionary(g=>g.Key,g=>g.Count());var result=new System.Text.Json.Nodes.JsonArray();
+            foreach(var row in from)
+                if(left.TryGetValue((row.Level,row.Move),out int count)&&count>0)left[(row.Level,row.Move)]=count-1;
+                else result.Add(new System.Text.Json.Nodes.JsonObject{["Level"]=row.Level,["Move"]=row.Move});
+            return result;
+        }
+        return new(){["Added"]=Missing(after,before),["Removed"]=Missing(before,after)};
     }
     public LevelUpBatchPreview PrepareRandomization(LevelUpRandomSettings settings,bool metronome=false)=>Prepare(settings,metronome,null);
     /// <summary>Randomizes from a seed the caller created, so the history can record the one actually used.</summary>

@@ -26,6 +26,7 @@ internal static partial class HistoryCaptureChecks
 
         }
         Editors(check,reject);
+        MapsAndManual(check,reject);
     }
     internal static Fixture Create(GameVersion version)
     {
