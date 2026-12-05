@@ -48,7 +48,7 @@ La entrada del diario se escribe en su forma normalizada de siempre (sin `Seed` 
 - Dependencias: huella previa de los archivos que se escriben y de los leídos que se conocen. Las tablas en memoria son las de la sesión.
 - Level Up: el editor 3DS crea la semilla antes de generar la vista previa; antes la secuencia partía de un estado no registrado. El motor y sus sorteos son los mismos.
 - Los replays de recetas, templates y Batch no se registran como operaciones: su historial queda como antes.
-- Las propuestas sin cambios no se pueden aplicar desde los botones de varios editores; si se aplican, se registran.
+- Una randomización, un template o una compatibilidad válidos se pueden aplicar aunque no cambien nada, y se registran. Activar lo ya activo, cancelar o fallar no crea entrada.
 - Capacidad exacta es potencial: ninguna operación queda verificada.
 
 ## Mapas (X/Y, ORAS, USUM)
@@ -89,7 +89,8 @@ Player Level Caps, mentas e iconos, Persistent Items, Caramelo multiuso, Mega Ab
 ## Templates
 
 - CSV de movimientos y evoluciones (`template.csv`): contenido incorporado por SHA-256, ajustes, alcance y reglas, con el formato portátil del Global Template. Cada aplicación se registra, también repetida o sin cambios. El template de estadísticas viaja dentro de `personal.modify`.
-- Templates del estudio (`template.authored`): un solo bloque con sus reglas y semilla, aunque haga varios guardados.
+- Templates del estudio (`template.authored`): un bloque con una parte por guardado (identidad y dependencias propias) y un registro de cierre. Solo está completo mientras sigan vigentes el cierre y todas sus partes; un fallo, una interrupción o deshacer un guardado lo dejan incompleto.
+- El balance de movimientos incluido con la aplicación incorpora exactamente el contenido usado (su CSV o sus reglas integradas) y se distingue de un CSV propio.
 
 ## Aplicaciones de Global Template
 
@@ -101,6 +102,12 @@ Player Level Caps, mentas e iconos, Persistent Items, Caramelo multiuso, Mega Ab
 ## Textos, GARC y recursos
 
 Textos, diálogos de intercambios, GARC Shuffler, imágenes, vídeos, SMDH, recursos y restauraciones de archivos se registran como locales (`text.*`, `garc.shuffle`, `resource.replace`, `local.restore`): sin cobertura ni reproducción, con el motivo, sin textos ni contenido.
+
+## Avisos e inventario
+
+- Si un cambio se guarda sin quedar descrito por completo (extensión que no puede escribirse, operación sin describir, parcial o local) se muestra una línea en la barra de estado, una vez por causa. El historial muestra el diagnóstico y la exportación lo incluye.
+- El inventario de puntos de escritura y de identificadores de acción está en el código y se comprueba automáticamente.
+- Matriz por familia y módulo: [HISTORIAL_V3_MATRIZ.md](HISTORIAL_V3_MATRIZ.md).
 
 ## Contrato
 

@@ -272,4 +272,5 @@ public sealed record LevelUpBatchPreview(byte[] Original,byte[] Output,
     /// <summary>The source's own proposal (Nintendo DS); the 3DS one is the GARC above.</summary>
     public object? Token {get;init;}
     internal CapturedOperation? Capture {get;init;}
+    internal bool CanApply=>Changes.Count>0||Capture?.Relevant==true;
 }

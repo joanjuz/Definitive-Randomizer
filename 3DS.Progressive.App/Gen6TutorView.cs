@@ -39,7 +39,7 @@ internal sealed class Gen6TutorView : UserControl
             {
                 service=new GameTutor6CompatibilityService(project);proposal=service.Preview(sanity.IsChecked==true,follow.IsChecked==true);
                 status.Text=$"Sanity: +{proposal.AddedSanity} · Evoluciones: +{proposal.AddedInherited} · Pokémon afectados: {proposal.Changes.Count}";
-                apply.IsEnabled=proposal.Changes.Count>0;
+                apply.IsEnabled=proposal.CanApply;
             }
             catch(Exception ex){status.Text=ex.Message;}
         };

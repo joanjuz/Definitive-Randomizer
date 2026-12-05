@@ -19,6 +19,11 @@ internal sealed record CapturedOperation(string Type,JsonObject Config)
     internal string Coverage {get;init;}="complete";
     internal string Potential {get;init;}="rules";
     internal string? Reason {get;init;}
+    /// <summary>
+    /// A rule worth recording even when it changed nothing this time: a randomization, a template, or a compatibility
+    /// rule over randomizable data. Enabling what is already enabled is not.
+    /// </summary>
+    internal bool Relevant=>Rng is not null||Embedded.Count>0||Type is "template.csv" or "machines.compatibility" or "tutors.compatibility";
 }
 
 internal static class HistoryCapture

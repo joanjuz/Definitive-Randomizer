@@ -335,7 +335,7 @@ internal sealed class LevelUpView : UserControl
                 _bulkPreview=Prepare();
             else
                 _bulkPreview=await Task.Run(Prepare);
-            _applyBulk!.IsEnabled=_bulkPreview.Changes.Count>0;
+            _applyBulk!.IsEnabled=_bulkPreview.CanApply;
             ShowFrozenProposal(_bulkPreview);
         }
         catch(Exception ex){InvalidateBulk();StudioDialog.Error(Window.GetWindow(this),

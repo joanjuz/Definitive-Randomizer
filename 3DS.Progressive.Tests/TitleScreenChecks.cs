@@ -7,7 +7,7 @@ using ThreeDS.Progressive.Services;
 
 internal static class TitleScreenChecks
 {
-    private static byte[] Archive(byte[] image, bool presentation=false)
+    internal static byte[] Archive(byte[] image, bool presentation=false)
     {
         const int prefix=16, data=256;
         byte[] names=Encoding.Unicode.GetBytes(presentation?"\0folder\0gf_logo.bclim\0presented_by.bclim\0":"\0folder\0first.bclim\0second.bin\0");

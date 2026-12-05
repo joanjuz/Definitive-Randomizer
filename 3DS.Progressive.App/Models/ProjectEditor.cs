@@ -17,6 +17,7 @@ public sealed class EditorProposal
     internal IReadOnlyDictionary<string,string> Parameters {get;}
     internal IReadOnlyList<(string Path,byte[] Fingerprint)> Dependencies {get;}
     internal Services.CapturedOperation? Capture {get;init;}
+    internal bool CanApply=>Changes.Count>0||Capture?.Relevant==true;
     internal EditorProposal Captured(Services.CapturedOperation? capture)=>new(Owner,Action,Seed,Files,Changes,Parameters,Dependencies){Capture=capture};
     internal EditorProposal(Guid owner,string action,int seed,IEnumerable<FileChange> files,
         IEnumerable<BatchChange> changes,IReadOnlyDictionary<string,string> parameters,IEnumerable<(string Path,byte[] Fingerprint)>? dependencies=null)

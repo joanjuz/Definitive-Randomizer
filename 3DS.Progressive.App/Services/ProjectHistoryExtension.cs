@@ -145,7 +145,9 @@ public sealed partial class ProjectHistory
                 if(!snapshot.UnavailableBlobs.Contains(sha))blobs[sha]=Convert.ToBase64String(ReadBlob(sha)!);
             var export=JsonSerializer.SerializeToNode(document,Json)!.AsObject();
             export["Version"]=HistoryExtensionFile.Version;export["Extensions"]=root;export["Blobs"]=blobs;
+            var report=snapshot.Report();export["Diagnostics"]=new JsonArray(report.Select(line=>(JsonNode)JsonValue.Create(line)!).ToArray());
             File.WriteAllBytes(path,JsonSerializer.SerializeToUtf8Bytes(export,Json));
+            // Returns only what could not be verified or travel; coverage and the full report go inside the file.
             return snapshot.Diagnostics.Where(d=>!d.Informational).Select(d=>d.Message).ToArray();
         }
     }

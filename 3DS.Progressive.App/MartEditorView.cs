@@ -469,10 +469,10 @@ internal sealed class MartEditorView : UserControl
             {draft.BpShops[i].Rows[j].ItemId=_service.BpShops[i].Rows[j].ItemId;draft.BpShops[i].Rows[j].Price=_service.BpShops[i].Rows[j].Price;}
             _pending = NativeGen7MartBridge.Prepare(draft,RememberRecipe(),_previewSeed);
             _preparedService=draft;
-            _dirty = _pending.Changes.Count>0;
+            _dirty = _pending.CanApply;
             _changes.ItemsSource = _pending.Changes.Take(150)
                 .Select(c => $"{c.Name} · {c.Field}: {c.Before} → {c.After}").ToArray();
-            _apply.IsEnabled = _pending.Changes.Count > 0;
+            _apply.IsEnabled = _pending.CanApply;
             _status.Text = $"{_pending.Changes.Count} diferencias; tamaño Shop.cro " +
                 $"{_pending.Rebuild.OriginalFileSize:N0} → {_pending.Rebuild.FinalFileSize:N0} bytes. " +
                 (_pending.ItemOutput is null ? "" : "Incluye GARC de objetos (precios y flags EV). ") +
