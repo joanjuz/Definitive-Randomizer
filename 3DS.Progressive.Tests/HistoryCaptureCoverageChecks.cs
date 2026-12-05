@@ -79,6 +79,7 @@ internal static partial class HistoryCaptureChecks
             records.Take(2).All(r=>r.Operation.Coverage=="partial"&&r.Operation.Dependencies.Length>0)&&snapshot.BlockComplete(whole)==true,v+" block: parts with their own identity, complete only with its closing record");
         string failed=Run(failSecond:true);
         check(p.History.ReadExtended().BlockComplete(failed)==false&&p.History.ReadExtended().Potential(p.History.Read().Entries[^1])=="rules",v+" block: a failure after the first save leaves it incomplete");
+        Forged(check,p.History.ReadExtended(),whole,failed,v);
         string open=Run(close:false);
         check(new ProjectHistory(f.Root,p.GameName).ReadExtended().BlockComplete(open)==false,v+" block: unclosed is incomplete also after reopening");
         var history=p.History;
@@ -101,6 +102,33 @@ internal static partial class HistoryCaptureChecks
         var count=Count(f);check(repeat.CanApply&&repeat.Changes.Count==0,v+" template without changes can be applied");
         tools.ApplyMovePreview(repeat);
         check(Count(f)==(count.Entries+1,count.Operations+1)&&Last(f).Operation.Config["TemplateOrigin"]!.GetValue<string>()==origin,v+" template without changes is an effective application");
+    }
+
+    /// <summary>The closing record must name exactly the real parts of its application: never a subset, a repetition or someone else's.</summary>
+    private static void Forged(Action<bool,string> check,HistoryExtensionSnapshot snapshot,string whole,string other,string v)
+    {
+        var records=snapshot.Effective().Where(e=>e.Operation.ApplicationId==whole).ToArray();
+        string first=records[0].Entry.Id.ToString("D"),second=records[1].Entry.Id.ToString("D");
+        string foreign=snapshot.Effective().First(e=>e.Operation.ApplicationId==other).Entry.Id.ToString("D");
+        HistoryExtensionSnapshot Change(int index,Action<JsonObject> change)
+        {
+            var links=snapshot.Links.ToDictionary(l=>l.Key,l=>l.Value);var (entry,op)=records[index];
+            var config=(JsonObject)op.Config.DeepClone();change(config);
+            links[entry.Id]=links[entry.Id] with {Op=op with {Config=config}};
+            return snapshot with {Links=links};
+        }
+        HistoryExtensionSnapshot Parts(params JsonNode?[] parts)=>Change(2,c=>c["Parts"]=new JsonArray(parts.Select(p=>p?.DeepClone()).ToArray()));
+        check(Parts(first,second).BlockComplete(whole)==true,v+" block: the closing record of the real parts is complete");
+        var forged=new (string Case,HistoryExtensionSnapshot Snapshot)[]
+        {
+            ("an omitted part",Parts(first)),("no parts",Parts()),("a duplicated part",Parts(first,second,second)),("parts out of order",Parts(second,first)),
+            ("an unknown part",Parts(first,second,Guid.NewGuid().ToString("D"))),("a part of another application",Parts(first,foreign)),
+            ("a malformed part",Parts(first,second,5)),("a missing part list",Change(2,c=>c.Remove("Parts"))),
+            ("a second closing record",Change(1,c=>{c["Role"]=HistoryBlock.Complete;c["Parts"]=new JsonArray(first);})),
+            ("a part of another block",Change(0,c=>c["Block"]=Guid.NewGuid().ToString("D"))),("a part with an unknown role",Change(1,c=>c["Role"]="other")),
+        };
+        foreach(var (name,forgedSnapshot) in forged)
+            check(forgedSnapshot.BlockComplete(whole)==false&&forgedSnapshot.Potential(records[2].Entry)=="rules",v+" block: a closing record with "+name+" is incomplete");
     }
 
     private static void NoChanges(Fixture f,string v,Action<bool,string> check)

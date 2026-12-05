@@ -4,21 +4,31 @@ namespace ThreeDS.Progressive.Services;
 
 internal sealed partial record HistoryExtensionSnapshot
 {
-    private static string? Value(JsonObject config,string key)=>config[key]?.GetValue<string>();
     /// <summary>
-    /// A composed application is complete only while its closing record and every part it names still apply.
-    /// Returns null for an application that is not a composed block.
+    /// A composed application is complete only while its single closing record names, in order and exactly once, every part of the
+    /// application that still applies, and every part it names still applies. Parts it omits, repeats, does not know or that belong to
+    /// another application, a second closing record or records of another block keep it incomplete: the closing record never vouches for
+    /// a subset of itself. Returns null for an application that is not a composed block.
     /// </summary>
     internal bool? BlockComplete(string applicationId)
     {
-        var effective=Effective().Where(e=>e.Operation.ApplicationId==applicationId).ToArray();
         bool block=Links.Values.Any(l=>l.Op is {} op&&op.ApplicationId==applicationId&&op.Config["Block"] is not null);
         if(!block)return null;
-        var closing=effective.FirstOrDefault(e=>Value(e.Operation.Config,"Role")==HistoryBlock.Complete);
-        if(closing.Operation?.Config["Parts"] is not JsonArray parts)return false;
-        var present=effective.Select(e=>e.Entry.Id.ToString("D")).ToHashSet();
-        return parts.All(p=>present.Contains(p!.GetValue<string>()));
+        var effective=Effective().Where(e=>e.Operation.ApplicationId==applicationId).ToArray();
+        if(effective.Length==0||effective.Select(e=>Text(e.Operation.Config,"Block")).Distinct().Count()!=1||Text(effective[0].Operation.Config,"Block") is null)return false;
+        var closing=effective.Where(e=>Text(e.Operation.Config,"Role")==HistoryBlock.Complete).ToArray();
+        if(closing.Length!=1||closing[0].Entry.Id!=effective[^1].Entry.Id||closing[0].Operation.Config["Parts"] is not JsonArray parts)return false;
+        if(effective[..^1].Any(e=>Text(e.Operation.Config,"Role") is not (HistoryBlock.Start or HistoryBlock.Part)))return false;
+        var declared=new List<string>();
+        foreach(var part in parts)
+        {
+            if(Text(part) is not {} text||!Guid.TryParse(text,out var id))return false;
+            declared.Add(id.ToString("D"));
+        }
+        return declared.SequenceEqual(effective[..^1].Select(e=>e.Entry.Id.ToString("D")));
     }
+    private static string? Text(JsonObject config,string key)=>Text(config[key]);
+    private static string? Text(JsonNode? node)=>node is JsonValue value&&value.TryGetValue<string>(out var text)?text:null;
     private static bool Counts(HistoryEntry e)=>!e.Parameters.ContainsKey("UndoOf")&&
         // Rows of a Global Template belong to its application.
         !(e.Parameters.ContainsKey("GlobalApplication")&&!e.Parameters.ContainsKey("GlobalTemplateSnapshot"));
