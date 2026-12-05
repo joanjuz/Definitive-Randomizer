@@ -116,10 +116,10 @@ internal static partial class HistoryCaptureChecks
         void Use(int seed){var payload=AuthoredTemplate.Store(p,studio);payload["Seed"]=seed;using var block=HistoryBlock.Authored(studio,seed);studio.Run(p,seed,false,payload);p.History.RecordTemplateUse(payload);}
         var count=Count(f);Use(12);
         var snapshot=p.History.ReadExtended();var op=snapshot.Links.Values.Last(l=>l.Op is not null).Op!;
-        check(snapshot.Document.Entries.Count>count.Entries&&Count(f).Operations==count.Operations+1&&op is {Type:"template.authored",Rng.Seed32:12}&&
+        check(snapshot.Document.Entries.Count>count.Entries&&snapshot.BlockComplete(op.ApplicationId)==true&&op is {Type:"template.authored",Rng.Seed32:12}&&
             JsonNode.Parse(Blob(f,op.Embedded.Single()))!["Rows"]!.AsArray().Count==1,v+" studio template: one block with its rules and seed");
         count=Count(f);Use(13);
-        check(Count(f).Operations==count.Operations+1,v+" studio template: a second use is a second block");
+        check(Count(f).Operations>count.Operations&&f.Session.History.ReadExtended().Effective().Last().Operation.ApplicationId!=op.ApplicationId,v+" studio template: a second use is a second block");
         count=Count(f);_=GlobalTemplateDocument.FromHistory(p.History.Read(),p.GameName,p.Generation,null);
         check(Count(f)==count,v+" templates: building a recipe records nothing");
     }

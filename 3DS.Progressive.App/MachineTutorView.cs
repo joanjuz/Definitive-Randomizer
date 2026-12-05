@@ -149,7 +149,7 @@ internal sealed class MachineTutorView : UserControl
             tmCompatibilityService=new GameTmCompatibilityService(_project);
             tmCompatibilityPreview=tmCompatibilityService.Preview(
                 tmSanity.IsChecked==true,tmFollow.IsChecked==true);
-            tmApplyCompatibility.IsEnabled=tmCompatibilityPreview.Changes.Count>0;
+            tmApplyCompatibility.IsEnabled=tmCompatibilityPreview.CanApply;
             var examples=string.Join(Environment.NewLine,tmCompatibilityPreview.Changes.Take(16)
                 .Select(d=>$"{d.Name}: {d.Before} → {d.After} compatibilidades MT"));
             _status.Text=$"TM Sanity: +{tmCompatibilityPreview.AddedSanityFlags} · " +
@@ -332,7 +332,7 @@ internal sealed class MachineTutorView : UserControl
             compatibilityService=new GameTutorCompatibilityService(_project);
             compatibilityPreview=compatibilityService.Preview(sanityOption.IsChecked==true,
                 followOption.IsChecked==true);
-            applyCompatibility.IsEnabled=compatibilityPreview.Changes.Count>0;
+            applyCompatibility.IsEnabled=compatibilityPreview.CanApply;
             string examples=string.Join(Environment.NewLine,compatibilityPreview.Changes.Take(16)
                 .Select(d=>$"{d.Name}: {d.Before} → {d.After} compatibilidades"));
             _status.Text=$"Tutor Sanity: +{compatibilityPreview.AddedSanityFlags} · " +
@@ -472,7 +472,7 @@ internal sealed class MachineTutorView : UserControl
     {
         _saveMachines.IsEnabled=_dirtyMachines&&_service.CanEditTms;
         _savePrices.IsEnabled=_dirtyPrices&&_service.CanEditTutorPrices;
-        _applyTutorChanges.IsEnabled=_tutorPreview is { Changes.Count: >0 } && _dirtyPrices;
+        _applyTutorChanges.IsEnabled=_tutorPreview is { CanApply: true } && _dirtyPrices;
     }
     private void TryAction(Action action)
     {

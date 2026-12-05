@@ -72,7 +72,7 @@ internal sealed class PickupView : UserControl
     private void Randomize(){if(!CommitEdits())return;SetRows(_service.Randomize(_rows));_manualChanged=false;_status.Text="Objetos randomizados en memoria. Genera una vista previa antes de guardar.";}
     private void Preview()
     {
-        if(!CommitEdits())return;_proposal=_service.Preview(_rows);_apply.IsEnabled=_proposal.Changes.Count>0;
+        if(!CommitEdits())return;_proposal=_service.Preview(_rows);_apply.IsEnabled=_proposal.CanApply;
         _status.Text=_proposal.Changes.Count==0?"No hay cambios.":string.Join(Environment.NewLine,_proposal.Changes.Take(20).Select(c=>$"Fila {c.Id+1} · {c.Field}: {c.Before} → {c.After}"))+
             (_proposal.Changes.Count>20?$"\n… {_proposal.Changes.Count} cambios en total.":"");
     }

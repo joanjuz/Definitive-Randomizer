@@ -76,9 +76,16 @@ public partial class MainWindow
     private GameProjectSession? _badgeSession;
     private void WatchHistory(GameProjectSession session)
     {
-        if(_badgeSession is not null)_badgeSession.History.Committed-=OnHistoryCommitted;
-        _badgeSession=session;session.History.Committed+=OnHistoryCommitted;
+        if(_badgeSession is not null){_badgeSession.History.Committed-=OnHistoryCommitted;_badgeSession.History.Warned-=OnHistoryWarned;}
+        _badgeSession=session;session.History.Committed+=OnHistoryCommitted;session.History.Warned+=OnHistoryWarned;
         RefreshNavigationBadges();
+    }
+    /// <summary>One line in the status bar, never a dialog; the detail stays in the history.</summary>
+    private void OnHistoryWarned(string message)
+    {
+        if(_closed||Dispatcher.HasShutdownStarted)return;
+        // Queued below the editor status updates of the same save, so it is not overwritten by them.
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle,()=>{if(!_closed)StatusText.Text="Historial: "+message;});
     }
     private void OnHistoryCommitted()
     {

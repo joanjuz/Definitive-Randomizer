@@ -205,7 +205,11 @@ internal static partial class HistoryCaptureChecks
         // Distinct items, so any shuffle changes something and the checks do not depend on the seed drawn.
         var items=new GameFieldItemsService(f.Session);int[] all=items.Entries.Select(e=>e.Id).ToArray();
         for(int i=0;i<all.Length&&i<12;i++){var values=EditorValues.Flatten(items.Read(all[i]));values["Item"]=17+i;items.Save(all[i],values);}
-        var op=Editor(f,check,v+" field items:","field-items.randomize",()=>new GameFieldItemsService(f.Session),o=>o["ExcludeKey"]=1);
+        // A seed that changes something, so the number of checks does not depend on the one drawn.
+        var chosen=new GameFieldItemsService(f.Session);var settings=EditorValues.Flatten(chosen.RandomOptions);settings["ExcludeKey"]=1;
+        int[] scope=chosen.Entries.Select(e=>e.Id).ToArray();var before=Count(f);
+        var proposal=Enumerable.Range(1,64).Select(seed=>chosen.Preview(settings,scope,seed)).First(p=>p.Changes.Count>0);
+        var op=Applied(f,check,v+" field items:","field-items.randomize",proposal.Seed,()=>chosen.Apply(proposal),before);
         check(op.Config["Options"]!["ExcludeKey"]!.GetValue<int>()==1&&op.Config["Options"]!["IncludeEI"] is not null&&op.Config["IncludeMints"] is not null&&op.Embedded.Length==1,v+" field items: complete configuration and template");
     }
 

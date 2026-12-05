@@ -1,0 +1,53 @@
+# Historial V3: matriz de captura (Nintendo 3DS)
+
+Estado de la captura en el historial. **Captura no significa reproducción**: no existen todavía ejecutores que reproduzcan desde la extensión y ninguna operación está verificada. «Probada» indica comprobaciones sintéticas (`--history-capture-only`), sin ROM ni juego.
+
+Cobertura: **C** completa · **P** parcial con diagnóstico · **L** local, no exportable · **N** no reproducible, con motivo. Capacidad: potencial máxima (`exact`, `seeded`, `rules`, `none`). — indica que el editor no existe en ese juego.
+
+| Módulo | XY | ORAS | SM | USUM | Probada en | Cobertura | Semilla | Dependencias registradas | Capacidad | Limitaciones |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Batch de movimientos / Metrónomo | sí | sí | sí | sí | XY, USUM | C | propia / ninguna | movimientos | exact | |
+| Batch de Pokémon (randomizar) | sí | sí | sí | sí | XY, USUM | C | global | Personal, código, CSV | seeded | generador compartido |
+| Pokémon: modificar / habilidades atrapantes | sí | sí | sí | sí | XY, USUM | C | ninguna | Personal, código, CSV | exact | |
+| Evoluciones | sí | sí | sí | sí | XY, USUM | C | según modo | evoluciones, Personal | seeded / exact al quitar intercambios | |
+| Movimientos huevo | sí | sí | sí | sí | XY, USUM | C | global | huevo, Personal, movimientos | seeded | |
+| Level Up | sí | sí | sí | sí | XY, USUM | C | global / ninguna (Metrónomo) | learnsets, Personal, movimientos | seeded / exact | |
+| Entrenadores | sí | sí | sí | sí | XY, USUM | C (template incorporado) | global | equipos, tablas leídas, código | seeded | |
+| MT/MO | sí | sí | sí | sí | XY, ORAS, USUM | C; SM/USUM parcial si solo sincroniza texto (avisado) | propia | código, movimientos | seeded | SM sin fixture propia |
+| Tutores | — | sí | — | sí | ORAS, USUM | C | propia | código, tienda | seeded | |
+| Compatibilidad MT y tutores | sí (MT) | sí | sí (MT) | sí | XY, ORAS, USUM | C | ninguna | Personal, learnsets, evoluciones | exact | |
+| Tiendas | sí | sí | sí | sí | XY, ORAS, SM, USUM | C; P si filas reordenadas o desplazadas o preset interrumpido | propia, una por preset | objetos, mentas | seeded | |
+| Compra única | — | — | — | sí | sin fixture: exige el ejecutable verificado (se prueba el rechazo) | C | ninguna | tienda | rules | captura sin comprobar |
+| Intercambios | sí | sí | en estáticos | en estáticos | XY, ORAS | C | propia | Personal | seeded | |
+| Estáticos y Totem | sí | sí | sí | sí (Totem) | XY, ORAS, SM, USUM | C | propia | Personal, movimientos, learnsets | seeded | tablas de sesión |
+| Salvajes (template Wild en Gen7) | sí | sí | sí | sí | XY, ORAS, SM, USUM | C | propia | Personal, zonas | seeded | |
+| Objetos de campo | sí | sí | sí | sí | XY, ORAS, SM, USUM | C (template incorporado) | propia | scripts, código, mentas | seeded | |
+| Pickup | sí | sí | sí | sí | XY, ORAS, SM, USUM | C | propia | tabla, mentas | seeded | |
+| Ediciones manuales (Pokémon, movimientos, evoluciones, learnsets, entrenadores, encuentros, objetos, tipos) | sí | sí | sí | sí | XY, ORAS, SM, USUM (tipos: XY) | C | no | precondiciones por registro | exact (absolutas) / rules | `after-random` por archivo |
+| Mapas: NPC, orientación, enfermera, zonas de captura | sí | sí | — | sí | XY, USUM (capturas también ORAS) | C | no | registros afectados | exact | NPC Gen6: precondición de zona completa |
+| Recordador de movimientos | sí | sí | — | — | instrucción sintética | C | no | zona, modelos, plantilla | exact | aplicar requiere un título real |
+| Hierba visible | — | — | — | sí | USUM | C | no | bloques | exact | |
+| Restauraciones de mapas | — | — | — | sí | USUM | N | no | registros | none | respaldo local |
+| Player Level Caps | sí | según juego | según juego | sí | clasificación | C | no | bytes afectados | exact | sin fixture de captura con servicio |
+| Mentas e iconos | sí | — | — | sí | clasificación | C | no | bytes afectados | exact | sin fixture de captura con servicio |
+| Persistent Items | sí | — | — | sí | XY (servicio), USUM (clasificación) | C | no | bytes afectados | exact | |
+| Multitipo, Shiny Rate, integridad CRO | según juego | según juego | según juego | sí | servicio | C | no | bytes afectados | exact | |
+| Disfraz, Sistema Alfa, Mega Ability Sync, O-Poderes, Caramelo, zonas de captura, recordador USUM, Mega desde el inicio, obediencia, clases de entrenadores | según juego | según juego | según juego | según juego | clasificación | C | no | bytes afectados | exact | payloads acreditados por sus propias suites |
+| Recetas CRO externas | según juego | según juego | según juego | según juego | clasificación | N | no | bytes afectados | none | contienen bytes del juego |
+| Templates CSV (movimientos, evoluciones) | sí | sí | evoluciones | sí | XY, USUM | C, también el CSV incluido | no | CSV incorporado | exact | |
+| Templates del estudio | sí | sí | sí | sí | XY, USUM | C solo con su cierre y todas sus partes | propia | plantilla incorporada | seeded | |
+| Global Template | sí | sí | sí | sí | XY, USUM (motor: USUM) | C; P si el filtrado omite algo | global | receta filtrada | seeded | semántica heredada |
+| Textos y diálogos | sí | sí | sí | sí | USUM | L | textos aleatorios | ninguna con contenido | none | |
+| GARC Shuffler | sí | sí | — | — | ORAS | L | propia | ninguna | none | |
+| Imágenes de título, MOFLEX, SMDH, recursos | sí | sí | sí | sí | XY imágenes; MOFLEX por clasificación | L | no | ninguna | none | MOFLEX requiere herramientas externas |
+| Restauración de archivos | sí | sí | sí | sí | clasificación | L | no | ninguna | none | |
+
+## Garantías comunes
+
+- Un cambio guardado sin operación descrita, parcial, local o no escrito en la extensión se avisa una vez por causa y queda en el diagnóstico del historial y de su exportación.
+- El inventario de puntos de escritura está en el código y una comprobación falla si aparece un archivo o un identificador de acción sin clasificar.
+
+## Pendiente
+
+- Derivación `dr-seed-1`, aislamiento del generador y de estados estáticos, equivalencia entre tablas en memoria y en disco, y semillas de pasos internos.
+- Precondiciones de NPC más finas, `after-random` por registro, ejecutores de mapas, simplificación segura de restauraciones y conversión al perfil nuevo.

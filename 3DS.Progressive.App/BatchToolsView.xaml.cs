@@ -340,9 +340,9 @@ public partial class BatchToolsView : UserControl
             ChangesList.Visibility = _preview.Changes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             SummaryText.Text = $"{_preview.Action} · {_preview.ScopeCount} entradas revisadas · {_preview.ChangedCount} modificadas · {_preview.Changes.Count} campos · {_preview.AdditionalFileCount} archivos adicionales."
                 + (IsRandom ? $" Semilla: {_preview.Seed}." : "")
-                + (_preview.ChangedCount == 0 ? " No hay cambios para aplicar." : " Revisa la lista antes de aplicar.");
+                + (_preview.ChangedCount > 0 ? " Revisa la lista antes de aplicar." : _preview.CanApply ? " No cambia nada esta vez; puedes aplicarlo para registrar la operación." : " No hay cambios para aplicar.");
             CopyChangesButton.IsEnabled = _preview.Changes.Count > 0;
-            ApplyButton.IsEnabled = _preview.Changes.Count > 0;
+            ApplyButton.IsEnabled = _preview.CanApply;
         }
         catch (Exception ex) { ValidationText.Text = ex.Message; }
     }

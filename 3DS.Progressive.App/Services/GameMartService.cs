@@ -43,6 +43,7 @@ public sealed record MartShopPreview(byte[] Original, byte[] Output,
     internal IReadOnlyList<FileChange> ExtraFiles {get;init;}=[];
     internal IReadOnlyList<(string Path,byte[] Fingerprint)> MintDependencies {get;init;}=[];
     internal CapturedOperation? Capture {get;init;}
+    internal bool CanApply=>Changes.Count>0||Capture?.Relevant==true;
 }
 
 /// <summary>
@@ -369,7 +370,7 @@ public sealed partial class GameMartService
     public void Apply(MartShopPreview preview)
     {
         using var manual=ManualOperationScope.Current is not null?null:(Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1"&&!_singlePurchase)||(!_singlePurchase&&!RegularShops.Concat(BpShops).Any(s=>ManualShop(s,preview)))?null:ManualOperationScope.Begin("shops7","shops7",new{Shops=RegularShops.Concat(BpShops).Where(s=>Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")!="1"&&ManualShop(s,preview)).Select(s=>new{s.Index,s.IsBP,Rows=s.Rows.Select(r=>new{r.ItemId,r.Price}).ToArray()}).ToArray(),CandyPrice=_setCandyPrice,KeyPrice=_setKeyPrice,Vitamin252=_enableVitamin252,VitaminIds=_vitaminIds,SinglePurchase=_singlePurchase,SinglePurchaseExempt=_singlePurchaseExempt});
-        if (preview.Changes.Count == 0)
+        if (!preview.CanApply)
             throw new InvalidOperationException("No hay cambios para guardar.");
         var fresh = Prepare();
         if (!fresh.Output.AsSpan().SequenceEqual(preview.Output) ||

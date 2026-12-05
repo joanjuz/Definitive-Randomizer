@@ -16,6 +16,7 @@ public sealed record TutorCompatibilityPreview(
     int AddedInheritedFlags, IReadOnlyList<BatchChange> Changes)
 {
     internal CapturedOperation? Capture {get;init;}
+    internal bool CanApply=>Changes.Count>0||Capture?.Relevant==true;
 }
 
 /// <summary>
@@ -131,7 +132,7 @@ public sealed class GameTutorCompatibilityService
     {
         using var manual=Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1"?null:ManualOperationScope.Flags(_personalOriginal,preview.PersonalOutput,"GameTutorCompatibilityService");
         ArgumentNullException.ThrowIfNull(preview);
-        if(preview.Changes.Count==0)
+        if(!preview.CanApply)
             throw new InvalidOperationException("No se encontraron compatibilidades nuevas que guardar.");
         TutorCompatibilityPreview fresh=Preview(preview.Sanity,preview.FollowEvolutions);
         if(!fresh.PersonalOutput.AsSpan().SequenceEqual(preview.PersonalOutput) ||

@@ -12,6 +12,7 @@ public sealed record TutorEditPreview(
     IReadOnlyList<BatchChange> Changes, int CodeSlotsChanged)
 {
     internal CapturedOperation? Capture {get;init;}
+    internal bool CanApply=>Changes.Count>0||Capture?.Relevant==true;
 }
 
 public sealed partial class GameMachineTutorService
@@ -117,7 +118,7 @@ public sealed partial class GameMachineTutorService
         var explicitRows=ManualTutors(true);
         using var manual=Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1"?null:explicitRows.Length>0?ManualOperationScope.Begin("tutors7","tutors7",new{Rows=explicitRows}):_generatedTutorMoves is not null?ManualOperationScope.Begin("random-only","",new{ActionId="move-tutors.randomize"}):null;
         ArgumentNullException.ThrowIfNull(preview);
-        if(preview.Changes.Count==0)
+        if(!preview.CanApply)
             throw new InvalidOperationException("No existen cambios para guardar.");
         var fresh=PreviewTutorEdits();
         if(!fresh.ShopOutput.AsSpan().SequenceEqual(preview.ShopOutput)||
