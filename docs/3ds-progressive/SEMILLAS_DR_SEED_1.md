@@ -1,8 +1,8 @@
 # Semillas `dr-seed-1`
 
-Motor de semillas del sistema de perfiles (P1.3-A). Define cómo se obtienen, reducen, aíslan y registran las semillas. No cambia ningún algoritmo de randomización ni integra todavía los editores: estos siguen creando sus semillas como hasta ahora.
+Motor de semillas del sistema de perfiles. Define cómo se obtienen, reducen, aíslan y registran las semillas, y cómo lo usan las randomizaciones principales de los editores 3DS (ver «Integración en los editores 3DS»). No cambia ningún algoritmo de randomización.
 
-Código: `pk3DS.Core/Randomizers/DrSeed.cs`, `pk3DS.Core/Randomizers/RngScope.cs` y `3DS.Progressive.App/Services/HistoryRng.cs`. Pruebas: `--seed-only` ([RUNNER_PRUEBAS.md](RUNNER_PRUEBAS.md)).
+Código: `pk3DS.Core/Randomizers/DrSeed.cs`, `pk3DS.Core/Randomizers/RngScope.cs`, `3DS.Progressive.App/Services/HistoryRng.cs` y `3DS.Progressive.App/Services/OperationSeeds.cs`. Pruebas: `--seed-only` y `--seed-integration-only` ([RUNNER_PRUEBAS.md](RUNNER_PRUEBAS.md)).
 
 ## Semilla maestra
 
@@ -50,7 +50,36 @@ Los motores existentes usan `System.Random(int)`. `DrSeed.ToSeed32` reduce la se
 - Estados estáticos registrados: `MoveRandomizer.FirstMoveSequence`. Nuevos estados mediante `RngScope.Register`, con nombre único.
 - Los motores que capturan `Util.Rand` al construirse (por ejemplo `PersonalRandomizer`) deben construirse dentro del ámbito.
 
+## Integración en los editores 3DS
+
+Alcance: Pokémon (Personal), movimientos, evoluciones (motor original y ajustes personalizados), movimientos huevo, Level Up, entrenadores y encuentros salvajes de X/Y, ORAS, Sol/Luna y Ultra Sol/Ultra Luna.
+
+- **Creación.** `OperationSeeds` es el único punto de la capa de aplicación que crea la semilla de una acción directa del editor: maestra nueva (`DrSeed.NewMaster`) e identidad de operación nueva, antes de sortear nada.
+  - Los editores de registros la crean en su `Preview` público.
+  - Las herramientas «Randomizar Pokémon» y «Randomizar movimientos» la crean en la vista que las configura.
+  - Level Up la crea en su vista.
+- **Consumo.** Los servicios reciben el `RngContext` y no crean semillas. El motor recibe `Seed32` y se construye y ejecuta dentro de `RngContext.Scope()`, también los que capturan `Util.Rand` al construirse (`PersonalRandomizer`) o los que corren en su propio hilo (entrenadores, donde el ámbito se abre en ese hilo).
+- **Congelación.** La semilla, la configuración y la propuesta quedan fijadas en la vista previa. Aplicar escribe esa propuesta; no vuelve a sortear.
+- **Registro.** Historial V3 guarda lo que el contexto usó:
+  - esquema `dr-seed-1`, maestra, semilla de la ROM, clave de operación, semilla efectiva, `Seed32` y aislamiento `scoped`;
+  - la identidad de la operación registrada es la clave de derivación;
+  - la aplicación guarda la maestra;
+  - estas randomizaciones no derivan flujos internos, así que no registran ninguno.
+
+  El diario sigue sin semilla.
+- **Operaciones sin cambios.** Se registran con su semilla, como cualquier otra.
+- **Reproducción explícita.** `RngContext.Reproduce` de un registro vuelve a dar la misma semilla bajo otra identidad (modo `explicit`).
+
+### Rutas heredadas
+
+- Las reproducciones de recetas, plantillas, perfiles y Batch (captura suprimida) siguen creando su semilla `legacy-int32` y conservan su flujo compartido de `Util.Rand` y de los estados estáticos. No son operaciones nuevas del editor.
+- Los puntos de entrada con semilla `int` explícita (`PreviewMoves`/`PreviewPersonal` con `BatchSettings.Seed`, `Preview(…, int)`, `PrepareSeededRandomization(…, int)`) conservan el esquema `legacy-int32`, también con semillas negativas.
+- Las entradas antiguas del historial no reciben semillas.
+- Los editores secundarios mantienen su semilla `legacy-int32` hasta su propia integración.
+
 ## Límites
 
-- Sin integración en editores, perfiles ni Batch (P1.3-B y siguientes). Los resultados actuales no cambian.
-- No acredita reproducción exacta de ROMs: la suite es sintética y no usa ROMs ni valida el juego.
+- Perfiles, Batch y los editores secundarios no crean todavía semillas `dr-seed-1`.
+- La misma semilla da el mismo resultado solo con las mismas entradas. Varias randomizaciones leen tablas cargadas en la sesión, y la equivalencia entre esas tablas y los archivos en disco no está demostrada: su capacidad sigue siendo `seeded`.
+- Los ajustes estáticos de los motores de entrenadores se reconfiguran en cada ejecución y no se registran como estados aislados. El único estado estático aleatorio registrado es `FirstMoveSequence`.
+- No acredita reproducción exacta de ROMs: las suites son sintéticas y no usan ROMs ni validan el juego.

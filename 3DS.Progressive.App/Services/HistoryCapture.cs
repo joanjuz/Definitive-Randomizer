@@ -48,8 +48,10 @@ internal static class HistoryCapture
         var files=targets.Select(f=>(f.Path,f.Fingerprint)).Concat(capture.Reads)
             .Select(f=>new HistoryReference("file",Reference(root,f.Path),Convert.ToHexString(f.Fingerprint)))
             .DistinctBy(r=>r.Ref,StringComparer.OrdinalIgnoreCase).OrderBy(r=>r.Ref,StringComparer.Ordinal).ToArray();
-        return new HistoryOperation(capture.Type,capture.Config,Guid.NewGuid(),HistoryApplication.Editor())
-        {Rng=capture.Rng,Preconditions=capture.Preconditions,Dependencies=files,Embedded=capture.Embedded,Coverage=capture.Coverage,Potential=capture.Potential,Reason=capture.Reason};
+        // A dr-seed-1 operation keeps the identity its seed was derived from, created before it drew anything.
+        var rng=capture.Rng;
+        return new HistoryOperation(capture.Type,capture.Config,Guid.NewGuid(),HistoryApplication.Editor(rng?.Master is {} master?pk3DS.Core.Randomizers.DrSeed.Format(master):null))
+        {OperationId=rng is {Mode:RngContext.DerivedMode,OperationKey:{} key}?key:Guid.NewGuid(),Rng=rng,Preconditions=capture.Preconditions,Dependencies=files,Embedded=capture.Embedded,Coverage=capture.Coverage,Potential=capture.Potential,Reason=capture.Reason};
     }
     /// <summary>Project-relative path; a file outside the project keeps only its name (its content travels embedded).</summary>
     internal static string Reference(string root,string path)
@@ -60,7 +62,9 @@ internal static class HistoryCapture
 
     /// <summary>A randomization with its own generator over session tables: reproducible rules and seed, not yet an accredited result.</summary>
     internal static CapturedOperation Seeded(string type,JsonObject config,int seed,IReadOnlyList<(string Path,byte[] Fingerprint)>? reads=null,IReadOnlyList<byte[]>? embedded=null)=>
-        new(type,config){Rng=RngContext.Legacy(seed,RngContext.LocalRandom),Potential="seeded",Reason=SessionTables,Reads=reads??[],Embedded=embedded??[]};
+        Seeded(type,config,RngContext.Legacy(seed,RngContext.LocalRandom),reads,embedded);
+    internal static CapturedOperation Seeded(string type,JsonObject config,RngContext rng,IReadOnlyList<(string Path,byte[] Fingerprint)>? reads=null,IReadOnlyList<byte[]>? embedded=null)=>
+        new(type,config){Rng=rng,Potential="seeded",Reason=SessionTables,Reads=reads??[],Embedded=embedded??[]};
     internal static JsonNode Scope(IReadOnlyList<int> ids,int total)=>ids.Count==total?JsonValue.Create("All")!:Numbers(ids);
     internal static JsonArray Numbers(IEnumerable<int> values)=>new(values.Select(v=>(JsonNode)JsonValue.Create(v)).ToArray());
     internal static JsonObject Options(IReadOnlyDictionary<string,int> options,IEnumerable<string>? keys=null)

@@ -158,7 +158,7 @@ internal static partial class HistoryCaptureChecks
         var service=new GameEggMoveService(f.Session);var options=EditorValues.Flatten(service.RandomOptions);options["Count"]=7;
         byte[] before=Bytes(f,"eggmove");
         var proposal=service.Preview(options,[1,2]);service.Apply(proposal);var op=Last(f).Operation;
-        check(op is {Type:"egg-moves.randomize",Rng.Isolation:"global-util-rand",Reproduction.Potential:"seeded"}&&op.Rng.Seed32==proposal.Seed,v+" egg moves: seed actually used");
+        check(op is {Type:"egg-moves.randomize",Rng:{Scheme:"dr-seed-1",Isolation:"scoped"},Reproduction.Potential:"seeded"}&&op.Rng.Seed32==proposal.Seed&&op.Rng.Derivation!.Operation==op.OperationId,v+" egg moves: dr-seed-1 operation actually used");
         check(op.Config["Options"]!["Count"]!.GetValue<int>()==7&&op.Config["Scope"]!.AsArray().Count==2&&op.Config["BannedMoves"]!.AsArray().Any(n=>n!.GetValue<int>()==165)&&Previous(op,f,"eggmove",before),v+" egg moves: options, scope, exclusions and fingerprint");
         UndoRedo(f,"eggmove",v+" egg moves:",check);
     }
@@ -200,7 +200,7 @@ internal static partial class HistoryCaptureChecks
         // A different selection prepared later and never applied.
         var discarded=new Dictionary<string,int>(options){[Legacy.TrainerLogicHost.MovePowerKey]=0};_=trainers.Preview(discarded,[1]);
         trainers.Apply(proposal);var (entry,op)=Last(f);
-        check(op is {Type:"trainers.randomize",Rng.Isolation:"global-util-rand",Reproduction.Potential:"seeded"}&&op.Rng.Seed32==proposal.Seed,v+" trainers: seed actually used");
+        check(op is {Type:"trainers.randomize",Rng:{Scheme:"dr-seed-1",Isolation:"scoped"},Reproduction.Potential:"seeded"}&&op.Rng.Seed32==proposal.Seed&&op.Rng.Derivation!.Operation==op.OperationId,v+" trainers: dr-seed-1 operation actually used");
         check(op.Config["Controls"]![Legacy.TrainerLogicHost.MovePowerKey]!.GetValue<int>()==1&&op.Config["Controls"]![Legacy.TrainerLogicHost.MovePowerGuaranteeKey]!.GetValue<int>()==1&&
             op.Config["Scope"]!.AsArray().Count==2,v+" trainers: applied controls and scope, not later selections");
         check(Encoding.UTF8.GetString(Blob(f,op.Embedded.Single()))==entry.Parameters["TrainerTemplate"]&&op.Config["TemplateSha256"]!.GetValue<string>()==op.Embedded.Single(),v+" trainers: the effective template is embedded");

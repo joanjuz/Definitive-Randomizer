@@ -336,6 +336,8 @@ public partial class BatchToolsView : UserControl
             }
             BatchSettings settings = ReadSettings();
             _preview = _generate!(_action, settings, _scope!(ScopeBox.SelectedIndex));
+            // The editor may run a dr-seed-1 operation: the seed shown is the one the preview actually used.
+            if (IsRandom) { _lastSeed = _preview.Seed; SeedText.Text = _preview.Seed.ToString(CultureInfo.InvariantCulture); }
             ChangesList.ItemsSource = _preview.Changes;
             ChangesList.Visibility = _preview.Changes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             SummaryText.Text = $"{_preview.Action} · {_preview.ScopeCount} entradas revisadas · {_preview.ChangedCount} modificadas · {_preview.Changes.Count} campos · {_preview.AdditionalFileCount} archivos adicionales."

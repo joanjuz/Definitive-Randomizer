@@ -134,7 +134,9 @@ public sealed class GameLevelUpService:ILevelUpSource
     public LevelUpBatchPreview PrepareRandomization(LevelUpRandomSettings settings,bool metronome=false)=>Prepare(settings,metronome,null);
     /// <summary>Randomizes from a seed the caller created, so the history can record the one actually used.</summary>
     internal LevelUpBatchPreview PrepareSeededRandomization(LevelUpRandomSettings settings,int seed)=>Prepare(settings,false,seed);
-    private LevelUpBatchPreview Prepare(LevelUpRandomSettings settings,bool metronome,int? seed)
+    /// <summary>A <c>dr-seed-1</c> operation of the editor: the engine is built and run inside its scope.</summary>
+    internal LevelUpBatchPreview PrepareSeededRandomization(LevelUpRandomSettings settings,RngContext rng)=>Prepare(settings,false,rng.Seed32,rng);
+    private LevelUpBatchPreview Prepare(LevelUpRandomSettings settings,bool metronome,int? seed,RngContext? rng=null)
     {
         if(settings.ExpandTo is <1 or >100||settings.SpreadTo is <1 or >100||
            settings.StabPercent is <0 or >100)
@@ -160,6 +162,8 @@ public sealed class GameLevelUpService:ILevelUpSource
             // The power order reads the move data now on disk (CSV balances and edits included), not a cached copy.
             // Without the option nothing is reloaded, so the previous behaviour and its random sequence stay identical.
             if(settings.ScalePowerByLevel)_config.InitializeMoves();
+            // A dr-seed-1 operation builds and runs the engine inside its scope, never on the outer generator.
+            using var isolated=rng?.Scope();
             var randomizer=new LearnsetRandomizer(_config,sets)
             {
                 Expand=settings.Expand,ExpandTo=settings.ExpandTo,
@@ -169,7 +173,7 @@ public sealed class GameLevelUpService:ILevelUpSource
                 Learn4Level1=settings.StartWithFour,OrderByPower=settings.ScalePowerByLevel
             };
             // Same engine and draws; the seed only fixes where the sequence starts.
-            if(seed is {} start)pk3DS.Core.Util.ReseedRand(start);
+            if(rng is null&&seed is {} start)pk3DS.Core.Util.ReseedRand(start);
             randomizer.Execute();
         }
         var changes=new List<BatchChange>();
@@ -185,9 +189,9 @@ public sealed class GameLevelUpService:ILevelUpSource
         byte[] result=GarcTransaction.Build(before,_config.GetGARCReference("levelup"),files,
             preserveRecordSize:false);
         return new LevelUpBatchPreview(before,result,changes,metronome?"Modo Metrónomo (todos)":"Randomizar todos",
-            metronome?null:effective){Capture=Capture(metronome?null:effective,seed,reads)};
+            metronome?null:effective){Capture=Capture(metronome?null:effective,seed,reads,rng)};
     }
-    private static CapturedOperation Capture(LevelUpRandomSettings? settings,int? seed,IReadOnlyList<(string Path,byte[] Fingerprint)> reads)
+    private static CapturedOperation Capture(LevelUpRandomSettings? settings,int? seed,IReadOnlyList<(string Path,byte[] Fingerprint)> reads,RngContext? rng)
     {
         var config=new System.Text.Json.Nodes.JsonObject{["Scope"]="All"};
         if(settings is null)return new("level-up-moves.metronome",config){Potential="exact",Reads=reads};
@@ -196,8 +200,8 @@ public sealed class GameLevelUpService:ILevelUpSource
         config["Exclusions"]=HistoryCapture.Numbers(settings.Exclusions??[]);
         return new("level-up-moves.randomize",config)
         {
-            Rng=seed is {} used?RngContext.Legacy(used,RngContext.GlobalUtilRand):null,Reads=reads,
-            Potential=seed is null?"rules":"seeded",Reason=seed is null?"Se preparó sin una semilla registrable.":HistoryCapture.SharedGenerator
+            Rng=rng??(seed is {} used?RngContext.Legacy(used,RngContext.GlobalUtilRand):null),Reads=reads,
+            Potential=seed is null?"rules":"seeded",Reason=seed is null?"Se preparó sin una semilla registrable.":rng is null?HistoryCapture.SharedGenerator:HistoryCapture.SessionTables
         };
     }
     /// <summary>Moves the editor's randomization never picks (Struggle, Sketch, Baton Pass, Hyperspace Fury, Z-Moves, and the

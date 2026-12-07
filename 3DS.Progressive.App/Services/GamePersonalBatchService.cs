@@ -16,8 +16,16 @@ public sealed partial class GameProjectSession
     public bool SupportsHms => _config.Generation == 6;
     public bool SupportsSpecialTutors => _config.ORAS || _config.USUM;
 
-    public BatchPreview PreviewPersonal(BatchAction action, BatchSettings s, IReadOnlyList<int> scope)
+    public BatchPreview PreviewPersonal(BatchAction action, BatchSettings s, IReadOnlyList<int> scope) => PreviewPersonal(action, s, scope, null);
+    /// <summary>
+    /// <paramref name="rng"/> is the <c>dr-seed-1</c> operation of «Randomizar Pokémon» started in the editor: its 32-bit seed
+    /// replaces <see cref="BatchSettings.Seed"/> and the engine is built and run inside its scope. Null keeps the legacy
+    /// <see cref="BatchSettings.Seed"/> (any <see cref="int"/>, replays included) on the shared global generator, as before.
+    /// </summary>
+    internal BatchPreview PreviewPersonal(BatchAction action, BatchSettings s, IReadOnlyList<int> scope, RngContext? rng)
     {
+        if (rng is not null && action != BatchAction.PersonalRandomize) rng = null;
+        if (rng is not null) s = s with { Seed = rng.Seed32 };
         BatchAlgorithms.Validate(s);
         if (action is not (BatchAction.PersonalRandomize or BatchAction.PersonalModify or BatchAction.BanTrappingAbilities))
             throw new ArgumentException("Acción de Pokémon no reconocida.");
@@ -56,8 +64,9 @@ public sealed partial class GameProjectSession
         }
         lock (RandomGate)
         {
-            // Core captures Util.Rand in its constructor, so reseed BEFORE constructing it.
-            Util.ReseedRand(s.Seed);
+            // Core captures Util.Rand in its constructor, so reseed (or open the scope) BEFORE constructing it.
+            using var isolated = rng?.Scope();
+            if (rng is null) Util.ReseedRand(s.Seed);
             var randomizer = new PersonalRandomizer(table, _config)
             {
                 TypeCount = Types.Count, ModifyStats = s.Stats, ShuffleStats = s.Shuffle,
@@ -91,10 +100,10 @@ public sealed partial class GameProjectSession
             action == BatchAction.PersonalRandomize ? "Randomizar Pokémon" :
             action == BatchAction.PersonalModify ? "Modificar Pokémon" : "Excluir Shadow Tag y Arena Trap",
             s.Seed, ids.Length, changes, s.BanTraps || action == BatchAction.BanTrappingAbilities, dependencies: dependencies,
-            parameters:Parameters(action,s,ids,dependencies,statPath,statBytes,statRows)){Capture=Capture(action,s,ids,dependencies,statPath,statBytes)};
+            parameters:Parameters(action,s,ids,dependencies,statPath,statBytes,statRows)){Capture=Capture(action,s,ids,dependencies,statPath,statBytes,rng)};
     }
     /// <summary>Only the settings this action read, with the session rules that overrode them.</summary>
-    private CapturedOperation Capture(BatchAction action,BatchSettings s,int[] ids,List<(string Path,byte[] Fingerprint)> dependencies,string? statPath,byte[]? statBytes)
+    private CapturedOperation Capture(BatchAction action,BatchSettings s,int[] ids,List<(string Path,byte[] Fingerprint)> dependencies,string? statPath,byte[]? statBytes,RngContext? rng)
     {
         var config=new System.Text.Json.Nodes.JsonObject{["Action"]=action.ToString(),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
         var all=System.Text.Json.JsonSerializer.SerializeToNode(s)!.AsObject();
@@ -113,7 +122,7 @@ public sealed partial class GameProjectSession
         var reads=dependencies.Concat(HistoryCapture.Code(_config)).ToList();
         return action switch
         {
-            BatchAction.PersonalRandomize=>new("personal.randomize",config){Rng=RngContext.Legacy(s.Seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=HistoryCapture.SharedGenerator,Reads=reads},
+            BatchAction.PersonalRandomize=>new("personal.randomize",config){Rng=rng??RngContext.Legacy(s.Seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=rng is null?HistoryCapture.SharedGenerator:HistoryCapture.SessionTables,Reads=reads},
             BatchAction.PersonalModify=>new("personal.modify",config){Potential="exact",Reads=reads,Embedded=embedded},
             _=>new("personal.ban-traps",config){Potential="exact",Reads=reads}
         };

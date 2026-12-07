@@ -52,24 +52,31 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
         Field("BST","Tolerancia BST del destino (%) · 0 = libre",30,0,100),
         Field("Trade","Cambiar evoluciones por intercambio a nivel",0,0,1),
         Field("TradeLevel","Nivel para evoluciones por intercambio",37,1,100)])];
-    public override EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)
+    public override EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>Preview(options,scope,OperationSeeds.ForEditor());
+    /// <summary>
+    /// <paramref name="rng"/> is the <c>dr-seed-1</c> operation of a direct editor action: the engine is built and run inside its
+    /// scope. Null keeps the legacy seed (replays): a new <see cref="int"/> on the shared global generator, as before.
+    /// </summary>
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext? rng)
     {
         EditorValues.Validate(RandomOptions,options);
         if(options["Operation"]==0)
         {
-            var tables=HistoryCapture.Tables(Config,"personal");var custom=base.Preview(options,scope);
+            var tables=HistoryCapture.Tables(Config,"personal");var custom=rng is null?base.Preview(options,scope):PreviewRecords(options,scope,rng);
             return new(custom.Owner,custom.Action,custom.Seed,custom.Files,custom.Changes,custom.Parameters,custom.Dependencies)
             {Capture=Capture("evolutions.customize",options,scope,["Operation","Species","BST","Trade","TradeLevel"],tables,
-                RngContext.Legacy(custom.Seed,RngContext.LocalRandom),"seeded","Usa las tablas Personal cargadas en la sesión.")};
+                rng??RngContext.Legacy(custom.Seed,RngContext.LocalRandom),"seeded","Usa las tablas Personal cargadas en la sesión.")};
         }
         int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene evoluciones válidas.");
         var reads=HistoryCapture.Tables(Config,"personal");
         var records=Records();var sets=records["evolution"].Select(bytes=>Config.Generation==6?(EvolutionSet)new EvolutionSet6(bytes):new EvolutionSet7(bytes)).ToArray();
+        // A dr-seed-1 operation builds and runs the engine inside its scope, never on the outer generator.
+        using var isolated=rng?.Scope();
         var engine=new EvolutionRandomizer(Config,sets);
         engine.Randomizer.rBST=options["OriginalBST"]==1;engine.Randomizer.rEXP=options["Experience"]==1;
         engine.Randomizer.rType=options["Type"]==1;engine.Randomizer.L=options["Legends"]==1;engine.Randomizer.E=options["Events"]==1;
-        int seed=RandomNumberGenerator.GetInt32(int.MaxValue);Util.ReseedRand(seed);engine.Randomizer.Initialize();
+        int seed=rng?.Seed32??RandomNumberGenerator.GetInt32(int.MaxValue);if(rng is null)Util.ReseedRand(seed);engine.Randomizer.Initialize();
         switch(options["Operation"]){case 1:engine.Execute();break;case 2:engine.ExecuteEvolveEveryLevel();engine.Execute();break;case 3:engine.ExecuteTrade();break;}
         var changes=new List<BatchChange>();
         foreach(int id in ids){var before=ReadRecord(id,records);records["evolution"][id]=sets[id].Write();changes.AddRange(EditorValues.Diff(id,Entries.First(e=>e.Id==id).Name,before,ReadRecord(id,records)));}
@@ -79,7 +86,7 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
         string[] filters=["Operation","OriginalBST","Experience","Type","Legends","Events"];
         var capture=options["Operation"]==3?Capture("evolutions.remove-trade",options,ids,["Operation"],reads,null,"exact",null):
             Capture(options["Operation"]==1?"evolutions.randomize":"evolutions.every-level",options,ids,filters,reads,
-                RngContext.Legacy(seed,RngContext.GlobalUtilRand),"seeded",HistoryCapture.SharedGenerator);
+                rng??RngContext.Legacy(seed,RngContext.GlobalUtilRand),"seeded",rng is null?HistoryCapture.SharedGenerator:HistoryCapture.SessionTables);
         return new(ProposalOwner,"Evoluciones · motor original",seed,Build(records),changes,parameters){Capture=capture};
     }
     private CapturedOperation Capture(string type,IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,string[] used,

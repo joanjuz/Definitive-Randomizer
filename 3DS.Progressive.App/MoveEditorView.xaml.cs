@@ -46,7 +46,9 @@ public partial class MoveEditorView : System.Windows.Controls.UserControl
                 1 => MoveList.Items.Cast<MoveListEntry>().Select(m => m.Id).ToArray(),
                 2 => _selected is not null ? new[] { _selected.Id } : Array.Empty<int>(),
                 _ => _moves.Entries.Select(m => m.Id).ToArray(),
-            }, _moves.PreviewMoves,
+            },
+            // «Randomizar movimientos» from the editor is a dr-seed-1 operation created here; the other actions keep their path.
+            (action, settings, ids) => _moves.PreviewMoves(action, settings, ids, action == BatchAction.MoveRandomize ? OperationSeeds.NewOperation() : null),
             preview =>
             {
                 _moves.ApplyMovePreview(preview);

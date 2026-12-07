@@ -327,9 +327,10 @@ internal sealed class LevelUpView : UserControl
             metronome?"Preparando Metrónomo para todos los Pokémon…":"Randomizando learnsets de todos los Pokémon…");
         try
         {
-            // The editor creates the seed of a 3DS randomization, so the history records the one actually used.
-            LevelUpBatchPreview Prepare()=>_service is GameLevelUpService game&&!metronome
-                ?game.PrepareSeededRandomization(settings,System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue))
+            // The editor creates the dr-seed-1 operation of a 3DS randomization, so the history records the seed actually used.
+            var rng=_service is GameLevelUpService&&!metronome?OperationSeeds.NewOperation():null;
+            LevelUpBatchPreview Prepare()=>_service is GameLevelUpService game&&rng is not null
+                ?game.PrepareSeededRandomization(settings,rng)
                 :_service.PrepareRandomization(settings,metronome);
             if(StudioDialog.AutomatedChecks)
                 _bulkPreview=Prepare();

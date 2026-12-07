@@ -33,9 +33,14 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
         Field("Species","Randomizar especies",1,0,1),
         Field("BST","Tolerancia BST (%) · 0 = cualquier BST",30,0,100),
         Field("LevelScale","Escala de niveles (%)",100,1,1000)])];
-    public override EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)
+    public override EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>
+        OperatingSystem.IsWindows()?Preview(options,scope,OperationSeeds.ForEditor()):base.Preview(options,scope);
+    /// <summary>
+    /// <paramref name="rng"/> is the <c>dr-seed-1</c> operation of a direct editor action: the original engine runs inside its
+    /// scope, opened on the engine's own thread. Null keeps the legacy seed (replays) on the shared global generator, as before.
+    /// </summary>
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext? rng)
     {
-        if(!OperatingSystem.IsWindows())return base.Preview(options,scope);
         var input=new Dictionary<string,int>(options);
         if(input.Remove("Species",out int species))input["CHK_RandomPKM"]=species;
         if(input.Remove("LevelScale",out int scale)) {input["CHK_Level"]=1;input[Config.Generation==7?"NUD_LevelBoost":"NUD_Level"]=scale;}
@@ -58,10 +63,10 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
         foreach(string path in (Directory.Exists(Config.ExeFS)?Directory.EnumerateFiles(Config.ExeFS):[]).Where(p=>Path.GetFileNameWithoutExtension(p).Contains("code")))
             dependencies.Add((path,System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))));
         Config.InitializePersonal();Config.InitializeMoves();Config.InitializeLearnset();Config.InitializeEvos();
-        int seed=System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue);
+        int seed=rng?.Seed32??System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue);
         var engine=new ProgressiveLegacy.TrainerLogicHost(Config,records["trdata"],records["trpoke"]);
         engine.Restore(Original.Capture(input));
-        var output=engine.Run(input,seed);
+        var output=rng is null?engine.Run(input,seed):engine.Run(input,rng.Scope);
         var changes=new List<BatchChange>();
         foreach(int id in ids)
         {
@@ -79,7 +84,7 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
         var captured=new System.Text.Json.Nodes.JsonObject{["Controls"]=HistoryCapture.Options(input),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
             ["TemplateSha256"]=ProjectHistory.Hash(template)};
         return new(ProposalOwner,"Randomizar Entrenadores",seed,Build(records),changes,parameters,dependencies)
-        {Capture=new("trainers.randomize",captured){Rng=RngContext.Legacy(seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=HistoryCapture.SharedGenerator,
+        {Capture=new("trainers.randomize",captured){Rng=rng??RngContext.Legacy(seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=rng is null?HistoryCapture.SharedGenerator:HistoryCapture.SessionTables,
             Reads=dependencies,Embedded=[template]}};
     }
     protected override IReadOnlyList<EditorGroup> ReadRecord(int id,Dictionary<string,byte[][]> records)
