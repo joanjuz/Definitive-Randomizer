@@ -192,9 +192,11 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
         var changes=EditorValues.Diff(id,Entries.First(e=>e.Id==id).Name,old,Read(id,result));
         if(changes.Count>0)Apply(Build(before,result,changes,"Editar "+Title,0,new Dictionary<string,string>()));
     }
-    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope) => Preview(options,scope,RandomNumberGenerator.GetInt32(int.MaxValue));
-    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)
+    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope) => Preview(options,scope,OperationSeeds.ForLocalEditor());
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)=>Preview(options,scope,RngContext.Legacy(seed,RngContext.LocalRandom));
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext rng)
     {
+        using var isolated=OperationSeeds.Isolate(rng);int seed=rng.Seed32;
         EditorValues.Validate(RandomOptions,options);
         int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(id=>!_slots.ContainsKey(id)))throw new ArgumentException("Alcance inválido.");
@@ -250,7 +252,7 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
         var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
             ["Profiles"]=new System.Text.Json.Nodes.JsonObject(profileOptions.Select(p=>KeyValuePair.Create(p.Key,(System.Text.Json.Nodes.JsonNode?)HistoryCapture.Options(p.Value.ToDictionary(o=>o.Key,o=>o.Value)))))};
         return Build(before,result,changes,"Randomizar "+Title,seed,options.ToDictionary(p=>p.Key,p=>p.Value.ToString()))
-            .Captured(HistoryCapture.Seeded("statics.randomize",captured,seed,HistoryCapture.Tables(_game,"personal")));
+            .Captured(HistoryCapture.Seeded("statics.randomize",captured,rng,HistoryCapture.Tables(_game,"personal")));
     }
     public void Apply(EditorProposal proposal)
     {

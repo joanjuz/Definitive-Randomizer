@@ -122,7 +122,7 @@ internal sealed class Gen6MartView:UserControl
     internal void Preview()
     {
         _grid.CommitEdit(DataGridEditingUnit.Cell,true);_grid.CommitEdit(DataGridEditingUnit.Row,true);
-        try{_pending=Editor.PrepareDraft(_shops.Select(s=>s.Rows.Select(r=>r.ItemId).ToArray()).ToArray(),RememberOptions().Options,Editor.Entries.Select(e=>e.Id).ToArray(),System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue));_changes.ItemsSource=_pending.Changes.Take(150).Select(c=>$"{c.Name} · {c.Field}: {c.Before} → {c.After}").ToArray();_apply.IsEnabled=_pending.Changes.Count>0;_status.Text=$"{_pending.Changes.Count} diferencias preparadas. No se ha guardado.";}
+        try{var options=RememberOptions().Options;_pending=Editor.PrepareDraft(_shops.Select(s=>s.Rows.Select(r=>r.ItemId).ToArray()).ToArray(),options,Editor.Entries.Select(e=>e.Id).ToArray(),OperationSeeds.ForLocalEditor(GameMart6Service.DraftDraws(options)));_changes.ItemsSource=_pending.Changes.Take(150).Select(c=>$"{c.Name} · {c.Field}: {c.Before} → {c.After}").ToArray();_apply.IsEnabled=_pending.Changes.Count>0;_status.Text=$"{_pending.Changes.Count} diferencias preparadas. No se ha guardado.";}
         catch(Exception ex){_pending=null;_apply.IsEnabled=false;StudioDialog.Error(Window.GetWindow(this),"Tiendas Gen6",ex.Message);}
     }
     private void Apply(){if(_pending is null||!StudioDialog.Confirm(Window.GetWindow(this),"Guardar tiendas Gen6",$"¿Aplicar {_pending.Changes.Count} diferencias y registrarlas en el historial?"))return;try{Editor.Apply(_pending);Editor=new(_project);Bind();_status.Text="Tiendas guardadas, releídas y verificadas.";}catch(Exception ex){StudioDialog.Error(Window.GetWindow(this),"Tiendas Gen6",ex.Message);}}

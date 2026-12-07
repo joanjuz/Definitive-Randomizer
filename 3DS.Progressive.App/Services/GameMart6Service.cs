@@ -87,12 +87,15 @@ public sealed partial class GameMart6Service : IProjectEditor
         var changes=EditorValues.Diff(id,Entries[id-1].Name,Read(id,before),Read(id,next));
         Apply(new(_owner,"Editar tienda",0,[new FileChange(_codePath,before,next)],changes,new Dictionary<string,string>{{"ActionId","marts6.edit"}}));
     }
-    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope) => Preview(options,scope,RandomNumberGenerator.GetInt32(int.MaxValue));
-    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)
+    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope) => Preview(options,scope,
+        OperationSeeds.ForLocalEditor(options.GetValueOrDefault("UseChecks")==1?DraftDraws(options):options.GetValueOrDefault("Operation")==0));
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)=>Preview(options,scope,RngContext.Legacy(seed,RngContext.LocalRandom));
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext context)
     {
         EditorValues.Validate(RandomOptions,options);int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(i=>i<1||i>Entries.Count))throw new ArgumentException("Alcance de tiendas inválido.");
-        if(options["UseChecks"]==1)return PrepareDraft(ReadAllItems(),options,scope,seed);
+        if(options["UseChecks"]==1)return PrepareDraft(ReadAllItems(),options,scope,context);
+        using var isolated=OperationSeeds.Isolate(context);int seed=context.Seed32;
         byte[] source=Source(),next=(byte[])source.Clone();var rng=new Random(seed);Gen6MintInstallation? mintEvidence=null;
         var files=new List<FileChange>();var changes=new List<BatchChange>();bool candy=options["Operation"]==1;
         if(candy)
@@ -135,7 +138,7 @@ public sealed partial class GameMart6Service : IProjectEditor
         if(mintEvidence is not null)proposal=Gen6MintRecipeBridge.WithEvidence(proposal,mintEvidence,"Gen6MintItems.IncludeMarts",true);
         var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options,candy?["Operation","UseChecks"]:["Operation","UseChecks","SpecialOnly","KeepX"]),
             ["Scope"]=HistoryCapture.Scope(ids,Entries.Count),["IncludeMints"]=mintEvidence is not null};
-        return proposal.Captured(candy?new("shops.presets",captured){Reads=proposal.Dependencies}:HistoryCapture.Seeded("shops.randomize",captured,seed,proposal.Dependencies));
+        return proposal.Captured(candy?new("shops.presets",captured){Reads=proposal.Dependencies}:HistoryCapture.Seeded("shops.randomize",captured,context,proposal.Dependencies));
     }
     public void Apply(EditorProposal proposal)
     {

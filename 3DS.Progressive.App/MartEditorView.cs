@@ -27,7 +27,11 @@ internal sealed class MartEditorView : UserControl
 {
     private readonly Button[] _recipeFlags=Enumerable.Range(0,8).Select(_=>new Button()).ToArray();
     private readonly bool[] _recipeSelected=new bool[8];
-    private int _previewSeed=System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue);
+    /// <summary>
+    /// The operation of the next save, created before anything is drawn. Rebuilding the preview keeps it (same seeds); «Generar
+    /// vista previa» and every save start a new one.
+    /// </summary>
+    private RngContext _previewRng=OperationSeeds.ForLocalEditor();
     // Single purchase white list chosen here; null keeps the one already in Shop.cro.
     private IReadOnlyList<ushort>? _exempt;
     internal Gen7MartState RememberRecipe()=>new(_recipeSelected[0],_recipeSelected[1],_recipeSelected[2],_recipeSelected[3],_recipeSelected[4],_recipeSelected[5],_specialOnly.IsChecked==true,_protectX.IsChecked==true,_recipeSelected[6],_exempt,_recipeSelected[7]);
@@ -454,7 +458,7 @@ internal sealed class MartEditorView : UserControl
     }
     private void RegeneratePreview()
     {
-        _previewSeed=System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue);
+        _previewRng=OperationSeeds.ForLocalEditor();
         Preview();
     }
     private void Preview()
@@ -467,7 +471,7 @@ internal sealed class MartEditorView : UserControl
             {draft.RegularShops[i].Rows.Clear();foreach(var row in _service.RegularShops[i].Rows)draft.RegularShops[i].Rows.Add(new(row.Number,row.ItemId,row.Price));}
             for(int i=0;i<_service.BpShops.Count;i++)for(int j=0;j<_service.BpShops[i].Rows.Count;j++)
             {draft.BpShops[i].Rows[j].ItemId=_service.BpShops[i].Rows[j].ItemId;draft.BpShops[i].Rows[j].Price=_service.BpShops[i].Rows[j].Price;}
-            _pending = NativeGen7MartBridge.Prepare(draft,RememberRecipe(),_previewSeed);
+            _pending = NativeGen7MartBridge.Prepare(draft,RememberRecipe(),OperationSeeds.Again(_previewRng));
             _preparedService=draft;
             _dirty = _pending.CanApply;
             _changes.ItemsSource = _pending.Changes.Take(150)
@@ -498,6 +502,7 @@ internal sealed class MartEditorView : UserControl
         try
         {
             _preparedService.Apply(_pending);
+            _previewRng = OperationSeeds.ForLocalEditor();
             _loading = true;
             _service = new GameMartService(_project);
             BindShops();

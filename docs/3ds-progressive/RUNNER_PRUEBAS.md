@@ -84,7 +84,7 @@ Desde Ultra Sol/Ultra Luna, `--rare-candy-only` incluye además la rutina USUM (
 
 `--seed-only` verifica el sistema de semillas ([SEMILLAS_DR_SEED_1.md](SEMILLAS_DR_SEED_1.md)): vectores fijos de `dr-seed-1` (semillas 0 y máxima, ROM, operación, flujos, reducción a 32 bits), serialización canónica, semillas heredadas negativas, independencia del orden, inserción y eliminación de operaciones, contextos derivados y explícitos, registros alterados, aislamiento de `Util.Rand` y de los estados estáticos registrados (restauración, ámbitos anidados, excepciones, fallos al preparar o restaurar estados, concurrencia, liberación del acceso exclusivo, bloques heredados), un motor existente dentro de un ámbito y el almacenamiento en Historial V3. Sintética: no usa ROMs ni valida el juego.
 
-`--seed-integration-only` (CI, sintética, fuera de pantalla) verifica las semillas `dr-seed-1` en Pokémon (Personal), movimientos, evoluciones (motor original y personalizadas), movimientos huevo, Level Up, entrenadores y encuentros salvajes de X/Y, ORAS, SM y USUM.
+`--seed-integration-only` (CI, sintética, fuera de pantalla) verifica las semillas `dr-seed-1` en Pokémon (Personal), movimientos, evoluciones (motor original y personalizadas), movimientos huevo, Level Up, entrenadores y encuentros salvajes de X/Y, ORAS, SM y USUM, y en los editores secundarios: estáticos, Tótem BST, intercambios, MT/MO, tutores, tiendas, Pickup, objetos de campo y hierba de zonas de captura.
   - Semilla de 32 bits derivada y resultado idéntico con la misma semilla, configuración, identidad y entradas, aunque el generador y `FirstMoveSequence` exteriores cambien; ambos vuelven intactos.
   - Otra sesión da el mismo resultado; otra identidad deriva su propia semilla; reordenar dos operaciones independientes no cambia sus semillas ni sus resultados.
   - Historial V3: semilla efectiva con maestra, clave igual a la identidad de la operación y sin flujos; deshacer y reproducir la semilla registrada (modo explícito) da los mismos bytes.
@@ -93,6 +93,13 @@ Desde Ultra Sol/Ultra Luna, `--rare-candy-only` incluye además la rutina USUM (
   - Concurrencia: una ruta heredada espera al ámbito abierto en otro hilo y conserva su semilla y su secuencia; una operación y una ruta heredada en paralelo dan sus resultados secuenciales; el motor de entrenadores rechaza a un llamante que retiene el generador en lugar de bloquearse.
   - Entrenadores: saneado Gen7 de movimientos prohibidos por el camino real de `FirstMoveSequence` (SM y USUM), con el estado exterior alterado; una ejecución con otras opciones en medio no deja estado estático; la captura de opciones y los formularios no sortean fuera del ámbito.
   - Interfaz: «Randomizar Pokémon» de la ventana principal y los botones de Level Up crean `dr-seed-1`, muestran o conservan la semilla de la vista previa y aplican sin volver a sortear.
+  - Editores secundarios: en cada editor y juego con fixture, el mismo contrato (semilla derivada, mismo resultado con la misma identidad, estado exterior intacto, registro y reproducción explícita). Además:
+    - las rutas heredadas que eligen especies no usan `Util.Rand` (sustituido por un generador que falla);
+    - los flujos de la receta de tiendas Gen7: semillas por paso, solo los flujos usados e independencia al desactivar un paso;
+    - semillas `int` heredadas (negativas incluidas) y opciones sin sorteo sin semilla;
+    - una operación secundaria espera a la principal que retiene el generador, mientras una ruta heredada corre en paralelo sin alterarla;
+    - error dentro del ámbito y propuesta caducada sin escritura;
+    - rutas reales: vistas de tiendas Gen6 y Gen7, «Randomizar» de Pickup, Tótem y zona de captura.
 
 `--portable-history-only` verifica con tablas sintéticas de Ultra Sol/Ultra Luna y X/Y el historial portable: templates CSV de evoluciones, movimientos y estadísticas sin sus archivos; operaciones ordenadas con randomizaciones repetidas e intercaladas (un template previo vuelve a randomizarse, uno posterior se conserva; estadísticas antes de randomizar Pokémon); deshacer y reconstruir la secuencia; un Global Template intercalado ejecutado por pasos con el motor original (`LegacyBatch`) sobre un proyecto sintético; receta y perfil importados en proyectos limpios con dos semillas; cobertura parcial declarada (randomización sin configuración, «Excluir Shadow Tag» reproducido); historiales antiguos, parámetros repetidos, CSV de Batch sin ruta local y manipulaciones. No usa ROMs ni valida el juego.
 

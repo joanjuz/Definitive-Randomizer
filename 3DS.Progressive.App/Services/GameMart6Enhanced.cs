@@ -22,7 +22,7 @@ public sealed partial class GameMart6Service
     /// The draft edited by hand comes first and the rules run over it. Only changed slots are kept; when the change cannot
     /// be told apart from rows moving, nothing is invented and the operation is declared partial.
     /// </summary>
-    private CapturedOperation? CaptureDraft(IReadOnlyList<int[]> before,IReadOnlyList<int[]> inventories,IReadOnlyDictionary<string,int> options,int[] ids,int seed,bool random,
+    private CapturedOperation? CaptureDraft(IReadOnlyList<int[]> before,IReadOnlyList<int[]> inventories,IReadOnlyDictionary<string,int> options,int[] ids,RngContext rng,bool random,
         bool mints,IReadOnlyList<int>? fixedPrices,IReadOnlyList<int>? customPool,IReadOnlySet<int>? banned,IReadOnlyDictionary<int,int[]>? exactShops,
         EditorProposal proposal,IReadOnlyList<FileChange> files)
     {
@@ -59,14 +59,20 @@ public sealed partial class GameMart6Service
         if(banned is not null)config["Banned"]=HistoryCapture.Numbers(banned.Order());
         if(exactShops is not null)config["ExactShops"]=new System.Text.Json.Nodes.JsonArray(exactShops.OrderBy(p=>p.Key).Select(p=>(System.Text.Json.Nodes.JsonNode)Shop(p.Key-1,p.Value)).ToArray());
         if(problem is not null)config["Diagnostic"]=problem;
-        var capture=random?HistoryCapture.Seeded("shops.randomize",config,seed,proposal.Dependencies)
+        var capture=random?HistoryCapture.Seeded("shops.randomize",config,rng,proposal.Dependencies)
             :presets?new("shops.presets",config){Reads=proposal.Dependencies}
             :new CapturedOperation("record.edit",config){Reads=proposal.Dependencies,Reason="La edición depende del contenido anterior de las tiendas."};
         capture=capture with{Preconditions=HistoryRecords.Before(root,files)};
         return problem is null?capture:capture with{Coverage="partial",Potential="rules",Reason=problem};
     }
-    internal EditorProposal PrepareDraft(IReadOnlyList<int[]> inventories,IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed,IReadOnlyList<int>? fixedPrices=null,IReadOnlyList<int>? customPool=null,IReadOnlySet<int>? banned=null,IReadOnlyDictionary<int,int[]>? exactShops=null)
+    internal EditorProposal PrepareDraft(IReadOnlyList<int[]> inventories,IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed,IReadOnlyList<int>? fixedPrices=null,IReadOnlyList<int>? customPool=null,IReadOnlySet<int>? banned=null,IReadOnlyDictionary<int,int[]>? exactShops=null)=>
+        PrepareDraft(inventories,options,scope,RngContext.Legacy(seed,RngContext.LocalRandom),fixedPrices,customPool,banned,exactShops);
+    /// <summary>Whether the rules of a draft draw: randomizing, banning the Ability Capsule or replacing banned items.</summary>
+    internal static bool DraftDraws(IReadOnlyDictionary<string,int> options,IReadOnlySet<int>? banned=null)=>
+        options.GetValueOrDefault("Randomize")==1||options.GetValueOrDefault("BanCapsule")==1||banned is not null;
+    internal EditorProposal PrepareDraft(IReadOnlyList<int[]> inventories,IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext context,IReadOnlyList<int>? fixedPrices=null,IReadOnlyList<int>? customPool=null,IReadOnlySet<int>? banned=null,IReadOnlyDictionary<int,int[]>? exactShops=null)
     {
+        using var isolated=OperationSeeds.Isolate(context);int seed=context.Seed32;
         EditorValues.Validate(RandomOptions,options);byte[] source=Source();var before=ReadAllItems();var rows=inventories.Select(r=>r.ToList()).ToArray();
         if(rows.Length!=Entries.Count||rows.Any(r=>r.Count<1||r.Count>MaxItemsPerShop||r.Any(i=>i<0||i>=_items.Count)))throw new InvalidDataException("Inventario Gen6 inválido.");
         int[] ids=scope.Distinct().Order().ToArray();if(ids.Length==0||ids.Any(i=>i<1||i>rows.Length))throw new ArgumentException("Alcance de tiendas inválido.");
@@ -106,7 +112,7 @@ public sealed partial class GameMart6Service
         if(Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")!="1"&&inventories.Where((row,i)=>!row.SequenceEqual(before[i])).Any())parameters["ManualOperation"]=System.Text.Json.JsonSerializer.Serialize(new{Kind="shops6",Key="shops6",Payload=new{Shops=rows.Select((row,i)=>new{Id=i+1,Items=row.ToArray()}).Where(row=>!inventories[row.Id-1].SequenceEqual(before[row.Id-1])).ToArray(),Prices=prices.ToArray()}});
         var proposal=new EditorProposal(_owner,"Tiendas Gen6 y presets",seed,files,changes,parameters);
         if(admitted.Evidence is not null)proposal=Gen6MintRecipeBridge.WithEvidence(proposal,admitted.Evidence,"Gen6MintItems.IncludeMarts",true);
-        bool random=options["Randomize"]==1||options["BanCapsule"]==1||banned is not null;
-        return proposal.Captured(CaptureDraft(before,inventories,options,ids,seed,random,admitted.Evidence is not null,fixedPrices,customPool,banned,exactShops,proposal,files));
+        bool random=DraftDraws(options,banned);
+        return proposal.Captured(CaptureDraft(before,inventories,options,ids,context,random,admitted.Evidence is not null,fixedPrices,customPool,banned,exactShops,proposal,files));
     }
 }

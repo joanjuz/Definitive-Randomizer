@@ -49,13 +49,22 @@ public static class NativeGen7MartBridge
         if(!forReplay)return null; // Importing shop options must not build a ROM modification.
         return Prepare(new GameMartService(project){MintInclusion=UsumMintItemPolicy.Read(doc)},state,seed);
     }
-    internal static MartShopPreview Prepare(GameMartService editor,Gen7MartState s,int seed)
+    /// <summary>
+    /// Internal streams of a <c>dr-seed-1</c> shop operation: each random step draws from its own generator, so enabling or
+    /// disabling one step never changes the seeds of the others. The names are stable identities, recorded only when used.
+    /// </summary>
+    internal const string RegularStream="shops.regular",BpStream="shops.bp",CapsuleStream="shops.ban-ability-capsule";
+    /// <summary>A replay or an explicit int seed: every random step gets the same legacy seed, as it always did.</summary>
+    internal static MartShopPreview Prepare(GameMartService editor,Gen7MartState s,int seed)=>Prepare(editor,s,RngContext.Legacy(seed,RngContext.LocalRandom));
+    internal static MartShopPreview Prepare(GameMartService editor,Gen7MartState s,RngContext rng)
     {
-        editor.RecipeState=s;
-        if(s.RandomRegular)editor.RandomizeShops(false,s.SpecialsOnly,s.ProtectX,seed);
-        if(s.RandomBP)editor.RandomizeShops(true,seed:seed);
+        using var isolated=OperationSeeds.Isolate(rng);
+        int Seed(string stream)=>rng.Scheme==RngContext.LegacyScheme?rng.Seed32:rng.Stream(stream).Seed32;
+        editor.RecipeState=s;editor.Rng=rng;
+        if(s.RandomRegular)editor.RandomizeShops(false,s.SpecialsOnly,s.ProtectX,Seed(RegularStream));
+        if(s.RandomBP)editor.RandomizeShops(true,seed:Seed(BpStream));
         if(s.Candies)editor.AddRareCandies();if(s.Vitamins)editor.AddVitamins252();
-        if(s.BanCapsule)editor.BanAbilityCapsule(seed);if(s.FreeMega)editor.FreeMegaStoneBP();if(s.SinglePurchase)editor.SinglePurchaseSpecials();if(s.Exempt is not null)editor.SetSinglePurchaseExempt(s.Exempt);if(s.AddMints)editor.AddNatureMints();return editor.Prepare();
+        if(s.BanCapsule)editor.BanAbilityCapsule(Seed(CapsuleStream));if(s.FreeMega)editor.FreeMegaStoneBP();if(s.SinglePurchase)editor.SinglePurchaseSpecials();if(s.Exempt is not null)editor.SetSinglePurchaseExempt(s.Exempt);if(s.AddMints)editor.AddNatureMints();return editor.Prepare();
     }
     // Runs after legacy randomization and every manual override, including authored shop templates.
     public static void FinalizeMints(string root,string json)

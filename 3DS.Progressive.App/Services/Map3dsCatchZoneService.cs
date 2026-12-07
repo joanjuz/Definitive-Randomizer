@@ -33,9 +33,17 @@ internal sealed class Map3dsCatchZoneService
     internal string BlockArchive => Path.Combine(_project.GameConfiguration.RomFS, _project.GameConfiguration.GetGARCFileName("mapGR"));
 
     /// <summary>Builds the change without writing anything.</summary>
-    /// <remarks>The grass drawn, if any, is frozen in the proposal: applying it never draws again. <paramref name="seed"/> replays a recorded draw.</remarks>
-    internal EditorProposal Preview(Gen6MapBackend backend, int zone, IReadOnlyCollection<(int X, int Y)> cells, int? sourceZone, int? seed = null)
+    /// <remarks>
+    /// The grass drawn, if any, is frozen in the proposal: applying it never draws again. <paramref name="seed"/> replays a recorded
+    /// draw with its <c>legacy-int32</c> seed. Without it, a draw started in the editor is a new <c>dr-seed-1</c> operation, created
+    /// only when grass has to be drawn: a catch zone over valid grass draws nothing and receives no seed.
+    /// </remarks>
+    internal EditorProposal Preview(Gen6MapBackend backend, int zone, IReadOnlyCollection<(int X, int Y)> cells, int? sourceZone, int? seed = null) =>
+        Preview(backend, zone, cells, sourceZone, seed is int given ? () => RngContext.Legacy(given, RngContext.LocalRandom) : OperationSeeds.ForLocalEditor);
+    /// <param name="random">Creates the random source, only when grass has to be drawn.</param>
+    internal EditorProposal Preview(Gen6MapBackend backend, int zone, IReadOnlyCollection<(int X, int Y)> cells, int? sourceZone, Func<RngContext> random)
     {
+        int? seed;
         var check = backend.ValidateCatchCells(zone, cells, sourceZone);
         if (!check.Allowed) throw new InvalidOperationException(check.Reason);
         var layout = backend.Layout(zone);
@@ -55,13 +63,16 @@ internal sealed class Map3dsCatchZoneService
         // X/Y: the grass the painted cells read, repaired when it is missing or its header disabled.
         byte[]? baseTable = newTable ? backend.EncounterTable(sourceZone!.Value) : backend.EncounterTable(zone);
         Gen6CatchZones.XYGrassRepair? grass = null;
+        RngContext? rng = null;
         if (config.XY && baseTable is not null)
         {
             bool draw = Gen6CatchZones.CheckXYGrass(baseTable).State == Gen6CatchZones.XYGrassState.Absent;
-            if (draw) seed ??= System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue);
-            grass = Gen6CatchZones.RepairXYGrass(baseTable, draw ? GrassPool(config) : [], new Random(seed ?? 0));
+            if (draw) rng = random();
+            using (rng is null ? null : OperationSeeds.Isolate(rng))
+                grass = Gen6CatchZones.RepairXYGrass(baseTable, draw ? GrassPool(config) : [], new Random(rng?.Seed32 ?? 0));
         }
-        if (grass?.LevelSource is null) seed = null;
+        if (grass?.LevelSource is null) rng = null;
+        seed = rng?.Seed32;
         if (newTable)
         {
             int source = sourceZone!.Value;
@@ -117,7 +128,7 @@ internal sealed class Map3dsCatchZoneService
         }
         var capture = HistoryRecords.Map("map.catch-zone", parameters, preconditions, details);
         // The drawn grass depends on its seed and on the species of the session (Personal).
-        if (seed is int used) capture = capture with { Rng = RngContext.Legacy(used, RngContext.LocalRandom), Potential = "seeded", Reason = HistoryCapture.SessionTables, Reads = HistoryCapture.Tables(config, "personal") };
+        if (rng is not null) capture = capture with { Rng = rng, Potential = "seeded", Reason = HistoryCapture.SessionTables, Reads = HistoryCapture.Tables(config, "personal") };
         string action = $"Zona de captura en la zona {zone:000} ({cells.Count} casillas)" + (grass is null ? "" : grass.LevelSource is null ? " · cabecera de hierba habilitada" : " · hierba normal randomizada");
         return new EditorProposal(_owner, action, 0, [.. files], [.. changes], parameters) { Capture = capture };
     }

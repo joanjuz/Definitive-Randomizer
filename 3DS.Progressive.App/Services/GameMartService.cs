@@ -204,7 +204,7 @@ public sealed partial class GameMartService
         var preconditions=HistoryRecords.Before(root,[written]);
         var reads=preview.MintDependencies.Concat(HistoryCapture.Tables(_project.GameConfiguration,"item")).ToArray();
         var seeds=steps.Where(s=>s["Seed"] is not null).Select(s=>s["Seed"]!.GetValue<int>()).ToArray();
-        var capture=seeds.Length>0?HistoryCapture.Seeded("shops.randomize",config,seeds[0],reads)
+        var capture=seeds.Length>0?HistoryCapture.Seeded("shops.randomize",config,Rng is {Scheme:RngContext.DerivedScheme} rng?rng:RngContext.Legacy(seeds[0],RngContext.LocalRandom),reads)
             :steps.Any(s=>s["Action"]!.GetValue<string>()!=Manual)||_singlePurchaseExempt is not null?new("shops.presets",config){Reads=reads,Reason=HistoryCapture.SessionTables}
             :new CapturedOperation("record.edit",config){Reads=reads,Reason="La edición depende del contenido anterior de las tiendas."};
         capture=capture with{Preconditions=preconditions};

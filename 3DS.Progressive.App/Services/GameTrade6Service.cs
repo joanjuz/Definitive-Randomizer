@@ -74,9 +74,11 @@ public sealed class GameTrade6Service : IProjectEditor
     public void Save(int id,IReadOnlyDictionary<string,int> values)
     {
         using var manual=ManualOperationScope.Record(this,id,values);if(id!=1)throw new ArgumentOutOfRangeException(nameof(id));Apply(Build(values,0,"Habilitar intercambios y editar ofertas"));}
-    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>Preview(options,scope,RandomNumberGenerator.GetInt32(int.MaxValue));
-    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)
+    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>Preview(options,scope,OperationSeeds.ForLocalEditor(options.GetValueOrDefault("Offers")==1));
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)=>Preview(options,scope,RngContext.Legacy(seed,RngContext.LocalRandom));
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext rng)
     {
+        using var isolated=OperationSeeds.Isolate(rng);int seed=rng.Seed32;
         EditorValues.Validate(RandomOptions,options);if(scope.Count!=1||scope[0]!=1)throw new ArgumentException("El alcance requiere todos los intercambios del perfil.");
         var random=new Random(seed);var values=EditorValues.Flatten(Read(1));
         if(options["Offers"]==1)
@@ -96,7 +98,7 @@ public sealed class GameTrade6Service : IProjectEditor
         }
         var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]="All"};
         var proposal=Build(values,seed,options["Offers"]==1?"Habilitar y randomizar ofertas":"Habilitar aceptar cualquier Pokémon");
-        if(options["Offers"]==1)return proposal.Captured(HistoryCapture.Seeded("trades.randomize",captured,seed,HistoryCapture.Tables(_project.GameConfiguration,"personal")));
+        if(options["Offers"]==1)return proposal.Captured(HistoryCapture.Seeded("trades.randomize",captured,rng,HistoryCapture.Tables(_project.GameConfiguration,"personal")));
         // Enabling what is already enabled is not an operation: it stays out of the history, as before.
         return proposal.Files.All(file=>!file.Changed)?proposal:proposal.Captured(new("trades.accept-any",captured));
     }

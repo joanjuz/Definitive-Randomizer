@@ -13,9 +13,9 @@ using ThreeDS.Progressive.Services;
 /// </summary>
 internal static class SeedIntegrationChecks
 {
-    private const ulong Master=18446744073709551557UL;
-    private static readonly Guid A=Guid.Parse("6f1c9a52-3b7e-4d0a-9c11-2a8e5b7d4f03"),B=Guid.Parse("0d2b4e6f-8a1c-4e3d-b5f7-9c0a1e2d3f40");
-    private static RngContext Op(Guid id)=>RngContext.ForOperation(Master,id);
+    internal const ulong Master=18446744073709551557UL;
+    internal static readonly Guid A=Guid.Parse("6f1c9a52-3b7e-4d0a-9c11-2a8e5b7d4f03"),B=Guid.Parse("0d2b4e6f-8a1c-4e3d-b5f7-9c0a1e2d3f40");
+    internal static RngContext Op(Guid id)=>RngContext.ForOperation(Master,id);
     private sealed record Prepared(byte[] Output,int Seed,int Changes,RngContext? Rng,Action Apply);
     private sealed record Editor(string Name,string Table,string Type,Func<GameVersion,Fixture> Make,Func<GameProjectSession,RngContext,Prepared> Prepare);
     private static readonly FieldInfo FirstPool=typeof(MoveRandomizer).GetField("first",BindingFlags.NonPublic|BindingFlags.Static)!;
@@ -32,6 +32,7 @@ internal static class SeedIntegrationChecks
             Legacy(version,check);
         }
         EditorRoute(check);
+        SeedSecondaryChecks.Run(check,reject);
         FirstMoveSequence(check);
         Concurrency(check);
         if(OperatingSystem.IsWindows())
@@ -40,7 +41,7 @@ internal static class SeedIntegrationChecks
             foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})TrainerRuns(version,check,reject);
         }
         bool automated=ThreeDS.Progressive.StudioDialog.AutomatedChecks;ThreeDS.Progressive.StudioDialog.AutomatedChecks=true;
-        try{PokemonRoute(check);LevelUpRoute(check);}
+        try{PokemonRoute(check);LevelUpRoute(check);SeedSecondaryChecks.Routes(check);}
         finally{ThreeDS.Progressive.StudioDialog.AutomatedChecks=automated;}
     }
 
@@ -83,16 +84,16 @@ internal static class SeedIntegrationChecks
     /// Changes the generator and the first-move pool outside: a scoped operation must not see or keep them. <c>Next</c> is the
     /// value the outer generator gives next if nothing drew from it.
     /// </summary>
-    private static (Random Rand,object Pool,int? Next) Perturb()
+    internal static (Random Rand,object Pool,int? Next) Perturb()
     {
         Util.ReseedRand(-31337);_=Util.Rand.Next();var pool=FirstPool.GetValue(null)!;
         var probe=new Random(-31337);probe.Next();
         return (Util.Rand,pool,probe.Next());
     }
     /// <summary>Same objects, nothing drawn from the outer generator (its next value is unchanged), no scope left open.</summary>
-    private static bool Untouched((Random Rand,object Pool,int? Next) outer)=>ReferenceEquals(Util.Rand,outer.Rand)&&ReferenceEquals(FirstPool.GetValue(null),outer.Pool)&&
+    internal static bool Untouched((Random Rand,object Pool,int? Next) outer)=>ReferenceEquals(Util.Rand,outer.Rand)&&ReferenceEquals(FirstPool.GetValue(null),outer.Pool)&&
         RngScope.Current is null&&!RngScope.HeldByCurrentThread&&(outer.Next is not {} next||Util.Rand.Next()==next);
-    private static void Scramble(int seed,int draws){Util.ReseedRand(seed);for(int i=0;i<draws;i++)MoveRandomizer.GetRandomFirstMoveAny();}
+    internal static void Scramble(int seed,int draws){Util.ReseedRand(seed);for(int i=0;i<draws;i++)MoveRandomizer.GetRandomFirstMoveAny();}
 
     /// <summary>Seed, determinism, isolation, sessions, history and exact reproduction of the recorded seed for one editor.</summary>
     private static void Operation(GameVersion version,Editor editor,Action<bool,string> check)

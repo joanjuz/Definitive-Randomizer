@@ -146,8 +146,8 @@ internal sealed class TotemRulesView : UserControl
             _grid.CommitEdit(DataGridEditingUnit.Cell,true);
             _grid.CommitEdit(DataGridEditingUnit.Row,true);
             UiProgress.Begin("Calculando propuesta de Totem…");
-            // The view creates the seed, so the history records the one actually used.
-            _preview=_service.PreviewTotemRules(_rows.ToArray(),_bstMode,System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue));
+            // The BST rules are a new dr-seed-1 operation created before drawing; the history records the seed actually used.
+            _preview=_service.PreviewTotemRules(_rows.ToArray(),_bstMode);
             _apply.IsEnabled=_preview.CanApply;
             _status.Text=$"{_preview.Changes.Count} campos modificados. Revisa y confirma.";
         }
