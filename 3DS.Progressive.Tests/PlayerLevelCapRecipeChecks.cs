@@ -31,7 +31,7 @@ internal static class PlayerLevelCapRecipeChecks
     internal static string BattlePath(Fixture f) => Path.Combine(f.Game.RomFS, "Battle.cro");
     internal static string CodePath(Fixture f) => Path.Combine(f.Game.ExeFS, "code.bin");
     internal static void WriteStock(Fixture f)
-    { File.WriteAllBytes(BattlePath(f), DefinitiveGameDataCapsChecks.StockBattle()); File.WriteAllBytes(CodePath(f), DefinitiveGameDataCapsChecks.StockCode()); }
+    { File.WriteAllBytes(BattlePath(f), DefinitiveGameDataCapsChecks.StockBattle()); File.WriteAllBytes(CodePath(f), DefinitiveGameDataCapsChecks.StockCode()); SyntheticCrr.Credit(f.Game.RomFS); }
     internal static void Install(Fixture f, LevelCapTable table) { var service = new GamePlayerLevelCapService(f.Session); service.Apply(service.Preview(table)); }
     /// <summary>Every file of the project folder with its hash. History and restore points live outside it in these checks.</summary>
     internal static Dictionary<string, string> Files(Fixture f) => Directory.EnumerateFiles(f.Root, "*", SearchOption.AllDirectories)
@@ -109,7 +109,7 @@ internal static class PlayerLevelCapRecipeChecks
                 // Replay: the two files of the patch change, and nothing else of the project does.
                 ManualEditTemplate.Apply(target.Session, loaded);
                 var after = Files(target);
-                check(Changed(before, after).SequenceEqual(["ExeFS/code.bin", "RomFS/Battle.cro"]), "CapsRecipe_ReplayChangesOnlyThePatchFiles_" + suffix);
+                check(Changed(before, after).SequenceEqual(["ExeFS/code.bin", "RomFS/.crr/static.crr", "RomFS/Battle.cro"]), "CapsRecipe_ReplayChangesOnlyThePatchFiles_" + suffix);
                 check(Installed(target, table) &&
                     File.ReadAllBytes(BattlePath(target)).SequenceEqual(File.ReadAllBytes(BattlePath(origin))) &&
                     File.ReadAllBytes(CodePath(target)).SequenceEqual(File.ReadAllBytes(CodePath(origin))), "CapsRecipe_ReplayInstallsTheSameBytesAsTheOrigin_" + suffix);
@@ -135,7 +135,7 @@ internal static class PlayerLevelCapRecipeChecks
                 Install(target, LevelCapTable.Default());
                 var withDefault = Files(target);
                 ManualEditTemplate.Apply(target.Session, loaded);
-                check(Installed(target, table) && Changed(withDefault, Files(target)).SequenceEqual(["ExeFS/code.bin", "RomFS/Battle.cro"]),
+                check(Installed(target, table) && Changed(withDefault, Files(target)).SequenceEqual(["ExeFS/code.bin", "RomFS/.crr/static.crr", "RomFS/Battle.cro"]),
                     "CapsRecipe_ReplayReplacesAnInstalledTable_" + suffix);
                 replayed = target.Session.History.Read().Entries.Last(e => e.Parameters.GetValueOrDefault("ManualOperation")?.Contains("playercaps") == true);
                 RestorePoints.Undo(target.Session.History, target.Root, replayed.Id);

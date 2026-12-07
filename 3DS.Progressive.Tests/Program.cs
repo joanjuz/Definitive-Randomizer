@@ -189,6 +189,8 @@ if(args.Length==4&&args[0]=="--disguise-real")
     DisguiseUnlockChecks.RunReal(args[1],args[2],args[3],Check);
     Console.WriteLine($"Completed {checks} Disguise unlock checks on real files (in memory; not in game).");return;
 }
+if(args.Length==3&&args[0]=="--hotfix03-candidate-probe"){using var probeState=new TestState();Hotfix03CandidateProbe.Probe(args[1],args[2]);return;}
+if(args.Length==4&&args[0]=="--hotfix03-candidate-rebuild"){Hotfix03CandidateProbe.Rebuild(args[1],args[2],args[3]);return;}
 if(args.Length==3&&args[0]=="--cro-preventive-real")
 {
     CroPreventiveIntegrityChecks.RunReal(args[1],args[2],Check);

@@ -68,18 +68,19 @@ El instalador distingue tres estados:
 
 `CroPreventiveIntegrity` (junto a `CroIntegrityAssist`) aplica `CroIntegrityAssist.Plan` dos veces, sin algoritmo nuevo:
 
-1. **Antes de escribir**, sobre `Battle.cro`, el resto de CRO de su carpeta y `static.crr`. La instalación preventiva solo se aplica si la integridad es **correcta**.
+1. **Antes de escribir**, sobre `Battle.cro`, el resto de CRO de su carpeta y `static.crr`. La instalación preventiva solo se hace si la integridad es **correcta**.
 2. **Sobre la salida del instalador.** Actualiza los hashes internos de `Battle.cro` y su entrada en `static.crr` (tabla ordenada) en la **misma transacción**. Si cambiara algo fuera de la cabecera de hashes (`0x00–0x7F`), o la salida no pudiera acreditarse, se rechaza sin escribir.
 
 | Estado previo | Resultado |
 |---|---|
 | Correcta | `Battle.cro` y `static.crr` en una sola entrada de historial. La propuesta depende de las huellas de los demás CRO: si alguno cambia o cambia la lista, caduca. |
-| Desactualizada (`CroIntegrityBefore=stale`) o no acreditada (`unaccredited`, también sin `static.crr`) | Se escribe solo `Battle.cro`, como antes. `static.crr` no se toca ni se repara en silencio. La vista previa y el historial lo indican y remiten a «Integridad CRO/CRR» o a la reparación asistida de Disfraz. |
+| Desactualizada, no acreditada, inventario inválido o sin `static.crr` | **Rechazo sin escribir.** El mensaje remite a «Herramientas ROM · Integridad CRO/CRR». No hay reparación silenciosa ni paso automático al modo heredado. |
 
 - **Sin cambios de comportamiento de las mecánicas.** El código instalado, los rechazos por compatibilidad y las relecturas son los mismos. Una petición que no cambia `Battle.cro` sigue sin escribir nada y no repara.
-- **Modo heredado frente a preventivo.** Las operaciones nuevas registran `"CroIntegrity": "preventive"`. Lo hacen en el payload de la operación manual (`record` de Mega Ability Sync y Persistent Items, `playercaps`) y en los parámetros del historial. Al reproducir una receta o un perfil, una operación **sin** marcador se ejecuta en modo heredado (`CroIntegrity=legacy`): solo `Battle.cro`, con el resultado histórico. Un valor desconocido se rechaza al validar. Una receta reproducida en modo heredado vuelve a capturarse sin marcador.
+- **Recetas preventivas sobre integridad desactualizada:** fallan sin escribir, como la instalación manual.
+- **Modo heredado frente a preventivo.** Las operaciones nuevas registran `"CroIntegrity": "preventive"`. Lo hacen en el payload de la operación manual (`record` de Mega Ability Sync y Persistent Items, `playercaps`) y en los parámetros del historial. Al reproducir una receta o un perfil, una operación **sin** marcador se ejecuta en modo heredado (`CroIntegrity=legacy`). Escribe byte a byte la salida del patcher histórico (cabecera CRO incluida) con sus controles de compatibilidad originales, aunque la integridad estuviera desactualizada. Un valor desconocido se rechaza al validar. Una receta reproducida en modo heredado vuelve a capturarse sin marcador.
 - **Batch y Global Template.** Las acciones `player.level-caps` y `battle.persistent-consumables` del Batch usan sus patchers propios (`Gen7LevelCapPatcher`, `Gen7PersistentConsumablesPatcher`) y no cambian: conservan el comportamiento heredado. Hacerlos preventivos cambiaría el resultado de recetas existentes sin marcador de versión. Queda como decisión para la integración de perfiles (P1.4). La parte de Global Template que reproduce operaciones manuales sigue la regla del marcador.
-- **Historial V3.** Los parámetros `CroIntegrity`, `CroIntegrityBefore`, `CroIntegrityUpdate` y `CroIntegrityInventory` pasan a `Parameters`. Los de Player Level Caps también pasan a `Settings`, junto con el payload.
+- **Historial V3.** Los parámetros `CroIntegrity`, `CroIntegrityUpdate` y `CroIntegrityInventory` pasan a `Parameters`. Los de Player Level Caps también pasan a `Settings`, junto con el payload.
 
 ## Pruebas
 

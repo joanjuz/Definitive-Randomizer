@@ -30,7 +30,9 @@ internal static class DefinitiveGameDataCapsChecks
         for (int i = 0; i < 8; i++) Set32(cro, (int)relocations + i * 12, 3);
         var original = Words("BattleOriginal");
         for (int i = 0; i < original.Length; i++) Set32(cro, BattleHook + i * 4, original[i]);
-        return cro;
+        // HOTFIX-03: a complete CRO (read-only segment and inline hashes), so static.crr can credit it.
+        Set32(cro, 0xC0, rodata);
+        return CroIntegrity.Rebuild(cro);
     }
     internal static byte[] StockCode()
     {
@@ -41,7 +43,7 @@ internal static class DefinitiveGameDataCapsChecks
     }
     private static string BattlePath(Fixture f) => Path.Combine(f.Game.RomFS, "Battle.cro");
     private static string CodePath(Fixture f) => Path.Combine(f.Game.ExeFS, "code.bin");
-    private static void WriteStock(Fixture f) { File.WriteAllBytes(BattlePath(f), StockBattle()); File.WriteAllBytes(CodePath(f), StockCode()); }
+    private static void WriteStock(Fixture f) { File.WriteAllBytes(BattlePath(f), StockBattle()); File.WriteAllBytes(CodePath(f), StockCode()); SyntheticCrr.Credit(f.Game.RomFS); }
     private static uint Bl(int from, int to) => 0xEB000000u | ((uint)((to - (from + 8)) >> 2) & 0x00FFFFFF);
     /// <summary>Writes a routine of an earlier table format and its hook, as an older build would have left it.</summary>
     internal static byte[] WithEarlierFormat(byte[] stock, bool battle, bool directFlags)

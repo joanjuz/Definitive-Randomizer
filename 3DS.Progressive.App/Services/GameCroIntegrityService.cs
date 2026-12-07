@@ -98,14 +98,14 @@ internal enum CroIntegrityMode{Legacy,Preventive}
 /// HOTFIX-03. Preventive integrity for the native installers that write Battle.cro (Player Level Caps, Mega Ability Sync and Persistent
 /// Items Gen7). Before writing, <see cref="CroIntegrityAssist.Plan"/> must find the CRO, the rest of the inventory and static.crr correct;
 /// then the same plan, run on the installer's output, updates the CRO's inline hashes and its static.crr entry in the same transaction.
-/// When the integrity was already stale or not credited before installing, nothing is repaired: the installer writes only the CRO,
-/// as before, and the preview and the history say why. Operations recorded before HOTFIX-03 carry no marker and replay as
+/// When the integrity was already stale or not credited before installing (stale hashes or entry, invalid inventory, no static.crr),
+/// the installation is refused before writing and points to «Integridad CRO/CRR»: never a silent repair, never a fallback to legacy. Operations recorded before HOTFIX-03 carry no marker and replay as
 /// <see cref="CroIntegrityMode.Legacy"/>, so an exact reproduction keeps its historical result.
 /// </summary>
 internal static class CroPreventiveIntegrity
 {
     /// <summary>Marker of the manual operation (recipe) and history parameter. Its absence in a recorded operation means legacy.</summary>
-    internal const string Key="CroIntegrity",Preventive="preventive",Legacy="legacy",BeforeKey="CroIntegrityBefore",UpdateKey="CroIntegrityUpdate",InventoryKey="CroIntegrityInventory";
+    internal const string Key="CroIntegrity",Preventive="preventive",Legacy="legacy",UpdateKey="CroIntegrityUpdate",InventoryKey="CroIntegrityInventory";
     private static readonly AsyncLocal<CroIntegrityMode?> Slot=new();
     /// <summary>Preventive, unless a recorded operation without the marker is being replayed.</summary>
     internal static CroIntegrityMode Mode=>Slot.Value??CroIntegrityMode.Preventive;
@@ -135,7 +135,7 @@ internal static class CroPreventiveIntegrity
 
     /// <summary>
     /// The files to write for an installer that turns <paramref name="before"/> into <paramref name="after"/>, under the current mode.
-    /// Throws, with nothing written, only when the integrity was correct and the output could not be credited.
+    /// Throws, with nothing written, when the integrity was not correct before installing or the output could not be credited.
     /// </summary>
     internal static Outcome Prepare(string croPath,string romfs,byte[] before,byte[] after,int firstChangeId)
     {
@@ -145,21 +145,16 @@ internal static class CroPreventiveIntegrity
             return new([cro],[],new Dictionary<string,string>{{Key,Legacy}},[],"Integridad CRO/CRR: comportamiento heredado de la receta (solo "+name+"; static.crr no se modifica).");
         var parameters=new Dictionary<string,string>{{Key,Preventive}};
         if(!cro.Changed)return new([cro],[],parameters,[],"");
-        Outcome Untouched(string state,string why,bool listed=true)
-        {
-            parameters[BeforeKey]=state;
-            string summary="Integridad CRO/CRR ya "+(state=="stale"?"desactualizada":"no acreditada")+" antes de instalar: "+why+
-                " Se escribe solo "+name+", como antes; static.crr no se actualiza ni se repara en silencio. Revisa la ROM con «Integridad CRO/CRR».";
-            return new([cro],[],parameters,!listed?[]:[new(firstChangeId,"Integridad CRO/CRR · "+name,"Estado previo a la instalación",state=="stale"?"Desactualizada":"No acreditada","Sin actualizar (no se repara)")],summary);
-        }
+        // Preventive mode never degrades to legacy and never repairs: anything but a correct integrity is refused before writing.
+        InvalidDataException Refuse(string state,string why)=>new("No se modificó ningún archivo. La integridad CRO/CRR ya estaba "+state+" antes de instalar: "+why+
+            " Esta instalación solo la mantiene al día cuando es correcta; no la repara en silencio. Usa «Herramientas ROM · Integridad CRO/CRR» (reconstruir hashes CRO y CRR), revisa su vista previa y vuelve a generar esta.");
         string crrPath=CrrPath(romfs);
-        // Without static.crr there is no table to keep in step: recorded in the history, not listed as a change.
-        if(!File.Exists(crrPath))return Untouched("unaccredited","falta .crr/static.crr.",false);
+        if(!File.Exists(crrPath))throw Refuse("sin acreditar","falta .crr/static.crr.");
         byte[] crr=File.ReadAllBytes(crrPath);
         var others=OtherCroPaths(croPath).Select(p=>(Path:p,Data:File.ReadAllBytes(p))).ToArray();
         byte[][] otherData=others.Select(o=>o.Data).ToArray();string[] otherNames=others.Select(o=>Path.GetFileName(o.Path)).ToArray();
         var pre=CroIntegrityAssist.Plan(name,before,otherData,crr,otherNames);
-        if(pre.Status!=CroIntegrityStatus.Correct)return Untouched(pre.Status==CroIntegrityStatus.Repairable?"stale":"unaccredited",pre.Summary);
+        if(pre.Status!=CroIntegrityStatus.Correct)throw Refuse(pre.Status==CroIntegrityStatus.Repairable?"desactualizada":"sin acreditar",pre.Summary);
         var post=CroIntegrityAssist.Plan(name,after,otherData,crr,otherNames);
         if(post.Status==CroIntegrityStatus.Unrepairable)
             throw new InvalidDataException("No se modificó ningún archivo. No se pudo actualizar la integridad CRO/CRR de "+name+": "+post.Summary);
