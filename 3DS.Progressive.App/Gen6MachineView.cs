@@ -39,7 +39,7 @@ internal sealed class Gen6MachineView : UserControl
             {
                 service=new GameTmCompatibilityService(project);proposal=service.Preview(sanity.IsChecked==true,follow.IsChecked==true);
                 status.Text=$"Sanity: +{proposal.AddedSanityFlags} · Evoluciones: +{proposal.AddedInheritedFlags} · Pokémon afectados: {proposal.Changes.Count}";
-                apply.IsEnabled=proposal.Changes.Count>0;
+                apply.IsEnabled=proposal.CanApply;
             }
             catch(Exception ex){status.Text=ex.Message;}
         };

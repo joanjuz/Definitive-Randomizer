@@ -7,9 +7,10 @@ public sealed partial class ProjectHistory
 {
     internal void CommitGlobalTemplate(IReadOnlyList<FileChange> files,GlobalTemplateDocument template,int seed,string expectedHistoryHash)
     {
+        string? warning=null;
         lock(_gate)
         {
-            RecoverPending();var current=Read();
+            RecoverPending();ExtensionNotice=null;var current=Read();
             if(Hash(JsonSerializer.SerializeToUtf8Bytes(current))!=expectedHistoryHash)throw new IOException("El historial cambió desde la vista previa.");
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             if(!File.Exists(_path))File.WriteAllBytes(_path,JsonSerializer.SerializeToUtf8Bytes(current,Json));
@@ -37,10 +38,12 @@ public sealed partial class ProjectHistory
             FileChange[] transaction=[..changed,new FileChange(_path,original,proposed),..extension is null?Array.Empty<FileChange>():[extension]];
             using var recovery=RecoveryJournal.Begin(_path+".pending",_root,_path,transaction,ExtensionPath);
             FileTransaction.Commit(transaction,AfterReplace,recovery);
+            warning=Warning(master,changed.Length,operation);
             // The whole recipe is undone at once, from the entry that applied it.
             if(entries.FirstOrDefault(e=>e.Parameters.ContainsKey("GlobalTemplateSnapshot")&&e.Parameters.GetValueOrDefault("GlobalApplication")==batch) is {} applied)
                 RestorePoints.Save(StorageDirectory,_root,applied,changed);
         }
         try{Committed?.Invoke();}catch(Exception){}
+        if(warning is not null)try{Warned?.Invoke(warning);}catch(Exception){}
     }
 }

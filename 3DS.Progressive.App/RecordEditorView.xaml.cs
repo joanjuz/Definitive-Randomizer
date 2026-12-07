@@ -916,7 +916,7 @@ public partial class RecordEditorView : UserControl
             ProposalText.Text=$"{_proposal.Changes.Count} cambios"+(_proposal.Seed==0?"":$" · semilla {_proposal.Seed}")+". Revisa la propuesta antes de aplicar."
                 +(_proposal.Parameters.TryGetValue(ThreeDS.Progressive.Services.GameTrainerService.MovePowerReportKey,out var movePowerReport)?Environment.NewLine+movePowerReport:"");
             if(_proposal.Parameters.TryGetValue("Warnings",out string? warnings)&&!string.IsNullOrWhiteSpace(warnings))ProposalText.Text+="\nAvisos: "+_proposal.Parameters.GetValueOrDefault("WarningCount")+". "+string.Join("\n",warnings.Split('\n').Take(3))+"\nEl detalle completo se conserva al aplicar en el historial.";
-            ApplyButton.IsEnabled=_proposal.Changes.Count>0;
+            ApplyButton.IsEnabled=_proposal.CanApply;
         }
         catch(Exception ex){Invalidate();ProposalText.Text=ex.Message;}
         finally{UiProgress.End();}
@@ -1040,7 +1040,7 @@ public partial class RecordEditorView : UserControl
             ToolsPanel.Visibility=Visibility.Visible;
             SaveButton.IsEnabled=false;
             ChangeList.ItemsSource=proposal.Changes;
-            ApplyButton.IsEnabled=proposal.Changes.Count>0;
+            ApplyButton.IsEnabled=proposal.CanApply;
             ProposalText.Text=$"{proposal.Changes.Count} diferencias en {ids.Length} tablas. " +
                 "Las tablas incompatibles y otras áreas permanecen intactas. " +
                 "Ningún archivo ha sido modificado todavía.";

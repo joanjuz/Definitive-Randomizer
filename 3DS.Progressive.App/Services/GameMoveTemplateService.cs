@@ -14,6 +14,21 @@ public sealed partial class GameMoveService
     // Without a CSV chosen by the user this resolves only for recipes recorded before the optional package.
     public string LegacyTemplatePath => OptionalTemplates.LegacyMoveTemplate(_config.Generation);
 
+    /// <summary>
+    /// The template as it ran. The balance shipped with the application is embedded as well (its CSV, or the built-in
+    /// rules), so a later version with another file never changes what this application recorded.
+    /// </summary>
+    private static CapturedOperation? Described(Dictionary<string,string> parameters,bool bundled,byte[] source,bool builtIn,object rows)
+    {
+        var capture=HistoryRegistryCapture.Template("Movimientos","Balance y templates",parameters);
+        if(capture is null)return null;
+        var config=(System.Text.Json.Nodes.JsonObject)capture.Config.DeepClone();
+        config["TemplateOrigin"]=!bundled?"custom":builtIn?"built-in":"bundled-file";
+        if(!bundled)return capture with{Config=config};
+        byte[] used=builtIn?System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(rows):source;
+        config["ContentFormat"]=builtIn?"rules-json":"csv";config["ContentUsedSha256"]=ProjectHistory.Hash(used);
+        return capture with{Config=config,Embedded=[used],Coverage="complete",Potential="exact",Reason=null};
+    }
     private BatchPreview PreviewMoveTemplate(BatchSettings settings, IReadOnlyList<int> scope)
     {
         if(!SupportsProgressiveBalance&&settings.TemplatePath is null)throw new InvalidOperationException("El balance de movimientos Progressive está disponible en XY, ORAS y USUM; no en Sol/Luna.");
@@ -27,7 +42,8 @@ public sealed partial class GameMoveService
         string templatePath = Path.GetFullPath(settings.TemplatePath ?? LegacyTemplatePath);
         byte[] templateHash = SHA256.HashData(File.ReadAllBytes(templatePath));
         var rows = MoveTemplates.LoadMovePatches(templatePath, _config.GetText(TextName.MoveNames));
-        if (rows.Length == 0 && settings.TemplatePath is null) rows = BuiltInMoveBalance.ForGeneration(_config.Generation);
+        bool builtIn = rows.Length == 0 && settings.TemplatePath is null;
+        if (builtIn) rows = BuiltInMoveBalance.ForGeneration(_config.Generation);
         if (rows.Length == 0) throw new InvalidDataException("El CSV no contiene movimientos.");
         if (rows.Any(p => p.Move >= records.Length))
             throw new InvalidDataException("El template contiene un movimiento que no existe en este juego.");
@@ -107,7 +123,7 @@ public sealed partial class GameMoveService
             // Described here so that a repeated application that changes nothing is recorded too.
             return new BatchPreview(_batchOwner, _sha, records, "Balance y templates", 0, ids.Length, changes,
                 additionalFiles: files, dependencies: dependencies,parameters:parameters)
-                {Capture=HistoryRegistryCapture.Template("Movimientos","Balance y templates",parameters)};
+                {Capture=Described(parameters,settings.TemplatePath is null,templateBytes,builtIn,rows)};
         }
         finally { if (Directory.Exists(work)) Directory.Delete(work, true); }
     }

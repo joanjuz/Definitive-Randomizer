@@ -42,26 +42,19 @@ internal sealed record HistoryOperation(string Type,JsonObject Config,Guid Appli
 
 internal enum HistoryExtensionState { Absent, Loaded, Corrupt, Incompatible }
 internal sealed record HistoryDiagnostic(string Code,Guid? Entry,string Message,bool Informational=false);
-internal sealed record HistoryExtensionSnapshot(HistoryDocument Document,HistoryExtensionState State,
+internal sealed partial record HistoryExtensionSnapshot(HistoryDocument Document,HistoryExtensionState State,
     IReadOnlyDictionary<Guid,HistoryExtensionEntry> Links,IReadOnlyDictionary<string,HistoryApplication> Applications,
     IReadOnlySet<string> UnavailableBlobs,IReadOnlyList<HistoryDiagnostic> Diagnostics)
 {
     /// <summary>Operations whose journal entry still describes the project. The journal alone decides it.</summary>
     internal IEnumerable<(HistoryEntry Entry,HistoryOperationRecord Operation)> Effective()=>
         EffectiveHistory.Entries(Document.Entries).Where(e=>Links.TryGetValue(e.Id,out var link)&&link.Op is not null).Select(e=>(e,Links[e.Id].Op!));
-    /// <summary>
-    /// Coverage of what still applies: complete only when every effective entry has a fully described operation. One that
-    /// cannot travel (a restoration, an undescribed entry) keeps the whole from being complete; nothing is simplified away.
-    /// </summary>
-    internal string Coverage()=>EffectiveHistory.Entries(Document.Entries).Where(e=>!e.Parameters.ContainsKey("UndoOf")&&
-            // Rows of a Global Template are part of its application; the record of a template use adds nothing on its own.
-            !(e.Parameters.ContainsKey("GlobalApplication")&&!e.Parameters.ContainsKey("GlobalTemplateSnapshot"))&&!(e.Files.Count==0&&e.Parameters.ContainsKey("RecordTemplateUse")))
-        .All(e=>Links.TryGetValue(e.Id,out var link)&&link.Op is {Coverage:"complete"})?"complete":"partial";
     /// <summary>Potential reproduction of an entry. Entries without a valid extension are never better than «rules».</summary>
     internal string Potential(HistoryEntry entry)
     {
         if(!Links.TryGetValue(entry.Id,out var link)||link.Op is not {} op)return entry.Parameters.ContainsKey("UndoOf")?"none":"rules";
-        return op.Embedded.Any(UnavailableBlobs.Contains)?"none":op.Reproduction.Potential;
+        if(op.Embedded.Any(UnavailableBlobs.Contains))return "none";
+        return BlockComplete(op.ApplicationId)==false?"rules":op.Reproduction.Potential;
     }
 }
 

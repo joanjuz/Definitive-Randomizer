@@ -150,8 +150,7 @@ internal sealed class Map3dsNpcMoveService
             changes.Add(new(zone,"Integridad nativa","CRO/CRR","Hashes obsoletos de datos acreditados","Hashes regenerados; firmas y código conservados"));
         }
         return new EditorProposal(_owner, $"Añadir recordador en la zona {zone:000} ({x}, {y})", 0, files, changes, parameters, dependencies)
-            { Capture = HistoryRecords.Map("map.move-reminder", parameters, [HistoryRecords.Member(_project.History.ProjectRoot, _path, zone, backend.ZoneBytes(zone)),
-                HistoryRecords.Member(_project.History.ProjectRoot, ModelArchive, area, backend.ModelList(area)!), HistoryRecords.Member(_project.History.ProjectRoot, _path, reminder.Zone, backend.ZoneBytes(reminder.Zone))]) };
+            { Capture = ReminderCapture(_project.History.ProjectRoot, _path, ModelArchive, backend, zone, area, reminder.Zone, parameters) };
     }
 
     /// <summary>
@@ -190,6 +189,12 @@ internal sealed class Map3dsNpcMoveService
             { Capture = HistoryRecords.Map("map.nurse", parameters, [HistoryRecords.Member(_project.History.ProjectRoot, _path, zone, backend.ZoneBytes(zone)),
                 HistoryRecords.Member(_project.History.ProjectRoot, ModelArchive, area, backend.ModelList(area)!), HistoryRecords.Member(_project.History.ProjectRoot, _path, nurse.Zone, backend.ZoneBytes(nurse.Zone))]) };
     }
+
+    /// <summary>The reminder instruction with the records it changes and the template zone it copies.</summary>
+    internal static CapturedOperation ReminderCapture(string root, string zones, string models, Gen6MapBackend backend, int zone, int area, int templateZone,
+        IReadOnlyDictionary<string, string> parameters) => HistoryRecords.Map("map.move-reminder", parameters,
+            [HistoryRecords.Member(root, zones, zone, backend.ZoneBytes(zone)), HistoryRecords.Member(root, models, area, backend.ModelList(area)!),
+             HistoryRecords.Member(root, zones, templateZone, backend.ZoneBytes(templateZone))]);
 
     /// <summary>Path of the model lists per area (X/Y a/1/4/9, OR/AS a/1/3/7).</summary>
     internal string ModelArchive => Path.Combine(_project.GameConfiguration.RomFS, Gen6MapBackend.ModelListArchive(_project.GameConfiguration.XY));

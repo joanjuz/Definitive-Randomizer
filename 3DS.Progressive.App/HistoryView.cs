@@ -59,13 +59,18 @@ public sealed class HistoryView : UserControl
         {
             var dialog=new Microsoft.Win32.SaveFileDialog {FileName="historial-progressive.json",Filter="Historial JSON|*.json"};
             if(dialog.ShowDialog(Window.GetWindow(this))!=true)return;
-            try{var omitted=history.Export(dialog.FileName);StudioDialog.Notice(Window.GetWindow(this),"Historial exportado","El archivo contiene las acciones confirmadas y sus parámetros."+(omitted.Count==0?"":"\n\nAvisos:\n"+string.Join("\n",omitted.Take(5))));}
+            try{var omitted=history.Export(dialog.FileName);var exported=history.ReadExtended();
+                if(exported.State!=HistoryExtensionState.Absent&&exported.Coverage()!="complete")omitted=[..omitted,"Cobertura de Historial V3 parcial: el detalle va en la exportación y en esta vista."];StudioDialog.Notice(Window.GetWindow(this),"Historial exportado","El archivo contiene las acciones confirmadas y sus parámetros."+(omitted.Count==0?"":"\n\nAvisos:\n"+string.Join("\n",omitted.Take(5))));}
             catch(Exception ex){StudioDialog.Error(Window.GetWindow(this),"No se pudo exportar",ex.Message);}
         };
         var verify=new Button{Content="Comprobar archivos actuales",Margin=new Thickness(0,0,8,8)};
         actions.Children.Add(verify);actions.Children.Add(export);
         var validation=new TextBlock{Text="Estado actual sin comprobar. El historial registra operaciones pasadas.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,2,0,0)};
         header.Children.Add(validation);
+        // Extension diagnostics, collapsed so they never get in the way.
+        var report=history.ReadExtended().Report();
+        if(report.Count>0)header.Children.Add(new Expander{Header="Historial V3: "+report[0].Split(": ",2)[^1],Margin=new Thickness(0,6,0,0),
+            Content=new ScrollViewer{MaxHeight=120,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=new TextBlock{Text=string.Join(Environment.NewLine,report),TextWrapping=TextWrapping.Wrap}}});
         grid.Children.Add(header);
         // Filters: section, kind and free text.
         var filters=new WrapPanel{Margin=new Thickness(0,0,0,12)};Grid.SetRow(filters,1);grid.Children.Add(filters);

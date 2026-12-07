@@ -18,6 +18,7 @@ public sealed class BatchPreview
     internal IReadOnlyList<(string Path, byte[] Fingerprint)> Dependencies { get; }
     internal IReadOnlyDictionary<string,string> Parameters {get;}
     internal CapturedOperation? Capture {get;init;}
+    internal bool CanApply=>Changes.Count>0||Capture?.Relevant==true;
     public int AdditionalFileCount => AdditionalFiles.Count;
     public int ScopeCount { get; }
     public int ChangedCount { get; }

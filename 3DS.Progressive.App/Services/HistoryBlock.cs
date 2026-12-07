@@ -5,31 +5,47 @@ using System.Text.Json.Nodes;
 namespace ThreeDS.Progressive.Services;
 
 /// <summary>
-/// One effective application made of several editor commits (a studio template): the whole block is recorded once, on the
-/// first commit that writes (or on the record of the use when nothing was written), and the inner commits are not recorded
-/// again as operations of their own.
+/// One application made of several editor commits (a studio template). Every commit that writes is a part of the block,
+/// with its own identity and dependencies, and none of its inner editor operations is recorded on its own. Only the
+/// record that closes the application attests it: without it, or with any part reverted, the block is incomplete.
 /// </summary>
 internal sealed class HistoryBlock:IDisposable
 {
+    internal const string Start="start",Part="part",Complete="complete";
     private static readonly AsyncLocal<HistoryBlock?> Slot=new();
     private readonly HistoryBlock? _previous=Slot.Value;
     private readonly CapturedOperation _capture;
-    private bool _recorded;
+    private readonly Guid _application=Guid.NewGuid();
+    private readonly HistoryApplication _identity=HistoryApplication.Editor();
+    private readonly List<Guid> _parts=[];
+    private bool _pendingPart;
     private HistoryBlock(CapturedOperation capture){_capture=capture;Slot.Value=this;}
     internal static HistoryBlock? Current=>Slot.Value;
     public void Dispose()=>Slot.Value=_previous;
 
-    /// <summary>The description for this commit, or null once the block is recorded. Marked only by <see cref="Recorded"/>.</summary>
-    internal HistoryOperation? Describe(string root,IReadOnlyList<FileChange> targets,bool record)=>
-        _recorded||targets.Count==0&&!record?null:HistoryCapture.Describe(root,_capture,targets);
-    internal void Recorded()=>_recorded=true;
+    /// <summary>The description of this commit: a part when it writes, the closing record when it records the use.</summary>
+    internal HistoryOperation? Describe(string root,IReadOnlyList<FileChange> targets,bool closing)
+    {
+        _pendingPart=!closing;
+        if(!closing&&targets.Count==0)return null;
+        var config=(JsonObject)_capture.Config.DeepClone();
+        config["Block"]=_application.ToString("D");config["Role"]=closing?Complete:_parts.Count==0?Start:Part;
+        if(closing)config["Parts"]=new JsonArray(_parts.Select(id=>(JsonNode)JsonValue.Create(id.ToString("D"))!).ToArray());
+        var capture=_capture with
+        {
+            Config=config,Coverage=closing?"complete":"partial",Potential=closing?"seeded":"rules",
+            Reason=closing?HistoryCapture.SessionTables:"Parte de un template compuesto: la aplicación solo está completa con su registro de cierre."
+        };
+        return HistoryCapture.Describe(root,capture,targets) is {} operation?operation with {ApplicationId=_application,Application=_identity}:null;
+    }
+    /// <summary>Called after the verified commit that carried the last description.</summary>
+    internal void Recorded(Guid entry){if(_pendingPart)_parts.Add(entry);}
 
     /// <summary>A template of the studio: its own rules and options travel embedded.</summary>
     internal static HistoryBlock Authored(AuthoredTemplate template,int seed)
     {
         byte[] content=JsonSerializer.SerializeToUtf8Bytes(template);
         var config=new JsonObject{["TemplateKind"]=template.Kind,["TemplateSha256"]=ProjectHistory.Hash(content),["Seed"]=seed};
-        return new(new CapturedOperation("template.authored",config)
-        {Rng=RngContext.Legacy(seed,RngContext.LocalRandom),Embedded=[content],Potential="seeded",Reason=HistoryCapture.SessionTables});
+        return new(new CapturedOperation("template.authored",config){Rng=RngContext.Legacy(seed,RngContext.LocalRandom),Embedded=[content]});
     }
 }

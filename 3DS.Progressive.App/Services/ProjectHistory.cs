@@ -54,9 +54,10 @@ public sealed partial class ProjectHistory
     internal void Commit(IReadOnlyList<FileChange> files,string module,string action,
         IEnumerable<BatchChange> changes,IReadOnlyDictionary<string,string>? parameters=null,string? section=null,HistoryOperation? operation=null)
     {
+        string? warning=null;
         lock(_gate)
         {
-            RecoverPending();
+            RecoverPending();ExtensionNotice=null;
             var described=operation is null?null:Describe(operation);
             var actual=files.Where(f=>f.Changed).ToArray();
             // A described operation that ran successfully is recorded even when it changed nothing: with another seed the same
@@ -118,12 +119,14 @@ public sealed partial class ProjectHistory
             FileChange[] commit=[..actual,new FileChange(_path,source,proposed),..extension is null?Array.Empty<FileChange>():[extension]];
             using var recovery=RecoveryJournal.Begin(_path+".pending",_root,_path,commit,ExtensionPath);
             FileTransaction.Commit(commit,AfterReplace,recovery);
-            if(operation is not null)block?.Recorded();
+            block?.Recorded(entry.Id);
+            warning=Warning(entry,actual.Length,operation);
             // «Deshacer»: copy of the files as they were before this entry (best effort, never fails the commit).
             RestorePoints.Save(StorageDirectory,_root,entry,actual);
         }
         // Presentation only (sidebar marks, Inicio summary): raised after the verified commit; a listener can never undo or fail it.
         try{Committed?.Invoke();}catch(Exception){}
+        if(warning is not null)try{Warned?.Invoke(warning);}catch(Exception){}
     }
     /// <summary>Marks the entry of a described operation (or of undoing one) that wrote no game file.</summary>
     internal const string NoFileChanges="NoFileChanges";
@@ -132,6 +135,25 @@ public sealed partial class ProjectHistory
         Read().Entries.Any(e=>e.Id==target&&e.Parameters.ContainsKey(NoFileChanges));
     /// <summary>Raised after an entry was committed. It may be raised from a worker thread.</summary>
     internal event Action? Committed;
+    /// <summary>Raised once per different cause when a saved change is not fully described. It may be raised from a worker thread.</summary>
+    internal event Action<string>? Warned;
+    private readonly HashSet<string> _warnings=[];
+    /// <summary>The warning of the last commit that raised one.</summary>
+    internal string? LastWarning {get;private set;}
+    private static readonly string[] Games3ds=["XY","ORAS","SM","USUM"];
+    private string? Warning(HistoryEntry entry,int files,HistoryOperation? operation)
+    {
+        if(!Games3ds.Contains(_game,StringComparer.OrdinalIgnoreCase)||HistoryCapture.IsSuppressed)return null;
+        string? message=ExtensionNotice;
+        if(message is null&&files>0&&!entry.Parameters.ContainsKey("UndoOf"))
+        {
+            if(operation is null){if(HistoryBlock.Current is null)message="El cambio se guardó, pero Historial V3 no registra esta operación: un perfil creado desde el historial no la incluirá.";}
+            else if(operation.Coverage!="complete"&&!operation.Config.ContainsKey("Block"))
+                message="El cambio se guardó, pero Historial V3 no lo registra por completo: "+operation.Reason;
+        }
+        if(message is null||!_warnings.Add(message))return null;
+        return LastWarning=message;
+    }
     internal void RecordTemplateUse(System.Text.Json.Nodes.JsonObject payload)
     {
         var operation=new System.Text.Json.Nodes.JsonObject{["Kind"]="authored-template",["Key"]="template:"+payload["Asset"]!["Sha256"]!.GetValue<string>(),["Payload"]=payload.DeepClone()};
