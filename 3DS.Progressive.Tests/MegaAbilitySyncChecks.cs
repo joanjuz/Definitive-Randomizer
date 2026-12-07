@@ -489,12 +489,12 @@ internal static class MegaAbilitySyncChecks
         using (var f = new Fixture(pk3DS.Core.GameVersion.USUM))
         {
             string battle = Path.Combine(f.Game.RomFS, "Battle.cro"), codePath = Path.Combine(f.Game.ExeFS, "code.bin"), crsPath = Path.Combine(f.Game.RomFS, "static.crs");
-            File.WriteAllBytes(battle, Module()); File.WriteAllBytes(crsPath, crs); File.WriteAllBytes(codePath, code);
+            File.WriteAllBytes(battle, Module()); File.WriteAllBytes(crsPath, crs); File.WriteAllBytes(codePath, code); SyntheticCrr.Credit(f.Game.RomFS);
             string codeHash = Sha(code), crsHash = Sha(crs);
             var service = new GameMegaAbilitySyncService(f.Session, profile);
             check(service.Title == "Mega Ability Sync · USUM" && service.Entries.Count == 1 && EditorValues.Flatten(service.Read(1))["Enable"] == 0, "MegaSyncService_StartsNotInstalled");
             var preview = service.Preview(new Dictionary<string, int> { ["Enable"] = 1 }, [1]);
-            check(preview.Files.Count == 1 && preview.Changes.Count == 1 && File.ReadAllBytes(battle).SequenceEqual(Module()), "MegaSyncService_PreviewWritesNothing");
+            check(preview.Files.Count == 2 && preview.Changes.Count == 2 && preview.Changes[1].Name == "static.crr" && File.ReadAllBytes(battle).SequenceEqual(Module()), "MegaSyncService_PreviewWritesNothing");
             service.Apply(preview);
             check(EditorValues.Flatten(service.Read(1))["Enable"] == 1 && f.Session.History.Read().Entries.Count == 1 &&
                 Sha(File.ReadAllBytes(codePath)) == codeHash && Sha(File.ReadAllBytes(crsPath)) == crsHash, "MegaSyncService_ApplyInstallsRecordsAndLeavesTheOtherFiles");
@@ -509,11 +509,11 @@ internal static class MegaAbilitySyncChecks
                 uint at = Sync.Inspect(current, resolved, profile).PayloadOffset!.Value; Sync.TryReadImportStubs(current, out var veneers, out _);
                 byte[] earlier = (byte[])current.Clone(); Sync.BuildPayload(at, resolved, profile, veneers, earlierFormat: true).CopyTo(earlier, (int)at);
                 foreach (var (site, entry) in new[] { (SizeSite, 2), (SendSite, 5), (ReceiveSite, 70), (MegaSite, 135) }) Set32(earlier, site, Bl(site, (int)at + entry * 4));
-                File.WriteAllBytes(battle, CroIntegrity.Rebuild(earlier));
+                File.WriteAllBytes(battle, CroIntegrity.Rebuild(earlier)); SyntheticCrr.Credit(f.Game.RomFS);
                 var old = new GameMegaAbilitySyncService(f.Session, profile);
                 int entries = f.Session.History.Read().Entries.Count;
                 var replace = old.Preview(new Dictionary<string, int> { ["Enable"] = 1 }, [1]);
-                check(EditorValues.Flatten(old.Read(1))["Enable"] == 1 && replace.Action == "Actualizar Mega Ability Sync" && replace.Changes.Count == 1, "MegaSyncService_EarlierRoutineIsOfferedForReplacement");
+                check(EditorValues.Flatten(old.Read(1))["Enable"] == 1 && replace.Action == "Actualizar Mega Ability Sync" && replace.Changes.Count == 2, "MegaSyncService_EarlierRoutineIsOfferedForReplacement");
                 old.Apply(replace);
                 check(File.ReadAllBytes(battle).SequenceEqual(current) && f.Session.History.Read().Entries.Count == entries + 1 &&
                     old.Preview(new Dictionary<string, int> { ["Enable"] = 1 }, [1]).Changes.Count == 0, "MegaSyncService_EarlierRoutineIsReplacedAndRecorded");

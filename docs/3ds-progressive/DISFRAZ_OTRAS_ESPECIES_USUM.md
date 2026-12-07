@@ -37,7 +37,7 @@ Retirar restaura las cuatro instrucciones originales y deja el bloque desactivad
 
 ## Integridad CRO/CRR asistida
 
-Disfraz exige que los hashes internos de `Battle.cro` correspondan a su contenido y que `static.crr` tenga exactamente una entrada para él. Player Level Caps, Mega Ability Sync y Persistent Items (Gen7) escriben `Battle.cro` sin actualizar `static.crr`. Si se instalan antes, Disfraz se bloqueaba con «static.crr no acredita Battle.cro».
+Disfraz exige que los hashes internos de `Battle.cro` correspondan a su contenido y que `static.crr` tenga exactamente una entrada para él. Hasta HOTFIX-03, Player Level Caps, Mega Ability Sync y Persistent Items (Gen7) escribían `Battle.cro` sin actualizar `static.crr`. Si se instalaban antes, Disfraz se bloqueaba con «static.crr no acredita Battle.cro». Las ROM preparadas así, y las recetas antiguas, siguen necesitando esta reparación asistida.
 
 El instalador distingue tres estados:
 
@@ -62,7 +62,25 @@ El instalador distingue tres estados:
   - Mentas USUM: exige el inventario CRR completo de `Bag.cro`.
   - Persistent Items Gen6, Player Caps XY y tiendas: escriben `static.crr` o `.crr` con reglas propias.
   - Multitipo y Sistema Alfa: PR en borrador, fuera de `main`.
-- **Pendiente de decisión:** Player Level Caps, Mega Ability Sync y Persistent Items (Gen7) dejan `static.crr` desactualizado al escribir `Battle.cro`. Corregirlo en origen cambiaría sus resultados; no se aborda aquí.
+- **Integridad preventiva (HOTFIX-03):** Player Level Caps, Mega Ability Sync y Persistent Items (Gen7). Véase la sección siguiente.
+
+### Integridad preventiva (HOTFIX-03)
+
+`CroPreventiveIntegrity` (junto a `CroIntegrityAssist`) aplica `CroIntegrityAssist.Plan` dos veces, sin algoritmo nuevo:
+
+1. **Antes de escribir**, sobre `Battle.cro`, el resto de CRO de su carpeta y `static.crr`. La instalación preventiva solo se hace si la integridad es **correcta**.
+2. **Sobre la salida del instalador.** Actualiza los hashes internos de `Battle.cro` y su entrada en `static.crr` (tabla ordenada) en la **misma transacción**. Si cambiara algo fuera de la cabecera de hashes (`0x00–0x7F`), o la salida no pudiera acreditarse, se rechaza sin escribir.
+
+| Estado previo | Resultado |
+|---|---|
+| Correcta | `Battle.cro` y `static.crr` en una sola entrada de historial. La propuesta depende de las huellas de los demás CRO: si alguno cambia o cambia la lista, caduca. |
+| Desactualizada, no acreditada, inventario inválido o sin `static.crr` | **Rechazo sin escribir.** El mensaje remite a «Herramientas ROM · Integridad CRO/CRR». No hay reparación silenciosa ni paso automático al modo heredado. |
+
+- **Sin cambios de comportamiento de las mecánicas.** El código instalado, los rechazos por compatibilidad y las relecturas son los mismos. Una petición que no cambia `Battle.cro` sigue sin escribir nada y no repara.
+- **Recetas preventivas sobre integridad desactualizada:** fallan sin escribir, como la instalación manual.
+- **Modo heredado frente a preventivo.** Las operaciones nuevas registran `"CroIntegrity": "preventive"`. Lo hacen en el payload de la operación manual (`record` de Mega Ability Sync y Persistent Items, `playercaps`) y en los parámetros del historial. Al reproducir una receta o un perfil, una operación **sin** marcador se ejecuta en modo heredado (`CroIntegrity=legacy`). Escribe byte a byte la salida del patcher histórico (cabecera CRO incluida) con sus controles de compatibilidad originales, aunque la integridad estuviera desactualizada. Un valor desconocido se rechaza al validar. Una receta reproducida en modo heredado vuelve a capturarse sin marcador.
+- **Batch y Global Template.** Las acciones `player.level-caps` y `battle.persistent-consumables` del Batch usan sus patchers propios (`Gen7LevelCapPatcher`, `Gen7PersistentConsumablesPatcher`) y no cambian: conservan el comportamiento heredado. Hacerlos preventivos cambiaría el resultado de recetas existentes sin marcador de versión. Queda como decisión para la integración de perfiles (P1.4). La parte de Global Template que reproduce operaciones manuales sigue la regla del marcador.
+- **Historial V3.** Los parámetros `CroIntegrity`, `CroIntegrityUpdate` y `CroIntegrityInventory` pasan a `Parameters`. Los de Player Level Caps también pasan a `Settings`, junto con el payload.
 
 ## Pruebas
 
@@ -102,4 +120,15 @@ El instalador distingue tres estados:
     - reactivación en el combate siguiente;
     - sin cuelgues ni pantallas negras.
   - **Mega Ability Sync en esa candidata:** solo conservación técnica (rutina instalada tras la reparación y reextracción byte a byte). No hay nueva prueba por enlace.
-  - **Ultra Sol:** solo pruebas técnicas sobre la extracción real, sin aceptación jugable de este cambio.
+  - **Ultra Sol:** sin aceptación jugable de este cambio.
+    - **Corrección (07-12-2026):** la extracción usada entonces como «US» resultó ser una copia de Ultra Luna (cabecera NCCH `…1B5100`, `Battle.cro` y `code.bin` idénticos). Por tanto, las comprobaciones «US» de HOTFIX-02 se hicieron sobre Ultra Luna.
+    - La validación técnica real de Ultra Sol (NCCH `00040000001B5000`) se repitió el 07-12-2026: `--disguise-real` 49/49.
+- **Integridad preventiva (HOTFIX-03): aceptada en juego en Ultra Luna por el propietario (07-12-2026), 8 de 8.**
+  - **Candidata:** `PokemonUM-HOTFIX03-candidata.3ds`, SHA-256 `028AB0025A0EFE499E676E6DE61E71A731DF0D6A55D22FF2DC261FB43C2E0E83`.
+  - **Cómo se preparó:** con los servicios reales, en este orden: Player Level Caps (primer límite Nv. 6), Mega Ability Sync, Persistent Items y Disfraz, este último sin reparación asistida.
+    - Tras cada paso, la integridad CRO/CRR estaba completa.
+    - Escenario: Disfraz en los iniciales, Pikipek y Yungoos, y Baya Aranja equipada en los iniciales.
+    - Reextracción: 750 archivos idénticos.
+  - **Aprobado:** 8 de 8 comprobaciones jugables de las instrucciones de la candidata. Level Caps, Persistent Items y Disfraz funcionan, sin regresiones jugables observadas.
+  - **Ultra Sol:** solo validación técnica sobre la extracción real de Ultra Sol (NCCH `…1B5000`): `--cro-preventive-real` 95/95. Sin prueba jugable.
+  - **Mega Ability Sync:** conservación técnica (instalado y acreditado en la candidata y en la reextracción). Sin nueva prueba por enlace.

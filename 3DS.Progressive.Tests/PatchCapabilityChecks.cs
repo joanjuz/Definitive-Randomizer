@@ -161,7 +161,7 @@ internal static class PatchCapabilityChecks
         check(Caps.Same(before, Caps.Files(f)) && new GamePlayerLevelCapService(f.Session).Capability().Resources.All(r => r.State == State.Original), "Capability_UndoGivesBackTheOriginalState");
 
         // Adaptation through the service: installed by relocating, read back and undone to the exact original bytes.
-        File.WriteAllBytes(Caps.BattlePath(f), cases.Single(c => c.Name == "NoPaddingInCro").Battle!);
+        File.WriteAllBytes(Caps.BattlePath(f), cases.Single(c => c.Name == "NoPaddingInCro").Battle!); SyntheticCrr.Credit(f.Game.RomFS);
         before = Caps.Files(f);
         var adapting = new GamePlayerLevelCapService(f.Session);
         check(adapting.Capability().Level == Level.CompatibleByAdaptation && adapting.Status.StartsWith("Compatibilidad compatible por adaptación.", StringComparison.Ordinal),

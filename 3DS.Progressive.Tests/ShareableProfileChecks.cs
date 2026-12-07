@@ -199,7 +199,7 @@ internal static class ShareableProfileChecks
         ManualEditTemplate.Apply(target.Session, onlyCaps, validateOnly: true);
         check(Caps.Same(targetFiles, Caps.Files(target)), "Profile_ValidationOnlyWritesNothing");
         ManualEditTemplate.Apply(target.Session, onlyCaps);
-        check(Caps.Changed(targetFiles, Caps.Files(target)).SequenceEqual(["ExeFS/code.bin", "RomFS/Battle.cro"]) && Caps.Installed(target, table), "Profile_ApplyingCapsChangesOnlyThePatchFiles");
+        check(Caps.Changed(targetFiles, Caps.Files(target)).SequenceEqual(["ExeFS/code.bin", "RomFS/.crr/static.crr", "RomFS/Battle.cro"]) && Caps.Installed(target, table), "Profile_ApplyingCapsChangesOnlyThePatchFiles");
         var history = target.Session.History.Read();
         var applied = history.Entries.Last(e => e.Parameters.GetValueOrDefault("ManualOperation")?.Contains("playercaps") == true);
         check(history.Entries.Count > entries, "Profile_ApplyingIsRecordedInTheHistory");

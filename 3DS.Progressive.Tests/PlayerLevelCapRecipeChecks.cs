@@ -17,6 +17,8 @@ internal static class PlayerLevelCapRecipeChecks
         "{\"Label\":\"Clear Normal Trial - Ilima (1dom)\",\"Kind\":0,\"FlagOffset\":16,\"FlagBit\":8,\"Cap\":15}," +
         "{\"Label\":\"punto propio\",\"Kind\":0,\"FlagOffset\":336,\"FlagBit\":4,\"Cap\":50}," +
         "{\"Label\":\"\",\"Kind\":1,\"FlagOffset\":68,\"FlagBit\":2000,\"Cap\":80}]}}";
+    // HOTFIX-03: installations made since then also record that they keep static.crr in step (absent = legacy recipe).
+    private static readonly string RecordedPreventive = Recorded[..^1] + ",\"CroIntegrity\":\"preventive\"}";
     internal static LevelCapTable Table() => new()
     {
         Entries =
@@ -29,7 +31,7 @@ internal static class PlayerLevelCapRecipeChecks
     internal static string BattlePath(Fixture f) => Path.Combine(f.Game.RomFS, "Battle.cro");
     internal static string CodePath(Fixture f) => Path.Combine(f.Game.ExeFS, "code.bin");
     internal static void WriteStock(Fixture f)
-    { File.WriteAllBytes(BattlePath(f), DefinitiveGameDataCapsChecks.StockBattle()); File.WriteAllBytes(CodePath(f), DefinitiveGameDataCapsChecks.StockCode()); }
+    { File.WriteAllBytes(BattlePath(f), DefinitiveGameDataCapsChecks.StockBattle()); File.WriteAllBytes(CodePath(f), DefinitiveGameDataCapsChecks.StockCode()); SyntheticCrr.Credit(f.Game.RomFS); }
     internal static void Install(Fixture f, LevelCapTable table) { var service = new GamePlayerLevelCapService(f.Session); service.Apply(service.Preview(table)); }
     /// <summary>Every file of the project folder with its hash. History and restore points live outside it in these checks.</summary>
     internal static Dictionary<string, string> Files(Fixture f) => Directory.EnumerateFiles(f.Root, "*", SearchOption.AllDirectories)
@@ -75,7 +77,7 @@ internal static class PlayerLevelCapRecipeChecks
             // Serialization: what the installation records, and the recipe taken from that history.
             var recipe = GlobalTemplateDocument.FromHistory(origin.Session.History.Read(), game, generation, null);
             var operation = Operation(recipe);
-            check(operation?["Payload"]?.ToJsonString() == Recorded && operation["Key"]!.GetValue<string>().StartsWith("playercaps", StringComparison.Ordinal),
+            check(operation?["Payload"]?.ToJsonString() == RecordedPreventive && operation["Key"]!.GetValue<string>().StartsWith("playercaps", StringComparison.Ordinal),
                 "CapsRecipe_RecordedPayloadKeepsItsFormat_" + suffix);
 
             // Deserialization: the recorded payload gives back the same table, names included.
@@ -96,7 +98,7 @@ internal static class PlayerLevelCapRecipeChecks
                 recipe.Save(file);
                 var loaded = GlobalTemplateDocument.Load(file, game, generation);
                 ManualOperations.Validate(loaded);
-                check(Operation(loaded)?["Payload"]?.ToJsonString() == Recorded && loaded.ToJson() == recipe.ToJson(), "CapsRecipe_SavedAndReloadedRecipeIsUnchanged_" + suffix);
+                check(Operation(loaded)?["Payload"]?.ToJsonString() == RecordedPreventive && loaded.ToJson() == recipe.ToJson(), "CapsRecipe_SavedAndReloadedRecipeIsUnchanged_" + suffix);
 
                 // Validation only: nothing is written.
                 var before = Files(target); int entries = target.Session.History.Read().Entries.Count;
@@ -107,7 +109,7 @@ internal static class PlayerLevelCapRecipeChecks
                 // Replay: the two files of the patch change, and nothing else of the project does.
                 ManualEditTemplate.Apply(target.Session, loaded);
                 var after = Files(target);
-                check(Changed(before, after).SequenceEqual(["ExeFS/code.bin", "RomFS/Battle.cro"]), "CapsRecipe_ReplayChangesOnlyThePatchFiles_" + suffix);
+                check(Changed(before, after).SequenceEqual(["ExeFS/code.bin", "RomFS/.crr/static.crr", "RomFS/Battle.cro"]), "CapsRecipe_ReplayChangesOnlyThePatchFiles_" + suffix);
                 check(Installed(target, table) &&
                     File.ReadAllBytes(BattlePath(target)).SequenceEqual(File.ReadAllBytes(BattlePath(origin))) &&
                     File.ReadAllBytes(CodePath(target)).SequenceEqual(File.ReadAllBytes(CodePath(origin))), "CapsRecipe_ReplayInstallsTheSameBytesAsTheOrigin_" + suffix);
@@ -119,7 +121,7 @@ internal static class PlayerLevelCapRecipeChecks
                 // Reopening the project: a new reading of the history and of the saved files gives the same recipe.
                 var reopened = new ProjectHistory(target.Root, game).Read();
                 var again = GlobalTemplateDocument.FromHistory(reopened, game, generation, null);
-                check(Operation(again)?["Payload"]?.ToJsonString() == Recorded && new GamePlayerLevelCapService(target.Session) is not null && Installed(target, table),
+                check(Operation(again)?["Payload"]?.ToJsonString() == RecordedPreventive && new GamePlayerLevelCapService(target.Session) is not null && Installed(target, table),
                     "CapsRecipe_ReplayedProjectGivesTheSameRecipeAgain_" + suffix);
 
                 // Undo: every file is back to what it was, and the recipe no longer carries the installation.
@@ -133,7 +135,7 @@ internal static class PlayerLevelCapRecipeChecks
                 Install(target, LevelCapTable.Default());
                 var withDefault = Files(target);
                 ManualEditTemplate.Apply(target.Session, loaded);
-                check(Installed(target, table) && Changed(withDefault, Files(target)).SequenceEqual(["ExeFS/code.bin", "RomFS/Battle.cro"]),
+                check(Installed(target, table) && Changed(withDefault, Files(target)).SequenceEqual(["ExeFS/code.bin", "RomFS/.crr/static.crr", "RomFS/Battle.cro"]),
                     "CapsRecipe_ReplayReplacesAnInstalledTable_" + suffix);
                 replayed = target.Session.History.Read().Entries.Last(e => e.Parameters.GetValueOrDefault("ManualOperation")?.Contains("playercaps") == true);
                 RestorePoints.Undo(target.Session.History, target.Root, replayed.Id);

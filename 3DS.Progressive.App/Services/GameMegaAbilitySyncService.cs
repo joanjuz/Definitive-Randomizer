@@ -141,16 +141,23 @@ public sealed class GameMegaAbilitySyncService:IProjectEditor
         var patch=Patch(source,ReadOptional(_crsPath),ReadOptional(_codePath),enable,_profile);
         var before=State(source);
         string action=!enable?"Retirar Mega Ability Sync":before==MegaAbilitySyncState.InstalledEarlierFormat?"Actualizar Mega Ability Sync":"Instalar Mega Ability Sync";
-        return new(_owner,action,0,[new(_battlePath,source,patch.Bytes)],
-            patch.Changed?[new(1,Entries[0].Name,"Battle.cro",Label(before),enable?"instalado":"sin instalar")]:[],
-            new Dictionary<string,string>{{"Game","USUM"},{"Protocol",MegaAbilitySyncPatch.ProtocolVersion.ToString()},{"Enable",enable?"1":"0"}});
+        var parameters=new Dictionary<string,string>{{"Game","USUM"},{"Protocol",MegaAbilitySyncPatch.ProtocolVersion.ToString()},{"Enable",enable?"1":"0"}};
+        if(!patch.Changed)return new(_owner,action,0,[new(_battlePath,source,patch.Bytes)],[],parameters);
+        // HOTFIX-03: Battle.cro and its static.crr entry in the same transaction (legacy recipes: Battle.cro only).
+        var integrity=CroPreventiveIntegrity.Prepare(_battlePath,_project.GameConfiguration.RomFS,source,patch.Bytes,2);
+        foreach(var (k,v) in integrity.Parameters)parameters[k]=v;
+        return new(_owner,action,0,integrity.Files,
+            [new(1,Entries[0].Name,"Battle.cro",Label(before),enable?"instalado":"sin instalar"),..integrity.Changes],parameters,integrity.Dependencies);
     }
-    public void Save(int id,IReadOnlyDictionary<string,int> values){using var manual=ManualOperationScope.Record(this,id,values);Apply(Preview(values,[id]));}
+    public void Save(int id,IReadOnlyDictionary<string,int> values){using var manual=ManualOperationScope.Record(this,id,values);var proposal=Preview(values,[id]);CroPreventiveIntegrity.Mark(proposal.Parameters);Apply(proposal);}
     public void Apply(EditorProposal proposal)
     {
         if(proposal.Owner!=_owner)throw new InvalidOperationException("Propuesta de otra sesión.");
         _=GarcTransaction.ReadUnchanged(_battlePath,_hash);
         if(proposal.Changes.Count==0)return;
+        foreach(var (path,fingerprint) in proposal.Dependencies)GarcTransaction.ReadUnchanged(path,fingerprint);
+        CroPreventiveIntegrity.Verify(_battlePath,proposal.Parameters,proposal.Dependencies);
+        foreach(var file in proposal.Files)GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
         _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters);
         byte[] saved=File.ReadAllBytes(_battlePath);_hash=SHA256.HashData(saved);
         bool expected=proposal.Parameters.TryGetValue("Enable",out string? enable)&&enable=="1";

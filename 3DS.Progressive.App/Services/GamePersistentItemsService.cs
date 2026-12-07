@@ -55,9 +55,15 @@ public sealed class GamePersistentItemsService:IProjectEditor
     }
     public IReadOnlyList<EditorGroup> Read(int id){if(id!=1)throw new ArgumentException("Registro inválido.");var data=GarcTransaction.ReadUnchanged(_path,_hash);return[new("Estado",[new("Enable","Persistent Items activado",Patch(data).Changes==0?1:0,0,1)])];}
     public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)
-    {EditorValues.Validate(RandomOptions,options);if(options["Enable"]!=1||!scope.Contains(1)||scope.Any(i=>i!=1))throw new ArgumentException("Selecciona habilitar Persistent Items.");var source=GarcTransaction.ReadUnchanged(_path,_hash);var patch=Patch(source);return new(_owner,"Habilitar Persistent Items",0,[new(_path,source,patch.Bytes)],patch.Changes==0?[]:[new(1,Entries[0].Name,"Instrucciones ARM",patch.Changes.ToString(),"0 pendientes")],new Dictionary<string,string>{{"Game","USUM"}});}
-    public void Save(int id,IReadOnlyDictionary<string,int> values){using var manual=ManualOperationScope.Record(this,id,values);Apply(Preview(values,[id]));}
-    public void Apply(EditorProposal proposal){if(proposal.Owner!=_owner)throw new InvalidOperationException("Propuesta de otra sesión.");_=GarcTransaction.ReadUnchanged(_path,_hash);if(proposal.Changes.Count==0)return;_project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters);_hash=SHA256.HashData(File.ReadAllBytes(_path));if(Patch(File.ReadAllBytes(_path)).Changes!=0)throw new InvalidDataException("No coincide la relectura de Persistent Items.");}
+    {EditorValues.Validate(RandomOptions,options);if(options["Enable"]!=1||!scope.Contains(1)||scope.Any(i=>i!=1))throw new ArgumentException("Selecciona habilitar Persistent Items.");var source=GarcTransaction.ReadUnchanged(_path,_hash);var patch=Patch(source);var parameters=new Dictionary<string,string>{{"Game","USUM"}};
+     if(patch.Changes==0)return new(_owner,"Habilitar Persistent Items",0,[new(_path,source,patch.Bytes)],[],parameters);
+     // HOTFIX-03: Battle.cro and its static.crr entry in the same transaction (legacy recipes: Battle.cro only).
+     var integrity=CroPreventiveIntegrity.Prepare(_path,_project.GameConfiguration.RomFS,source,patch.Bytes,2);foreach(var (k,v) in integrity.Parameters)parameters[k]=v;
+     return new(_owner,"Habilitar Persistent Items",0,integrity.Files,[new(1,Entries[0].Name,"Instrucciones ARM",patch.Changes.ToString(),"0 pendientes"),..integrity.Changes],parameters,integrity.Dependencies);}
+    public void Save(int id,IReadOnlyDictionary<string,int> values){using var manual=ManualOperationScope.Record(this,id,values);var proposal=Preview(values,[id]);CroPreventiveIntegrity.Mark(proposal.Parameters);Apply(proposal);}
+    public void Apply(EditorProposal proposal){if(proposal.Owner!=_owner)throw new InvalidOperationException("Propuesta de otra sesión.");_=GarcTransaction.ReadUnchanged(_path,_hash);if(proposal.Changes.Count==0)return;
+        foreach(var (path,fingerprint) in proposal.Dependencies)GarcTransaction.ReadUnchanged(path,fingerprint);CroPreventiveIntegrity.Verify(_path,proposal.Parameters,proposal.Dependencies);
+        foreach(var file in proposal.Files)GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);_project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters);_hash=SHA256.HashData(File.ReadAllBytes(_path));if(Patch(File.ReadAllBytes(_path)).Changes!=0)throw new InvalidDataException("No coincide la relectura de Persistent Items.");}
     // ------------------------------------------------------------
     // Gate #1: post-battle held-item reconciliation.
     //
