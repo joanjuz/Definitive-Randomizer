@@ -41,6 +41,46 @@ internal static class CroIntegrity
     }
 }
 
+internal enum CroIntegrityStatus{Correct,Repairable,Unrepairable}
+/// <summary>Bytes of one CRO and static.crr as they would be after the integrity repair (unchanged when correct or unrepairable).</summary>
+internal sealed record CroIntegrityPlan(CroIntegrityStatus Status,byte[] Cro,byte[] Crr,IReadOnlyList<string> Repairs,string Summary);
+
+/// <summary>
+/// Integrity of one CRO that an installer is about to patch: its inline hashes and its static.crr entry. Uses the same engine as
+/// «Integridad CRO/CRR». It only classifies hashes: identity, code anchors and compatibility remain the installer's own checks,
+/// which must run again on the repaired bytes. The repair is offered only when every other CRO is already credited by static.crr
+/// and the table has exactly one entry per CRO, so the stale entry can only belong to this CRO.
+/// </summary>
+internal static class CroIntegrityAssist
+{
+    internal static CroIntegrityPlan Plan(string name,byte[] cro,IReadOnlyList<byte[]> others,byte[] crr)
+    {
+        CroIntegrityPlan Fail(string why)=>new(CroIntegrityStatus.Unrepairable,cro,crr,[],why);
+        byte[] repaired;
+        try{repaired=CroIntegrity.Rebuild(cro);}catch(InvalidDataException e){return Fail(name+": "+e.Message);}
+        if(!CroIntegrity.Rebuild(repaired).AsSpan().SequenceEqual(repaired))return Fail(name+": no coincide la verificación de hashes CRO.");
+        if(crr.Length<0x358)return Fail("static.crr incompleto.");
+        int start=BitConverter.ToInt32(crr,0x350),count=BitConverter.ToInt32(crr,0x354);
+        if(count<1||start<0x358||(long)start+32L*count>crr.Length)return Fail("La tabla de static.crr está fuera de rango.");
+        if(count!=others.Count+1)return Fail($"Inventario CRR inválido: static.crr declara {count} módulos y RomFS contiene {others.Count+1} CRO.");
+        var table=Enumerable.Range(0,count).Select(i=>Convert.ToHexString(crr,start+32*i,32)).ToHashSet();
+        if(table.Count!=count)return Fail("Inventario CRR inválido: static.crr repite entradas.");
+        if(others.Any(o=>o.Length<0x80))return Fail("Inventario CRR inválido: hay un CRO incompleto.");
+        var credited=others.Select(Header).ToArray();
+        if(credited.Distinct().Count()!=credited.Length)return Fail("Inventario CRR inválido: dos CRO comparten cabecera.");
+        int foreign=credited.Count(h=>!table.Contains(h));
+        if(foreign>0)return Fail($"static.crr tampoco acredita {foreign} CRO más; esta reparación solo cubre {name}. Revisa la ROM con Integridad CRO/CRR.");
+        byte[] newCrr=CroIntegrity.RebuildCrr(crr,[..others,repaired]);
+        bool croChanged=!repaired.AsSpan().SequenceEqual(cro),crrChanged=!newCrr.AsSpan().SequenceEqual(crr);
+        if(!croChanged&&!crrChanged)return new(CroIntegrityStatus.Correct,cro,crr,[],"Integridad CRO/CRR correcta.");
+        var repairs=new List<string>();
+        if(croChanged)repairs.Add(name+" · hashes internos SHA-256 (cabecera 0x00–0x7F)");
+        if(crrChanged)repairs.Add($"static.crr · entrada de {name} (tabla 0x{start:X}, {count} entradas)");
+        return new(CroIntegrityStatus.Repairable,repaired,newCrr,repairs,"Integridad CRO/CRR desactualizada y reparable: "+string.Join("; ",repairs)+".");
+    }
+    private static string Header(byte[] cro)=>Convert.ToHexString(SHA256.HashData(cro.AsSpan(0,0x80)));
+}
+
 internal sealed class GameCroIntegrityService(GameProjectSession project)
 {
     private readonly Guid _owner=Guid.NewGuid();

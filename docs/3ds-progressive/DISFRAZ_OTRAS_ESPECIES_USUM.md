@@ -35,14 +35,50 @@ Retirar restaura las cuatro instrucciones originales y deja el bloque desactivad
 | Ultra Sol | `00040000001B5000` | `Battle.cro` `334AB920…` (el mismo en los dos juegos), por anclas: los 4 manejadores y las 5 funciones del juego que llama la rutina |
 | Ultra Luna | `00040000001B5100` | ídem |
 
+## Integridad CRO/CRR asistida
+
+Disfraz exige que los hashes internos de `Battle.cro` correspondan a su contenido y que `static.crr` tenga exactamente una entrada para él. Player Level Caps, Mega Ability Sync y Persistent Items (Gen7) escriben `Battle.cro` sin actualizar `static.crr`. Si se instalan antes, Disfraz se bloqueaba con «static.crr no acredita Battle.cro».
+
+El instalador distingue tres estados:
+
+| Estado | Condición | Resultado |
+|---|---|---|
+| Correcta | Hashes y entrada al día | Instalación normal |
+| Desactualizada y reparable | Solo fallan los hashes de `Battle.cro` o su entrada en `static.crr`. El resto de CRO de RomFS están acreditados, sin repetidos. La tabla tiene exactamente un módulo por CRO. | Reparación en memoria con el motor de «Integridad CRO/CRR» (`CroIntegrity.Rebuild` y `RebuildCrr`); después, la inspección completa de Disfraz se repite sobre los bytes reparados |
+| Desconocida, parcial o incompatible | Inventario distinto, entradas repetidas, otro CRO sin acreditar, cabecera CRO0 ausente o código incompatible tras reparar | Rechazo sin escribir; se indica el motivo |
+
+- **Opt-in explícito.** La opción «Integridad CRO/CRR» (`RepairIntegrity`) está desactivada por defecto. Si está desactivada y la reparación es posible, la vista previa falla e indica que se active. Los guardados de registro y las recetas anteriores no la incluyen, así que nunca reparan en silencio.
+- **Vista previa.** Lista los recursos reparados («hashes internos SHA-256» y «entrada de Battle.cro» en `static.crr`). También indica el alcance: solo hashes; la identidad la siguen acreditando el título, las 9 huellas de código, los enlaces y los conflictos.
+- **Una sola transacción.** La reparación y la instalación forman una única entrada del historial con los bytes originales. Deshacer restaura exactamente los archivos desactualizados. La propuesta depende del NCCH y de las huellas de los demás CRO. Si cualquiera cambia o aparece un CRO nuevo, caduca. Cancelar o fallar no escribe nada.
+- **Sin acreditación de código desconocido.** Recalcular hashes no cambia la decisión sobre el código. Un punto de Disfraz ajeno se rechaza tanto con hashes válidos como desactualizados.
+- **Historial V3 y Global Template.** La entrada registra `RepairIntegrity=1` e `IntegrityRepair` con los recursos. Global Template y Batch reproducen Disfraz por registro (solo `Enable`): sobre una ROM desactualizada fallan de forma determinista, sin diálogos ni reparación. Reproducir con reparación queda para la integración de perfiles (P1.4), no para este cambio.
+
+### Cobertura de otros instaladores
+
+- **Cubierto:** Disfraz (USUM).
+- **Requieren investigación antes de reutilizar `CroIntegrityAssist`:**
+  - Caramelo multiuso: `DllBag.cro` en SM y `Bag.cro` en USUM. Tiene sus propios rechazos «static.crr no acredita…».
+  - Mentas USUM: exige el inventario CRR completo de `Bag.cro`.
+  - Persistent Items Gen6, Player Caps XY y tiendas: escriben `static.crr` o `.crr` con reglas propias.
+  - Multitipo y Sistema Alfa: PR en borrador, fuera de `main`.
+- **Pendiente de decisión:** Player Level Caps, Mega Ability Sync y Persistent Items (Gen7) dejan `static.crr` desactualizado al escribir `Battle.cro`. Corregirlo en origen cambiaría sus resultados; no se aborda aquí.
+
 ## Pruebas
 
 - **Juego (propietario, 25-11-2026):** prototipo con exactamente esta rutina, «se comporta perfectamente» en US y UM. La pantalla negra al salir del combate la causaba un truco anti-ghosting de otra versión del juego, ajeno al parche.
-- `--disguise-only` (CI): 9. Destinos de la rutina en cualquier posición, rechazos, editor sin escritura y Sol/Luna no ofrecido.
-- `--disguise-real <RomFS US> <RomFS UM> <ExeFS UM>` (copias reales, en memoria): 23.
+- `--disguise-only` (CI): 20.
+  - Destinos de la rutina en cualquier posición, rechazos, editor sin escritura y Sol/Luna no ofrecido.
+  - Clasificación de integridad con CRO sintéticos: correcta, CRR desactualizado, hashes internos desactualizados, inventario inválido, entradas repetidas, otro CRO sin acreditar, tabla rota, no CRO e idempotencia.
+- `--disguise-real <RomFS US> <RomFS UM> <ExeFS UM>` (copias reales, en memoria y proyectos temporales): 43.
   - Instalación, doble instalación, retirada, reinstalación con el mismo bloque y punto ajeno.
   - **Player Level Caps y Mega Ability Sync en los dos órdenes**, y Persistent Items instalable.
   - Editor: historial, deshacer exacto y Global Template.
+  - **Integridad asistida** con el inventario CRO completo de UM:
+    - Caso de partida: `Battle.cro` con Mega Ability Sync y `static.crr` sin actualizar.
+    - Sin reparación silenciosa (opción desactivada o receta de registro), vista previa sin escritura y cancelación.
+    - Caducidad por otro CRO o por inventario, fallo con `static.crr` bloqueado sin escritura parcial y una sola entrada de historial.
+    - Resultado acreditado sin tocar otros CRO, idempotencia y deshacer exacto.
+    - Hashes internos desactualizados, código ajeno con hashes válidos y desactualizados, e inventario inválido.
 - `native/3ds/disguise-usum/generate.py --check` (CI): la plantilla coincide con `disguise.s` y con el prototipo validado.
 
 ## Estado
