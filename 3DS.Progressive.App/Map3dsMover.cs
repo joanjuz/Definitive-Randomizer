@@ -116,8 +116,9 @@ internal sealed class Map3dsMover(Func<IMapEditorBackend, int, int, int, int, st
         if (!config.XY && !config.ORAS) return null;
         var service = new Map3dsNpcMoveService(session);
         var catchZones = new Map3dsCatchZoneService(session);
-        // The last previewed catch zone: saving the same zone, cells and source applies it as shown (no new draw).
-        (int Zone, (int X, int Y)[] Cells, int? Source, ThreeDS.Progressive.Models.EditorProposal Proposal)? frozen = null;
+        // The last previewed catch zone: only saving the same adapter, zone, cells and source applies it, as shown.
+        // Without one, saving is refused: it never prepares (nor draws) a change that was not previewed.
+        (Gen6MapBackend Backend, int Zone, (int X, int Y)[] Cells, int? Source, ThreeDS.Progressive.Models.EditorProposal Proposal)? frozen = null;
         static (int X, int Y)[] Key(IReadOnlyCollection<(int X, int Y)> cells) => cells.Distinct().OrderBy(c => c.Y).ThenBy(c => c.X).ToArray();
         return new Map3dsMover((backend, zone, npc, x, y) =>
         {
@@ -140,16 +141,18 @@ internal sealed class Map3dsMover(Func<IMapEditorBackend, int, int, int, int, st
         }, paintCatch: (backend, zone, cells, source) =>
         {
             if (backend is not Gen6MapBackend gen6) throw new InvalidOperationException("El adaptador no admite escritura.");
-            var proposal = frozen is { } f && f.Zone == zone && f.Source == source && f.Cells.SequenceEqual(Key(cells)) ? f.Proposal : catchZones.Preview(gen6, zone, cells, source);
+            var previewed = frozen;
             frozen = null;
-            catchZones.Apply(proposal);
-            return proposal.Action;
+            if (previewed is not { } f || !ReferenceEquals(f.Backend, gen6) || f.Zone != zone || f.Source != source || !f.Cells.SequenceEqual(Key(cells)))
+                throw new InvalidOperationException("No hay una previsualización vigente de esta zona de captura: vuelve a previsualizar antes de guardar.");
+            catchZones.Apply(f.Proposal);
+            return f.Proposal.Action;
         }, previewCatch: (backend, zone, cells, source) =>
         {
             if (backend is not Gen6MapBackend gen6) throw new InvalidOperationException("El adaptador no admite escritura.");
             frozen = null;
             var proposal = catchZones.Preview(gen6, zone, cells, source);
-            frozen = (zone, Key(cells), source, proposal);
+            frozen = (gen6, zone, Key(cells), source, proposal);
             return string.Join(" ", proposal.Changes.Where(c => c.Key is "catch.grass" or "catch.grass-header").Select(c => $"{c.Field}: {c.After}."));
         }, addReminder: config.XY ? (backend, zone, x, y, facing) =>
         {

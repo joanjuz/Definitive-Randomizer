@@ -145,6 +145,42 @@ internal static class Map3dsCatchGrassChecks
         }
         using (var f = new Fixture(GameVersion.XY))
         {
+            // The real editor flow (Map3dsMover.For): Previsualizar → Guardar writes the frozen draw; anything else is refused.
+            var service = new Map3dsCatchZoneService(f.Session);
+            byte[][] zones = [Map3dsCatchZoneChecks.Zone(0, [new(12, 12)], empty), d.Zones[1], d.Zones[2]];
+            f.WriteGarc(service.ZoneArchive, zones, f.Game.GetGARCReference("encdata"));
+            f.WriteGarc(service.BlockArchive, d.Blocks, f.Game.GetGARCReference("mapGR"));
+            byte[] zoneFile = File.ReadAllBytes(service.ZoneArchive), blockFile = File.ReadAllBytes(service.BlockArchive);
+            bool Untouched() => File.ReadAllBytes(service.ZoneArchive).AsSpan().SequenceEqual(zoneFile) && File.ReadAllBytes(service.BlockArchive).AsSpan().SequenceEqual(blockFile);
+            bool Refused(Action save) { try { save(); return false; } catch (InvalidOperationException ex) { return ex.Message.Contains("vuelve a previsualizar", StringComparison.Ordinal); } }
+            var mover = ThreeDS.Progressive.Map3dsMover.For(f.Session)!;
+            var backend = Map3dsCatchZoneChecks.Backend((zones, d.Matrices, d.Blocks));
+            (int X, int Y)[] cells = [(32, 2), (33, 2)];
+            int entries = f.Session.History.Read().Entries.Count;
+            check(Refused(() => mover.PaintCatch(backend, 1, cells, 0)) && Untouched(), "CatchGrassFlow_SaveWithoutPreviewIsRefused");
+            string shown = mover.PreviewCatch(backend, 1, cells, 0)!;
+            check(shown.Contains("Hierba normal") && shown.Contains("semilla") && Untouched(), "CatchGrassFlow_PreviewShowsTheDrawAndWritesNothing");
+            check(Refused(() => mover.PaintCatch(backend, 1, [(32, 2)], 0)) && Untouched(), "CatchGrassFlow_OtherCellsInvalidateThePreview");
+            check(Refused(() => mover.PaintCatch(backend, 1, cells, 0)) && Untouched(), "CatchGrassFlow_RefusedSaveConsumesThePreview");
+            mover.PreviewCatch(backend, 1, cells, 0);
+            check(Refused(() => mover.PaintCatch(Map3dsCatchZoneChecks.Backend((zones, d.Matrices, d.Blocks)), 1, cells, 0)) && Untouched(), "CatchGrassFlow_AnotherAdapterInvalidatesThePreview");
+            shown = mover.PreviewCatch(backend, 1, [(33, 2), (32, 2)], 0)!;
+            string seed = new string(shown[(shown.IndexOf("semilla ", StringComparison.Ordinal) + 8)..].TakeWhile(char.IsDigit).ToArray());
+            byte[] expected = service.Preview(backend, 1, cells, 0, seed: int.Parse(seed)).Files.Single(x => x.Path == service.ZoneArchive).Proposed();
+            mover.PaintCatch(backend, 1, cells, 0);
+            var entry = f.Session.History.Read().Entries[^1];
+            check(f.Session.History.Read().Entries.Count == entries + 1 && entry.Parameters!["GrassSeed"] == seed && File.ReadAllBytes(service.ZoneArchive).AsSpan().SequenceEqual(expected),
+                "CatchGrassFlow_SaveWritesExactlyThePreviewedDraw");
+            check(Refused(() => mover.PaintCatch(backend, 1, cells, 0)) && f.Session.History.Read().Entries.Count == entries + 1, "CatchGrassFlow_APreviewIsSavedOnlyOnce");
+            byte[] written = File.ReadAllBytes(service.ZoneArchive);
+            var stale = Map3dsCatchZoneChecks.Backend((zones, d.Matrices, d.Blocks));
+            bool staleRefused = false;
+            try { mover.PreviewCatch(stale, 0, [(10, 10)], null); mover.PaintCatch(stale, 0, [(10, 10)], null); }
+            catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException) { staleRefused = true; }
+            check(staleRefused && File.ReadAllBytes(service.ZoneArchive).AsSpan().SequenceEqual(written), "CatchGrassFlow_PreviewOverStaleFilesIsNotSaved");
+        }
+        using (var f = new Fixture(GameVersion.XY))
+        {
             var service = new Map3dsCatchZoneService(f.Session);
             foreach (var (table, label) in new[] { (Table(0, true), "disabled"), (Table(1, true), "valid") })
             {

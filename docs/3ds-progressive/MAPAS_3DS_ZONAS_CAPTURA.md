@@ -85,7 +85,10 @@ Las casillas pintadas (`0x20002004`) usan la **hierba normal**: el primer grupo 
 - **Especies.** Filtro por defecto del editor «Encuentros» en X/Y: generaciones 1–6, sin legendarios ni legendarios de evento, forma 0. Cada slot se sortea de forma uniforme con un generador propio (`System.Random` con semilla de 31 bits).
 - **Niveles,** tomados de la propia tabla: slot a slot del primer grupo terrestre (1–4) con 12 slots válidos; si no lo hay, todos los slots reciben el intervalo de los demás slots válidos de la tabla (agua, pesca, Golpe Roca u hordas). Si la tabla no tiene ninguno, no se escribe.
 - **Qué cambia.** Solo el byte 0 y los 48 bytes de la hierba; se comprueba byte a byte. Si la zona ya tenía tabla, se reescribe en su sitio con el mismo tamaño; las demás partes del `ZO` no cambian. Si el origen cambia al volver a pintar una zona con tabla, la tabla no se sustituye.
-- **Vista previa congelada.** La previsualización sortea una vez y guarda la propuesta; «Guardar» con las mismas casillas y origen escribe esos bytes sin volver a sortear.
+- **Vista previa congelada.**
+  - La previsualización sortea una vez y guarda la propuesta.
+  - «Guardar» con el mismo mapa cargado, las mismas casillas y el mismo origen escribe esos bytes sin volver a sortear.
+  - Si no hay una previsualización vigente, el guardado se rechaza y pide previsualizar de nuevo. Pasa si no se previsualizó, si cambiaron las casillas, el origen o el mapa cargado, o si ya se guardó o se rechazó. Nunca se prepara ni se sortea en el guardado.
 - **Historial.** La misma entrada `map.catch-zone` añade, solo cuando repara: `Grass` (`generated` o `header-enabled`), `GrassHeader` (antes → después), y al generar `GrassSeed`, `GrassLevels` (`group:N` o `table-range`), `GrassFilter` y la lista `GrassSlots` (especie, nivel mínimo y máximo). La semilla se registra como `legacy-int32` con generador local; Personal figura entre las dependencias. Deshacer restaura los archivos; con la semilla registrada se obtiene la misma tabla. Las zonas sobre hierba válida conservan los parámetros de siempre.
 - OR/AS no cambia: su formato de tabla es otro y no se ha examinado.
 
@@ -100,13 +103,13 @@ El editor usa solo valores y estructuras leídos de los juegos.
 
 ## Pruebas
 
-- **`--map3ds-catch-zones-only`** (45 comprobaciones sintéticas):
+- **`--map3ds-catch-zones-only`** (53 comprobaciones sintéticas):
   - valores por familia y mapa de zonas;
   - dueño de cada casilla y usos de los bloques;
   - casillas y tabla en X/Y y OR/AS: inserción antes de la parte 4 y copia `EN`;
   - rechazos, incluidas la copia `EN` ausente o distinta;
   - relectura;
-  - hierba normal X/Y: estados, conflictos, niveles, cabecera, preservación byte a byte, misma semilla → misma hierba, y el servicio sobre un proyecto X/Y sintético (tabla inexistente, tabla sin hierba, cabecera deshabilitada, hierba válida, historial, deshacer y reproducción con la semilla registrada).
+  - hierba normal X/Y: estados, conflictos, niveles, cabecera, preservación byte a byte, misma semilla → misma hierba, y el servicio sobre un proyecto X/Y sintético (tabla inexistente, tabla sin hierba, cabecera deshabilitada, hierba válida, historial, deshacer y reproducción con la semilla registrada), y el flujo real del editor: sin previsualizar no se guarda, otra selección o mapa invalida la propuesta, se guarda una sola vez y escribe exactamente lo previsualizado.
 - **`--map3ds-catch-zones-ui-only`** (12 fuera de pantalla):
   - botón, origen de la tabla, clic y rectángulo;
   - vista previa obligatoria y guardado;
