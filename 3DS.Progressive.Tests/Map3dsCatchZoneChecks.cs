@@ -288,6 +288,10 @@ internal static class Map3dsCatchZoneChecks
         Console.WriteLine($"Zona {zone} ({before.Zones.First(z => z.Id == zone).Name}): tabla {(hadTable ? "sí" : "no")}, {before.EncounterCells(zone).Count} casillas con encuentros; rectángulo ({x1},{y1})–({x2},{y2}) = {cells.Count} casillas; origen de la tabla {source}");
         Console.WriteLine("Comprobación: " + before.ValidateCatchCells(zone, cells, source).Reason);
         var proposal = service.Preview(before, zone, cells, source);
+        // X/Y: the table may get its normal grass generated or enabled (HOTFIX-01); the same seed is reused below.
+        bool grass = proposal.Parameters.ContainsKey("Grass");
+        int? grassSeed = proposal.Parameters.TryGetValue("GrassSeed", out var drawn) ? int.Parse(drawn, System.Globalization.CultureInfo.InvariantCulture) : null;
+        foreach (var change in proposal.Changes.Where(c => c.Key is "catch.grass" or "catch.grass-header")) Console.WriteLine($"{change.Field}: {change.Before} → {change.After}");
         bool previewSafe = File.ReadAllBytes(zones).AsSpan().SequenceEqual(zonesBefore) && File.ReadAllBytes(blocks).AsSpan().SequenceEqual(blocksBefore);
         Console.WriteLine((previewSafe ? "PASS" : "FAIL") + " CatchReal_PreviewWritesNothing");
         service.Apply(proposal);
@@ -295,7 +299,11 @@ internal static class Map3dsCatchZoneChecks
         var now = after.EncounterCells(zone).ToHashSet();
         bool painted = cells.All(now.Contains) && now.Count == before.EncounterCells(zone).Count + cells.Count;
         Console.WriteLine((painted ? "PASS" : "FAIL") + $" CatchReal_ReopenedWithTheNewEncounterCells ({now.Count})");
-        bool table = after.HasEncounterTable(zone) && (hadTable ? after.EncounterTable(zone)!.SequenceEqual(before.EncounterTable(zone)!) : after.EncounterTable(zone)!.SequenceEqual(before.EncounterTable(source)!));
+        byte[] expectedBase = hadTable ? before.EncounterTable(zone)! : before.EncounterTable(source)!, written = after.EncounterTable(zone) ?? [];
+        bool table = after.HasEncounterTable(zone) && (grass
+            ? written.Length == expectedBase.Length && Gen6CatchZones.CheckXYGrass(written).State == Gen6CatchZones.XYGrassState.Valid
+                && Enumerable.Range(0, written.Length).All(i => written[i] == expectedBase[i] || i == 0 || (i >= Gen6CatchZones.XYHeaderSize && i < Gen6CatchZones.XYHeaderSize + (Gen6CatchZones.XYGrassSlots * 4)))
+            : written.SequenceEqual(expectedBase));
         Console.WriteLine((table ? "PASS" : "FAIL") + " CatchReal_ZoneTableIsTheSourceCopyOrUnchanged");
         var layout = before.Layout(zone);
         var touched = cells.Select(c => layout.BlockAt(c.X / layout.BlockCells, c.Y / layout.BlockCells)).ToHashSet();
@@ -315,7 +323,7 @@ internal static class Map3dsCatchZoneChecks
             + (onlyCells ? "" : " · el bloque cambió fuera de las casillas"));
         var zb = new GARC.MemGARC(zonesBefore).Files; var za = new GARC.MemGARC(File.ReadAllBytes(zones)).Files;
         // In OR/AS the «EN» copy of the tables (last member) gets the new table too.
-        var allowed = new HashSet<int>(hadTable ? [] : session.GameConfiguration.ORAS ? [zone, before.SharedTablesMember] : [zone]);
+        var allowed = new HashSet<int>(hadTable ? grass ? [zone] : [] : session.GameConfiguration.ORAS ? [zone, before.SharedTablesMember] : [zone]);
         var differing = Enumerable.Range(0, Math.Min(za.Length, zb.Length)).Where(i => !za[i].AsSpan().SequenceEqual(zb[i])).ToArray();
         bool otherZones = za.Length == zb.Length && differing.All(allowed.Contains);
         Console.WriteLine((otherZones ? "PASS" : "FAIL") + $" CatchReal_OtherZonesByteIdentical (miembros cambiados: {string.Join(",", differing)})");
@@ -337,7 +345,7 @@ internal static class Map3dsCatchZoneChecks
         RestorePoints.Undo(session.History, session.ProjectRoot, entry.Id);
         bool restored = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zones))) == zonesHash && Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(blocks))) == blocksHash;
         Console.WriteLine((restored ? "PASS" : "FAIL") + " CatchReal_UndoRestoresBothOriginalArchives");
-        service.Apply(service.Preview(Gen6MapBackend.FromConfig(session.GameConfiguration), zone, cells, source));
+        service.Apply(service.Preview(Gen6MapBackend.FromConfig(session.GameConfiguration), zone, cells, source, grassSeed));
         bool stale = false;
         try { service.Preview(before, zone, cells, source); } catch (InvalidDataException) { stale = true; }
         RestorePoints.Undo(session.History, session.ProjectRoot, session.History.Read().Entries.Last().Id);
@@ -345,7 +353,11 @@ internal static class Map3dsCatchZoneChecks
         bool restoredAgain = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zones))) == zonesHash && Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(blocks))) == blocksHash;
         if (!(previewSafe && painted && table && otherBlocks && onlyCells && otherZones && editor && shared && recorded && restored && stale && restoredAgain)) throw new InvalidDataException("La prueba real de zonas de captura falló.");
         if (!reapply) { Console.WriteLine("La copia queda como estaba (sin el cambio)."); return; }
-        service.Apply(service.Preview(Gen6MapBackend.FromConfig(session.GameConfiguration), zone, cells, source));
+        var final = service.Preview(Gen6MapBackend.FromConfig(session.GameConfiguration), zone, cells, source, grassSeed);
+        service.Apply(final);
+        bool same = Gen6MapBackend.FromConfig(session.GameConfiguration).EncounterTable(zone)!.SequenceEqual(written);
+        Console.WriteLine((same ? "PASS" : "FAIL") + " CatchReal_ReappliedWithTheSameSeedGivesTheSameTable" + (grassSeed is int g ? $" (semilla {g})" : ""));
+        if (!same) throw new InvalidDataException("La reaplicación no reprodujo la misma tabla.");
         Console.WriteLine("Zona de captura aplicada de nuevo en la copia para la prueba jugable · gameplay NOT tested");
     }
 

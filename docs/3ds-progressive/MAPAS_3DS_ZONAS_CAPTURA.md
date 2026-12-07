@@ -115,7 +115,7 @@ El editor usa solo valores y estructuras leídos de los juegos.
   - vista previa obligatoria y guardado;
   - panel en OR/AS;
   - la previsualización muestra la hierba preparada y una preparación rechazada impide guardar.
-- **`--map3ds-catch-zone-probe`**, copias reales:
+- **`--map3ds-catch-zone-probe`**, copias reales. En X/Y admite la reparación de la hierba normal: comprueba que solo cambian el byte 0 y la hierba, y reaplica con la semilla registrada:
 
 | Juego | Caso | Resultado |
 | --- | --- | --- |
@@ -123,6 +123,7 @@ El editor usa solo valores y estructuras leídos de los juegos.
 | X | zona 259, Ruta 2, con tabla: 10 casillas | 9/9; el editor de encuentros sigue con 54 ubicaciones; sin dejar cambios |
 | X | zona 4, interior de Pueblo Boceto (una sola zona), sin tabla: 4 casillas | 9/9; el editor de encuentros pasa de 54 a 55; sin dejar cambios |
 | X | casillas de la Ruta 2 pedidas para Pueblo Acuarela | rechazado: «pertenece a la zona 259» |
+| Y | zona 211, Ciudad Fluxus, con tabla sin hierba normal y 13 casillas ya pintadas: 1 casilla más (60, 58) | 10/10. Hierba normal generada (12 slots, niveles 34–36 del grupo 1) y byte 0 de la cabecera `00` → `01`. Solo cambian el miembro 211 (cabecera y hierba) y el bloque 945; las demás tablas quedan idénticas. La reaplicación con la semilla registrada da la misma tabla. La reconstrucción Full3DS reextraída coincide byte a byte con la copia (RomFS y ExeFS) |
 | Rubí Omega | zona 6, Villa Raíz, sin tabla: 24 casillas (92–97, 172–175) y tabla de la Ruta 101 | 11/11. Cambian solo los miembros 6 y 537 (`EN`) y 24 casillas del bloque 6. El editor de encuentros pasa de 150 a 151 ubicaciones y las 151 copias `EN` coinciden con sus zonas. Deshacer devuelve los dos archivos originales. Verificado por separado con un lector propio |
 
 - **`--map3ds-catch-zone-rebuild`:** las imágenes 3DS contienen byte a byte los archivos editados.
