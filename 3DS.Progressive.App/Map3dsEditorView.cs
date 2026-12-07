@@ -756,7 +756,7 @@ internal sealed partial class Map3dsEditorView : UserControl
         _details.Children.Add(buttons);
         _catchResult = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Res("TextSoft"), Margin = new Thickness(0, 6, 0, 0) };
         _details.Children.Add(_catchResult);
-        _details.Children.Add(new TextBlock { Text = "Solo cambian los permisos de las casillas (y la tabla si no existía): la hierba nueva no se ve en el juego. " + GameplayNotice,
+        _details.Children.Add(new TextBlock { Text = "Solo cambian los permisos de las casillas (y la tabla si no existía; en X/Y, también su hierba normal si falta o está deshabilitada): la hierba nueva no se ve en el juego. " + GameplayNotice,
             TextWrapping = TextWrapping.Wrap, Foreground = Res("TextSoft"), FontSize = 11, Margin = new Thickness(0, 6, 0, 0) });
         _canvas.PickingCell = true;
         CatchSelectionChanged();
@@ -822,10 +822,18 @@ internal sealed partial class Map3dsEditorView : UserControl
         if (_catchCells is null || _catchResult is null || _catchSave is null || CurrentZone is not int zone || _backend is not IMapCatchZones zones) return false;
         int? source = _catchSource?.SelectedValue is int s ? s : null;
         var check = zones.ValidateCatchCells(zone, _catchCells.ToArray(), source);
-        _catchResult.Text = check.Reason;
-        _catchChecked = check.Allowed;
-        _catchSave.IsEnabled = check.Allowed;
-        return check.Allowed;
+        string text = check.Reason;
+        bool allowed = check.Allowed;
+        if (allowed && _mover is not null)
+        {
+            // Prepares the change (and any grass drawn for it) now: saving writes exactly what is shown here.
+            try { if (_mover.PreviewCatch(_backend, zone, _catchCells.ToArray(), source) is { Length: > 0 } extra) text += " " + extra; }
+            catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or IOException or ArgumentException) { text = "No se puede guardar: " + ex.Message; allowed = false; }
+        }
+        _catchResult.Text = text;
+        _catchChecked = allowed;
+        _catchSave.IsEnabled = allowed;
+        return allowed;
     }
 
     /// <summary>Writes the previewed cells through the project history and reloads the zone from disk.</summary>

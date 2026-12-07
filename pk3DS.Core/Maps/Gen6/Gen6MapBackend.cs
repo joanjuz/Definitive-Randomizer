@@ -573,6 +573,25 @@ public sealed partial class Gen6MapBackend : IMapEditorBackend, IMapResourceProv
             table = $"La zona no tiene encuentros: se creará su tabla copiando la de la zona {source:000} tal como está ahora (también si está randomizada); después se puede editar en «Encuentros»."
                 + (Game == Gen6Title.ORAS ? " En Rubí Omega/Zafiro Alfa se añade también a la copia compartida de las tablas (EN)." : "");
         }
+        if (Game == Gen6Title.XY)
+        {
+            // The painted cells use normal grass: the table they read must have it, or it is generated/enabled.
+            byte[] effective = EncounterTable(HasEncounterTable(zone) ? zone : sourceZone!.Value)!;
+            var grass = Gen6CatchZones.CheckXYGrass(effective);
+            switch (grass.State)
+            {
+                case Gen6CatchZones.XYGrassState.Conflict:
+                    return new(false, grass.Reason);
+                case Gen6CatchZones.XYGrassState.Absent when Gen6CatchZones.XYGrassLevels(effective) is null:
+                    return new(false, grass.Reason + " Tampoco tiene ningún Pokémon del que tomar los niveles; añade la hierba en «Encuentros».");
+                case Gen6CatchZones.XYGrassState.Absent:
+                    table += " " + grass.Reason + " Se randomizará solo ese apartado (las demás modalidades no cambian) y se habilitará su cabecera; la previsualización muestra el resultado.";
+                    break;
+                case Gen6CatchZones.XYGrassState.HeaderDisabled:
+                    table += " " + grass.Reason + " Solo se habilitará ese byte; los Pokémon no cambian.";
+                    break;
+            }
+        }
         int already = EncounterCells(zone).Count;
         return new(true, $"Se pueden convertir {cells.Count} casillas de suelo normal en suelo con encuentros de {format.Name} (0x{format.EncounterGrass:X8}) en {blocks.Count} bloque{(blocks.Count == 1 ? "" : "s")}; la zona ya tenía {already}. {table} " +
             "La hierba no se verá: el modelo del mapa no cambia." + (Game == Gen6Title.XY ? " Aprobado en el juego en X (Pueblo Acuarela)." : " No se ha probado en el juego."));

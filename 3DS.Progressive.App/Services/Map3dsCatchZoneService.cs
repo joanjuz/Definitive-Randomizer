@@ -12,6 +12,9 @@ namespace ThreeDS.Progressive.Services;
 /// its part 3 receives a copy of another zone's table (in OR/AS also the «EN» copy of the tables, last member of the
 /// same archive). Both archives are rebuilt and re-read and go into one
 /// history entry, so they are undone and rebuilt together.
+/// In X/Y the painted cells use normal grass: when the table they read (copied or existing) has none, only that group is
+/// randomized (with its seed) and its header enabled; when it has 12 valid Pokémon behind a disabled header, only the
+/// header byte is enabled. Valid grass and every other group are kept byte for byte.
 /// </summary>
 internal sealed class Map3dsCatchZoneService
 {
@@ -30,7 +33,8 @@ internal sealed class Map3dsCatchZoneService
     internal string BlockArchive => Path.Combine(_project.GameConfiguration.RomFS, _project.GameConfiguration.GetGARCFileName("mapGR"));
 
     /// <summary>Builds the change without writing anything.</summary>
-    internal EditorProposal Preview(Gen6MapBackend backend, int zone, IReadOnlyCollection<(int X, int Y)> cells, int? sourceZone)
+    /// <remarks>The grass drawn, if any, is frozen in the proposal: applying it never draws again. <paramref name="seed"/> replays a recorded draw.</remarks>
+    internal EditorProposal Preview(Gen6MapBackend backend, int zone, IReadOnlyCollection<(int X, int Y)> cells, int? sourceZone, int? seed = null)
     {
         var check = backend.ValidateCatchCells(zone, cells, sourceZone);
         if (!check.Allowed) throw new InvalidOperationException(check.Reason);
@@ -48,10 +52,20 @@ internal sealed class Map3dsCatchZoneService
         {
             new(zone, $"Zona {zone:000}", "Casillas con encuentros", $"{backend.EncounterCells(zone).Count}", $"+{cells.Count} (bloques {string.Join(", ", byBlock.Keys.Order())})", "catch.cells"),
         };
+        // X/Y: the grass the painted cells read, repaired when it is missing or its header disabled.
+        byte[]? baseTable = newTable ? backend.EncounterTable(sourceZone!.Value) : backend.EncounterTable(zone);
+        Gen6CatchZones.XYGrassRepair? grass = null;
+        if (config.XY && baseTable is not null)
+        {
+            bool draw = Gen6CatchZones.CheckXYGrass(baseTable).State == Gen6CatchZones.XYGrassState.Absent;
+            if (draw) seed ??= System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue);
+            grass = Gen6CatchZones.RepairXYGrass(baseTable, draw ? GrassPool(config) : [], new Random(seed ?? 0));
+        }
+        if (grass?.LevelSource is null) seed = null;
         if (newTable)
         {
             int source = sourceZone!.Value;
-            byte[] table = backend.EncounterTable(source) ?? throw new InvalidOperationException("La zona de origen no tiene tabla.");
+            byte[] table = grass?.Table ?? baseTable ?? throw new InvalidOperationException("La zona de origen no tiene tabla.");
             if (config.ORAS)
             {
                 // The zone and the «EN» copy of every table are members of the same archive: one rewrite, one history entry.
@@ -62,6 +76,16 @@ internal sealed class Map3dsCatchZoneService
             else files.Add(Rewrite(ZoneArchive, config.GetGARCReference("encdata"), [zone], i => backend.ZoneBytes(i), (_, current) => Gen6CatchZones.AddTable(current, table, backend.CatchFormat)));
             changes.Add(new BatchChange(zone, $"Zona {zone:000}", "Tabla de encuentros", "—", $"copia de la zona {source:000}", "catch.table"));
         }
+        else if (grass is not null)
+            files.Add(Rewrite(ZoneArchive, config.GetGARCReference("encdata"), [zone], i => backend.ZoneBytes(i), (_, current) => Gen6CatchZones.ReplaceXYTable(current, grass.Table)));
+        if (grass is not null)
+        {
+            if (grass.LevelSource is not null)
+                changes.Add(new BatchChange(zone, $"Zona {zone:000}", "Hierba normal", "vacía (ruta sin encuentros de hierba normal)",
+                    $"randomizada: {GrassSummary(grass.Table)} · semilla {seed!.Value.ToString(inv)}", "catch.grass"));
+            if (grass.HeaderAfter != grass.HeaderBefore)
+                changes.Add(new BatchChange(zone, $"Zona {zone:000}", "Cabecera de hierba normal", $"0x{grass.HeaderBefore:X2} (deshabilitada)", $"0x{grass.HeaderAfter:X2}", "catch.grass-header"));
+        }
         var parameters = new Dictionary<string, string>
         {
             { "ActionId", ActionId }, { "Game", config.XY ? "XY" : "ORAS" }, { "Zone", zone.ToString(inv) }, { "Cells", cells.Count.ToString(inv) },
@@ -69,6 +93,21 @@ internal sealed class Map3dsCatchZoneService
             { "Value", "0x" + backend.CatchFormat.EncounterGrass.ToString("X8", inv) },
             { "TableSource", newTable ? sourceZone!.Value.ToString(inv) : "existing" }, { "Gameplay", "not tested" },
         };
+        var details = new System.Text.Json.Nodes.JsonObject { ["CellList"] = HistoryRecords.Cells(cells) };
+        if (grass is not null)
+        {
+            // Only when something was repaired: catch zones over valid grass keep the parameters they always had.
+            parameters["Grass"] = grass.LevelSource is null ? "header-enabled" : "generated";
+            parameters["GrassHeader"] = $"0x{grass.HeaderBefore:X2}->0x{grass.HeaderAfter:X2}";
+            if (grass.LevelSource is not null)
+            {
+                parameters["GrassSeed"] = seed!.Value.ToString(inv);
+                parameters["GrassLevels"] = grass.LevelSource;
+                parameters["GrassFilter"] = GrassFilter;
+                details["GrassSlots"] = new System.Text.Json.Nodes.JsonArray(Enumerable.Range(0, Gen6CatchZones.XYGrassSlots)
+                    .Select(i => Gen6CatchZones.XYSlot(grass.Table, i)).Select(s => (System.Text.Json.Nodes.JsonNode)HistoryCapture.Numbers([s.Species, s.Min, s.Max])).ToArray());
+            }
+        }
         var preconditions = byBlock.Keys.Order().Select(b => HistoryRecords.Member(_project.History.ProjectRoot, BlockArchive, b, backend.BlockBytes(b)!)).ToList();
         preconditions.Add(HistoryRecords.Member(_project.History.ProjectRoot, ZoneArchive, zone, backend.ZoneBytes(zone)!));
         if (newTable)
@@ -76,9 +115,24 @@ internal sealed class Map3dsCatchZoneService
             preconditions.Add(HistoryRecords.Member(_project.History.ProjectRoot, ZoneArchive, sourceZone!.Value, backend.ZoneBytes(sourceZone!.Value)!));
             if (config.ORAS) preconditions.Add(HistoryRecords.Member(_project.History.ProjectRoot, ZoneArchive, backend.SharedTablesMember, backend.SharedTables!));
         }
-        return new EditorProposal(_owner, $"Zona de captura en la zona {zone:000} ({cells.Count} casillas)", 0, [.. files], [.. changes], parameters)
-            { Capture = HistoryRecords.Map("map.catch-zone", parameters, preconditions, new System.Text.Json.Nodes.JsonObject { ["CellList"] = HistoryRecords.Cells(cells) }) };
+        var capture = HistoryRecords.Map("map.catch-zone", parameters, preconditions, details);
+        // The drawn grass depends on its seed and on the species of the session (Personal).
+        if (seed is int used) capture = capture with { Rng = RngContext.Legacy(used, RngContext.LocalRandom), Potential = "seeded", Reason = HistoryCapture.SessionTables, Reads = HistoryCapture.Tables(config, "personal") };
+        string action = $"Zona de captura en la zona {zone:000} ({cells.Count} casillas)" + (grass is null ? "" : grass.LevelSource is null ? " · cabecera de hierba habilitada" : " · hierba normal randomizada");
+        return new EditorProposal(_owner, action, 0, [.. files], [.. changes], parameters) { Capture = capture };
     }
+
+    /// <summary>Species filter of the generated grass: the encounter editor's defaults for X/Y (generations 1–6, no legendaries, form 0).</summary>
+    internal const string GrassFilter = "G1-G6;Legends=0;Events=0;Form=0";
+
+    private static int[] GrassPool(GameConfig config)
+    {
+        var picker = new pk3DS.Core.Randomizers.SpeciesRandomizer(config) { G1 = true, G2 = true, G3 = true, G4 = true, G5 = true, G6 = true, G7 = false, L = false, E = false, rBST = false };
+        return picker.GetAllowedSpeciesPool().Where(s => s >= 1 && s <= config.MaxSpeciesID && s <= Gen6CatchZones.XYMaxSpecies && s < config.Personal.Table.Length).Distinct().Order().ToArray();
+    }
+
+    private static string GrassSummary(byte[] table) => string.Join(", ", Enumerable.Range(0, Gen6CatchZones.XYGrassSlots)
+        .Select(i => Gen6CatchZones.XYSlot(table, i)).Select(s => $"#{s.Species} Nv.{s.Min}–{s.Max}"));
 
     /// <summary>
     /// Reads an archive, checks every member to change is the one the editor read, applies <paramref name="edit"/>
