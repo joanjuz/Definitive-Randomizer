@@ -143,14 +143,7 @@ internal static partial class HistoryCaptureChecks
 
     private static void Tutors7(Fixture f,string v,Action<bool,string> check)
     {
-        ModuleChecks.CreateArchives(f);
-        byte[] code=new byte[0x402000];byte[] signature=[0x03,0x40,0x03,0x41,0x03,0x42,0x03,0x43,0x03];signature.CopyTo(code,0x400000);
-        int offset=0x400000+signature.Length+0x22;for(int i=0;i<100;i++)BitConverter.GetBytes((ushort)(i+1)).CopyTo(code,offset+i*2);
-        // Synthetic native tutor lookup, the same shape as the tutor patch checks.
-        foreach(var (at,word) in new[]{(0x128,0xE59F2070u),(0x12C,0xE92D4070u),(0x158,0xE3500043u),(0x180,0xE3A00029u),(0x18C,0xE354002Bu),(0x1A0,0x00100800u)})BitConverter.GetBytes(word).CopyTo(code,at);
-        for(int i=0;i<67;i++)BitConverter.GetBytes((ushort)(i+1)).CopyTo(code,0x800+i*2);
-        File.WriteAllBytes(Path.Combine(f.Game.ExeFS,"code.bin"),code);
-        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),StablePolishChecks.UsumShop67());
+        SetupMachines7(f,tutors:true);
         var service=new GameMachineTutorService(f.Session);var count=Count(f);
         service.RandomizeTutorMoves(-21);var preview=service.PreviewTutorEdits();
         var op=Applied(f,check,v+" tutors:","tutors.randomize",-21,()=>service.ApplyTutorEdits(preview),count);
@@ -166,36 +159,14 @@ internal static partial class HistoryCaptureChecks
 
     private static void Statics6(Fixture f,string v,Action<bool,string> check)
     {
-        bool oras=f.Game.ORAS;
-        int stat=oras?0xF1B20:0xEE46C,gift=oras?0xF906C:0xF805C,size=oras?36:24,staticCount=oras?59:13,giftCount=oras?37:19;
-        byte[] field=Enumerable.Repeat((byte)0xA5,gift+giftCount*size+64).ToArray();"CRO0"u8.CopyTo(field.AsSpan(0x80));
-        for(int i=0;i<staticCount;i++){int at=stat+i*12;BitConverter.GetBytes((ushort)1).CopyTo(field,at);field[at+2]=0;field[at+3]=15;field[at+4]=field[at+5]=255;field[at+6]=0x83;field[at+7]=0xA3;}
-        for(int i=0;i<giftCount;i++)
-        {
-            int at=gift+i*size;BitConverter.GetBytes((ushort)1).CopyTo(field,at);field[at+4]=0;field[at+5]=5;field[at+6]=0xA2;field[at+7]=field[at+8]=255;BitConverter.GetBytes(-1).CopyTo(field,at+12);field[at+16]=0;
-            if(oras){field[at+18]=field[at+19]=0;field[at+20]=field[at+21]=0;}
-            for(int n=0;n<6;n++)field[at+(oras?22:17)+n]=255;
-        }
-        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"DllField.cro"),field);
-        byte[] selector=Enumerable.Repeat((byte)0x5A,0x1000).ToArray();"CRO0"u8.CopyTo(selector.AsSpan(0x80));BitConverter.GetBytes(0x200).CopyTo(selector,0xB8);
-        for(int i=0;i<(oras?12:6);i++)BitConverter.GetBytes((ushort)1).CopyTo(selector,(oras?0x200:0x210)+i*0x54);
-        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"DllPoke3Select.cro"),selector);
+        SetupStatics6(f);
         var op=Editor(f,check,v+" statics:","statics.randomize",()=>new GameStaticEncounter6Service(f.Session),o=>{o["Species"]=0;o["Forms"]=0;o["ScaleLevels"]=1;o["LevelFlat"]=5;});
         check(op.Config["Options"]!["LevelFlat"]!.GetValue<int>()==5&&op.Config["Profiles"]!.AsObject().Count>=3,v+" statics: effective options of every profile");
     }
 
     private static void FieldItems6(Fixture f,string v,Action<bool,string> check)
     {
-        ModuleChecks.CreateArchives(f);bool oras=f.Game.ORAS;
-        int visible=oras?39:17,start=oras?0xB64:0xB04;
-        var files=Enumerable.Range(0,60).Select(_=>new byte[]{0xAA,0xBB}).ToArray();
-        files[visible]=FieldItems6Checks.Script((start,155),(start+12,156),(start+24,328),(0x16A4,155));
-        if(oras)files[57]=FieldItems6Checks.Script((2746,656),(2778,657));else files[26]=FieldItems6Checks.Script((0xB18,157),(0xB24,158));
-        string path=Path.Combine(f.Game.RomFS,oras?"a/0/2/9":"a/0/3/1");Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var reference=f.Game.GetGARCReference("personal");f.WriteGarc(path,files,reference.GetRelativeGARC((oras?29:31)-reference.FileNumber,"scripts"));
-        byte[] code=new byte[5000];GameFieldItems6Service.HiddenSignature.CopyTo(code,100);int hidden=100+GameFieldItems6Service.HiddenSignature.Length;
-        BitConverter.GetBytes((ushort)157).CopyTo(code,hidden+2);BitConverter.GetBytes((ushort)158).CopyTo(code,hidden+16);
-        Directory.CreateDirectory(f.Game.ExeFS);if(oras)File.WriteAllBytes(Path.Combine(f.Game.ExeFS,".code.bin"),code);
+        SetupFieldItems6(f);
         var op=Editor(f,check,v+" field items:","field-items.randomize",()=>new GameFieldItems6Service(f.Session),_=>{});
         check(op.Embedded.Length==1&&op.Config["TemplateSha256"]!.GetValue<string>()==op.Embedded[0]&&Encoding.UTF8.GetString(Blob(f,op.Embedded[0])).Length>2&&op.Config["Options"]!.AsObject().Count>0,v+" field items: effective template embedded");
     }
@@ -250,18 +221,7 @@ internal static partial class HistoryCaptureChecks
 
     private static void Pickup(Fixture f,string v,Action<bool,string> check)
     {
-        if(f.Game.Generation==7)
-        {
-            byte[] table=new byte[4+24+3];BitConverter.GetBytes(3).CopyTo(table,0);BitConverter.GetBytes((ushort)17).CopyTo(table,4);BitConverter.GetBytes((ushort)18).CopyTo(table,16);
-            table.AsSpan(6,10).Fill(25);table.AsSpan(18,10).Fill(75);
-            f.WriteGarc(Path.Combine(f.Game.RomFS,f.Game.GetGARCFileName("pickup")),[table,[9,4,7]],f.Game.GetGARCReference("pickup"));
-        }
-        else
-        {
-            byte[] code=Enumerable.Repeat((byte)0xA5,0x401000).ToArray();GamePickupService.Signature.CopyTo(code,0x400080+58);
-            for(int i=0;i<29;i++)BitConverter.GetBytes((ushort)(i+1)).CopyTo(code,0x400080+i*2);
-            File.WriteAllBytes(Path.Combine(f.Game.ExeFS,"code.bin"),code);
-        }
+        SetupPickup(f);
         var service=new GamePickupService(f.Session);var count=Count(f);
         var rows=service.Randomize(service.Read(),-8);var proposal=service.Preview(rows);
         var op=Applied(f,check,v+" Pickup:","pickup.randomize",-8,()=>service.Apply(proposal),count);
@@ -275,10 +235,7 @@ internal static partial class HistoryCaptureChecks
 
     private static void MartsSm(Fixture f,string v,Action<bool,string> check)
     {
-        ModuleChecks.CreateArchives(f);
-        string[] names=f.Game.GetText(TextName.ItemNames);
-        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),MartSmChecks.SyntheticShop());
-        f.WriteGarc(Path.Combine(f.Game.RomFS,f.Game.GetGARCFileName("item")),Enumerable.Range(0,1000).Select(_=>{var item=new pk3DS.Core.Structures.Item(new byte[0x30]);item.BuyPrice=500;return item.Write();}).ToArray(),f.Game.GetGARCReference("item"));
+        string[] names=SetupMartsSm(f);
         var editor=new GameMartService(f.Session);var count=Count(f);
         var pool=Enumerable.Range(1,Math.Min(30,names.Length-1)).ToArray();
         editor.RandomizeShops(false,false,true,-12,pool);editor.BanAbilityCapsule(77,pool);
@@ -294,16 +251,80 @@ internal static partial class HistoryCaptureChecks
 
     private static void Machines7(Fixture f,string v,Action<bool,string> check)
     {
-        ModuleChecks.CreateArchives(f);
-        byte[] code=new byte[0x402000];byte[] signature=[0x03,0x40,0x03,0x41,0x03,0x42,0x03,0x43,0x03];signature.CopyTo(code,0x400000);
-        int offset=0x400000+signature.Length+0x22;for(int i=0;i<100;i++)BitConverter.GetBytes((ushort)(i+1)).CopyTo(code,offset+i*2);
-        File.WriteAllBytes(Path.Combine(f.Game.ExeFS,"code.bin"),code);
-        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),StablePolishChecks.UsumShop67());
+        SetupMachines7(f,tutors:false);
         var service=new GameMachineTutorService(f.Session);var count=Count(f);
         service.RandomizeMachines(-3);service.RandomizeMachines(606);service.Machines[0].MoveId=service.Machines[0].MoveId==1?2:1;
         var op=Applied(f,check,v+" TMs:","machines.randomize",606,()=>service.SaveMachines(),count);
         check(op.Config["Seeds"]!.AsArray().Select(n=>n!.GetValue<int>()).SequenceEqual([-3,606])&&op.Config["ManualAfter"]!["Edits"]!.AsArray().Count==1&&!op.Config["SynchronizeDescriptions"]!.GetValue<bool>(),v+" TMs: seeds, manual rows and options");
         service=new GameMachineTutorService(f.Session);count=Count(f);service.Machines[1].MoveId=service.Machines[1].MoveId==1?2:1;service.SaveMachines();
         check(Count(f)==(count.Entries+1,count.Operations+1)&&Last(f).Operation is {Type:"record.edit",Rng:null}&&Last(f).Operation.Config["Classification"]!.GetValue<string>()=="after-random",v+" TMs: a manual save over a randomized table is contextual");
+    }
+    // Synthetic tables of the secondary editors, shared with their dr-seed-1 checks.
+    internal static void SetupMachines7(Fixture f,bool tutors)
+    {
+        ModuleChecks.CreateArchives(f);
+        byte[] code=new byte[0x402000];byte[] signature=[0x03,0x40,0x03,0x41,0x03,0x42,0x03,0x43,0x03];signature.CopyTo(code,0x400000);
+        int offset=0x400000+signature.Length+0x22;for(int i=0;i<100;i++)BitConverter.GetBytes((ushort)(i+1)).CopyTo(code,offset+i*2);
+        if(tutors)
+        {
+            // Synthetic native tutor lookup, the same shape as the tutor patch checks.
+            foreach(var (at,word) in new[]{(0x128,0xE59F2070u),(0x12C,0xE92D4070u),(0x158,0xE3500043u),(0x180,0xE3A00029u),(0x18C,0xE354002Bu),(0x1A0,0x00100800u)})BitConverter.GetBytes(word).CopyTo(code,at);
+            for(int i=0;i<67;i++)BitConverter.GetBytes((ushort)(i+1)).CopyTo(code,0x800+i*2);
+        }
+        File.WriteAllBytes(Path.Combine(f.Game.ExeFS,"code.bin"),code);
+        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),StablePolishChecks.UsumShop67());
+    }
+    internal static void SetupStatics6(Fixture f)
+    {
+        bool oras=f.Game.ORAS;
+        int stat=oras?0xF1B20:0xEE46C,gift=oras?0xF906C:0xF805C,size=oras?36:24,staticCount=oras?59:13,giftCount=oras?37:19;
+        byte[] field=Enumerable.Repeat((byte)0xA5,gift+giftCount*size+64).ToArray();"CRO0"u8.CopyTo(field.AsSpan(0x80));
+        for(int i=0;i<staticCount;i++){int at=stat+i*12;BitConverter.GetBytes((ushort)1).CopyTo(field,at);field[at+2]=0;field[at+3]=15;field[at+4]=field[at+5]=255;field[at+6]=0x83;field[at+7]=0xA3;}
+        for(int i=0;i<giftCount;i++)
+        {
+            int at=gift+i*size;BitConverter.GetBytes((ushort)1).CopyTo(field,at);field[at+4]=0;field[at+5]=5;field[at+6]=0xA2;field[at+7]=field[at+8]=255;BitConverter.GetBytes(-1).CopyTo(field,at+12);field[at+16]=0;
+            if(oras){field[at+18]=field[at+19]=0;field[at+20]=field[at+21]=0;}
+            for(int n=0;n<6;n++)field[at+(oras?22:17)+n]=255;
+        }
+        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"DllField.cro"),field);
+        byte[] selector=Enumerable.Repeat((byte)0x5A,0x1000).ToArray();"CRO0"u8.CopyTo(selector.AsSpan(0x80));BitConverter.GetBytes(0x200).CopyTo(selector,0xB8);
+        for(int i=0;i<(oras?12:6);i++)BitConverter.GetBytes((ushort)1).CopyTo(selector,(oras?0x200:0x210)+i*0x54);
+        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"DllPoke3Select.cro"),selector);
+    }
+    internal static void SetupFieldItems6(Fixture f)
+    {
+        ModuleChecks.CreateArchives(f);bool oras=f.Game.ORAS;
+        int visible=oras?39:17,start=oras?0xB64:0xB04;
+        var files=Enumerable.Range(0,60).Select(_=>new byte[]{0xAA,0xBB}).ToArray();
+        files[visible]=FieldItems6Checks.Script((start,155),(start+12,156),(start+24,328),(0x16A4,155));
+        if(oras)files[57]=FieldItems6Checks.Script((2746,656),(2778,657));else files[26]=FieldItems6Checks.Script((0xB18,157),(0xB24,158));
+        string path=Path.Combine(f.Game.RomFS,oras?"a/0/2/9":"a/0/3/1");Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var reference=f.Game.GetGARCReference("personal");f.WriteGarc(path,files,reference.GetRelativeGARC((oras?29:31)-reference.FileNumber,"scripts"));
+        byte[] code=new byte[5000];GameFieldItems6Service.HiddenSignature.CopyTo(code,100);int hidden=100+GameFieldItems6Service.HiddenSignature.Length;
+        BitConverter.GetBytes((ushort)157).CopyTo(code,hidden+2);BitConverter.GetBytes((ushort)158).CopyTo(code,hidden+16);
+        Directory.CreateDirectory(f.Game.ExeFS);if(oras)File.WriteAllBytes(Path.Combine(f.Game.ExeFS,".code.bin"),code);
+    }
+    internal static void SetupPickup(Fixture f)
+    {
+        if(f.Game.Generation==7)
+        {
+            byte[] table=new byte[4+24+3];BitConverter.GetBytes(3).CopyTo(table,0);BitConverter.GetBytes((ushort)17).CopyTo(table,4);BitConverter.GetBytes((ushort)18).CopyTo(table,16);
+            table.AsSpan(6,10).Fill(25);table.AsSpan(18,10).Fill(75);
+            f.WriteGarc(Path.Combine(f.Game.RomFS,f.Game.GetGARCFileName("pickup")),[table,[9,4,7]],f.Game.GetGARCReference("pickup"));
+        }
+        else
+        {
+            byte[] code=Enumerable.Repeat((byte)0xA5,0x401000).ToArray();GamePickupService.Signature.CopyTo(code,0x400080+58);
+            for(int i=0;i<29;i++)BitConverter.GetBytes((ushort)(i+1)).CopyTo(code,0x400080+i*2);
+            File.WriteAllBytes(Path.Combine(f.Game.ExeFS,"code.bin"),code);
+        }
+    }
+    internal static string[] SetupMartsSm(Fixture f)
+    {
+        ModuleChecks.CreateArchives(f);
+        string[] names=f.Game.GetText(TextName.ItemNames);
+        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),MartSmChecks.SyntheticShop());
+        f.WriteGarc(Path.Combine(f.Game.RomFS,f.Game.GetGARCFileName("item")),Enumerable.Range(0,1000).Select(_=>{var item=new pk3DS.Core.Structures.Item(new byte[0x30]);item.BuyPrice=500;return item.Write();}).ToArray(),f.Game.GetGARCReference("item"));
+        return names;
     }
 }

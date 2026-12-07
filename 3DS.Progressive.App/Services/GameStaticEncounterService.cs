@@ -224,10 +224,14 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
                 ["Integrity"]="Hook original y code-cave comprobados; escritura atómica de los dos archivos"
             }){Capture=new("trades.accept-any",new System.Text.Json.Nodes.JsonObject{["Scope"]="All"}){Potential="exact"}};
     }
+    /// <summary>The BST rules draw (a new operation for a direct action); the level caps do not and receive no operation.</summary>
     public EditorProposal PreviewTotemRules(IReadOnlyList<TotemRuleRow> rules,bool bstMode)=>
-        PreviewTotemRules(rules,bstMode,System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue));
-    internal EditorProposal PreviewTotemRules(IReadOnlyList<TotemRuleRow> rules,bool bstMode,int seed)
+        PreviewTotemRules(rules,bstMode,OperationSeeds.ForLocalEditor(bstMode));
+    internal EditorProposal PreviewTotemRules(IReadOnlyList<TotemRuleRow> rules,bool bstMode,int seed)=>
+        PreviewTotemRules(rules,bstMode,RngContext.Legacy(seed,RngContext.LocalRandom));
+    internal EditorProposal PreviewTotemRules(IReadOnlyList<TotemRuleRow> rules,bool bstMode,RngContext rng)
     {
+        using var isolated=OperationSeeds.Isolate(rng);int seed=rng.Seed32;
         if(!SupportsTotemRules)throw new NotSupportedException("Solo USUM.");
         if(rules.GroupBy(x=>x.Id).Any(x=>x.Count()>1))
             throw new ArgumentException("La tabla de Totem contiene índices duplicados.");
@@ -238,7 +242,7 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
             :new System.Text.Json.Nodes.JsonObject{["Id"]=x.Id,["RecordId"]=x.RecordId,["LevelCap"]=x.LevelCap})).ToArray());
         var reads=HistoryCapture.Tables(Config,"personal","levelup");
         var captured=new System.Text.Json.Nodes.JsonObject{["Rules"]=used};
-        var capture=bstMode?HistoryCapture.Seeded("statics.totem-bst",captured,seed,reads):new CapturedOperation("statics.totem-level-caps",captured){Reads=reads,Reason=HistoryCapture.SessionTables};
+        var capture=bstMode?HistoryCapture.Seeded("statics.totem-bst",captured,rng,reads):new CapturedOperation("statics.totem-level-caps",captured){Reads=reads,Reason=HistoryCapture.SessionTables};
         var random=new Random(seed);
         var changes=new List<BatchChange>();
         foreach(var rule in rules.Where(x=>x.Use))
@@ -468,6 +472,7 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
             pool=pool.Where(s=>!Legal.Legendary_USUM.Contains(s)&&!Legal.Mythical_USUM.Contains(s)&&s is not (772 or 789 or 790 or 803));
         return pool.Distinct().Where(s=>s>0&&s<=Config.MaxSpeciesID&&s<Config.Personal.Table.Length).ToArray();
     }
+    private protected override bool UsesOperationSeeds=>true;
     private protected override CapturedOperation CaptureRandomization(IReadOnlyDictionary<string,int> options,int[] ids,RngContext rng)
     {
         var config=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};

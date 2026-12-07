@@ -149,9 +149,11 @@ public sealed partial class GameFieldItems6Service : IProjectEditor,IOptionTempl
         return new(_owner,action,seed,files,changes,new Dictionary<string,string>{{"Scope",string.Join(",",edits.Keys)}});
     }
     public void Save(int id,IReadOnlyDictionary<string,int> values){using var manual=ManualOperationScope.Record(this,id,values);EditorValues.Validate(Read(id),values);Apply(Prepare(new(){{id,values["Item"]}},"Editar objeto de campo",0));}
-    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope) => Preview(options,scope,RandomNumberGenerator.GetInt32(int.MaxValue));
-    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)
+    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope) => Preview(options,scope,OperationSeeds.ForLocalEditor());
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)=>Preview(options,scope,RngContext.Legacy(seed,RngContext.LocalRandom));
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext rng)
     {
+        using var isolated=OperationSeeds.Isolate(rng);int seed=rng.Seed32;
         EditorValues.Validate(RandomOptions,options);var source=ReadSource();
         if(scope.Any(id=>!_slots.ContainsKey(id)))throw new ArgumentException("Selección inválida.");
         var ids=scope.Distinct().Where(id=>Allowed(_slots[id],Value(_slots[id],source.Records,source.Code),options)).ToArray();
@@ -187,7 +189,7 @@ public sealed partial class GameFieldItems6Service : IProjectEditor,IOptionTempl
         byte[] template=HistoryCapture.Text(CaptureOptions(options));
         var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
             ["IncludeMints"]=mintEvidence is not null,["TemplateSha256"]=ProjectHistory.Hash(template)};
-        return proposal.Captured(HistoryCapture.Seeded("field-items.randomize",captured,seed,proposal.Dependencies,[template]));
+        return proposal.Captured(HistoryCapture.Seeded("field-items.randomize",captured,rng,proposal.Dependencies,[template]));
     }
     public void Apply(EditorProposal proposal)
     {

@@ -105,9 +105,11 @@ public sealed class GameMachine6Service : IProjectEditor
     public void Save(int id,IReadOnlyDictionary<string,int> values)
     {
         using var manual=ManualOperationScope.Record(this,id,values);if(id!=1)throw new ArgumentOutOfRangeException(nameof(id));Apply(Build(values,0,"Editar MT/MO",new Dictionary<string,string>{{"ActionId","machines6.edit"}}));}
-    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope) => Preview(options,scope,RandomNumberGenerator.GetInt32(int.MaxValue));
-    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)
+    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope) => Preview(options,scope,OperationSeeds.ForLocalEditor(options.GetValueOrDefault("Tms")==1||options.GetValueOrDefault("Hms")==1));
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)=>Preview(options,scope,RngContext.Legacy(seed,RngContext.LocalRandom));
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext rng)
     {
+        using var isolated=OperationSeeds.Isolate(rng);int seed=rng.Seed32;
         EditorValues.Validate(RandomOptions,options);
         if(scope.Count!=1||scope[0]!=1)throw new ArgumentException("El alcance requiere la tabla MT/MO completa.");
         var values=EditorValues.Flatten(Read(1));var random=new Random(seed);
@@ -126,7 +128,7 @@ public sealed class GameMachine6Service : IProjectEditor
         var parameters=options.ToDictionary(p=>p.Key,p=>p.Value.ToString());parameters["ActionId"]="machines6.randomize";parameters["Scope"]="All";
         bool draws=options["Tms"]==1||options["Hms"]==1;
         var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]="All",["Excluded"]=HistoryCapture.Numbers(banned),["FieldMoves"]=HistoryCapture.Numbers(field)};
-        return Build(values,seed,"Randomizar MT/MO",parameters).Captured(draws?HistoryCapture.Seeded("machines.randomize",captured,seed):new("machines.presets",captured));
+        return Build(values,seed,"Randomizar MT/MO",parameters).Captured(draws?HistoryCapture.Seeded("machines.randomize",captured,rng):new("machines.presets",captured));
     }
     public void Apply(EditorProposal proposal)
     {

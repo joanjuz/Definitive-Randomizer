@@ -45,7 +45,7 @@ internal static class RebuildMartUiChecks
         check(first.Changes.Where(c=>!c.Field.StartsWith("BP",StringComparison.Ordinal)).All(c=>both.Changes.Contains(c)),"Marts_AddingBpPreservesPreviousRegularPreview");
         buttons[2].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var combined=Field<MartShopPreview>(view,"_pending");
-        var expected=NativeGen7MartBridge.Prepare(new GameMartService(project),view.RememberRecipe(),Field<int>(view,"_previewSeed"));
+        var expected=NativeGen7MartBridge.Prepare(new GameMartService(project),view.RememberRecipe(),OperationSeeds.Again(Field<RngContext>(view,"_previewRng")));
         check(combined.Output.SequenceEqual(expected.Output)&&combined.ItemOutput!.SequenceEqual(expected.ItemOutput!),"Marts_CumulativePreviewMatchesNativeBridge");
         buttons[2].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         check(Field<MartShopPreview>(view,"_pending").Output.SequenceEqual(combined.Output),"Marts_RepeatedActionDoesNotToggleOrReroll");

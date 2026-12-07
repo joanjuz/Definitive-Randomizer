@@ -1,6 +1,6 @@
 # Semillas `dr-seed-1`
 
-Motor de semillas del sistema de perfiles. Define cómo se obtienen, reducen, aíslan y registran las semillas, y cómo lo usan las randomizaciones principales de los editores 3DS (ver «Integración en los editores 3DS»). No cambia ningún algoritmo de randomización.
+Motor de semillas del sistema de perfiles. Define cómo se obtienen, reducen, aíslan y registran las semillas, y cómo lo usan las randomizaciones principales y secundarias de los editores 3DS (ver «Integración en los editores 3DS» y «Editores secundarios»). No cambia ningún algoritmo de randomización.
 
 Código: `pk3DS.Core/Randomizers/DrSeed.cs`, `pk3DS.Core/Randomizers/RngScope.cs`, `3DS.Progressive.App/Services/HistoryRng.cs` y `3DS.Progressive.App/Services/OperationSeeds.cs`. Pruebas: `--seed-only` y `--seed-integration-only` ([RUNNER_PRUEBAS.md](RUNNER_PRUEBAS.md)).
 
@@ -52,7 +52,7 @@ Los motores existentes usan `System.Random(int)`. `DrSeed.ToSeed32` reduce la se
 
 ## Integración en los editores 3DS
 
-Alcance: Pokémon (Personal), movimientos, evoluciones (motor original y ajustes personalizados), movimientos huevo, Level Up, entrenadores y encuentros salvajes de X/Y, ORAS, Sol/Luna y Ultra Sol/Ultra Luna.
+Alcance: Pokémon (Personal), movimientos, evoluciones (motor original y ajustes personalizados), movimientos huevo, Level Up, entrenadores y encuentros salvajes de X/Y, ORAS, Sol/Luna y Ultra Sol/Ultra Luna. Los editores secundarios siguen el mismo contrato (ver «Editores secundarios»).
 
 - **Creación.** `OperationSeeds` es el único punto de la capa de aplicación que crea la semilla de una acción directa del editor: maestra nueva (`DrSeed.NewMaster`) e identidad de operación nueva, antes de sortear nada.
   - Los editores de registros la crean en su `Preview` público.
@@ -75,27 +75,78 @@ Alcance: Pokémon (Personal), movimientos, evoluciones (motor original y ajustes
 - Las reproducciones de recetas, plantillas, perfiles y Batch (captura suprimida) siguen creando su semilla `legacy-int32` y conservan su flujo compartido de `Util.Rand` y de los estados estáticos. No son operaciones nuevas del editor.
 - Los puntos de entrada con semilla `int` explícita (`PreviewMoves`/`PreviewPersonal` con `BatchSettings.Seed`, `Preview(…, int)`, `PrepareSeededRandomization(…, int)`) conservan el esquema `legacy-int32`, también con semillas negativas.
 - Las entradas antiguas del historial no reciben semillas.
-- Los editores secundarios mantienen su semilla `legacy-int32` hasta su propia integración.
 
 ### Concurrencia
 
 `Util.Rand` es único en el proceso, así que una ruta que vuelva a sembrarlo mientras otro hilo trabaja en su ámbito cambiaría el generador de ese ámbito.
 
 - **Rutas heredadas:** en Pokémon, evoluciones, movimientos huevo, Level Up (también en su receta) y entrenadores retienen el generador con `RngScope.Exclusive` mientras siembran y sortean. Así esperan a los ámbitos abiertos en lugar de reemplazar su generador, y conservan su semilla y su secuencia.
-- **Rutas con generador local:** las heredadas de movimientos y encuentros salvajes no comparten estado y no lo necesitan.
+- **Rutas con generador local:** las heredadas de movimientos, encuentros salvajes y todos los editores secundarios no comparten estado y no lo necesitan.
 - **Orden de adquisición:** primero el generador (ámbito o `Exclusive`) y después los cerrojos propios del servicio (`RandomGate`, `TrainerLogicHost.Gate`).
 - **Entrenadores:** el motor adquiere el generador en su propio hilo STA. Si el hilo llamante ya lo retiene (`RngScope.HeldByCurrentThread`), la llamada se rechaza antes de esperar, porque si no se bloquearía para siempre.
 - **Preparación:** la preparación de una operación (formularios del motor de entrenadores, captura de opciones y lectura de tablas) no sortea fuera de su ámbito.
 
-### Riesgos pendientes de los editores secundarios
+## Editores secundarios
 
-Encuentros estáticos (Gen6 y Gen7), intercambios Gen6, zonas de captura y el completado de encuentros salvajes eligen especies con `SpeciesRandomizer`. Este mezcla sus listas con `Util.Shuffle`, es decir, con el generador global, sin semilla propia ni retención exclusiva.
+Integrados en P1.3-C con el contrato de «Integración en los editores 3DS»: la acción directa del editor crea la operación (`OperationSeeds`) antes de sortear, el servicio la consume y Historial V3 registra la semilla usada. Todos sortean con un generador local `new Random(Seed32)`. La ruta `dr-seed-1` lo hace dentro de `RngContext.Scope()`, porque su registro exige aislamiento `scoped`.
 
-Si uno de ellos se ejecuta mientras otro hilo tiene un ámbito abierto, consume del generador de esa operación. Eso altera el resultado de los dos, aunque no corrompe datos. Se corregirá al integrarlos.
+| Editor | XY | ORAS | SM | USUM | Dónde se crea la operación | Tipo registrado |
+|---|---|---|---|---|---|---|
+| Estáticos y regalos | sí | sí | sí | sí | `Preview` del editor | `statics.randomize` |
+| Reglas Tótem por BST | — | — | — | sí | `PreviewTotemRules` (vista Tótem) | `statics.totem-bst` |
+| Intercambios (ofertas) | sí | sí | — | — | `Preview` del editor | `trades.randomize` |
+| MT/MO | sí | sí | — | — | `Preview` del editor | `machines.randomize` |
+| MT Gen7 | — | — | sí | sí | «Randomizar MT» (`RandomizeMachines`) | `machines.randomize` |
+| Tutores | — | sí | — | sí | `Preview` (ORAS); «Randomizar tutores» (USUM) | `tutors.randomize` |
+| Tiendas | sí | sí | sí | sí | `Preview` y vista Gen6; vista Gen7 | `shops.randomize` |
+| Pickup | sí | sí | sí | sí | «Randomizar» (`Randomize`) | `pickup.randomize` |
+| Objetos de campo | sí | sí | sí | sí | `Preview` del editor | `field-items.randomize` |
+| Hierba de una zona de captura | sí | — | — | — | `Preview` de la zona, solo si hay que generar hierba | `map.catch-zone` |
+
+- **Sin sorteo, sin semilla.** Las acciones cuyas opciones no sortean no crean operación ni registran semilla: habilitar intercambios, presets de MT/MO y de tutores, Caramelos Raros y presets de tiendas, topes de nivel Tótem, regalos por BST y zonas de captura sobre hierba válida.
+- **Borradores con varios sorteos (MT y tutores Gen7).** Cada sorteo es una operación nueva.
+  - **Registro.** La operación guardada conserva en `Draws` (dentro de su configuración V3) el registro RNG completo de cada sorteo, en orden. Es el mismo registro que guarda Historial V3: esquema, maestra, derivación y flujos.
+  - **Sorteos heredados.** Un sorteo `legacy-int32` figura tal cual, sin derivación inventada.
+  - **Clave.** La operación se registra con la clave del último sorteo, como exige el contrato V3, que admite un único registro RNG por operación.
+  - **Compatibilidad.** `Seeds` conserva las semillas de 32 bits para los lectores anteriores.
+  - **Ediciones manuales.** Las ediciones de MT hechas antes de un sorteo (`ManualBefore`) indican con `BeforeDraw` su posición en `Draws`. Así son inequívocas aunque dos semillas de 32 bits coincidan; `BeforeSeed` se mantiene. Las posteriores al último sorteo están en `ManualAfter`.
+  - **Tutores.** Un sorteo de tutores reemplaza todas las filas, así que solo influyen el último sorteo y `ManualAfter`.
+  - **Reproducción y límite.** Con `Draws` y las ediciones se reproducen los bytes finales (`--seed-integration-only`). El verificador V3 solo comprueba la derivación del registro principal. Las entradas de `Draws` se validan al reproducirlas (`RngContext.Reproduce`), y su verificación integral en el historial queda fuera del contrato actual.
+- **Tiendas Gen7.** La vista mantiene la operación al reconstruir la vista previa (`OperationSeeds.Again`: mismas semillas, flujos registrados de nuevo). «Generar vista previa» y cada guardado empiezan una operación nueva.
+- **Pickup.** La operación se crea al pulsar «Randomizar» y queda en el borrador hasta aplicarlo o descartarlo.
+
+### Flujos internos
+
+Solo la receta de tiendas Gen7 tiene pasos aleatorios diferenciados, que antes compartían la misma semilla con generadores separados. Cada paso sortea ahora de su flujo, `Derive(s_op, "stream", nombre)`:
+
+| Flujo | Paso |
+|---|---|
+| `shops.regular` | Randomizar tiendas regulares |
+| `shops.bp` | Randomizar tiendas de PB |
+| `shops.ban-ability-capsule` | Sustituir la Cápsula Habilidad |
+
+- Los nombres son identidades estables. Se registran solo los flujos de los pasos que se ejecutan, en orden de uso, y cada paso guarda en `Steps` la semilla de 32 bits que usó.
+- **Paso sin sorteos frente a paso sin cambios.** Un paso aleatorio que se ejecuta recibe siempre su flujo y su semilla, aunque al final no sortee nada; un paso desactivado no recibe ninguno de los dos.
+  - La sustitución de la Cápsula Habilidad registra además en `Steps` el número de valores sorteados (`Draws`, uno por cada cápsula sustituida). Con `Draws: 0` no había cápsulas y no sorteó nada.
+  - Las randomizaciones regulares y de PB siempre sortean, aunque el resultado no cambie nada.
+  - Las recetas heredadas no cambian de resultado: `Draws` es solo un dato del registro.
+- Activar o desactivar un paso no cambia las semillas de los demás. Esto no implica independencia de datos: la sustitución de la Cápsula actúa sobre el resultado de los pasos anteriores.
+- El resto de editores sortea una única secuencia (por ejemplo, objetos de campo sustituye y luego mezcla con el mismo generador), así que no se divide.
+- Las recetas, plantillas, Batch y las semillas `int` explícitas mantienen la semilla compartida heredada para todos los pasos.
+
+### Rutas heredadas de los editores secundarios
+
+- Los puntos de entrada con semilla `int` (`Preview(…, int)`, `PrepareDraft(…, int)`, `RandomizeMachines(int)`, `RandomizeTutorMoves(int)`, `Randomize(…, int)`, `PreviewTotemRules(…, int)`, `NativeGen7MartBridge.Prepare(…, int)` y la semilla de hierba de una zona de captura) conservan `legacy-int32`, negativas incluidas, sin ámbito.
+- Las reproducciones con captura suprimida siguen creando su semilla `legacy-int32` (`OperationSeeds.ForLocalEditor`).
+
+### Generador global
+
+Revisado en P1.3-C: los estáticos (Gen6 y Gen7), los intercambios Gen6, la hierba de las zonas de captura y el completado de encuentros salvajes solo llaman a `SpeciesRandomizer.GetAllowedSpeciesPool()`, que filtra sin sortear. No llaman a `Initialize`, `GetRandomSpecies` ni `Util.Shuffle`, y sus sorteos usan su generador local. Sus rutas heredadas no consumen `Util.Rand` y no necesitan `RngScope.Exclusive`. Lo comprueba `--seed-integration-only` sustituyendo `Util.Rand` por un generador que falla al usarse.
 
 ## Límites
 
-- Perfiles, Batch y los editores secundarios no crean todavía semillas `dr-seed-1`.
+- Perfiles y Batch no crean todavía semillas `dr-seed-1`.
+- Fuera de este esquema: textos y GARC Shuffler (capturas locales que no viajan en perfiles), el editor de objetos (sin operación descrita) y las plantillas del estudio y Global Template (semilla propia heredada).
 - La misma semilla da el mismo resultado solo con las mismas entradas. Varias randomizaciones leen tablas cargadas en la sesión, y la equivalencia entre esas tablas y los archivos en disco no está demostrada: su capacidad sigue siendo `seeded`.
 - **Entrenadores:** los campos estáticos de sus motores no se registran como estados aislados. Ninguno guarda estado aleatorio:
   - en Gen6: ases originales, perfil de historia, megaevoluciones, etiquetas, clases temáticas y filtro de potencia;

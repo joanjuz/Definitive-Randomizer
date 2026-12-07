@@ -36,6 +36,11 @@ public sealed partial class GameMartService
     private bool HasItemPatches => _setCandyPrice || _setKeyPrice || _enableVitamin252;
     internal bool? MintInclusion {get;set;}
     internal Gen7MartState? RecipeState {get;set;}
+    /// <summary>
+    /// The random source of the native recipe that prepared this draft (<see cref="NativeGen7MartBridge.Prepare(GameMartService,Gen7MartState,RngContext)"/>).
+    /// A <c>dr-seed-1</c> operation records it with the streams its steps used; otherwise the legacy seed of the first random step.
+    /// </summary>
+    internal RngContext? Rng {get;set;}
     private bool _mintOperation;
     /// <summary>The presets applied to this draft, in order, with the settings and seeds they really used.</summary>
     private readonly List<System.Text.Json.Nodes.JsonObject> _steps=[];
@@ -213,6 +218,8 @@ public sealed partial class GameMartService
             foreach(var row in shop.Rows)
                 if(row.ItemId==capsule){row.ItemId=pool[rng.Next(pool.Length)];changed++;}
         _mintOperation|=mint;_banCapsule=true;RecipeState=(RecipeState??new()) with{BanCapsule=true};_presets.Add("marts.ban-ability-capsule");Step(_presets[^1],seed,customPool,banned,mint);
+        // One draw per capsule replaced: 0 means the step ran with its seed but found nothing to draw for.
+        _steps[^1]["Draws"]=changed;
         return changed;
     }
     private void ValidateVitamins(IReadOnlyList<int> ids,byte[][]? records=null)

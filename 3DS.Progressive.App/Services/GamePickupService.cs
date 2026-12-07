@@ -27,7 +27,8 @@ public sealed class GamePickupService
     private int? _randomSeed;
     private bool _randomMints;
     /// <summary>The randomization of the unsaved draft; cleared when it is saved or discarded.</summary>
-    private (int Seed,bool Mints,int[] Items)? _draftRandom;
+    /// <summary>The randomization of the draft: its random source (created before drawing), the mint choice and the items drawn.</summary>
+    private (RngContext Rng,bool Mints,int[] Items)? _draftRandom;
     internal void DiscardRandomization()=>_draftRandom=null;
     public bool Gen7=>_project.Generation==7;
     public IReadOnlyList<MoveChoice> Items {get;}
@@ -71,9 +72,11 @@ public sealed class GamePickupService
     }
     private byte[] Source()=>GarcTransaction.ReadUnchanged(_path,_hash);
     public List<PickupRow> Read()=>Decode(Source());
-    public List<PickupRow> Randomize(IReadOnlyList<PickupRow> draft)=>Randomize(draft,RandomNumberGenerator.GetInt32(int.MaxValue));
-    internal List<PickupRow> Randomize(IReadOnlyList<PickupRow> draft,int seed)
+    public List<PickupRow> Randomize(IReadOnlyList<PickupRow> draft)=>Randomize(draft,OperationSeeds.ForLocalEditor());
+    internal List<PickupRow> Randomize(IReadOnlyList<PickupRow> draft,int seed)=>Randomize(draft,RngContext.Legacy(seed,RngContext.LocalRandom));
+    internal List<PickupRow> Randomize(IReadOnlyList<PickupRow> draft,RngContext rng)
     {
+        using var isolated=OperationSeeds.Isolate(rng);int seed=rng.Seed32;
         _=Source();var output=draft.Select(r=>r.Copy()).ToList();
         bool include=IncludeMints;
         int[] pool=_project.MintItems.Pool(ProgressiveLegacy.Randomizer.GetRandomItemList(_project.GameConfiguration),include)
@@ -85,7 +88,7 @@ public sealed class GamePickupService
             if(cursor==pool.Length){random.Shuffle(pool);cursor=0;}
             row.Item=pool[cursor++];
         }
-        _randomSeed=seed;_randomMints=include;_draftRandom=(seed,include,output.Select(r=>r.Item).ToArray());return output;
+        _randomSeed=seed;_randomMints=include;_draftRandom=(rng,include,output.Select(r=>r.Item).ToArray());return output;
     }
     public EditorProposal Preview(IReadOnlyList<PickupRow> draft)
     {
@@ -153,7 +156,7 @@ public sealed class GamePickupService
             .Select(x=>(System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonObject{["Row"]=x.i,["Item"]=x.r.Item,["Previous"]=x.i<draft.Items.Length?draft.Items[x.i]:null}).ToArray());
         var config=new System.Text.Json.Nodes.JsonObject{["IncludeMints"]=draft.Mints,["Rows"]=rows.Length,["ManualItems"]=manual,
             ["Rates"]=new System.Text.Json.Nodes.JsonArray(rows.Select(r=>(System.Text.Json.Nodes.JsonNode)HistoryCapture.Numbers(r.Rates)).ToArray())};
-        return HistoryCapture.Seeded("pickup.randomize",config,draft.Seed,reads);
+        return HistoryCapture.Seeded("pickup.randomize",config,draft.Rng,reads);
     }
     public void Apply(EditorProposal proposal)
     {

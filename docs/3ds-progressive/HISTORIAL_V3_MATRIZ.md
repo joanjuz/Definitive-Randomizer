@@ -15,18 +15,18 @@ Semilla **dr-seed-1**: la acción directa del editor es una operación `dr-seed-
 | Movimientos huevo | sí | sí | sí | sí | XY, USUM | C | dr-seed-1 | huevo, Personal, movimientos | seeded | |
 | Level Up | sí | sí | sí | sí | XY, USUM | C | dr-seed-1 / ninguna (Metrónomo) | learnsets, Personal, movimientos | seeded / exact | |
 | Entrenadores | sí | sí | sí | sí | XY, USUM | C (template incorporado) | dr-seed-1 | equipos, tablas leídas, código | seeded | |
-| MT/MO | sí | sí | sí | sí | XY, ORAS, USUM | C; SM/USUM parcial si solo sincroniza texto (avisado) | propia | código, movimientos | seeded | SM sin fixture propia |
-| Tutores | — | sí | — | sí | ORAS, USUM | C | propia | código, tienda | seeded | |
+| MT/MO | sí | sí | sí | sí | XY, ORAS, USUM | C; SM/USUM parcial si solo sincroniza texto (avisado) | dr-seed-1 / ninguna (presets) | código, movimientos | seeded | SM sin fixture propia |
+| Tutores | — | sí | — | sí | ORAS, USUM | C | dr-seed-1 / ninguna (precios) | código, tienda | seeded | |
 | Compatibilidad MT y tutores | sí (MT) | sí | sí (MT) | sí | XY, ORAS, USUM | C | ninguna | Personal, learnsets, evoluciones | exact | |
-| Tiendas | sí | sí | sí | sí | XY, ORAS, SM, USUM | C; P si filas reordenadas o desplazadas o preset interrumpido | propia, una por preset | objetos, mentas | seeded | |
+| Tiendas | sí | sí | sí | sí | XY, ORAS, SM, USUM | C; P si filas reordenadas o desplazadas o preset interrumpido | dr-seed-1 (Gen7: un flujo por paso) / ninguna (presets) | objetos, mentas | seeded | |
 | Compra única | — | — | — | sí | sin fixture: exige el ejecutable verificado (se prueba el rechazo) | C | ninguna | tienda | rules | captura sin comprobar |
-| Intercambios | sí | sí | en estáticos | en estáticos | XY, ORAS | C | propia | Personal | seeded | |
-| Estáticos y Totem | sí | sí | sí | sí (Totem) | XY, ORAS, SM, USUM | C | propia | Personal, movimientos, learnsets | seeded | tablas de sesión |
+| Intercambios | sí | sí | en estáticos | en estáticos | XY, ORAS | C | dr-seed-1 / ninguna (habilitar) | Personal | seeded | |
+| Estáticos y Totem | sí | sí | sí | sí (Totem) | XY, ORAS, SM, USUM | C | dr-seed-1 / ninguna (topes Totem, regalos BST) | Personal, movimientos, learnsets | seeded | tablas de sesión |
 | Salvajes (template Wild en Gen7) | sí | sí | sí | sí | XY, ORAS, SM, USUM | C | dr-seed-1 | Personal, zonas | seeded | |
-| Objetos de campo | sí | sí | sí | sí | XY, ORAS, SM, USUM | C (template incorporado) | propia | scripts, código, mentas | seeded | |
-| Pickup | sí | sí | sí | sí | XY, ORAS, SM, USUM | C | propia | tabla, mentas | seeded | |
+| Objetos de campo | sí | sí | sí | sí | XY, ORAS, SM, USUM | C (template incorporado) | dr-seed-1 | scripts, código, mentas | seeded | |
+| Pickup | sí | sí | sí | sí | XY, ORAS, SM, USUM | C | dr-seed-1 | tabla, mentas | seeded | |
 | Ediciones manuales (Pokémon, movimientos, evoluciones, learnsets, entrenadores, encuentros, objetos, tipos) | sí | sí | sí | sí | XY, ORAS, SM, USUM (tipos: XY) | C | no | precondiciones por registro | exact (absolutas) / rules | `after-random` por archivo |
-| Mapas: NPC, orientación, enfermera, zonas de captura | sí | sí | — | sí | XY, USUM (capturas también ORAS) | C | no | registros afectados | exact | NPC Gen6: precondición de zona completa |
+| Mapas: NPC, orientación, enfermera, zonas de captura | sí | sí | — | sí | XY, USUM (capturas también ORAS) | C | no; dr-seed-1 al generar hierba X/Y | registros afectados | exact | NPC Gen6: precondición de zona completa |
 | Recordador de movimientos | sí | sí | — | — | instrucción sintética | C | no | zona, modelos, plantilla | exact | aplicar requiere un título real |
 | Hierba visible | — | — | — | sí | USUM | C | no | bloques | exact | |
 | Restauraciones de mapas | — | — | — | sí | USUM | N | no | registros | none | respaldo local |
@@ -51,5 +51,5 @@ Semilla **dr-seed-1**: la acción directa del editor es una operación `dr-seed-
 
 ## Pendiente
 
-- Derivación `dr-seed-1`, aislamiento del generador y de estados estáticos, equivalencia entre tablas en memoria y en disco, y semillas de pasos internos.
+- Equivalencia entre tablas en memoria y en disco de las operaciones `dr-seed-1`.
 - Precondiciones de NPC más finas, `after-random` por registro, ejecutores de mapas, simplificación segura de restauraciones y conversión al perfil nuevo.

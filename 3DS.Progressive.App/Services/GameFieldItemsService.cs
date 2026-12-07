@@ -163,9 +163,11 @@ public sealed partial class GameFieldItemsService : IProjectEditor,IOptionTempla
         }
         return true;
     }
-    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>Preview(options,scope,RandomNumberGenerator.GetInt32(int.MaxValue));
-    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)
+    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>Preview(options,scope,OperationSeeds.ForLocalEditor());
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)=>Preview(options,scope,RngContext.Legacy(seed,RngContext.LocalRandom));
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext rng)
     {
+        using var isolated=OperationSeeds.Isolate(rng);int seed=rng.Seed32;
         EditorValues.Validate(RandomOptions,options);
         var mintDependency=IncludeMints?_project.MintItems.Capture():null;
         if(scope.Any(id=>!_locations.ContainsKey(id)))throw new ArgumentException("La selección contiene Field Items inválidos.");
@@ -202,7 +204,7 @@ public sealed partial class GameFieldItemsService : IProjectEditor,IOptionTempla
         byte[] template=HistoryCapture.Text(CaptureOptions(options));
         var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
             ["IncludeMints"]=IncludeMints,["TemplateSha256"]=ProjectHistory.Hash(template)};
-        var capture=HistoryCapture.Seeded("field-items.randomize",captured,seed,mintDependency?.Files.Select(f=>(f.Path,f.Fingerprint)).ToArray(),[template]);
+        var capture=HistoryCapture.Seeded("field-items.randomize",captured,rng,mintDependency?.Files.Select(f=>(f.Path,f.Fingerprint)).ToArray(),[template]);
         return new EditorProposal(_owner,"Randomizar Field Items",seed,
             [new FileChange(_path,source,output)],changes,
             UsumMintItemPolicy.Parameters(new Dictionary<string,string> {["ActionId"]="field-items.randomize",["Scope"]=ids.Length==Entries.Count?"All":string.Join(",",ids),["Seed"]=seed.ToString()},IncludeMints),mintDependency?.Files){Capture=capture};

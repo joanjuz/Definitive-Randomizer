@@ -45,9 +45,11 @@ public sealed class GameTutor6Service : IProjectEditor
         _=Gen6TutorLayout.Read(output,_moveCount);return new(_owner,action,seed,[new FileChange(_path,source,output)],changes,parameters);
     }
     public void Save(int id,IReadOnlyDictionary<string,int> values){using var manual=ManualOperationScope.Record(this,id,values);Apply(Build(new Dictionary<int,IReadOnlyDictionary<string,int>>{{id,values}},0,"Editar tutor ORAS",new Dictionary<string,string>{{"Scope",id.ToString()}}));}
-    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>Preview(options,scope,RandomNumberGenerator.GetInt32(int.MaxValue));
-    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)
+    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>Preview(options,scope,OperationSeeds.ForLocalEditor(options.GetValueOrDefault("Moves")==1));
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)=>Preview(options,scope,RngContext.Legacy(seed,RngContext.LocalRandom));
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext rng)
     {
+        using var isolated=OperationSeeds.Isolate(rng);int seed=rng.Seed32;
         EditorValues.Validate(RandomOptions,options);if(scope.Count==0||scope.Distinct().Count()!=scope.Count||scope.Any(id=>id is <0 or >=60))throw new ArgumentException("Alcance de tutores inválido.");
         int[] hms=[15,19,57,70,127,249,291];int[] banned=[165,621,622];int[] pool=Enumerable.Range(1,_moveCount-1).Where(move=>!banned.Contains(move)&&(options["Hms"]==1||!hms.Contains(move))).ToArray();new Random(seed).Shuffle(pool);
         if(options["Moves"]==1&&pool.Length<scope.Count)throw new InvalidDataException("No hay suficientes movimientos para los tutores seleccionados.");
@@ -55,7 +57,7 @@ public sealed class GameTutor6Service : IProjectEditor
         for(int i=0;i<scope.Count;i++){int id=scope[i];var row=EditorValues.Flatten(Read(id,source));if(options["Moves"]==1)row["Move"]=pool[i];if(options["Prices"]!=0)row["Price"]=options["Prices"]==1?0:options["Price"];values.Add(id,row);}
         var parameters=options.ToDictionary(pair=>pair.Key,pair=>pair.Value.ToString());parameters["ActionId"]="move-tutors.randomize";parameters["Scope"]=scope.Count==60?"All":string.Join(",",scope);
         var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(scope.ToArray(),60),["Excluded"]=HistoryCapture.Numbers(banned),["Hms"]=HistoryCapture.Numbers(hms)};
-        return Build(values,seed,"Randomizar tutores ORAS",parameters).Captured(options["Moves"]==1?HistoryCapture.Seeded("tutors.randomize",captured,seed):new("tutors.presets",captured));
+        return Build(values,seed,"Randomizar tutores ORAS",parameters).Captured(options["Moves"]==1?HistoryCapture.Seeded("tutors.randomize",captured,rng):new("tutors.presets",captured));
     }
     public void Apply(EditorProposal proposal)
     {

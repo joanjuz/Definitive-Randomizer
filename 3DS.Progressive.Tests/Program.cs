@@ -349,7 +349,7 @@ if(args.Length==1&&args[0]=="--seed-integration-only")
     // Off-screen STA thread: the move editor's tool route is part of the checks.
     Exception? failure=null;var thread=new Thread(()=>{try{var app=new ThreeDS.Progressive.App();app.InitializeComponent();WpfTestHost.SuppressStartup();SeedIntegrationChecks.Run(Check,Reject);}catch(Exception ex){failure=ex;}});
     thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
-    Console.WriteLine($"Completed {checks} seed integration checks (dr-seed-1 in the main 3DS randomizations; synthetic XY/ORAS/SM/USUM tables, no ROM, not in game).");return;
+    Console.WriteLine($"Completed {checks} seed integration checks (dr-seed-1 in the main and secondary 3DS randomizations; synthetic XY/ORAS/SM/USUM tables, no ROM, not in game).");return;
 }
 if(args.Length==1&&args[0]=="--seed-only"){SeedChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} seed checks (dr-seed-1 vectors, contexts, scopes; synthetic, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--history-inspection-only"){HistoryInspectionChecks.Run(Check);Console.WriteLine($"Completed {checks} history inspection checks.");return;}

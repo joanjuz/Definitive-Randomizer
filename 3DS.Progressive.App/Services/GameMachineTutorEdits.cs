@@ -19,9 +19,11 @@ public sealed partial class GameMachineTutorService
 {
     private static readonly int[] TutorExceptions=[165,621,166,226];
 
-    public int RandomizeTutorMoves()=>RandomizeTutorMoves(RandomNumberGenerator.GetInt32(int.MaxValue));
-    public int RandomizeTutorMoves(int seed)
+    public int RandomizeTutorMoves()=>RandomizeTutorMoves(OperationSeeds.ForLocalEditor());
+    public int RandomizeTutorMoves(int seed)=>RandomizeTutorMoves(RngContext.Legacy(seed,RngContext.LocalRandom));
+    internal int RandomizeTutorMoves(RngContext context)
     {
+        using var isolated=OperationSeeds.Isolate(context);int seed=context.Seed32;
         if(!CanEditTutorMoves)throw new NotSupportedException("Solo USUM con 67 ranuras de tutores verificadas.");
         var pool=Enumerable.Range(1,Math.Max(0,Math.Min(_project.MoveNames.Count,_project.GameConfiguration.Moves.Length)-1))
             .Where(id=>id<=ushort.MaxValue&&!Legal.Z_Moves.Contains(id)&&
@@ -35,7 +37,7 @@ public sealed partial class GameMachineTutorService
             if(Tutors[i].MoveId!=pool[i])differences++;
             Tutors[i].MoveId=pool[i];
         }
-        _generatedTutorMoves=Tutors.Select(r=>r.MoveId).ToArray();_tutorSeeds.Add(seed);
+        _generatedTutorMoves=Tutors.Select(r=>r.MoveId).ToArray();_tutorSeeds.Add(seed);_tutorDraws.Add(context);
         return differences;
     }
 
@@ -110,7 +112,8 @@ public sealed partial class GameMachineTutorService
         HistoryManualCapture.Classify(manual,HistoryManualCapture.AfterRandom,[]);
         var config=new System.Text.Json.Nodes.JsonObject{["Seeds"]=HistoryCapture.Numbers(_tutorSeeds),["Excluded"]=HistoryCapture.Numbers(TutorExceptions),["ExcludeZMoves"]=true,
             ["ManualAfter"]=manual};
-        return HistoryCapture.Seeded("tutors.randomize",config,_tutorSeeds[^1],HistoryCapture.Tables(_project.GameConfiguration,"move"));
+        config["Draws"]=Draws(_tutorDraws);
+        return HistoryCapture.Seeded("tutors.randomize",config,_tutorDraws[^1],HistoryCapture.Tables(_project.GameConfiguration,"move"));
     }
 
     public void ApplyTutorEdits(TutorEditPreview preview)
@@ -141,7 +144,7 @@ public sealed partial class GameMachineTutorService
                 ["CodeSyncSlots"]=preview.CodeSlotsChanged.ToString(),
                 ["Formato"]="USUM Tutor native ARM table (67 slots)"
             },operation:HistoryCapture.Describe(_project.History.ProjectRoot,preview.Capture,files));
-        _tutorSeeds.Clear();
+        _tutorSeeds.Clear();_tutorDraws.Clear();
         _project.RefreshMoveAssignments();
     }
 }
