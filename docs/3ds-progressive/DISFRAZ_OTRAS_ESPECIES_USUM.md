@@ -44,14 +44,15 @@ El instalador distingue tres estados:
 | Estado | Condición | Resultado |
 |---|---|---|
 | Correcta | Hashes y entrada al día | Instalación normal |
-| Desactualizada y reparable | Solo fallan los hashes de `Battle.cro` o su entrada en `static.crr`. El resto de CRO de RomFS están acreditados, sin repetidos. La tabla tiene exactamente un módulo por CRO. | Reparación en memoria con el motor de «Integridad CRO/CRR» (`CroIntegrity.Rebuild` y `RebuildCrr`); después, la inspección completa de Disfraz se repite sobre los bytes reparados |
-| Desconocida, parcial o incompatible | Inventario distinto, entradas repetidas, otro CRO sin acreditar, cabecera CRO0 ausente o código incompatible tras reparar | Rechazo sin escribir; se indica el motivo |
+| Desactualizada y reparable | Solo fallan los hashes de `Battle.cro` o su entrada en `static.crr`. El resto de CRO de RomFS son CRO completos, con hashes internos válidos y acreditados en `static.crr`, sin repetidos. La tabla tiene exactamente un módulo por CRO. | Reparación en memoria con el motor de «Integridad CRO/CRR» (`CroIntegrity.Rebuild` y `RebuildCrr`); después, la inspección completa de Disfraz se repite sobre los bytes reparados |
+| Desconocida, parcial o incompatible | Inventario distinto, entradas repetidas, otro CRO sin acreditar, incompleto o con hashes internos desactualizados, cabecera reparada igual a la de otro módulo, cabecera CRO0 ausente o código incompatible tras reparar | Rechazo sin escribir; se indica el motivo |
 
-- **Opt-in explícito.** La opción «Integridad CRO/CRR» (`RepairIntegrity`) está desactivada por defecto. Si está desactivada y la reparación es posible, la vista previa falla e indica que se active. Los guardados de registro y las recetas anteriores no la incluyen, así que nunca reparan en silencio.
+- **Opt-in explícito.** La opción «Integridad CRO/CRR» (`RepairIntegrity`) está desactivada por defecto. Si está desactivada y la reparación es posible, la vista previa falla e indica que se active. Los guardados de registro la descartan aunque se les pase, y una vista previa durante la reproducción de recetas o Batch con la opción activa se rechaza: nunca reparan en silencio.
 - **Vista previa.** Lista los recursos reparados («hashes internos SHA-256» y «entrada de Battle.cro» en `static.crr`). También indica el alcance: solo hashes; la identidad la siguen acreditando el título, las 9 huellas de código, los enlaces y los conflictos.
 - **Una sola transacción.** La reparación y la instalación forman una única entrada del historial con los bytes originales. Deshacer restaura exactamente los archivos desactualizados. La propuesta depende del NCCH y de las huellas de los demás CRO. Si cualquiera cambia o aparece un CRO nuevo, caduca. Cancelar o fallar no escribe nada.
 - **Sin acreditación de código desconocido.** Recalcular hashes no cambia la decisión sobre el código. Un punto de Disfraz ajeno se rechaza tanto con hashes válidos como desactualizados.
-- **Historial V3 y Global Template.** La entrada registra `RepairIntegrity=1` e `IntegrityRepair` con los recursos. Global Template y Batch reproducen Disfraz por registro (solo `Enable`): sobre una ROM desactualizada fallan de forma determinista, sin diálogos ni reparación. Reproducir con reparación queda para la integración de perfiles (P1.4), no para este cambio.
+- **Ya instalado (o ya retirado) con integridad desactualizada.** Sin la opción, se rechaza explicando el estado; no es un «sin cambios» silencioso. Con la opción, la propuesta es solo la reparación (`IntegrityOnly`), sin tocar el código, y se deshace igual.
+- **Historial V3 y Global Template.** La entrada registra el permiso (`RepairIntegrity=1`) y los detalles efectivos: `IntegrityRepair` (recursos), `IntegrityBattleHeader` (hash de cabecera anterior → nuevo) e `IntegrityInventory`. La operación V3 se declara con cobertura `partial` y potencial `none`, con el motivo, porque las recetas todavía no reproducen la reparación. Global Template y Batch reproducen Disfraz por registro (solo `Enable`): sobre una ROM desactualizada fallan de forma determinista, sin diálogos ni reparación. Reproducir con reparación queda para la integración de perfiles (P1.4), no para este cambio.
 
 ### Cobertura de otros instaladores
 
@@ -66,16 +67,18 @@ El instalador distingue tres estados:
 ## Pruebas
 
 - **Juego (propietario, 25-11-2026):** prototipo con exactamente esta rutina, «se comporta perfectamente» en US y UM. La pantalla negra al salir del combate la causaba un truco anti-ghosting de otra versión del juego, ajeno al parche.
-- `--disguise-only` (CI): 20.
+- `--disguise-only` (CI): 23.
   - Destinos de la rutina en cualquier posición, rechazos, editor sin escritura y Sol/Luna no ofrecido.
-  - Clasificación de integridad con CRO sintéticos: correcta, CRR desactualizado, hashes internos desactualizados, inventario inválido, entradas repetidas, otro CRO sin acreditar, tabla rota, no CRO e idempotencia.
-- `--disguise-real <RomFS US> <RomFS UM> <ExeFS UM>` (copias reales, en memoria y proyectos temporales): 43.
+  - Clasificación de integridad con CRO sintéticos: correcta, CRR desactualizado, hashes internos desactualizados, inventario inválido, entradas repetidas, otro CRO sin acreditar, otro CRO incompleto o con hashes desactualizados, cabecera reparada duplicada, tabla rota, no CRO e idempotencia.
+- `--disguise-real <RomFS US> <RomFS UM> <ExeFS UM>` (copias reales, en memoria y proyectos temporales): 49.
   - Instalación, doble instalación, retirada, reinstalación con el mismo bloque y punto ajeno.
   - **Player Level Caps y Mega Ability Sync en los dos órdenes**, y Persistent Items instalable.
   - Editor: historial, deshacer exacto y Global Template.
   - **Integridad asistida** con el inventario CRO completo de UM:
     - Caso de partida: `Battle.cro` con Mega Ability Sync y `static.crr` sin actualizar.
-    - Sin reparación silenciosa (opción desactivada o receta de registro), vista previa sin escritura y cancelación.
+    - Sin reparación silenciosa (opción desactivada, `Save` con la opción o reproducción de recetas), vista previa sin escritura y cancelación.
+    - Historial V3 con permiso y detalles, sin reproducción exacta declarada.
+    - Disfraz ya instalado con integridad desactualizada: rechazo sin permiso; con permiso, solo reparación y deshacer exacto.
     - Caducidad por otro CRO o por inventario, fallo con `static.crr` bloqueado sin escritura parcial y una sola entrada de historial.
     - Resultado acreditado sin tocar otros CRO, idempotencia y deshacer exacto.
     - Hashes internos desactualizados, código ajeno con hashes válidos y desactualizados, e inventario inválido.

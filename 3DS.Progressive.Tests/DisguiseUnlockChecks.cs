@@ -67,6 +67,15 @@ internal static class DisguiseUnlockChecks
         byte[] range = (byte[])crr.Clone(); BitConverter.GetBytes(0x10000).CopyTo(range, 0x350);
         check(CroIntegrityAssist.Plan("Battle.cro", edited, [a, b], range).Status == CroIntegrityStatus.Unrepairable
             && CroIntegrityAssist.Plan("Battle.cro", edited, [a, b], new byte[0x100]).Status == CroIntegrityStatus.Unrepairable, "Integrity_BrokenCrrTableRefused");
+        // Other modules must be consistent CROs, not only credited.
+        byte[] staleOther = (byte[])b.Clone(); staleOther[0x1A0] ^= 1;
+        check(CroIntegrityAssist.Plan("Battle.cro", edited, [a, staleOther], CroIntegrity.RebuildCrr(crr, [a, staleOther, target]), ["A.cro", "Bag.cro"]) is { Status: CroIntegrityStatus.Unrepairable } so
+            && so.Summary.Contains("Bag.cro") && so.Summary.Contains("hashes internos"), "Integrity_OtherCroWithStaleInlineHashesRefused");
+        byte[] notCro = (byte[])b.Clone(); notCro[0x80] = 0;
+        check(CroIntegrityAssist.Plan("Battle.cro", edited, [a, notCro], CroIntegrity.RebuildCrr(crr, [a, notCro, target]), ["A.cro", "Bag.cro"]).Status == CroIntegrityStatus.Unrepairable, "Integrity_IncompleteOtherCroRefused");
+        // The repaired header would duplicate another module's entry.
+        check(CroIntegrityAssist.Plan("Battle.cro", edited, [a, (byte[])edited.Clone()], CroIntegrity.RebuildCrr(SyntheticCrr(3), [a, edited, target])) is { Status: CroIntegrityStatus.Unrepairable } d
+            && d.Summary.Contains("coincide con la de otro módulo"), "Integrity_DuplicateRepairedHeaderRefused");
         byte[] bad = (byte[])edited.Clone(); bad[0x80] = 0;
         check(CroIntegrityAssist.Plan("Battle.cro", bad, [a, b], crr) is { Status: CroIntegrityStatus.Unrepairable } r && r.Cro.SequenceEqual(bad), "Integrity_NonCroRefused");
     }
@@ -191,6 +200,9 @@ internal static class DisguiseUnlockChecks
         check(refused is not null && refused.Contains("Integridad CRO/CRR") && refused.Contains("static.crr") && Same(megaBattle, c0), "DisguiseIntegrity_NoSilentRepair");
         string? record = Error(() => service.Save(1, new Dictionary<string, int> { ["Enable"] = 1 }));
         check(record is not null && Same(megaBattle, c0) && f.Session.History.Read().Entries.Count == 0, "DisguiseIntegrity_ExistingRecipesNeverRepair");
+        check(Error(() => service.Save(1, on)) is not null && Same(megaBattle, c0) && f.Session.History.Read().Entries.Count == 0, "DisguiseIntegrity_SaveIgnoresRepairOption");
+        using (HistoryCapture.Suppress())
+            check(Error(() => service.Preview(on, [1])) is { } replay && replay.Contains("no se reproduce desde recetas") && Same(megaBattle, c0), "DisguiseIntegrity_RecipeReplayNeverRepairs");
         var proposal = service.Preview(on, [1]);
         check(proposal.Changes.Any(c => c.Name.Contains("static.crr · entrada de Battle.cro")) && proposal.Changes.Any(c => c.Name.Contains("alcance"))
             && proposal.Parameters[R] == "1" && proposal.Files.Count == 2 && Same(megaBattle, c0), "DisguiseIntegrity_PreviewShowsRepairWithoutWriting");
@@ -212,6 +224,12 @@ internal static class DisguiseUnlockChecks
         byte[] installedBattle = File.ReadAllBytes(battlePath), installedCrr = File.ReadAllBytes(crrPath);
         var entries = f.Session.History.Read().Entries;
         check(entries.Count == 1 && Dg.Inspect(UM, installedBattle, installedCrr).State == MultitypeUnlockState.Installed, "DisguiseIntegrity_RepairAndInstallOneEntry");
+        // Historial V3 keeps the permission and the effective repair, and does not claim exact reproduction (P1.4).
+        var p = entries[^1].Parameters;
+        var v3 = HistoryRegistryCapture.Describe(f.Session.ProjectRoot, "USUM", entries[^1].Module, entries[^1].Action, p, [], [new FileChange(battlePath, megaBattle, installedBattle), new FileChange(crrPath, c0, installedCrr)]);
+        check(p[R] == "1" && p["IntegrityRepair"].Contains("static.crr") && p["IntegrityInventory"] == "132" && p["IntegrityBattleHeader"].Contains(" -> ")
+            && v3 is { Type: "patch.disguise", Coverage: "partial" } && v3.Potential == "none" && v3.Reason is not null && v3.Config["Parameters"]![R]!.GetValue<string>() == "1"
+            && v3.Config["Parameters"]!["IntegrityRepair"] is not null, "DisguiseIntegrity_HistoryV3KeepsRepairWithoutExactClaim");
         check(CroIntegrityAssist.Plan("Battle.cro", installedBattle, Directory.GetFiles(f.Game.RomFS, "*.cro").Where(p => !Path.GetFileName(p).Equals("Battle.cro", StringComparison.OrdinalIgnoreCase)).Select(File.ReadAllBytes).ToArray(), installedCrr).Status
             == CroIntegrityStatus.Correct && File.ReadAllBytes(other).SequenceEqual(otherBytes), "DisguiseIntegrity_ResultFullyCreditedOthersUntouched");
         // Idempotent: the same request is now a no-op.
@@ -220,6 +238,16 @@ internal static class DisguiseUnlockChecks
         // Undo restores the exact stale files.
         RestorePoints.Undo(f.Session.History, f.Session.ProjectRoot, entries[^1].Id);
         check(Same(megaBattle, c0), "DisguiseIntegrity_UndoExact");
+
+        // Already installed with stale integrity: never a silent no-op; without permission it refuses, with it the repair is the whole proposal.
+        File.WriteAllBytes(battlePath, installedBattle);
+        var installed = new GameDisguiseUnlockService(f.Session);
+        check(Error(() => installed.Preview(new Dictionary<string, int> { ["Enable"] = 1 }, [1])) is { } already && already.Contains("ya está instalado") && Same(installedBattle, c0), "DisguiseIntegrity_InstalledStaleRefusedWithoutPermission");
+        var only = installed.Preview(on, [1]);
+        installed.Apply(only);
+        check(only.Parameters.ContainsKey("IntegrityOnly") && File.ReadAllBytes(battlePath).SequenceEqual(installedBattle) && File.ReadAllBytes(crrPath).SequenceEqual(installedCrr), "DisguiseIntegrity_InstalledStaleRepairOnly");
+        RestorePoints.Undo(f.Session.History, f.Session.ProjectRoot, f.Session.History.Read().Entries[^1].Id);
+        check(Same(installedBattle, c0), "DisguiseIntegrity_InstalledStaleUndoExact");
 
         // Stale inline hashes as well (code hash zeroed): both repairs, still one entry.
         byte[] inner = (byte[])megaBattle.Clone(); inner.AsSpan(0x20, 0x20).Clear(); File.WriteAllBytes(battlePath, inner);
