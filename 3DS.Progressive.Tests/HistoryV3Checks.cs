@@ -59,8 +59,8 @@ internal static class HistoryV3Checks
     {
         foreach(int seed in new[]{int.MinValue,-1,0,int.MaxValue})
             check(RngContext.Legacy(seed,RngContext.GlobalUtilRand).Describe().Seed32==seed,"HistoryV3_LegacySeedKept_"+seed);
-        reject(()=>RngContext.Derived(1,-1),"HistoryV3_NewSchemeRejectsNegativeSeed");
-        check(RngContext.Derived(ulong.MaxValue,1).Describe().Master=="18446744073709551615","HistoryV3_MasterIsDecimalText");
+        reject(()=>RngContext.Reproduce(RngContext.ForOperation(1,Guid.NewGuid()).Describe() with {Seed32=-1}),"HistoryV3_NewSchemeRejectsNegativeSeed");
+        check(RngContext.ForOperation(ulong.MaxValue,Guid.NewGuid()).Describe().Master=="18446744073709551615","HistoryV3_MasterIsDecimalText");
         check(!RngContext.IsMaster("01")&&!RngContext.IsMaster("18446744073709551616")&&!RngContext.IsMaster("-1"),"HistoryV3_MasterRejectsNonCanonicalText");
         check(OperationTypeRegistry.All.All(t=>t.Knows(t.Algorithm)&&!t.Knows(t.Id+"@2")&&!t.Knows(t.Id+"@01")),"HistoryV3_RegistryAlgorithmVersions");
         check(HistoryCanonical.JsonSha256(JsonNode.Parse("{\"a\":1,\"b\":[true,\"x\"]}")!)==HistoryCanonical.JsonSha256(JsonNode.Parse("{\n  \"b\": [ true, \"x\" ],\n  \"a\": 1\n}")!),"HistoryV3_ConfigHashIgnoresLayoutAndOrder");

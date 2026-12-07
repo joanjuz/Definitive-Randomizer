@@ -9,6 +9,9 @@ public class GenericRandomizer(int[] randomValues)
 {
     private int ctr;
 
+    /// <summary>An independent copy with the same order and position, for a legacy block that must not change the outer one.</summary>
+    public GenericRandomizer Clone() => new((int[])randomValues.Clone()) { ctr = ctr };
+
     public void Reset()
     {
             ctr = 0;

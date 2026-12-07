@@ -34,7 +34,7 @@ public static class Util
     }
 
     // Randomization
-    public static Random Rand { get; private set; } = new();
+    public static Random Rand { get; internal set; } = new();
     public static void ReseedRand(int seed) => Rand = new Random(seed);
     public static uint Random32() => (uint)Rand.Next(1 << 30) << 2 | (uint)Rand.Next(1 << 2);
 

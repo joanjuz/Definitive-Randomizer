@@ -224,6 +224,10 @@ public class MoveRandomizer : IRandomizer
     /// Ordinary editors keep their existing sequence unless explicitly reset.</summary>
     public static void ResetFirstMoveSequence() => first = new((int[])firstMoves.Clone());
 
+    /// <summary>The first-move pool kept between calls: a scope of the new scheme starts it from the canonical pool.</summary>
+    internal static readonly RngStaticState FirstMoveSequenceState = new("MoveRandomizer.FirstMoveSequence", () => first,
+        mode => first = mode == RngStaticMode.Reset ? new((int[])firstMoves.Clone()) : first.Clone(), state => first = (GenericRandomizer)state);
+
     public static int GetRandomFirstMoveAny()
     {
         first.Reset();
