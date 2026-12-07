@@ -4,15 +4,17 @@ Estado de la captura en el historial. **Captura no significa reproducción**: no
 
 Cobertura: **C** completa · **P** parcial con diagnóstico · **L** local, no exportable · **N** no reproducible, con motivo. Capacidad: potencial máxima (`exact`, `seeded`, `rules`, `none`). — indica que el editor no existe en ese juego.
 
+Semilla **dr-seed-1**: la acción directa del editor es una operación `dr-seed-1` aislada (`scoped`), con maestra e identidad propias ([SEMILLAS_DR_SEED_1.md](SEMILLAS_DR_SEED_1.md)). Sus reproducciones desde recetas, plantillas o Batch conservan su semilla `legacy-int32` y no se capturan como operaciones del editor.
+
 | Módulo | XY | ORAS | SM | USUM | Probada en | Cobertura | Semilla | Dependencias registradas | Capacidad | Limitaciones |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Batch de movimientos / Metrónomo | sí | sí | sí | sí | XY, USUM | C | propia / ninguna | movimientos | exact | |
-| Batch de Pokémon (randomizar) | sí | sí | sí | sí | XY, USUM | C | global | Personal, código, CSV | seeded | generador compartido |
+| Batch de movimientos / Metrónomo | sí | sí | sí | sí | XY, USUM | C | dr-seed-1 / ninguna | movimientos | exact | |
+| Batch de Pokémon (randomizar) | sí | sí | sí | sí | XY, USUM | C | dr-seed-1 | Personal, código, CSV | seeded | tablas de sesión |
 | Pokémon: modificar / habilidades atrapantes | sí | sí | sí | sí | XY, USUM | C | ninguna | Personal, código, CSV | exact | |
-| Evoluciones | sí | sí | sí | sí | XY, USUM | C | según modo | evoluciones, Personal | seeded / exact al quitar intercambios | |
-| Movimientos huevo | sí | sí | sí | sí | XY, USUM | C | global | huevo, Personal, movimientos | seeded | |
-| Level Up | sí | sí | sí | sí | XY, USUM | C | global / ninguna (Metrónomo) | learnsets, Personal, movimientos | seeded / exact | |
-| Entrenadores | sí | sí | sí | sí | XY, USUM | C (template incorporado) | global | equipos, tablas leídas, código | seeded | |
+| Evoluciones | sí | sí | sí | sí | XY, USUM | C | dr-seed-1 / ninguna al quitar intercambios | evoluciones, Personal | seeded / exact al quitar intercambios | |
+| Movimientos huevo | sí | sí | sí | sí | XY, USUM | C | dr-seed-1 | huevo, Personal, movimientos | seeded | |
+| Level Up | sí | sí | sí | sí | XY, USUM | C | dr-seed-1 / ninguna (Metrónomo) | learnsets, Personal, movimientos | seeded / exact | |
+| Entrenadores | sí | sí | sí | sí | XY, USUM | C (template incorporado) | dr-seed-1 | equipos, tablas leídas, código | seeded | |
 | MT/MO | sí | sí | sí | sí | XY, ORAS, USUM | C; SM/USUM parcial si solo sincroniza texto (avisado) | propia | código, movimientos | seeded | SM sin fixture propia |
 | Tutores | — | sí | — | sí | ORAS, USUM | C | propia | código, tienda | seeded | |
 | Compatibilidad MT y tutores | sí (MT) | sí | sí (MT) | sí | XY, ORAS, USUM | C | ninguna | Personal, learnsets, evoluciones | exact | |
@@ -20,7 +22,7 @@ Cobertura: **C** completa · **P** parcial con diagnóstico · **L** local, no e
 | Compra única | — | — | — | sí | sin fixture: exige el ejecutable verificado (se prueba el rechazo) | C | ninguna | tienda | rules | captura sin comprobar |
 | Intercambios | sí | sí | en estáticos | en estáticos | XY, ORAS | C | propia | Personal | seeded | |
 | Estáticos y Totem | sí | sí | sí | sí (Totem) | XY, ORAS, SM, USUM | C | propia | Personal, movimientos, learnsets | seeded | tablas de sesión |
-| Salvajes (template Wild en Gen7) | sí | sí | sí | sí | XY, ORAS, SM, USUM | C | propia | Personal, zonas | seeded | |
+| Salvajes (template Wild en Gen7) | sí | sí | sí | sí | XY, ORAS, SM, USUM | C | dr-seed-1 | Personal, zonas | seeded | |
 | Objetos de campo | sí | sí | sí | sí | XY, ORAS, SM, USUM | C (template incorporado) | propia | scripts, código, mentas | seeded | |
 | Pickup | sí | sí | sí | sí | XY, ORAS, SM, USUM | C | propia | tabla, mentas | seeded | |
 | Ediciones manuales (Pokémon, movimientos, evoluciones, learnsets, entrenadores, encuentros, objetos, tipos) | sí | sí | sí | sí | XY, ORAS, SM, USUM (tipos: XY) | C | no | precondiciones por registro | exact (absolutas) / rules | `after-random` por archivo |

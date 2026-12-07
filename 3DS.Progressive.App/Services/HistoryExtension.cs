@@ -24,7 +24,8 @@ internal sealed record HistoryApplication(string Source,string? ProfileId,string
 {
     internal static string CurrentEngine=>(typeof(HistoryApplication).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion??"?")+
         " / "+System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription;
-    internal static HistoryApplication Editor()=>new("editor",null,null,null,CurrentEngine);
+    /// <summary>An editor action; <paramref name="master"/> is the <c>dr-seed-1</c> master it created, if any.</summary>
+    internal static HistoryApplication Editor(string? master=null)=>new("editor",null,null,master,CurrentEngine);
 }
 
 /// <summary>What a caller hands to a commit to describe the operation it performs. The instance identity is always new.</summary>

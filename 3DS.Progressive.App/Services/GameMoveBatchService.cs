@@ -10,8 +10,16 @@ public sealed partial class GameMoveService
 {
     private readonly Guid _batchOwner = Guid.NewGuid();
 
-    public BatchPreview PreviewMoves(BatchAction action, BatchSettings settings, IReadOnlyList<int> scope)
+    public BatchPreview PreviewMoves(BatchAction action, BatchSettings settings, IReadOnlyList<int> scope) => PreviewMoves(action, settings, scope, null);
+    /// <summary>
+    /// <paramref name="rng"/> is the <c>dr-seed-1</c> operation of «Randomizar movimientos» started in the editor: its 32-bit seed
+    /// replaces <see cref="BatchSettings.Seed"/> and the draws run inside its scope. Null keeps the legacy seed, as before.
+    /// </summary>
+    internal BatchPreview PreviewMoves(BatchAction action, BatchSettings settings, IReadOnlyList<int> scope, RngContext? rng)
     {
+        if (rng is not null && action != BatchAction.MoveRandomize) rng = null;
+        if (rng is not null) settings = settings with { Seed = rng.Seed32 };
+        using var isolated = rng?.Scope();
         if (action == BatchAction.MoveBalance) return PreviewMoveTemplate(settings, scope);
         if (action is not (BatchAction.MoveRandomize or BatchAction.Metronome))
             throw new ArgumentException("Acción de movimientos no reconocida.");
@@ -35,14 +43,14 @@ public sealed partial class GameMoveService
         }
         return new BatchPreview(_batchOwner, _sha, records,
             action == BatchAction.Metronome ? "Modo Metrónomo" : "Randomizar movimientos", settings.Seed, ids.Length, changes,
-            parameters:ProjectHistory.Settings(settings,ids,total:Entries.Count)){Capture=Capture(action,settings,ids)};
+            parameters:ProjectHistory.Settings(settings,ids,total:Entries.Count)){Capture=Capture(action,settings,ids,rng)};
     }
-    private CapturedOperation Capture(BatchAction action,BatchSettings s,int[] ids)
+    private CapturedOperation Capture(BatchAction action,BatchSettings s,int[] ids,RngContext? rng)
     {
         var config=new System.Text.Json.Nodes.JsonObject{["Action"]=action.ToString(),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
         if(action==BatchAction.Metronome)return new("moves.metronome",config){Potential="exact"};
         config["MoveTypes"]=s.MoveTypes;config["MoveCategories"]=s.MoveCategories;config["TypeCount"]=Types.Count;
-        return new("moves.randomize",config){Rng=RngContext.Legacy(s.Seed,RngContext.LocalRandom),Potential="exact"};
+        return new("moves.randomize",config){Rng=rng??RngContext.Legacy(s.Seed,RngContext.LocalRandom),Potential="exact"};
     }
 
     public void ApplyMovePreview(BatchPreview preview)

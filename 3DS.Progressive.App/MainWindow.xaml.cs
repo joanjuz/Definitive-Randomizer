@@ -209,7 +209,9 @@ public partial class MainWindow : Window
                 1 => PokemonList.Items.Cast<PokemonListEntry>().Select(p => p.Index).ToArray(),
                 2 => _currentIndex > 0 ? new[] { _currentIndex } : Array.Empty<int>(),
                 _ => project.Entries.Select(p => p.Index).ToArray(),
-            }, project.PreviewPersonal,
+            },
+            // «Randomizar Pokémon» from the editor is a dr-seed-1 operation created here; the other actions keep their path.
+            (action, settings, ids) => project.PreviewPersonal(action, settings, ids, action == BatchAction.PersonalRandomize ? OperationSeeds.NewOperation() : null),
             preview =>
             {
                 project.ApplyPersonalPreview(preview);

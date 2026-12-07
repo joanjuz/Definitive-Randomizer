@@ -468,10 +468,10 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
             pool=pool.Where(s=>!Legal.Legendary_USUM.Contains(s)&&!Legal.Mythical_USUM.Contains(s)&&s is not (772 or 789 or 790 or 803));
         return pool.Distinct().Where(s=>s>0&&s<=Config.MaxSpeciesID&&s<Config.Personal.Table.Length).ToArray();
     }
-    private protected override CapturedOperation CaptureRandomization(IReadOnlyDictionary<string,int> options,int[] ids,int seed)
+    private protected override CapturedOperation CaptureRandomization(IReadOnlyDictionary<string,int> options,int[] ids,RngContext rng)
     {
         var config=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
-        return HistoryCapture.Seeded("statics.randomize",config,seed,HistoryCapture.Tables(Config,"personal","move","levelup").Concat(HistoryCapture.Code(Config)).ToArray());
+        return HistoryCapture.Seeded("statics.randomize",config,rng,HistoryCapture.Tables(Config,"personal","move","levelup").Concat(HistoryCapture.Code(Config)).ToArray());
     }
     protected override Dictionary<string,int> Randomize(int id,IReadOnlyDictionary<string,int> options,
         Dictionary<string,byte[][]> records,Random random)

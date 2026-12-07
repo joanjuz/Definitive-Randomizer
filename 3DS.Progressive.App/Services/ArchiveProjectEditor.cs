@@ -77,17 +77,37 @@ public abstract class ArchiveProjectEditor : IProjectEditor
         if(changes.Count==0)return;
         Commit(new(ProposalOwner,"Editar "+Title,0,Build(records),changes,new Dictionary<string,string>()));
     }
+    /// <summary>
+    /// Whether a direct randomization of this editor is a <c>dr-seed-1</c> operation (<see cref="OperationSeeds"/>). The editors
+    /// that do not opt in keep their legacy seed until their own integration.
+    /// </summary>
+    private protected virtual bool UsesOperationSeeds=>false;
     public virtual EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)
     {
+        if(UsesOperationSeeds&&OperationSeeds.ForEditor() is {} rng)return PreviewRecords(options,scope,rng);
         int seed;do{seed=RandomNumberGenerator.GetInt32(int.MaxValue);}while(seed==_lastSeed);_lastSeed=seed;
         return Preview(options,scope,seed);
     }
-    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)
+    /// <summary>The legacy local generator: any <see cref="int"/> seed, negative ones included, outside any scope.</summary>
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)=>
+        PreviewRecords(options,scope,RngContext.Legacy(seed,RngContext.LocalRandom));
+    /// <summary>
+    /// Randomizes with <paramref name="rng"/>. A <c>dr-seed-1</c> operation runs inside its scope (the global generator and the
+    /// static states of the engines are isolated and restored afterwards, also after an exception); a legacy one as before.
+    /// </summary>
+    internal EditorProposal PreviewRecords(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext rng)
+    {
+        if(rng.Scheme==RngContext.LegacyScheme)return Draw(options,scope,rng);
+        using var isolated=rng.Scope();
+        return Draw(options,scope,rng);
+    }
+    private EditorProposal Draw(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext rng)
     {
         EditorValues.Validate(RandomOptions,options);
         int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene entradas válidas.");
-        var capture=CaptureRandomization(options,ids,seed);
+        int seed=rng.Seed32;
+        var capture=CaptureRandomization(options,ids,rng);
         var random=new Random(seed);
         var records=Records();var changes=new List<BatchChange>();
         foreach(int id in ids)
@@ -115,7 +135,7 @@ public abstract class ArchiveProjectEditor : IProjectEditor
         return new(ProposalOwner,"Randomizar "+Title,seed,Build(records),changes,parameters){Capture=capture};
     }
     /// <summary>What a randomization of this editor ran with, frozen before it draws; null when the editor is not described.</summary>
-    private protected virtual CapturedOperation? CaptureRandomization(IReadOnlyDictionary<string,int> options,int[] ids,int seed)=>null;
+    private protected virtual CapturedOperation? CaptureRandomization(IReadOnlyDictionary<string,int> options,int[] ids,RngContext rng)=>null;
     private protected virtual IReadOnlyList<FileChange> Build(Dictionary<string,byte[][]> records)=>_archives.Select(p=>
     {
         byte[] source=GarcTransaction.ReadUnchanged(p.Value.Path,p.Value.Hash);

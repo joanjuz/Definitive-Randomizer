@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Windows.Forms;
 using pk3DS.Core;
+using pk3DS.Core.Randomizers;
 using ThreeDS.Progressive.Models;
 
 namespace ThreeDS.Progressive.Services.ProgressiveLegacy;
@@ -256,9 +257,27 @@ internal sealed class TrainerLogicHost
         var template=JsonSerializer.Deserialize<TrainerRandomizerTemplate>(json,new JsonSerializerOptions{PropertyNameCaseInsensitive=true,Converters={new System.Text.Json.Serialization.JsonStringEnumConverter()}})??throw new InvalidDataException("Template de entrenadores vacío.");
         TrainerRandomizerTemplateFile.Validate(template,_config.Version.ToString());_template=template;
     }
-    internal (byte[][] Headers,byte[][] Teams) Run(IReadOnlyDictionary<string,int> options,int seed)=>OnSta(()=>RunCore(options,seed));
-    private (byte[][] Headers,byte[][] Teams) RunCore(IReadOnlyDictionary<string,int> options,int seed)
+    /// <summary>The legacy run: <see cref="Util.ReseedRand"/> with <paramref name="seed"/>, the shared generator stays reseeded.</summary>
+    internal (byte[][] Headers,byte[][] Teams) Run(IReadOnlyDictionary<string,int> options,int seed){NotHoldingGenerator();return OnSta(()=>RunCore(options,seed,null));}
+    /// <summary>
+    /// A run inside the scope <paramref name="scope"/> opens on the engine thread (a scope ends on the thread that opened it): the
+    /// engines are constructed inside it, and the outer generator and static states come back afterwards, also after an exception.
+    /// </summary>
+    internal (byte[][] Headers,byte[][] Teams) Run(IReadOnlyDictionary<string,int> options,Func<RngScope> scope){NotHoldingGenerator();return OnSta(()=>RunCore(options,0,scope));}
+    /// <summary>
+    /// The engine takes the generator on its own STA thread. A caller on another thread that holds it would wait for that thread
+    /// forever: it is refused instead.
+    /// </summary>
+    private static void NotHoldingGenerator()
     {
+        if(Thread.CurrentThread.GetApartmentState()!=ApartmentState.STA&&RngScope.HeldByCurrentThread)
+            throw new InvalidOperationException("El motor de entrenadores no puede esperar a su hilo mientras este hilo retiene el generador aleatorio.");
+    }
+    private (byte[][] Headers,byte[][] Teams) RunCore(IReadOnlyDictionary<string,int> options,int seed,Func<RngScope>? scope)
+    {
+        // The generator before Gate, the order of every path that takes both: the scope of a dr-seed-1 operation, or the
+        // generator held exclusively by the legacy run (same seed, same shared flow).
+        using IDisposable generator=scope?.Invoke()??RngScope.Exclusive();
         lock(Gate)
         {
             using var context=Context();
@@ -266,7 +285,7 @@ internal sealed class TrainerLogicHost
             byte[][] headers=Clone(_headers),teams=Clone(_teams);
             WinFormsUtil.Messages.Clear();
             TrainerRandomizerTemplateFile.ClearCurrent();
-            Util.ReseedRand(seed);
+            if(scope is null)Util.ReseedRand(seed);
             ClearMoveCaches();
             LastMovePowerReport=null;SMTE.LastMovePowerDiagnostics=null;RSTE.LastMovePowerDiagnostics=null;
             try
