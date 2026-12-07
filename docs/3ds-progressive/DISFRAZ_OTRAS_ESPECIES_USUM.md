@@ -35,17 +35,71 @@ Retirar restaura las cuatro instrucciones originales y deja el bloque desactivad
 | Ultra Sol | `00040000001B5000` | `Battle.cro` `334AB920…` (el mismo en los dos juegos), por anclas: los 4 manejadores y las 5 funciones del juego que llama la rutina |
 | Ultra Luna | `00040000001B5100` | ídem |
 
+## Integridad CRO/CRR asistida
+
+Disfraz exige que los hashes internos de `Battle.cro` correspondan a su contenido y que `static.crr` tenga exactamente una entrada para él. Player Level Caps, Mega Ability Sync y Persistent Items (Gen7) escriben `Battle.cro` sin actualizar `static.crr`. Si se instalan antes, Disfraz se bloqueaba con «static.crr no acredita Battle.cro».
+
+El instalador distingue tres estados:
+
+| Estado | Condición | Resultado |
+|---|---|---|
+| Correcta | Hashes y entrada al día | Instalación normal |
+| Desactualizada y reparable | Solo fallan los hashes de `Battle.cro` o su entrada en `static.crr`. El resto de CRO de RomFS son CRO completos, con hashes internos válidos y acreditados en `static.crr`, sin repetidos. La tabla tiene exactamente un módulo por CRO. | Reparación en memoria con el motor de «Integridad CRO/CRR» (`CroIntegrity.Rebuild` y `RebuildCrr`); después, la inspección completa de Disfraz se repite sobre los bytes reparados |
+| Desconocida, parcial o incompatible | Inventario distinto, entradas repetidas, otro CRO sin acreditar, incompleto o con hashes internos desactualizados, cabecera reparada igual a la de otro módulo, cabecera CRO0 ausente o código incompatible tras reparar | Rechazo sin escribir; se indica el motivo |
+
+- **Opt-in explícito.** La opción «Integridad CRO/CRR» (`RepairIntegrity`) está desactivada por defecto. Si está desactivada y la reparación es posible, la vista previa falla e indica que se active. Los guardados de registro la descartan aunque se les pase, y una vista previa durante la reproducción de recetas o Batch con la opción activa se rechaza: nunca reparan en silencio.
+- **Vista previa.** Lista los recursos reparados («hashes internos SHA-256» y «entrada de Battle.cro» en `static.crr`). También indica el alcance: solo hashes; la identidad la siguen acreditando el título, las 9 huellas de código, los enlaces y los conflictos.
+- **Una sola transacción.** La reparación y la instalación forman una única entrada del historial con los bytes originales. Deshacer restaura exactamente los archivos desactualizados. La propuesta depende del NCCH y de las huellas de los demás CRO. Si cualquiera cambia o aparece un CRO nuevo, caduca. Cancelar o fallar no escribe nada.
+- **Sin acreditación de código desconocido.** Recalcular hashes no cambia la decisión sobre el código. Un punto de Disfraz ajeno se rechaza tanto con hashes válidos como desactualizados.
+- **Ya instalado (o ya retirado) con integridad desactualizada.** Sin la opción, se rechaza explicando el estado; no es un «sin cambios» silencioso. Con la opción, la propuesta es solo la reparación (`IntegrityOnly`), sin tocar el código, y se deshace igual.
+- **Historial V3 y Global Template.** La entrada registra el permiso (`RepairIntegrity=1`) y los detalles efectivos: `IntegrityRepair` (recursos), `IntegrityBattleHeader` (hash de cabecera anterior → nuevo) e `IntegrityInventory`. La operación V3 se declara con cobertura `partial` y potencial `none`, con el motivo, porque las recetas todavía no reproducen la reparación. Global Template y Batch reproducen Disfraz por registro (solo `Enable`): sobre una ROM desactualizada fallan de forma determinista, sin diálogos ni reparación. Reproducir con reparación queda para la integración de perfiles (P1.4), no para este cambio.
+
+### Cobertura de otros instaladores
+
+- **Cubierto:** Disfraz (USUM).
+- **Requieren investigación antes de reutilizar `CroIntegrityAssist`:**
+  - Caramelo multiuso: `DllBag.cro` en SM y `Bag.cro` en USUM. Tiene sus propios rechazos «static.crr no acredita…».
+  - Mentas USUM: exige el inventario CRR completo de `Bag.cro`.
+  - Persistent Items Gen6, Player Caps XY y tiendas: escriben `static.crr` o `.crr` con reglas propias.
+  - Multitipo y Sistema Alfa: PR en borrador, fuera de `main`.
+- **Pendiente de decisión:** Player Level Caps, Mega Ability Sync y Persistent Items (Gen7) dejan `static.crr` desactualizado al escribir `Battle.cro`. Corregirlo en origen cambiaría sus resultados; no se aborda aquí.
+
 ## Pruebas
 
 - **Juego (propietario, 25-11-2026):** prototipo con exactamente esta rutina, «se comporta perfectamente» en US y UM. La pantalla negra al salir del combate la causaba un truco anti-ghosting de otra versión del juego, ajeno al parche.
-- `--disguise-only` (CI): 9. Destinos de la rutina en cualquier posición, rechazos, editor sin escritura y Sol/Luna no ofrecido.
-- `--disguise-real <RomFS US> <RomFS UM> <ExeFS UM>` (copias reales, en memoria): 23.
+- `--disguise-only` (CI): 23.
+  - Destinos de la rutina en cualquier posición, rechazos, editor sin escritura y Sol/Luna no ofrecido.
+  - Clasificación de integridad con CRO sintéticos: correcta, CRR desactualizado, hashes internos desactualizados, inventario inválido, entradas repetidas, otro CRO sin acreditar, otro CRO incompleto o con hashes desactualizados, cabecera reparada duplicada, tabla rota, no CRO e idempotencia.
+- `--disguise-real <RomFS US> <RomFS UM> <ExeFS UM>` (copias reales, en memoria y proyectos temporales): 49.
   - Instalación, doble instalación, retirada, reinstalación con el mismo bloque y punto ajeno.
   - **Player Level Caps y Mega Ability Sync en los dos órdenes**, y Persistent Items instalable.
   - Editor: historial, deshacer exacto y Global Template.
+  - **Integridad asistida** con el inventario CRO completo de UM:
+    - Caso de partida: `Battle.cro` con Mega Ability Sync y `static.crr` sin actualizar.
+    - Sin reparación silenciosa (opción desactivada, `Save` con la opción o reproducción de recetas), vista previa sin escritura y cancelación.
+    - Historial V3 con permiso y detalles, sin reproducción exacta declarada.
+    - Disfraz ya instalado con integridad desactualizada: rechazo sin permiso; con permiso, solo reparación y deshacer exacto.
+    - Caducidad por otro CRO o por inventario, fallo con `static.crr` bloqueado sin escritura parcial y una sola entrada de historial.
+    - Resultado acreditado sin tocar otros CRO, idempotencia y deshacer exacto.
+    - Hashes internos desactualizados, código ajeno con hashes válidos y desactualizados, e inventario inválido.
+- `--disguise-integrity-probe` y `--disguise-integrity-rebuild` (copias reales, no CI): candidata jugable de HOTFIX-02 en Ultra Luna. Mega Ability Sync deja `static.crr` desactualizado; Disfraz se niega sin permiso y luego repara e instala. El escenario de combate da Disfraz a los iniciales, a Pikipek y a Yungoos. La reconstrucción se reextrae byte a byte.
 - `native/3ds/disguise-usum/generate.py --check` (CI): la plantilla coincide con `disguise.s` y con el prototipo validado.
 
 ## Estado
 
 - **Confirmado en juego por el propietario (25-11-2026)** con el mod generado por el instalador definitivo (rutina en `0xFC980`), en Ultra Sol y Ultra Luna.
 - Sin detallar por separado: golpes múltiples, Rompemoldes, dobles con dos usuarios de Disfraz y Transformación.
+- **Integridad CRO/CRR asistida (HOTFIX-02): aceptada en juego en Ultra Luna por el propietario (07-12-2026), 8 de 8.**
+  - **Candidata:** `PokemonUM-HOTFIX02-candidata.3ds`, SHA-256 `DC66FD2E913E055289BAA53B40CDA82011700243532C22CF9A33C279AD5213ED`.
+  - **Cómo se preparó:** Mega Ability Sync se instaló antes con su servicio y luego se repararon la integridad y se instaló Disfraz en la misma operación. El escenario daba Disfraz a los iniciales, a Pikipek y a Yungoos.
+  - **Aprobado:**
+    - inicio;
+    - primer golpe dañino anulado;
+    - daño normal después;
+    - inicial de Tilo;
+    - sin cambio de forma;
+    - Pokémon salvajes;
+    - reactivación en el combate siguiente;
+    - sin cuelgues ni pantallas negras.
+  - **Mega Ability Sync en esa candidata:** solo conservación técnica (rutina instalada tras la reparación y reextracción byte a byte). No hay nueva prueba por enlace.
+  - **Ultra Sol:** solo pruebas técnicas sobre la extracción real, sin aceptación jugable de este cambio.

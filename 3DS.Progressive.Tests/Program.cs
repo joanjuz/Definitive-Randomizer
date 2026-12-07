@@ -182,6 +182,8 @@ if(args.Length==1&&args[0]=="--disguise-only")
     DisguiseUnlockChecks.Run(Check,Reject);
     Console.WriteLine($"Completed {checks} Disguise unlock checks (synthetic; not in game).");return;
 }
+if(args.Length==3&&args[0]=="--disguise-integrity-probe"){using var probeState=new TestState();DisguiseIntegrityProbe.Probe(args[1],args[2]);return;}
+if(args.Length==4&&args[0]=="--disguise-integrity-rebuild"){DisguiseIntegrityProbe.Rebuild(args[1],args[2],args[3]);return;}
 if(args.Length==4&&args[0]=="--disguise-real")
 {
     DisguiseUnlockChecks.RunReal(args[1],args[2],args[3],Check);

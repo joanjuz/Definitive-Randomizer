@@ -25,8 +25,64 @@ internal static class DisguiseUnlockChecks
         return set;
     }
 
+    /// <summary>A minimal CRO: header at 0x80, code 0x180–0x200, read-only 0x200–0x280, data 0x280–0x300; inline hashes rebuilt.</summary>
+    private static byte[] SyntheticCro(byte seed)
+    {
+        byte[] c = new byte[0x300]; "CRO0"u8.CopyTo(c.AsSpan(0x80));
+        foreach (var (o, v) in new[] { (0xB0, 0x180), (0xB4, 0x80), (0xB8, 0x280), (0xBC, 0x80), (0xC0, 0x200) }) BitConverter.GetBytes(v).CopyTo(c, o);
+        for (int i = 0x180; i < c.Length; i++) c[i] = (byte)(i * 7 + seed);
+        return CroIntegrity.Rebuild(c);
+    }
+    private static byte[] SyntheticCrr(int count) { byte[] r = new byte[0x358 + 32 * count]; BitConverter.GetBytes(0x358).CopyTo(r, 0x350); BitConverter.GetBytes(count).CopyTo(r, 0x354); return r; }
+
+    /// <summary>Integrity classification only (hashes and static.crr inventory); the Disfraz anchors need the real Battle.cro.</summary>
+    private static void RunIntegrity(Action<bool, string> check)
+    {
+        byte[] target = SyntheticCro(1), a = SyntheticCro(2), b = SyntheticCro(3);
+        byte[] crr = CroIntegrity.RebuildCrr(SyntheticCrr(3), [a, b, target]);
+        var ok = CroIntegrityAssist.Plan("Battle.cro", target, [a, b], crr);
+        check(ok.Status == CroIntegrityStatus.Correct && ok.Repairs.Count == 0 && ok.Cro.SequenceEqual(target) && ok.Crr.SequenceEqual(crr), "Integrity_CorrectNeedsNoRepair");
+        // Another tool changed the code and its inline hashes, not static.crr.
+        byte[] edited = (byte[])target.Clone(); edited[0x190] ^= 0xFF; edited = CroIntegrity.Rebuild(edited);
+        var stale = CroIntegrityAssist.Plan("Battle.cro", edited, [a, b], crr);
+        check(stale.Status == CroIntegrityStatus.Repairable && stale.Repairs.Count == 1 && stale.Repairs[0].StartsWith("static.crr") && stale.Cro.SequenceEqual(edited)
+            && stale.Crr.SequenceEqual(CroIntegrity.RebuildCrr(crr, [a, b, edited])), "Integrity_StaleCrrRepairable");
+        check(stale.Crr.AsSpan(0, 0x358).SequenceEqual(crr.AsSpan(0, 0x358)), "Integrity_CrrRepairKeepsHeaderAndSignature");
+        check(CroIntegrityAssist.Plan("Battle.cro", stale.Cro, [a, b], stale.Crr).Status == CroIntegrityStatus.Correct, "Integrity_RepairIsIdempotent");
+        // Code changed without recomputing the inline hashes.
+        byte[] raw = (byte[])target.Clone(); raw[0x190] ^= 0xFF;
+        var inner = CroIntegrityAssist.Plan("Battle.cro", raw, [a, b], crr);
+        check(inner.Status == CroIntegrityStatus.Repairable && inner.Repairs.Count == 2 && inner.Cro.SequenceEqual(CroIntegrity.Rebuild(raw))
+            && inner.Cro.AsSpan(0x80).SequenceEqual(raw.AsSpan(0x80)), "Integrity_StaleInlineHashesRepairOnlyTheHashes");
+        // Only the inline hashes are stale and static.crr already lists the corrected header.
+        check(CroIntegrityAssist.Plan("Battle.cro", raw, [a, b], CroIntegrity.RebuildCrr(crr, [a, b, CroIntegrity.Rebuild(raw)])) is { Status: CroIntegrityStatus.Repairable, Repairs.Count: 1 },
+            "Integrity_OnlyInlineHashes");
+        // Invalid inventories are never repaired here.
+        check(CroIntegrityAssist.Plan("Battle.cro", edited, [a], crr).Status == CroIntegrityStatus.Unrepairable, "Integrity_InventoryCountMismatchRefused");
+        byte[] dup = (byte[])crr.Clone(); dup.AsSpan(0x358, 32).CopyTo(dup.AsSpan(0x358 + 32));
+        check(CroIntegrityAssist.Plan("Battle.cro", edited, [a, b], dup).Status == CroIntegrityStatus.Unrepairable, "Integrity_RepeatedEntriesRefused");
+        byte[] foreign = (byte[])b.Clone(); foreign[0x1A0] ^= 1; foreign = CroIntegrity.Rebuild(foreign);
+        var other = CroIntegrityAssist.Plan("Battle.cro", edited, [a, foreign], crr);
+        check(other.Status == CroIntegrityStatus.Unrepairable && other.Summary.Contains("tampoco acredita 1 CRO"), "Integrity_OtherUncreditedCroRefused");
+        byte[] range = (byte[])crr.Clone(); BitConverter.GetBytes(0x10000).CopyTo(range, 0x350);
+        check(CroIntegrityAssist.Plan("Battle.cro", edited, [a, b], range).Status == CroIntegrityStatus.Unrepairable
+            && CroIntegrityAssist.Plan("Battle.cro", edited, [a, b], new byte[0x100]).Status == CroIntegrityStatus.Unrepairable, "Integrity_BrokenCrrTableRefused");
+        // Other modules must be consistent CROs, not only credited.
+        byte[] staleOther = (byte[])b.Clone(); staleOther[0x1A0] ^= 1;
+        check(CroIntegrityAssist.Plan("Battle.cro", edited, [a, staleOther], CroIntegrity.RebuildCrr(crr, [a, staleOther, target]), ["A.cro", "Bag.cro"]) is { Status: CroIntegrityStatus.Unrepairable } so
+            && so.Summary.Contains("Bag.cro") && so.Summary.Contains("hashes internos"), "Integrity_OtherCroWithStaleInlineHashesRefused");
+        byte[] notCro = (byte[])b.Clone(); notCro[0x80] = 0;
+        check(CroIntegrityAssist.Plan("Battle.cro", edited, [a, notCro], CroIntegrity.RebuildCrr(crr, [a, notCro, target]), ["A.cro", "Bag.cro"]).Status == CroIntegrityStatus.Unrepairable, "Integrity_IncompleteOtherCroRefused");
+        // The repaired header would duplicate another module's entry.
+        check(CroIntegrityAssist.Plan("Battle.cro", edited, [a, (byte[])edited.Clone()], CroIntegrity.RebuildCrr(SyntheticCrr(3), [a, edited, target])) is { Status: CroIntegrityStatus.Unrepairable } d
+            && d.Summary.Contains("coincide con la de otro módulo"), "Integrity_DuplicateRepairedHeaderRefused");
+        byte[] bad = (byte[])edited.Clone(); bad[0x80] = 0;
+        check(CroIntegrityAssist.Plan("Battle.cro", bad, [a, b], crr) is { Status: CroIntegrityStatus.Unrepairable } r && r.Cro.SequenceEqual(bad), "Integrity_NonCroRefused");
+    }
+
     internal static void Run(Action<bool, string> check, Action<Action, string> reject)
     {
+        RunIntegrity(check);
         foreach (int block in new[] { 0xFC978, 0x100000, 0x13C000 })
             check(External(Dg.RoutineAt(block), block).SetEquals(Targets), "Disguise_RoutineKeepsItsTargetsAt_" + block.ToString("X"));
         check(Dg.Hooks.All(h => h.Offset is not (>= 0x15AD4 and < 0x15AE0)), "Disguise_HooksAwayFromLevelCapsHook");
@@ -109,5 +165,111 @@ internal static class DisguiseUnlockChecks
         check(File.ReadAllBytes(battlePath).SequenceEqual(installed), "DisguiseService_GlobalTemplateReplay");
         new GameDisguiseUnlockService(f.Session).Save(1, new Dictionary<string, int> { ["Enable"] = 0 });
         check(EditorValues.Flatten(new GameDisguiseUnlockService(f.Session).Read(1))["Enable"] == 0, "DisguiseService_DisableThroughEditor");
+        AssistedIntegrity(umRomfs, megaFirst, b0, c0, check);
+    }
+
+    /// <summary>
+    /// HOTFIX-02. Battle.cro changed by an accredited patch (Mega Ability Sync) whose static.crr entry was not updated, in a temporary
+    /// project with the complete CRO inventory of UM. Originals are only read.
+    /// </summary>
+    private static void AssistedIntegrity(string umRomfs, byte[] megaBattle, byte[] b0, byte[] c0, Action<bool, string> check)
+    {
+        const string R = GameDisguiseUnlockService.RepairKey;
+        var on = new Dictionary<string, int> { ["Enable"] = 1, [R] = 1 };
+        using var state = new TestState();
+        using var f = new Fixture(pk3DS.Core.GameVersion.USUM);
+        foreach (string cro in Directory.GetFiles(umRomfs, "*.cro")) File.Copy(cro, Path.Combine(f.Game.RomFS, Path.GetFileName(cro)), true);
+        string battlePath = Path.Combine(f.Game.RomFS, "Battle.cro"), crrPath = Path.Combine(f.Game.RomFS, ".crr", "static.crr");
+        Directory.CreateDirectory(Path.GetDirectoryName(crrPath)!); File.WriteAllBytes(crrPath, c0);
+        File.WriteAllBytes(Path.Combine(f.Session.ProjectRoot, "HeaderNCCH0.bin"), Ncch(UM));
+        string other = Directory.GetFiles(f.Game.RomFS, "*.cro").First(p => !Path.GetFileName(p).Equals("Battle.cro", StringComparison.OrdinalIgnoreCase));
+        byte[] otherBytes = File.ReadAllBytes(other);
+        bool Same(byte[] battle, byte[] crr) => File.ReadAllBytes(battlePath).SequenceEqual(battle) && File.ReadAllBytes(crrPath).SequenceEqual(crr);
+        string? Error(Action act) { try { act(); return null; } catch (Exception e) when (e is InvalidDataException or IOException or InvalidOperationException) { return e.Message; } }
+
+        // Correct integrity: no repair entries even with the option on.
+        File.WriteAllBytes(battlePath, b0);
+        var clean = new GameDisguiseUnlockService(f.Session).Preview(on, [1]);
+        check(!clean.Parameters.ContainsKey("IntegrityRepair") && clean.Changes.Count == 2, "DisguiseIntegrity_CorrectNoRepair");
+
+        // Stale static.crr: offered, but only with the explicit option; the preview lists the repaired resources.
+        File.WriteAllBytes(battlePath, megaBattle);
+        var service = new GameDisguiseUnlockService(f.Session);
+        check(EditorValues.Flatten(service.Read(1))["Enable"] == 0 && EditorValues.Flatten(service.RandomOptions)[R] == 0, "DisguiseIntegrity_RepairOffByDefault");
+        string? refused = Error(() => service.Preview(new Dictionary<string, int> { ["Enable"] = 1 }, [1]));
+        check(refused is not null && refused.Contains("Integridad CRO/CRR") && refused.Contains("static.crr") && Same(megaBattle, c0), "DisguiseIntegrity_NoSilentRepair");
+        string? record = Error(() => service.Save(1, new Dictionary<string, int> { ["Enable"] = 1 }));
+        check(record is not null && Same(megaBattle, c0) && f.Session.History.Read().Entries.Count == 0, "DisguiseIntegrity_ExistingRecipesNeverRepair");
+        check(Error(() => service.Save(1, on)) is not null && Same(megaBattle, c0) && f.Session.History.Read().Entries.Count == 0, "DisguiseIntegrity_SaveIgnoresRepairOption");
+        using (HistoryCapture.Suppress())
+            check(Error(() => service.Preview(on, [1])) is { } replay && replay.Contains("no se reproduce desde recetas") && Same(megaBattle, c0), "DisguiseIntegrity_RecipeReplayNeverRepairs");
+        var proposal = service.Preview(on, [1]);
+        check(proposal.Changes.Any(c => c.Name.Contains("static.crr · entrada de Battle.cro")) && proposal.Changes.Any(c => c.Name.Contains("alcance"))
+            && proposal.Parameters[R] == "1" && proposal.Files.Count == 2 && Same(megaBattle, c0), "DisguiseIntegrity_PreviewShowsRepairWithoutWriting");
+        // Cancel: a discarded proposal writes nothing.
+        check(Same(megaBattle, c0) && f.Session.History.Read().Entries.Count == 0, "DisguiseIntegrity_CancelWritesNothing");
+        // Expired: another CRO of the inventory changed, or the inventory grew.
+        byte[] touched = (byte[])otherBytes.Clone(); touched[^1] ^= 1; File.WriteAllBytes(other, touched);
+        check(Error(() => service.Apply(proposal)) is not null && Same(megaBattle, c0), "DisguiseIntegrity_ExpiredByOtherCro");
+        File.WriteAllBytes(other, otherBytes);
+        string extra = Path.Combine(f.Game.RomFS, "Extra.cro"); File.WriteAllBytes(extra, otherBytes);
+        check(Error(() => service.Apply(proposal)) is not null && Same(megaBattle, c0), "DisguiseIntegrity_ExpiredByInventory");
+        File.Delete(extra);
+        // Failure: static.crr held by another process; nothing is written, not even Battle.cro.
+        using (new FileStream(crrPath, FileMode.Open, FileAccess.Read, FileShare.None))
+            check(Error(() => service.Apply(proposal)) is not null, "DisguiseIntegrity_FailureRaised");
+        check(Same(megaBattle, c0) && f.Session.History.Read().Entries.Count == 0, "DisguiseIntegrity_FailureWritesNothing");
+        // One transaction: repair and install in a single history entry.
+        service.Apply(proposal);
+        byte[] installedBattle = File.ReadAllBytes(battlePath), installedCrr = File.ReadAllBytes(crrPath);
+        var entries = f.Session.History.Read().Entries;
+        check(entries.Count == 1 && Dg.Inspect(UM, installedBattle, installedCrr).State == MultitypeUnlockState.Installed, "DisguiseIntegrity_RepairAndInstallOneEntry");
+        // Historial V3 keeps the permission and the effective repair, and does not claim exact reproduction (P1.4).
+        var p = entries[^1].Parameters;
+        var v3 = HistoryRegistryCapture.Describe(f.Session.ProjectRoot, "USUM", entries[^1].Module, entries[^1].Action, p, [], [new FileChange(battlePath, megaBattle, installedBattle), new FileChange(crrPath, c0, installedCrr)]);
+        check(p[R] == "1" && p["IntegrityRepair"].Contains("static.crr") && p["IntegrityInventory"] == "132" && p["IntegrityBattleHeader"].Contains(" -> ")
+            && v3 is { Type: "patch.disguise", Coverage: "partial" } && v3.Potential == "none" && v3.Reason is not null && v3.Config["Parameters"]![R]!.GetValue<string>() == "1"
+            && v3.Config["Parameters"]!["IntegrityRepair"] is not null, "DisguiseIntegrity_HistoryV3KeepsRepairWithoutExactClaim");
+        check(CroIntegrityAssist.Plan("Battle.cro", installedBattle, Directory.GetFiles(f.Game.RomFS, "*.cro").Where(p => !Path.GetFileName(p).Equals("Battle.cro", StringComparison.OrdinalIgnoreCase)).Select(File.ReadAllBytes).ToArray(), installedCrr).Status
+            == CroIntegrityStatus.Correct && File.ReadAllBytes(other).SequenceEqual(otherBytes), "DisguiseIntegrity_ResultFullyCreditedOthersUntouched");
+        // Idempotent: the same request is now a no-op.
+        var again = new GameDisguiseUnlockService(f.Session);
+        check(EditorValues.Flatten(again.Read(1))["Enable"] == 1 && again.Preview(on, [1]).Files.Count == 0, "DisguiseIntegrity_Idempotent");
+        // Undo restores the exact stale files.
+        RestorePoints.Undo(f.Session.History, f.Session.ProjectRoot, entries[^1].Id);
+        check(Same(megaBattle, c0), "DisguiseIntegrity_UndoExact");
+
+        // Already installed with stale integrity: never a silent no-op; without permission it refuses, with it the repair is the whole proposal.
+        File.WriteAllBytes(battlePath, installedBattle);
+        var installed = new GameDisguiseUnlockService(f.Session);
+        check(Error(() => installed.Preview(new Dictionary<string, int> { ["Enable"] = 1 }, [1])) is { } already && already.Contains("ya está instalado") && Same(installedBattle, c0), "DisguiseIntegrity_InstalledStaleRefusedWithoutPermission");
+        var only = installed.Preview(on, [1]);
+        installed.Apply(only);
+        check(only.Parameters.ContainsKey("IntegrityOnly") && File.ReadAllBytes(battlePath).SequenceEqual(installedBattle) && File.ReadAllBytes(crrPath).SequenceEqual(installedCrr), "DisguiseIntegrity_InstalledStaleRepairOnly");
+        RestorePoints.Undo(f.Session.History, f.Session.ProjectRoot, f.Session.History.Read().Entries[^1].Id);
+        check(Same(installedBattle, c0), "DisguiseIntegrity_InstalledStaleUndoExact");
+
+        // Stale inline hashes as well (code hash zeroed): both repairs, still one entry.
+        byte[] inner = (byte[])megaBattle.Clone(); inner.AsSpan(0x20, 0x20).Clear(); File.WriteAllBytes(battlePath, inner);
+        var innerService = new GameDisguiseUnlockService(f.Session);
+        var innerProposal = innerService.Preview(on, [1]);
+        check(innerProposal.Changes.Count(c => c.Name.StartsWith("Integridad CRO/CRR · ") && !c.Name.Contains("alcance")) == 2, "DisguiseIntegrity_InlineHashesListed");
+        innerService.Apply(innerProposal);
+        check(Dg.Inspect(UM, File.ReadAllBytes(battlePath), File.ReadAllBytes(crrPath)).State == MultitypeUnlockState.Installed, "DisguiseIntegrity_InlineHashesInstalled");
+        RestorePoints.Undo(f.Session.History, f.Session.ProjectRoot, f.Session.History.Read().Entries[^1].Id);
+        check(Same(inner, c0), "DisguiseIntegrity_InlineHashesUndoExact");
+
+        // Incompatible code: a foreign instruction at a Disfraz site, with stale or valid hashes, is never accredited by the repair.
+        byte[] foreign = (byte[])megaBattle.Clone(); BitConverter.GetBytes(0xE320F000u).CopyTo(foreign, 0xDE078);
+        foreach (var (battle, crr, name) in new[] { (foreign, c0, "Stale"), (CroIntegrity.Rebuild(foreign), Crr(c0, b0, CroIntegrity.Rebuild(foreign)), "Valid") })
+        {
+            File.WriteAllBytes(battlePath, battle); File.WriteAllBytes(crrPath, crr);
+            string? why = Error(() => new GameDisguiseUnlockService(f.Session));
+            check(why is not null && why.Contains("No se modificó ningún archivo") && Same(battle, crr), "DisguiseIntegrity_IncompatibleCodeRefused_" + name);
+        }
+        // Invalid CRR inventory (one CRO missing from RomFS): not repairable here.
+        File.WriteAllBytes(battlePath, megaBattle); File.WriteAllBytes(crrPath, c0); File.Delete(other);
+        string? inventory = Error(() => new GameDisguiseUnlockService(f.Session));
+        check(inventory is not null && inventory.Contains("Inventario CRR inválido") && Same(megaBattle, c0), "DisguiseIntegrity_InvalidInventoryRefused");
     }
 }

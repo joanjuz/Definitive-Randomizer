@@ -63,6 +63,13 @@ internal static class HistoryRegistryCapture
         else if(type=="patch.o-power"&&manual?["Payload"] is JsonObject record&&record["Fields"] is JsonArray fields)
             config["Settings"]=new JsonObject{["Record"]=record["Id"]!.DeepClone(),["Values"]=new JsonObject(fields.Select(f=>KeyValuePair.Create(f!.GetValue<string>(),record["Values"]![f.GetValue<string>()]?.DeepClone())))};
         bool recipes=type=="patch.cro-recipes";
+        // HOTFIX-02: the authorized integrity repair is recorded (RepairIntegrity and its details are in Parameters), but recipes do not
+        // replay it until profiles integrate it (P1.4), so the entry does not claim exact reproduction.
+        if(parameters.ContainsKey("IntegrityRepair"))return new(type,config)
+        {
+            Preconditions=HistoryRecords.Before(root,files),Coverage="partial",Potential="none",
+            Reason="Incluye una reparación asistida de integridad CRO/CRR autorizada en el instalador; las recetas no la reproducen todavía (P1.4)."
+        };
         return new(type,config)
         {
             Preconditions=HistoryRecords.Before(root,files),Coverage=recipes?"none":"complete",Potential=recipes?"none":"exact",
