@@ -82,6 +82,7 @@ El instalador distingue tres estados:
     - Caducidad por otro CRO o por inventario, fallo con `static.crr` bloqueado sin escritura parcial y una sola entrada de historial.
     - Resultado acreditado sin tocar otros CRO, idempotencia y deshacer exacto.
     - Hashes internos desactualizados, código ajeno con hashes válidos y desactualizados, e inventario inválido.
+- `--disguise-integrity-probe` y `--disguise-integrity-rebuild` (copias reales, no CI): candidata jugable de HOTFIX-02 en Ultra Luna. Mega Ability Sync deja `static.crr` desactualizado; Disfraz se niega sin permiso y luego repara e instala. El escenario de combate da Disfraz a los iniciales, a Pikipek y a Yungoos. La reconstrucción se reextrae byte a byte.
 - `native/3ds/disguise-usum/generate.py --check` (CI): la plantilla coincide con `disguise.s` y con el prototipo validado.
 
 ## Estado
