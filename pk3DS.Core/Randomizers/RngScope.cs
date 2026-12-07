@@ -112,13 +112,19 @@ public sealed class RngScope : IDisposable
                     _states[entered].Enter(mode);
                 }
             }
-            catch
+            catch (Exception failure)
             {
-                for (int i = entered; i >= 0; i--)
+                // Every state already captured is put back, even when one of them cannot be.
+                var failures = new List<Exception>();
+                for (int i = Math.Min(entered, _states.Length - 1); i >= 0; i--)
                 {
-                    if (i < _states.Length && _captured[i] is { } state)
-                        _states[i].Restore(state);
+                    if (_captured[i] is not { } state)
+                        continue;
+                    try { _states[i].Restore(state); }
+                    catch (Exception e) { failures.Add(e); }
                 }
+                if (failures.Count > 0)
+                    throw new AggregateException("No se pudo preparar el ámbito de aleatoriedad ni restaurar el estado exterior.", [failure, .. failures]);
                 throw;
             }
             Util.Rand = new Random(seed);
@@ -141,10 +147,15 @@ public sealed class RngScope : IDisposable
             return;
         if (Environment.CurrentManagedThreadId != _thread)
             throw new InvalidOperationException("Un ámbito de aleatoriedad debe terminar en el hilo que lo abrió.");
-        while (current is { } inner && inner != this && inner.Encloses(this))
-            inner.Dispose();
-        _disposed = true;
         var failures = new List<Exception>();
+        // An inner scope always ends (its generator, current scope and lock come back) even when it reports a failure: collect
+        // it and go on, so the outer scope never stays open holding the lock.
+        while (current is { } inner && inner != this && inner.Encloses(this))
+        {
+            try { inner.Dispose(); }
+            catch (AggregateException e) { failures.AddRange(e.InnerExceptions); }
+        }
+        _disposed = true;
         try
         {
             for (int i = _states.Length - 1; i >= 0; i--)
@@ -175,11 +186,17 @@ public sealed class RngScope : IDisposable
 
     private sealed class Release : IDisposable
     {
-        private int _released;
+        private readonly int _thread = Environment.CurrentManagedThreadId;
+        private bool _released;
+        /// <summary>Only the thread that took the lock can give it back; it is marked released only after a valid release.</summary>
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref _released, 1) == 0)
-                Monitor.Exit(Gate);
+            if (Environment.CurrentManagedThreadId != _thread)
+                throw new InvalidOperationException("El acceso exclusivo al generador debe liberarse en el hilo que lo obtuvo.");
+            if (_released)
+                return;
+            Monitor.Exit(Gate);
+            _released = true;
         }
     }
 }

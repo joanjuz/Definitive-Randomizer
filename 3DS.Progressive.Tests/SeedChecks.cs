@@ -19,11 +19,17 @@ internal static class SeedChecks
     private static readonly Guid Key=Guid.Parse("6f9619ff-8b86-d011-b42d-00c04fc964ff");
     private static int _probe;
     private static bool _probeFails;
+    // A last registered state whose preparation or restoration can fail on demand.
+    private static int _tail;
+    private static bool _tailEnterFails,_tailRestoreFails;
 
     internal static void Run(Action<bool,string> check,Action<Action,string> reject)
     {
         RngScope.Register(new RngStaticState("SeedChecks.Probe",()=>_probe,
             mode=>{if(_probeFails)throw new InvalidOperationException("synthetic failure");if(mode==RngStaticMode.Reset)_probe=0;},state=>_probe=(int)state));
+        RngScope.Register(new RngStaticState("SeedChecks.Tail",()=>_tail,
+            mode=>{if(_tailEnterFails)throw new InvalidOperationException("synthetic enter failure");if(mode==RngStaticMode.Reset)_tail=0;},
+            state=>{if(_tailRestoreFails)throw new InvalidOperationException("synthetic restore failure");_tail=(int)state;}));
         Vectors(check,reject);
         Derivations(check);
         Contexts(check,reject);
@@ -192,6 +198,16 @@ internal static class SeedChecks
         int beforeFailure=Measure();_probeFails=true;
         try{reject(()=>RngScope.Enter(4),"Seed_StaticFailureRejectsScope");}finally{_probeFails=false;}
         check(ReferenceEquals(Util.Rand,before)&&RngScope.Current is null&&_probe==5&&OtherThreadEnters()&&beforeFailure==Measure(),"Seed_StaticFailureRestores");
+        // A rollback that cannot restore one state still restores the others and releases the lock.
+        _probe=5;beforeFailure=Measure();_tailEnterFails=_tailRestoreFails=true;
+        try{check(Aggregate(()=>RngScope.Enter(4),2),"Seed_RollbackFailureRejectsScope");}finally{_tailEnterFails=_tailRestoreFails=false;}
+        check(ReferenceEquals(Util.Rand,before)&&RngScope.Current is null&&_probe==5&&OtherThreadEnters()&&beforeFailure==Measure(),"Seed_RollbackRestoresEveryOtherState");
+        // A state that cannot be restored when a scope ends: every other state comes back, the failure is reported and nothing stays open.
+        _probe=6;_tail=3;beforeFailure=Measure();
+        var outerScope=RngScope.Enter(1);RngScope.Enter(2);_probe=50;_tailRestoreFails=true;
+        try{check(Aggregate(outerScope.Dispose,2),"Seed_RestoreFailureReported");}finally{_tailRestoreFails=false;}
+        check(ReferenceEquals(Util.Rand,before)&&RngScope.Current is null&&_probe==6&&OtherThreadEnters()&&beforeFailure==Measure(),"Seed_RestoreFailureEndsInnerAndOuter");
+        _tail=0;
         reject(()=>RngScope.Register(new RngStaticState("SeedChecks.Probe",()=>0,_=>{},_=>{})),"Seed_StaticNamesUnique");
 
         // Legacy block: the same flow ReseedRand gives, with the static states it would have shared, without changing the outer ones.
@@ -217,9 +233,16 @@ internal static class SeedChecks
             return Enumerable.Range(0,5).Aggregate(17,(h,_)=>h*31+MoveRandomizer.GetRandomFirstMoveAny());
     }
 
+    /// <summary>The action fails with every failure reported together: <paramref name="count"/> inner exceptions.</summary>
+    private static bool Aggregate(Action action,int count)
+    {
+        try{action();return false;}
+        catch(AggregateException e){return e.InnerExceptions.Count==count;}
+    }
+
     private static bool OtherThreadEnters()
     {
-        bool entered=false;var thread=new Thread(()=>{using(RngScope.Enter(1))entered=true;});thread.Start();
+        bool entered=false;var thread=new Thread(()=>{using(RngScope.Enter(1))entered=true;}){IsBackground=true};thread.Start();
         return thread.Join(5000)&&entered;
     }
 
@@ -255,6 +278,13 @@ internal static class SeedChecks
         Exception? wrong=null;var foreign=new Thread(()=>{try{scope.Dispose();}catch(Exception e){wrong=e;}});foreign.Start();foreign.Join();
         scope.Dispose();
         check(wrong is InvalidOperationException&&RngScope.Current is null&&OtherThreadEnters(),"Seed_ScopeEndsOnItsThread");
+
+        // Exclusive access is released only by its own thread: a foreign release fails and does not consume the valid one.
+        var exclusive=RngScope.Exclusive();
+        wrong=null;foreign=new Thread(()=>{try{exclusive.Dispose();}catch(Exception e){wrong=e;}});foreign.Start();foreign.Join();
+        bool heldAfterForeign=!Task.Run(()=>{using(RngScope.Enter(1)){}}).Wait(300);
+        exclusive.Dispose();exclusive.Dispose();
+        check(wrong is InvalidOperationException&&heldAfterForeign&&OtherThreadEnters(),"Seed_ExclusiveReleasedOnlyByItsThread");
     }
 
     private static void Engines(Action<bool,string> check)

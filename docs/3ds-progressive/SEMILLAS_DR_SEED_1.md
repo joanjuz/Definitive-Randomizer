@@ -45,7 +45,8 @@ Los motores existentes usan `System.Random(int)`. `DrSeed.ToSeed32` reduce la se
 - `RngScope.Enter(seed)`: operación del esquema nuevo. Instala `new Random(seed)` en `Util.Rand` y estados estáticos canónicos.
 - `RngScope.EnterLegacyBlock(seed)`: bloque heredado. Mismo generador que `Util.ReseedRand` (cualquier `int`) y copia de los estados estáticos exteriores, conservando el flujo compartido de las recetas antiguas sin filtrarlo al exterior.
 - Al terminar (también tras una excepción) restaura el generador y los estados exteriores como objetos originales, sin resembrarlos. Los ámbitos se anidan en un hilo. Cerrar uno exterior cierra antes los interiores. Debe cerrarse en el hilo que lo abrió.
-- Concurrencia: otro hilo espera a que termine el ámbito más exterior del primero. `RngScope.Exclusive()` protege código que todavía resiembra `Util.Rand` por su cuenta.
+- Si un estado no puede restaurarse, se restauran igualmente los demás, el ámbito (y los interiores que cierre) termina y se informa con una `AggregateException`. Un fallo al preparar un estado deshace los ya preparados.
+- Concurrencia: otro hilo espera a que termine el ámbito más exterior del primero. `RngScope.Exclusive()` protege código que todavía resiembra `Util.Rand` por su cuenta; solo el hilo que lo obtuvo puede liberarlo.
 - Estados estáticos registrados: `MoveRandomizer.FirstMoveSequence`. Nuevos estados mediante `RngScope.Register`, con nombre único.
 - Los motores que capturan `Util.Rand` al construirse (por ejemplo `PersonalRandomizer`) deben construirse dentro del ámbito.
 
