@@ -34,6 +34,7 @@ internal static class RunnerCatalog
         new("--rks-real","<ExeFS US original> <ExeFS UM original> <RomFS UM original> <salida nueva para los mods IPS>",RunnerCategory.Real,false),
         new("--disguise-only","",RunnerCategory.Synthetic,true),
         new("--disguise-real","<RomFS US original> <RomFS UM original> <ExeFS UM original>",RunnerCategory.Real,false),
+        new("--cro-preventive-real","<RomFS UM original> <ExeFS UM original>",RunnerCategory.Real,false),
         new("--disguise-integrity-probe","<copia de un proyecto Ultra Luna limpio en carpeta de pruebas> <proyecto original (solo lectura)>",RunnerCategory.Real,false),
         new("--disguise-integrity-rebuild","<copia preparada> <imagen 3DS nueva> <carpeta nueva de reextracción>",RunnerCategory.Real,false),
         new("--multitype-only","",RunnerCategory.Synthetic,true),

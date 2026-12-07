@@ -95,21 +95,28 @@ internal sealed class GamePlayerLevelCapService
         if(!install.Success)
             throw new InvalidDataException("No se escribirá nada. "+Describe(LevelCapPatch.InspectCapability(battle,code))+" · "+
                 string.Join(" | ",install.Sites.Select(s=>s.ToString())));
-        return new(_owner,table,[new FileChange(_battlePath,battle,install.BattleCro),
-            new FileChange(_codePath,code,install.CodeBin)],
-            string.Join(Environment.NewLine,install.Sites.Select(x=>x.ToString())));
+        // HOTFIX-03: Battle.cro and its static.crr entry in the same transaction (legacy recipes: Battle.cro only).
+        var integrity=CroPreventiveIntegrity.Prepare(_battlePath,_project.GameConfiguration.RomFS,battle,install.BattleCro,0);
+        string report=string.Join(Environment.NewLine,install.Sites.Select(x=>x.ToString()));
+        if(integrity.Summary.Length>0)report+=Environment.NewLine+integrity.Summary;
+        return new(_owner,table,[..integrity.Files,new FileChange(_codePath,code,install.CodeBin)],report)
+            {Integrity=integrity.Parameters,IntegrityChanges=integrity.Changes,Dependencies=integrity.Dependencies};
     }
     internal void Apply(LevelCapInstallPreview proposal)
     {
         using var manual=Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1"?null:ManualOperationScope.Begin("playercaps","playercaps",new{Table=proposal.Table});
+        CroPreventiveIntegrity.Mark(proposal.Integrity);
         if(proposal.Owner!=_owner)throw new InvalidOperationException("Vista previa de otro proyecto.");
+        foreach(var (path,fingerprint) in proposal.Dependencies)GarcTransaction.ReadUnchanged(path,fingerprint);
+        CroPreventiveIntegrity.Verify(_battlePath,proposal.Integrity,proposal.Dependencies);
         foreach(var file in proposal.Files)GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
+        var parameters=new Dictionary<string,string>{{"Scope","Player Level Caps USUM · Battle.cro + code.bin"},
+            {"Flags",string.Join(";",proposal.Table.Entries.Select(e=>$"{e.Kind}/{e.FlagOffset:X4}/{e.FlagBit:X4}/Lv{e.Cap}"))}};
+        foreach(var (k,v) in proposal.Integrity)parameters[k]=v;
+        int count=proposal.Table.Entries.Count;
         _project.History.Commit(proposal.Files,"Mecánicas y CRO","Instalar Player Level Caps",
             proposal.Table.Entries.Select((entry,i)=>new BatchChange(i,entry.Label,
-                "Cap / "+entry.Kind,"",entry.Cap.ToString())),
-            new Dictionary<string,string>{{"Scope","Player Level Caps USUM · Battle.cro + code.bin"},
-                {"Flags",string.Join(";",proposal.Table.Entries.Select(e=>
-                    $"{e.Kind}/{e.FlagOffset:X4}/{e.FlagBit:X4}/Lv{e.Cap}"))}});
+                "Cap / "+entry.Kind,"",entry.Cap.ToString())).Concat(proposal.IntegrityChanges.Select((c,i)=>c with {Id=count+i})),parameters);
         _battleHash=SHA256.HashData(File.ReadAllBytes(_battlePath));
         _codeHash=SHA256.HashData(File.ReadAllBytes(_codePath));
         RefreshState();
@@ -158,4 +165,10 @@ internal sealed class GamePlayerLevelCapService
     }
 }
 internal sealed record LevelCapInstallPreview(Guid Owner,LevelCapTable Table,
-    IReadOnlyList<FileChange> Files,string Report);
+    IReadOnlyList<FileChange> Files,string Report)
+{
+    /// <summary>HOTFIX-03 integrity mode and outcome (history parameters), its preview lines and the other CROs it depends on.</summary>
+    internal IReadOnlyDictionary<string,string> Integrity {get;init;}=new Dictionary<string,string>();
+    internal IReadOnlyList<BatchChange> IntegrityChanges {get;init;}=[];
+    internal IReadOnlyList<(string Path,byte[] Fingerprint)> Dependencies {get;init;}=[];
+}

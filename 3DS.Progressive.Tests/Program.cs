@@ -189,6 +189,11 @@ if(args.Length==4&&args[0]=="--disguise-real")
     DisguiseUnlockChecks.RunReal(args[1],args[2],args[3],Check);
     Console.WriteLine($"Completed {checks} Disguise unlock checks on real files (in memory; not in game).");return;
 }
+if(args.Length==3&&args[0]=="--cro-preventive-real")
+{
+    CroPreventiveIntegrityChecks.RunReal(args[1],args[2],Check);
+    Console.WriteLine($"Completed {checks} preventive CRO/CRR integrity checks on real files (temporary projects; not in game).");return;
+}
 if(args.Length==1&&args[0]=="--multitype-only")
 {
     MultitypeUnlockChecks.Run(Check,Reject);

@@ -17,6 +17,8 @@ internal static class PlayerLevelCapRecipeChecks
         "{\"Label\":\"Clear Normal Trial - Ilima (1dom)\",\"Kind\":0,\"FlagOffset\":16,\"FlagBit\":8,\"Cap\":15}," +
         "{\"Label\":\"punto propio\",\"Kind\":0,\"FlagOffset\":336,\"FlagBit\":4,\"Cap\":50}," +
         "{\"Label\":\"\",\"Kind\":1,\"FlagOffset\":68,\"FlagBit\":2000,\"Cap\":80}]}}";
+    // HOTFIX-03: installations made since then also record that they keep static.crr in step (absent = legacy recipe).
+    private static readonly string RecordedPreventive = Recorded[..^1] + ",\"CroIntegrity\":\"preventive\"}";
     internal static LevelCapTable Table() => new()
     {
         Entries =
@@ -75,7 +77,7 @@ internal static class PlayerLevelCapRecipeChecks
             // Serialization: what the installation records, and the recipe taken from that history.
             var recipe = GlobalTemplateDocument.FromHistory(origin.Session.History.Read(), game, generation, null);
             var operation = Operation(recipe);
-            check(operation?["Payload"]?.ToJsonString() == Recorded && operation["Key"]!.GetValue<string>().StartsWith("playercaps", StringComparison.Ordinal),
+            check(operation?["Payload"]?.ToJsonString() == RecordedPreventive && operation["Key"]!.GetValue<string>().StartsWith("playercaps", StringComparison.Ordinal),
                 "CapsRecipe_RecordedPayloadKeepsItsFormat_" + suffix);
 
             // Deserialization: the recorded payload gives back the same table, names included.
@@ -96,7 +98,7 @@ internal static class PlayerLevelCapRecipeChecks
                 recipe.Save(file);
                 var loaded = GlobalTemplateDocument.Load(file, game, generation);
                 ManualOperations.Validate(loaded);
-                check(Operation(loaded)?["Payload"]?.ToJsonString() == Recorded && loaded.ToJson() == recipe.ToJson(), "CapsRecipe_SavedAndReloadedRecipeIsUnchanged_" + suffix);
+                check(Operation(loaded)?["Payload"]?.ToJsonString() == RecordedPreventive && loaded.ToJson() == recipe.ToJson(), "CapsRecipe_SavedAndReloadedRecipeIsUnchanged_" + suffix);
 
                 // Validation only: nothing is written.
                 var before = Files(target); int entries = target.Session.History.Read().Entries.Count;
@@ -119,7 +121,7 @@ internal static class PlayerLevelCapRecipeChecks
                 // Reopening the project: a new reading of the history and of the saved files gives the same recipe.
                 var reopened = new ProjectHistory(target.Root, game).Read();
                 var again = GlobalTemplateDocument.FromHistory(reopened, game, generation, null);
-                check(Operation(again)?["Payload"]?.ToJsonString() == Recorded && new GamePlayerLevelCapService(target.Session) is not null && Installed(target, table),
+                check(Operation(again)?["Payload"]?.ToJsonString() == RecordedPreventive && new GamePlayerLevelCapService(target.Session) is not null && Installed(target, table),
                     "CapsRecipe_ReplayedProjectGivesTheSameRecipeAgain_" + suffix);
 
                 // Undo: every file is back to what it was, and the recipe no longer carries the installation.

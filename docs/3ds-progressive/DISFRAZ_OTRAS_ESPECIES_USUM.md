@@ -37,7 +37,7 @@ Retirar restaura las cuatro instrucciones originales y deja el bloque desactivad
 
 ## Integridad CRO/CRR asistida
 
-Disfraz exige que los hashes internos de `Battle.cro` correspondan a su contenido y que `static.crr` tenga exactamente una entrada para él. Player Level Caps, Mega Ability Sync y Persistent Items (Gen7) escriben `Battle.cro` sin actualizar `static.crr`. Si se instalan antes, Disfraz se bloqueaba con «static.crr no acredita Battle.cro».
+Disfraz exige que los hashes internos de `Battle.cro` correspondan a su contenido y que `static.crr` tenga exactamente una entrada para él. Hasta HOTFIX-03, Player Level Caps, Mega Ability Sync y Persistent Items (Gen7) escribían `Battle.cro` sin actualizar `static.crr`. Si se instalaban antes, Disfraz se bloqueaba con «static.crr no acredita Battle.cro». Las ROM preparadas así, y las recetas antiguas, siguen necesitando esta reparación asistida.
 
 El instalador distingue tres estados:
 
@@ -62,7 +62,24 @@ El instalador distingue tres estados:
   - Mentas USUM: exige el inventario CRR completo de `Bag.cro`.
   - Persistent Items Gen6, Player Caps XY y tiendas: escriben `static.crr` o `.crr` con reglas propias.
   - Multitipo y Sistema Alfa: PR en borrador, fuera de `main`.
-- **Pendiente de decisión:** Player Level Caps, Mega Ability Sync y Persistent Items (Gen7) dejan `static.crr` desactualizado al escribir `Battle.cro`. Corregirlo en origen cambiaría sus resultados; no se aborda aquí.
+- **Integridad preventiva (HOTFIX-03):** Player Level Caps, Mega Ability Sync y Persistent Items (Gen7). Véase la sección siguiente.
+
+### Integridad preventiva (HOTFIX-03)
+
+`CroPreventiveIntegrity` (junto a `CroIntegrityAssist`) aplica `CroIntegrityAssist.Plan` dos veces, sin algoritmo nuevo:
+
+1. **Antes de escribir**, sobre `Battle.cro`, el resto de CRO de su carpeta y `static.crr`. La instalación preventiva solo se aplica si la integridad es **correcta**.
+2. **Sobre la salida del instalador.** Actualiza los hashes internos de `Battle.cro` y su entrada en `static.crr` (tabla ordenada) en la **misma transacción**. Si cambiara algo fuera de la cabecera de hashes (`0x00–0x7F`), o la salida no pudiera acreditarse, se rechaza sin escribir.
+
+| Estado previo | Resultado |
+|---|---|
+| Correcta | `Battle.cro` y `static.crr` en una sola entrada de historial. La propuesta depende de las huellas de los demás CRO: si alguno cambia o cambia la lista, caduca. |
+| Desactualizada (`CroIntegrityBefore=stale`) o no acreditada (`unaccredited`, también sin `static.crr`) | Se escribe solo `Battle.cro`, como antes. `static.crr` no se toca ni se repara en silencio. La vista previa y el historial lo indican y remiten a «Integridad CRO/CRR» o a la reparación asistida de Disfraz. |
+
+- **Sin cambios de comportamiento de las mecánicas.** El código instalado, los rechazos por compatibilidad y las relecturas son los mismos. Una petición que no cambia `Battle.cro` sigue sin escribir nada y no repara.
+- **Modo heredado frente a preventivo.** Las operaciones nuevas registran `"CroIntegrity": "preventive"`. Lo hacen en el payload de la operación manual (`record` de Mega Ability Sync y Persistent Items, `playercaps`) y en los parámetros del historial. Al reproducir una receta o un perfil, una operación **sin** marcador se ejecuta en modo heredado (`CroIntegrity=legacy`): solo `Battle.cro`, con el resultado histórico. Un valor desconocido se rechaza al validar. Una receta reproducida en modo heredado vuelve a capturarse sin marcador.
+- **Batch y Global Template.** Las acciones `player.level-caps` y `battle.persistent-consumables` del Batch usan sus patchers propios (`Gen7LevelCapPatcher`, `Gen7PersistentConsumablesPatcher`) y no cambian: conservan el comportamiento heredado. Hacerlos preventivos cambiaría el resultado de recetas existentes sin marcador de versión. Queda como decisión para la integración de perfiles (P1.4). La parte de Global Template que reproduce operaciones manuales sigue la regla del marcador.
+- **Historial V3.** Los parámetros `CroIntegrity`, `CroIntegrityBefore`, `CroIntegrityUpdate` y `CroIntegrityInventory` pasan a `Parameters`. Los de Player Level Caps también pasan a `Settings`, junto con el payload.
 
 ## Pruebas
 
