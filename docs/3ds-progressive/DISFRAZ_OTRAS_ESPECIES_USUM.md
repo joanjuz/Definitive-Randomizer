@@ -89,3 +89,17 @@ El instalador distingue tres estados:
 
 - **Confirmado en juego por el propietario (25-11-2026)** con el mod generado por el instalador definitivo (rutina en `0xFC980`), en Ultra Sol y Ultra Luna.
 - Sin detallar por separado: golpes múltiples, Rompemoldes, dobles con dos usuarios de Disfraz y Transformación.
+- **Integridad CRO/CRR asistida (HOTFIX-02): aceptada en juego en Ultra Luna por el propietario (07-12-2026), 8 de 8.**
+  - **Candidata:** `PokemonUM-HOTFIX02-candidata.3ds`, SHA-256 `DC66FD2E913E055289BAA53B40CDA82011700243532C22CF9A33C279AD5213ED`.
+  - **Cómo se preparó:** Mega Ability Sync se instaló antes con su servicio y luego se repararon la integridad y se instaló Disfraz en la misma operación. El escenario daba Disfraz a los iniciales, a Pikipek y a Yungoos.
+  - **Aprobado:**
+    - inicio;
+    - primer golpe dañino anulado;
+    - daño normal después;
+    - inicial de Tilo;
+    - sin cambio de forma;
+    - Pokémon salvajes;
+    - reactivación en el combate siguiente;
+    - sin cuelgues ni pantallas negras.
+  - **Mega Ability Sync en esa candidata:** solo conservación técnica (rutina instalada tras la reparación y reextracción byte a byte). No hay nueva prueba por enlace.
+  - **Ultra Sol:** solo pruebas técnicas sobre la extracción real, sin aceptación jugable de este cambio.
