@@ -335,6 +335,7 @@ if(args.Length==1&&args[0]=="--history-capture-only")
     Console.WriteLine($"Completed {checks} history capture checks (synthetic USUM/XY tables; no ROM, not in game).");return;
 }
 if(args.Length==1&&args[0]=="--history-v3-only"){HistoryV3Checks.Run(Check,Reject);Console.WriteLine($"Completed {checks} history extension checks (synthetic; no ROM, not in game).");return;}
+if(args.Length==1&&args[0]=="--seed-only"){SeedChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} seed checks (dr-seed-1 vectors, contexts, scopes; synthetic, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--history-inspection-only"){HistoryInspectionChecks.Run(Check);Console.WriteLine($"Completed {checks} history inspection checks.");return;}
 if(args.Length==1&&args[0]=="--rebuild-stability-only"){RebuildStabilityChecks.Run(Check);Console.WriteLine($"Completed {checks} rebuild stability checks.");return;}
 if(args.Length==1&&args[0]=="--rom-extraction-only"){RomExtractionChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} ROM extraction checks (synthetic containers).");return;}

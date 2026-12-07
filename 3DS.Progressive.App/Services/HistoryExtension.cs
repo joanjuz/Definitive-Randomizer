@@ -187,6 +187,8 @@ internal static class HistoryExtensionFile
         if(op.Rng is null){if(op.Kind==OperationTypeRegistry.Random&&op.Reproduction.Potential is "exact" or "seeded")return "Una operación aleatoria sin semilla no admite esa reproducción.";}
         else if(op.Kind==OperationTypeRegistry.FixedValues)return "Una edición de valores fijos no usa semilla.";
         else if(RngContext.Problem(op.Rng) is {} rng)return rng;
+        // A derived seed is keyed by the identity of the operation that ran; only an explicit reproduction keeps another key.
+        else if(op.Rng.Derivation is {Mode:RngContext.DerivedMode} derivation&&derivation.Operation!=op.OperationId)return "La semilla derivada no corresponde a la identidad de la operación.";
         if(op.Reproduction.Potential=="exact"&&op.Rng?.Isolation==RngContext.GlobalUtilRand)return "Un generador global no admite reproducción exacta.";
         if(op.Reproduction.Verified is {} verified&&(verified.Level!="exact"||op.Reproduction.Potential!="exact"||!IsHash(verified.ManifestSha256)||verified.Exclusions!=NcsdExclusions))
             return "Verificación de reproducción no válida.";

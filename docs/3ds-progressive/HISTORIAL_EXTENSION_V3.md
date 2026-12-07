@@ -113,7 +113,7 @@ Textos, diálogos de intercambios, GARC Shuffler, imágenes, vídeos, SMDH, recu
 
 - Cada registro enlaza por identificador de entrada y por `EntrySha256`, calculado con la codificación `drc-entry-1` (orden de campos y longitudes explícitos; no depende de la sangría ni del orden de propiedades). `Section` queda fuera porque las versiones que no la conocen la descartan.
 - Operación: `OperationId` (definición), `ApplicationId` (ejecución), `InstanceId` (siempre nuevo), tipo y versión de algoritmo del registro central, configuración con huella `drc-json-1`, semilla, dependencias, precondiciones, contenidos incorporados, cobertura y reproducción.
-- Semillas: `legacy-int32` conserva cualquier `Int32`, también negativos. `dr-seed-1` usa una semilla maestra de 64 bits como texto decimal y valores de 32 bits no negativos; su derivación no está implementada aún. Identidades distintas no garantizan semillas distintas.
+- Semillas: `legacy-int32` conserva cualquier `Int32`, también negativos. `dr-seed-1` usa una semilla maestra de 64 bits como texto decimal y valores de 32 bits no negativos; registra además su derivación completa (ROM, clave de operación, semilla efectiva y flujos), que se recalcula al validar ([SEMILLAS_DR_SEED_1.md](SEMILLAS_DR_SEED_1.md)). Identidades distintas no garantizan semillas distintas.
 - Cobertura y reproducción son independientes. `Potential` indica lo que los datos permitirían; `Verified` solo existe si se comprobó comparando salidas. Las entradas sin extensión no pasan de «reglas».
 - Lectura estricta: campos desconocidos, propiedades repetidas, tipos o algoritmos desconocidos, identificadores repetidos o huellas distintas dejan el registro sin efecto, con diagnóstico.
 

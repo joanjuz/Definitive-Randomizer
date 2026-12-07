@@ -106,6 +106,7 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 - Historial portable (templates CSV de evoluciones y movimientos en Global Template y perfiles, sin los archivos originales): [HISTORIAL_PORTABLE_TEMPLATES.md](HISTORIAL_PORTABLE_TEMPLATES.md).
 - Extensión V3 del historial (archivo paralelo subordinado al diario: identidad de operaciones, semillas registradas, persistencia, deshacer/rehacer y exportación): [HISTORIAL_EXTENSION_V3.md](HISTORIAL_EXTENSION_V3.md).
 - Matriz de captura del historial por familia y módulo: [HISTORIAL_V3_MATRIZ.md](HISTORIAL_V3_MATRIZ.md).
+- Semillas `dr-seed-1` (semilla maestra UInt64, derivación por ROM, operación y flujo, `RngScope` y semillas heredadas): [SEMILLAS_DR_SEED_1.md](SEMILLAS_DR_SEED_1.md).
 - Global Template y Batch 3DS: [HITO_16_GLOBAL_TEMPLATE_BATCH.md](HITO_16_GLOBAL_TEMPLATE_BATCH.md), [GLOBAL_TEMPLATE_APLICACION_20261020.md](GLOBAL_TEMPLATE_APLICACION_20261020.md), [MODIFICACIONES_MANUALES_GLOBAL.md](MODIFICACIONES_MANUALES_GLOBAL.md)
 - Creador de templates: [CREADOR_TEMPLATES.md](CREADOR_TEMPLATES.md), [ITERACION_74_PLANTILLAS_VALIDACION.md](ITERACION_74_PLANTILLAS_VALIDACION.md)
 - Compatibilidad de formatos antiguos y hashes de assets: [ITERACION_83_DEFINITIVO_COMPATIBLE.md](ITERACION_83_DEFINITIVO_COMPATIBLE.md)
