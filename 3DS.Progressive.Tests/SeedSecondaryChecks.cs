@@ -28,6 +28,8 @@ internal static class SeedSecondaryChecks
         Concurrency(check);
         Failures(check,reject);
         Legacy(check);
+        DraftSequences(check);
+        CapsuleStep(check);
     }
 
     private static byte[] Join(IEnumerable<byte[]> parts)=>parts.SelectMany(p=>p).ToArray();
@@ -294,6 +296,109 @@ internal static class SeedSecondaryChecks
         }
     }
 
+    private static HistoryRngRecord[] DrawRecords(System.Text.Json.Nodes.JsonObject config)=>
+        config["Draws"]!.AsArray().Select(n=>System.Text.Json.JsonSerializer.Deserialize<HistoryRngRecord>(n)!).ToArray();
+
+    /// <summary>
+    /// Gen7 TM and tutor drafts with several draws: the saved operation keeps the complete record of every draw in order, the
+    /// legacy ones as they are, and the hand edits made between them name the draw that follows by its position. Replaying the
+    /// recorded sequence on the same tables gives the saved bytes.
+    /// </summary>
+    private static void DraftSequences(Action<bool,string> check)
+    {
+        using(var f=With(GameVersion.USUM,x=>HistoryCaptureChecks.SetupMachines7(x,tutors:false)))
+        {
+            var e=new GameMachineTutorService(f.Session);
+            // Two draws whose 32-bit seeds coincide: a dr-seed-1 operation and a legacy seed equal to its Seed32.
+            var first=Op(A);e.RandomizeMachines(first);
+            var row=e.Machines.First(r=>r.MoveId!=1);int hand=1;row.MoveId=hand;
+            e.RandomizeMachines(first.Seed32);
+            var (files,_)=e.PrepareMachines(false);byte[] saved=Join(files.Select(x=>x.Proposed())),original=Join(files.Select(x=>x.Original()));
+            e.SaveMachines();
+            var op=Last(f).Op;var draws=DrawRecords(op.Config);var before=op.Config["ManualBefore"]!.AsArray();
+            check(draws.Length==2&&draws[0] is {Scheme:"dr-seed-1",Derivation:not null}&&draws[0].Derivation!.Operation==A.ToString("D")&&
+                draws[1] is {Scheme:"legacy-int32",Master:null,Derivation:null}&&draws[0].Seed32==draws[1].Seed32&&
+                op.Config["Seeds"]!.AsArray().Select(n=>n!.GetValue<int>()).SequenceEqual([first.Seed32,first.Seed32]),
+                "Gen7 TMs: the draft keeps the complete record of each draw in order, the legacy one without an invented derivation, and Seeds");
+            check(before.Count==1&&before[0]!["BeforeDraw"]!.GetValue<int>()==1&&before[0]!["Record"]!.GetValue<int>()==row.Number&&before[0]!["Value"]!.GetValue<int>()==hand,
+                "Gen7 TMs: a hand edit between two draws names the draw that follows by position, unambiguous when their seeds coincide");
+            check(op.Rng is {Scheme:"legacy-int32"}&&op.Rng.Seed32==draws[1].Seed32,"Gen7 TMs: the operation record is the last draw, as in the V3 contract");
+
+            // Replay from the record alone, on a second project built with the same original tables.
+            using var g=With(GameVersion.USUM,x=>HistoryCaptureChecks.SetupMachines7(x,tutors:false));var r=new GameMachineTutorService(g.Session);
+            for(int k=0;k<draws.Length;k++)
+            {
+                foreach(var edit in before.Where(b=>b!["BeforeDraw"]!.GetValue<int>()==k))
+                    r.Machines.First(m=>m.Number==edit!["Record"]!.GetValue<int>()).MoveId=edit!["Value"]!.GetValue<int>();
+                r.RandomizeMachines(RngContext.Reproduce(draws[k]));
+            }
+            foreach(var edit in op.Config["ManualAfter"]!["Edits"]!.AsArray())
+                r.Machines.First(m=>m.Number==edit!["Record"]!.GetValue<int>()).MoveId=edit!["Value"]!.GetValue<int>();
+            check(Join(r.PrepareMachines(false).Files.Select(x=>x.Proposed())).SequenceEqual(saved)&&!saved.SequenceEqual(original)&&
+                Join(r.PrepareMachines(false).Files.Select(x=>x.Original())).SequenceEqual(original),
+                "Gen7 TMs: replaying the recorded draws and hand edits gives the saved bytes");
+        }
+        using(var f=With(GameVersion.USUM,x=>HistoryCaptureChecks.SetupMachines7(x,tutors:true)))
+        {
+            var e=new GameMachineTutorService(f.Session);
+            e.RandomizeTutorMoves(Op(A));e.Tutors[0].MoveId=1;e.RandomizeTutorMoves(Op(B));
+            var p=e.PreviewTutorEdits();byte[] saved=Join([p.ShopOutput,p.CodeOutput]);e.ApplyTutorEdits(p);
+            var op=Last(f).Op;var draws=DrawRecords(op.Config);
+            check(draws.Select(d=>d.Derivation!.Operation).SequenceEqual([A.ToString("D"),B.ToString("D")])&&op.OperationId==B.ToString("D"),
+                "Gen7 tutors: the draft keeps the complete record of each draw in order, keyed by the last one");
+            // A tutor draw replaces every row, so the edit made before the last draw leaves no trace in the result.
+            using var g=With(GameVersion.USUM,x=>HistoryCaptureChecks.SetupMachines7(x,tutors:true));var r=new GameMachineTutorService(g.Session);
+            foreach(var d in draws)r.RandomizeTutorMoves(RngContext.Reproduce(d));
+            var replay=r.PreviewTutorEdits();
+            check(Join([replay.ShopOutput,replay.CodeOutput]).SequenceEqual(saved),"Gen7 tutors: replaying the recorded draws gives the saved bytes");
+        }
+    }
+
+    /// <summary>
+    /// Banning the Ability Capsule is a random step even when there is no capsule to replace: it gets its stream and seed, and
+    /// records how many values it drew (0 here), so a step that drew nothing is told apart from one that drew without a change.
+    /// </summary>
+    private static void CapsuleStep(Action<bool,string> check)
+    {
+        using var f=With(GameVersion.SM,x=>HistoryCaptureChecks.SetupMartsSm(x));
+        var e=new GameMartService(f.Session);
+        foreach(var shop in e.RegularShops.Concat(e.BpShops))foreach(var row in shop.Rows)if(row.ItemId==GameMartService.AbilityCapsuleUSUM)row.ItemId=1;
+        var p=NativeGen7MartBridge.Prepare(e,new Gen7MartState(BanCapsule:true),Op(A));
+        var step=p.Capture!.Config["Steps"]!.AsArray().Single(s=>s!["Seed"] is not null)!;
+        check(p.Capture.Rng!.Describe().Streams.SequenceEqual([NativeGen7MartBridge.CapsuleStream])&&step["Seed"]!.GetValue<int>()==Op(A).Stream(NativeGen7MartBridge.CapsuleStream).Seed32&&
+            step["Draws"]!.GetValue<int>()==0,"Gen7 shops: a capsule ban with no capsule records its stream, its seed and zero draws");
+        var withCapsule=new GameMartService(f.Session);withCapsule.RegularShops[0].Rows[0].ItemId=GameMartService.AbilityCapsuleUSUM;
+        var drawn=NativeGen7MartBridge.Prepare(withCapsule,new Gen7MartState(BanCapsule:true),Op(A)).Capture!.Config["Steps"]!.AsArray().Single(s=>s!["Seed"] is not null)!;
+        check(drawn["Draws"]!.GetValue<int>()>=1&&drawn["Seed"]!.GetValue<int>()==step["Seed"]!.GetValue<int>(),"Gen7 shops: a capsule ban that replaces capsules records one draw per capsule with the same stream seed");
+        var legacy=NativeGen7MartBridge.Prepare(new GameMartService(f.Session),AllShopSteps,RngContext.Legacy(-9,RngContext.LocalRandom)).Capture!.Config["Steps"]!.AsArray();
+        check(legacy.Where(s=>s!["Seed"] is not null).All(s=>s!["Seed"]!.GetValue<int>()==-9),"Gen7 shops: legacy recipes keep their shared seed for every step, the capsule ban included");
+    }
+
+    /// <summary>
+    /// «Aplicar» of the Gen6 shops view follows the proposal: a valid randomization that changes nothing is still applicable and
+    /// recorded (Historial V3); cancelling or saving a hand edit that changes nothing records no operation.
+    /// </summary>
+    private static void Gen6MartApply(Fixture f,Action<bool,string> check)
+    {
+        var flags=BindingFlags.NonPublic|BindingFlags.Instance;var type=typeof(ThreeDS.Progressive.Gen6MartView);
+        var view=new ThreeDS.Progressive.Gen6MartView(f.Session);
+        var boxes=(System.Collections.IDictionary)type.GetField("_checks",flags)!.GetValue(view)!;
+        Button apply()=>(Button)type.GetField("_apply",flags)!.GetValue(view)!;
+        EditorProposal? pending()=>(EditorProposal?)type.GetField("_pending",flags)!.GetValue(view);
+        foreach(CheckBox box in boxes.Values)box.IsChecked=false;
+        // Banning the Ability Capsule draws (a dr-seed-1 operation) but the synthetic shops hold no capsule: nothing changes.
+        ((CheckBox)boxes["BanCapsule"]!).IsChecked=true;view.Preview();
+        var p=pending()!;int count=Count(f);
+        check(p.Changes.Count==0&&p.Capture is {Relevant:true,Rng.Scheme:"dr-seed-1"}&&apply().IsEnabled,"Gen6 shops view: a valid randomization without differences can be applied");
+        type.GetMethod("Apply",flags)!.Invoke(view,null);
+        check(Count(f)==count+1&&Last(f).Op.OperationId==p.Capture!.Rng!.OperationKey!.Value.ToString("D"),"Gen6 shops view: applying it records the operation in the history");
+        ((CheckBox)boxes["BanCapsule"]!).IsChecked=false;
+        check(pending() is null&&!apply().IsEnabled&&Count(f)==count+1,"Gen6 shops view: changing an option cancels the preview without recording anything");
+        var editor=new GameMart6Service(f.Session);
+        var values=editor.Read(1).SelectMany(g=>g.Fields).ToDictionary(x=>x.Key,x=>x.Value);editor.Save(1,values);
+        check(Count(f)==count+1,"Gen6 shops: saving a hand edit that changes nothing records no operation");
+    }
+
     /// <summary>The editors' own entry points and views: a direct action is a new dr-seed-1 operation; a replay keeps legacy-int32.</summary>
     internal static void Routes(Action<bool,string> check)
     {
@@ -335,6 +440,7 @@ internal static class SeedSecondaryChecks
             ((CheckBox)boxes["Randomize"]!).IsChecked=false;((CheckBox)boxes["KeepX"]!).IsChecked=true;view.Preview();
             pending=(EditorProposal)typeof(ThreeDS.Progressive.Gen6MartView).GetField("_pending",flags)!.GetValue(view)!;
             check(pending.Capture?.Rng is null,"Gen6 shops view: a preview that draws nothing receives no seed");
+            Gen6MartApply(f,check);
         }
         using(var f=With(GameVersion.SM,x=>HistoryCaptureChecks.SetupMartsSm(x)))
         {

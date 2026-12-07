@@ -43,10 +43,15 @@ public sealed partial class GameMachineTutorService
     private int[]? _generatedMachines,_generatedTutorMoves;
     private readonly List<int> _machineSeeds=[],_tutorSeeds=[];
     /// <summary>
-    /// The random source of the last draw of each draft: the one the saved operation records. Every draw of a direct action is
-    /// a new operation created before it draws; <c>Seeds</c> keeps the 32-bit seed of every draw of the draft, as before.
+    /// The random source of every draw of each draft, in order. Every draw of a direct action is a new operation created before
+    /// it draws. The saved operation is keyed by the last one and keeps all of them in <c>Draws</c> (complete records, legacy ones
+    /// as they are, never derived); <c>Seeds</c> keeps their 32-bit seeds for the older readers. A hand edit made before a draw
+    /// names it by its position in <c>Draws</c> (<c>BeforeDraw</c>), unambiguous even when two 32-bit seeds coincide.
     /// </summary>
-    private RngContext? _machineRng,_tutorRng;
+    private readonly List<RngContext> _machineDraws=[],_tutorDraws=[];
+    /// <summary>The complete random records of the draws of a draft, in the order they ran.</summary>
+    private static System.Text.Json.Nodes.JsonArray Draws(IEnumerable<RngContext> draws)=>
+        new(draws.Select(d=>System.Text.Json.JsonSerializer.SerializeToNode(d.Describe())).ToArray());
     private readonly System.Text.Json.Nodes.JsonArray _machinesBefore=[];
     private object[] ManualMachines()=>Machines.Where((row,i)=>row.MoveId!=(_generatedMachines is null?_originalTm[i]:_generatedMachines[i])).Select(r=>(object)new{r.Number,r.MoveId}).ToArray();
     private object[] ManualTutors(bool full)=>Tutors.Select((r,i)=>new{r.Number,r.MoveId,r.Price,MoveChanged=full&&r.MoveId!=(_generatedTutorMoves is null?_originalTutorMoves[i]:_generatedTutorMoves[i]),PriceChanged=r.Price!=_originalPrices[i]}).Where(r=>r.MoveChanged||r.PriceChanged).Cast<object>().ToArray();
@@ -123,7 +128,7 @@ public sealed partial class GameMachineTutorService
         for(int i=0;i<Machines.Count;i++)
         {
             int known=_generatedMachines is null?_originalTm[i]:_generatedMachines[i];
-            if(Machines[i].MoveId!=known)_machinesBefore.Add(new System.Text.Json.Nodes.JsonObject{["Record"]=Machines[i].Number,["Field"]="MoveId",["Value"]=Machines[i].MoveId,["Previous"]=known,["BeforeSeed"]=seed});
+            if(Machines[i].MoveId!=known)_machinesBefore.Add(new System.Text.Json.Nodes.JsonObject{["Record"]=Machines[i].Number,["Field"]="MoveId",["Value"]=Machines[i].MoveId,["Previous"]=known,["BeforeSeed"]=seed,["BeforeDraw"]=_machineDraws.Count});
         }
         var random=new Random(seed);
         for(int i=pool.Length-1;i>0;i--){int j=random.Next(i+1);(pool[i],pool[j])=(pool[j],pool[i]);}
@@ -131,7 +136,7 @@ public sealed partial class GameMachineTutorService
         foreach(var row in Machines)
             if(!excluded.Contains(row.MoveId)&&!Legal.Z_Moves.Contains(row.MoveId))
                 row.MoveId=pool[cursor++];
-        _generatedMachines=Machines.Select(r=>r.MoveId).ToArray();_machineSeeds.Add(seed);_machineRng=rng;
+        _generatedMachines=Machines.Select(r=>r.MoveId).ToArray();_machineSeeds.Add(seed);_machineDraws.Add(rng);
     }
     private CapturedOperation? CaptureMachines(bool synchronizeDescriptions)
     {
@@ -141,7 +146,8 @@ public sealed partial class GameMachineTutorService
         HistoryManualCapture.Classify(manual,HistoryManualCapture.AfterRandom,[]);
         var config=new System.Text.Json.Nodes.JsonObject{["Seeds"]=HistoryCapture.Numbers(_machineSeeds),["Excluded"]=HistoryCapture.Numbers([165,621,166,226]),["ExcludeZMoves"]=true,
             ["SynchronizeDescriptions"]=synchronizeDescriptions,["ManualBefore"]=_machinesBefore.DeepClone(),["ManualAfter"]=manual};
-        return HistoryCapture.Seeded("machines.randomize",config,_machineRng!,HistoryCapture.Tables(_project.GameConfiguration,"move"));
+        config["Draws"]=Draws(_machineDraws);
+        return HistoryCapture.Seeded("machines.randomize",config,_machineDraws[^1],HistoryCapture.Tables(_project.GameConfiguration,"move"));
     }
     internal (IReadOnlyList<FileChange> Files,IReadOnlyList<BatchChange> Changes) PrepareMachines(bool synchronizeDescriptions)
     {
@@ -166,7 +172,7 @@ public sealed partial class GameMachineTutorService
         if(captured is not null)captured=captured with{Preconditions=HistoryRecords.Before(_project.History.ProjectRoot,preview.Files)};
         _project.History.Commit(preview.Files,"MT y tutores","Editar MT",preview.Changes,
             operation:HistoryCapture.Describe(_project.History.ProjectRoot,captured,preview.Files));
-        _machineSeeds.Clear();_machineRng=null;_machinesBefore.Clear();
+        _machineSeeds.Clear();_machineDraws.Clear();_machinesBefore.Clear();
         if(synchronizeDescriptions)_project.GameConfiguration.InitializeGameText();
         _project.RefreshMoveAssignments();
         // The shell refreshes assignment names only after project reload; do not trust cached IDs.

@@ -37,7 +37,7 @@ public sealed partial class GameMachineTutorService
             if(Tutors[i].MoveId!=pool[i])differences++;
             Tutors[i].MoveId=pool[i];
         }
-        _generatedTutorMoves=Tutors.Select(r=>r.MoveId).ToArray();_tutorSeeds.Add(seed);_tutorRng=context;
+        _generatedTutorMoves=Tutors.Select(r=>r.MoveId).ToArray();_tutorSeeds.Add(seed);_tutorDraws.Add(context);
         return differences;
     }
 
@@ -112,7 +112,8 @@ public sealed partial class GameMachineTutorService
         HistoryManualCapture.Classify(manual,HistoryManualCapture.AfterRandom,[]);
         var config=new System.Text.Json.Nodes.JsonObject{["Seeds"]=HistoryCapture.Numbers(_tutorSeeds),["Excluded"]=HistoryCapture.Numbers(TutorExceptions),["ExcludeZMoves"]=true,
             ["ManualAfter"]=manual};
-        return HistoryCapture.Seeded("tutors.randomize",config,_tutorRng!,HistoryCapture.Tables(_project.GameConfiguration,"move"));
+        config["Draws"]=Draws(_tutorDraws);
+        return HistoryCapture.Seeded("tutors.randomize",config,_tutorDraws[^1],HistoryCapture.Tables(_project.GameConfiguration,"move"));
     }
 
     public void ApplyTutorEdits(TutorEditPreview preview)
@@ -143,7 +144,7 @@ public sealed partial class GameMachineTutorService
                 ["CodeSyncSlots"]=preview.CodeSlotsChanged.ToString(),
                 ["Formato"]="USUM Tutor native ARM table (67 slots)"
             },operation:HistoryCapture.Describe(_project.History.ProjectRoot,preview.Capture,files));
-        _tutorSeeds.Clear();_tutorRng=null;
+        _tutorSeeds.Clear();_tutorDraws.Clear();
         _project.RefreshMoveAssignments();
     }
 }

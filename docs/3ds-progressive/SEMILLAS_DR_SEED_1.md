@@ -104,7 +104,14 @@ Integrados en P1.3-C con el contrato de «Integración en los editores 3DS»: la
 | Hierba de una zona de captura | sí | — | — | — | `Preview` de la zona, solo si hay que generar hierba | `map.catch-zone` |
 
 - **Sin sorteo, sin semilla.** Las acciones cuyas opciones no sortean no crean operación ni registran semilla: habilitar intercambios, presets de MT/MO y de tutores, Caramelos Raros y presets de tiendas, topes de nivel Tótem, regalos por BST y zonas de captura sobre hierba válida.
-- **Borradores con varios sorteos (MT y tutores Gen7).** Cada sorteo es una operación nueva. Al guardar, el historial registra la del último sorteo, que es la que se guarda. `Seeds` conserva la semilla de 32 bits de cada sorteo del borrador, como antes.
+- **Borradores con varios sorteos (MT y tutores Gen7).** Cada sorteo es una operación nueva.
+  - **Registro.** La operación guardada conserva en `Draws` (dentro de su configuración V3) el registro RNG completo de cada sorteo, en orden. Es el mismo registro que guarda Historial V3: esquema, maestra, derivación y flujos.
+  - **Sorteos heredados.** Un sorteo `legacy-int32` figura tal cual, sin derivación inventada.
+  - **Clave.** La operación se registra con la clave del último sorteo, como exige el contrato V3, que admite un único registro RNG por operación.
+  - **Compatibilidad.** `Seeds` conserva las semillas de 32 bits para los lectores anteriores.
+  - **Ediciones manuales.** Las ediciones de MT hechas antes de un sorteo (`ManualBefore`) indican con `BeforeDraw` su posición en `Draws`. Así son inequívocas aunque dos semillas de 32 bits coincidan; `BeforeSeed` se mantiene. Las posteriores al último sorteo están en `ManualAfter`.
+  - **Tutores.** Un sorteo de tutores reemplaza todas las filas, así que solo influyen el último sorteo y `ManualAfter`.
+  - **Reproducción y límite.** Con `Draws` y las ediciones se reproducen los bytes finales (`--seed-integration-only`). El verificador V3 solo comprueba la derivación del registro principal. Las entradas de `Draws` se validan al reproducirlas (`RngContext.Reproduce`), y su verificación integral en el historial queda fuera del contrato actual.
 - **Tiendas Gen7.** La vista mantiene la operación al reconstruir la vista previa (`OperationSeeds.Again`: mismas semillas, flujos registrados de nuevo). «Generar vista previa» y cada guardado empiezan una operación nueva.
 - **Pickup.** La operación se crea al pulsar «Randomizar» y queda en el borrador hasta aplicarlo o descartarlo.
 
@@ -119,6 +126,10 @@ Solo la receta de tiendas Gen7 tiene pasos aleatorios diferenciados, que antes c
 | `shops.ban-ability-capsule` | Sustituir la Cápsula Habilidad |
 
 - Los nombres son identidades estables. Se registran solo los flujos de los pasos que se ejecutan, en orden de uso, y cada paso guarda en `Steps` la semilla de 32 bits que usó.
+- **Paso sin sorteos frente a paso sin cambios.** Un paso aleatorio que se ejecuta recibe siempre su flujo y su semilla, aunque al final no sortee nada; un paso desactivado no recibe ninguno de los dos.
+  - La sustitución de la Cápsula Habilidad registra además en `Steps` el número de valores sorteados (`Draws`, uno por cada cápsula sustituida). Con `Draws: 0` no había cápsulas y no sorteó nada.
+  - Las randomizaciones regulares y de PB siempre sortean, aunque el resultado no cambie nada.
+  - Las recetas heredadas no cambian de resultado: `Draws` es solo un dato del registro.
 - Activar o desactivar un paso no cambia las semillas de los demás. Esto no implica independencia de datos: la sustitución de la Cápsula actúa sobre el resultado de los pasos anteriores.
 - El resto de editores sortea una única secuencia (por ejemplo, objetos de campo sustituye y luego mezcla con el mismo generador), así que no se divide.
 - Las recetas, plantillas, Batch y las semillas `int` explícitas mantienen la semilla compartida heredada para todos los pasos.

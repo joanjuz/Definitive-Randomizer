@@ -218,6 +218,8 @@ public sealed partial class GameMartService
             foreach(var row in shop.Rows)
                 if(row.ItemId==capsule){row.ItemId=pool[rng.Next(pool.Length)];changed++;}
         _mintOperation|=mint;_banCapsule=true;RecipeState=(RecipeState??new()) with{BanCapsule=true};_presets.Add("marts.ban-ability-capsule");Step(_presets[^1],seed,customPool,banned,mint);
+        // One draw per capsule replaced: 0 means the step ran with its seed but found nothing to draw for.
+        _steps[^1]["Draws"]=changed;
         return changed;
     }
     private void ValidateVitamins(IReadOnlyList<int> ids,byte[][]? records=null)
