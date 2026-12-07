@@ -120,4 +120,15 @@ El instalador distingue tres estados:
     - reactivación en el combate siguiente;
     - sin cuelgues ni pantallas negras.
   - **Mega Ability Sync en esa candidata:** solo conservación técnica (rutina instalada tras la reparación y reextracción byte a byte). No hay nueva prueba por enlace.
-  - **Ultra Sol:** solo pruebas técnicas sobre la extracción real, sin aceptación jugable de este cambio.
+  - **Ultra Sol:** sin aceptación jugable de este cambio.
+    - **Corrección (07-12-2026):** la extracción usada entonces como «US» resultó ser una copia de Ultra Luna (cabecera NCCH `…1B5100`, `Battle.cro` y `code.bin` idénticos). Por tanto, las comprobaciones «US» de HOTFIX-02 se hicieron sobre Ultra Luna.
+    - La validación técnica real de Ultra Sol (NCCH `00040000001B5000`) se repitió el 07-12-2026: `--disguise-real` 49/49.
+- **Integridad preventiva (HOTFIX-03): aceptada en juego en Ultra Luna por el propietario (07-12-2026), 8 de 8.**
+  - **Candidata:** `PokemonUM-HOTFIX03-candidata.3ds`, SHA-256 `028AB0025A0EFE499E676E6DE61E71A731DF0D6A55D22FF2DC261FB43C2E0E83`.
+  - **Cómo se preparó:** con los servicios reales, en este orden: Player Level Caps (primer límite Nv. 6), Mega Ability Sync, Persistent Items y Disfraz, este último sin reparación asistida.
+    - Tras cada paso, la integridad CRO/CRR estaba completa.
+    - Escenario: Disfraz en los iniciales, Pikipek y Yungoos, y Baya Aranja equipada en los iniciales.
+    - Reextracción: 750 archivos idénticos.
+  - **Aprobado:** 8 de 8 comprobaciones jugables de las instrucciones de la candidata. Level Caps, Persistent Items y Disfraz funcionan, sin regresiones jugables observadas.
+  - **Ultra Sol:** solo validación técnica sobre la extracción real de Ultra Sol (NCCH `…1B5000`): `--cro-preventive-real` 95/95. Sin prueba jugable.
+  - **Mega Ability Sync:** conservación técnica (instalado y acreditado en la candidata y en la reextracción). Sin nueva prueba por enlace.

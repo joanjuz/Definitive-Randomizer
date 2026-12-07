@@ -318,7 +318,7 @@ internal static class StablePolishChecks
         using(var f=new Fixture(GameVersion.USUM))
         {
             string battle=Path.Combine(f.Game.RomFS,"Battle.cro");
-            File.WriteAllBytes(battle,MegaAbilitySyncChecks.Module());File.WriteAllBytes(Path.Combine(f.Game.RomFS,"static.crs"),crs);File.WriteAllBytes(Path.Combine(f.Game.ExeFS,"code.bin"),code);
+            File.WriteAllBytes(battle,MegaAbilitySyncChecks.Module());File.WriteAllBytes(Path.Combine(f.Game.RomFS,"static.crs"),crs);File.WriteAllBytes(Path.Combine(f.Game.ExeFS,"code.bin"),code);SyntheticCrr.Credit(f.Game.RomFS);
             string hash=Sha(battle);
             check(GameMegaAbilitySyncService.InspectProject(f.Session,profile).State==GameMegaAbilitySyncService.CardState.NotInstalled&&Sha(battle)==hash,"StablePolish_MegaSync_NotInstalledReadOnly");
             var service=new GameMegaAbilitySyncService(f.Session,profile);service.Apply(service.Preview(new Dictionary<string,int>{["Enable"]=1},[1]));
