@@ -71,8 +71,9 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
         if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene evoluciones válidas.");
         var reads=HistoryCapture.Tables(Config,"personal");
         var records=Records();var sets=records["evolution"].Select(bytes=>Config.Generation==6?(EvolutionSet)new EvolutionSet6(bytes):new EvolutionSet7(bytes)).ToArray();
-        // A dr-seed-1 operation builds and runs the engine inside its scope, never on the outer generator.
-        using var isolated=rng?.Scope();
+        // A dr-seed-1 operation builds and runs the engine inside its scope, never on the outer generator. The legacy path
+        // holds the generator exclusively while it reseeds and draws, without changing its seed or its shared flow.
+        using IDisposable generator=rng is null?RngScope.Exclusive():rng.Scope();
         var engine=new EvolutionRandomizer(Config,sets);
         engine.Randomizer.rBST=options["OriginalBST"]==1;engine.Randomizer.rEXP=options["Experience"]==1;
         engine.Randomizer.rType=options["Type"]==1;engine.Randomizer.L=options["Legends"]==1;engine.Randomizer.E=options["Events"]==1;

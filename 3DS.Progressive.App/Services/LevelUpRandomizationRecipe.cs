@@ -90,8 +90,13 @@ internal static class LevelUpRandomizationRecipe
         var settings=Read(payload["Options"]!.AsObject()) with{Exclusions=Exclusions(payload)};
         using var replay=HistoryCapture.Suppress();
         var service=new GameLevelUpService(project);
-        pk3DS.Core.Util.ReseedRand(seed);
-        var preview=service.PrepareRandomization(settings);
+        LevelUpBatchPreview preview;
+        // The reseed and the draws that follow it are one legacy block: no scope of another thread runs in between.
+        using(pk3DS.Core.Randomizers.RngScope.Exclusive())
+        {
+            pk3DS.Core.Util.ReseedRand(seed);
+            preview=service.PrepareRandomization(settings);
+        }
         if(!validateOnly)service.ApplyRandomization(preview);
         return preview.Changes.Count;
     }

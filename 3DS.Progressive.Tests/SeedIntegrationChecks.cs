@@ -1,5 +1,6 @@
 using System.IO;
 using System.Reflection;
+using System.Windows.Controls;
 using pk3DS.Core;
 using pk3DS.Core.Randomizers;
 using ThreeDS.Progressive.Models;
@@ -32,6 +33,15 @@ internal static class SeedIntegrationChecks
         }
         EditorRoute(check);
         FirstMoveSequence(check);
+        Concurrency(check);
+        if(OperatingSystem.IsWindows())
+        {
+            foreach(var version in new[]{GameVersion.SM,GameVersion.USUM})TrainerSanitize(version,check);
+            foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})TrainerRuns(version,check,reject);
+        }
+        bool automated=ThreeDS.Progressive.StudioDialog.AutomatedChecks;ThreeDS.Progressive.StudioDialog.AutomatedChecks=true;
+        try{PokemonRoute(check);LevelUpRoute(check);}
+        finally{ThreeDS.Progressive.StudioDialog.AutomatedChecks=automated;}
     }
 
     private static byte[] Join(IEnumerable<byte[]> parts)=>parts.SelectMany(p=>p).ToArray();
@@ -69,13 +79,20 @@ internal static class SeedIntegrationChecks
         return (entry,snapshot.Links[entry.Id].Op!,snapshot);
     }
     private static int Count(Fixture f)=>f.Session.History.Read().Entries.Count;
-    /// <summary>Changes the generator and the first-move pool outside: a scoped operation must not see or keep them.</summary>
-    private static (Random Rand,object Pool) Perturb()
+    /// <summary>
+    /// Changes the generator and the first-move pool outside: a scoped operation must not see or keep them. <c>Next</c> is the
+    /// value the outer generator gives next if nothing drew from it.
+    /// </summary>
+    private static (Random Rand,object Pool,int? Next) Perturb()
     {
-        Util.ReseedRand(-31337);_=Util.Rand.Next();for(int i=0;i<3;i++)MoveRandomizer.GetRandomFirstMoveAny();
-        return (Util.Rand,FirstPool.GetValue(null)!);
+        Util.ReseedRand(-31337);_=Util.Rand.Next();var pool=FirstPool.GetValue(null)!;
+        var probe=new Random(-31337);probe.Next();
+        return (Util.Rand,pool,probe.Next());
     }
-    private static bool Untouched((Random Rand,object Pool) outer)=>ReferenceEquals(Util.Rand,outer.Rand)&&ReferenceEquals(FirstPool.GetValue(null),outer.Pool)&&RngScope.Current is null;
+    /// <summary>Same objects, nothing drawn from the outer generator (its next value is unchanged), no scope left open.</summary>
+    private static bool Untouched((Random Rand,object Pool,int? Next) outer)=>ReferenceEquals(Util.Rand,outer.Rand)&&ReferenceEquals(FirstPool.GetValue(null),outer.Pool)&&
+        RngScope.Current is null&&!RngScope.HeldByCurrentThread&&(outer.Next is not {} next||Util.Rand.Next()==next);
+    private static void Scramble(int seed,int draws){Util.ReseedRand(seed);for(int i=0;i<draws;i++)MoveRandomizer.GetRandomFirstMoveAny();}
 
     /// <summary>Seed, determinism, isolation, sessions, history and exact reproduction of the recorded seed for one editor.</summary>
     private static void Operation(GameVersion version,Editor editor,Action<bool,string> check)
@@ -86,9 +103,9 @@ internal static class SeedIntegrationChecks
         var first=editor.Prepare(f.Session,Op(A));
         check(first.Seed==Op(A).Seed32&&first.Rng is {Scheme:"dr-seed-1",Isolation:"scoped"},label+": the engine receives the derived 32-bit seed");
         check(first.Changes>0,label+": the synthetic operation actually randomizes");
-        check(Untouched(outer),label+": the outer generator and FirstMoveSequence come back untouched");
+        check(Untouched(outer),label+": the outer generator and FirstMoveSequence come back untouched; preparing the operation draws nothing outside its scope");
         check(Count(f)==count&&File.ReadAllBytes(path).SequenceEqual(before),label+": a preview writes and records nothing");
-        outer=Perturb();
+        Scramble(5,7);outer=Perturb();
         var second=editor.Prepare(f.Session,Op(A));
         check(second.Output.SequenceEqual(first.Output)&&second.Changes==first.Changes&&Untouched(outer),label+": same seed, configuration, identity and inputs give the same result whatever the outer state");
         var other=editor.Prepare(Reopen(f),Op(A));
@@ -201,12 +218,145 @@ internal static class SeedIntegrationChecks
         var outer=Perturb();int[] first=Draw();
         check(Untouched(outer),"FirstMoveSequence: the outer pool comes back after an operation");
         // Another outer order and generator: the operation does not see them.
-        Util.ReseedRand(77);for(int i=0;i<9;i++)MoveRandomizer.GetRandomFirstMoveAny();
-        outer=(Util.Rand,FirstPool.GetValue(null)!);int[] second=Draw();
+        Scramble(77,9);
+        outer=(Util.Rand,FirstPool.GetValue(null)!,null);int[] second=Draw();
         check(first.SequenceEqual(second)&&Untouched(outer),"FirstMoveSequence: an operation draws the same first moves whatever the outer pool order");
         // A legacy block inherits the outer order (P1.3-A): with another order it draws otherwise, so the reset is what isolates.
         int[] Inherited(){using var scope=RngScope.EnterLegacyBlock(Op(A).Seed32);return Enumerable.Range(0,12).Select(_=>MoveRandomizer.GetRandomFirstMoveAny()).ToArray();}
-        Perturb();int[] inheritedA=Inherited();Util.ReseedRand(77);for(int i=0;i<9;i++)MoveRandomizer.GetRandomFirstMoveAny();int[] inheritedB=Inherited();
+        Scramble(-31337,3);int[] inheritedA=Inherited();Scramble(77,9);int[] inheritedB=Inherited();
         check(!inheritedA.SequenceEqual(inheritedB),"FirstMoveSequence: without the canonical reset the outer order changes the draws");
+    }
+
+    /// <summary>
+    /// An operation and a legacy run on two threads. The legacy run (Level Up with a fixed int seed) holds the generator while it
+    /// reseeds and draws, so it waits for the operation's scope instead of replacing its generator, and both keep their results.
+    /// </summary>
+    private static void Concurrency(Action<bool,string> check)
+    {
+        using var f=HistoryCaptureChecks.Create(GameVersion.USUM);
+        byte[] reference=new GameLevelUpService(f.Session).PrepareSeededRandomization(LevelUp,4242).Output;
+        int[] expected=Draws(new Random(Op(A).Seed32));
+        using var held=new ManualResetEventSlim();using var release=new ManualResetEventSlim();
+        int[]? scoped=null;byte[]? legacy=null;Exception? failure=null;
+        var operation=new Thread(()=>{try{using var scope=Op(A).Scope();held.Set();release.Wait();scoped=Draws(Util.Rand);}catch(Exception ex){failure=ex;}});
+        operation.Start();held.Wait();
+        var old=new Thread(()=>{try{legacy=new GameLevelUpService(f.Session).PrepareSeededRandomization(LevelUp,4242).Output;}catch(Exception ex){failure=ex;}});
+        old.Start();
+        bool waited=!old.Join(500);
+        release.Set();operation.Join();old.Join();
+        check(failure is null&&waited,"Concurrency: a legacy run waits while an operation holds the generator");
+        check(scoped is not null&&scoped.SequenceEqual(expected),"Concurrency: the operation keeps its own generator while a legacy run waits");
+        check(legacy is not null&&legacy.SequenceEqual(reference),"Concurrency: the legacy run keeps its seed and its sequence");
+
+        // Real operations side by side: dr-seed-1 egg moves and legacy Level Up, three times each.
+        var eggs=Editors().Single(e=>e.Name=="Movimientos huevo");byte[] eggReference=eggs.Prepare(f.Session,Op(A)).Output;
+        var results=new System.Collections.Concurrent.ConcurrentBag<bool>();
+        var threads=new[]
+        {
+            new Thread(()=>{for(int i=0;i<3;i++)results.Add(eggs.Prepare(f.Session,Op(A)).Output.SequenceEqual(eggReference));}),
+            new Thread(()=>{for(int i=0;i<3;i++)results.Add(new GameLevelUpService(f.Session).PrepareSeededRandomization(LevelUp,4242).Output.SequenceEqual(reference));}),
+        };
+        foreach(var t in threads)t.Start();foreach(var t in threads)t.Join();
+        check(results.Count==6&&results.All(r=>r),"Concurrency: an operation and a legacy run in parallel give their sequential results");
+
+        // The trainer engine runs on its own STA thread: a caller holding the generator is refused, never left waiting.
+        using var trainers=TrainerMovePowerScenario.Create(GameVersion.USUM);Exception? refused=null;bool finished=false;
+        var holder=new Thread(()=>
+        {
+            try{using var scope=Op(B).Scope();var t=new GameTrainerService(trainers.Session);t.Preview(Options(t),[1,2],Op(A));}
+            catch(InvalidOperationException ex){refused=ex;}
+            finished=true;
+        });
+        holder.SetApartmentState(ApartmentState.MTA);holder.Start();
+        check(holder.Join(TimeSpan.FromMinutes(2))&&finished&&refused is not null&&!RngScope.HeldByCurrentThread,"Concurrency: the trainer engine refuses a caller that holds the generator instead of deadlocking");
+    }
+    private static int[] Draws(Random random)=>Enumerable.Range(0,5).Select(_=>random.Next()).ToArray();
+
+    /// <summary>
+    /// Gen7 trainers with moves from the level-up table replace banned moves with <see cref="MoveRandomizer.GetRandomFirstMove(int)"/>:
+    /// the real path that reads FirstMoveSequence.
+    /// </summary>
+    private static void TrainerSanitize(GameVersion version,Action<bool,string> check)
+    {
+        using var f=TrainerMovePowerScenario.Create(version);
+        // Struggle (banned) in every learnset: the current moves always contain it.
+        var learn=new pk3DS.Core.Structures.Learnset6(new byte[4]){Moves=[33,45,165,52],Levels=[1,1,1,1]};
+        f.WriteGarc(ModuleChecks.PathFor(f,"levelup"),Enumerable.Range(0,840).Select(_=>learn.Write()).ToArray(),f.Game.GetGARCReference("levelup"));f.Game.InitializeLearnset();
+        var host=new ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLogicHost(f.Game,ModuleChecks.Read(f,"trdata"),ModuleChecks.Read(f,"trpoke"));
+        var options=TrainerMovePowerScenario.Options(host,2);
+        string Print((byte[][] Headers,byte[][] Teams) run)=>Convert.ToHexString(Join(run.Teams));
+        var outer=Perturb();string a=Print(host.Run(options,Op(A).Scope));
+        check(Untouched(outer),version+" trainer sanitize: the outer generator and FirstMoveSequence come back untouched");
+        Scramble(77,9);outer=(Util.Rand,FirstPool.GetValue(null)!,null);string b=Print(host.Run(options,Op(A).Scope));
+        check(a==b&&Untouched(outer),version+" trainer sanitize: same result whatever the outer first-move pool");
+        var moves=TrainerMovePowerScenario.Team(f,host.Run(options,Op(A).Scope).Teams).SelectMany(t=>t.Moves).ToArray();
+        int[] firstMoves=[1,40,52,55,64,71,84,98,122,141];
+        check(!moves.Contains(165)&&moves.Any(m=>firstMoves.Contains(m)&&m!=52),version+" trainer sanitize: the banned move is replaced from the first-move pool");
+        // The legacy run from the canonical pool equals the operation; from another pool order it does not: the path reads it.
+        MoveRandomizer.ResetFirstMoveSequence();string legacy=Print(host.Run(options,Op(A).Seed32));
+        Scramble(77,9);string shifted=Print(host.Run(options,Op(A).Seed32));
+        check(legacy==a&&shifted!=a,version+" trainer sanitize: the scope starts from the canonical pool the legacy run would need");
+    }
+
+    /// <summary>
+    /// Trainer runs with other options in between give the same result (the engine's static settings and caches do not leak
+    /// between runs), and preparing a run (Capture, forms) draws nothing from the outer generator.
+    /// </summary>
+    private static void TrainerRuns(GameVersion version,Action<bool,string> check,Action<Action,string> reject)
+    {
+        using var f=TrainerMovePowerScenario.Create(version);var t=new GameTrainerService(f.Session);
+        var first=Options(t);if(f.Game.Generation==6)first["CHK_StoryMEvos"]=0;
+        var other=new Dictionary<string,int>(first);
+        foreach(var key in other.Keys.Where(k=>k.StartsWith("CHK_",StringComparison.Ordinal)).Take(6).ToArray())other[key]=1-other[key];
+        string Run(Dictionary<string,int> o,Guid id)=>Convert.ToHexString(Join(t.Preview(o,[1,2,3],Op(id)).Files.Select(x=>x.Proposed())));
+        var outer=Perturb();string a=Run(first,A);
+        check(Untouched(outer),version+" trainers: Capture and the option forms draw nothing from the outer generator");
+        _=Run(other,B);t.RestoreOptions(t.CaptureOptions(first));
+        check(Run(first,A)==a,version+" trainers: a run with other options in between leaves no static state behind");
+    }
+
+    /// <summary>«Randomizar Pokémon» from the main window: dr-seed-1 created by the view, effective seed shown, applied without drawing again.</summary>
+    private static void PokemonRoute(Action<bool,string> check)
+    {
+        using var f=HistoryCaptureChecks.Create(GameVersion.USUM);
+        var main=new ThreeDS.Progressive.MainWindow();main.LoadProject(f.Session);
+        var flags=BindingFlags.NonPublic|BindingFlags.Instance;
+        var tool=(ThreeDS.Progressive.BatchToolsView)typeof(ThreeDS.Progressive.MainWindow).GetField("_personalTools",flags)!.GetValue(main)!;
+        tool.OpenAction(BatchAction.PersonalRandomize);
+        typeof(ThreeDS.Progressive.BatchToolsView).GetMethod("Preview_Click",flags)!.Invoke(tool,[null,new System.Windows.RoutedEventArgs()]);
+        var preview=(BatchPreview)typeof(ThreeDS.Progressive.BatchToolsView).GetField("_preview",flags)!.GetValue(tool)!;
+        var rng=preview.Capture!.Rng!;var seedText=(TextBlock)typeof(ThreeDS.Progressive.BatchToolsView).GetField("SeedText",flags)!.GetValue(tool)!;
+        check(rng.Scheme=="dr-seed-1"&&preview.Seed==rng.Seed32&&seedText.Text==rng.Seed32.ToString(System.Globalization.CultureInfo.InvariantCulture),"PokemonUi: the preview is a dr-seed-1 operation and shows its effective seed");
+        byte[][] expected=preview.CopyRecords();
+        Scramble(-7,4);
+        typeof(ThreeDS.Progressive.BatchToolsView).GetMethod("Apply_Click",flags)!.Invoke(tool,[null,new System.Windows.RoutedEventArgs()]);
+        var op=Last(f).Op;var applied=ModuleChecks.Read(f,"personal");
+        check(op is {Type:"personal.randomize",Rng.Scheme:"dr-seed-1"}&&op.Rng.Derivation!.Effective==rng.Describe().Derivation!.Effective&&op.OperationId==rng.OperationKey!.Value.ToString("D"),"PokemonUi: the history records the seed of the preview");
+        check(applied.Length==expected.Length&&applied.Zip(expected).All(p=>p.First.SequenceEqual(p.Second)),"PokemonUi: applying writes the preview without drawing again");
+        main.Close();
+    }
+
+    /// <summary>The Level Up editor's real buttons: dr-seed-1 created by the view, applied without drawing again.</summary>
+    private static void LevelUpRoute(Action<bool,string> check)
+    {
+        using var f=HistoryCaptureChecks.Create(GameVersion.XY);
+        var view=new ThreeDS.Progressive.LevelUpView(f.Session);
+        view.Measure(new System.Windows.Size(1170,760));view.Arrange(new System.Windows.Rect(0,0,1170,760));view.UpdateLayout();
+        Button Find(string text)=>Descendants(view).OfType<Button>().Single(b=>b.Content as string==text);
+        void Click(Button button){button.RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));UiPump.Idle();}
+        Click(Find("Generar vista previa · Randomizar TODOS"));
+        var preview=(LevelUpBatchPreview)typeof(ThreeDS.Progressive.LevelUpView).GetField("_bulkPreview",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(view)!;
+        var rng=preview.Capture!.Rng!;
+        check(rng.Scheme=="dr-seed-1"&&Count(f)==0,"LevelUpUi: the preview is a dr-seed-1 operation and records nothing");
+        Scramble(-7,4);
+        Click(Find("Aplicar propuesta global"));
+        var op=Last(f).Op;
+        check(op is {Type:"level-up-moves.randomize",Rng.Scheme:"dr-seed-1"}&&op.Rng.Derivation!.Effective==rng.Describe().Derivation!.Effective&&op.Rng.Seed32==rng.Seed32,"LevelUpUi: the history records the seed of the preview");
+        check(File.ReadAllBytes(ModuleChecks.PathFor(f,"levelup")).SequenceEqual(preview.Output),"LevelUpUi: applying writes the preview without drawing again");
+    }
+    private static IEnumerable<System.Windows.DependencyObject> Descendants(System.Windows.DependencyObject root)
+    {
+        foreach(var child in System.Windows.LogicalTreeHelper.GetChildren(root).OfType<System.Windows.DependencyObject>())
+        {yield return child;foreach(var nested in Descendants(child))yield return nested;}
     }
 }

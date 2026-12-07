@@ -62,10 +62,13 @@ public sealed partial class GameProjectSession
             // Validate all rows before building any per-entry changes.
             foreach (var row in statRows) PokemonStatTemplates.Apply(row, new PersonalTable((byte[])files[row.Entry].Clone(), _config.Version).Table[0]);
         }
+        // The generator first, then RandomGate: the same order as every other path that takes both. A dr-seed-1 operation runs in
+        // its scope; the legacy path holds the generator exclusively, so no scope of another thread can be reseeded meanwhile,
+        // and keeps its seed and its shared flow.
+        using IDisposable generator = rng is null ? RngScope.Exclusive() : rng.Scope();
         lock (RandomGate)
         {
             // Core captures Util.Rand in its constructor, so reseed (or open the scope) BEFORE constructing it.
-            using var isolated = rng?.Scope();
             if (rng is null) Util.ReseedRand(s.Seed);
             var randomizer = new PersonalRandomizer(table, _config)
             {

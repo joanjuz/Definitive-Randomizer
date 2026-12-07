@@ -74,6 +74,12 @@ public sealed class RngScope : IDisposable
         return new Release();
     }
 
+    /// <summary>
+    /// Whether this thread holds the generator (an open scope or <see cref="Exclusive"/>). Code that waits for another thread
+    /// which needs the generator must not do so while holding it.
+    /// </summary>
+    public static bool HeldByCurrentThread => Monitor.IsEntered(Gate);
+
     /// <summary>Registers a static state to isolate in every scope opened afterwards. Names are unique.</summary>
     public static void Register(RngStaticState state)
     {

@@ -162,8 +162,9 @@ public sealed class GameLevelUpService:ILevelUpSource
             // The power order reads the move data now on disk (CSV balances and edits included), not a cached copy.
             // Without the option nothing is reloaded, so the previous behaviour and its random sequence stay identical.
             if(settings.ScalePowerByLevel)_config.InitializeMoves();
-            // A dr-seed-1 operation builds and runs the engine inside its scope, never on the outer generator.
-            using var isolated=rng?.Scope();
+            // A dr-seed-1 operation builds and runs the engine inside its scope, never on the outer generator. The legacy path
+            // holds the generator exclusively while it (re)seeds and draws, without changing its seed or its shared flow.
+            using IDisposable generator=rng is null?RngScope.Exclusive():rng.Scope();
             var randomizer=new LearnsetRandomizer(_config,sets)
             {
                 Expand=settings.Expand,ExpandTo=settings.ExpandTo,

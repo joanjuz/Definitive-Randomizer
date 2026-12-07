@@ -77,9 +77,30 @@ Alcance: Pokémon (Personal), movimientos, evoluciones (motor original y ajustes
 - Las entradas antiguas del historial no reciben semillas.
 - Los editores secundarios mantienen su semilla `legacy-int32` hasta su propia integración.
 
+### Concurrencia
+
+`Util.Rand` es único en el proceso, así que una ruta que vuelva a sembrarlo mientras otro hilo trabaja en su ámbito cambiaría el generador de ese ámbito.
+
+- **Rutas heredadas:** en Pokémon, evoluciones, movimientos huevo, Level Up (también en su receta) y entrenadores retienen el generador con `RngScope.Exclusive` mientras siembran y sortean. Así esperan a los ámbitos abiertos en lugar de reemplazar su generador, y conservan su semilla y su secuencia.
+- **Rutas con generador local:** las heredadas de movimientos y encuentros salvajes no comparten estado y no lo necesitan.
+- **Orden de adquisición:** primero el generador (ámbito o `Exclusive`) y después los cerrojos propios del servicio (`RandomGate`, `TrainerLogicHost.Gate`).
+- **Entrenadores:** el motor adquiere el generador en su propio hilo STA. Si el hilo llamante ya lo retiene (`RngScope.HeldByCurrentThread`), la llamada se rechaza antes de esperar, porque si no se bloquearía para siempre.
+- **Preparación:** la preparación de una operación (formularios del motor de entrenadores, captura de opciones y lectura de tablas) no sortea fuera de su ámbito.
+
+### Riesgos pendientes de los editores secundarios
+
+Encuentros estáticos (Gen6 y Gen7), intercambios Gen6, zonas de captura y el completado de encuentros salvajes eligen especies con `SpeciesRandomizer`. Este mezcla sus listas con `Util.Shuffle`, es decir, con el generador global, sin semilla propia ni retención exclusiva.
+
+Si uno de ellos se ejecuta mientras otro hilo tiene un ámbito abierto, consume del generador de esa operación. Eso altera el resultado de los dos, aunque no corrompe datos. Se corregirá al integrarlos.
+
 ## Límites
 
 - Perfiles, Batch y los editores secundarios no crean todavía semillas `dr-seed-1`.
 - La misma semilla da el mismo resultado solo con las mismas entradas. Varias randomizaciones leen tablas cargadas en la sesión, y la equivalencia entre esas tablas y los archivos en disco no está demostrada: su capacidad sigue siendo `seeded`.
-- Los ajustes estáticos de los motores de entrenadores se reconfiguran en cada ejecución y no se registran como estados aislados. El único estado estático aleatorio registrado es `FirstMoveSequence`.
+- **Entrenadores:** los campos estáticos de sus motores no se registran como estados aislados. Ninguno guarda estado aleatorio:
+  - en Gen6: ases originales, perfil de historia, megaevoluciones, etiquetas, clases temáticas y filtro de potencia;
+  - en Gen7: clases especiales, diccionario de megas y filtro de potencia.
+
+  Todos se recalculan desde las opciones y las tablas en cada ejecución, bajo el cerrojo del motor. Una ejecución con otras opciones en medio no cambia el resultado siguiente.
+- **`FirstMoveSequence`:** es el único estado estático aleatorio registrado. El saneado de movimientos de los entrenadores Gen7 lo usa, y se prueba por ese camino.
 - No acredita reproducción exacta de ROMs: las suites son sintéticas y no usan ROMs ni validan el juego.

@@ -75,7 +75,8 @@ public sealed class GameEggMoveService : ArchiveProjectEditor
         int[] banned=Config.Generation==6
             ? [165,621,..(options["Hms"]==0?new[]{15,19,57,70,127,249,291}:Array.Empty<int>())]
             : [165,621,464,..Legal.Z_Moves];
-        using var isolated=rng?.Scope();
+        // dr-seed-1: the scope. Legacy: the generator held exclusively while it reseeds and draws (same seed, same flow).
+        using IDisposable generator=rng is null?RngScope.Exclusive():rng.Scope();
         var engine=new EggMoveRandomizer(Config,sets)
         {
             Expand=options["Expand"]==1,
