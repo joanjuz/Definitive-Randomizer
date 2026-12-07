@@ -24,7 +24,7 @@ El editor señala en el mapa las casillas con encuentros (verde) y las marcadas 
 1. El botón «Zona de captura» abre un panel.
 2. Se eligen casillas con clic (otro clic las quita) o con un rectángulo de dos esquinas.
 3. **Si la zona no tiene tabla de encuentros,** se elige la zona de la que copiarla.
-4. **«Previsualizar» es obligatorio antes de «Guardar».** Cualquier cambio de casillas u origen obliga a previsualizar otra vez.
+4. **«Previsualizar» es obligatorio antes de «Guardar».** Cualquier cambio de casillas u origen obliga a previsualizar otra vez. En X/Y la previsualización prepara también la hierba normal que haga falta (ver [Hierba normal en X/Y](#hierba-normal-en-xy)) y «Guardar» escribe exactamente lo mostrado.
 5. «Guardar» escribe todos los archivos afectados en una sola entrada del historial del proyecto, que se deshace y se reconstruye como las demás.
 
 ## Cuándo produce encuentros una casilla
@@ -69,6 +69,26 @@ Hacen falta dos cosas, comprobadas en los datos de cada familia:
 - **Reconstrucción.** Se reconstruyen y releen los GARC de bloques y de zonas, comprobando que los demás miembros no cambian. Si los archivos no coinciden con lo que leyó el editor, no se escribe nada.
 - **Compatibilidad.** El editor «Encuentros» y la randomización encuentran las tablas por su desplazamiento. La tabla creada aparece como una ubicación más, se edita y se randomiza como las demás. En OR/AS esto mantiene sincronizada la copia `EN`.
 
+### Hierba normal en X/Y
+
+Las casillas pintadas (`0x20002004`) usan la **hierba normal**: el primer grupo de 12 slots de la tabla, tras su cabecera de 0x10 bytes. Una tabla copiada de una ruta sin ese grupo (por ejemplo, la Ruta 4 de Y) no daba encuentros en las casillas nuevas. Antes de escribir, el editor examina la hierba de la tabla que usarán (la copiada o la que ya tiene la zona):
+
+| Estado | Condición | Qué hace |
+| --- | --- | --- |
+| Válida | 12 slots válidos y byte 0 de la cabecera ≠ 0 | Nada: se conserva byte a byte |
+| Cabecera deshabilitada | 12 slots válidos y byte 0 = 0 | Solo pone el byte 0 a `0x01`; los Pokémon no cambian |
+| Ausente | 12 slots vacíos (especie y forma 0) | Randomiza solo esos 12 slots y, si el byte 0 es 0, lo pone a `0x01` |
+| Conflicto | slots vacíos y llenos mezclados, o especie/niveles fuera de rango | No se escribe: hay que corregirla en «Encuentros» |
+
+- **Slot válido:** especie 1–721 y niveles 1 ≤ mínimo ≤ máximo ≤ 100.
+- **Cabecera.** En las tablas originales de X y de Y (53 en cada juego), el byte `g` de la cabecera (g = 0–4) es distinto de cero exactamente cuando el grupo terrestre `g` tiene especies, sin excepciones; el byte 0 vale 1, 6 o 12. Se escribe `0x01`, el valor de la tabla aprobada en el juego (Ruta 2 copiada a Pueblo Acuarela en X). **No está acreditado qué significa el valor** (tasa u otra cosa), solo que cero acompaña a la hierba vacía. No se toca ningún otro byte de la cabecera.
+- **Especies.** Filtro por defecto del editor «Encuentros» en X/Y: generaciones 1–6, sin legendarios ni legendarios de evento, forma 0. Cada slot se sortea de forma uniforme con un generador propio (`System.Random` con semilla de 31 bits).
+- **Niveles,** tomados de la propia tabla: slot a slot del primer grupo terrestre (1–4) con 12 slots válidos; si no lo hay, todos los slots reciben el intervalo de los demás slots válidos de la tabla (agua, pesca, Golpe Roca u hordas). Si la tabla no tiene ninguno, no se escribe.
+- **Qué cambia.** Solo el byte 0 y los 48 bytes de la hierba; se comprueba byte a byte. Si la zona ya tenía tabla, se reescribe en su sitio con el mismo tamaño; las demás partes del `ZO` no cambian. Si el origen cambia al volver a pintar una zona con tabla, la tabla no se sustituye.
+- **Vista previa congelada.** La previsualización sortea una vez y guarda la propuesta; «Guardar» con las mismas casillas y origen escribe esos bytes sin volver a sortear.
+- **Historial.** La misma entrada `map.catch-zone` añade, solo cuando repara: `Grass` (`generated` o `header-enabled`), `GrassHeader` (antes → después), y al generar `GrassSeed`, `GrassLevels` (`group:N` o `table-range`), `GrassFilter` y la lista `GrassSlots` (especie, nivel mínimo y máximo). La semilla se registra como `legacy-int32` con generador local; Personal figura entre las dependencias. Deshacer restaura los archivos; con la semilla registrada se obtiene la misma tabla. Las zonas sobre hierba válida conservan los parámetros de siempre.
+- OR/AS no cambia: su formato de tabla es otro y no se ha examinado.
+
 ### «Enable Catch Zones» de OR/AS
 
 Su manifiesto sirvió de referencia, pero no se copia:
@@ -80,16 +100,18 @@ El editor usa solo valores y estructuras leídos de los juegos.
 
 ## Pruebas
 
-- **`--map3ds-catch-zones-only`** (21 comprobaciones sintéticas):
+- **`--map3ds-catch-zones-only`** (45 comprobaciones sintéticas):
   - valores por familia y mapa de zonas;
   - dueño de cada casilla y usos de los bloques;
   - casillas y tabla en X/Y y OR/AS: inserción antes de la parte 4 y copia `EN`;
   - rechazos, incluidas la copia `EN` ausente o distinta;
-  - relectura.
-- **`--map3ds-catch-zones-ui-only`** (10 fuera de pantalla):
+  - relectura;
+  - hierba normal X/Y: estados, conflictos, niveles, cabecera, preservación byte a byte, misma semilla → misma hierba, y el servicio sobre un proyecto X/Y sintético (tabla inexistente, tabla sin hierba, cabecera deshabilitada, hierba válida, historial, deshacer y reproducción con la semilla registrada).
+- **`--map3ds-catch-zones-ui-only`** (12 fuera de pantalla):
   - botón, origen de la tabla, clic y rectángulo;
   - vista previa obligatoria y guardado;
-  - panel en OR/AS.
+  - panel en OR/AS;
+  - la previsualización muestra la hierba preparada y una preparación rechazada impide guardar.
 - **`--map3ds-catch-zone-probe`**, copias reales:
 
 | Juego | Caso | Resultado |
@@ -273,5 +295,6 @@ Un botón de la barra del editor de mapas, **solo en Ultra Sol / Ultra Luna** y 
 ## Limitaciones
 
 - Aprobadas en el juego: Pueblo Acuarela en X, Villa Raíz en Rubí Omega y Zafiro Alfa, y la arena de la Ruta 13 en Ultra Luna y Ultra Sol. Y, pendiente.
+- La hierba normal generada o habilitada en X/Y no se ha probado en el juego; la lectura de la cabecera se basa en los datos, no en el código del juego.
 - Solo se escribe la hierba normal de cada familia. Otros tipos de encuentro (flores, hierba oscura, cuevas, agua) quedan fuera mientras no se acredite su valor.
 - Quitar encuentros a casillas existentes no forma parte de esta versión; lo hecho se deshace desde el historial.

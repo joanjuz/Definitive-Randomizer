@@ -16,8 +16,15 @@ internal sealed class Map3dsMover(Func<IMapEditorBackend, int, int, int, int, st
     Func<IMapEditorBackend, int, int, int, double, string>? addNurse = null,
     Func<IMapEditorBackend, int, IReadOnlyCollection<(int X, int Y)>, int?, string>? paintCatch = null,
     Func<IMapEditorBackend, int, (int X, int Y), int, string>? addGrass = null, Func<int, bool>? canUndoGrass = null, Func<int, string>? undoGrass = null,
-    Func<IMapEditorBackend, int, int, int, double, string>? addReminder = null)
+    Func<IMapEditorBackend, int, int, int, double, string>? addReminder = null,
+    Func<IMapEditorBackend, int, IReadOnlyCollection<(int X, int Y)>, int?, string>? previewCatch = null)
 {
+    /// <summary>
+    /// Prepares the catch zone without writing and describes what it will change beyond the cells (X/Y grass generated
+    /// or enabled). The prepared result is kept, so saving the same cells and source writes exactly what was shown.
+    /// </summary>
+    internal string? PreviewCatch(IMapEditorBackend backend, int zone, IReadOnlyCollection<(int X, int Y)> cells, int? source) =>
+        previewCatch?.Invoke(backend, zone, cells, source);
     /// <summary>Adds visible grass (a vanilla grass patch) centred on a cell of the area; it does not create encounters.</summary>
     internal string AddGrass(IMapEditorBackend backend, int zone, (int X, int Y) centre, int template) =>
         (addGrass ?? throw new InvalidOperationException("Este juego no admite hierba visible."))(backend, zone, centre, template);
@@ -109,6 +116,9 @@ internal sealed class Map3dsMover(Func<IMapEditorBackend, int, int, int, int, st
         if (!config.XY && !config.ORAS) return null;
         var service = new Map3dsNpcMoveService(session);
         var catchZones = new Map3dsCatchZoneService(session);
+        // The last previewed catch zone: saving the same zone, cells and source applies it as shown (no new draw).
+        (int Zone, (int X, int Y)[] Cells, int? Source, ThreeDS.Progressive.Models.EditorProposal Proposal)? frozen = null;
+        static (int X, int Y)[] Key(IReadOnlyCollection<(int X, int Y)> cells) => cells.Distinct().OrderBy(c => c.Y).ThenBy(c => c.X).ToArray();
         return new Map3dsMover((backend, zone, npc, x, y) =>
         {
             if (backend is not Gen6MapBackend gen6) throw new InvalidOperationException("El adaptador no admite escritura.");
@@ -130,9 +140,17 @@ internal sealed class Map3dsMover(Func<IMapEditorBackend, int, int, int, int, st
         }, paintCatch: (backend, zone, cells, source) =>
         {
             if (backend is not Gen6MapBackend gen6) throw new InvalidOperationException("El adaptador no admite escritura.");
-            var proposal = catchZones.Preview(gen6, zone, cells, source);
+            var proposal = frozen is { } f && f.Zone == zone && f.Source == source && f.Cells.SequenceEqual(Key(cells)) ? f.Proposal : catchZones.Preview(gen6, zone, cells, source);
+            frozen = null;
             catchZones.Apply(proposal);
             return proposal.Action;
+        }, previewCatch: (backend, zone, cells, source) =>
+        {
+            if (backend is not Gen6MapBackend gen6) throw new InvalidOperationException("El adaptador no admite escritura.");
+            frozen = null;
+            var proposal = catchZones.Preview(gen6, zone, cells, source);
+            frozen = (zone, Key(cells), source, proposal);
+            return string.Join(" ", proposal.Changes.Where(c => c.Key is "catch.grass" or "catch.grass-header").Select(c => $"{c.Field}: {c.After}."));
         }, addReminder: config.XY ? (backend, zone, x, y, facing) =>
         {
             if (backend is not Gen6MapBackend gen6) throw new InvalidOperationException("El adaptador no admite escritura.");

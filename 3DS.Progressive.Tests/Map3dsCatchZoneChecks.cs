@@ -15,11 +15,13 @@ internal static class Map3dsCatchZoneChecks
     {
         var t = new byte[Gen6CatchZones.TableSize];
         t[0] = 1; t[0x10] = marker; t[0x11] = 2; t[0x12] = 3; t[0x13] = 4;
+        // The rest of the normal grass, so that the table is a valid X/Y grass table (12 slots).
+        for (int i = 1; i < Gen6CatchZones.XYGrassSlots; i++) { t[0x10 + (i * 4)] = (byte)(10 + i); t[0x12 + (i * 4)] = 3; t[0x13 + (i * 4)] = 4; }
         return t;
     }
 
     /// <summary>ZO pack with the parts of the shared builder and part 3 replaced by <paramref name="table"/> (empty when null).</summary>
-    private static byte[] Zone(int matrix, Map3dsGen6Checks.SyntheticNpc[] npcs, byte[]? table)
+    internal static byte[] Zone(int matrix, Map3dsGen6Checks.SyntheticNpc[] npcs, byte[]? table)
     {
         var pack = Gen6Pack.Read(Map3dsGen6Checks.Zone(matrix, 3, npcs), "ZO");
         return Map3dsGen6Checks.Pack("ZO", pack.Part(0).ToArray(), pack.Part(1).ToArray(), pack.Part(2).ToArray(), table ?? []);
@@ -109,6 +111,7 @@ internal static class Map3dsCatchZoneChecks
 
     internal static void Run(Action<bool, string> check)
     {
+        Map3dsCatchGrassChecks.Run(check);
         var d = Data();
         var b = Backend(d);
         var m0 = new Gen6MapMatrix(d.Matrices[0]);
@@ -225,6 +228,23 @@ internal static class Map3dsCatchZoneChecks
         view.EventList.SelectedIndex = 0;
         UiPump.Idle();
         check(!view.Canvas.PickingCell && view.CatchCells is null && view.Canvas.CatchOverlay is null or { Pending.Count: 0, Paintable.Count: 0 }, "Map3dsCatchUi_SelectingAnEventLeavesThePanel");
+
+        // X/Y grass repair: the preview shows the prepared grass; a refused preparation keeps «Guardar» off.
+        string? prepared = "Hierba normal: randomizada: #25 Nv.3–5.";
+        int previews = 0;
+        var repair = new Map3dsMover((b, z, n, x, y) => "m", () => Backend(d), paintCatch: (b, z, cells, source) => "ok",
+            previewCatch: (b, z, cells, source) => { previews++; return prepared ?? throw new InvalidOperationException("La hierba normal está incompleta."); });
+        var grassView = new Map3dsEditorView(Backend(d), repair);
+        Layout(grassView);
+        grassView.ShowZone(1);
+        grassView.ShowCatchPanel();
+        grassView.Canvas.PickCell(32, 2);
+        grassView.CatchSource!.SelectedValue = 0;
+        UiPump.Idle();
+        check(grassView.PreviewCatch() && previews == 1 && grassView.CatchResult!.Text.Contains("#25 Nv.3–5") && grassView.CatchSave!.IsEnabled, "Map3dsCatchUi_PreviewShowsThePreparedGrass");
+        prepared = null;
+        check(!grassView.PreviewCatch() && grassView.CatchResult!.Text.StartsWith("No se puede guardar", StringComparison.Ordinal) && !grassView.CatchSave!.IsEnabled && !grassView.SaveCatch(),
+            "Map3dsCatchUi_RefusedPreparationCannotBeSaved");
 
         // OR/AS: same panel; the preview names the family's grass value and the «EN» copy.
         var o = DataOras();

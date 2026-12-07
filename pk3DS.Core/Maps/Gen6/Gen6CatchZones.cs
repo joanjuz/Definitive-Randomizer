@@ -161,4 +161,139 @@ public static class Gen6CatchZones
             if (zone[i] != output[i] && (i < 4 + ((TablePart + 1) * 4) || i >= offsetsEnd)) throw new InvalidOperationException("La tabla nueva cambió bytes de la zona.");
         return output;
     }
+    // ---- X/Y normal grass (first 12 slots of the table) ----
+
+    /// <summary>Slots of the X/Y normal-grass group: the first of the table, right after its 0x10-byte header.</summary>
+    public const int XYHeaderSize = 0x10, XYGrassSlots = 12, XYLandGroups = 5, XYMaxSpecies = 721;
+
+    /// <summary>
+    /// Value written to header byte 0 when normal grass is enabled. In the vanilla tables of X and of Y (53 each),
+    /// header byte g (g = 0–4) is non-zero exactly when land group g has species, with no exception; byte 0 is 1, 6
+    /// or 12 there. 1 is the value of the table approved in the game (Route 2 copied to Aquacorde Town in X). What
+    /// the byte means (a rate or otherwise) is not established: only zero versus non-zero is.
+    /// </summary>
+    public const byte XYGrassEnabled = 0x01;
+
+    public enum XYGrassState { Valid, HeaderDisabled, Absent, Conflict }
+
+    public sealed record XYGrassCheck(XYGrassState State, string Reason);
+
+    /// <summary>Species, form and levels of slot <paramref name="index"/> of an X/Y table (0 = first grass slot).</summary>
+    public static (int Species, int Form, int Min, int Max) XYSlot(ReadOnlySpan<byte> table, int index)
+    {
+        int at = XYHeaderSize + (index * 4);
+        int raw = BinaryPrimitives.ReadUInt16LittleEndian(table[at..]);
+        return (raw & 0x7FF, raw >> 11, table[at + 2], table[at + 3]);
+    }
+
+    private static bool Empty(ReadOnlySpan<byte> table, int index) => BinaryPrimitives.ReadUInt16LittleEndian(table[(XYHeaderSize + (index * 4))..]) == 0;
+
+    private static bool ValidSlot(ReadOnlySpan<byte> table, int index)
+    {
+        var (species, _, min, max) = XYSlot(table, index);
+        return species is >= 1 and <= XYMaxSpecies && min >= 1 && min <= max && max <= 100;
+    }
+
+    /// <summary>
+    /// State of the normal grass of an X/Y table, which is what the painted cells (0x20002004) use: valid (12 valid
+    /// slots and header byte 0 non-zero), header disabled (12 valid slots, byte 0 zero), absent (12 empty slots:
+    /// species and form 0) or conflict (empty and filled slots mixed, or a slot out of range), never written.
+    /// </summary>
+    public static XYGrassCheck CheckXYGrass(ReadOnlySpan<byte> table)
+    {
+        if (table.Length != Gen6CatchFormat.XY.TableSize) return new(XYGrassState.Conflict, "La tabla de encuentros no tiene el tamaño de X/Y.");
+        int empty = 0;
+        for (int i = 0; i < XYGrassSlots; i++)
+        {
+            if (Empty(table, i)) { empty++; continue; }
+            if (!ValidSlot(table, i))
+            {
+                var (species, form, min, max) = XYSlot(table, i);
+                return new(XYGrassState.Conflict, $"El slot {i + 1} de hierba normal no es válido (especie {species}, forma {form}, niveles {min}–{max}); corrígelo en «Encuentros».");
+            }
+        }
+        if (empty == XYGrassSlots) return new(XYGrassState.Absent, "La tabla no tiene encuentros de hierba normal.");
+        if (empty > 0) return new(XYGrassState.Conflict, $"La hierba normal está incompleta ({XYGrassSlots - empty} de {XYGrassSlots} slots con especie); no se completa ni se borra: corrígela en «Encuentros».");
+        return table[0] != 0 ? new(XYGrassState.Valid, "La hierba normal de la tabla es válida y se conserva.") : new(XYGrassState.HeaderDisabled, "La hierba normal tiene 12 Pokémon válidos, pero su cabecera está deshabilitada (byte 0 = 0).");
+    }
+
+    /// <summary>
+    /// Levels for generated grass, taken from the table itself: per slot from the first other land group (1–4) with 12
+    /// valid slots; otherwise every slot gets the range of all the valid slots of the table. Null when the table has
+    /// no valid slot to take levels from.
+    /// </summary>
+    public static (string Source, (int Min, int Max)[] Levels)? XYGrassLevels(ReadOnlySpan<byte> table)
+    {
+        for (int g = 1; g < XYLandGroups; g++)
+        {
+            int first = g * XYGrassSlots;
+            bool full = true;
+            for (int i = 0; i < XYGrassSlots && full; i++) full = ValidSlot(table, first + i);
+            if (!full) continue;
+            var levels = new (int, int)[XYGrassSlots];
+            for (int i = 0; i < XYGrassSlots; i++) { var s = XYSlot(table, first + i); levels[i] = (s.Min, s.Max); }
+            return ($"group:{g}", levels);
+        }
+        int slots = (table.Length - XYHeaderSize) / 4, lo = int.MaxValue, hi = 0;
+        for (int i = XYGrassSlots; i < slots; i++)
+        {
+            if (!ValidSlot(table, i)) continue;
+            var s = XYSlot(table, i);
+            lo = Math.Min(lo, s.Min); hi = Math.Max(hi, s.Max);
+        }
+        if (hi == 0) return null;
+        return ("table-range", Enumerable.Repeat((lo, hi), XYGrassSlots).ToArray());
+    }
+
+    public sealed record XYGrassRepair(byte[] Table, XYGrassState Before, string? LevelSource, byte HeaderBefore, byte HeaderAfter);
+
+    /// <summary>
+    /// Copy of an X/Y table whose normal grass is usable by painted cells, or null when it already is. Header disabled:
+    /// only byte 0 becomes <see cref="XYGrassEnabled"/>. Absent: the 12 grass slots get species drawn uniformly
+    /// from <paramref name="pool"/> (form 0) with levels from <see cref="XYGrassLevels"/>, and byte 0 is enabled when it
+    /// was 0. Only header byte 0 and the 48 grass bytes can change; anything else is refused.
+    /// </summary>
+    public static XYGrassRepair? RepairXYGrass(ReadOnlySpan<byte> table, IReadOnlyList<int> pool, Random random)
+    {
+        var check = CheckXYGrass(table);
+        if (check.State == XYGrassState.Valid) return null;
+        if (check.State == XYGrassState.Conflict) throw new InvalidOperationException(check.Reason);
+        var output = table.ToArray();
+        string? source = null;
+        if (check.State == XYGrassState.Absent)
+        {
+            var levels = XYGrassLevels(table) ?? throw new InvalidOperationException("La tabla no tiene ningún Pokémon del que tomar los niveles de la hierba normal; añádela en «Encuentros».");
+            if (pool.Count == 0 || pool.Any(s => s is < 1 or > XYMaxSpecies)) throw new ArgumentException("Las especies permitidas no son válidas para X/Y.", nameof(pool));
+            source = levels.Source;
+            for (int i = 0; i < XYGrassSlots; i++)
+            {
+                int at = XYHeaderSize + (i * 4);
+                BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at), (ushort)pool[random.Next(pool.Count)]);
+                output[at + 2] = (byte)levels.Levels[i].Min;
+                output[at + 3] = (byte)levels.Levels[i].Max;
+            }
+        }
+        if (output[0] == 0) output[0] = XYGrassEnabled;
+        // Byte 0 of the header and the 48 grass bytes are the only ones that may change.
+        for (int i = 1; i < output.Length; i++)
+            if (output[i] != table[i] && i is < XYHeaderSize or >= XYHeaderSize + (XYGrassSlots * 4))
+                throw new InvalidOperationException("La reparación de la hierba normal cambió bytes ajenos.");
+        if (CheckXYGrass(output).State != XYGrassState.Valid) throw new InvalidOperationException("La relectura de la hierba normal no es válida.");
+        return new(output, check.State, source, table[0], output[0]);
+    }
+
+    /// <summary>Copy of an X/Y zone with part 3 (its table) replaced by <paramref name="table"/> of the same size; every other byte is checked to stay.</summary>
+    public static byte[] ReplaceXYTable(byte[] zone, ReadOnlySpan<byte> table)
+    {
+        var pack = new Gen6Zone(zone).Pack;
+        if (pack.Count != Gen6CatchFormat.XY.PartCount || pack.Length(TablePart) != Gen6CatchFormat.XY.TableSize || table.Length != Gen6CatchFormat.XY.TableSize)
+            throw new InvalidOperationException("La zona no tiene una tabla de encuentros de X/Y que se pueda reparar.");
+        var output = (byte[])zone.Clone();
+        int start = pack.Start(TablePart);
+        table.CopyTo(output.AsSpan(start));
+        for (int i = 0; i < zone.Length; i++)
+            if (zone[i] != output[i] && (i < start || i >= start + table.Length)) throw new InvalidOperationException("La reparación cambió bytes fuera de la tabla.");
+        if (!new Gen6Zone(output).Pack.Part(TablePart).SequenceEqual(table)) throw new InvalidOperationException("La relectura de la tabla no coincide.");
+        return output;
+    }
 }
