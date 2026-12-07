@@ -298,7 +298,15 @@ Un botón de la barra del editor de mapas, **solo en Ultra Sol / Ultra Luna** y 
 
 ## Limitaciones
 
-- Aprobadas en el juego: Pueblo Acuarela en X, Villa Raíz en Rubí Omega y Zafiro Alfa, y la arena de la Ruta 13 en Ultra Luna y Ultra Sol. Y, pendiente.
-- La hierba normal generada o habilitada en X/Y no se ha probado en el juego; la lectura de la cabecera se basa en los datos, no en el código del juego.
+- Aprobadas en el juego: Pueblo Acuarela en X, Villa Raíz en Rubí Omega y Zafiro Alfa, la arena de la Ruta 13 en Ultra Luna y Ultra Sol, y Ciudad Fluxus en Y (hierba normal generada).
+- **Hierba normal generada en X/Y.**
+  - **Y, aprobada en el juego** por el propietario el 07-12-2026, con 8 de 8 comprobaciones. Candidata `PokemonY-HOTFIX01-candidata.3ds`; ampliación de Ciudad Fluxus (zona 211) con la casilla (60, 58). Se comprobó:
+    - inicio y carga de la partida;
+    - encuentros en las casillas anteriores y en la nueva, con niveles 34–36;
+    - ningún encuentro fuera de la zona;
+    - Novarte y Fractal conservan sus encuentros;
+    - la Ruta 2 funciona con normalidad.
+  - **X, solo validación técnica:** pruebas sintéticas y lectura de las tablas originales; sin prueba jugable de la hierba generada.
+- **Byte 0 de la cabecera.** Está acreditado que, con 0, la hierba normal no produce encuentros y que, con `0x01` y la hierba generada, Fluxus sí los produce en Y. No está acreditado qué significa el valor (tasa u otra cosa) ni el efecto de otros valores; la conclusión se basa en datos y juego, no en el código del juego.
 - Solo se escribe la hierba normal de cada familia. Otros tipos de encuentro (flores, hierba oscura, cuevas, agua) quedan fuera mientras no se acredite su valor.
 - Quitar encuentros a casillas existentes no forma parte de esta versión; lo hecho se deshace desde el historial.
