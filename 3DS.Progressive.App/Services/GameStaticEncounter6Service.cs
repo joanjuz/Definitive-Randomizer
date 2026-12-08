@@ -161,7 +161,7 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
     }
     private EditorProposal Build(byte[] before,byte[] result,IEnumerable<BatchChange> changes,string action,int seed,IReadOnlyDictionary<string,string> parameters)
     {
-        var files=new List<FileChange>{new(_path,before,result)};
+        var cros=new List<(string Path,byte[] Before,byte[] After)>{(_path,before,result)};
         var changedStarters=_slots.Values.Where(s=>s.Gift&&_starters.Contains(s.Index)&&
             BitConverter.ToUInt16(before,s.Offset)!=BitConverter.ToUInt16(result,s.Offset)).ToArray();
         if(changedStarters.Length>0)
@@ -180,9 +180,12 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
                     throw new InvalidDataException("Especie inválida en el selector de iniciales.");
                 result.AsSpan(s.Offset,2).CopyTo(selector.AsSpan(at,2));
             }
-            files.Add(new(path,original,selector));
+            cros.Add((path,original,selector));
         }
-        return new(_owner,action,seed,files,changes,parameters);
+        // INTEG-CRO-04: both CROs, their inline hashes and static.crr in the same transaction (legacy recipes: the CROs only).
+        var integrity=CroPreventiveIntegrity.Prepare(cros,_game.RomFS,-1,CroPreventiveIntegrity.EditorMode);
+        var recorded=new Dictionary<string,string>(parameters);foreach(var (k,v) in integrity.Parameters)recorded[k]=v;
+        return new(_owner,action,seed,integrity.Files,[..changes,..integrity.Changes],recorded,integrity.Dependencies);
     }
     public void Save(int id,IReadOnlyDictionary<string,int> values)
     {
@@ -190,7 +193,9 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
         byte[] before=Source(),result=(byte[])before.Clone();var old=Read(id,before);
         Write(id,values,result);
         var changes=EditorValues.Diff(id,Entries.First(e=>e.Id==id).Name,old,Read(id,result));
-        if(changes.Count>0)Apply(Build(before,result,changes,"Editar "+Title,0,new Dictionary<string,string>()));
+        if(changes.Count==0)return;
+        var proposal=Build(before,result,changes,"Editar "+Title,0,new Dictionary<string,string>());
+        CroPreventiveIntegrity.Mark(proposal.Parameters);Apply(proposal);
     }
     public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope) => Preview(options,scope,OperationSeeds.ForLocalEditor());
     internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)=>Preview(options,scope,RngContext.Legacy(seed,RngContext.LocalRandom));
@@ -252,13 +257,17 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
         }
         var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
             ["Profiles"]=new System.Text.Json.Nodes.JsonObject(profileOptions.Select(p=>KeyValuePair.Create(p.Key,(System.Text.Json.Nodes.JsonNode?)HistoryCapture.Options(p.Value.ToDictionary(o=>o.Key,o=>o.Value)))))};
-        return Build(before,result,changes,"Randomizar "+Title,seed,options.ToDictionary(p=>p.Key,p=>p.Value.ToString()))
-            .Captured(inputs.Credit(HistoryCapture.Seeded("statics.randomize",captured,rng)));
+        var proposal=Build(before,result,changes,"Randomizar "+Title,seed,options.ToDictionary(p=>p.Key,p=>p.Value.ToString()));
+        CroPreventiveIntegrity.Record(captured,proposal.Parameters);
+        return proposal.Captured(inputs.Credit(HistoryCapture.Seeded("statics.randomize",captured,rng,proposal.Dependencies)));
     }
     public void Apply(EditorProposal proposal)
     {
         if(proposal.Owner!=_owner)throw new InvalidOperationException("La propuesta pertenece a otra sesión.");
         GarcTransaction.ReadUnchanged(_path,_hash);
+        foreach(var (path,fingerprint) in proposal.Dependencies)GarcTransaction.ReadUnchanged(path,fingerprint);
+        CroPreventiveIntegrity.Verify(proposal.Files.Where(f=>f.Changed&&Path.GetExtension(f.Path).Equals(".cro",StringComparison.OrdinalIgnoreCase)).Select(f=>f.Path).ToArray(),proposal.Parameters,proposal.Dependencies);
+        foreach(var file in proposal.Files)GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
         _project.History.Commit(proposal.Files,Title,proposal.Action,proposal.Changes,proposal.Parameters,
             operation:HistoryCapture.Describe(_project.History.ProjectRoot,proposal.Capture,proposal.Files));
         _hash=SHA256.HashData(File.ReadAllBytes(_path));

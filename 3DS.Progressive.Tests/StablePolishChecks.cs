@@ -83,7 +83,7 @@ internal static class StablePolishChecks
         using(var f=new Fixture(GameVersion.USUM))
         {
             ModuleChecks.CreateArchives(f);TmCode(f);
-            string shop=Path.Combine(f.Game.RomFS,"Shop.cro"),code=Path.Combine(f.Game.ExeFS,"code.bin");File.WriteAllBytes(shop,UsumShop67());
+            string shop=Path.Combine(f.Game.RomFS,"Shop.cro"),code=Path.Combine(f.Game.ExeFS,"code.bin");File.WriteAllBytes(shop,UsumShop67());SyntheticCrr.Credit(f.Game.RomFS);
             string shopHash=Sha(shop),codeHash=Sha(code);
             var view=new MachineTutorView(f.Session);
             var service=(GameMachineTutorService)typeof(MachineTutorView).GetField("_service",Private)!.GetValue(view)!;

@@ -39,6 +39,8 @@ internal static class RunnerCatalog
         new("--seed-matrix-verify","<copia A> <imagen 3DS existente> <reextracción existente>",RunnerCategory.Real,false),
         new("--seed-matrix-report","<carpeta de salida de --seed-matrix-real>",RunnerCategory.Real,false),
         new("--cro-preventive-real","<RomFS US o UM original> <ExeFS de la misma extracción> (HeaderNCCH0.bin junto a la RomFS)",RunnerCategory.Real,false),
+        new("--cro-editors-only","",RunnerCategory.Synthetic,true),
+        new("--cro-editors-real","<RomFS X/Y> <RomFS ORAS> <RomFS Sol/Luna> <RomFS US/UM> <ExeFS de la misma US/UM> (originales verificados; solo lectura)",RunnerCategory.Real,false),
         new("--hotfix03-candidate-probe","<copia de un proyecto Ultra Luna limpio en carpeta de pruebas> <proyecto original (solo lectura)>",RunnerCategory.Real,false),
         new("--hotfix03-candidate-rebuild","<copia preparada> <imagen 3DS nueva> <carpeta nueva de reextracción>",RunnerCategory.Real,false),
         new("--disguise-integrity-probe","<copia de un proyecto Ultra Luna limpio en carpeta de pruebas> <proyecto original (solo lectura)>",RunnerCategory.Real,false),

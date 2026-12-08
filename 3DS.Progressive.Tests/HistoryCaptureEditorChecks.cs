@@ -272,13 +272,13 @@ internal static partial class HistoryCaptureChecks
             for(int i=0;i<67;i++)BitConverter.GetBytes((ushort)(i+1)).CopyTo(code,0x800+i*2);
         }
         File.WriteAllBytes(Path.Combine(f.Game.ExeFS,"code.bin"),code);
-        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),StablePolishChecks.UsumShop67());
+        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),StablePolishChecks.UsumShop67());SyntheticCrr.Credit(f.Game.RomFS);
     }
     internal static void SetupStatics6(Fixture f)
     {
         bool oras=f.Game.ORAS;
         int stat=oras?0xF1B20:0xEE46C,gift=oras?0xF906C:0xF805C,size=oras?36:24,staticCount=oras?59:13,giftCount=oras?37:19;
-        byte[] field=Enumerable.Repeat((byte)0xA5,gift+giftCount*size+64).ToArray();"CRO0"u8.CopyTo(field.AsSpan(0x80));
+        byte[] field=Enumerable.Repeat((byte)0xA5,gift+giftCount*size+64).ToArray();"CRO0"u8.CopyTo(field.AsSpan(0x80));SyntheticCrr.Regions(field,0x180);
         for(int i=0;i<staticCount;i++){int at=stat+i*12;BitConverter.GetBytes((ushort)1).CopyTo(field,at);field[at+2]=0;field[at+3]=15;field[at+4]=field[at+5]=255;field[at+6]=0x83;field[at+7]=0xA3;}
         for(int i=0;i<giftCount;i++)
         {
@@ -287,9 +287,9 @@ internal static partial class HistoryCaptureChecks
             for(int n=0;n<6;n++)field[at+(oras?22:17)+n]=255;
         }
         File.WriteAllBytes(Path.Combine(f.Game.RomFS,"DllField.cro"),field);
-        byte[] selector=Enumerable.Repeat((byte)0x5A,0x1000).ToArray();"CRO0"u8.CopyTo(selector.AsSpan(0x80));BitConverter.GetBytes(0x200).CopyTo(selector,0xB8);
+        byte[] selector=Enumerable.Repeat((byte)0x5A,0x1000).ToArray();"CRO0"u8.CopyTo(selector.AsSpan(0x80));SyntheticCrr.Regions(selector,0x200);
         for(int i=0;i<(oras?12:6);i++)BitConverter.GetBytes((ushort)1).CopyTo(selector,(oras?0x200:0x210)+i*0x54);
-        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"DllPoke3Select.cro"),selector);
+        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"DllPoke3Select.cro"),selector);SyntheticCrr.Credit(f.Game.RomFS);
     }
     internal static void SetupFieldItems6(Fixture f)
     {
@@ -323,7 +323,7 @@ internal static partial class HistoryCaptureChecks
     {
         ModuleChecks.CreateArchives(f);
         string[] names=f.Game.GetText(TextName.ItemNames);
-        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),MartSmChecks.SyntheticShop());
+        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),MartSmChecks.SyntheticShop());SyntheticCrr.Credit(f.Game.RomFS);
         f.WriteGarc(Path.Combine(f.Game.RomFS,f.Game.GetGARCFileName("item")),Enumerable.Range(0,1000).Select(_=>{var item=new pk3DS.Core.Structures.Item(new byte[0x30]);item.BuyPrice=500;return item.Write();}).ToArray(),f.Game.GetGARCReference("item"));
         return names;
     }

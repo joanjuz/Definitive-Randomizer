@@ -302,6 +302,15 @@ internal static class CroPreventiveIntegrityChecks
 /// <summary>HOTFIX-03: inline hashes and a static.crr that credit every CRO of a synthetic RomFS, as an original game has.</summary>
 internal static class SyntheticCrr
 {
+    /// <summary>
+    /// INTEG-CRO-04: hash regions for a synthetic CRO whose fields at 0xB0–0xC3 are filler: code from 0x180 to <paramref name="data"/>, an
+    /// empty read-only region and data from <paramref name="data"/> to the end (0xB8 keeps <paramref name="data"/>, as the editors read it).
+    /// </summary>
+    internal static void Regions(byte[] cro, int data)
+    {
+        BitConverter.GetBytes(0x180).CopyTo(cro, 0xB0); BitConverter.GetBytes(data - 0x180).CopyTo(cro, 0xB4);
+        BitConverter.GetBytes(data).CopyTo(cro, 0xB8); BitConverter.GetBytes(cro.Length - data).CopyTo(cro, 0xBC); BitConverter.GetBytes(data).CopyTo(cro, 0xC0);
+    }
     internal static void Credit(string romfs)
     {
         var cros = new List<byte[]>();

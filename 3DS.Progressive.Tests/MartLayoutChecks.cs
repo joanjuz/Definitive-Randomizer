@@ -40,12 +40,12 @@ internal static class MartLayoutChecks
         {
             using var fixture=new Fixture(version);
             ModuleChecks.CreateArchives(fixture);GlobalApplicationChecks.PrepareOpenable(fixture);
-            if(version==GameVersion.SM)File.WriteAllBytes(Path.Combine(fixture.Game.RomFS,"Shop.cro"),MartSmChecks.SyntheticShop());
+            if(version==GameVersion.SM){File.WriteAllBytes(Path.Combine(fixture.Game.RomFS,"Shop.cro"),MartSmChecks.SyntheticShop());SyntheticCrr.Credit(fixture.Game.RomFS);}
             else if(version==GameVersion.USUM)
             {
                 string source=new[]{"RomFS/Shop.cro","ExtractedRomFS/Shop.cro"}.Select(p=>Path.Combine(usumSource!,p)).FirstOrDefault(File.Exists)
                     ??throw new FileNotFoundException("La extracción USUM no contiene Shop.cro.",usumSource);
-                File.Copy(source,Path.Combine(fixture.Game.RomFS,"Shop.cro"),true);
+                File.Copy(source,Path.Combine(fixture.Game.RomFS,"Shop.cro"),true);SyntheticCrr.Credit(fixture.Game.RomFS);
             }
             // XY with the expanded mart table (add/remove enabled); ORAS with the fixed vanilla one.
             else Mart6Checks.Setup(fixture,patched:version==GameVersion.XY);

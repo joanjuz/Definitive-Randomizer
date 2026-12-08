@@ -44,6 +44,9 @@ public sealed record MartShopPreview(byte[] Original, byte[] Output,
     internal IReadOnlyList<(string Path,byte[] Fingerprint)> MintDependencies {get;init;}=[];
     internal CapturedOperation? Capture {get;init;}
     internal bool CanApply=>Changes.Count>0||Capture?.Relevant==true;
+    /// <summary>INTEG-CRO-04: CRO/CRR integrity mode and outcome (history parameters) and the other CROs the new static.crr depends on.</summary>
+    internal IReadOnlyDictionary<string,string> Integrity {get;init;}=new Dictionary<string,string>();
+    internal IReadOnlyList<(string Path,byte[] Fingerprint)> IntegrityDependencies {get;init;}=[];
 }
 
 /// <summary>
@@ -201,11 +204,12 @@ public sealed partial class GameMartService
         var config=new System.Text.Json.Nodes.JsonObject{["Kind"]="shops7",["Steps"]=new System.Text.Json.Nodes.JsonArray(steps.Select(s=>(System.Text.Json.Nodes.JsonNode)s).ToArray()),
             ["SinglePurchase"]=_singlePurchase,["SinglePurchaseExempt"]=HistoryCapture.Numbers(SinglePurchaseExempt.Select(i=>(int)i))};
         if(problem is not null)config["Diagnostic"]=problem;
+        CroPreventiveIntegrity.Record(config,preview.Integrity);
         var preconditions=HistoryRecords.Before(root,[written]);
         // The item archive is consumed once, when the preview patches prices and vitamins (ItemOriginal); the shop steps read only
         // item names. Its fingerprint is the one of those bytes, not of the file now.
         var itemPath=Path.Combine(_project.GameConfiguration.RomFS,_project.GameConfiguration.GetGARCReference("item").Reference);
-        var reads=preview.MintDependencies.Concat(preview.ItemOriginal is {} items?[(itemPath,SHA256.HashData(items))]:Array.Empty<(string,byte[])>()).ToArray();
+        var reads=preview.MintDependencies.Concat(preview.ItemOriginal is {} items?[(itemPath,SHA256.HashData(items))]:Array.Empty<(string,byte[])>()).Concat(preview.IntegrityDependencies).ToArray();
         var seeds=steps.Where(s=>s["Seed"] is not null).Select(s=>s["Seed"]!.GetValue<int>()).ToArray();
         var capture=seeds.Length>0?HistoryCapture.Seeded("shops.randomize",config,Rng is {Scheme:RngContext.DerivedScheme} rng?rng:RngContext.Legacy(seeds[0],RngContext.LocalRandom),reads)
             :steps.Any(s=>s["Action"]!.GetValue<string>()!=Manual)||_singlePurchaseExempt is not null?new("shops.presets",config){Reads=reads,Reason=HistoryCapture.SessionTables}
@@ -249,12 +253,12 @@ public sealed partial class GameMartService
     }
     private MartShopPreview Build()
     {
-        Validate();
+        Validate();var mode=CroPreventiveIntegrity.EditorMode;
         bool newMints=_project.GameConfiguration.USUM&&(RegularShops.Any(shop=>shop.Rows.Where((row,i)=>UsumMintItemPolicy.Ids.Contains(row.ItemId)&&
             (i>=_regularBefore[shop.Index].Length||_regularBefore[shop.Index][i]!=row.ItemId)).Any())||BpShops.Any(shop=>shop.Rows.Where((row,i)=>
                 UsumMintItemPolicy.Ids.Contains(row.ItemId)&&_bpBefore[shop.Index][i].Item!=row.ItemId).Any()));
         var mintDependency=_mintOperation||newMints?_project.MintItems.Capture():null;
-        if(!SupportsExpansion)return PrepareSm();
+        if(!SupportsExpansion)return Credit(PrepareSm(),mode);
         ushort[][] inventories = RegularShops
             .Select(shop => shop.Rows.Select(row => checked((ushort)row.ItemId)).ToArray())
             .ToArray();
@@ -332,18 +336,34 @@ public sealed partial class GameMartService
             if(!patched.AsSpan().SequenceEqual(updated))changes.Add(new(-1,"Tiendas especiales","Una compra por objeto y tienda",installed is null?"Sin límite":"Registro anterior",$"{Gen7SinglePurchaseStock.CurrentOffers(patched).Count} ofertas · guardar y reiniciar conserva el stock"));
             updated=patched;extra.AddRange(message.Files);
             if(message.Files.Any(f=>f.Changed))changes.Add(new(-1,"Tiendas especiales","Mensaje de agotado","Sin mensaje propio","Ya compraste este objeto. · todos los idiomas"));
-            var croFiles=new List<byte[]>();
-            foreach(string path in Directory.EnumerateFiles(_project.GameConfiguration.RomFS).Where(p=>Path.GetExtension(p).Equals(".cro",StringComparison.OrdinalIgnoreCase)))
+            // Recipes recorded before INTEG-CRO-04 keep the historical static.crr rebuild of single purchase; preventive mode does it below.
+            if(mode==CroIntegrityMode.Legacy)
             {
-                if(string.Equals(path,_path,StringComparison.OrdinalIgnoreCase)){croFiles.Add(updated);continue;}
-                byte[] bytes=File.ReadAllBytes(path);croFiles.Add(bytes);extra.Add(new(path,bytes,bytes));
+                var croFiles=new List<byte[]>();
+                foreach(string path in Directory.EnumerateFiles(_project.GameConfiguration.RomFS).Where(p=>Path.GetExtension(p).Equals(".cro",StringComparison.OrdinalIgnoreCase)))
+                {
+                    if(string.Equals(path,_path,StringComparison.OrdinalIgnoreCase)){croFiles.Add(updated);continue;}
+                    byte[] bytes=File.ReadAllBytes(path);croFiles.Add(bytes);extra.Add(new(path,bytes,bytes));
+                }
+                string crrPath=Path.Combine(_project.GameConfiguration.RomFS,".crr","static.crr");byte[] crr=File.ReadAllBytes(crrPath);
+                extra.Add(new(crrPath,crr,CroIntegrity.RebuildCrr(crr,croFiles)));
             }
-            string crrPath=Path.Combine(_project.GameConfiguration.RomFS,".crr","static.crr");byte[] crr=File.ReadAllBytes(crrPath);
-            extra.Add(new(crrPath,crr,CroIntegrity.RebuildCrr(crr,croFiles)));
             report=report with{FinalFileSize=updated.Length,CodeBytesAdded=report.CodeBytesAdded+Math.Max(0,updated.Length-report.FinalFileSize)};
         }
-        return new MartShopPreview((byte[])_original.Clone(), updated, changes, report,
-            items.Original, items.Output){ExtraFiles=extra,MintDependencies=mintDependency?.Files??[]};
+        return Credit(new MartShopPreview((byte[])_original.Clone(), updated, changes, report,
+            items.Original, items.Output){ExtraFiles=extra,MintDependencies=mintDependency?.Files??[]},mode);
+    }
+
+    /// <summary>
+    /// INTEG-CRO-04: Shop.cro with its inline hashes and its static.crr entry in the same transaction. Legacy (recipes recorded before):
+    /// the historical bytes. Preventive: refused before writing unless the integrity is correct.
+    /// </summary>
+    private MartShopPreview Credit(MartShopPreview preview,CroIntegrityMode mode)
+    {
+        var integrity=CroPreventiveIntegrity.Prepare([(_path,_original,preview.Output)],_project.GameConfiguration.RomFS,-1,mode);
+        var extra=(preview.ExtraFiles??[]).Concat(integrity.Files.Skip(1)).ToArray();
+        var changes=preview.Changes.Concat(integrity.Changes).ToArray();
+        return preview with{Output=integrity.Files[0].Proposed(),Changes=changes,ExtraFiles=extra,Integrity=integrity.Parameters,IntegrityDependencies=integrity.Dependencies};
     }
 
     private readonly Dictionary<(bool,int),string> _presetResults=[];
@@ -391,18 +411,23 @@ public sealed partial class GameMartService
             files.Add(new FileChange(itemPath, current, preview.ItemOutput));
         }
         foreach(var file in preview.ExtraFiles??[]){GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);files.Add(file);}
+        foreach(var (path,fingerprint) in preview.IntegrityDependencies)GarcTransaction.ReadUnchanged(path,fingerprint);
+        CroPreventiveIntegrity.Verify(_path,preview.Integrity,preview.IntegrityDependencies);
+        CroPreventiveIntegrity.Mark(preview.Integrity);
         using var mintLocks=MintItemDependency.Lock(_project,preview.MintDependencies,files);
         var recipe=GlobalTemplateDocument.Empty(_project.GameName,_project.Generation);
         if(RecipeState is not null)NativeGen7MartBridge.Capture(recipe,RecipeState);
-        _project.History.Commit(files, "Tiendas y BP",
-            _presets.Count == 0 ? "Editar tiendas" : "Aplicar presets de tiendas",
-            preview.Changes, UsumMintItemPolicy.Parameters(new Dictionary<string,string>
+        var parameters=new Dictionary<string,string>
             {
                 ["Origen"] = "Shop.cro / relocaciones verificadas",
                 ["Acciones"] = string.Join(";", _presets),
                 ["Gen7MartRecipe"] = RecipeState is not null&&recipe.Actions.Count>0?recipe.ToJson():"",
                 ["Scope"] = _project.GameConfiguration.USUM?"USUM tiendas normales y BP":"SM tiendas normales y BP"
-            },MintInclusion??_project.MintItems.Include),operation:HistoryCapture.Describe(_project.History.ProjectRoot,preview.Capture,files));
+            };
+        foreach(var (k,v) in preview.Integrity)parameters[k]=v;
+        _project.History.Commit(files, "Tiendas y BP",
+            _presets.Count == 0 ? "Editar tiendas" : "Aplicar presets de tiendas",
+            preview.Changes, UsumMintItemPolicy.Parameters(parameters,MintInclusion??_project.MintItems.Include),operation:HistoryCapture.Describe(_project.History.ProjectRoot,preview.Capture,files));
         _project.RefreshMoveAssignments();
     }
 

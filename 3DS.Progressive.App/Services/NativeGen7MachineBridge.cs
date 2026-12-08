@@ -39,6 +39,8 @@ public static class NativeGen7MachineBridge
         if(project.Generation!=7)throw new InvalidDataException("El proyecto requiere Gen7.");
         if(!project.GameConfiguration.USUM&&(state.RandomTutors||state.FreeTutors||state.TutorSanity||state.TutorFollow))throw new InvalidDataException("Las acciones avanzadas de tutores requieren USUM.");
         if(!forReplay)return; // Import restores choices; it does not randomize or serialize tables.
+        // INTEG-CRO-04: recipes and Batch replay tutors with the legacy CRO/CRR behaviour until P1.4 records the mode.
+        using var croMode=CroPreventiveIntegrity.Use(CroIntegrityMode.Legacy);
         var service=new GameMachineTutorService(project);
         if(state.RandomMachines){service.RandomizeMachines(seed);_=service.PrepareMachines(true);}
         if(state.MachineSanity||state.MachineFollow)_=new GameTmCompatibilityService(project).Preview(state.MachineSanity,state.MachineFollow);

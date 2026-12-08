@@ -216,6 +216,16 @@ if(args.Length==3&&args[0]=="--cro-preventive-real")
     CroPreventiveIntegrityChecks.RunReal(args[1],args[2],Check);
     Console.WriteLine($"Completed {checks} preventive CRO/CRR integrity checks on real files (temporary projects; not in game).");return;
 }
+if(args.Length==1&&args[0]=="--cro-editors-only")
+{
+    CroEditorIntegrityChecks.Run(Check);
+    Console.WriteLine($"Completed {checks} preventive CRO/CRR integrity checks of the CRO editors (synthetic; not in game).");return;
+}
+if(args.Length==6&&args[0]=="--cro-editors-real")
+{
+    CroEditorIntegrityChecks.RunReal(args[1],args[2],args[3],args[4],args[5],Check);
+    Console.WriteLine($"Completed {checks} preventive CRO/CRR integrity checks of the CRO editors on real files (temporary projects; not in game).");return;
+}
 if(args.Length==1&&args[0]=="--multitype-only")
 {
     MultitypeUnlockChecks.Run(Check,Reject);
@@ -861,6 +871,7 @@ RequestedIntegrationChecks.Run(Check,Reject);Review73Checks.Run(Check,Reject);
 TemplateChecks.Run(Check, Reject);
 ModuleChecks.Run(Check, Reject);
 StaticGen6Checks.Run(Check, Reject);
+CroEditorIntegrityChecks.Run(Check);
 SwordShieldChecks.Run(Check, Reject); SwordShieldRandomizationChecks.Run(Check, Reject); SwordShieldGameplayChecks.Run(Check, Reject); SwordSurpriseChecks.Run(Check, Reject); SwordSurpriseIntegrationChecks.Run(Check, Reject); PokeFeurChecks.Run(Check, Reject);
 StaticStarterChecks.Run(Check, Reject);
 Gen6MechanicsChecks.Run(Check, Reject);

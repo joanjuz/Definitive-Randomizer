@@ -13,6 +13,10 @@ public sealed record TutorEditPreview(
 {
     internal CapturedOperation? Capture {get;init;}
     internal bool CanApply=>Changes.Count>0||Capture?.Relevant==true;
+    /// <summary>INTEG-CRO-04: static.crr when its Shop.cro entry changes, the integrity mode and outcome, and the other CROs it depends on.</summary>
+    internal IReadOnlyList<FileChange> IntegrityFiles {get;init;}=[];
+    internal IReadOnlyDictionary<string,string> Integrity {get;init;}=new Dictionary<string,string>();
+    internal IReadOnlyList<(string Path,byte[] Fingerprint)> IntegrityDependencies {get;init;}=[];
 }
 
 public sealed partial class GameMachineTutorService
@@ -101,11 +105,16 @@ public sealed partial class GameMachineTutorService
         UsumTutorCodePatch.Proposal code=moveChanged
             ?UsumTutorCodePatch.Prepare(_codeOriginal,Tutors.Select(t=>(ushort)t.MoveId).ToArray())
             :new((byte[])_codeOriginal.Clone(),0,0);
+        // INTEG-CRO-04: Shop.cro with its inline hashes and its static.crr entry, together with code.bin (legacy recipes: Shop.cro as before).
+        var integrity=CroPreventiveIntegrity.Prepare([(_shopPath,_shopOriginal,shop)],_project.GameConfiguration.RomFS,-1,CroPreventiveIntegrity.EditorMode);
+        shop=integrity.Files[0].Proposed();differences.AddRange(integrity.Changes);
+        var captured=CaptureTutors(integrity.Parameters,integrity.Dependencies);
         return new TutorEditPreview((byte[])_shopOriginal.Clone(),shop,
-            (byte[])_codeOriginal.Clone(),code.Output,differences,code.ChangedSlots){Capture=CaptureTutors() is {} captured?captured with{Preconditions=HistoryRecords.Before(_project.History.ProjectRoot,
-                [new FileChange(_shopPath,_shopOriginal,shop),new FileChange(_codePath,_codeOriginal,code.Output)])}:null};
+            (byte[])_codeOriginal.Clone(),code.Output,differences,code.ChangedSlots){Capture=captured is not null?captured with{Preconditions=HistoryRecords.Before(_project.History.ProjectRoot,
+                [new FileChange(_shopPath,_shopOriginal,shop),new FileChange(_codePath,_codeOriginal,code.Output),..integrity.Files.Skip(1)])}:null,
+                IntegrityFiles=integrity.Files.Skip(1).ToArray(),Integrity=integrity.Parameters,IntegrityDependencies=integrity.Dependencies};
     }
-    private CapturedOperation? CaptureTutors()
+    private CapturedOperation? CaptureTutors(IReadOnlyDictionary<string,string> integrity,IReadOnlyList<(string Path,byte[] Fingerprint)> dependencies)
     {
         if(_tutorSeeds.Count==0)return null;
         // Only the field the user changed: a price edit never fixes the randomized move of that row.
@@ -113,8 +122,8 @@ public sealed partial class GameMachineTutorService
         HistoryManualCapture.Classify(manual,HistoryManualCapture.AfterRandom,[]);
         var config=new System.Text.Json.Nodes.JsonObject{["Seeds"]=HistoryCapture.Numbers(_tutorSeeds),["Excluded"]=HistoryCapture.Numbers(TutorExceptions),["ExcludeZMoves"]=true,
             ["ManualAfter"]=manual};
-        config["Draws"]=Draws(_tutorDraws);
-        return _tutorInputs.Aggregate(HistoryCapture.Seeded("tutors.randomize",config,_tutorDraws[^1]),(capture,inputs)=>inputs.Credit(capture));
+        config["Draws"]=Draws(_tutorDraws);CroPreventiveIntegrity.Record(config,integrity);
+        return _tutorInputs.Aggregate(HistoryCapture.Seeded("tutors.randomize",config,_tutorDraws[^1],dependencies),(capture,inputs)=>inputs.Credit(capture));
     }
 
     public void ApplyTutorEdits(TutorEditPreview preview)
@@ -139,12 +148,18 @@ public sealed partial class GameMachineTutorService
             new(_shopPath,onDiskShop,preview.ShopOutput),
             new(_codePath,onDiskCode,preview.CodeOutput)
         };
-        _project.History.Commit(files,"MT y tutores","Editar movimientos y BP de tutores USUM",
-            preview.Changes,new Dictionary<string,string>
+        foreach(var file in preview.IntegrityFiles){GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);files.Add(file);}
+        foreach(var (path,fingerprint) in preview.IntegrityDependencies)GarcTransaction.ReadUnchanged(path,fingerprint);
+        CroPreventiveIntegrity.Verify(_shopPath,preview.Integrity,preview.IntegrityDependencies);
+        CroPreventiveIntegrity.Mark(preview.Integrity);
+        var parameters=new Dictionary<string,string>
             {
                 ["CodeSyncSlots"]=preview.CodeSlotsChanged.ToString(),
                 ["Formato"]="USUM Tutor native ARM table (67 slots)"
-            },operation:HistoryCapture.Describe(_project.History.ProjectRoot,preview.Capture,files));
+            };
+        foreach(var (k,v) in preview.Integrity)parameters[k]=v;
+        _project.History.Commit(files,"MT y tutores","Editar movimientos y BP de tutores USUM",
+            preview.Changes,parameters,operation:HistoryCapture.Describe(_project.History.ProjectRoot,preview.Capture,files));
         _tutorSeeds.Clear();_tutorDraws.Clear();_tutorInputs.Clear();
         _project.RefreshMoveAssignments();
     }

@@ -217,7 +217,7 @@ internal static partial class HistoryCaptureChecks
     private static void UsumShops(Fixture f,Action<bool,string> check)
     {
         ModuleChecks.CreateArchives(f);
-        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),StablePolishChecks.UsumShop67());
+        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),StablePolishChecks.UsumShop67());SyntheticCrr.Credit(f.Game.RomFS);
         f.WriteGarc(Path.Combine(f.Game.RomFS,f.Game.GetGARCFileName("item")),Enumerable.Range(0,1000).Select(_=>{var item=new pk3DS.Core.Structures.Item(new byte[0x30]);item.BuyPrice=500;return item.Write();}).ToArray(),f.Game.GetGARCReference("item"));
         var pool=Enumerable.Range(1,Math.Min(30,f.Session.ItemNames.Count-1)).ToArray();
         var editor=new GameMartService(f.Session);var count=Count(f);
