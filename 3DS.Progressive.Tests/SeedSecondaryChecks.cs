@@ -97,7 +97,7 @@ internal static class SeedSecondaryChecks
             return Of(e.PreviewTotemRules(TotemRules(e),true,rng),e.Apply);},NoStreams);
         yield return new("Tiendas Gen7","shops.randomize",[GameVersion.SM],v=>With(v,f=>HistoryCaptureChecks.SetupMartsSm(f)),(s,rng)=>{var e=new GameMartService(s);
             return Of(NativeGen7MartBridge.Prepare(e,AllShopSteps,rng),e);},ShopStreams);
-        yield return new("MT Gen7","machines.randomize",[GameVersion.USUM],v=>With(v,f=>HistoryCaptureChecks.SetupMachines7(f,tutors:false)),(s,rng)=>{var e=new GameMachineTutorService(s);
+        yield return new("MT Gen7","machines.randomize",Gen7,v=>With(v,f=>HistoryCaptureChecks.SetupMachines7(f,tutors:false)),(s,rng)=>{var e=new GameMachineTutorService(s);
             e.RandomizeMachines(rng);var (files,changes)=e.PrepareMachines(false);return new(Join(files.Select(x=>x.Proposed())),rng,changes.Count,()=>e.SaveMachines());},NoStreams);
         yield return new("Tutores Gen7","tutors.randomize",[GameVersion.USUM],v=>With(v,f=>HistoryCaptureChecks.SetupMachines7(f,tutors:true)),(s,rng)=>{var e=new GameMachineTutorService(s);
             e.RandomizeTutorMoves(rng);var p=e.PreviewTutorEdits();return new(Join([p.ShopOutput,p.CodeOutput]),p.Capture?.Rng,p.Changes.Count,()=>e.ApplyTutorEdits(p));},NoStreams);
