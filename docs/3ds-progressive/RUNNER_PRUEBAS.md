@@ -101,6 +101,18 @@ Desde Ultra Sol/Ultra Luna, `--rare-candy-only` incluye además la rutina USUM (
     - error dentro del ámbito y propuesta caducada sin escritura;
     - rutas reales: vistas de tiendas Gen6 y Gen7, «Randomizar» de Pickup, Tótem y zona de captura.
 
+`--input-equivalence-only` (CI, sintética, fuera de pantalla) verifica la equivalencia de entradas de P1.3-D ([SEMILLAS_DR_SEED_1.md](SEMILLAS_DR_SEED_1.md#equivalencia-de-entradas-p13-d)) en X/Y, ORAS, SM y USUM, con los servicios reales. Compara bytes:
+  - Núcleo: cada tabla de sesión se lee igual que su archivo; un cambio solo en memoria se detecta y la lectura no modifica el registro; `LoadTable` recarga solo esa tabla.
+  - Sesión abierta con tablas desactualizadas frente a sesión nueva: misma operación y semilla, mismos bytes. Cubre Personal seguido de encuentros y evoluciones; movimientos seguidos de Level Up (con orden por potencia) y movimientos huevo; y en X/Y y USUM, entrenadores con Progressive Move Power tras cambiar las cuatro tablas. Sin cambios no se recarga nada.
+  - Deshacer y rehacer, seguidos de una randomización dependiente.
+  - MT Gen7: el sorteo relee los movimientos y el borrador conserva la huella que leyó. En MT y tutores Gen7, dos sorteos sobre versiones distintas del archivo de movimientos se rechazan; sobre la misma, se guarda una sola huella.
+  - Una tabla recargada con otro contenido después de verificarla deja caducada la propuesta que espera. También se rechaza si el contenido cambió y volvió al original (A → B → A), o si una tabla ausente al preparar está presente al aplicar. Las tablas intactas o recargadas con el mismo contenido no rechazan nada.
+  - Un destino sin cambios modificado fuera antes de aplicar: no se escribe ni se registra.
+  - Tiendas Gen7: el archivo de objetos se acredita con los bytes que parchea la vista previa, y no se acredita si solo se randomizan inventarios.
+  - Dependencia modificada entre la vista previa y la aplicación: `StaleProposalException` o rechazo, sin escritura ni entrada.
+  - Tabla ausente o ilegible: una operación nueva se detiene; una `legacy-int32` conserva su resultado y no la acredita.
+  - Rutas heredadas: con la misma semilla dan los mismos bytes que antes del cambio en disco y pasan a `rules`. Sobre tablas equivalentes mantienen `seeded`. El orden por potencia de Level Up sigue recargando los movimientos.
+
 `--portable-history-only` verifica con tablas sintéticas de Ultra Sol/Ultra Luna y X/Y el historial portable: templates CSV de evoluciones, movimientos y estadísticas sin sus archivos; operaciones ordenadas con randomizaciones repetidas e intercaladas (un template previo vuelve a randomizarse, uno posterior se conserva; estadísticas antes de randomizar Pokémon); deshacer y reconstruir la secuencia; un Global Template intercalado ejecutado por pasos con el motor original (`LegacyBatch`) sobre un proyecto sintético; receta y perfil importados en proyectos limpios con dos semillas; cobertura parcial declarada (randomización sin configuración, «Excluir Shadow Tag» reproducido); historiales antiguos, parámetros repetidos, CSV de Batch sin ruta local y manipulaciones. No usa ROMs ni valida el juego.
 
 `--portable-history-probe export <trabajo> <copia origen> <evoluciones.csv> <evoluciones2.csv> <movimientos.csv>`, `import <trabajo> <copia limpia> recipe|profile` y `batch <trabajo> <copia limpia> <salida nueva>` se ejecutan en procesos separados sobre copias privadas independientes. `export` copia los CSV a `<trabajo>/templates`, aplica un template de estadísticas y una randomización de Pokémon, un template de evoluciones, un Global Template intercalado (parche determinista de obediencia), el segundo template de evoluciones y el de movimientos, edita a mano, deshace una edición, reabre y guarda receta ordenada, historial y perfil en `<trabajo>/out`. Antes de `import` se borra `<trabajo>/templates`; `import` aplica la receta o el perfil con la aplicación real de Global Template en una copia limpia sin historial y compara evoluciones, movimientos, textos en español, `Battle.cro` y `code.bin` byte a byte con el origen. `batch` ejecuta dos lotes de una ROM con semillas distintas y compara los datos deterministas; con `PORTABLE_PROBE_REEXTRACT=1` también reextrae la primera ROM. Nunca escribe en las fuentes ni en los CSV originales; no ejecuta el juego.
@@ -139,6 +151,7 @@ dotnet .\3DS.Progressive.Tests\bin\Release\net10.0-windows\3DS.Progressive.Tests
 | `--history-capture-only` | — | sí |
 | `--seed-only` | — | sí |
 | `--seed-integration-only` | — | sí |
+| `--input-equivalence-only` | — | sí |
 | `--transaction-races-only` | — | sí |
 | `--undo-toctou-only` | — | sí |
 | `--undo-template-regression-only` | — | sí |

@@ -49,6 +49,8 @@ public sealed partial class GameMachineTutorService
     /// names it by its position in <c>Draws</c> (<c>BeforeDraw</c>), unambiguous even when two 32-bit seeds coincide.
     /// </summary>
     private readonly List<RngContext> _machineDraws=[],_tutorDraws=[];
+    // What each draw read: only the number of moves, from the session table.
+    private readonly List<SessionInputs> _machineInputs=[],_tutorInputs=[];
     /// <summary>The complete random records of the draws of a draft, in the order they ran.</summary>
     private static System.Text.Json.Nodes.JsonArray Draws(IEnumerable<RngContext> draws)=>
         new(draws.Select(d=>System.Text.Json.JsonSerializer.SerializeToNode(d.Describe())).ToArray());
@@ -121,6 +123,7 @@ public sealed partial class GameMachineTutorService
         using var isolated=OperationSeeds.Isolate(rng);int seed=rng.Seed32;
         // Equivalent safe move pool: do not assign Z-moves, Struggle or banned vanilla exceptions.
         int[] excluded=[165,621,166,226];
+        var inputs=SessionInputs.Prepare(_project.GameConfiguration,rng,"move");
         var pool=Enumerable.Range(1,Math.Max(0,Math.Min(_project.MoveNames.Count,_project.GameConfiguration.Moves.Length)-1))
             .Where(id=>!Legal.Z_Moves.Contains(id)&&!excluded.Contains(id)).ToArray();
         if(pool.Length<100)throw new InvalidDataException("No hay suficientes movimientos válidos para randomizar MT.");
@@ -136,7 +139,7 @@ public sealed partial class GameMachineTutorService
         foreach(var row in Machines)
             if(!excluded.Contains(row.MoveId)&&!Legal.Z_Moves.Contains(row.MoveId))
                 row.MoveId=pool[cursor++];
-        _generatedMachines=Machines.Select(r=>r.MoveId).ToArray();_machineSeeds.Add(seed);_machineDraws.Add(rng);
+        _generatedMachines=Machines.Select(r=>r.MoveId).ToArray();_machineSeeds.Add(seed);_machineDraws.Add(rng);_machineInputs.Add(inputs);
     }
     private CapturedOperation? CaptureMachines(bool synchronizeDescriptions)
     {
@@ -147,7 +150,7 @@ public sealed partial class GameMachineTutorService
         var config=new System.Text.Json.Nodes.JsonObject{["Seeds"]=HistoryCapture.Numbers(_machineSeeds),["Excluded"]=HistoryCapture.Numbers([165,621,166,226]),["ExcludeZMoves"]=true,
             ["SynchronizeDescriptions"]=synchronizeDescriptions,["ManualBefore"]=_machinesBefore.DeepClone(),["ManualAfter"]=manual};
         config["Draws"]=Draws(_machineDraws);
-        return HistoryCapture.Seeded("machines.randomize",config,_machineDraws[^1],HistoryCapture.Tables(_project.GameConfiguration,"move"));
+        return _machineInputs.Aggregate(HistoryCapture.Seeded("machines.randomize",config,_machineDraws[^1]),(capture,inputs)=>inputs.Credit(capture));
     }
     internal (IReadOnlyList<FileChange> Files,IReadOnlyList<BatchChange> Changes) PrepareMachines(bool synchronizeDescriptions)
     {
@@ -172,7 +175,7 @@ public sealed partial class GameMachineTutorService
         if(captured is not null)captured=captured with{Preconditions=HistoryRecords.Before(_project.History.ProjectRoot,preview.Files)};
         _project.History.Commit(preview.Files,"MT y tutores","Editar MT",preview.Changes,
             operation:HistoryCapture.Describe(_project.History.ProjectRoot,captured,preview.Files));
-        _machineSeeds.Clear();_machineDraws.Clear();_machinesBefore.Clear();
+        _machineSeeds.Clear();_machineDraws.Clear();_machineInputs.Clear();_machinesBefore.Clear();
         if(synchronizeDescriptions)_project.GameConfiguration.InitializeGameText();
         _project.RefreshMoveAssignments();
         // The shell refreshes assignment names only after project reload; do not trust cached IDs.

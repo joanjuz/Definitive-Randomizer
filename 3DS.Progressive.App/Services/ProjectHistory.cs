@@ -58,6 +58,7 @@ public sealed partial class ProjectHistory
         lock(_gate)
         {
             RecoverPending();ExtensionNotice=null;
+            if(operation is not null&&HistoryBlock.Current is null)RejectStale(operation,files);
             var described=operation is null?null:Describe(operation);
             var actual=files.Where(f=>f.Changed).ToArray();
             // A described operation that ran successfully is recorded even when it changed nothing: with another seed the same
@@ -127,6 +128,24 @@ public sealed partial class ProjectHistory
         // Presentation only (sidebar marks, Inicio summary): raised after the verified commit; a listener can never undo or fail it.
         try{Committed?.Invoke();}catch(Exception){}
         if(warning is not null)try{Warned?.Invoke(warning);}catch(Exception){}
+    }
+    /// <summary>
+    /// A proposal is frozen with the files it read (P1.3-D). If any of them changed or disappeared since, its result no longer
+    /// follows from the credited inputs: the commit is rejected before anything is written. The files it replaces are checked by
+    /// the transaction; a target left unchanged is not replaced, so it is checked here. Content embedded from outside the project
+    /// travels with the entry.
+    /// </summary>
+    private void RejectStale(HistoryOperation operation,IReadOnlyList<FileChange> files)
+    {
+        var written=files.Where(f=>f.Changed).Select(f=>Path.GetFullPath(f.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach(var dependency in operation.Dependencies)
+        {
+            if(dependency.Kind!="file"||dependency.Sha256 is null||dependency.Ref.StartsWith("external:",StringComparison.Ordinal))continue;
+            string path=Path.GetFullPath(Path.Combine(_root,dependency.Ref));
+            if(written.Contains(path))continue;
+            if(!File.Exists(path)||!string.Equals(Hash(File.ReadAllBytes(path)),dependency.Sha256,StringComparison.OrdinalIgnoreCase))
+                throw new StaleProposalException(dependency.Ref);
+        }
     }
     /// <summary>Marks the entry of a described operation (or of undoing one) that wrote no game file.</summary>
     internal const string NoFileChanges="NoFileChanges";
@@ -207,4 +226,11 @@ public sealed partial class ProjectHistory
         if(dependencies is not null)result["Dependencies"]=JsonSerializer.Serialize(dependencies.Select(d=>new {FileName=Path.GetFileName(d.Path),Sha256=Convert.ToHexString(d.Fingerprint)}));
         return result;
     }
+}
+
+/// <summary>A proposal whose inputs changed after it was prepared: nothing was written.</summary>
+internal sealed class StaleProposalException(string dependency,string? message=null):InvalidOperationException(
+    message??$"La propuesta quedó desactualizada: «{dependency}» cambió desde que se preparó. No se escribió nada; prepárala de nuevo.")
+{
+    internal string Dependency {get;}=dependency;
 }

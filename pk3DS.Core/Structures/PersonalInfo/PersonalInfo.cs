@@ -4,6 +4,15 @@ public abstract class PersonalInfo
 {
     protected byte[] Data;
     public abstract byte[] Write();
+
+    /// <summary>What <see cref="Write"/> would return, leaving the record exactly as it was.</summary>
+    public byte[] Snapshot()
+    {
+        byte[] kept = (byte[])Data.Clone();
+        byte[] written = (byte[])Write().Clone();
+        kept.CopyTo(Data, 0);
+        return written;
+    }
     public abstract int HP { get; set; }
     public abstract int ATK { get; set; }
     public abstract int DEF { get; set; }

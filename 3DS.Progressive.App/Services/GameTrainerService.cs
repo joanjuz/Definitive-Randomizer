@@ -53,16 +53,11 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
         EditorValues.Validate(RandomOptions,input);
         int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene entrenadores válidos.");
-        var records=Records();var dependencies=new List<(string Path,byte[] Fingerprint)>();
-        foreach(string name in new[]{"personal","move","levelup","evolution","eggmove","encounterstatic"})
-        {
-            var reference=Config.GetGARCReference(name);if(reference is null)continue;
-            string path=Path.Combine(Config.RomFS,reference.Reference);
-            if(File.Exists(path))dependencies.Add((path,System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))));
-        }
-        foreach(string path in (Directory.Exists(Config.ExeFS)?Directory.EnumerateFiles(Config.ExeFS):[]).Where(p=>Path.GetFileNameWithoutExtension(p).Contains("code")))
-            dependencies.Add((path,System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))));
-        Config.InitializePersonal();Config.InitializeMoves();Config.InitializeLearnset();Config.InitializeEvos();
+        var records=Records();
+        // The engine reads Personal, moves, Level Up and evolutions from the session. Every path, the legacy one included, always
+        // read them as their files are now: only the tables that differ are loaded again, from the bytes credited here.
+        var inputs=SessionInputs.Prepare(Config,true,"personal","move","levelup","evolution","eggmove","encounterstatic");
+        var dependencies=inputs.Reads.Concat(HistoryCapture.Code(Config)).ToList();
         int seed=rng?.Seed32??System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue);
         var engine=new ProgressiveLegacy.TrainerLogicHost(Config,records["trdata"],records["trpoke"]);
         engine.Restore(Original.Capture(input));
@@ -84,8 +79,8 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
         var captured=new System.Text.Json.Nodes.JsonObject{["Controls"]=HistoryCapture.Options(input),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
             ["TemplateSha256"]=ProjectHistory.Hash(template)};
         return new(ProposalOwner,"Randomizar Entrenadores",seed,Build(records),changes,parameters,dependencies)
-        {Capture=new("trainers.randomize",captured){Rng=rng??RngContext.Legacy(seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=rng is null?HistoryCapture.SharedGenerator:HistoryCapture.SessionTables,
-            Reads=dependencies,Embedded=[template]}};
+        {Capture=inputs.Credit(new("trainers.randomize",captured){Rng=rng??RngContext.Legacy(seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=rng is null?HistoryCapture.SharedGenerator:HistoryCapture.SessionTables,
+            Reads=dependencies,Embedded=[template]})};
     }
     protected override IReadOnlyList<EditorGroup> ReadRecord(int id,Dictionary<string,byte[][]> records)
     {

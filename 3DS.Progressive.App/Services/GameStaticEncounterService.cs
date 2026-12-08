@@ -240,9 +240,10 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
         var used=new System.Text.Json.Nodes.JsonArray(rules.Where(x=>x.Use).Select(x=>(System.Text.Json.Nodes.JsonNode)(bstMode
             ?new System.Text.Json.Nodes.JsonObject{["Id"]=x.Id,["RecordId"]=x.RecordId,["MinBST"]=x.MinBST,["MaxBST"]=x.MaxBST}
             :new System.Text.Json.Nodes.JsonObject{["Id"]=x.Id,["RecordId"]=x.RecordId,["LevelCap"]=x.LevelCap})).ToArray());
-        var reads=HistoryCapture.Tables(Config,"personal","levelup");
+        // The caps draw nothing: a direct action reads verified tables as a new operation does.
+        var inputs=SessionInputs.Prepare(Config,bstMode?SessionInputs.Refreshes(rng):!HistoryCapture.IsSuppressed,"personal","levelup");
         var captured=new System.Text.Json.Nodes.JsonObject{["Rules"]=used};
-        var capture=bstMode?HistoryCapture.Seeded("statics.totem-bst",captured,rng,reads):new CapturedOperation("statics.totem-level-caps",captured){Reads=reads,Reason=HistoryCapture.SessionTables};
+        var capture=inputs.Credit(bstMode?HistoryCapture.Seeded("statics.totem-bst",captured,rng):new CapturedOperation("statics.totem-level-caps",captured){Reason=HistoryCapture.SessionTables});
         var random=new Random(seed);
         var changes=new List<BatchChange>();
         foreach(var rule in rules.Where(x=>x.Use))
@@ -476,7 +477,7 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
     private protected override CapturedOperation CaptureRandomization(IReadOnlyDictionary<string,int> options,int[] ids,RngContext rng)
     {
         var config=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
-        return HistoryCapture.Seeded("statics.randomize",config,rng,HistoryCapture.Tables(Config,"personal","move","levelup").Concat(HistoryCapture.Code(Config)).ToArray());
+        return SessionInputs.Prepare(Config,rng,"personal","move","levelup").Credit(HistoryCapture.Seeded("statics.randomize",config,rng,HistoryCapture.Code(Config)));
     }
     protected override Dictionary<string,int> Randomize(int id,IReadOnlyDictionary<string,int> options,
         Dictionary<string,byte[][]> records,Random random)

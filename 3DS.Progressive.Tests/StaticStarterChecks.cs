@@ -61,6 +61,9 @@ internal static class StaticStarterChecks
             string path=ModuleChecks.PathFor(f,"encounterstatic");
             f.WriteGarc(path,records,f.Game.GetGARCReference("encounterstatic"));
             StarterTextChecks.CreateBanks(f,0);
+            // The editor reads the project's files (P1.3-D): the move powers and Level Up sets above become the project's own.
+            f.WriteGarc(f.MovePath,[pk3DS.Core.CTR.Mini.PackMini(f.Game.Moves.Select(m=>(byte[])m.Write().Clone()).ToArray(),"WD")],f.Game.GetGARCReference("move"));
+            f.WriteGarc(ModuleChecks.PathFor(f,"levelup"),f.Game.Learnsets.Select(l=>l.Write()).ToArray(),f.Game.GetGARCReference("levelup"));
             var editor=new GameStaticEncounterService(f.Session);var options=EditorValues.Flatten(editor.RandomOptions);
             options["BasicStarter"]=1;options["RandomItems"]=1;options["RandomAbilities"]=1;
             byte[] before=File.ReadAllBytes(path);

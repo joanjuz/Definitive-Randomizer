@@ -115,25 +115,31 @@ public class GameConfig
         InitializeGameInfo();
     }
 
-    public void InitializePersonal()
+    public void InitializePersonal() => UsePersonal(GetGARCData("personal"));
+    private void UsePersonal(GARCFile garc)
     {
-        GARCPersonal = GetGARCData("personal");
-        Personal = new PersonalTable(GARCPersonal.GetFile(GARCPersonal.FileCount - 1), Version);
+        var before = TableRecords("personal");
+        var table = new PersonalTable(garc.GetFile(garc.FileCount - 1), Version);
+        GARCPersonal = garc;
+        Personal = table;
+        Replaced("personal", before);
     }
 
-    public void InitializeLearnset()
+    public void InitializeLearnset() => UseLearnsets(GetGARCData("levelup"));
+    private void UseLearnsets(GARCFile garc)
     {
-        GARCLearnsets = GetGARCData("levelup");
-        switch (Generation)
-        {
-            case 6:
-                Learnsets = GARCLearnsets.Files.Select(file => new Learnset6(file)).ToArray();
-                break;
-            case 7:
-                Learnsets = GARCLearnsets.Files.Select(file => new Learnset6(file)).ToArray();
-                break;
-        }
+        var before = TableRecords("levelup");
+        var sets = ReadLearnsets(garc);
+        GARCLearnsets = garc;
+        if (sets != null)
+            Learnsets = sets;
+        Replaced("levelup", before);
     }
+    private Learnset[] ReadLearnsets(GARCFile garc) => Generation switch
+    {
+        6 or 7 => garc.Files.Select(file => (Learnset)new Learnset6(file)).ToArray(),
+        _ => null,
+    };
 
     public void InitializeGameText()
     {
@@ -141,34 +147,107 @@ public class GameConfig
         GameTextStrings = GARCGameText.Files.Select(file => new TextFile(this, file, RemapCharacters).Lines).ToArray();
     }
 
-    public void InitializeMoves()
+    public void InitializeMoves() => UseMoves(GetGARCData("move"));
+    private void UseMoves(GARCFile garc)
     {
-        GARCMoves = GetGARCData("move");
+        var before = TableRecords("move");
+        var moves = ReadMoves(garc);
+        GARCMoves = garc;
+        if (moves != null)
+            Moves = moves;
+        Replaced("move", before);
+    }
+    private Move[] ReadMoves(GARCFile garc)
+    {
+        Move[] moves = null;
         switch (Generation)
         {
             case 6:
                 if (XY)
-                    Moves = GARCMoves.Files.Select(file => new Move6(file)).ToArray();
+                    moves = garc.Files.Select(file => (Move)new Move6(file)).ToArray();
                 if (ORAS)
-                    Moves = Mini.UnpackMini(GARCMoves.GetFile(0), "WD").Select(file => new Move6(file)).ToArray();
+                    moves = Mini.UnpackMini(garc.GetFile(0), "WD").Select(file => (Move)new Move6(file)).ToArray();
                 break;
             case 7:
-                Moves = Mini.UnpackMini(GARCMoves.GetFile(0), "WD").Select(file => new Move7(file)).ToArray();
+                moves = Mini.UnpackMini(garc.GetFile(0), "WD").Select(file => (Move)new Move7(file)).ToArray();
                 break;
         }
+        return moves;
     }
-    public void InitializeEvos()
+    public void InitializeEvos() => UseEvolutions(GetGARCData("evolution"));
+    private void UseEvolutions(GARCFile garc)
     {
-        var g = GetGARCData("evolution");
-        byte[][] d = g.Files;
-        switch (Generation)
+        var before = TableRecords("evolution");
+        var sets = ReadEvolutions(garc);
+        if (sets != null)
+            Evolutions = sets;
+        Replaced("evolution", before);
+    }
+    private EvolutionSet[] ReadEvolutions(GARCFile garc) => Generation switch
+    {
+        6 => garc.Files.Select(z => (EvolutionSet)new EvolutionSet6(z)).ToArray(),
+        7 => garc.Files.Select(z => (EvolutionSet)new EvolutionSet7(z)).ToArray(),
+        _ => null,
+    };
+
+    /// <summary>Tables an editor reads from memory, which <see cref="LoadTable"/> and <see cref="TableRecords"/> handle.</summary>
+    public static readonly string[] SessionTables = ["personal", "move", "levelup", "evolution"];
+
+    private readonly int[] _tableVersions = new int[4];
+    /// <summary>
+    /// How many times <paramref name="name"/> was loaded with records other than the ones it held. It only grows: a table loaded
+    /// with other contents and then with the original ones again counts twice. Reloading the same records leaves it as it is.
+    /// </summary>
+    public int TableVersion(string name) => System.Threading.Volatile.Read(ref _tableVersions[Array.IndexOf(SessionTables, name)]);
+    private void Replaced(string name, byte[][] before)
+    {
+        var after = TableRecords(name);
+        bool same = before != null && after != null && before.Length == after.Length;
+        for (int i = 0; same && i < before.Length; i++)
+            same = before[i].AsSpan().SequenceEqual(after[i]);
+        if (!same)
+            System.Threading.Interlocked.Increment(ref _tableVersions[Array.IndexOf(SessionTables, name)]);
+    }
+
+    /// <summary>
+    /// Loads <paramref name="name"/> (one of <see cref="SessionTables"/>) from these exact archive bytes, as its Initialize method
+    /// would from disk.
+    /// </summary>
+    public void LoadTable(string name, byte[] garc)
+    {
+        var file = new GARCFile(new GARC.MemGARC(garc), GetGARCReference(name), GetGARCPath(name));
+        switch (name)
         {
-            case 6:
-                Evolutions = d.Select(z => new EvolutionSet6(z)).ToArray();
-                break;
-            case 7:
-                Evolutions = d.Select(z => new EvolutionSet7(z)).ToArray();
-                break;
+            case "personal": UsePersonal(file); break;
+            case "move": UseMoves(file); break;
+            case "levelup": UseLearnsets(file); break;
+            case "evolution": UseEvolutions(file); break;
+            default: throw new ArgumentException("Not a session table: " + name, nameof(name));
+        }
+    }
+
+    /// <summary>
+    /// The records of <paramref name="name"/> as the objects in memory would write them; with <paramref name="garc"/>, as those
+    /// archive bytes would load and write them. Null when the table is not loaded. Reading does not change the records in memory.
+    /// </summary>
+    public byte[][] TableRecords(string name, byte[] garc = null)
+    {
+        var file = garc == null ? null : new GARCFile(new GARC.MemGARC(garc), GetGARCReference(name), GetGARCPath(name));
+        switch (name)
+        {
+            case "personal":
+                var table = file == null ? Personal : new PersonalTable(file.GetFile(file.FileCount - 1), Version);
+                var records = file == null ? GARCPersonal?.Files : file.Files;
+                if (table?.Table == null || records == null)
+                    return null;
+                return table.Table.Select(p => p.Snapshot()).Concat(records).ToArray();
+            case "move":
+                return (file == null ? Moves : ReadMoves(file))?.Select(m => (byte[])m.Write().Clone()).ToArray();
+            case "levelup":
+                return (file == null ? Learnsets : ReadLearnsets(file))?.Select(l => l.Write()).ToArray();
+            case "evolution":
+                return (file == null ? Evolutions : ReadEvolutions(file))?.Select(e => e.Write()).ToArray();
+            default: throw new ArgumentException("Not a session table: " + name, nameof(name));
         }
     }
 

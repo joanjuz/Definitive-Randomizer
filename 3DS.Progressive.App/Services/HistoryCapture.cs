@@ -14,6 +14,8 @@ internal sealed record CapturedOperation(string Type,JsonObject Config)
 {
     internal RngContext? Rng {get;init;}
     internal IReadOnlyList<(string Path,byte[] Fingerprint)> Reads {get;init;}=[];
+    /// <summary>The session tables verified before the draw; they must still be held when the proposal is applied.</summary>
+    internal IReadOnlyList<SessionInputs> Inputs {get;init;}=[];
     internal IReadOnlyList<byte[]> Embedded {get;init;}=[];
     internal IReadOnlyList<HistoryReference> Preconditions {get;init;}=[];
     internal string Coverage {get;init;}="complete";
@@ -44,6 +46,7 @@ internal static class HistoryCapture
     internal static HistoryOperation? Describe(string root,CapturedOperation? capture,IReadOnlyList<FileChange> targets)
     {
         if(capture is null||IsSuppressed)return null;
+        foreach(var inputs in capture.Inputs)inputs.EnsureIntact();
         // Previous fingerprints: of every file the commit may write, and of the other files that were read.
         var files=targets.Select(f=>(f.Path,f.Fingerprint)).Concat(capture.Reads)
             .Select(f=>new HistoryReference("file",Reference(root,f.Path),Convert.ToHexString(f.Fingerprint)))
@@ -75,17 +78,6 @@ internal static class HistoryCapture
     }
     internal static byte[] Text(string text)=>Encoding.UTF8.GetBytes(text);
 
-    internal static List<(string Path,byte[] Fingerprint)> Tables(GameConfig config,params string[] names)
-    {
-        var result=new List<(string,byte[])>();
-        foreach(string name in names)
-        {
-            if(config.GetGARCReference(name) is not {} reference)continue;
-            string path=Path.Combine(config.RomFS,reference.Reference);
-            if(File.Exists(path))result.Add((path,SHA256.HashData(File.ReadAllBytes(path))));
-        }
-        return result;
-    }
     internal static List<(string Path,byte[] Fingerprint)> Code(GameConfig config)=>
         (Directory.Exists(config.ExeFS)?Directory.EnumerateFiles(config.ExeFS):[]).Where(p=>Path.GetFileNameWithoutExtension(p).Contains("code"))
             .Select(p=>(p,SHA256.HashData(File.ReadAllBytes(p)))).ToList();

@@ -25,6 +25,7 @@ public sealed partial class GameMachineTutorService
     {
         using var isolated=OperationSeeds.Isolate(context);int seed=context.Seed32;
         if(!CanEditTutorMoves)throw new NotSupportedException("Solo USUM con 67 ranuras de tutores verificadas.");
+        var inputs=SessionInputs.Prepare(_project.GameConfiguration,context,"move");
         var pool=Enumerable.Range(1,Math.Max(0,Math.Min(_project.MoveNames.Count,_project.GameConfiguration.Moves.Length)-1))
             .Where(id=>id<=ushort.MaxValue&&!Legal.Z_Moves.Contains(id)&&
                 !TutorExceptions.Contains(id)).ToArray();
@@ -37,7 +38,7 @@ public sealed partial class GameMachineTutorService
             if(Tutors[i].MoveId!=pool[i])differences++;
             Tutors[i].MoveId=pool[i];
         }
-        _generatedTutorMoves=Tutors.Select(r=>r.MoveId).ToArray();_tutorSeeds.Add(seed);_tutorDraws.Add(context);
+        _generatedTutorMoves=Tutors.Select(r=>r.MoveId).ToArray();_tutorSeeds.Add(seed);_tutorDraws.Add(context);_tutorInputs.Add(inputs);
         return differences;
     }
 
@@ -113,7 +114,7 @@ public sealed partial class GameMachineTutorService
         var config=new System.Text.Json.Nodes.JsonObject{["Seeds"]=HistoryCapture.Numbers(_tutorSeeds),["Excluded"]=HistoryCapture.Numbers(TutorExceptions),["ExcludeZMoves"]=true,
             ["ManualAfter"]=manual};
         config["Draws"]=Draws(_tutorDraws);
-        return HistoryCapture.Seeded("tutors.randomize",config,_tutorDraws[^1],HistoryCapture.Tables(_project.GameConfiguration,"move"));
+        return _tutorInputs.Aggregate(HistoryCapture.Seeded("tutors.randomize",config,_tutorDraws[^1]),(capture,inputs)=>inputs.Credit(capture));
     }
 
     public void ApplyTutorEdits(TutorEditPreview preview)
@@ -144,7 +145,7 @@ public sealed partial class GameMachineTutorService
                 ["CodeSyncSlots"]=preview.CodeSlotsChanged.ToString(),
                 ["Formato"]="USUM Tutor native ARM table (67 slots)"
             },operation:HistoryCapture.Describe(_project.History.ProjectRoot,preview.Capture,files));
-        _tutorSeeds.Clear();_tutorDraws.Clear();
+        _tutorSeeds.Clear();_tutorDraws.Clear();_tutorInputs.Clear();
         _project.RefreshMoveAssignments();
     }
 }

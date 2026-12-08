@@ -143,11 +143,48 @@ Solo la receta de tiendas Gen7 tiene pasos aleatorios diferenciados, que antes c
 
 Revisado en P1.3-C: los estáticos (Gen6 y Gen7), los intercambios Gen6, la hierba de las zonas de captura y el completado de encuentros salvajes solo llaman a `SpeciesRandomizer.GetAllowedSpeciesPool()`, que filtra sin sortear. No llaman a `Initialize`, `GetRandomSpecies` ni `Util.Shuffle`, y sus sorteos usan su generador local. Sus rutas heredadas no consumen `Util.Rand` y no necesitan `RngScope.Exclusive`. Lo comprueba `--seed-integration-only` sustituyendo `Util.Rand` por un generador que falla al usarse.
 
+## Equivalencia de entradas (P1.3-D)
+
+La sesión mantiene en memoria Personal, movimientos, Level Up y evoluciones (`GameConfig.SessionTables`). Antes de sortear, `SessionInputs` compara registro a registro cada tabla que la operación lee con lo que carga su archivo. Usa el mismo analizador y no modifica la memoria al leerla (`PersonalInfo.Snapshot`, `GameConfig.TableRecords`).
+
+- **Operación nueva** (`dr-seed-1`, reproducción explícita o acción directa que no sortea): recarga solo las tablas distintas (`GameConfig.LoadTable`), a partir de los mismos bytes cuya huella acredita. Una sesión abierta y una nueva leen las mismas entradas y dan los mismos bytes.
+- **`legacy-int32` y reproducciones con captura suprimida:** leen la sesión como siempre. Una tabla distinta de su archivo no se acredita, y el registro pasa de `seeded` o `exact` a `rules` con el motivo. El resultado heredado no cambia.
+- **Entrenadores:** antes recargaban siempre las cuatro tablas. Ahora recargan solo las distintas, con el mismo resultado en todas las rutas.
+- **Level Up con orden por potencia:** la ruta heredada sigue recargando el archivo de movimientos completo, como antes.
+- **Tabla ausente o ilegible:** una operación nueva se detiene antes de sortear, sin escribir nada. Una heredada no la acredita.
+- **Aplicación:** `ProjectHistory.Commit` recalcula las huellas de las dependencias que no reemplaza, incluidos los destinos que quedan sin cambios. Si alguna cambió o falta, lanza `StaleProposalException` antes de escribir nada. La transacción verifica los archivos que reemplaza. Las aplicaciones en bloque (templates compuestos) quedan fuera, para P1.4.
+- **Una huella por archivo:** si los sorteos de un mismo borrador (MT y tutores Gen7) leyeron versiones distintas de un archivo, la propuesta se rechaza; no se elige ninguna. Esos sorteos solo consumen el número de movimientos, pero el registro guarda una sola huella por archivo y no puede representar dos lecturas.
+- **Concurrencia:** el cerrojo de `GameConfig` protege la comprobación y la recarga; es un cerrojo hoja que no toma el generador ni el cerrojo del motor de entrenadores, así que no altera el orden aprobado en P1.3-B. Recargar sustituye la tabla sin modificar los objetos que un motor ya tiene. La propuesta conserva un resumen de los registros que verificó y la versión de cada tabla (`GameConfig.TableVersion`), que aumenta cada vez que la tabla se recarga con un contenido distinto del que tenía. Al aplicarla se rechaza si cambió cualquiera de los dos, aunque el archivo coincida.
+  - **A → B → A:** los sorteos pueden ejecutarse en segundo plano (`Task.Run`) mientras otra vista guarda y deshace. Una recarga a B y otra de vuelta a A durante el sorteo deja el mismo resumen, pero la versión aumenta dos veces, así que se rechaza.
+  - **Tabla ausente:** una tabla ausente al preparar y presente al aplicar, o al revés, no se considera intacta.
+  - **Sin efecto:** recargar el mismo contenido (los editores recargan tras guardar) no cambia ni el resumen ni la versión, y no rechaza nada.
+  - **Alcance:** la garantía cubre los cambios por recarga, que es como la aplicación modifica las tablas de sesión; ningún código de la aplicación edita sus registros en sitio. No cubre un registro editado en memoria y restaurado durante el mismo sorteo.
+- **Registro:** el motivo de una operación verificada es «Las tablas de la sesión que usa coincidían con los archivos acreditados.». La capacidad sigue en `seeded`: la reproducción no se ha verificado comparando salidas (P1.3-E).
+
+### Dependencias por editor
+
+| Editor | Tablas de sesión verificadas | Leídas del disco por el editor |
+|---|---|---|
+| Pokémon (Personal) | — | `personal` (destino), template de estadísticas, `code`. El motor no lee tablas de sesión: `TMInheritance` y `ModifyLearnsetSmartly` están desactivados. |
+| Movimientos | — | `move` (destino) |
+| Evoluciones (motor original y personalizadas) | `personal` | `evolution` (destino) |
+| Movimientos huevo | `personal`, `move` | `eggmove` (destino) |
+| Level Up | `personal`, `move` | `levelup` (destino). El Metrónomo no lee tablas y no acredita ninguna. |
+| Entrenadores | `personal`, `move`, `levelup`, `evolution` | `eggmove`, `encounterstatic`, `code`, `trdata`, `trpoke` |
+| Encuentros salvajes | `personal` | `encdata` (destino); Gen7: `zonedata`, `worlddata` |
+| Estáticos Gen7 | `personal`, `move`, `levelup` | `code` |
+| Tótem USUM | `personal`, `levelup` | Los topes no sortean y se verifican como acción directa. |
+| Estáticos Gen6, intercambios Gen6 | `personal` | Su archivo, fijado al abrir el editor. |
+| Hierba de zona de captura (X/Y) | `personal` | Solo cuando sortea. |
+| MT/MO y tutores Gen7 | `move` (solo el número de movimientos) | `code`, tienda de tutores. Cada sorteo verifica y acredita lo que leyó. |
+| Tiendas Gen7 | — | `item` solo cuando la vista previa parchea precios o vitaminas, con la huella de los bytes que parchea; dependencias de mentas. Los pasos de inventario leen solo nombres de objetos. |
+| MT/MO y tutores Gen6, compatibilidades, tiendas Gen6, Pickup, objetos de campo | — | Sus archivos, fijados al abrir el editor y verificados al aplicar. Los tutores ORAS fijan el número de movimientos al abrir el editor y no lo acreditan: ningún editor cambia ese número. |
+
 ## Límites
 
 - Perfiles y Batch no crean todavía semillas `dr-seed-1`.
 - Fuera de este esquema: textos y GARC Shuffler (capturas locales que no viajan en perfiles), el editor de objetos (sin operación descrita) y las plantillas del estudio y Global Template (semilla propia heredada).
-- La misma semilla da el mismo resultado solo con las mismas entradas. Varias randomizaciones leen tablas cargadas en la sesión, y la equivalencia entre esas tablas y los archivos en disco no está demostrada: su capacidad sigue siendo `seeded`.
+- La misma semilla da el mismo resultado solo con las mismas entradas. Desde P1.3-D las operaciones nuevas verifican sus tablas de sesión frente a los archivos acreditados; las rutas heredadas no, y lo indican. No hay verificación por comparación de salidas: la capacidad sigue siendo `seeded`.
 - **Entrenadores:** los campos estáticos de sus motores no se registran como estados aislados. Ninguno guarda estado aleatorio:
   - en Gen6: ases originales, perfil de historia, megaevoluciones, etiquetas, clases temáticas y filtro de potencia;
   - en Gen7: clases especiales, diccionario de megas y filtro de potencia.

@@ -81,6 +81,7 @@ public sealed class GameTrade6Service : IProjectEditor
         using var isolated=OperationSeeds.Isolate(rng);int seed=rng.Seed32;
         EditorValues.Validate(RandomOptions,options);if(scope.Count!=1||scope[0]!=1)throw new ArgumentException("El alcance requiere todos los intercambios del perfil.");
         var random=new Random(seed);var values=EditorValues.Flatten(Read(1));
+        var inputs=SessionInputs.Prepare(_project.GameConfiguration,rng,options["Offers"]==1?["personal"]:[]);
         if(options["Offers"]==1)
         {
             var filter=new SpeciesRandomizer(_project.GameConfiguration){rBST=false,rEXP=false,rType=false,L=false,E=false,Shedinja=false};
@@ -98,7 +99,7 @@ public sealed class GameTrade6Service : IProjectEditor
         }
         var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]="All"};
         var proposal=Build(values,seed,options["Offers"]==1?"Habilitar y randomizar ofertas":"Habilitar aceptar cualquier Pokémon");
-        if(options["Offers"]==1)return proposal.Captured(HistoryCapture.Seeded("trades.randomize",captured,rng,HistoryCapture.Tables(_project.GameConfiguration,"personal")));
+        if(options["Offers"]==1)return proposal.Captured(inputs.Credit(HistoryCapture.Seeded("trades.randomize",captured,rng)));
         // Enabling what is already enabled is not an operation: it stays out of the history, as before.
         return proposal.Files.All(file=>!file.Changed)?proposal:proposal.Captured(new("trades.accept-any",captured));
     }

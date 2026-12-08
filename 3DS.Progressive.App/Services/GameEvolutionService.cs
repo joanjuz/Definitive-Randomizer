@@ -62,14 +62,14 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
         EditorValues.Validate(RandomOptions,options);
         if(options["Operation"]==0)
         {
-            var tables=HistoryCapture.Tables(Config,"personal");var custom=rng is null?base.Preview(options,scope):PreviewRecords(options,scope,rng);
+            var tables=SessionInputs.Prepare(Config,rng,"personal");var custom=rng is null?base.Preview(options,scope):PreviewRecords(options,scope,rng);
             return new(custom.Owner,custom.Action,custom.Seed,custom.Files,custom.Changes,custom.Parameters,custom.Dependencies)
             {Capture=Capture("evolutions.customize",options,scope,["Operation","Species","BST","Trade","TradeLevel"],tables,
-                rng??RngContext.Legacy(custom.Seed,RngContext.LocalRandom),"seeded","Usa las tablas Personal cargadas en la sesión.")};
+                rng??RngContext.Legacy(custom.Seed,RngContext.LocalRandom),"seeded",HistoryCapture.SessionTables)};
         }
         int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene evoluciones válidas.");
-        var reads=HistoryCapture.Tables(Config,"personal");
+        var reads=SessionInputs.Prepare(Config,rng,"personal");
         var records=Records();var sets=records["evolution"].Select(bytes=>Config.Generation==6?(EvolutionSet)new EvolutionSet6(bytes):new EvolutionSet7(bytes)).ToArray();
         // A dr-seed-1 operation builds and runs the engine inside its scope, never on the outer generator. The legacy path
         // holds the generator exclusively while it reseeds and draws, without changing its seed or its shared flow.
@@ -91,11 +91,11 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
         return new(ProposalOwner,"Evoluciones · motor original",seed,Build(records),changes,parameters){Capture=capture};
     }
     private CapturedOperation Capture(string type,IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,string[] used,
-        IReadOnlyList<(string Path,byte[] Fingerprint)> reads,RngContext? rng,string potential,string? reason)
+        SessionInputs reads,RngContext? rng,string potential,string? reason)
     {
         int[] ids=scope.Distinct().Order().ToArray();
         var config=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options,used),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
-        return new(type,config){Rng=rng,Reads=reads,Potential=potential,Reason=reason};
+        return reads.Credit(new(type,config){Rng=rng,Potential=potential,Reason=reason});
     }
     protected override IReadOnlyList<EditorGroup> ReadRecord(int id,Dictionary<string,byte[][]> records)
     {

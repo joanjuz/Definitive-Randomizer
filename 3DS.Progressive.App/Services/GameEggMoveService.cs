@@ -71,7 +71,7 @@ public sealed class GameEggMoveService : ArchiveProjectEditor
         var archives=Records();var all=archives["eggmove"];
         var original=all.Select(x=>x.ToArray()).ToArray();
         EggMoves[] sets=all.Select(Make).ToArray();
-        var reads=HistoryCapture.Tables(Config,"personal","move");
+        var inputs=SessionInputs.Prepare(Config,rng,"personal","move");
         int[] banned=Config.Generation==6
             ? [165,621,..(options["Hms"]==0?new[]{15,19,57,70,127,249,291}:Array.Empty<int>())]
             : [165,621,464,..Legal.Z_Moves];
@@ -105,6 +105,6 @@ public sealed class GameEggMoveService : ArchiveProjectEditor
             ["BannedMoves"]=HistoryCapture.Numbers(banned)};
         return new EditorProposal(ProposalOwner,"Randomizar Egg Moves",seed,
             Build(archives),changes,props)
-        {Capture=new("egg-moves.randomize",captured){Rng=rng??RngContext.Legacy(seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=rng is null?HistoryCapture.SharedGenerator:HistoryCapture.SessionTables,Reads=reads}};
+        {Capture=inputs.Credit(new("egg-moves.randomize",captured){Rng=rng??RngContext.Legacy(seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=rng is null?HistoryCapture.SharedGenerator:HistoryCapture.SessionTables})};
     }
 }
