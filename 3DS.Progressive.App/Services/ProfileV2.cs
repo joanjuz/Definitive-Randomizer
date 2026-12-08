@@ -361,13 +361,18 @@ internal static class ProfileV2
         {
             case JsonObject o:
                 // A content reference (P1.4-B) names an embedded content of the operation; the bytes never stay in the configuration.
-                if(ProfileV2Legacy.ContentReference(o) is {} reference)
-                {
-                    if(!IsUpperHash(reference)||!embedded.Contains(reference))throw Fail("embedded-missing","Referencia a un contenido incorporado que la operación no declara"+at);
-                    break;
-                }
+                // It is only the value of a historical content field: anywhere else no format could restore it.
+                if(ProfileV2Legacy.ContentReference(o) is not null)
+                    throw Fail("config-invalid","Referencia a un contenido incorporado fuera de un campo de contenido"+at);
                 foreach(var (key,value) in o)
                 {
+                    if(ProfileV2Legacy.ContentReference(value as JsonObject) is {} reference)
+                    {
+                        if(!ProfileV2Legacy.ContentFields.Contains(key,StringComparer.Ordinal))
+                            throw Fail("config-invalid","Referencia a un contenido incorporado en un campo que no es de contenido ("+key+")"+at);
+                        if(!IsUpperHash(reference)||!embedded.Contains(reference))throw Fail("embedded-missing","Referencia a un contenido incorporado que la operación no declara"+at);
+                        continue;
+                    }
                     if(ContentKeys.Contains(key)&&ProfileV2Legacy.ContentReference(value as JsonObject) is null||AbsoluteKeys.Contains(key))
                         throw Fail("not-portable","La configuración transporta contenido o rutas locales ("+key+")"+at);
                     if(PathKeys.Contains(key)&&value is JsonValue v&&v.TryGetValue(out string? text)&&!PortableRef(text))throw Fail("not-portable","La configuración nombra una ruta local ("+key+")"+at);

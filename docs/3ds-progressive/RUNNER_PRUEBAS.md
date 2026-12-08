@@ -108,7 +108,8 @@ No usa ROMs ni proyectos y no ejecuta ningún perfil.
 - contenidos incorporados, deduplicados, alterados o ausentes y el límite de 4 MiB;
 - marcadores CRO/CRR heredados y preventivos;
 - cobertura parcial;
-- exportación compatible y no representable, y conversión de ida y vuelta;
+- exportación compatible y no representable (contenidos en parámetros y `RandSettings`, subconjuntos de juegos, requisitos impuestos o no, omisiones, orden de la fase manual), y conversión de ida y vuelta;
+- `Game: "ANY"` en X/Y y determinismo frente a las opciones;
 - reglas del flujo heredado en el lector;
 - determinismo;
 - independencia de archivos externos y ausencia de escrituras.

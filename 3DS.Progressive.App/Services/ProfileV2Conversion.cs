@@ -108,7 +108,8 @@ internal static class ProfileV2Legacy
         string? phase=Str(config["phase"]);
         if(phase is not (PhaseBase or PhaseSequence))return "Fase del flujo heredado desconocida";
         if(type==ProfileOperationRegistry.LegacyValues)
-            return phase!=PhaseBase?"Los valores exactos pertenecen a la fase base":config["entries"]!.AsArray() is {Count:>0} e&&e.All(x=>x is JsonObject)?null:"Valores exactos vacíos o no válidos";
+            return phase!=PhaseBase?"Los valores exactos pertenecen a la fase base":config["entries"]!.AsArray() is {Count:>0} e&&e.All(x=>x is JsonObject)?
+                References(e).Any()?"Los valores exactos no llevan contenidos incorporados":null:"Valores exactos vacíos o no válidos";
         var op=config["operation"]!.AsObject();
         return Str(op["Key"]) is {Length:>0}&&Str(op["Kind"]) is {Length:>0}&&op["Payload"] is JsonObject?null:"Operación manual sin Key, Kind o Payload";
     }
@@ -178,6 +179,9 @@ internal static class ProfileV2Legacy
             }
             if(op.Type==ProfileOperationRegistry.LegacyValues&&d.Operations.Count(o=>o.Type==ProfileOperationRegistry.LegacyValues)>1)
                 return ("legacy-invalid","Un flujo heredado tiene una sola lista de valores exactos.");
+            // The manual phase applies the exact values first, then its operations in order: the profile keeps that order.
+            if(op.Type==ProfileOperationRegistry.LegacyValues&&d.Operations.Take(i).Any(o=>o.Type==ProfileOperationRegistry.LegacyManual&&Phase(o)==PhaseBase))
+                return ("legacy-order","Los valores exactos se aplican antes que las operaciones de su fase"+at+".");
             var refs=References(op.Config).ToHashSet(StringComparer.Ordinal);
             if(!refs.SetEquals(op.Embedded))return ("embedded-invalid","Los contenidos incorporados de una operación heredada son los que su configuración referencia"+at+".");
         }
@@ -587,14 +591,19 @@ internal static class ProfileV2Converter
             throw Fail("export-not-representable","Global Template v1 no tiene semillas por operación (dr-seed-1): el perfil no es representable sin cambiar su reproducción.");
         var block=d.Operations.SingleOrDefault(o=>o.Type==ProfileOperationRegistry.LegacyBlock);
         string family=d.Target.Family,gameReq="game:"+family.ToLowerInvariant();
+        // A recipe v1 runs on every game of its family: a profile restricted to some of them is not representable.
+        if(!d.Target.Games.SequenceEqual(ProfileV2.Platforms[d.Target.Platform][family].Games))
+            throw Fail("export-not-representable","Global Template v1 no distingue juegos dentro de "+family+": el perfil se limita a "+string.Join(", ",d.Target.Games)+".");
+        // Coverage travels only where the recipe itself states it: notes of the history (HistoryCoverage) and assets without content.
+        var notes=block?.Config["recipe"]?["ProgressiveApp"]?["HistoryCoverage"]?["Notes"] as JsonArray;
+        foreach(var o in d.Coverage.Omitted)
+            if(!(o.What=="historial ("+(notes?.Count??0).ToString(CultureInfo.InvariantCulture)+")"&&notes is {Count:>0})&&!d.Operations.Any(op=>op.Coverage.Omitted.Contains(o)))
+                throw Fail("export-not-representable","Global Template v1 no puede declarar la omisión «"+o.What+"»: la receta parecería completa.");
         foreach(var op in d.Operations)
-        {
-            var allowed=new HashSet<string>(StringComparer.Ordinal){gameReq};
-            if(op.Type==ProfileOperationRegistry.LegacyManual&&op.Config["operation"]!["Kind"]!.GetValue<string>()=="playercaps")allowed.Add(CapsPatch);
-            if(op==block)allowed.Add(MintPatch);
-            if(op.Requires.FirstOrDefault(r=>!allowed.Contains(r)) is {} extra)
-                throw Fail("export-not-representable","Global Template v1 no puede expresar el requisito «"+extra+"» de "+op.Title+".");
-        }
+            foreach(var o in op.Coverage.Omitted)
+                if(!(op==block&&o.What.StartsWith("dependency:",StringComparison.Ordinal)&&block.Config["assets"]!.AsArray().OfType<JsonObject>()
+                       .Any(a=>"dependency:"+a["FileName"]==o.What&&ProfileV2Legacy.ContentFields.All(f=>a[f] is null))))
+                    throw Fail("export-not-representable","Global Template v1 no puede declarar la omisión «"+o.What+"» de "+op.Title+".");
         JsonNode Restore(JsonNode node)
         {
             var copy=node.DeepClone();
@@ -617,16 +626,19 @@ internal static class ProfileV2Converter
             }
             Walk(copy);return copy;
         }
-        var root=block is null?new JsonObject
+        // Every configuration is restored whole: a content reference may sit at any depth (parameters, RandSettings, entries…).
+        var blockConfig=block is null?null:(JsonObject)Restore(block.Config);
+        var root=blockConfig is null?new JsonObject
         {
+            // Without a block the recipe is of its family (manual edits refuse Game ANY): in X/Y the reader has already required xy-v1.
             ["Version"]=1,["ActionCoverageVersion"]=8,["Name"]=d.Name,["Game"]=family,["Generation"]=d.Target.Generation,["SavedUtc"]=d.ModifiedUtc,
             ["RandSettings"]=new JsonArray(),["Trainer"]=null,["Wild"]=null,["LevelCaps"]=null,
-        }:(JsonObject)Restore(block.Config["recipe"]!);
-        var actions=new JsonArray((block?.Config["actions"]!.AsArray()??[]).Select(a=>(JsonNode)new JsonObject{["Id"]=a!["id"]!.DeepClone(),["Parameters"]=a["parameters"]!.DeepClone()}).ToArray());
-        root["RandSettings"]=block?.Config["randSettings"]!.DeepClone()??new JsonArray();
-        root["Assets"]=block is null?new JsonArray():Restore(block.Config["assets"]!);
+        }:(JsonObject)blockConfig["recipe"]!.DeepClone();
+        var actions=new JsonArray((blockConfig?["actions"]!.AsArray()??[]).Select(a=>(JsonNode)new JsonObject{["Id"]=a!["id"]!.DeepClone(),["Parameters"]=a["parameters"]!.DeepClone()}).ToArray());
+        root["RandSettings"]=blockConfig?["randSettings"]!.DeepClone()??new JsonArray();
+        root["Assets"]=blockConfig?["assets"]!.DeepClone()??new JsonArray();
         var app=root["ProgressiveApp"] as JsonObject;
-        if(block?.Config["masterBatches"] is JsonObject {Count:>0} batches)(app??=new())["MasterBatches"]=Restore(batches);
+        if(blockConfig?["masterBatches"] is JsonObject {Count:>0} batches)(app??=new())["MasterBatches"]=batches.DeepClone();
         var manualOps=d.Operations.Where(o=>o.Type!=ProfileOperationRegistry.LegacyBlock).ToArray();
         if(manualOps.Length>0)
         {
@@ -636,7 +648,7 @@ internal static class ProfileV2Converter
             bool Base(ProfileV2Operation o)=>o.Config["phase"]!.GetValue<string>()==ProfileV2Legacy.PhaseBase;
             manual["Operations"]=new JsonArray(manualOps.Where(o=>o.Type==ProfileOperationRegistry.LegacyManual).OrderBy(o=>Base(o)?0:1)
                 .Select(o=>Restore(o.Config["operation"]!)).ToArray());
-            manual["Entries"]=manualOps.FirstOrDefault(o=>o.Type==ProfileOperationRegistry.LegacyValues)?.Config["entries"]!.DeepClone()??new JsonArray();
+            manual["Entries"]=manualOps.FirstOrDefault(o=>o.Type==ProfileOperationRegistry.LegacyValues) is {} values?Restore(values.Config)["entries"]!.DeepClone():new JsonArray();
             app["ManualEdits"]=manual;
             if(!actions.Any(a=>a!["Id"]!.GetValue<string>().Equals(ManualEditTemplate.ActionId,StringComparison.OrdinalIgnoreCase)))
                 actions.Add(new JsonObject{["Id"]=ManualEditTemplate.ActionId,["Parameters"]=new JsonObject()});
@@ -655,10 +667,25 @@ internal static class ProfileV2Converter
         }
         root["Actions"]=actions;
         if(app is not null)root["ProgressiveApp"]=app;
+        // No internal reference of Profile V2 may survive in a recipe v1.
+        if(ProfileV2Legacy.References(root).FirstOrDefault() is {} left)
+            throw Fail("export-not-representable","La receta conservaría una referencia interna sin resolver ("+left[..Math.Min(12,left.Length)]+"…).");
         string json=root.ToJsonString(new JsonSerializerOptions{WriteIndented=true});
-        try{GlobalTemplateDocument.Parse(json,family,d.Target.Generation);}
+        GlobalTemplateDocument exported;
+        try{exported=GlobalTemplateDocument.Parse(json,family,d.Target.Generation);}
         catch(Exception e)when(e is InvalidDataException or InvalidOperationException or JsonException or FormatException or KeyNotFoundException or NullReferenceException)
         {throw Fail("export-not-representable","La receta resultante no sería válida: "+e.Message);}
+        // Requirements: exactly those the recipe itself enforces when it runs (its game; the Player Level Caps installer; the mint
+        // policy, which refuses to run without the patch). Any other one would be lost: refused, never relaxed.
+        bool mints=UsumMintItemPolicy.Read(exported);
+        foreach(var op in d.Operations)
+        {
+            var enforced=new HashSet<string>(StringComparer.Ordinal){gameReq};
+            if(op.Type==ProfileOperationRegistry.LegacyManual&&op.Config["operation"]!["Kind"]!.GetValue<string>()=="playercaps")enforced.Add(CapsPatch);
+            if(op==block&&mints)enforced.Add(MintPatch);
+            if(!enforced.SetEquals(op.Requires))
+                throw Fail("export-not-representable","Global Template v1 no garantiza los requisitos de "+op.Title+" ("+string.Join(", ",op.Requires)+"); aplicaría "+string.Join(", ",enforced)+".");
+        }
         return json;
     }
 }

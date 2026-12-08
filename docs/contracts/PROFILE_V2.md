@@ -123,7 +123,7 @@ Nunca completa la selección por su cuenta: el usuario debe añadir la dependenc
   - `rngSemantics: "legacy-shared-stream"`;
   - `step` (opcional): su paso en el flujo heredado.
 - `legacy-manual-operation`: una operación de `ProgressiveApp.ManualEdits.Operations`, tal cual (`operation`, con su `Key`), con `step`, `phase` (`base` o `sequence`) y `manualVersion`.
-- `legacy-manual-values`: los valores exactos de Pokémon (`ManualEdits.Entries`), en la fase `base`.
+- `legacy-manual-values`: los valores exactos de Pokémon (`ManualEdits.Entries`), en la fase `base` y antes que las operaciones de esa fase, que es el orden en que los aplica el motor. No llevan contenidos incorporados.
 
 ## Canonicalización e integridad
 
@@ -174,7 +174,7 @@ La clave es el SHA-256 de los bytes, en mayúsculas.
 - Sin `encoding`, los bytes son el UTF-8 de `text`.
 - Con `encoding: "base64"` (P1.4-B), `text` es su Base64 canónico. Solo se usa para bytes que no son texto UTF-8 válido: un mismo contenido tiene una sola grafía. Cualquier otra codificación se rechaza.
 
-Una configuración no contiene los bytes: una **referencia de contenido** `{ "embeddedSha256": "<SHA-256>" }` ocupa el lugar del campo y debe figurar en `embedded` de la operación. En los tipos heredados, `embedded` de la operación es exactamente el conjunto de sus referencias. Las claves de contenido no portables (`contentBase64` y similares) solo se admiten con una referencia.
+Una configuración no contiene los bytes: una **referencia de contenido** `{ "embeddedSha256": "<SHA-256>" }` ocupa el lugar del campo y debe figurar en `embedded` de la operación. Solo puede ser el valor de un campo de contenido histórico (`Content`, `ContentBase64`, `Csv`, `CsvBase64`, `TemplateCSV`, `TemplateCSVBase64`), a cualquier profundidad. En otro campo o como elemento de un array se rechaza (`config-invalid`), porque ningún formato podría restaurarla. En los tipos heredados, `embedded` de la operación es exactamente el conjunto de sus referencias. Las claves de contenido no portables (`contentBase64` y similares) solo se admiten con una referencia.
 
 ## Formatos anteriores (P1.4-B)
 
@@ -189,7 +189,10 @@ La conversión es documental: bytes de entrada, documento de salida. No abre pro
 
 Las opciones fijan la hora (`UtcNow`), la familia (solo para una receta `Game: "ANY"`), un nombre alternativo y la versión de la aplicación. El resultado lleva el documento sellado y sus `Notes`: lo que la conversión tuvo que decir. Nunca omite algo en silencio.
 
-**Identidades.** Se derivan del SHA-256 de los bytes de origen. Convertir el mismo archivo dos veces da el mismo documento.
+**Determinismo.**
+- Las identidades se derivan del SHA-256 de los bytes de origen.
+- El documento completo depende también de las opciones: `UtcNow` fija `modifiedUtc` (y `createdUtc` si el origen no tiene fecha). La familia y el nombre también influyen.
+- Los mismos bytes con las mismas opciones dan el mismo documento. Las operaciones y su huella no dependen del reloj.
 
 ### Global Template v1
 
@@ -220,6 +223,10 @@ Una receta v1 tiene un único flujo `Util.Rand`. Se siembra una vez por ROM y lo
 - Es la aritmética de `Gen6MintExecutionContract.SeedForRom` (Batch de Preview 4). La suite la compara con esa función y con vectores fijos.
 - `xy-v1` no se sustituye por `dr-seed-1`. Una semilla `legacy-int32` negativa nunca se convierte en positiva.
 - Fuera de X/Y, Batch no usa `rng.seed`: la acción se conserva en el bloque y una nota lo indica.
+- `Game: "ANY"` es `legacy-int32` también en un proyecto X/Y, y vuelve como `ANY`.
+  - El motor no admite modificaciones manuales en una receta `ANY`, así que una receta `ANY` solo manual se rechaza tal cual (`recipe-invalid`).
+  - Un perfil X/Y sin bloque procede de `Game: "XY"` y es `xy-v1`. El lector rechaza uno sin bloque con `legacy-int32`: no se deriva xy-v1 por haber perdido el marco.
+- La ausencia de semilla se conserva como `per-run`: no se inventa una maestra.
 - Un `rng.seed` de X/Y que Batch rechaza (negativo, con signo o fuera de rango) hace fallar la conversión (`seed-invalid`): no se inventa otra semilla.
 - `value` se conserva tal cual en el bloque (`"007"` sigue siendo `"007"`; la maestra es `7`).
 
@@ -273,11 +280,26 @@ Solo cuando el perfil es representable sin cambiar su semántica:
 - la misma semilla;
 - contenidos restaurados con sus bytes;
 - sin `cro` preventivo en el bloque;
-- sin requisitos que Global Template no exprese (solo el juego, `patch:player-level-caps` en `playercaps` y `patch:nature-mints` en el bloque).
+- todos los juegos de la familia: una receta v1 no distingue juegos dentro de ella, así que un perfil limitado a una parte se rechaza;
+- requisitos exactamente iguales a los que la receta resultante impone al ejecutarse, ni más ni menos:
+  - siempre el juego;
+  - `patch:player-level-caps` en `playercaps`, cuyo instalador lo exige;
+  - `patch:nature-mints` en el bloque solo si su `Gen7MintItems` incluye las mentas, porque esa política se niega a ejecutarse sin el parche;
+- solo las omisiones que la propia receta declara: las notas de su `HistoryCoverage` y los assets sin contenido, que siguen en la receta como dependencias. Cualquier otra, de portabilidad, de Profile V1 o añadida, haría parecer completa la receta;
+- ninguna referencia interna sin resolver.
 
 La secuencia se reconstruye solo si hay fases fuera de la del bloque. Una receta clásica vuelve idéntica en forma canónica; una ordenada, con el mismo plan de ejecución.
 
-Cualquier otro caso se rechaza con `export-not-representable` y su motivo: `dr-seed-1`, un requisito sin forma, un contenido binario en un campo de texto o una receta resultante no válida. Nunca se retira una operación. No existe exportación a Profile V1.
+Todas las configuraciones se restauran enteras: parámetros de acciones, `RandSettings`, assets, `MasterBatches` y operaciones. La fase manual vuelve en su orden efectivo: los valores exactos y luego las operaciones en el orden del perfil.
+
+Cualquier otro caso se rechaza con `export-not-representable` y su motivo:
+- `dr-seed-1`;
+- un subconjunto de juegos;
+- un requisito de más o de menos;
+- una omisión que no se puede declarar;
+- un contenido binario en un campo de texto;
+- una referencia sin resolver;
+- una receta resultante no válida. Nunca se retira una operación. No existe exportación a Profile V1.
 
 ## Cobertura y reproducción
 

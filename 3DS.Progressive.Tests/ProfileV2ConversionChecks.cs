@@ -94,6 +94,7 @@ internal static class ProfileV2ConversionChecks
         Cro(check,Code);
         Coverage(check);
         Export(check,Code);
+        Review(check,Code);
         LegacyRules(check,Code);
         Documents(check,Code);
         Independence(check);
@@ -113,7 +114,7 @@ internal static class ProfileV2ConversionChecks
             check(Canon(Cfg(block)["randSettings"])==Canon(Classic(game)["RandSettings"])&&Cfg(block)["recipe"]!["ProgressiveApp"]!["Trades"]!["Mode"]!.GetValue<string>()=="x"&&
                 Cfg(block)["recipe"]!["ProgressiveApp"]!["Gen7MintItems"] is JsonObject,game+"_Classic_NativeSettingsKept");
             var keys=ops.Skip(2).Select(o=>Cfg(o)["operation"]!["Key"]!.GetValue<string>()).ToArray();
-            check(keys.SequenceEqual(["record:a","template-csv:1","template-csv:2","record:b"]),game+"_Classic_KeysAndRepetitionsKept ["+string.Join(",",keys)+"]");
+            check(keys.SequenceEqual(["record:a","template-csv:1","template-csv:2","record:b"]),game+"_Classic_KeysAndRepetitionsKept");
             check(ops.Skip(1).All(o=>o.DependsOn is [var b]&&b==block.Id&&Cfg(o)["step"]!.GetValue<int>()==0&&Cfg(o)["phase"]!.GetValue<string>()=="base")&&Cfg(block)["step"]!.GetValue<int>()==0,
                 game+"_Classic_ManualPhaseDependsOnTheBlock");
             check(ops.All(o=>o.Rng.Mode==ProfileOperationRegistry.RngShared&&o.Rng.Seed is null),game+"_Classic_OneSharedStream");
@@ -405,6 +406,76 @@ internal static class ProfileV2ConversionChecks
             .Document;
         var swapped=text with {Embedded=new(){[Sha(Csv)]=text.Embedded[Sha(Csv)]}};
         check(ProfileV2Converter.ToGlobalTemplate(swapped).Contains("1,40",StringComparison.Ordinal),"Export_TextContentRestoredAsText");
+    }
+
+    private static ProfileV2Document With(ProfileV2Document d,int index,Func<ProfileV2Operation,ProfileV2Operation> edit)=>
+        d with {Operations=d.Operations.Select((o,i)=>i==index?edit(o):o).ToArray()};
+
+    /// <summary>Precisions of the coordinator's review (P1.4-B).</summary>
+    private static void Review(Action<bool,string> check,Action<string,string,Action> code)
+    {
+        // 1. Content references at any depth of the block (action parameters, RandSettings) are restored with their bytes.
+        var deep=Gt("USUM",new JsonArray(Action("trainers.randomize",new JsonObject{["Level"]=4,["Template"]=new JsonObject{["TemplateCSV"]=Csv}}),Action("moves.randomize")),
+            rand:new JsonArray(new JsonObject{["Module"]="Moves",["Values"]=new JsonObject{["CsvBase64"]=Convert.ToBase64String(Binary)}}));
+        var deepDoc=FromGt(deep).Document;var block=Cfg(deepDoc.Operations[0]);
+        check(block["actions"]![0]!["parameters"]!["Template"]!["TemplateCSV"]![ProfileV2Legacy.ReferenceKey]!.GetValue<string>()==Sha(Csv)&&
+            block["randSettings"]![0]!["Values"]!["CsvBase64"]![ProfileV2Legacy.ReferenceKey]!.GetValue<string>()==Sha(Binary)&&
+            deepDoc.Operations[0].Embedded.Order().SequenceEqual(new[]{Sha(Csv),Sha(Binary)}.Order()),"Review_ReferencesInParametersAndRandSettings");
+        string deepJson=ProfileV2Converter.ToGlobalTemplate(deepDoc);
+        check(Canon(JsonNode.Parse(deepJson))==Canon(JsonNode.Parse(GlobalTemplateDocument.Parse(deep.ToJsonString(),"USUM",7).ToJson()))&&
+            !deepJson.Contains(ProfileV2Legacy.ReferenceKey,StringComparison.Ordinal),"Review_Export_ParametersAndRandSettingsRestored");
+        var classic=FromGt(Classic("USUM")).Document;
+        string csvSha=Sha(Csv);
+        ProfileV2Document Referencing(int index,Action<JsonObject> place)=>With(classic,index,o=>o with {Config=Edit(o.Config,place),Embedded=o.Embedded.Append(csvSha).Distinct().ToArray()});
+        var reference=new JsonObject{[ProfileV2Legacy.ReferenceKey]=csvSha};
+        code("config-invalid","Review_ValuesNeverCarryContents",()=>ProfileV2.Write(Referencing(1,c=>c["entries"]![0]!["Content"]=reference.DeepClone())));
+        code("config-invalid","Review_ReferenceOutsideContentFieldRefused",()=>ProfileV2.Write(Referencing(0,c=>c["actions"]![0]!["parameters"]!["Other"]=reference.DeepClone())));
+        code("config-invalid","Review_ReferenceInArrayRefused",()=>ProfileV2.Write(Referencing(0,c=>c["randSettings"]!.AsArray().Add(reference.DeepClone()))));
+        check(ProfileV2.Read(ProfileV2.Write(Referencing(0,c=>c["actions"]![0]!["parameters"]!["Csv"]=reference.DeepClone()))) is var placed&&
+            !ProfileV2Converter.ToGlobalTemplate(placed).Contains(ProfileV2Legacy.ReferenceKey,StringComparison.Ordinal),"Review_Export_NoInternalReferenceLeft");
+
+        // 2. Strict representability.
+        code("export-not-representable","Review_Export_GameSubsetRefused",()=>ProfileV2Converter.ToGlobalTemplate(ProfileV2.Read(ProfileV2.Write(classic with {Target=classic.Target with {Games=["UM"]}}))));
+        code("export-not-representable","Review_Export_MintRequirementNotEnforcedRefused",
+            ()=>ProfileV2Converter.ToGlobalTemplate(ProfileV2.Read(ProfileV2.Write(With(classic,0,o=>o with {Requires=o.Requires.Append("patch:nature-mints").ToArray()})))));
+        var mints=Classic("USUM");mints["ProgressiveApp"]!["Gen7MintItems"]!["Include"]=true;
+        var mintDoc=FromGt(mints).Document;
+        check(mintDoc.Operations[0].Requires.Contains("patch:nature-mints")&&
+            Canon(JsonNode.Parse(ProfileV2Converter.ToGlobalTemplate(mintDoc)))==Canon(JsonNode.Parse(GlobalTemplateDocument.Parse(mints.ToJsonString(),"USUM",7).ToJson())),"Review_Export_EnforcedMintRequirementKept");
+        code("export-not-representable","Review_Export_EnforcedRequirementDroppedRefused",
+            ()=>ProfileV2Converter.ToGlobalTemplate(ProfileV2.Read(ProfileV2.Write(With(mintDoc,0,o=>o with {Requires=o.Requires.Where(r=>r!="patch:nature-mints").ToArray()})))));
+        code("export-not-representable","Review_Export_DocumentOmissionRefused",
+            ()=>ProfileV2Converter.ToGlobalTemplate(ProfileV2.Read(ProfileV2.Write(classic with {Coverage=new("partial",[new("mapas","no incluidos")])}))));
+        var gt=Classic("USUM");
+        gt["ProgressiveApp"]!["ManualEdits"]!["Operations"]!.AsArray().Add(new JsonObject{["Kind"]="resources",["Key"]="res:1",["Payload"]=new JsonObject{["Files"]=new JsonArray()}});
+        code("export-not-representable","Review_Export_PortabilityOmissionRefused",()=>ProfileV2Converter.ToGlobalTemplate(FromGt(gt).Document));
+        var history=Classic("USUM");history["ProgressiveApp"]!["HistoryCoverage"]=new JsonObject{["Version"]=1,["Notes"]=new JsonArray("Restauración de mapa: no se incluyó.")};
+        var historyDoc=FromGt(history).Document;
+        check(historyDoc.Coverage.Level=="partial"&&JsonNode.Parse(ProfileV2Converter.ToGlobalTemplate(historyDoc))!["ProgressiveApp"]!["HistoryCoverage"]!["Notes"]!.AsArray().Count==1,
+            "Review_Export_HistoricalCoverageKeptInTheRecipe");
+        var dependency=FromGt(Gt("USUM",new JsonArray(Action("personal.modify-all")),assets:new JsonArray(new JsonObject{["FileName"]="stats.csv",["Sha256"]=Sha(Csv)}))).Document;
+        check(dependency.Operations[0].Coverage.Omitted.Any(o=>o.What=="dependency:stats.csv")&&
+            JsonNode.Parse(ProfileV2Converter.ToGlobalTemplate(dependency))!["Assets"]![0]!["FileName"]!.GetValue<string>()=="stats.csv","Review_Export_DependencyKeptInTheRecipe");
+        code("legacy-order","Review_ValuesBeforeTheirPhaseOperations",()=>ProfileV2.Write(classic with {Operations=[classic.Operations[0],classic.Operations[2],classic.Operations[1],..classic.Operations[3..]]}));
+        var order=JsonNode.Parse(ProfileV2Converter.ToGlobalTemplate(classic))!["ProgressiveApp"]!["ManualEdits"]!;
+        check(order["Operations"]!.AsArray().Select(o=>o!["Key"]!.GetValue<string>()).SequenceEqual(["record:a","template-csv:1","template-csv:2","record:b"])&&
+            order["Entries"]!.AsArray().Count==1,"Review_Export_EffectiveOrderKept");
+
+        // 3. Seeds and provenance. Game ANY is legacy-int32 even in an X/Y project, and never becomes xy-v1 by losing its frame:
+        // the engine refuses manual edits in an ANY recipe, so a manual-only ANY recipe is refused as it is, and a blockless X/Y profile is xy-v1.
+        var anyBlock=Gt("ANY",new JsonArray(Action("trainers.randomize")),family:"XY");anyBlock["Generation"]=6;
+        var anyDoc=FromGt(anyBlock,Options with {Family="XY"}).Document;
+        check(anyDoc.Seed==new ProfileV2Seed(ProfileV2.LegacySeed,ProfileV2.PerRun)&&Cfg(anyDoc.Operations[0])["recipe"]!["Game"]!.GetValue<string>()=="ANY"&&
+            JsonNode.Parse(ProfileV2Converter.ToGlobalTemplate(anyDoc))!["Game"]!.GetValue<string>()=="ANY","Review_AnyInXyStaysLegacyInt32");
+        code("recipe-invalid","Review_AnyManualOnlyRefusedAsTheEngineDoes",()=>FromGt(Gt("ANY",new JsonArray(Action(ManualEditTemplate.ActionId)),new JsonArray(Record("record:a")),family:"XY"),Options with {Family="XY"}));
+        var xyOnly=FromGt(Gt("XY",new JsonArray(Action(ManualEditTemplate.ActionId)),new JsonArray(Record("record:a")))).Document;
+        check(xyOnly.Seed==new ProfileV2Seed(ProfileV2.XySeed,ProfileV2.PerRun)&&JsonNode.Parse(ProfileV2Converter.ToGlobalTemplate(xyOnly))!["Game"]!.GetValue<string>()=="XY",
+            "Review_XyWithoutBlockStaysXy");
+        code("seed-invalid","Review_XyWithoutBlockNeverLegacyInt32",()=>ProfileV2.Write(xyOnly with {Seed=new(ProfileV2.LegacySeed,ProfileV2.PerRun)}));
+        // Determinism covers the bytes and the options: the operations do not depend on the clock, the document does.
+        var later=FromGt(Classic("USUM"),Options with {UtcNow=Now.AddDays(1)}).Document;
+        check(later.Integrity.OperationsSha256==classic.Integrity.OperationsSha256&&later.ModifiedUtc!=classic.ModifiedUtc&&
+            later.Integrity.DocumentSha256!=classic.Integrity.DocumentSha256&&FromGt(Classic("USUM")).Document.Integrity==classic.Integrity,"Review_DeterminismDependsOnOptions");
     }
 
     private static void LegacyRules(Action<bool,string> check,Action<string,string,Action> code)
