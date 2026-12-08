@@ -96,6 +96,11 @@ El mismo motor cubre los editores que escriben CRO. No hay un segundo sistema de
 - **Modo.** Una operación nueva del editor es preventiva. La receta lo registra en `record` (estáticos Gen6), `shops7` y `tutors7`. Una receta **sin** marcador se reproduce en modo heredado: los bytes que el editor escribía antes, sin tocar `static.crr` (las tiendas SM ya rehacían los hashes de `Shop.cro`; las compras únicas USUM conservan su reconstrucción completa de `static.crr`).
 - **Batch, Global Template y perfiles.** Las reproducciones que no registran el modo (secciones nativas de estáticos, tiendas y tutores, validaciones de Batch y finalizadores de mentas y compras únicas) siguen en modo heredado hasta P1.4.
 - **Historial V3.** Además de los parámetros de HOTFIX-03, las operaciones capturadas (`statics.randomize`, `shops.*`, `tutors.randomize`) guardan `CroIntegrity` en su configuración y acreditan los demás CRO como lecturas.
+- **Validación jugable (08-12-2026).** El propietario aprobó las dos candidatas preparadas con `--cro-editors-candidates`, con todas sus comprobaciones jugables:
+  - Pokémon Y, SHA-256 `74496B02C62AC95BF006404BA1B6AEAF5136670FFCCD17F4FCD2BFED67A621F6`: iniciales de Kalos y Kanto editados con su selector, y regalos y estáticos randomizados.
+  - Pokémon Ultra Luna, SHA-256 `3756EA5215E849D9B0097DEFEB2A737EC0016F4475565669A1F4D77B20A8DC76`: Player Level Caps y Persistent Items (HOTFIX-03), mentas, tiendas y BP randomizadas con mentas, compras únicas, tutores randomizados a 1 PB y Disfraz (HOTFIX-02).
+
+  En ambas, la integridad CRO/CRR era correcta antes de reconstruir sin ninguna reparación, y la reextracción de la imagen coincide con el proyecto archivo por archivo. La aprobación cubre esas dos imágenes y sus secuencias. No se extiende a X, Rubí Omega, Zafiro Alfa, Sol, Luna ni Ultra Sol, ni a Global Template, Batch o perfiles, que siguen en modo heredado hasta P1.4.
 
 ## Pruebas
 
