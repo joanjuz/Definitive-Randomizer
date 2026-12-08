@@ -93,7 +93,7 @@ internal static class HistoryExtensionFile
         catch(JsonException){return (HistoryExtensionState.Corrupt,null,"La extensión del historial no se puede leer.");}
     }
     private static string? Text(JsonNode? node)=>node is JsonValue value&&value.TryGetValue(out string? text)?text:null;
-    private static bool HasDuplicates(JsonElement element)
+    internal static bool HasDuplicates(JsonElement element)
     {
         if(element.ValueKind==JsonValueKind.Array)return element.EnumerateArray().Any(HasDuplicates);
         if(element.ValueKind!=JsonValueKind.Object)return false;
