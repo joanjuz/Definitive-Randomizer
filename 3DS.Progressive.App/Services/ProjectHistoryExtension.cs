@@ -75,23 +75,43 @@ public sealed partial class ProjectHistory
     /// The extension change that must join the commit of the entry <paramref name="entryId"/>, or null when there is nothing
     /// to add: an ordinary edit never touches the extension.
     /// </summary>
-    private FileChange? PrepareExtension(HistoryDocument before,byte[] journal,Guid entryId,HistoryOperation? operation,HistoryOperationRecord? record)
+    private FileChange? PrepareExtension(HistoryDocument before,byte[] journal,Guid entryId,HistoryOperation? operation,HistoryOperationRecord? record)=>
+        PrepareExtension(before,journal,[(entryId,operation,record)]);
+
+    /// <summary>
+    /// The extension change for several new entries of one commit (a profile application, P1.4-C2), in journal order. Each row is what
+    /// the single-entry form would add; the extension is read and written once.
+    /// </summary>
+    private FileChange? PrepareExtension(HistoryDocument before,byte[] journal,IReadOnlyList<(Guid Entry,HistoryOperation? Operation,HistoryOperationRecord? Record)> rows)
     {
         ExtensionNotice=null;
         // Hashed as it will be read back from the journal.
         var after=Normalize(JsonSerializer.Deserialize<HistoryDocument>(journal,Json)!);
-        var entry=after.Entries.Last(e=>e.Id==entryId);
-        Guid target=Guid.Empty;
-        bool undo=entry.Parameters.TryGetValue("UndoOf",out var raw)&&Guid.TryParse(raw,out target);
-        if(record is null&&!(undo&&File.Exists(ExtensionPath)))return null;
+        bool exists=File.Exists(ExtensionPath);
+        var work=new List<(HistoryEntry Entry,HistoryOperation? Operation,HistoryOperationRecord? Record,Guid Target)>();
+        foreach(var (entryId,operation,record) in rows)
+        {
+            var entry=after.Entries.Last(e=>e.Id==entryId);
+            Guid target=Guid.Empty;
+            bool undo=entry.Parameters.TryGetValue("UndoOf",out var raw)&&Guid.TryParse(raw,out target);
+            if(record is null&&!(undo&&exists))continue;
+            work.Add((entry,operation,record,target));
+        }
+        if(work.Count==0)return null;
         var (state,root,problem)=LoadExtension(out var source);
         if(state==HistoryExtensionState.Incompatible){ExtensionNotice=problem+" Se conserva sin cambios; esta operación queda sin extensión.";return null;}
-        HistoryReversalRecord? reversal=null;
-        if(record is null)
+        var reversals=new Dictionary<Guid,HistoryReversalRecord>();
+        if(work.Any(w=>w.Record is null))
         {
-            if(root is null){ExtensionNotice=problem;return null;}
-            if(!HistoryExtensionFile.Link(before,root,state,null,ReadBlob).Links.TryGetValue(target,out var link))return null;
-            reversal=HistoryExtensionFile.Reverse(target,link);
+            if(root is null)ExtensionNotice=problem;
+            else
+            {
+                var links=HistoryExtensionFile.Link(before,root,state,null,ReadBlob).Links;
+                foreach(var w in work.Where(w=>w.Record is null))
+                    if(links.TryGetValue(w.Target,out var link))reversals[w.Entry.Id]=HistoryExtensionFile.Reverse(w.Target,link);
+            }
+            work.RemoveAll(w=>w.Record is null&&!reversals.ContainsKey(w.Entry.Id));
+            if(work.Count==0)return null;
         }
         if(state==HistoryExtensionState.Corrupt)
         {
@@ -106,22 +126,26 @@ public sealed partial class ProjectHistory
             source=HistoryExtensionFile.Bytes(HistoryExtensionFile.Empty());CreateFile(ExtensionPath,source);
             root=HistoryExtensionFile.Parse(source).Root!;
         }
-        var entries=(JsonObject)root["Entries"]!;var applications=(JsonObject)root["Applications"]!;string key=entryId.ToString("D");
-        if(entries.ContainsKey(key))throw new InvalidDataException("La extensión ya describe la nueva entrada.");
-        if(record is not null)
+        var entries=(JsonObject)root["Entries"]!;var applications=(JsonObject)root["Applications"]!;
+        foreach(var (entry,operation,record,_) in work)
         {
-            var application=JsonSerializer.SerializeToNode(operation!.Application)!;
-            if(applications.TryGetPropertyValue(record.ApplicationId,out var existing))
+            string key=entry.Id.ToString("D");
+            if(entries.ContainsKey(key))throw new InvalidDataException("La extensión ya describe la nueva entrada.");
+            if(record is not null)
             {
-                if(!JsonNode.DeepEquals(existing,application))throw new InvalidDataException("La aplicación ya está registrada con otros datos.");
-                if(entries.Any(p=>p.Value is JsonObject row&&row["Op"] is JsonObject op&&op["ApplicationId"]?.ToString()==record.ApplicationId&&op["OperationId"]?.ToString()==record.OperationId))
-                    throw new InvalidDataException("La operación ya figura en esta aplicación.");
+                var application=JsonSerializer.SerializeToNode(operation!.Application)!;
+                if(applications.TryGetPropertyValue(record.ApplicationId,out var existing))
+                {
+                    if(!JsonNode.DeepEquals(existing,application))throw new InvalidDataException("La aplicación ya está registrada con otros datos.");
+                    if(entries.Any(p=>p.Value is JsonObject row&&row["Op"] is JsonObject op&&op["ApplicationId"]?.ToString()==record.ApplicationId&&op["OperationId"]?.ToString()==record.OperationId))
+                        throw new InvalidDataException("La operación ya figura en esta aplicación.");
+                }
+                else applications[record.ApplicationId]=application;
+                foreach(byte[] bytes in operation.Embedded)StoreBlob(bytes);
             }
-            else applications[record.ApplicationId]=application;
-            foreach(byte[] bytes in operation.Embedded)StoreBlob(bytes);
+            entries[key]=JsonSerializer.SerializeToNode(new HistoryExtensionEntry(HistoryCanonical.Entry,HistoryCanonical.EntrySha256(entry),record,reversals.GetValueOrDefault(entry.Id)));
         }
-        entries[key]=JsonSerializer.SerializeToNode(new HistoryExtensionEntry(HistoryCanonical.Entry,HistoryCanonical.EntrySha256(entry),record,reversal));
-        root["Journal"]=new JsonObject{["Path"]=Path.GetFileName(_path),["EntryCount"]=after.Entries.Count,["LastEntryId"]=key,["Sha256"]=Hash(journal)};
+        root["Journal"]=new JsonObject{["Path"]=Path.GetFileName(_path),["EntryCount"]=after.Entries.Count,["LastEntryId"]=work[^1].Entry.Id.ToString("D"),["Sha256"]=Hash(journal)};
         byte[] proposed=HistoryExtensionFile.Bytes(root);
         if(proposed.LongLength>HistoryExtensionFile.MaxBytes)throw new InvalidDataException("La extensión del historial superaría su tamaño máximo.");
         return new FileChange(ExtensionPath,source!,proposed);

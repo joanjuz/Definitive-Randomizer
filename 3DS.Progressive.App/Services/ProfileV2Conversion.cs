@@ -638,6 +638,30 @@ internal static class ProfileV2Converter
                 if(!(op==block&&o.What.StartsWith("dependency:",StringComparison.Ordinal)&&block.Config["assets"]!.AsArray().OfType<JsonObject>()
                        .Any(a=>"dependency:"+a["FileName"]==o.What&&ProfileV2Legacy.ContentFields.All(f=>a[f] is null))))
                     throw Fail("export-not-representable","Global Template v1 no puede declarar la omisión «"+o.What+"» de "+op.Title+".");
+        var (json,exported)=Recipe(d,d.Operations);
+        // Requirements: exactly those the recipe itself enforces when it runs (its game; the Player Level Caps installer; the mint
+        // policy, which refuses to run without the patch). Any other one would be lost: refused, never relaxed.
+        bool mints=UsumMintItemPolicy.Read(exported);
+        foreach(var op in d.Operations)
+        {
+            var enforced=new HashSet<string>(StringComparer.Ordinal){gameReq};
+            if(op.Type==ProfileOperationRegistry.LegacyManual&&op.Config["operation"]!["Kind"]!.GetValue<string>()=="playercaps")enforced.Add(CapsPatch);
+            if(op==block&&mints)enforced.Add(MintPatch);
+            if(!enforced.SetEquals(op.Requires))
+                throw Fail("export-not-representable","Global Template v1 no garantiza los requisitos de "+op.Title+" ("+string.Join(", ",op.Requires)+"); aplicaría "+string.Join(", ",enforced)+".");
+        }
+        return json;
+    }
+
+    /// <summary>
+    /// The Global Template v1 recipe that runs one legacy stream: the whole document of a converted recipe, or the consecutive operations
+    /// of one embedded stream (P1.4-C2 runner). Contents are restored with their bytes, the manual phase in its effective order and the
+    /// sequence only when there are phases outside the block's. It checks what the engine needs, not what an export may declare.
+    /// </summary>
+    internal static (string Json,GlobalTemplateDocument Template) Recipe(ProfileV2Document d,IReadOnlyList<ProfileV2Operation> operations)
+    {
+        string family=d.Target.Family;
+        var block=operations.SingleOrDefault(o=>o.Type==ProfileOperationRegistry.LegacyBlock);
         JsonNode Restore(JsonNode node)
         {
             var copy=node.DeepClone();
@@ -673,7 +697,7 @@ internal static class ProfileV2Converter
         root["Assets"]=blockConfig?["assets"]!.DeepClone()??new JsonArray();
         var app=root["ProgressiveApp"] as JsonObject;
         if(blockConfig?["masterBatches"] is JsonObject {Count:>0} batches)(app??=new())["MasterBatches"]=batches.DeepClone();
-        var manualOps=d.Operations.Where(o=>o.Type!=ProfileOperationRegistry.LegacyBlock).ToArray();
+        var manualOps=operations.Where(o=>o.Type!=ProfileOperationRegistry.LegacyBlock).ToArray();
         if(manualOps.Length>0)
         {
             app??=new();
@@ -690,7 +714,7 @@ internal static class ProfileV2Converter
             if(manualOps.Any(o=>!Base(o)))
             {
                 var steps=new JsonArray();
-                foreach(var group in d.Operations.GroupBy(o=>o.Config["step"]!.GetValue<int>()))
+                foreach(var group in operations.GroupBy(o=>o.Config["step"]!.GetValue<int>()))
                 {
                     if(group.Any(o=>o.Type==ProfileOperationRegistry.LegacyBlock||Base(o)))steps.Add(new JsonObject{["Kind"]="actions"});
                     else steps.Add(new JsonObject{["Kind"]="operations",["Keys"]=new JsonArray(group.Select(o=>(JsonNode)o.Config["operation"]!["Key"]!.DeepClone()).ToArray())});
@@ -709,17 +733,6 @@ internal static class ProfileV2Converter
         try{exported=GlobalTemplateDocument.Parse(json,family,d.Target.Generation);}
         catch(Exception e)when(e is InvalidDataException or InvalidOperationException or JsonException or FormatException or KeyNotFoundException or NullReferenceException)
         {throw Fail("export-not-representable","La receta resultante no sería válida: "+e.Message);}
-        // Requirements: exactly those the recipe itself enforces when it runs (its game; the Player Level Caps installer; the mint
-        // policy, which refuses to run without the patch). Any other one would be lost: refused, never relaxed.
-        bool mints=UsumMintItemPolicy.Read(exported);
-        foreach(var op in d.Operations)
-        {
-            var enforced=new HashSet<string>(StringComparer.Ordinal){gameReq};
-            if(op.Type==ProfileOperationRegistry.LegacyManual&&op.Config["operation"]!["Kind"]!.GetValue<string>()=="playercaps")enforced.Add(CapsPatch);
-            if(op==block&&mints)enforced.Add(MintPatch);
-            if(!enforced.SetEquals(op.Requires))
-                throw Fail("export-not-representable","Global Template v1 no garantiza los requisitos de "+op.Title+" ("+string.Join(", ",op.Requires)+"); aplicaría "+string.Join(", ",enforced)+".");
-        }
-        return json;
+        return (json,exported);
     }
 }

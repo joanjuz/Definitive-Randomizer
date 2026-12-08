@@ -259,7 +259,17 @@ internal static class ProfileV2FromHistory
                 if(op.Preconditions.Length>0)extra.Add(new("precondiciones","La receta sin bloque del motor no puede declarar las precondiciones registradas."));
             }
             string potential=ProfileOperationRegistry.Min([h.Potential(entry),cap]);
-            string stream=Identity(Id(op.InstanceId,"stream"),op.InstanceId);
+            // A stream applied by the Profile V2 runner (P1.4-C2) records the identities it ran with: they are kept, as any OperationId is.
+            var recordedIds=RecordedIdentities(op.Config,ops.Count);
+            string stream=Identity(recordedIds?.Stream??Id(op.InstanceId,"stream"),op.InstanceId);
+            if(recordedIds is not null)
+            {
+                var map=new Dictionary<string,string>(StringComparer.Ordinal);
+                for(int i=0;i<ops.Count;i++)map[ops[i].Id]=Identity(recordedIds.Value.Operations[i],op.InstanceId);
+                ops=ops.Select(o=>o with {Id=map[o.Id],DependsOn=o.DependsOn?.Select(r=>map.GetValueOrDefault(r,r)).ToArray()}).ToList();
+                foreach(var id in map.Values)_ids.Remove(id);
+                _notes.Add("Global Template «"+built.Template.Name+"»: conserva las identidades con las que lo aplicó el perfil.");
+            }
             var inputs=Inputs(op.Dependencies,extra);
             for(int i=0;i<ops.Count;i++)
             {
@@ -298,6 +308,20 @@ internal static class ProfileV2FromHistory
         }
 
         // ---- helpers ------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The profile identities a runner application recorded (<c>Profile</c>: its embedded stream, if any, and one identity per operation
+        /// of the converted recipe, in order), or null when they are absent or do not match the recipe: then they are derived as before.
+        /// </summary>
+        private static (string? Stream,string[] Operations)? RecordedIdentities(JsonObject config,int count)
+        {
+            if(config[ProfileRunner.ProfileIdentitiesKey] is not JsonObject p||p["Operations"] is not JsonArray list||list.Count!=count)return null;
+            var ids=list.Select(Text).OfType<string>().ToArray();
+            if(ids.Length!=count||ids.Any(id=>!ProfileV2.IsId(id))||ids.Distinct(StringComparer.Ordinal).Count()!=count)return null;
+            string? stream=Text(p["Stream"]);
+            if(stream is not null&&(!ProfileV2.IsId(stream)||ids.Contains(stream)))return null;
+            return (stream,ids);
+        }
 
         /// <summary>The recorded identity when the profile does not have it yet; otherwise one derived from the instance. Seeds never change.</summary>
         private string Identity(string recorded,string instance)

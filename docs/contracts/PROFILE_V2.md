@@ -2,7 +2,7 @@
 
 Contrato del perfil unificado. El perfil será la fuente principal de configuración. Describe operaciones ordenadas con su configuración efectiva. No es un sistema paralelo al historial: reutiliza los tipos, identidades y semillas de la [extensión V3 del historial](../3ds-progressive/HISTORIAL_EXTENSION_V3.md) y de [dr-seed-1](../3ds-progressive/SEMILLAS_DR_SEED_1.md).
 
-**Estado (P1.4-C1):** infraestructura (P1.4-A: modelo, lectura y escritura estrictas, validación, integridad y registro de tipos), conversores documentales desde Global Template v1 y Profile V1, con la exportación de compatibilidad a Global Template v1 (P1.4-B, «Formatos anteriores»), y creación desde el historial efectivo con perfiles mixtos (P1.4-C1, «Creación desde el historial»). Todavía no existen los ejecutores. Global Template, Profile V1 y Batch no cambian. Código: `ProfileV2.cs`, `ProfileV2Registry.cs`, `ProfileV2Conversion.cs` y `ProfileV2History.cs` (`3DS.Progressive.App/Services`). Pruebas: `--profile-v2-only`, `--profile-v2-conversion-only` y `--profile-v2-history-only`.
+**Estado (P1.4-C2):** infraestructura (P1.4-A: modelo, lectura y escritura estrictas, validación, integridad y registro de tipos), conversores documentales desde Global Template v1 y Profile V1, con la exportación de compatibilidad a Global Template v1 (P1.4-B, «Formatos anteriores»), creación desde el historial efectivo con perfiles mixtos (P1.4-C1, «Creación desde el historial») y runner común con los ejecutores de los tipos heredados (P1.4-C2, «Ejecución»). Los tipos modernos todavía no tienen ejecutor (P1.4-C3, C4 y D). Global Template, Profile V1 y Batch no cambian para el usuario. Código: `ProfileV2.cs`, `ProfileV2Registry.cs`, `ProfileV2Conversion.cs`, `ProfileV2History.cs` y `ProfileRunner.cs` (`3DS.Progressive.App/Services`). Pruebas: `--profile-v2-only`, `--profile-v2-conversion-only`, `--profile-v2-history-only` y `--profile-runner-only`.
 
 ## Documento
 
@@ -89,7 +89,7 @@ Son cinco preguntas separadas:
 
 1. ¿Se conoce el tipo?
 2. ¿Es válida su configuración?
-3. ¿Tiene ejecutor? Ningún tipo lo tiene todavía.
+3. ¿Tiene ejecutor? Solo los tres tipos heredados (P1.4-C2). Un tipo reconocido sin ejecutor bloquea la selección que lo incluye.
 4. ¿Cuál es su reproducción potencial?
 5. ¿Está verificada? Un documento nunca lo acredita.
 
@@ -115,7 +115,7 @@ Las restricciones de orden y los conflictos entre tipos están vacíos hasta que
 
 Nunca completa la selección por su cuenta: el usuario debe añadir la dependencia o quitar la operación. Una selección se aplica en el orden del perfil.
 
-**Tipos heredados.** Solo existen en perfiles. Configuración cerrada; `engine` es siempre `"global-template-v1"`. Ninguno tiene ejecutor (P1.4-C) y su reproducción máxima es `seeded`.
+**Tipos heredados.** Solo existen en perfiles. Configuración cerrada; `engine` es siempre `"global-template-v1"`. Los ejecuta `ProfileLegacyExecutor` con el motor del Global Template (P1.4-C2, «Ejecución») y su reproducción máxima es `seeded`.
 
 - `legacy-engine-block` (esquema 2; el esquema 1 de P1.4-A no llegó a escribirse y se rechaza):
   - `actions`: `[{ id, parameters }]`, en el orden de la receta, únicas sin distinguir mayúsculas (limitación del motor), sin `recipe.ordered-sequence` y con al menos una acción distinta de `manual-edits.apply`: nunca hay bloques vacíos;
@@ -219,6 +219,88 @@ Nada se recorta dentro de una operación. Solo quedan en `embedded` los contenid
 **CRO/CRR.** En los tipos que lo admiten, el modo sale del marcador `CroIntegrity` de la entrada del diario, de `Parameters` o de `Settings`. Sin marcador queda heredado. Un marcador de un tipo que no admite `cro` se conserva solo dentro de su configuración.
 
 **Límite.** 4 MiB, como cualquier perfil: por encima se rechaza (`too-large`) y no se retira nada.
+
+## Ejecución (P1.4-C2)
+
+`ProfileRunner` aplica un perfil a un proyecto 3DS abierto en seis fases: **planificar → preparar → ejecutar → comprobar → confirmar → informar**. Es el único motor de ejecución de perfiles; Global Template, Profile V1 y Batch siguen con sus rutas.
+
+### Planificación
+
+`Plan` no escribe nada en el proyecto ni en el historial y no ejecuta ninguna operación. Comprueba, por este orden:
+
+1. integridad del documento (se relee con el lector estricto);
+2. destino (plataforma, familia y generación);
+3. selección parcial (`SelectionProblem`); un flujo heredado se elige entero (`legacy-stream-partial`);
+4. por operación: tipo y algoritmo, configuración (con sus contenidos incorporados), ejecutor disponible, configuración que el ejecutor acepta, requisitos y contenidos (presentes y con su huella);
+5. semilla maestra (`fixed`, la indicada o un sorteo) y la semilla de cada unidad;
+6. compatibilidad del ejecutor con el proyecto;
+7. precondiciones.
+
+Cada problema es un diagnóstico con código y operación (`type-unknown`, `config-invalid`, `executor-missing`, `algo-unsupported`, `requirement-unmet`, `requirement-unverifiable`, `content-missing`, `content-altered`, `seed-fixed`, `seed-unsupported`, `precondition-failed`, `selection-invalid`, `legacy-stream-partial`, `target-incompatible`, `family-incompatible`, `executor-incompatible`...). Un plan con problemas no se ejecuta (`plan-blocked`). Nada se reordena, deduplica, completa ni omite en silencio: una operación sin ejecutor bloquea la selección que la incluye, y basta con excluirla para aplicar el resto.
+
+**Requisitos.** `game:` se comprueba contra el proyecto. Los demás de una operación moderna necesitan respuesta de `Capabilities` (`requirement-unverifiable` si no la hay). Los de un bloque heredado los comprueba el motor, como siempre.
+
+**Precondiciones.** Los errores estáticos se separan de las precondiciones dinámicas:
+
+- `operation`: la instancia debe estar vigente en el historial efectivo.
+- `file` y `record`: se comprueban al planificar si ninguna unidad anterior puede escribirlos (`MayWrite` del ejecutor); si no, justo antes de su unidad, sobre el estado que dejan las anteriores (`BeforeUnit`).
+
+**`inputs`** son evidencia, nunca requisito: el plan informa si coinciden (`InputsMatch`) y, si no, que la reproducción exacta no está acreditada.
+
+### Unidades y semillas
+
+Una **unidad** es lo que ejecuta un ejecutor de una vez:
+
+- una operación moderna; su `RngContext` sale de `ProfileV2.Resolve` (`derived` por identidad, `explicit` con el registro íntegro, `none`);
+- un flujo heredado: las operaciones `shared` consecutivas, con la semilla de su flujo incrustado (`StreamContext`, tal cual) o, en una conversión, `RunSeed` con el sorteo de la ejecución (`LegacyDraw`).
+
+Nunca se deriva una semilla de posiciones ni de contadores y una `legacy-int32` negativa no se convierte en positiva. Cada unidad aleatoria corre dentro de su `RngScope` (o `EnterLegacyBlock`): el generador global y los estados estáticos registrados se restauran al terminar, con éxito, excepción o cancelación.
+
+**`rng.seed` de X/Y.** El puente del motor acepta una semilla forzada (`Seed` de la petición): con ella no aplica su serie `SeedForRom`. Así:
+
+- receta convertida `xy-v1` `fixed`: el runner calcula una vez `RunSeed` (= la serie de Batch para la ROM 0) y la pasa al motor; se aplica una sola vez;
+- receta convertida `per-run`: semilla nueva no negativa, como el Global Template del editor;
+- flujo incrustado (perfil creado desde el historial): se usa la semilla registrada; el `rng.seed` de su receta no la reinterpreta ni la sustituye;
+- la acción `rng.seed` se conserva en el bloque, donde el motor no hace nada con ella.
+
+Regenerar la semilla de un flujo incrustado es una acción explícita reservada a P1.5. Una semilla X/Y negativa se rechaza al planificar (`seed-unsupported`).
+
+### Ejecución y transacción
+
+- **Preparación:** `ProfileStage` es una copia privada del proyecto (copia al primer cambio; carpetas temporales propias con prefijo `DR-profile-run-`, que se borran siempre). El proyecto y las ROM originales no se tocan durante la ejecución.
+- **Ejecutores modernos:** leen y escriben el staging. Las capturas del historial están suprimidas: el runner registra cada unidad una sola vez.
+- **Ejecutor heredado** (`ProfileLegacyExecutor`): reconstruye la receta con sus contenidos incorporados (`ProfileV2Converter.Recipe`; sin archivos externos), ejecuta el motor del Global Template en una copia limpia del staging y adopta el resultado (sin crear ni borrar archivos). La fase manual base va dentro de la pasada del motor, antes de los finalizadores; las recetas clásicas, ordenadas y solo manuales y los marcadores CRO/CRR se comportan como en el Global Template.
+- **Comprobación:** antes de confirmar se verifica que el proyecto y el historial no cambiaron desde el plan (`plan-stale`, `source-changed`).
+- **Confirmación:** una aplicación es **una transacción** (`CommitSequence`): archivos del juego, diario y extensión V3 se reemplazan juntos o nada (`FileTransaction` y diario de recuperación). Un fallo, una cancelación o un corte antes o durante la confirmación no dejan cambios parciales.
+
+**Registro en Historial V3.** Una entrada por unidad, con huellas intermedias reales:
+
+- unidad moderna: `HistoryOperation` con `ApplicationId`, `OperationId`, `InstanceId` nuevo, algoritmo, configuración efectiva, semilla y contexto, dependencias, precondiciones, contenidos y potencial;
+- flujo heredado: la entrada maestra de Global Template y sus filas por acción, como el Global Template, y un registro `global-template.apply` con la semilla `legacy-int32` del flujo. No se fabrican registros por operación: el motor no los separa. Las identidades del perfil viajan en el nodo `Profile` de la configuración y `ProfileV2FromHistory` las recupera si la receta se reconstruye con el mismo número de operaciones;
+- la aplicación (`Source: "profile"`) lleva `ProfileId`, `ProfileOperationsSha256` y la semilla maestra.
+
+Un perfil creado después desde ese historial conserva identidades, semillas, orden y contenidos.
+
+**Deshacer y rehacer.** Los puntos de restauración se agrupan por aplicación. `ProfileRunner.Undo` deshace la aplicación entera en una transacción (sus entradas, de la más reciente a la más antigua) y `Redo` la rehace sin volver a ejecutar nada. Ambos siguen la cadena de deshacer de cada entrada, así que conviven con el «Deshacer» ordinario de una sola unidad.
+
+### Informe
+
+`ProfileRunReport` separa:
+
+- cobertura (`complete` o `partial`, con motivos; una selección parcial es `partial`);
+- potencial de reproducción (el mínimo de las unidades; nunca sube por ejecutar);
+- resultado por unidad (semilla, instancia, avisos);
+- verificación (`Verified` siempre `false`: ejecutar no verifica).
+
+Las limitaciones heredadas (`orden-manual` y las demás de `coverage.omitted`) se conservan y se informan. Las verificaciones y las reproducciones exactas quedan para P1.5 y P1.6.
+
+### Límites conocidos
+
+- La comprobación previa del motor heredado valida contra el proyecto real, no contra el staging.
+- Cada unidad heredada copia el proyecto completo.
+- Dentro de una familia no se distingue el juego concreto (US/UM).
+- Tras aplicar, el editor debe recargar el proyecto, como tras un Global Template.
+- La comparación con el motor original se hace con proyectos sintéticos. La validación con ROM reales y en juego queda para P1.4-E y P1.7.
 
 ## Canonicalización e integridad
 
@@ -429,3 +511,10 @@ Se conservan y se validan, pero nunca acreditan. Un perfil importado no adquiere
 | Obtener la aplicación en el historial | `ProfileV2.Application` |
 
 Ninguna de estas funciones abre ni modifica un proyecto.
+
+| Uso (P1.4-C2) | API |
+| --- | --- |
+| Planificar sin escribir nada | `ProfileRunner.Plan(perfil, sesión, opciones, ejecutores)` → `ProfilePlan` |
+| Ejecutar un plan ejecutable | `ProfileRunner.ExecuteAsync(plan, sesión, cancelación)` → `ProfileRunReport` |
+| Deshacer o rehacer una aplicación completa | `ProfileRunner.Undo(sesión, aplicación)` y `ProfileRunner.Redo(sesión, aplicación)` |
+| Registrar ejecutores | `ProfileExecutorRegistry` (`Default` solo contiene `ProfileLegacyExecutor`; `With` crea otro registro sin tocar el de producción) |

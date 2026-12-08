@@ -122,7 +122,7 @@ internal static class ProfileV2ConversionChecks
             check(d.Reproduction.Potential=="rules"&&ops.All(o=>o.Reproduction.Potential=="rules"),game+"_Classic_AtMostRulesWithoutSeed");
             check(d.Target.Family==game&&d.Target.Generation==Generation(game)&&d.Provenance.SourceFormat=="gt-v1"&&d.Provenance.SourceSha256==Sha(Bytes(Classic(game)))&&
                 d.Name=="Receta "+game&&d.Provenance.SourceCreatedUtc=="2026-12-01T10:00:00.0000000Z"&&d.CreatedUtc=="2026-12-01T10:00:00Z",game+"_Classic_TargetAndProvenance");
-            check(ops.All(o=>o.Requires.Contains("game:"+game.ToLowerInvariant()))&&ops.All(o=>!ProfileV2.Status(o).Executable&&!ProfileV2.Status(o).Verified),game+"_Classic_RequirementsAndNoExecutor");
+            check(ops.All(o=>o.Requires.Contains("game:"+game.ToLowerInvariant()))&&ops.All(o=>ProfileV2.Status(o).Executable&&!ProfileV2.Status(o).Verified),game+"_Classic_RequirementsExecutableNotVerified");
             check(ops[2].Section=="manual.record"&&ops[3].Section=="manual.template-csv"&&ops[1].Section=="manual.personal-fields",game+"_Classic_Sections");
         }
     }
@@ -192,7 +192,7 @@ internal static class ProfileV2ConversionChecks
             inert.Notes.Any(n=>n.Contains("inertes")),"Inert_UnselectedOperationsNotRunnable");
     }
 
-    private static JsonObject Ordered(bool withSeed=false)
+    internal static JsonObject Ordered(bool withSeed=false)
     {
         var actions=new JsonArray(Action("trainers.randomize"),Action(ManualEditTemplate.ActionId),Action(RecipeSequence.Marker));
         if(withSeed)actions.Insert(0,Action("rng.seed",new JsonObject{["value"]="99"}));
@@ -360,7 +360,7 @@ internal static class ProfileV2ConversionChecks
         check(d.Operations.All(o=>o.Reproduction.Potential!="exact")&&d.Verifications.Length==0,"Coverage_NeverExactFromAConversion");
     }
 
-    private static string[] Plan(string json)
+    internal static string[] Plan(string json)
     {
         // What runs, in order: steps of the sequence (or the classic single step) with their operations and the recipe's actions.
         var root=JsonNode.Parse(json)!.AsObject();
@@ -508,8 +508,8 @@ internal static class ProfileV2ConversionChecks
         code("rng-invalid","Legacy_SharedHasNoOwnSeed",()=>ProfileV2.Write(With(ops[0] with {Rng=new(ProfileOperationRegistry.RngShared,RngContext.Legacy(1,RngContext.GlobalUtilRand).Describe())},ops[1],ops[2],ops[3],ops[4],ops[5],ops[6])));
         bool threw=false;try{ProfileV2.Resolve(d,ops[0]);}catch(InvalidOperationException){threw=true;}
         check(threw,"Legacy_SharedOperationHasNoIndependentGenerator");
-        check(ProfileOperationRegistry.Default.Find(ProfileOperationRegistry.LegacyManual) is {MaxPotential:"seeded",Executable:false}&&
-              ProfileOperationRegistry.Default.Find(ProfileOperationRegistry.LegacyValues) is {MaxPotential:"seeded",Executable:false},"Legacy_TypesRegisteredWithoutExecutor");
+        check(ProfileOperationRegistry.Default.Find(ProfileOperationRegistry.LegacyManual) is {MaxPotential:"seeded",Executable:true}&&
+              ProfileOperationRegistry.Default.Find(ProfileOperationRegistry.LegacyValues) is {MaxPotential:"seeded",Executable:true},"Legacy_TypesRegisteredWithExecutor");
     }
 
     private static void Documents(Action<bool,string> check,Action<string,string,Action> code)
