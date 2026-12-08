@@ -64,10 +64,13 @@ internal sealed class Map3dsCatchZoneService
         byte[]? baseTable = newTable ? backend.EncounterTable(sourceZone!.Value) : backend.EncounterTable(zone);
         Gen6CatchZones.XYGrassRepair? grass = null;
         RngContext? rng = null;
+        SessionInputs? inputs = null;
         if (config.XY && baseTable is not null)
         {
             bool draw = Gen6CatchZones.CheckXYGrass(baseTable).State == Gen6CatchZones.XYGrassState.Absent;
             if (draw) rng = random();
+            // The pool reads Personal from the session: verified before the draw.
+            if (draw) inputs = SessionInputs.Prepare(config, rng, "personal");
             using (rng is null ? null : OperationSeeds.Isolate(rng))
                 grass = Gen6CatchZones.RepairXYGrass(baseTable, draw ? GrassPool(config) : [], new Random(rng?.Seed32 ?? 0));
         }
@@ -128,7 +131,7 @@ internal sealed class Map3dsCatchZoneService
         }
         var capture = HistoryRecords.Map("map.catch-zone", parameters, preconditions, details);
         // The drawn grass depends on its seed and on the species of the session (Personal).
-        if (rng is not null) capture = capture with { Rng = rng, Potential = "seeded", Reason = HistoryCapture.SessionTables, Reads = HistoryCapture.Tables(config, "personal") };
+        if (rng is not null) capture = inputs!.Credit(capture with { Rng = rng, Potential = "seeded", Reason = HistoryCapture.SessionTables });
         string action = $"Zona de captura en la zona {zone:000} ({cells.Count} casillas)" + (grass is null ? "" : grass.LevelSource is null ? " · cabecera de hierba habilitada" : " · hierba normal randomizada");
         return new EditorProposal(_owner, action, 0, [.. files], [.. changes], parameters) { Capture = capture };
     }

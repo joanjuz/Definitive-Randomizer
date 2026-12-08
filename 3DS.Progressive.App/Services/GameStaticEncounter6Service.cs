@@ -200,6 +200,7 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
         EditorValues.Validate(RandomOptions,options);
         int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(id=>!_slots.ContainsKey(id)))throw new ArgumentException("Alcance inválido.");
+        var inputs=SessionInputs.Prepare(_game,rng,"personal");
         var random=new Random(seed);
         byte[] before=Source(),result=(byte[])before.Clone();var changes=new List<BatchChange>();
         var profileOptions=ProfileNames.ToDictionary(p=>p,p=>EffectiveOptions(options,p));
@@ -252,7 +253,7 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
         var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
             ["Profiles"]=new System.Text.Json.Nodes.JsonObject(profileOptions.Select(p=>KeyValuePair.Create(p.Key,(System.Text.Json.Nodes.JsonNode?)HistoryCapture.Options(p.Value.ToDictionary(o=>o.Key,o=>o.Value)))))};
         return Build(before,result,changes,"Randomizar "+Title,seed,options.ToDictionary(p=>p.Key,p=>p.Value.ToString()))
-            .Captured(HistoryCapture.Seeded("statics.randomize",captured,rng,HistoryCapture.Tables(_game,"personal")));
+            .Captured(inputs.Credit(HistoryCapture.Seeded("statics.randomize",captured,rng)));
     }
     public void Apply(EditorProposal proposal)
     {

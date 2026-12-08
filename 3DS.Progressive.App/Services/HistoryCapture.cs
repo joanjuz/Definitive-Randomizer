@@ -75,17 +75,6 @@ internal static class HistoryCapture
     }
     internal static byte[] Text(string text)=>Encoding.UTF8.GetBytes(text);
 
-    internal static List<(string Path,byte[] Fingerprint)> Tables(GameConfig config,params string[] names)
-    {
-        var result=new List<(string,byte[])>();
-        foreach(string name in names)
-        {
-            if(config.GetGARCReference(name) is not {} reference)continue;
-            string path=Path.Combine(config.RomFS,reference.Reference);
-            if(File.Exists(path))result.Add((path,SHA256.HashData(File.ReadAllBytes(path))));
-        }
-        return result;
-    }
     internal static List<(string Path,byte[] Fingerprint)> Code(GameConfig config)=>
         (Directory.Exists(config.ExeFS)?Directory.EnumerateFiles(config.ExeFS):[]).Where(p=>Path.GetFileNameWithoutExtension(p).Contains("code"))
             .Select(p=>(p,SHA256.HashData(File.ReadAllBytes(p)))).ToList();

@@ -145,7 +145,12 @@ public sealed class GameLevelUpService:ILevelUpSource
         byte[][] files=new GARC.MemGARC(before).Files;
         var sets=files.Select(data=>new Learnset6(data)).ToArray();
         var effective=settings;
-        var reads=HistoryCapture.Tables(_config,"personal","move");
+        // The power order reads the move data now on disk (CSV balances and edits included), not a cached copy. The legacy path
+        // reloads it whole, as it always did; a new operation reloads only the tables that differ from their files. Without the
+        // option nothing is reloaded, so the previous behaviour and its random sequence stay identical.
+        if(!metronome&&settings.ScalePowerByLevel&&!SessionInputs.Refreshes(rng))_config.InitializeMoves();
+        // Metronome reads no table: it credits none.
+        var reads=metronome?SessionInputs.Prepare(_config,rng):SessionInputs.Prepare(_config,rng,"personal","move");
         if(metronome)
         {
             for(int i=1;i<sets.Length;i++)
@@ -159,9 +164,6 @@ public sealed class GameLevelUpService:ILevelUpSource
             var banned=settings.Exclusions is {} recorded?recorded.ToHashSet():Exclusions(settings);
             if(banned.Any(id=>id<1||id>=Moves.Count))throw new ArgumentException("Las exclusiones contienen un movimiento inexistente en este juego.");
             effective=settings with{Exclusions=banned.Order().ToArray()};
-            // The power order reads the move data now on disk (CSV balances and edits included), not a cached copy.
-            // Without the option nothing is reloaded, so the previous behaviour and its random sequence stay identical.
-            if(settings.ScalePowerByLevel)_config.InitializeMoves();
             // A dr-seed-1 operation builds and runs the engine inside its scope, never on the outer generator. The legacy path
             // holds the generator exclusively while it (re)seeds and draws, without changing its seed or its shared flow.
             using IDisposable generator=rng is null?RngScope.Exclusive():rng.Scope();
@@ -192,18 +194,18 @@ public sealed class GameLevelUpService:ILevelUpSource
         return new LevelUpBatchPreview(before,result,changes,metronome?"Modo Metrónomo (todos)":"Randomizar todos",
             metronome?null:effective){Capture=Capture(metronome?null:effective,seed,reads,rng)};
     }
-    private static CapturedOperation Capture(LevelUpRandomSettings? settings,int? seed,IReadOnlyList<(string Path,byte[] Fingerprint)> reads,RngContext? rng)
+    private static CapturedOperation Capture(LevelUpRandomSettings? settings,int? seed,SessionInputs reads,RngContext? rng)
     {
         var config=new System.Text.Json.Nodes.JsonObject{["Scope"]="All"};
-        if(settings is null)return new("level-up-moves.metronome",config){Potential="exact",Reads=reads};
+        if(settings is null)return reads.Credit(new("level-up-moves.metronome",config){Potential="exact"});
         config["Settings"]=System.Text.Json.JsonSerializer.SerializeToNode(settings with{Exclusions=null});
         config["Settings"]!.AsObject().Remove("Exclusions");
         config["Exclusions"]=HistoryCapture.Numbers(settings.Exclusions??[]);
-        return new("level-up-moves.randomize",config)
+        return reads.Credit(new("level-up-moves.randomize",config)
         {
-            Rng=rng??(seed is {} used?RngContext.Legacy(used,RngContext.GlobalUtilRand):null),Reads=reads,
+            Rng=rng??(seed is {} used?RngContext.Legacy(used,RngContext.GlobalUtilRand):null),
             Potential=seed is null?"rules":"seeded",Reason=seed is null?"Se preparó sin una semilla registrable.":rng is null?HistoryCapture.SharedGenerator:HistoryCapture.SessionTables
-        };
+        });
     }
     /// <summary>Moves the editor's randomization never picks (Struggle, Sketch, Baton Pass, Hyperspace Fury, Z-Moves, and the
     /// chosen fixed-damage and Gen6 HM exclusions). Batch's original Gen6 form keeps its own list for older recipes.</summary>

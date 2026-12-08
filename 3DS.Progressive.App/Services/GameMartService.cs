@@ -202,7 +202,7 @@ public sealed partial class GameMartService
             ["SinglePurchase"]=_singlePurchase,["SinglePurchaseExempt"]=HistoryCapture.Numbers(SinglePurchaseExempt.Select(i=>(int)i))};
         if(problem is not null)config["Diagnostic"]=problem;
         var preconditions=HistoryRecords.Before(root,[written]);
-        var reads=preview.MintDependencies.Concat(HistoryCapture.Tables(_project.GameConfiguration,"item")).ToArray();
+        var reads=preview.MintDependencies.Concat(SessionInputs.Prepare(_project.GameConfiguration,false,"item").Reads).ToArray();
         var seeds=steps.Where(s=>s["Seed"] is not null).Select(s=>s["Seed"]!.GetValue<int>()).ToArray();
         var capture=seeds.Length>0?HistoryCapture.Seeded("shops.randomize",config,Rng is {Scheme:RngContext.DerivedScheme} rng?rng:RngContext.Legacy(seeds[0],RngContext.LocalRandom),reads)
             :steps.Any(s=>s["Action"]!.GetValue<string>()!=Manual)||_singlePurchaseExempt is not null?new("shops.presets",config){Reads=reads,Reason=HistoryCapture.SessionTables}

@@ -265,7 +265,9 @@ internal static class HistoryV3Checks
     {
         var f=new Fixture(root,"unchanged");
         var history=f.History();
-        void Run(HistoryOperation? operation,params FileChange[] files)=>history.Commit(files,"Tests","Randomizar prueba",[],new Dictionary<string,string>{{"Scope","All"}},operation:operation);
+        // An operation that writes nothing credits the data it read as it is now: a stale fingerprint would reject it (P1.3-D).
+        void Run(HistoryOperation? operation,params FileChange[] files)=>history.Commit(files,"Tests","Randomizar prueba",[],new Dictionary<string,string>{{"Scope","All"}},
+            operation:operation is null?null:operation with {Dependencies=[new("file","data.bin",ProjectHistory.Hash(File.ReadAllBytes(f.Data)))]});
         Run(null,f.Change(0));Run(null);
         check(!File.Exists(f.Journal)||history.Read().Entries.Count==0,"HistoryV3_UndescribedNoChangeIsStillIgnored");
         f.Commit(history:history);
