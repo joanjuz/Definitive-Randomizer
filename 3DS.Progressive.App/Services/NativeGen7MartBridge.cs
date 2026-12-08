@@ -47,6 +47,8 @@ public static class NativeGen7MartBridge
         UsumMintItemPolicy.ValidateSession(project,doc);if(forReplay)ValidateDocument(doc);var state=Read(doc);if(state is null)return null;
         if(project.Generation!=7)throw new InvalidDataException("Las tiendas requieren SM o USUM.");
         if(!forReplay)return null; // Importing shop options must not build a ROM modification.
+        // INTEG-CRO-04: recipes and Batch replay shops with the legacy CRO/CRR behaviour until P1.4 records the mode.
+        using var croMode=CroPreventiveIntegrity.Use(CroIntegrityMode.Legacy);
         return Prepare(new GameMartService(project){MintInclusion=UsumMintItemPolicy.Read(doc)},state,seed);
     }
     /// <summary>
@@ -76,6 +78,7 @@ public static class NativeGen7MartBridge
     {
         if(!document.Actions.Contains(UsumMintItemPolicy.AddGeneralAction,StringComparer.OrdinalIgnoreCase))return;
         UsumMintItemPolicy.ValidateSession(project,document);
+        using var croMode=CroPreventiveIntegrity.Use(CroIntegrityMode.Legacy);
         var editor=new GameMartService(project){MintInclusion=UsumMintItemPolicy.Read(document),RecipeState=Read(document)};
         if(editor.AddNatureMints()==0)return;
         editor.Apply(editor.Prepare());
@@ -86,6 +89,7 @@ public static class NativeGen7MartBridge
     {
         var project=GameProjectSession.Open(root,recoverInterruptedSave:false);
         if(!project.GameConfiguration.USUM){if(requested)throw new InvalidDataException("Las compras únicas requieren USUM.");return;}
+        using var croMode=CroPreventiveIntegrity.Use(CroIntegrityMode.Legacy);
         var editor=new GameMartService(project);
         if(!requested&&!editor.HasSinglePurchase)return;
         if(requested)editor.SinglePurchaseSpecials();

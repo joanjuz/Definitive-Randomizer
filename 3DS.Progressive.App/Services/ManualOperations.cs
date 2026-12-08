@@ -38,9 +38,9 @@ internal static class ManualOperations
                 case "resources":if(p["Files"] is not JsonArray)throw new InvalidDataException("Recursos manuales incompletos.");break;
                 case "shops6":case "crointegrity":case "shiny":case "typechart":break;
                 case "playercaps":_=PlayerLevelCapRecipe.Read(p);_=CroPreventiveIntegrity.Recorded(p);break;
-                case "shops7":if(p["Shops"] is not JsonArray)throw new InvalidDataException("Tiendas incompletas.");break;
+                case "shops7":if(p["Shops"] is not JsonArray)throw new InvalidDataException("Tiendas incompletas.");_=CroPreventiveIntegrity.Recorded(p);break;
                 case "pickup":_=p["Rows"]!.Deserialize<PickupRow[]>()??throw new InvalidDataException("Pickup vacío.");break;
-                case "machines7":case "tutors7":if(p["Rows"] is not JsonArray)throw new InvalidDataException("Tabla MT/tutores vacía.");break;
+                case "machines7":case "tutors7":if(p["Rows"] is not JsonArray)throw new InvalidDataException("Tabla MT/tutores vacía.");_=CroPreventiveIntegrity.Recorded(p);break;
                 default:throw new InvalidDataException("Operación manual no reconocida: "+kind);
             }
         }
@@ -117,6 +117,9 @@ internal static class ManualOperations
                         var options=EditorValues.Flatten(mart6.RandomOptions);options["UseChecks"]=1;
                         var draft=mart6.PrepareDraft(inventory,options,mart6.Entries.Select(e=>e.Id).ToArray(),0,p["Prices"]!.Deserialize<int[]>()!);if(!validateOnly&&draft.Changes.Count>0){using var scope=ManualOperationScope.Begin(kind,op["Key"]!.GetValue<string>(),p);mart6.Apply(draft);}break;
                     case "shops7":
+                    {
+                        // INTEG-CRO-04: shop recipes saved before the preventive CRO/CRR integrity replay as they were recorded.
+                        using var croMode=CroPreventiveIntegrity.Use(CroPreventiveIntegrity.Recorded(p));
                         var marts=new GameMartService(project);
                         foreach(var shop in p["Shops"]!.AsArray())
                         {
@@ -125,8 +128,11 @@ internal static class ManualOperations
                             var target=list[index];target.Rows.Clear();foreach(var row in rows)target.Rows.Add(new MartSlotRow(target.Rows.Count+1,row!["ItemId"]!.GetValue<int>(),row["Price"]!.GetValue<int>()));
                         }
                         marts.RestoreManualItemEffects(p);var preview=marts.Prepare();if(!validateOnly&&preview.Changes.Count>0){var command=(JsonObject)p.DeepClone();if(marts.HasSinglePurchase)command["SinglePurchase"]=true;using var scope=ManualOperationScope.Begin(kind,op["Key"]!.GetValue<string>(),command);marts.Apply(preview);}break;
+                    }
                     case "pickup":var pickup=new GamePickupService(project);var proposal=pickup.Preview(p["Rows"]!.Deserialize<PickupRow[]>()!);if(!validateOnly&&proposal.Changes.Count>0){using var scope=ManualOperationScope.Begin(kind,op["Key"]!.GetValue<string>(),p);pickup.Apply(proposal);}break;
                     case "machines7":case "tutors7":
+                    {
+                        using var croMode=CroPreventiveIntegrity.Use(CroPreventiveIntegrity.Recorded(p));
                         var machines=new GameMachineTutorService(project);
                         foreach(var row in p["Rows"]!.AsArray())
                         {
@@ -137,6 +143,7 @@ internal static class ManualOperations
                         if(kind=="machines7"){bool synchronize=p["SynchronizeDescriptions"]?.GetValue<bool>()??false;var change=machines.PrepareMachines(synchronize);if(!validateOnly&&change.Changes.Count>0){using var scope=ManualOperationScope.Begin(kind,op["Key"]!.GetValue<string>(),p);machines.SaveMachines(synchronize);}}
                         else {var tutorPreview=machines.CanEditTutorMoves?machines.PreviewTutorEdits():null;if(!validateOnly){using var scope=ManualOperationScope.Begin(kind,op["Key"]!.GetValue<string>(),p);if(tutorPreview is not null)machines.ApplyTutorEdits(tutorPreview);else machines.SaveTutorPrices();}}
                         break;
+                    }
                 }
             }
             finally{project.GameConfiguration.Language=language;}

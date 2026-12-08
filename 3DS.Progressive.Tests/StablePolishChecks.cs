@@ -83,7 +83,7 @@ internal static class StablePolishChecks
         using(var f=new Fixture(GameVersion.USUM))
         {
             ModuleChecks.CreateArchives(f);TmCode(f);
-            string shop=Path.Combine(f.Game.RomFS,"Shop.cro"),code=Path.Combine(f.Game.ExeFS,"code.bin");File.WriteAllBytes(shop,UsumShop67());
+            string shop=Path.Combine(f.Game.RomFS,"Shop.cro"),code=Path.Combine(f.Game.ExeFS,"code.bin");File.WriteAllBytes(shop,UsumShop67());SyntheticCrr.Credit(f.Game.RomFS);
             string shopHash=Sha(shop),codeHash=Sha(code);
             var view=new MachineTutorView(f.Session);
             var service=(GameMachineTutorService)typeof(MachineTutorView).GetField("_service",Private)!.GetValue(view)!;
@@ -112,7 +112,9 @@ internal static class StablePolishChecks
             check(Sha(shop)==shopHash&&Sha(code)==codeHash,"StablePolish_Tutors_FreeWritesNothingBeforeApply");
             Click(preview);UiPump.Idle();
             var proposal=(TutorEditPreview?)typeof(MachineTutorView).GetField("_tutorPreview",Private)!.GetValue(view);
-            check(proposal is {CodeSlotsChanged:0}&&proposal.Changes.Count==prices.Count(p=>p!=0)&&proposal.Changes.All(c=>c.Field=="Precio BP")&&apply.IsEnabled&&Sha(shop)==shopHash,
+            check(proposal is {CodeSlotsChanged:0}&&proposal.Changes.Count(c=>c.Field=="Precio BP")==prices.Count(p=>p!=0)
+                  // INTEG-CRO-04: plus exactly the static.crr entry of Shop.cro, nothing else.
+                  &&proposal.Changes.Where(c=>c.Field!="Precio BP").Select(c=>(c.Name,c.Field)).SequenceEqual([("static.crr","Entrada de Shop.cro")])&&apply.IsEnabled&&Sha(shop)==shopHash,
                 "StablePolish_Tutors_PreviewShowsTheRealPriceDifferencesAndEnablesApply");
             Click(apply);UiPump.Idle();
             var reread=new GameMachineTutorService(f.Session);

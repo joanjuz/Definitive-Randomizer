@@ -45,15 +45,10 @@ internal static class MartSelectorChecks
         var project=Fixture.CreateSession(f.Game,f.Root,f.PersonalPath);
         string path=Path.Combine(f.Game.RomFS,"Shop.cro");
         File.WriteAllBytes(path,privateUsumShop is null?MartSmChecks.SyntheticShop():File.ReadAllBytes(privateUsumShop));
-        if(privateUsumShop is not null)
-        {
-            string crrPath=Path.Combine(f.Game.RomFS,".crr/static.crr");Directory.CreateDirectory(Path.GetDirectoryName(crrPath)!);
-            byte[] crr=new byte[0x400];BitConverter.GetBytes(0x380).CopyTo(crr,0x350);BitConverter.GetBytes(1).CopyTo(crr,0x354);
-            File.WriteAllBytes(crrPath,CroIntegrity.RebuildCrr(crr,[File.ReadAllBytes(path)]));
-        }
+        SyntheticCrr.Credit(f.Game.RomFS);
         var initial=new GameMartService(project);
         initial.RegularShops[0].Rows[0].ItemId=48;initial.BpShops[0].Rows[0].ItemId=48;
-        File.WriteAllBytes(path,initial.Prepare().Output);
+        File.WriteAllBytes(path,initial.Prepare().Output);SyntheticCrr.Credit(f.Game.RomFS);
         byte[] before=File.ReadAllBytes(path);
         int bpPrice=initial.BpShops[0].Rows[0].Price;
         var view=new MartEditorView(project);

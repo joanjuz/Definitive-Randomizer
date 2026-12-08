@@ -189,7 +189,12 @@ public sealed partial class GameMachineTutorService
         byte[] output=(byte[])current.Clone();
         foreach(var row in Tutors)BitConverter.GetBytes((ushort)row.Price).CopyTo(output,_tutorOffset+(row.Number-1)*4+2);
         var differences=Tutors.Where(r=>_originalPrices[r.Number-1]!=r.Price).Select(r=>
-            new BatchChange(r.Number,r.MoveName,"Precio BP",_originalPrices[r.Number-1].ToString(),r.Price.ToString())).ToArray();
-        _project.History.Commit([new FileChange(_shopPath,current,output)],"MT y tutores","Editar precios de tutores",differences);
+            new BatchChange(r.Number,r.MoveName,"Precio BP",_originalPrices[r.Number-1].ToString(),r.Price.ToString())).ToList();
+        // INTEG-CRO-04: Shop.cro with its inline hashes and its static.crr entry in the same transaction (legacy recipes: Shop.cro only).
+        var integrity=CroPreventiveIntegrity.Prepare([(_shopPath,current,output)],_project.GameConfiguration.RomFS,-1,CroPreventiveIntegrity.EditorMode);
+        foreach(var (path,fingerprint) in integrity.Dependencies)GarcTransaction.ReadUnchanged(path,fingerprint);
+        foreach(var file in integrity.Files)GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
+        CroPreventiveIntegrity.Mark(integrity.Parameters);
+        _project.History.Commit(integrity.Files,"MT y tutores","Editar precios de tutores",[..differences,..integrity.Changes],integrity.Parameters);
     }
 }

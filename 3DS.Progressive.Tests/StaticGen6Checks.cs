@@ -14,7 +14,7 @@ internal static class StaticGen6Checks
             int stat=oras?0xF1B20:0xEE46C,gift=oras?0xF906C:0xF805C,size=oras?36:24;
             int staticCount=oras?59:13,giftCount=oras?37:19;
             byte[] field=Enumerable.Repeat((byte)0xA5,gift+giftCount*size+64).ToArray();
-            "CRO0"u8.CopyTo(field.AsSpan(0x80));
+            "CRO0"u8.CopyTo(field.AsSpan(0x80));SyntheticCrr.Regions(field,0x180);
             for(int i=0;i<staticCount;i++)
             {
                 int at=stat+i*12;BitConverter.GetBytes((ushort)1).CopyTo(field,at);
@@ -31,10 +31,12 @@ internal static class StaticGen6Checks
             }
             string path=Path.Combine(f.Game.RomFS,"DllField.cro");File.WriteAllBytes(path,field);
             byte[] selector=Enumerable.Repeat((byte)0x5A,0x1000).ToArray();
-            "CRO0"u8.CopyTo(selector.AsSpan(0x80));BitConverter.GetBytes(0x200).CopyTo(selector,0xB8);
+            "CRO0"u8.CopyTo(selector.AsSpan(0x80));SyntheticCrr.Regions(selector,0x200);
             int start=oras?0x200:0x210;
             for(int i=0;i<(oras?12:6);i++)BitConverter.GetBytes((ushort)1).CopyTo(selector,start+i*0x54);
             string selectPath=Path.Combine(f.Game.RomFS,"DllPoke3Select.cro");File.WriteAllBytes(selectPath,selector);
+            // INTEG-CRO-04: an original game credits both CROs in static.crr; edits keep their hashes and the table up to date.
+            SyntheticCrr.Credit(f.Game.RomFS);field=File.ReadAllBytes(path);selector=File.ReadAllBytes(selectPath);
             var editor=new GameStaticEncounter6Service(f.Session);
             check(editor.Entries.Count==staticCount+giftCount,tag+"table counts match vanilla");
             var values=EditorValues.Flatten(editor.Read(1));
@@ -43,15 +45,17 @@ internal static class StaticGen6Checks
             check(File.ReadAllBytes(path).SequenceEqual(field),tag+"no-op preserves negative item sentinel and opaque bytes");
             values["Level"]=77;editor.Save(1,values);
             byte[] saved=File.ReadAllBytes(path);
-            check(saved[stat+3]==77&&saved.Where((b,i)=>i!=stat+3).SequenceEqual(field.Where((b,i)=>i!=stat+3)),tag+"individual save changes only requested byte");
+            var edited=(byte[])field.Clone();edited[stat+3]=77;
+            check(saved.SequenceEqual(CroIntegrity.Rebuild(edited)),tag+"individual save changes only requested byte and the CRO hashes");
             int giftId=staticCount+1;values=EditorValues.Flatten(editor.Read(giftId));
             editor.Save(giftId,values);
             check(File.ReadAllBytes(path).SequenceEqual(saved),tag+"gift no-op preserves signed fields and item sentinel");
             values["Species"]=4;values["IV0"]=31;editor.Save(giftId,values);
             var expected=(byte[])saved.Clone();BitConverter.GetBytes((ushort)4).CopyTo(expected,gift);expected[gift+(oras?22:17)]=31;
             var expectedSelector=(byte[])selector.Clone();BitConverter.GetBytes((ushort)4).CopyTo(expectedSelector,start);
+            expected=CroIntegrity.Rebuild(expected);expectedSelector=CroIntegrity.Rebuild(expectedSelector);
             check(File.ReadAllBytes(path).SequenceEqual(expected)&&File.ReadAllBytes(selectPath).SequenceEqual(expectedSelector),tag+"starter and selector synchronize atomically preserving other bytes");
-            check(f.Session.History.Read().Entries.Last().Files.Count==2,tag+"starter history tracks both CROs");
+            check(f.Session.History.Read().Entries.Last().Files.Count==3,tag+"starter history tracks both CROs and static.crr");
             var options=EditorValues.Flatten(editor.RandomOptions);options["Species"]=options["Forms"]=0;options["ScaleLevels"]=1;options["LevelFlat"]=5;
             var preview=editor.Preview(options,[1]);
             check(File.ReadAllBytes(path).SequenceEqual(expected),tag+"preview writes nothing");
@@ -65,6 +69,7 @@ internal static class StaticGen6Checks
             byte[] external=File.ReadAllBytes(path);external[^1]^=1;File.WriteAllBytes(path,external);
             reject(()=>editor.Apply(pending),tag+"external CRO write rejected");
             check(File.ReadAllBytes(path).SequenceEqual(external),tag+"external data preserved");
+            SyntheticCrr.Credit(f.Game.RomFS); // the external write is now the credited state the next operations start from
             editor=new GameStaticEncounter6Service(f.Session);
             options=EditorValues.Flatten(editor.RandomOptions);options["Forms"]=0;
             for(int g=1;g<=6;g++)options["G"+g]=0;options["Legends"]=options["Events"]=0;
@@ -89,12 +94,7 @@ internal static class StaticGen6Checks
             GlobalEditorTemplateBridge.Capture(global,editor,new(options,1),6);
             var restored=GlobalEditorTemplateBridge.Restore(global,new GameStaticEncounter6Service(f.Session),6)!;
             check(restored.Options["BasicStarter"]==1&&restored.Options["StarterGeneration"]==1,tag+"new starter profiles survive native Global Template round-trip");
-            // Represent valid CRO regions so the native runner can also regenerate integrity hashes.
-            foreach(string croPath in new[]{path,selectPath})
-            {
-                byte[] cro=File.ReadAllBytes(croPath);BitConverter.GetBytes(0x200).CopyTo(cro,0xB0);BitConverter.GetBytes(cro.Length-0x200).CopyTo(cro,0xB4);
-                BitConverter.GetBytes(cro.Length).CopyTo(cro,0xB8);BitConverter.GetBytes(0).CopyTo(cro,0xBC);BitConverter.GetBytes(cro.Length).CopyTo(cro,0xC0);File.WriteAllBytes(croPath,cro);
-            }
+            // The CRO regions are valid from the start, so the native runner can also regenerate integrity hashes.
             // Selector table lookup uses the data offset, so preserve its original data segment.
             byte[] selectorRegions=File.ReadAllBytes(selectPath);BitConverter.GetBytes(0x200).CopyTo(selectorRegions,0xB8);BitConverter.GetBytes(selectorRegions.Length-0x200).CopyTo(selectorRegions,0xBC);BitConverter.GetBytes(0x200).CopyTo(selectorRegions,0xC0);File.WriteAllBytes(selectPath,selectorRegions);
             selectorAfter=selectorRegions;editor=new GameStaticEncounter6Service(f.Session);

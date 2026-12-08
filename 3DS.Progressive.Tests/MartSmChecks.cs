@@ -34,7 +34,7 @@ internal static class MartSmChecks
         int cursor=regular;
         for(int shop=0;shop<24;shop++)for(int slot=0;slot<GameMartService.SmRegularCounts[shop];slot++,cursor+=2)BitConverter.GetBytes((ushort)(slot<6?slot+7:slot==6?13:slot==7?14:slot==8?15:40)).CopyTo(source,cursor);
         cursor=bp;for(int i=0;i<GameMartService.SmBpCounts.Sum();i++,cursor+=4){BitConverter.GetBytes((ushort)(i==0?645:40)).CopyTo(source,cursor);BitConverter.GetBytes((ushort)48).CopyTo(source,cursor+2);}
-        string path=Path.Combine(f.Game.RomFS,"Shop.cro");File.WriteAllBytes(path,source);
+        string path=Path.Combine(f.Game.RomFS,"Shop.cro");File.WriteAllBytes(path,source);SyntheticCrr.Credit(f.Game.RomFS);source=File.ReadAllBytes(path);
         byte[][] items=Enumerable.Range(0,1000).Select(_=>{var item=new Item(new byte[0x30]);item.BuyPrice=500;return item.Write();}).ToArray();
         string itemPath=Path.Combine(f.Game.RomFS,f.Game.GetGARCFileName("item"));f.WriteGarc(itemPath,items,f.Game.GetGARCReference("item"));
         byte[] itemBefore=File.ReadAllBytes(itemPath);

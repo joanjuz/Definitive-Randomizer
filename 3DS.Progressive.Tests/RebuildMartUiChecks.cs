@@ -30,7 +30,9 @@ internal static class RebuildMartUiChecks
     }
     internal static void CheckMart(GameProjectSession project,string path,string itemPath,Action<bool,string> check)
     {
-        byte[] source=File.ReadAllBytes(path),items=File.ReadAllBytes(itemPath);
+        // INTEG-CRO-04: applying writes Shop.cro and its static.crr entry together, so the fixture restores both.
+        string crrPath=Path.Combine(Path.GetDirectoryName(path)!,".crr","static.crr");
+        byte[] source=File.ReadAllBytes(path),items=File.ReadAllBytes(itemPath),crr=File.ReadAllBytes(crrPath);
         var main=new MainWindow();main.LoadProject(project);
         check(((Button)main.FindName("RebuildButton")).IsEnabled,"Rebuild_EnabledWithProject");
         ((Button)main.FindName("RebuildButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -63,7 +65,7 @@ internal static class RebuildMartUiChecks
         check(File.ReadAllBytes(path).SequenceEqual(savedPreview.Output)&&File.ReadAllBytes(itemPath).SequenceEqual(savedPreview.ItemOutput!),"Marts_ApplyWritesExactCumulativePreview");
         var saved=project.History.Read().Entries.Last();
         check(saved.Parameters["Acciones"].Contains("marts.randomize")&&saved.Parameters["Acciones"].Contains("marts.add-rare-candies"),"Marts_ApplyRecordsBothActionsForGlobalBatch");
-        File.WriteAllBytes(path,source);File.WriteAllBytes(itemPath,items);
+        File.WriteAllBytes(path,source);File.WriteAllBytes(itemPath,items);File.WriteAllBytes(crrPath,crr);
 
     }
 }

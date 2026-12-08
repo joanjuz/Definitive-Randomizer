@@ -253,7 +253,10 @@ internal static class UniversalOpenChecks
         var ds = Det(DetectedPlatform.NintendoDS, DetectedKind.DsRom, "A", "Pokémon A"); var other = Det(DetectedPlatform.Nintendo3DS, DetectedKind.Extracted3dsFolder, "B", "Pokémon B");
         // A slow detection of the old path never overwrites the result of the newer one.
         var gate = new ManualResetEventSlim(false); var calls = new List<string>();
-        ProjectDetection Detect(string? path) { lock (calls) calls.Add(path ?? ""); if (path == "A") gate.Wait(10000); return path == "A" ? ds : other; }
+        // "C" is held too: with TypingDelay zero, a detection that finished on the pool before the await would otherwise complete
+        // synchronously inside the PathText setter, before the "disabled at once" check (intermittent on CI).
+        var gateC = new ManualResetEventSlim(false);
+        ProjectDetection Detect(string? path) { lock (calls) calls.Add(path ?? ""); if (path == "A") gate.Wait(10000); if (path == "C") gateC.Wait(10000); return path == "A" ? ds : other; }
         var spy = new Spy(); var host = new FakeHost(); var dialog = Show(new OpenProjectDialog(null, new ProjectOpenCoordinator(host, spy.Prepare, Detect), detect: Detect));
         dialog.PathText = "A"; dialog.PathText = "B"; Until(() => dialog.Current is not null, "detection of B");
         check(dialog.Current!.Path == "B" && dialog.GameText == "Pokémon B" && dialog.PlatformText == "Nintendo 3DS" && dialog.IsOpenEnabled, "UniversalOpenDialog_NewestPathWinsWhileTheOldDetectionIsStillRunning");
@@ -261,7 +264,7 @@ internal static class UniversalOpenChecks
         check(dialog.Current!.Path == "B" && dialog.GameText == "Pokémon B" && dialog.IsOpenEnabled, "UniversalOpenDialog_LateResultOfTheOldPathIsIgnored");
         // A candidate that becomes stale: editing the text disables "Abrir" at once.
         dialog.PathText = "C"; check(!dialog.IsOpenEnabled && dialog.Current is null, "UniversalOpenDialog_EditingThePathDisablesOpenImmediately");
-        Until(() => dialog.Current is not null, "detection of C");
+        gateC.Set(); Until(() => dialog.Current is not null, "detection of C");
         // Several fast edits: only the last one counts.
         dialog.PathText = "A1"; dialog.PathText = "A2"; dialog.PathText = "B"; Until(() => dialog.Current?.Path == "B" && dialog.IsOpenEnabled, "final detection");
         lock (calls) check(calls.Count(c => c == "B") >= 1 && dialog.Current!.Path == "B", "UniversalOpenDialog_RapidEditsEndOnTheLastPath");

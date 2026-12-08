@@ -82,6 +82,21 @@ El instalador distingue tres estados:
 - **Batch y Global Template.** Las acciones `player.level-caps` y `battle.persistent-consumables` del Batch usan sus patchers propios (`Gen7LevelCapPatcher`, `Gen7PersistentConsumablesPatcher`) y no cambian: conservan el comportamiento heredado. Hacerlos preventivos cambiaría el resultado de recetas existentes sin marcador de versión. Queda como decisión para la integración de perfiles (P1.4). La parte de Global Template que reproduce operaciones manuales sigue la regla del marcador.
 - **Historial V3.** Los parámetros `CroIntegrity`, `CroIntegrityUpdate` y `CroIntegrityInventory` pasan a `Parameters`. Los de Player Level Caps también pasan a `Settings`, junto con el payload.
 
+### Integridad preventiva de los editores de CRO (INTEG-CRO-04)
+
+El mismo motor cubre los editores que escriben CRO. No hay un segundo sistema de integridad: `CroPreventiveIntegrity.Prepare` acepta varios CRO del mismo inventario, planifica cada uno con `CroIntegrityAssist.Plan` contra los demás y reconstruye `static.crr` una sola vez. Con un solo CRO, el resultado es el de HOTFIX-03.
+
+| Editor | Archivos de la transacción |
+|---|---|
+| Regalos, iniciales y estáticos Gen6 (X/Y, ORAS): edición y randomización | `DllField.cro`; `DllPoke3Select.cro` solo si cambia un inicial; `static.crr` |
+| Tiendas y BP Gen7 (SM, USUM): ediciones, presets, randomización, precios BP, compras únicas y mentas | `Shop.cro`, `static.crr` y los archivos propios de cada preset (objetos, textos) |
+| Tutores USUM: movimientos, precios BP y sincronización con `code.bin` | `Shop.cro`, `code.bin` y `static.crr` |
+
+- **Mismas reglas que HOTFIX-03.** Integridad previa correcta o rechazo sin escribir (desactualizada, no acreditada, inventario incompatible o sin `static.crr`). Solo cambia la cabecera de hashes de los CRO escritos. Un CRO que no cambia no se escribe. La propuesta depende de las huellas de los demás CRO y de la lista del inventario.
+- **Modo.** Una operación nueva del editor es preventiva. La receta lo registra en `record` (estáticos Gen6), `shops7` y `tutors7`. Una receta **sin** marcador se reproduce en modo heredado: los bytes que el editor escribía antes, sin tocar `static.crr` (las tiendas SM ya rehacían los hashes de `Shop.cro`; las compras únicas USUM conservan su reconstrucción completa de `static.crr`).
+- **Batch, Global Template y perfiles.** Las reproducciones que no registran el modo (secciones nativas de estáticos, tiendas y tutores, validaciones de Batch y finalizadores de mentas y compras únicas) siguen en modo heredado hasta P1.4.
+- **Historial V3.** Además de los parámetros de HOTFIX-03, las operaciones capturadas (`statics.randomize`, `shops.*`, `tutors.randomize`) guardan `CroIntegrity` en su configuración y acreditan los demás CRO como lecturas.
+
 ## Pruebas
 
 - **Juego (propietario, 25-11-2026):** prototipo con exactamente esta rutina, «se comporta perfectamente» en US y UM. La pantalla negra al salir del combate la causaba un truco anti-ghosting de otra versión del juego, ajeno al parche.

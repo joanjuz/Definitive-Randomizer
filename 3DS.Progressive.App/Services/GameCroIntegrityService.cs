@@ -115,10 +115,10 @@ internal static class CroPreventiveIntegrity
         null=>CroIntegrityMode.Legacy,Preventive=>CroIntegrityMode.Preventive,
         var other=>throw new InvalidDataException("Modo de integridad CRO/CRR desconocido en la receta: "+other+".")
     };
-    /// <summary>Marks the manual operation being recorded (a record save or Player Level Caps) when its proposal was preventive, so its recipe replays the same way.</summary>
+    /// <summary>Marks the manual operation being recorded (a record save, Player Level Caps, Gen7 shops or tutors) when its proposal was preventive, so its recipe replays the same way.</summary>
     internal static void Mark(IReadOnlyDictionary<string,string> parameters)
     {
-        if(parameters.GetValueOrDefault(Key)==Preventive&&ManualOperationScope.Current is {} op&&op["Kind"]?.GetValue<string>() is "record" or "playercaps"&&op["Payload"] is System.Text.Json.Nodes.JsonObject payload)
+        if(parameters.GetValueOrDefault(Key)==Preventive&&ManualOperationScope.Current is {} op&&op["Kind"]?.GetValue<string>() is "record" or "playercaps" or "shops7" or "tutors7"&&op["Payload"] is System.Text.Json.Nodes.JsonObject payload)
             payload[Key]=Preventive;
     }
     internal static IDisposable Use(CroIntegrityMode mode){var previous=Slot.Value;Slot.Value=mode;return new Restore(previous);}
@@ -137,52 +137,93 @@ internal static class CroPreventiveIntegrity
     /// The files to write for an installer that turns <paramref name="before"/> into <paramref name="after"/>, under the current mode.
     /// Throws, with nothing written, when the integrity was not correct before installing or the output could not be credited.
     /// </summary>
-    internal static Outcome Prepare(string croPath,string romfs,byte[] before,byte[] after,int firstChangeId)
+    internal static Outcome Prepare(string croPath,string romfs,byte[] before,byte[] after,int firstChangeId)=>Prepare([(croPath,before,after)],romfs,firstChangeId,Mode);
+
+    /// <summary>
+    /// INTEG-CRO-04. Mode of an editor that writes CROs (Gen6 static encounters, Gen7 shops, USUM tutors): the recorded mode while a
+    /// recipe that carries it is replayed (<see cref="Use"/>); otherwise preventive for a new operation and legacy for any other replay
+    /// (templates, profiles and Batch, which do not record the mode until P1.4), so their historical result is kept.
+    /// </summary>
+    internal static CroIntegrityMode EditorMode=>Slot.Value??(HistoryCapture.IsSuppressed?CroIntegrityMode.Legacy:CroIntegrityMode.Preventive);
+    /// <summary>The marker a captured History V3 operation keeps: the mode it ran with.</summary>
+    internal static void Record(System.Text.Json.Nodes.JsonObject config,IReadOnlyDictionary<string,string> parameters)
     {
-        string name=Path.GetFileName(croPath);
-        var cro=new FileChange(croPath,before,after);
-        if(Mode==CroIntegrityMode.Legacy)
-            return new([cro],[],new Dictionary<string,string>{{Key,Legacy}},[],"Integridad CRO/CRR: comportamiento heredado de la receta (solo "+name+"; static.crr no se modifica).");
+        if(parameters.TryGetValue(Key,out var mode))config[Key]=mode;
+    }
+
+    /// <summary>
+    /// <see cref="Prepare(string,string,byte[],byte[],int)"/> for an operation that writes several CROs of the same inventory (Gen6 static
+    /// encounters: DllField.cro and DllPoke3Select.cro). The integrity must be correct before; each CRO the operation changes gets its
+    /// inline hashes, and static.crr is rebuilt once from every header. A CRO the operation leaves unchanged is not written.
+    /// </summary>
+    internal static Outcome Prepare(IReadOnlyList<(string Path,byte[] Before,byte[] After)> cros,string romfs,int firstChangeId,CroIntegrityMode mode)
+    {
+        string names=string.Join(" y ",cros.Select(c=>Path.GetFileName(c.Path)));
+        var files=cros.Select(c=>new FileChange(c.Path,c.Before,c.After)).ToList();
+        if(mode==CroIntegrityMode.Legacy)
+            return new(files,[],new Dictionary<string,string>{{Key,Legacy}},[],"Integridad CRO/CRR: comportamiento heredado de la receta (solo "+names+"; static.crr no se modifica).");
         var parameters=new Dictionary<string,string>{{Key,Preventive}};
-        if(!cro.Changed)return new([cro],[],parameters,[],"");
+        int[] written=Enumerable.Range(0,cros.Count).Where(i=>!cros[i].Before.AsSpan().SequenceEqual(cros[i].After)).ToArray();
+        var changed=written.Select(i=>cros[i]).ToArray();
+        if(changed.Length==0)return new(files,[],parameters,[],"");
         // Preventive mode never degrades to legacy and never repairs: anything but a correct integrity is refused before writing.
         InvalidDataException Refuse(string state,string why)=>new("No se modificó ningún archivo. La integridad CRO/CRR ya estaba "+state+" antes de instalar: "+why+
             " Esta instalación solo la mantiene al día cuando es correcta; no la repara en silencio. Usa «Herramientas ROM · Integridad CRO/CRR» (reconstruir hashes CRO y CRR), revisa su vista previa y vuelve a generar esta.");
         string crrPath=CrrPath(romfs);
         if(!File.Exists(crrPath))throw Refuse("sin acreditar","falta .crr/static.crr.");
         byte[] crr=File.ReadAllBytes(crrPath);
-        var others=OtherCroPaths(croPath).Select(p=>(Path:p,Data:File.ReadAllBytes(p))).ToArray();
-        byte[][] otherData=others.Select(o=>o.Data).ToArray();string[] otherNames=others.Select(o=>Path.GetFileName(o.Path)).ToArray();
-        var pre=CroIntegrityAssist.Plan(name,before,otherData,crr,otherNames);
-        if(pre.Status!=CroIntegrityStatus.Correct)throw Refuse(pre.Status==CroIntegrityStatus.Repairable?"desactualizada":"sin acreditar",pre.Summary);
-        var post=CroIntegrityAssist.Plan(name,after,otherData,crr,otherNames);
-        if(post.Status==CroIntegrityStatus.Unrepairable)
-            throw new InvalidDataException("No se modificó ningún archivo. No se pudo actualizar la integridad CRO/CRR de "+name+": "+post.Summary);
-        // The update may only touch the inline hash header; anything else would be a change the installer did not make.
-        if(post.Cro.Length!=after.Length||!post.Cro.AsSpan(0x80).SequenceEqual(after.AsSpan(0x80)))
-            throw new InvalidDataException("No se modificó ningún archivo. La actualización de integridad cambiaría "+name+" fuera de sus hashes.");
-        var files=new List<FileChange>{new(croPath,before,post.Cro)};var changes=new List<BatchChange>();
-        if(!post.Crr.AsSpan().SequenceEqual(crr))
+        string[] targets=changed.Select(c=>Path.GetFullPath(c.Path)).ToArray();
+        if(targets.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=targets.Length)throw new InvalidDataException("No se modificó ningún archivo. La operación escribe dos veces el mismo CRO.");
+        var others=OtherCroPaths(changed[0].Path).Where(p=>!targets.Contains(p,StringComparer.OrdinalIgnoreCase)).Select(p=>(Path:p,Data:File.ReadAllBytes(p))).ToArray();
+        // The inventory as it is now (the operation's own inputs for the CROs it writes) and as it will be: each CRO is planned against the others.
+        var current=changed.Select(c=>(Name:Path.GetFileName(c.Path),Data:c.Before)).Concat(others.Select(o=>(Name:Path.GetFileName(o.Path),o.Data))).ToArray();
+        (byte[][] Data,string[] Names) Rest(int index)=>(current.Where((_,i)=>i!=index).Select(c=>c.Data).ToArray(),current.Where((_,i)=>i!=index).Select(c=>c.Name).ToArray());
+        for(int i=0;i<changed.Length;i++)
         {
-            files.Add(new(crrPath,crr,post.Crr));
-            changes.Add(new(firstChangeId,"static.crr","Entrada de "+name,"Hash anterior","Hash nuevo (lista ordenada)"));
+            var (data,otherNames)=Rest(i);
+            var pre=CroIntegrityAssist.Plan(current[i].Name,changed[i].Before,data,crr,otherNames);
+            if(pre.Status!=CroIntegrityStatus.Correct)throw Refuse(pre.Status==CroIntegrityStatus.Repairable?"desactualizada":"sin acreditar",pre.Summary);
         }
-        if(post.Repairs.Count>0)
+        byte[] newCrr=crr;var repairs=new List<string>();var output=new byte[changed.Length][];
+        for(int i=0;i<changed.Length;i++)
         {
-            parameters[UpdateKey]=string.Join(" | ",post.Repairs);
-            parameters[InventoryKey]=(others.Length+1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string name=current[i].Name;byte[] after=changed[i].After;
+            current[i]=(name,after);var (data,otherNames)=Rest(i);
+            var post=CroIntegrityAssist.Plan(name,after,data,newCrr,otherNames);
+            if(post.Status==CroIntegrityStatus.Unrepairable)
+                throw new InvalidDataException("No se modificó ningún archivo. No se pudo actualizar la integridad CRO/CRR de "+name+": "+post.Summary);
+            // The update may only touch the inline hash header; anything else would be a change the installer did not make.
+            if(post.Cro.Length!=after.Length||!post.Cro.AsSpan(0x80).SequenceEqual(after.AsSpan(0x80)))
+                throw new InvalidDataException("No se modificó ningún archivo. La actualización de integridad cambiaría "+name+" fuera de sus hashes.");
+            current[i]=(name,post.Cro);output[i]=post.Cro;newCrr=post.Crr;repairs.AddRange(post.Repairs);
+        }
+        for(int i=0;i<written.Length;i++)files[written[i]]=new FileChange(cros[written[i]].Path,cros[written[i]].Before,output[i]);
+        var changes=new List<BatchChange>();
+        if(!newCrr.AsSpan().SequenceEqual(crr))
+        {
+            files.Add(new(crrPath,crr,newCrr));
+            changes.Add(new(firstChangeId,"static.crr",(changed.Length==1?"Entrada de ":"Entradas de ")+string.Join(" y ",changed.Select(c=>Path.GetFileName(c.Path))),"Hash anterior","Hash nuevo (lista ordenada)"));
+        }
+        if(repairs.Count>0)
+        {
+            parameters[UpdateKey]=string.Join(" | ",repairs);
+            parameters[InventoryKey]=(others.Length+changed.Length).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
         // The new table is built from every header: any change to another CRO voids the proposal.
-        var dependencies=post.Repairs.Count>0?others.Select(o=>(o.Path,SHA256.HashData(o.Data))).ToArray():[];
-        return new(files,dependencies,parameters,changes,post.Repairs.Count>0?"Integridad CRO/CRR actualizada en la misma operación: "+string.Join("; ",post.Repairs)+".":"");
+        var dependencies=repairs.Count>0?others.Select(o=>(o.Path,SHA256.HashData(o.Data))).ToArray():[];
+        return new(files,dependencies,parameters,changes,repairs.Count>0?"Integridad CRO/CRR actualizada en la misma operación: "+string.Join("; ",repairs)+".":"");
     }
 
     /// <summary>Apply-time check of a preventive update: the other CROs are byte-identical and the inventory is the same list.</summary>
-    internal static void Verify(string croPath,IReadOnlyDictionary<string,string> parameters,IEnumerable<(string Path,byte[] Fingerprint)> dependencies)
+    internal static void Verify(string croPath,IReadOnlyDictionary<string,string> parameters,IEnumerable<(string Path,byte[] Fingerprint)> dependencies)=>Verify([croPath],parameters,dependencies);
+    /// <summary><see cref="Verify(string,IReadOnlyDictionary{string,string},IEnumerable{ValueTuple{string,byte[]}})"/> for the CROs an operation writes.</summary>
+    internal static void Verify(IReadOnlyList<string> croPaths,IReadOnlyDictionary<string,string> parameters,IEnumerable<(string Path,byte[] Fingerprint)> dependencies)
     {
-        if(!parameters.ContainsKey(UpdateKey))return;
+        if(!parameters.ContainsKey(UpdateKey)||croPaths.Count==0)return;
+        var written=croPaths.Select(Path.GetFullPath).ToArray();
         var expected=dependencies.Select(d=>Path.GetFullPath(d.Path)).Where(p=>Path.GetExtension(p).Equals(".cro",StringComparison.OrdinalIgnoreCase)).Order(StringComparer.OrdinalIgnoreCase);
-        if(!expected.SequenceEqual(OtherCroPaths(croPath),StringComparer.OrdinalIgnoreCase))throw new IOException("Cambió la lista de CROs. Genera otra vista previa.");
+        var actual=OtherCroPaths(written[0]).Where(p=>!written.Contains(p,StringComparer.OrdinalIgnoreCase));
+        if(!expected.SequenceEqual(actual,StringComparer.OrdinalIgnoreCase))throw new IOException("Cambió la lista de CROs. Genera otra vista previa.");
     }
 }
 
