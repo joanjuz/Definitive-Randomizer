@@ -356,7 +356,7 @@ internal static class ProfileV2Checks
         Extra("Root",n=>n["extra"]=1);
         Extra("RootCase",n=>n["Name"]="x");
         Extra("Operation",n=>n["operations"]![0]!["instanceId"]=G(5));
-        Extra("Rng",n=>n["operations"]![0]!["rng"]!["stream"]="a");
+        Extra("Rng",n=>n["operations"]![0]!["rng"]!["generator"]="a");
         Extra("Seed",n=>n["operations"]![2]!["rng"]!["seed"]!["extra"]=1);
         Extra("Target",n=>n["target"]!["revision"]=1);
         Extra("Missing",n=>n.Remove("provenance"));

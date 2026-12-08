@@ -22,4 +22,23 @@ public sealed partial class ProjectHistory
             return doc;
         }
     }
+
+    /// <summary>
+    /// The journal with its verified extension and a reader of its embedded contents, for a document built from the history (P1.4-C1).
+    /// Unlike <see cref="ReadExtended"/> it never recovers an interrupted save: it is refused, and nothing in the project or the state
+    /// folder is written.
+    /// </summary>
+    internal (HistoryExtensionSnapshot Snapshot,Func<string,byte[]?> Blob) ReadExtendedWithoutRecovery()
+    {
+        lock (_gate)
+        {
+            RejectPending();
+            if (Directory.Exists(_path + ".pending")) throw new InterruptedSaveException("El historial tiene un guardado interrumpido. Ábrelo en la aplicación para recuperarlo antes de crear un perfil.", _path + ".pending");
+            var document = File.Exists(_path)
+                ? Normalize(JsonSerializer.Deserialize<HistoryDocument>(File.ReadAllBytes(_path), Json) ?? throw new InvalidDataException("El historial no tiene un formato válido."))
+                : new(1, _game, Path.GetFileName(_root), []);
+            var (state, root, problem) = LoadExtension(out _);
+            return (HistoryExtensionFile.Link(document, root, state, problem, ReadBlob), ReadBlob);
+        }
+    }
 }

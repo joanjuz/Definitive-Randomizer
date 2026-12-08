@@ -116,6 +116,22 @@ No usa ROMs ni proyectos y no ejecuta ningún perfil.
 
 No usa ROMs ni proyectos y no ejecuta ningún perfil.
 
+`--profile-v2-history-only` verifica la creación de perfiles desde el historial efectivo ([PROFILE_V2.md](../contracts/PROFILE_V2.md), «Creación desde el historial»), con historiales sintéticos:
+
+- operaciones principales, secundarias, mapas y mecánicas nativas, repetidas, deshechas y rehechas, en su orden;
+- identidades repetidas en aplicaciones independientes (también de un perfil), con su semilla registrada;
+- semillas `dr-seed-1` derivadas y explícitas, `legacy-int32` negativas y ausentes;
+- varios Global Templates consecutivos como flujos heredados incrustados, entre operaciones modernas;
+- templates compuestos completos, incompletos y con una parte deshecha;
+- templates incorporados, MT y tutores con varios sorteos y marcadores CRO/CRR;
+- dependencias de orden por flujo de datos, precondiciones y huellas de entrada;
+- operaciones locales, restauraciones, entradas sin extensión, alteradas, extensiones corruptas o incompatibles, contenidos ausentes y rutas locales;
+- el contrato de los flujos incrustados y de las huellas de entrada;
+- determinismo, independencia de los perfiles creados y el límite de 4 MiB;
+- un proyecto en disco leído sin escribir nada y un guardado interrumpido rechazado.
+
+No usa ROMs y no ejecuta ningún perfil.
+
 `--history-capture-only` verifica con tablas sintéticas de Ultra Sol/Ultra Luna y X/Y lo que registran en la extensión V3 los batch de Pokémon y movimientos, Metrónomo, evoluciones, movimientos huevo, Level Up, entrenadores y los editores secundarios (MT/MO, tutores, tiendas, intercambios, estáticos, salvajes, objetos de campo y Pickup en X/Y, ORAS, SM y USUM según disponibilidad), las ediciones de mapas sobre mapas sintéticos, las ediciones manuales, solas o intercaladas con presets, las mecánicas nativas, los templates, las aplicaciones de Global Template (también dos recetas por el motor original sobre un proyecto sintético), las operaciones locales, el inventario de puntos de escritura sobre el código fuente y los avisos: configuración aplicada, semilla usada, identidades, dependencias, templates incorporados, cancelación, fallo, ejecución sin cambios, deshacer/rehacer y que los replays no se capturan. Incluye una comprobación fuera de pantalla del editor de Level Up. No usa ROMs ni valida el juego.
 
 `--seed-only` verifica el sistema de semillas ([SEMILLAS_DR_SEED_1.md](SEMILLAS_DR_SEED_1.md)): vectores fijos de `dr-seed-1` (semillas 0 y máxima, ROM, operación, flujos, reducción a 32 bits), serialización canónica, semillas heredadas negativas, independencia del orden, inserción y eliminación de operaciones, contextos derivados y explícitos, registros alterados, aislamiento de `Util.Rand` y de los estados estáticos registrados (restauración, ámbitos anidados, excepciones, fallos al preparar o restaurar estados, concurrencia, liberación del acceso exclusivo, bloques heredados), un motor existente dentro de un ámbito y el almacenamiento en Historial V3. Sintética: no usa ROMs ni valida el juego.
@@ -206,6 +222,7 @@ dotnet .\3DS.Progressive.Tests\bin\Release\net10.0-windows\3DS.Progressive.Tests
 | `--history-v3-only` | — | sí |
 | `--profile-v2-only` | — | sí |
 | `--profile-v2-conversion-only` | — | sí |
+| `--profile-v2-history-only` | — | sí |
 | `--history-capture-only` | — | sí |
 | `--seed-only` | — | sí |
 | `--seed-integration-only` | — | sí |

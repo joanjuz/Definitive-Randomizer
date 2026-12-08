@@ -1,0 +1,390 @@
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using pk3DS.Core.Randomizers;
+using ThreeDS.Progressive.Services;
+
+/// <summary>
+/// Synthetic checks of the creation of Profile V2 from the effective history (P1.4-C1): instances, undo and redo, identities and seeds,
+/// embedded legacy streams of Global Template applications, composed blocks, omissions and their consequences, dependencies, contents,
+/// size and the read-only access to a project. No ROM, nothing executed, not in game.
+/// </summary>
+internal static class ProfileV2HistoryChecks
+{
+    private static readonly DateTime Now=new(2026,12,8,12,0,0,DateTimeKind.Utc);
+    private static readonly Guid ProfileA=Guid.Parse("0f5d2a4e-1c2b-4d3a-8e9f-0a1b2c3d4e5f"),ProfileB=Guid.Parse("1f5d2a4e-1c2b-4d3a-8e9f-0a1b2c3d4e5f");
+    private static ProfileV2HistoryOptions Options(Guid? id=null)=>new(Now,"Desde el historial",ProfileId:id??ProfileA,AppVersion:"1.1.0-preview.5");
+    private static string Sha(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
+    private static string H(char c)=>new(c,64);
+    private const string Csv="Move,Power\n1,40\n";
+
+    /// <summary>A journal with its extension, built entry by entry as the application writes them.</summary>
+    private sealed class Fixture(string game="USUM")
+    {
+        internal readonly List<HistoryEntry> Entries=[];
+        internal readonly JsonObject Extension=new(),Applications=new();
+        internal readonly Dictionary<string,byte[]> Blobs=new(StringComparer.OrdinalIgnoreCase);
+        private int _clock;
+        internal string Game=>game;
+
+        internal string Blob(byte[] bytes){string sha=Sha(bytes);Blobs[sha]=bytes;return sha;}
+        internal static HistoryOperationRecord Op(string type,JsonObject config,HistoryRngRecord? rng=null,string? opId=null,string? app=null,string coverage="complete",
+            string potential="rules",string[]? embedded=null,HistoryReference[]? deps=null,HistoryReference[]? pre=null,string? reason=null)
+        {
+            var t=OperationTypeRegistry.Get(type);
+            return new(opId??Guid.NewGuid().ToString("D"),Guid.NewGuid().ToString("D"),app??Guid.NewGuid().ToString("D"),type,t.Algorithm,t.Kind,config,
+                HistoryCanonical.JsonSha256(config),rng,deps??[],pre??[],embedded??[],coverage,new(potential),reason);
+        }
+        internal HistoryEntry Add(string action,HistoryOperationRecord? op=null,string[]? files=null,Dictionary<string,string>? parameters=null,string module="Editor",string source="editor")
+        {
+            var entry=new HistoryEntry(Guid.NewGuid(),new DateTimeOffset(2026,12,1,10,0,0,TimeSpan.Zero).AddMinutes(_clock++),module,action,[],
+                parameters??new Dictionary<string,string>(),(files??[]).Select(f=>new HistoryFile(f,H('A'),H('B'))).ToArray(),"Action");
+            Entries.Add(entry);
+            if(op is not null)
+            {
+                if(!Applications.ContainsKey(op.ApplicationId))Applications[op.ApplicationId]=JsonSerializer.SerializeToNode(new HistoryApplication(source,null,null,null,"test"));
+                Extension[entry.Id.ToString("D")]=JsonSerializer.SerializeToNode(new HistoryExtensionEntry(HistoryCanonical.Entry,HistoryCanonical.EntrySha256(entry),op));
+            }
+            return entry;
+        }
+        /// <summary>Undoing an entry (or an undo, which redoes it).</summary>
+        internal HistoryEntry Undo(HistoryEntry target)
+        {
+            var entry=new HistoryEntry(Guid.NewGuid(),new DateTimeOffset(2026,12,1,10,0,0,TimeSpan.Zero).AddMinutes(_clock++),"Historial","Deshacer",[],
+                new Dictionary<string,string>{["UndoOf"]=target.Id.ToString()},[],"Undo");
+            Entries.Add(entry);
+            var link=Extension[target.Id.ToString("D")]!.Deserialize<HistoryExtensionEntry>()!;
+            Extension[entry.Id.ToString("D")]=JsonSerializer.SerializeToNode(new HistoryExtensionEntry(HistoryCanonical.Entry,HistoryCanonical.EntrySha256(entry),null,HistoryExtensionFile.Reverse(target.Id,link)));
+            return entry;
+        }
+        internal HistoryDocument Journal=>new(2,game,"p",Entries.ToArray());
+        internal JsonObject Root=>new(){["Format"]=HistoryExtensionFile.Format,["Version"]=HistoryExtensionFile.Version,["Journal"]=null,
+            ["Entries"]=Extension.DeepClone(),["Applications"]=Applications.DeepClone()};
+        internal HistoryExtensionSnapshot Snapshot(HistoryExtensionState state=HistoryExtensionState.Loaded,JsonObject? root=null,string? problem=null)=>
+            HistoryExtensionFile.Link(Journal,state==HistoryExtensionState.Loaded?root??Root:null,state,problem,sha=>Blobs.GetValueOrDefault(sha));
+        internal ProfileV2HistoryResult Create(ProfileV2HistoryOptions? options=null)=>ProfileV2FromHistory.Create(Snapshot(),sha=>Blobs.GetValueOrDefault(sha),options??Options());
+    }
+
+    private static HistoryReference File(string path,char hash='C')=>new("file",path,H(hash));
+    private static HistoryRngRecord Derived(ulong master,string opId)=>RngContext.ForOperation(master,Guid.Parse(opId)).Describe();
+    private static JsonObject Recipe(string name)
+    {
+        var record=new JsonObject{["Kind"]="record",["Key"]="record:a",["Target"]="trainer:3",
+            ["Payload"]=new JsonObject{["Editor"]="GameTrainerService",["Id"]=3,["Values"]=new JsonObject{["Level"]=12}}};
+        return new JsonObject
+        {
+            ["Version"]=1,["ActionCoverageVersion"]=8,["Name"]=name,["Game"]="USUM",["Generation"]=7,["SavedUtc"]="2026-12-01T10:00:00.0000000Z",
+            ["RandSettings"]=new JsonArray(),["Trainer"]=null,["Wild"]=null,["LevelCaps"]=null,
+            ["Actions"]=new JsonArray(new JsonObject{["Id"]="trainers.randomize",["Parameters"]=new JsonObject{["Level"]=10}},new JsonObject{["Id"]=ManualEditTemplate.ActionId,["Parameters"]=new JsonObject()}),
+            ["Assets"]=new JsonArray(),
+            ["ProgressiveApp"]=new JsonObject{["ManualEdits"]=new JsonObject{["Version"]=2,["Game"]="USUM",["Generation"]=7,["Entries"]=new JsonArray(),
+                ["Operations"]=new JsonArray(record),["MissingHistoryPayloads"]=new JsonArray()}},
+        };
+    }
+    private static HistoryEntry GlobalTemplate(Fixture f,string name,int seed,string[] files,JsonArray? omitted=null)
+    {
+        byte[] snapshot=Encoding.UTF8.GetBytes(Recipe(name).ToJsonString());
+        string sha=f.Blob(snapshot);
+        var config=new JsonObject{["Name"]=name,["TemplateSha256"]=H('D'),["Seed"]=seed,["RandomSemantics"]="legacy-shared-stream",
+            ["Actions"]=new JsonArray("trainers.randomize",ManualEditTemplate.ActionId),["SnapshotSha256"]=sha,["Sections"]=new JsonArray("Version"),["Omitted"]=omitted??new JsonArray()};
+        var op=Fixture.Op("global-template.apply",config,RngContext.Legacy(seed,RngContext.GlobalUtilRand).Describe(),potential:"seeded",embedded:[sha],
+            coverage:omitted is {Count:>0}?"partial":"complete",deps:[File("romfs/a/1/0/5",'E')]);
+        var master=f.Add("Aplicar Global Template · "+name,op,files,new Dictionary<string,string>{["GlobalTemplateSnapshot"]="{}",["GlobalApplication"]=name+seed},module:"Global Template",source:"legacy");
+        // Its per-action rows are not operations.
+        f.Add("trainers.randomize",null,files,new Dictionary<string,string>{["ActionId"]="trainers.randomize",["GlobalApplication"]=name+seed},module:"Global Template");
+        return master;
+    }
+
+    internal static void Run(Action<bool,string> check,Action<Action,string> reject)
+    {
+        void Code(string code,string name,Action action)
+        {
+            string? got=null;
+            try{action();}catch(ProfileV2Exception e){got=e.Code;}
+            check(got==code,name+(got==code?"":" (obtenido: "+(got??"sin error")+")"));
+        }
+        Mixed(check,reject);
+        Blocks(check);
+        Sources(check,Code);
+        Contract(check,Code);
+        Size(Code);
+        Project(check,reject);
+    }
+
+    // ---- a mixed history ---------------------------------------------------------------------------------------------
+
+    private static void Mixed(Action<bool,string> check,Action<Action,string> reject)
+    {
+        var f=new Fixture();
+        const ulong master=1234567890123456789UL;
+        string personalId=Guid.NewGuid().ToString("D");
+        var personal=f.Add("Randomizar Pokémon",Fixture.Op("personal.randomize",new JsonObject{["Scope"]="All",["Stats"]=true},Derived(master,personalId),personalId,potential:"seeded",
+            deps:[File("romfs/a/0/1/7")]),["romfs/a/0/1/7"]);
+        string template=f.Blob(Encoding.UTF8.GetBytes(Csv));
+        var trainersOp=Fixture.Op("trainers.randomize",new JsonObject{["Level"]=5},RngContext.Legacy(-123456,RngContext.GlobalUtilRand).Describe(),potential:"seeded",embedded:[template],
+            deps:[File("romfs/a/0/1/7",'B'),File("external:rules.csv")]);
+        var trainers=f.Add("Randomizar entrenadores",trainersOp,["romfs/a/1/0/5"]);
+        var machines=f.Add("Randomizar MT",Fixture.Op("machines.randomize",new JsonObject{["Seeds"]=new JsonArray(11,-22,33),["Excluded"]=new JsonArray(165)},
+            RngContext.Legacy(11,RngContext.LocalRandom).Describe(),potential:"seeded"),["exefs/code.bin"]);
+        f.Add("Randomizar tutores",Fixture.Op("tutors.randomize",new JsonObject{["Seeds"]=new JsonArray(5,6)},RngContext.Legacy(5,RngContext.LocalRandom).Describe(),potential:"seeded"),
+            ["romfs/a/0/0/8"],new Dictionary<string,string>{[CroPreventiveIntegrity.Key]=CroPreventiveIntegrity.Preventive});
+        var edit=Fixture.Op("record.edit",new JsonObject{["Kind"]="record",["Classification"]="after-random",["RequiresPreconditions"]=true,["AfterRandom"]=new JsonArray(trainersOp.InstanceId)},
+            pre:[new("record","romfs/a/1/0/5#3",H('F'))]);
+        f.Add("Editar entrenador",edit,["romfs/a/1/0/5"]);
+        f.Add("Aplicar template CSV",Fixture.Op("template.csv",new JsonObject{["TemplateKind"]="Moves",["Settings"]=new JsonObject{["Mode"]="Balance"}},potential:"exact",embedded:[template]),["romfs/a/0/1/1"]);
+        f.Add("Editar textos",Fixture.Op("text.edit",new JsonObject{["Local"]=true,["Module"]="Historia y textos",["Changes"]=2},coverage:"none",potential:"none",reason:"Textos: local."),["romfs/a/0/3/2"]);
+        f.Add("Randomizar estáticos",Fixture.Op("statics.randomize",new JsonObject{["Level"]=1},RngContext.Legacy(42,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/0/3/2")]),["romfs/a/1/9/4"]);
+        f.Add("Editar Pokémon (anterior a V3)",null,["romfs/a/0/1/7"]);
+        var gt1=GlobalTemplate(f,"Receta A",-77,["romfs/a/1/0/5"]);
+        var gt2=GlobalTemplate(f,"Receta A",99,["romfs/a/1/0/5"],new JsonArray(new JsonObject{["What"]="assets",["Count"]=1,["Reason"]="Recursos binarios: no se incorporan."}));
+        string second=Guid.NewGuid().ToString("D");
+        f.Add("Randomizar Pokémon",Fixture.Op("personal.randomize",new JsonObject{["Scope"]="All",["Stats"]=false},Derived(master+1,second),second,potential:"seeded"),["romfs/a/0/1/7"]);
+        // A run of a profile applied twice: its operations keep the profile's identity in each application.
+        var reproduced=RngContext.Reproduce(Derived(master,personalId)).Describe();
+        f.Add("Perfil",Fixture.Op("personal.randomize",new JsonObject{["Scope"]="All",["Stats"]=true},reproduced,personalId,potential:"seeded"),["romfs/a/0/1/7"],source:"profile");
+        f.Add("Perfil",Fixture.Op("personal.randomize",new JsonObject{["Scope"]="All",["Stats"]=true},reproduced,personalId,potential:"seeded"),["romfs/a/0/1/7"],source:"profile");
+        var undone=f.Add("Randomizar movimientos",Fixture.Op("moves.randomize",new JsonObject{["Rate"]=1},RngContext.Legacy(3,RngContext.LocalRandom).Describe(),potential:"exact"),["romfs/a/0/1/1"]);
+        f.Undo(undone);
+        var redone=f.Add("Randomizar evoluciones",Fixture.Op("evolutions.randomize",new JsonObject{["Same"]=true},RngContext.Legacy(-5,RngContext.GlobalUtilRand).Describe(),potential:"seeded"),["romfs/a/0/1/3"]);
+        f.Undo(f.Undo(redone));
+        f.Add("Restaurar mapa",Fixture.Op("map.restore",new JsonObject{["Instruction"]="restore"},coverage:"none",potential:"none",pre:[new("record","romfs/a/0/1/9#2",H('1'))]),["romfs/a/0/1/9"]);
+        f.Add("Mover NPC",Fixture.Op("map.npc-move",new JsonObject{["Instruction"]="npc-move",["Parameters"]=new JsonObject{["X"]="3"}},potential:"exact",pre:[new("record","romfs/a/0/1/9#4",H('2'))]),["romfs/a/0/1/9"]);
+        f.Add("Player Level Caps",Fixture.Op("patch.player-level-caps",new JsonObject{["Instruction"]="caps",["State"]="enabled",["Parameters"]=new JsonObject{[CroPreventiveIntegrity.Key]="preventive"}},potential:"exact"),["romfs/a/0/7/7"]);
+        f.Add("Randomizar salvajes",Fixture.Op("encounters.randomize",new JsonObject{["Bst"]=true},potential:"rules"),["romfs/a/0/8/2"]);
+
+        var result=f.Create();var d=result.Document;
+        string[] expected=["personal.randomize","trainers.randomize","machines.randomize","tutors.randomize","record.edit","template.csv","statics.randomize",
+            "legacy-engine-block","legacy-manual-operation","legacy-engine-block","legacy-manual-operation","personal.randomize","personal.randomize","personal.randomize",
+            "evolutions.randomize","map.npc-move","patch.player-level-caps","encounters.randomize"];
+        check(d.Operations.Select(o=>o.Type).SequenceEqual(expected),"History_EffectiveOrder ("+string.Join(",",d.Operations.Select(o=>o.Type))+")");
+        check(d.Provenance.SourceFormat=="history-v3"&&d.Seed.Scheme==DrSeed.Scheme&&d.Seed.Policy==ProfileV2.PerRun&&d.Seed.Master is null,"History_SeedPolicyWithoutMaster");
+        check(d.Target.Family=="USUM"&&d.Target.Games.SequenceEqual(["US","UM"]),"History_TargetFamily");
+        check(d.Coverage.Level=="partial","History_PartialWithLocalOperations");
+        check(d.Operations.All(o=>o.Rng.Mode!=ProfileOperationRegistry.RngDerived||o.Type=="encounters.randomize"),"History_OnlyMissingSeedIsDerived");
+
+        // Identities and seeds.
+        var personals=d.Operations.Where(o=>o.Type=="personal.randomize").ToArray();
+        check(personals[0].Id==personalId,"Identity_RecordedKeptWhenUnique");
+        check(personals[2].Id!=personalId&&personals[3].Id!=personalId&&personals[2].Id!=personals[3].Id,"Identity_CollisionsResolved");
+        string Json(object? o)=>JsonSerializer.Serialize(o);
+        check(Json(personals[2].Rng.Seed)==Json(reproduced)&&Json(personals[3].Rng.Seed)==Json(reproduced)&&personals[2].Rng.Seed!.Derivation!.Operation==personalId,"Identity_CollisionKeepsRecordedSeedAndKey");
+        check(RngContext.Reproduce(personals[2].Rng.Seed!).Seed32==RngContext.ForOperation(master,Guid.Parse(personalId)).Seed32,"Seed_CollisionReproducesSameSeed32");
+        check(personals[0].Rng.Mode==ProfileOperationRegistry.RngExplicit&&personals[0].Rng.Seed!.Derivation!.Mode==RngContext.DerivedMode,"Seed_DerivedRecordKeptVerbatim");
+        var trainerOp=d.Operations.Single(o=>o.Type=="trainers.randomize");
+        check(trainerOp.Rng.Seed!.Seed32==-123456&&RngContext.Reproduce(trainerOp.Rng.Seed).Seed32==-123456,"Seed_NegativeLegacyPreserved");
+        check(trainerOp.Reproduction.Potential=="seeded","Seed_GlobalGeneratorStaysSeeded");
+        check(d.Operations.Single(o=>o.Type=="evolutions.randomize").Rng.Seed!.Seed32==-5,"UndoRedo_RedoneIncluded");
+        check(!d.Operations.Any(o=>o.Type=="moves.randomize"),"UndoRedo_UndoneExcluded");
+        var encounters=d.Operations.Single(o=>o.Type=="encounters.randomize");
+        check(encounters.Rng.Seed is null&&encounters.Reproduction.Potential=="rules"&&encounters.Coverage.Omitted.Any(o=>o.What=="seed"),"Seed_AbsentNeverInvented");
+
+        // Configurations, contents and CRO/CRR.
+        var machineOp=d.Operations.Single(o=>o.Type=="machines.randomize");
+        check(machineOp.Config["Seeds"]!.ToJsonString()=="[11,-22,33]"&&machineOp.Rng.Seed!.Seed32==11,"Config_MachineDrawsKept");
+        check(d.Operations.Single(o=>o.Type=="tutors.randomize").Config["Seeds"]!.ToJsonString()=="[5,6]","Config_TutorDrawsKept");
+        check(d.Operations.Single(o=>o.Type=="tutors.randomize").Cro?.Mode==CroPreventiveIntegrity.Preventive,"Cro_JournalMarkerKept");
+        check(d.Operations.Single(o=>o.Type=="patch.player-level-caps").Cro?.Mode==CroPreventiveIntegrity.Preventive,"Cro_ConfigMarkerKept");
+        check(d.Operations.Single(o=>o.Type=="record.edit").Cro is null,"Cro_AbsentStaysLegacy");
+        check(d.Embedded.TryGetValue(template,out var csv)&&csv.Text==Csv&&csv.MediaType=="text/plain"&&trainerOp.Embedded.SequenceEqual([template]),"Content_TemplateEmbedded");
+        var csvOp=d.Operations.Single(o=>o.Type=="template.csv");
+        check(csvOp.Embedded.SequenceEqual([template])&&csvOp.Reproduction.Potential=="exact","Content_CsvTemplateShared");
+
+        // Dependencies, order and omissions.
+        check(trainerOp.After.SequenceEqual([personalId])&&trainerOp.DependsOn is null,"Order_DataFlowAfter");
+        check(trainerOp.Inputs is {} ins&&ins.Select(i=>i.Ref).SequenceEqual(["romfs/a/0/1/7","external:rules.csv"])&&trainerOp.Preconditions.Length==0,"Inputs_KeptNotRequirements");
+        var editOp=d.Operations.Single(o=>o.Type=="record.edit");
+        check(editOp.After.SequenceEqual([trainerOp.Id])&&editOp.Preconditions.Length==1&&editOp.Preconditions[0].Ref=="romfs/a/1/0/5#3","Order_AfterRandomAndPreconditions");
+        var statics=d.Operations.Single(o=>o.Type=="statics.randomize");
+        check(statics.Coverage.Omitted.Any(o=>o.What=="precedente:romfs/a/0/3/2")&&statics.Reproduction.Potential=="rules","Omitted_LocalPredecessorLimitsLater");
+        check(d.Coverage.Omitted.Count(o=>o.What.Contains("text.edit"))==1&&d.Coverage.Omitted.Count(o=>o.What.Contains("map.restore"))==1,"Omitted_LocalAndRestoreDeclared");
+        check(d.Coverage.Omitted.Any(o=>o.What.Contains("Editar Pokémon (anterior a V3)"))&&result.Diagnostics.Any(x=>x.Code=="entry-undescribed"),"Omitted_UndescribedEntryDeclared");
+        check(d.Operations.Single(o=>o.Type=="map.npc-move").Preconditions.Length==1&&!ProfileV2.Status(d.Operations.Single(o=>o.Type=="map.npc-move")).Executable,"Map_KeptWithoutExecutor");
+
+        // Global Template applications: one embedded stream each, never fused.
+        check(d.Streams is {Length:2}&&d.Streams[0].Seed.Seed32==-77&&d.Streams[1].Seed.Seed32==99,"Stream_RecordedSeeds");
+        check(d.Streams![0].RecipeSha256==d.Streams[1].RecipeSha256&&d.Streams[0].Id!=d.Streams[1].Id,"Stream_RepeatedApplicationsKept");
+        var blocks=d.Operations.Where(o=>o.Type==ProfileOperationRegistry.LegacyBlock).ToArray();
+        check(blocks.Length==2&&blocks[0].Id!=blocks[1].Id&&blocks.All(b=>b.Config["actions"]![0]!["id"]!.GetValue<string>()=="trainers.randomize"),"Stream_RecipeFromSnapshot");
+        check(d.Operations.Where(o=>o.Rng.Stream==d.Streams[0].Id).Select(o=>o.Type).SequenceEqual([ProfileOperationRegistry.LegacyBlock,ProfileOperationRegistry.LegacyManual]),"Stream_ManualPhaseInsideStream");
+        check(blocks[0].After.Contains(editOp.Id)||blocks[0].After.Contains(trainerOp.Id),"Stream_BlockAfterWriters");
+        check(blocks[1].Coverage.Omitted.Any(o=>o.What=="assets (1)")&&blocks[0].Coverage.Level=="complete","Stream_RecordedOmissionsKept");
+        check(ProfileV2.StreamContext(d,d.Streams[0].Id).Seed32==-77,"Stream_ContextReproducesSeed");
+        check(ProfileV2.SelectionProblem(d,[blocks[0].Id]) is not null&&ProfileV2.SelectionProblem(d,d.Operations.Where(o=>o.Rng.Stream==d.Streams[0].Id).Select(o=>o.Id).ToArray()) is null,"Stream_SelectedWhole");
+        reject(()=>ProfileV2.Resolve(d,blocks[0]),"Stream_NoOwnSeed");
+        check(d.Operations.Count(o=>o.Type==ProfileOperationRegistry.LegacyBlock)==2&&!d.Operations.Any(o=>o.Title=="trainers.randomize"),"Stream_NoDuplicatedRows");
+        reject(()=>ProfileV2Converter.ToGlobalTemplate(d),"Stream_NoGlobalTemplateExport");
+
+        // Round trip, determinism, independence, portability.
+        byte[] bytes=ProfileV2.Write(d);
+        check(ProfileV2.Read(bytes).Integrity.DocumentSha256==d.Integrity.DocumentSha256,"Document_RoundTrip");
+        check(f.Create().Document.Integrity.DocumentSha256==d.Integrity.DocumentSha256,"Document_Deterministic");
+        var other=f.Create(Options(ProfileB)).Document;
+        check(other.Id!=d.Id&&other.Integrity.OperationsSha256==d.Integrity.OperationsSha256,"Document_IndependentProfiles");
+        other.Operations[0].Config["Scope"]="Changed";
+        check(d.Operations[0].Config["Scope"]!.GetValue<string>()=="All"&&ProfileV2.Fingerprint(d.Operations[0])==d.Operations[0].Fingerprint,"Document_NoSharedState");
+        string text=Encoding.UTF8.GetString(bytes);
+        check(!text.Contains("InstanceId",StringComparison.Ordinal)&&!text.Contains("ApplicationId",StringComparison.Ordinal)&&!text.Contains(":\\\\",StringComparison.Ordinal)&&
+            !text.Contains(machines.Id.ToString("D"),StringComparison.Ordinal),"Document_NoHistoryIdentitiesOrPaths");
+        check(result.Notes.Any(n=>n.Contains("conserva su semilla registrada",StringComparison.Ordinal)),"Notes_CollisionStated");
+        _=personal;_=trainers;_=gt1;_=gt2;
+    }
+
+    // ---- composed blocks ------------------------------------------------------------------------------------------
+
+    private static void Blocks(Action<bool,string> check)
+    {
+        var f=new Fixture();
+        string content=f.Blob(Encoding.UTF8.GetBytes("{\"Kind\":\"Trainers\"}"));
+        var rng=RngContext.Legacy(-9,RngContext.LocalRandom).Describe();
+        string app=Guid.NewGuid().ToString("D");string opId=Guid.NewGuid().ToString("D");
+        HistoryOperationRecord Part(string role,JsonArray? parts=null,string coverage="partial")
+        {
+            var config=new JsonObject{["TemplateKind"]="Trainers",["Seed"]=-9,["Block"]=app,["Role"]=role};
+            if(parts is not null)config["Parts"]=parts;
+            return Fixture.Op("template.authored",config,rng,opId,app,coverage,coverage=="complete"?"seeded":"rules",[content],[File("romfs/a/1/0/5")]) with {OperationId=Guid.NewGuid().ToString("D")};
+        }
+        var p1=f.Add("Template",Part(HistoryBlock.Start),["romfs/a/1/0/5"]);
+        var p2=f.Add("Template",Part(HistoryBlock.Part),["romfs/a/1/0/6"]);
+        f.Add("Template",Part(HistoryBlock.Complete,new JsonArray(p1.Id.ToString("D"),p2.Id.ToString("D")),"complete"));
+        // An incomplete block: a part whose closing record never came.
+        string app2=Guid.NewGuid().ToString("D");
+        var lone=Fixture.Op("template.authored",new JsonObject{["TemplateKind"]="Moves",["Block"]=app2,["Role"]=HistoryBlock.Start},rng,app:app2,coverage:"partial",embedded:[content]);
+        f.Add("Template incompleto",lone,["romfs/a/0/1/1"]);
+        f.Add("Randomizar estáticos",Fixture.Op("statics.randomize",new JsonObject(),RngContext.Legacy(1,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/1/0/6"),File("romfs/a/0/1/1")]),["romfs/a/1/9/4"]);
+        var d=f.Create().Document;
+        var authored=d.Operations.Where(o=>o.Type=="template.authored").ToArray();
+        check(authored.Length==1&&authored[0].Coverage.Level=="complete"&&authored[0].Reproduction.Potential=="seeded","Block_CompleteIsOneOperation");
+        check(!authored[0].Config.ContainsKey("Block")&&!authored[0].Config.ContainsKey("Role")&&!authored[0].Config.ContainsKey("Parts")&&authored[0].Rng.Seed!.Seed32==-9,"Block_HistoryIdentitiesLeft");
+        check(d.Coverage.Omitted.Count(o=>o.What.Contains("Template incompleto"))==1,"Block_IncompleteOmitted");
+        var statics=d.Operations.Single(o=>o.Type=="statics.randomize");
+        check(statics.After.SequenceEqual([authored[0].Id])&&statics.Coverage.Omitted.Any(o=>o.What=="precedente:romfs/a/0/1/1"),"Block_PartsWriteForTheBlock");
+        // Undoing a part leaves the block incomplete.
+        f.Undo(p2);
+        var after=f.Create().Document;
+        check(!after.Operations.Any(o=>o.Type=="template.authored")&&after.Coverage.Omitted.Count(o=>o.What.Contains("template.authored"))>=2,"Block_UndonePartIncomplete");
+    }
+
+    // ---- old, altered and incompatible sources --------------------------------------------------------------------
+
+    private static void Sources(Action<bool,string> check,Action<string,string,Action> code)
+    {
+        var f=new Fixture();
+        f.Add("Randomizar MT",Fixture.Op("machines.randomize",new JsonObject{["Seeds"]=new JsonArray(1)},RngContext.Legacy(1,RngContext.LocalRandom).Describe(),potential:"seeded"),["exefs/code.bin"]);
+        code("history-nothing-portable","Source_NoExtension",()=>ProfileV2FromHistory.Create(f.Snapshot(HistoryExtensionState.Absent),_=>null,Options()));
+        var (state,root,problem)=HistoryExtensionFile.Parse(Encoding.UTF8.GetBytes("{nope"));
+        code("history-nothing-portable","Source_CorruptExtension",()=>ProfileV2FromHistory.Create(f.Snapshot(state,root,problem),_=>null,Options()));
+        var (state2,root2,problem2)=HistoryExtensionFile.Parse(Encoding.UTF8.GetBytes("{\"Format\":\"definitive-history-extension\",\"Version\":9,\"Entries\":{},\"Applications\":{}}"));
+        code("history-nothing-portable","Source_IncompatibleExtension",()=>ProfileV2FromHistory.Create(f.Snapshot(state2,root2,problem2),_=>null,Options()));
+        code("history-nothing-portable","Source_Empty",()=>new Fixture().Create());
+        code("target-unsupported","Source_UnsupportedGame",()=>new Fixture("BW2").Create());
+        // An entry altered after its extension was written is not trusted; the rest still travels.
+        f.Add("Randomizar tutores",Fixture.Op("tutors.randomize",new JsonObject(),RngContext.Legacy(2,RngContext.LocalRandom).Describe(),potential:"seeded"),["romfs/a/0/0/8"]);
+        f.Entries[0]=f.Entries[0] with {Action="Alterada"};
+        var altered=f.Create();
+        check(altered.Document.Operations.Select(o=>o.Type).SequenceEqual(["tutors.randomize"])&&altered.Diagnostics.Any(x=>x.Code=="entry-altered")&&
+            altered.Document.Coverage.Omitted.Any(o=>o.What.Contains("Alterada")),"Source_AlteredEntryOmitted");
+        // A missing content: the operation leaves, stated, and is never replaced.
+        var g=new Fixture();
+        g.Add("Template CSV",Fixture.Op("template.csv",new JsonObject{["TemplateKind"]="Moves"},potential:"exact",embedded:[H('9')]),["romfs/a/0/1/1"]);
+        g.Add("Randomizar tutores",Fixture.Op("tutors.randomize",new JsonObject(),RngContext.Legacy(2,RngContext.LocalRandom).Describe(),potential:"seeded"),["romfs/a/0/0/8"]);
+        var missing=g.Create();
+        check(missing.Document.Operations.Length==1&&missing.Diagnostics.Any(x=>x.Code=="content-missing")&&missing.Document.Coverage.Level=="partial","Source_MissingContentOmitted");
+        // A configuration that would carry a local path leaves the profile, stated; nothing is stripped from it.
+        var l=new Fixture();
+        l.Add("Randomizar tutores",Fixture.Op("tutors.randomize",new JsonObject{["romPath"]="C:/x/rom.3ds"},RngContext.Legacy(2,RngContext.LocalRandom).Describe(),potential:"seeded"),["romfs/a/0/0/8"]);
+        l.Add("Randomizar MT",Fixture.Op("machines.randomize",new JsonObject{["Seeds"]=new JsonArray(3)},RngContext.Legacy(3,RngContext.LocalRandom).Describe(),potential:"seeded"),["exefs/code.bin"]);
+        var local=l.Create();
+        check(local.Document.Operations.Select(o=>o.Type).SequenceEqual(["machines.randomize"])&&local.Diagnostics.Any(x=>x.Code=="not-portable")&&
+            !Encoding.UTF8.GetString(ProfileV2.Write(local.Document)).Contains("rom.3ds",StringComparison.Ordinal),"Source_LocalPathOmitted");
+        // A Global Template whose recipe was not embedded is never rebuilt from its action names.
+        var t=new Fixture();
+        t.Add("Aplicar Global Template · X",Fixture.Op("global-template.apply",new JsonObject{["Name"]="X",["Actions"]=new JsonArray("trainers.randomize")},
+            RngContext.Legacy(4,RngContext.GlobalUtilRand).Describe(),coverage:"none",potential:"none",reason:"La receta no se pudo incorporar."),["romfs/a/1/0/5"],
+            new Dictionary<string,string>{["GlobalTemplateSnapshot"]="{}",["GlobalApplication"]="x"});
+        code("history-nothing-portable","Source_GlobalTemplateWithoutRecipe",()=>t.Create());
+        // A history exported with its extension.
+        var export=new JsonObject{["Version"]=3,["Game"]="USUM",["Project"]="p",["Entries"]=JsonSerializer.SerializeToNode(g.Entries),
+            ["Extensions"]=g.Root,["Blobs"]=new JsonObject()};
+        if(ProjectHistory.TryImportExport(export.ToJsonString()) is {} import)
+            check(ProfileV2FromHistory.FromImport(import,Options()).Document.Operations.Length==1,"Source_ExportedHistory");
+        else check(false,"Source_ExportedHistory (export no reconocido)");
+    }
+
+    // ---- the contract extension (streams, rng.stream, inputs) -------------------------------------------------------
+
+    private static void Contract(Action<bool,string> check,Action<string,string,Action> code)
+    {
+        var f=new Fixture();
+        GlobalTemplate(f,"Receta",-3,["romfs/a/1/0/5"]);
+        f.Add("Randomizar tutores",Fixture.Op("tutors.randomize",new JsonObject(),RngContext.Legacy(2,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/0/0/8")]),["romfs/a/0/0/8"]);
+        GlobalTemplate(f,"Receta",8,["romfs/a/1/0/5"]);
+        var d=f.Create().Document;
+        void Bad(string c,string name,ProfileV2Document doc)=>code(c,name,()=>ProfileV2.Write(doc));
+        var s=d.Streams!;
+        Bad("stream-invalid","Contract_EmptyStreams",d with {Streams=[]});
+        Bad("stream-invalid","Contract_UnusedStream",d with {Streams=[..s,s[0] with {Id=Guid.NewGuid().ToString("D")}]});
+        Bad("stream-invalid","Contract_StreamVersion",d with {Streams=[s[0] with {Version=2},s[1]]});
+        Bad("stream-invalid","Contract_StreamSeedScheme",d with {Streams=[s[0] with {Seed=RngContext.ForOperation(1,Guid.NewGuid()).Describe()},s[1]]});
+        Bad("stream-invalid","Contract_StreamIdIsOperation",d with {Streams=[s[0] with {Id=d.Operations[2].Id},s[1]]});
+        var ops=d.Operations.ToArray();
+        // Moving the tutor operation into the first stream breaks its contiguity.
+        var moved=new[]{ops[0],ops[2],ops[1],ops[3],ops[4]};
+        Bad("stream-invalid","Contract_StreamConsecutive",d with {Operations=moved.Select(o=>o with {After=[]}).ToArray()});
+        Bad("rng-invalid","Contract_SharedWithoutStream",d with {Operations=[ops[0] with {Rng=new(ProfileOperationRegistry.RngShared)},..ops[1..]]});
+        Bad("rng-invalid","Contract_StreamOnExplicit",d with {Operations=[..ops[..2],ops[2] with {Rng=ops[2].Rng with {Stream=s[0].Id}},..ops[3..]]});
+        Bad("precondition-invalid","Contract_EmptyInputs",d with {Operations=[..ops[..2],ops[2] with {Inputs=[]},..ops[3..]]});
+        Bad("precondition-invalid","Contract_LocalInput",d with {Operations=[..ops[..2],ops[2] with {Inputs=[File("C:/rom/a.bin")]},..ops[3..]]});
+        Bad("rng-invalid","Contract_ForeignTypeInStream",d with {Operations=[..ops[..2],ops[2] with {Rng=new(ProfileOperationRegistry.RngShared,null,s[0].Id)},..ops[3..]]});
+        // A converted recipe (P1.4-B) cannot declare embedded streams.
+        var legacy=ProfileV2Converter.FromGlobalTemplate(Encoding.UTF8.GetBytes(Recipe("R").ToJsonString()),new(Now,AppVersion:"1")).Document;
+        Bad("stream-invalid","Contract_LegacyDocumentWithoutStreams",legacy with {Streams=s});
+        check(legacy.Streams is null&&!Encoding.UTF8.GetString(ProfileV2.Write(legacy)).Contains("\"streams\"",StringComparison.Ordinal),"Contract_P14BDocumentsUnchanged");
+        var dup=ProfileV2.Duplicate(d,Guid.NewGuid(),"Copia",Now);
+        check(dup.Streams!.Select(x=>x.Id).SequenceEqual(s.Select(x=>x.Id))&&dup.Integrity.OperationsSha256==d.Integrity.OperationsSha256&&!ReferenceEquals(dup.Streams,s),"Contract_DuplicateKeepsStreams");
+    }
+
+    private static void Size(Action<string,string,Action> code)
+    {
+        var f=new Fixture();
+        string big=f.Blob(Encoding.UTF8.GetBytes(new string('x',4*1024*1024+16)));
+        f.Add("Template CSV",Fixture.Op("template.csv",new JsonObject{["TemplateKind"]="Moves"},potential:"exact",embedded:[big]),["romfs/a/0/1/1"]);
+        code("too-large","Size_Over4MiB",()=>f.Create());
+    }
+
+    // ---- a project on disk: read only ------------------------------------------------------------------------------
+
+    private static void Project(Action<bool,string> check,Action<Action,string> reject)
+    {
+        string root=Path.Combine(Path.GetTempPath(),"dr-p14c1-"+Guid.NewGuid().ToString("N"));
+        string state=Path.Combine(root,"state"),project=Path.Combine(root,"project");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(project,"romfs","a"));
+            Put(Path.Combine(project,"romfs","a","game.bin"),[1,2,3]);
+            var f=new Fixture();
+            string content=f.Blob(Encoding.UTF8.GetBytes(Csv));
+            f.Add("Randomizar MT",Fixture.Op("machines.randomize",new JsonObject{["Seeds"]=new JsonArray(1,2)},RngContext.Legacy(1,RngContext.LocalRandom).Describe(),potential:"seeded"),["exefs/code.bin"]);
+            f.Add("Template CSV",Fixture.Op("template.csv",new JsonObject{["TemplateKind"]="Moves"},potential:"exact",embedded:[content]),["romfs/a/0/1/1"]);
+            var history=new ProjectHistory(project,"USUM",state);
+            string journal=history.ExtensionPath[..^".v3.json".Length]+".json";
+            Directory.CreateDirectory(Path.GetDirectoryName(journal)!);
+            Put(journal,JsonSerializer.SerializeToUtf8Bytes(f.Journal,new JsonSerializerOptions{WriteIndented=true}));
+            Put(history.ExtensionPath,HistoryExtensionFile.Bytes(f.Root));
+            foreach(var (sha,bytes) in f.Blobs)Put(Path.Combine(state,"history",ProjectHistory.BlobFolder,sha.ToUpperInvariant()),bytes);
+            var before=Tree(root);
+            var result=ProfileV2FromHistory.FromProject(history,Options());
+            check(result.Document.Operations.Length==2&&result.Document.Embedded.ContainsKey(content),"Project_Created");
+            check(Tree(root).SequenceEqual(before),"Project_NothingWritten");
+            Directory.CreateDirectory(journal+".pending");
+            var pending=Tree(root);
+            reject(()=>ProfileV2FromHistory.FromProject(history,Options()),"Project_InterruptedSaveRefused");
+            check(Tree(root).SequenceEqual(pending),"Project_InterruptedSaveUntouched");
+        }
+        finally{try{Directory.Delete(root,true);}catch(IOException){}}
+    }
+    private static void Put(string path,byte[] bytes){Directory.CreateDirectory(Path.GetDirectoryName(path)!);System.IO.File.WriteAllBytes(path,bytes);}
+    private static string[] Tree(string root)=>Directory.EnumerateFileSystemEntries(root,"*",SearchOption.AllDirectories).Order(StringComparer.Ordinal)
+        .Select(p=>p+"|"+(System.IO.File.Exists(p)?Sha(System.IO.File.ReadAllBytes(p))+"|"+System.IO.File.GetLastWriteTimeUtc(p).Ticks:"dir")).ToArray();
+}

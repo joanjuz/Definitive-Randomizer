@@ -1,0 +1,350 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using pk3DS.Core.Randomizers;
+
+namespace ThreeDS.Progressive.Services;
+
+/// <summary>Options of a profile created from the history. <see cref="ProfileId"/> fixes the profile identity (a new one otherwise).</summary>
+internal sealed record ProfileV2HistoryOptions(DateTime UtcNow,string? Name=null,string? Author=null,string? Description=null,Guid? ProfileId=null,string? AppVersion=null);
+
+/// <summary>The sealed profile, what the creation had to state, and the diagnostics of every entry it could not carry (never silent).</summary>
+internal sealed record ProfileV2HistoryResult(ProfileV2Document Document,IReadOnlyList<string> Notes,IReadOnlyList<HistoryDiagnostic> Diagnostics);
+
+/// <summary>
+/// Creates a Profile V2 from the effective history of a project (P1.4-C1, docs/contracts/PROFILE_V2.md «Creación desde el historial»).
+/// Documentary only: it reads the journal, its verified V3 extension and its embedded contents, and builds a document. It never runs,
+/// recovers or writes anything, never reads the current tables or the interface, and never reconstructs what the history did not record.
+/// <list type="bullet">
+/// <item>One profile operation per effective instance, in the history's order: undone entries leave, redone ones come back, repeated ones stay.</item>
+/// <item>The recorded seed travels as is (<c>rng.mode: explicit</c>, negative <c>legacy-int32</c> values included); a colliding
+/// <c>OperationId</c> gets another identity and keeps its seed.</item>
+/// <item>Each Global Template application is an embedded legacy stream with its recorded seed and recipe, between the other operations.</item>
+/// <item>A composed template is one operation only when its closing record attests every part; otherwise it is omitted.</item>
+/// <item>Whatever cannot travel is an omission with its reason, and the operations that read what it wrote say so.</item>
+/// </list>
+/// </summary>
+internal static class ProfileV2FromHistory
+{
+    internal const string GlobalTemplateType="global-template.apply";
+
+    /// <summary>From a project's history, read without recovery: an interrupted save is refused and nothing is written.</summary>
+    internal static ProfileV2HistoryResult FromProject(ProjectHistory history,ProfileV2HistoryOptions options)
+    {
+        var (snapshot,blob)=history.ReadExtendedWithoutRecovery();
+        return Create(snapshot,blob,options);
+    }
+    /// <summary>From an exported history with its extension and contents (<see cref="ProjectHistory.TryImportExport"/>).</summary>
+    internal static ProfileV2HistoryResult FromImport(HistoryImport import,ProfileV2HistoryOptions options)=>
+        Create(import.Extension,sha=>import.Blobs.GetValueOrDefault(sha),options);
+    internal static ProfileV2HistoryResult Create(HistoryExtensionSnapshot history,Func<string,byte[]?> blob,ProfileV2HistoryOptions options)=>
+        new Builder(history,blob,options).Run();
+
+    private sealed class Builder(HistoryExtensionSnapshot h,Func<string,byte[]?> blob,ProfileV2HistoryOptions options)
+    {
+        private readonly ProfileOperationRegistry _registry=ProfileOperationRegistry.Default;
+        private readonly List<ProfileV2Operation> _ops=[];
+        private readonly Dictionary<string,ProfileV2Content> _embedded=new(StringComparer.Ordinal);
+        private readonly List<ProfileV2Stream> _streams=[];
+        private readonly List<ProfileV2Omission> _omitted=[];
+        private readonly List<string> _notes=[];
+        private readonly List<HistoryDiagnostic> _diagnostics=[..h.Diagnostics];
+        private readonly HashSet<string> _ids=new(StringComparer.Ordinal);
+        /// <summary>History instance → profile operation that carries it.</summary>
+        private readonly Dictionary<string,string> _instances=new(StringComparer.Ordinal);
+        private readonly HashSet<string> _lostInstances=new(StringComparer.Ordinal);
+        /// <summary>Project file → last profile operation that wrote it, and → the last omitted entry that wrote it.</summary>
+        private readonly Dictionary<string,string> _writers=new(StringComparer.OrdinalIgnoreCase),_lost=new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string,List<(HistoryEntry Entry,HistoryOperationRecord Op)>> _parts=new(StringComparer.Ordinal);
+        private IReadOnlyList<HistoryEntry> _effective=[];
+        private string _family="";
+
+        internal ProfileV2HistoryResult Run()
+        {
+            _family=ProfileV2.Platforms["3ds"].Keys.FirstOrDefault(f=>f.Equals(h.Document.Game,StringComparison.OrdinalIgnoreCase))??
+                throw new ProfileV2Exception("target-unsupported","El historial es de "+h.Document.Game+": Profile V2 no lo admite en esta versión.");
+            _effective=EffectiveHistory.Entries(h.Document.Entries);
+            foreach(var entry in _effective)
+            {
+                // An undo or redo is not an operation: its effect is which entries are effective.
+                if(entry.Parameters.ContainsKey("UndoOf"))continue;
+                // The per-action rows of a Global Template belong to the application on its master entry.
+                if(entry.Parameters.ContainsKey("GlobalApplication")&&!entry.Parameters.ContainsKey("GlobalTemplateSnapshot"))continue;
+                if(!h.Links.TryGetValue(entry.Id,out var link)||link.Op is not {} op)
+                {
+                    // The record of a studio template use adds nothing when its commits carry the block.
+                    if(entry.Files.Count==0&&entry.Parameters.ContainsKey("RecordTemplateUse"))continue;
+                    Lose(entry,null,"entry-undescribed","Sin operación de Historial V3 válida (entrada anterior a la extensión, sin describir o con su extensión rechazada): no se reconstruye.");
+                    continue;
+                }
+                if(op.Config["Block"] is not null)Composed(entry,op);
+                else if(op.Type==GlobalTemplateType)Stream(entry,op);
+                else Regular(entry,op,[entry],(JsonObject)op.Config.DeepClone(),op.Dependencies,op.Preconditions,[]);
+            }
+            // Parts whose closing record never came are already reported by BlockComplete as incomplete.
+            if(_ops.Count==0)
+            {
+                var codes=_diagnostics.Where(d=>!d.Informational).GroupBy(d=>d.Code).Select(g=>g.Key+" ×"+g.Count().ToString(CultureInfo.InvariantCulture));
+                throw new ProfileV2Exception("history-nothing-portable","El historial no contiene ninguna operación que un perfil pueda llevar"+
+                    (_effective.Count==0?" (no hay entradas vigentes).":": "+string.Join(", ",codes)+"."));
+            }
+            return new(Document(),_notes,_diagnostics);
+        }
+
+        private ProfileV2Document Document()
+        {
+            var (generation,games)=ProfileV2.Platforms["3ds"][_family];
+            string now=ProfileV2.Utc(options.UtcNow),app=options.AppVersion??typeof(ProfileV2FromHistory).Assembly.GetName().Version?.ToString()??"0";
+            string name=(options.Name??"Perfil desde el historial ("+_family+")").Trim();
+            if(name.Length is 0 or >120||name.Any(char.IsControl))throw new ProfileV2Exception("name-invalid","El nombre del perfil no es válido (1–120 caracteres): indica otro.");
+            // Nothing is derived from a master: every operation keeps its recorded seed, so the profile needs none of its own.
+            var d=new ProfileV2Document(ProfileV2.Format,ProfileV2.Version,(options.ProfileId??Guid.NewGuid()).ToString("D"),name,options.Author??"",options.Description??"",now,now,
+                new("Definitive Randomizer",app),new("3ds",_family,generation,games),new(app,[]),new(DrSeed.Scheme,ProfileV2.PerRun),_ops.ToArray(),_embedded,
+                new(_omitted.Count==0?"complete":"partial",_omitted.ToArray()),new("none"),
+                new("history-v3",ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(h.Document)),null,null,null),[],new("","",""),
+                _streams.Count==0?null:_streams.ToArray());
+            try{return ProfileV2.Read(ProfileV2.Write(d));}
+            catch(ProfileV2Exception e)when(e.Code!="too-large"){throw new ProfileV2Exception(e.Code,"El perfil creado desde el historial no es válido: "+e.Message);}
+        }
+
+        // ---- one effective operation --------------------------------------------------------------------------------
+
+        private void Regular(HistoryEntry entry,HistoryOperationRecord op,IReadOnlyList<HistoryEntry> written,JsonObject config,
+            IReadOnlyList<HistoryReference> dependencies,IReadOnlyList<HistoryReference> recorded,List<ProfileV2Omission> omissions,IEnumerable<string>? instances=null)
+        {
+            void Out(string code,string reason){foreach(var e in written)Lose(e,op,code,reason);}
+            if(_registry.Find(op.Type) is not {} c){Out("type-unknown","Tipo sin contrato de perfil: "+op.Type+".");return;}
+            if(c.NotPortable is {} why){Out("not-portable",why+(op.Reason is {} r?" "+r:""));return;}
+            if(op.Coverage=="none"){Out("coverage-none",op.Reason??"Sin cobertura en el historial.");return;}
+            if(!c.Families.Contains(_family)){Out("family-incompatible",op.Type+" no existe en "+_family+".");return;}
+            if(Contents(op) is not {} refs){Out("content-missing","Un contenido incorporado no está disponible o está alterado: no se sustituye por otro.");return;}
+            string cap=c.MaxPotential;
+            ProfileV2Rng rng;
+            if(op.Rng is {} seed)
+            {
+                if(!c.RngModes.Contains(ProfileOperationRegistry.RngExplicit)||!c.SeedSchemes.Contains(seed.Scheme)){Out("rng-unrepresentable","El perfil no puede llevar la semilla registrada de "+op.Type+".");return;}
+                rng=new(ProfileOperationRegistry.RngExplicit,seed);
+            }
+            else if(c.RngModes.Contains(ProfileOperationRegistry.RngNone))rng=new(ProfileOperationRegistry.RngNone);
+            else
+            {
+                // Never invented: the profile gives it a new seed when it runs, and says that the original result is not reproduced.
+                rng=new(ProfileOperationRegistry.RngDerived);cap="rules";
+                omissions.Add(new("seed","El historial no registró la semilla: al aplicarse recibe una nueva y no reproduce el resultado original."));
+            }
+            ProfileV2CroIntegrity? cro=null;
+            if(c.CroModes.Count>0)
+            {
+                string? marker=entry.Parameters.GetValueOrDefault(CroPreventiveIntegrity.Key)??Text(config["Parameters"]?[CroPreventiveIntegrity.Key])??Text(config["Settings"]?[CroPreventiveIntegrity.Key]);
+                if(marker is CroPreventiveIntegrity.Preventive or CroPreventiveIntegrity.Legacy)cro=new(ProfileV2.CroScheme,marker);
+                else if(marker is not null){Out("cro-invalid","Marcador de integridad CRO/CRR desconocido: "+marker+".");return;}
+            }
+            // An operation precondition that names an instance carried by the profile is a mandatory dependency between its operations.
+            var preconditions=new List<HistoryReference>();var dependsOn=new List<string>();
+            foreach(var p in recorded)
+                if(p.Kind=="operation"&&_instances.TryGetValue(p.Ref,out var target)){if(!dependsOn.Contains(target))dependsOn.Add(target);}
+                else preconditions.Add(p);
+            if(preconditions.FirstOrDefault(p=>p.Kind is "record" or "file"&&!ProfileV2.PortableRef(p.Ref)) is {} local){Out("not-portable","Una precondición nombra un archivo fuera del proyecto: "+local.Ref+".");return;}
+            if(ProfileV2.ConfigProblem(c,config,refs) is {} problem){Out("not-portable",problem);return;}
+            var inputs=Inputs(dependencies,omissions);
+            var after=Order(dependencies.Concat(preconditions),dependsOn,omissions,ref cap);
+            // A manual edit made over a randomization that is still in force: the profile keeps that order.
+            if(config["AfterRandom"] is JsonArray randoms)
+                foreach(var instance in randoms.Select(Text).OfType<string>())
+                {
+                    if(_instances.TryGetValue(instance,out var random)){if(!dependsOn.Contains(random)&&!after.Contains(random))after.Add(random);}
+                    else if(_lostInstances.Contains(instance)){omissions.Add(new("precedente:"+instance,"La edición se hizo sobre una randomización que el perfil omite."));cap="rules";}
+                }
+            if(op.Coverage=="partial")omissions.Add(new(op.Type,op.Reason??"Cobertura parcial registrada en el historial."));
+            string id=Identity(op.OperationId,op.InstanceId);
+            string potential=ProfileOperationRegistry.Min([h.Potential(entry),cap,c.MaxPotential]);
+            _ops.Add(new(id,op.Type,op.Algo,Title(entry,op.Type),config,rng,refs,["game:"+_family.ToLowerInvariant(),..c.Capabilities],after.ToArray(),[],preconditions.ToArray(),
+                new(omissions.Count==0?"complete":"partial",omissions.Distinct().ToArray()),new(potential),"",null,cro,dependsOn.Count==0?null:dependsOn.ToArray(),inputs));
+            foreach(var instance in instances??[op.InstanceId])_instances[instance]=id;
+            Wrote(written,id);
+        }
+
+        /// <summary>
+        /// A studio template made of several commits: one operation, at its closing record, only while that record attests every part
+        /// still in force (<see cref="HistoryExtensionSnapshot.BlockComplete"/>). Its block identity belongs to the history and is not kept.
+        /// </summary>
+        private void Composed(HistoryEntry entry,HistoryOperationRecord op)
+        {
+            if(h.BlockComplete(op.ApplicationId)!=true)
+            {
+                Lose(entry,op,"block-incomplete","Parte de un template compuesto incompleto (sin cierre vigente o con partes deshechas): no se presenta como completo.");
+                return;
+            }
+            if(!_parts.TryGetValue(op.ApplicationId,out var parts))_parts[op.ApplicationId]=parts=[];
+            if(Text(op.Config["Role"])!=HistoryBlock.Complete){parts.Add((entry,op));return;}
+            var all=parts.Append((Entry:entry,Op:op)).ToArray();
+            var config=(JsonObject)op.Config.DeepClone();
+            foreach(string key in new[]{"Block","Role","Parts"})config.Remove(key);
+            var omissions=new List<ProfileV2Omission>();
+            // Another operation between its parts: the profile places the template at its closing record, which is not where all of it ran.
+            int first=IndexOf(all[0].Entry);
+            if(_effective.Skip(first).Take(IndexOf(entry)-first).Any(e=>!all.Any(p=>p.Entry.Id==e.Id)&&!e.Parameters.ContainsKey("UndoOf")))
+                omissions.Add(new("orden","Otras operaciones se aplicaron entre las partes del template; el perfil lo sitúa en su cierre."));
+            _notes.Add("Template compuesto «"+Title(entry,op.Type)+"»: una operación con sus "+(all.Length-1).ToString(CultureInfo.InvariantCulture)+" partes.");
+            Regular(entry,op,all.Select(p=>p.Entry).ToArray(),config,all.SelectMany(p=>p.Op.Dependencies).ToArray(),
+                all.SelectMany(p=>p.Op.Preconditions).DistinctBy(r=>(r.Kind,r.Ref)).ToArray(),omissions,all.Select(p=>p.Op.InstanceId));
+        }
+
+        /// <summary>
+        /// A Global Template application: its embedded recipe converted as in P1.4-B, in its own legacy stream with the recorded seed. Never
+        /// rebuilt from the action names; the per-action rows are not operations.
+        /// </summary>
+        private void Stream(HistoryEntry entry,HistoryOperationRecord op)
+        {
+            if(op.Coverage=="none"||op.Embedded.Length==0){Lose(entry,op,"coverage-none",op.Reason??"La receta no se incorporó al historial.");return;}
+            if(op.Rng is not {Scheme:RngContext.LegacyScheme} seed){Lose(entry,op,"seed-absent","La aplicación no registró su semilla: no se inventa otra.");return;}
+            string sha=(Text(op.Config["SnapshotSha256"])??op.Embedded[0]).ToUpperInvariant();
+            byte[]? bytes=op.Embedded.Contains(sha,StringComparer.OrdinalIgnoreCase)&&!h.UnavailableBlobs.Contains(sha)?blob(sha):null;
+            if(bytes is null||ProjectHistory.Hash(bytes)!=sha){Lose(entry,op,"content-missing","La receta incorporada no está disponible o está alterada: no se reconstruye desde los nombres de las acciones.");return;}
+            ProfileV2Converter.RecipeBuild built;
+            try
+            {
+                var recipe=JsonNode.Parse(new UTF8Encoding(false,true).GetString(bytes),null,new JsonDocumentOptions{MaxDepth=64}) as JsonObject??
+                    throw new ProfileV2Exception("recipe-invalid","La receta incorporada no es un objeto JSON.");
+                built=ProfileV2Converter.Build(recipe,_family,"history-v3:"+op.InstanceId);
+            }
+            catch(ProfileV2Exception e){Lose(entry,op,e.Code,"La receta incorporada no se puede convertir: "+e.Message);return;}
+            catch(Exception e)when(e is JsonException or DecoderFallbackException){Lose(entry,op,"recipe-invalid","La receta incorporada no es JSON válido.");return;}
+            var ops=built.Operations;
+            int carrierAt=Math.Max(0,ops.FindIndex(o=>o.Type==ProfileOperationRegistry.LegacyBlock));
+            bool block=ops[carrierAt].Type==ProfileOperationRegistry.LegacyBlock;
+            var extra=new List<ProfileV2Omission>(built.Omitted);
+            if(op.Config["Omitted"] is JsonArray recorded)
+                foreach(var o in recorded.OfType<JsonObject>())
+                    extra.Add(new(Text(o["What"])+" ("+(o["Count"]?.ToJsonString()??"?")+")",Text(o["Reason"])??"Omitido al incorporar la receta."));
+            if(op.Coverage=="partial"&&extra.Count==0)extra.Add(new(GlobalTemplateType,op.Reason??"Cobertura parcial registrada en el historial."));
+            string cap="seeded";
+            var after=Order(op.Dependencies.Concat(op.Preconditions),[],extra,ref cap);
+            if(!block&&(after.Count>0||op.Preconditions.Length>0))
+            {
+                // Only the engine block may declare order: a recipe without one keeps its stream, and the order is stated instead.
+                after.Clear();
+                if(op.Preconditions.Length>0)extra.Add(new("precondiciones","La receta sin bloque del motor no puede declarar las precondiciones registradas."));
+            }
+            string potential=ProfileOperationRegistry.Min([h.Potential(entry),cap]);
+            string stream=Identity(Id(op.InstanceId,"stream"),op.InstanceId);
+            var inputs=Inputs(op.Dependencies,extra);
+            for(int i=0;i<ops.Count;i++)
+            {
+                var o=ops[i] with {Rng=new(ProfileOperationRegistry.RngShared,null,stream),Reproduction=new(potential)};
+                if(_ids.Contains(o.Id))throw new InvalidOperationException("Identidad derivada repetida: "+o.Id);
+                if(i==carrierAt)
+                {
+                    var omitted=o.Coverage.Omitted.Concat(extra).Distinct().ToArray();
+                    o=o with {Coverage=new(omitted.Length==0?"complete":"partial",omitted),Inputs=inputs,After=after.ToArray(),
+                        Preconditions=block?[..op.Preconditions]:[]};
+                }
+                _ids.Add(o.Id);_ops.Add(o);
+            }
+            foreach(var (key,content) in built.Embedded)_embedded.TryAdd(key,content);
+            _streams.Add(new(stream,1,ProfileOperationRegistry.LegacyBlockEngine,ProfileOperationRegistry.LegacySharedStream,seed,sha));
+            string name=built.Template.Name;
+            _notes.Add("Global Template «"+name+"»: "+ops.Count.ToString(CultureInfo.InvariantCulture)+" operaciones en su flujo heredado, con la semilla registrada ("+
+                seed.Seed32.ToString(CultureInfo.InvariantCulture)+").");
+            foreach(var note in built.Notes)_notes.Add("Global Template «"+name+"»: "+note);
+            _instances[op.InstanceId]=ops[carrierAt].Id;
+            Wrote([entry],ops[carrierAt].Id);
+        }
+
+        // ---- helpers ------------------------------------------------------------------------------------------------
+
+        /// <summary>The recorded identity when the profile does not have it yet; otherwise one derived from the instance. Seeds never change.</summary>
+        private string Identity(string recorded,string instance)
+        {
+            if(_ids.Add(recorded))return recorded;
+            string id=Id(instance,"op:"+recorded);
+            if(!_ids.Add(id))throw new InvalidOperationException("Identidad derivada repetida: "+id);
+            _notes.Add("La identidad "+recorded+" ya figuraba en el perfil: la instancia "+instance+" recibe "+id+" y conserva su semilla registrada.");
+            return id;
+        }
+        private static string Id(string instance,string what)
+        {
+            var bytes=SHA256.HashData(Encoding.UTF8.GetBytes("dr-profile-v2-history\n"+instance+"\n"+what)).AsSpan(0,16).ToArray();
+            bytes[7]=(byte)(bytes[7]&0x0F|0x80);bytes[8]=(byte)(bytes[8]&0x3F|0x80);
+            return new Guid(bytes).ToString("D");
+        }
+
+        /// <summary>The embedded contents of an operation, verified against their SHA-256, or null when one is not available.</summary>
+        private string[]? Contents(HistoryOperationRecord op)
+        {
+            var refs=new List<string>();
+            foreach(string recorded in op.Embedded)
+            {
+                string sha=recorded.ToUpperInvariant();
+                byte[]? bytes=h.UnavailableBlobs.Contains(recorded)?null:blob(recorded);
+                if(bytes is null||ProjectHistory.Hash(bytes)!=sha)return null;
+                _embedded.TryAdd(sha,Content(bytes,op.Type));refs.Add(sha);
+            }
+            return refs.ToArray();
+        }
+        private static ProfileV2Content Content(byte[] bytes,string type)
+        {
+            if(ProfileV2Legacy.AsText(bytes) is not {} text)return new("text/plain",Convert.ToBase64String(bytes),ProfileV2.Base64);
+            try{using var _=JsonDocument.Parse(text);return new("application/json",text);}
+            catch(JsonException){return new(type=="template.csv"?"text/csv":"text/plain",text);}
+        }
+
+        /// <summary>The fingerprints the run read (exact reproduction evidence, never a requirement). Whatever cannot travel is stated.</summary>
+        private static HistoryReference[]? Inputs(IEnumerable<HistoryReference> dependencies,List<ProfileV2Omission> omissions)
+        {
+            var kept=new List<HistoryReference>();
+            foreach(var r in dependencies.DistinctBy(r=>r.Ref,StringComparer.Ordinal))
+            {
+                bool external=r.Ref.StartsWith("external:",StringComparison.Ordinal)&&r.Ref.Length>9&&r.Ref[9..].IndexOfAny(['/','\\',':'])<0;
+                if(r.Kind is "record" or "file"&&r.Sha256 is {Length:64}&&(external||ProfileV2.PortableRef(r.Ref)))kept.Add(r with {Sha256=r.Sha256.ToUpperInvariant()});
+                else omissions.Add(new("entrada:"+r.Ref,"Huella de entrada que el perfil no puede llevar."));
+            }
+            return kept.Count==0?null:kept.ToArray();
+        }
+
+        /// <summary>
+        /// Order restrictions from what earlier operations of the profile wrote, and the limitation of reading what an omitted one wrote.
+        /// Only data flow recorded in the history counts: nothing is inferred from the types.
+        /// </summary>
+        private List<string> Order(IEnumerable<HistoryReference> touched,IReadOnlyCollection<string> dependsOn,List<ProfileV2Omission> omissions,ref string cap)
+        {
+            var after=new List<string>();
+            foreach(string file in touched.Select(r=>File(r.Ref)).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if(_writers.TryGetValue(file,out var writer)&&!dependsOn.Contains(writer)&&!after.Contains(writer))after.Add(writer);
+                if(_lost.TryGetValue(file,out var what)){omissions.Add(new("precedente:"+file,"Lo escribió una operación que el perfil omite ("+what+"): esta operación puede depender de ella."));cap="rules";}
+            }
+            return after;
+        }
+        /// <summary>The project file of a reference: a record reference adds <c>#member</c> or <c>@range</c> to it.</summary>
+        private static string File(string reference)
+        {
+            int cut=reference.IndexOfAny(['#','@']);
+            return (cut<0?reference:reference[..cut]).Replace('\\','/');
+        }
+        private void Wrote(IEnumerable<HistoryEntry> entries,string id)
+        {
+            foreach(var f in entries.SelectMany(e=>e.Files)){string file=File(f.Path);_writers[file]=id;_lost.Remove(file);}
+        }
+
+        private void Lose(HistoryEntry entry,HistoryOperationRecord? op,string code,string reason)
+        {
+            string what=Clip("historial:"+entry.Id.ToString("D")+" "+(op?.Type??entry.Module)+" · "+entry.Action,500);
+            _omitted.Add(new(what,Clip(reason,500)));
+            _diagnostics.Add(new(code,entry.Id,reason));
+            if(op is not null)_lostInstances.Add(op.InstanceId);
+            foreach(var f in entry.Files)_lost[File(f.Path)]=what;
+        }
+        private int IndexOf(HistoryEntry entry){for(int i=0;i<_effective.Count;i++)if(_effective[i].Id==entry.Id)return i;return -1;}
+        private static string Title(HistoryEntry entry,string type)
+        {
+            string text=new((entry.Action.Length>0?entry.Action:type).Select(ch=>char.IsControl(ch)?' ':ch).ToArray());
+            text=text.Trim();
+            return Clip(text.Length==0?type:text,200);
+        }
+        private static string Clip(string text,int max)=>text.Length<=max?text:text[..(max-1)]+"…";
+        private static string? Text(JsonNode? node)=>node is JsonValue v&&v.GetValueKind()==JsonValueKind.String?v.GetValue<string>():null;
+    }
+}
