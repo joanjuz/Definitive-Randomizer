@@ -180,7 +180,12 @@ Las opciones fijan la hora, el nombre, el autor, la descripción, la identidad d
 - Una operación aleatoria sin semilla registrada queda `derived`, con reproducción `rules` y la omisión `seed`: recibirá una semilla nueva al aplicarse y no reproduce el resultado original. No se inventa una semilla histórica.
 
 **Global Template.** Cada aplicación es un flujo incrustado con su semilla registrada.
-- La receta incorporada pasó por `ShareableProfile.Strip` al capturarse, que agrupa por tipo las operaciones manuales (PV1-STRIP-ORDER). Si su fase base tiene operaciones manuales de varios tipos, el orden original no se puede comprobar: el bloque declara la omisión `orden-manual` y el flujo baja a `rules`. Las operaciones que nombra un paso de la secuencia conservan su orden por clave.
+- Orden de las operaciones manuales (PV1-STRIP-ORDER). Las versiones anteriores las agrupaban por tipo al exportar o capturar una receta, y ese orden no se recupera. `ShareableProfile.Strip` ya lo conserva, y la evidencia es `ProgressiveApp.ManualEdits.Order`:
+  - `Scheme` `dr-manual-order-1` y `Sha256` de la secuencia de pares `Kind`/`Key`. Una reordenación, alta o baja hecha sin conocer la marca la invalida.
+  - Solo la crea la captura desde el diario, y solo si ni la receta de partida ni ninguna receta aplicada al proyecto tiene varios tipos sin acreditar. Los filtros que conservan el orden relativo la mantienen.
+  - Acredita el orden registrado en el diario, no la reproducción del resultado.
+  - Convertir a Global Template v1 un perfil sin bloque del motor no la restituye.
+- Sin una marca válida y con operaciones manuales de varios tipos en su fase base, el orden original no se puede comprobar: el bloque declara la omisión `orden-manual` y el flujo baja a `rules`. Las operaciones que nombra un paso de la secuencia conservan su orden por clave.
 - La receta incorporada se convierte con las reglas de «Formatos anteriores». Nunca se reconstruye desde los nombres de las acciones.
 - Sus filas por acción no son operaciones.
 - Lo que su captura omitió se declara como omisión de su bloque.

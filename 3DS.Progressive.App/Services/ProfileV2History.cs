@@ -225,11 +225,13 @@ internal static class ProfileV2FromHistory
             string sha=(Text(op.Config["SnapshotSha256"])??op.Embedded[0]).ToUpperInvariant();
             byte[]? bytes=op.Embedded.Contains(sha,StringComparer.OrdinalIgnoreCase)&&!h.UnavailableBlobs.Contains(sha)?blob(sha):null;
             if(bytes is null||ProjectHistory.Hash(bytes)!=sha){Lose(entry,op,"content-missing","La receta incorporada no está disponible o está alterada: no se reconstruye desde los nombres de las acciones.");return;}
-            ProfileV2Converter.RecipeBuild built;
+            ProfileV2Converter.RecipeBuild built;bool orderKept;
             try
             {
                 var recipe=JsonNode.Parse(new UTF8Encoding(false,true).GetString(bytes),null,new JsonDocumentOptions{MaxDepth=64}) as JsonObject??
                     throw new ProfileV2Exception("recipe-invalid","La receta incorporada no es un objeto JSON.");
+                // Read from the captured bytes, before the conversion filters anything.
+                orderKept=ManualOrder.Accredited(recipe["ProgressiveApp"]?["ManualEdits"] as JsonObject);
                 built=ProfileV2Converter.Build(recipe,_family,"history-v3:"+op.InstanceId);
             }
             catch(ProfileV2Exception e){Lose(entry,op,e.Code,"La receta incorporada no se puede convertir: "+e.Message);return;}
@@ -243,10 +245,10 @@ internal static class ProfileV2FromHistory
                     extra.Add(new(Text(o["What"])+" ("+(o["Count"]?.ToJsonString()??"?")+")",Text(o["Reason"])??"Omitido al incorporar la receta."));
             if(op.Coverage=="partial"&&extra.Count==0)extra.Add(new(GlobalTemplateType,op.Reason??"Cobertura parcial registrada en el historial."));
             string cap="seeded";
-            if(StripOrderRisk(built.Root) is {} kinds)
+            if(!orderKept&&StripOrderRisk(built.Root) is {} kinds)
             {
-                // PV1-STRIP-ORDER: the history captured the recipe through ShareableProfile.Strip, which groups the manual operations by kind.
-                extra.Add(new("orden-manual","La receta se incorporó agrupando sus operaciones manuales por tipo ("+kinds+"): el orden original de su fase manual puede no conservarse."));
+                // PV1-STRIP-ORDER: without ManualOrder evidence the recipe may have been captured, or exported before, grouped by kind.
+                extra.Add(new("orden-manual","La receta no acredita el orden de sus operaciones manuales de varios tipos ("+kinds+"): pudo agruparse por tipo y el orden original de su fase manual puede no conservarse."));
                 cap="rules";
             }
             var after=Order(op.Dependencies.Concat(op.Preconditions),[],extra,ref cap);
@@ -282,7 +284,7 @@ internal static class ProfileV2FromHistory
         }
 
         /// <summary>
-        /// The kinds of the base-phase manual operations when there are several: ShareableProfile.Strip leaves them grouped, so an interleaved
+        /// The kinds of the base-phase manual operations when there are several: earlier versions of Strip left them grouped, so an interleaved
         /// original order cannot be told from the capture. Operations a sequence step names keep their order by key.
         /// </summary>
         private static string? StripOrderRisk(JsonObject recipe)

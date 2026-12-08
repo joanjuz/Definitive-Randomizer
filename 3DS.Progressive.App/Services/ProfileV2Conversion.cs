@@ -501,7 +501,7 @@ internal static class ProfileV2Converter
         void Omit(string what,string reason)=>counts[(what,reason)]=counts.GetValueOrDefault((what,reason))+1;
         if(native["ManualEdits"] is JsonObject manual)
         {
-            var kept=new JsonArray();
+            var kept=new JsonArray();bool ordered=ManualOrder.Accredited(manual);
             foreach(var op in (manual["Operations"] as JsonArray??[]).OfType<JsonObject>())
             {
                 string kind=op["Kind"]?.GetValue<string>()??"";
@@ -521,6 +521,8 @@ internal static class ProfileV2Converter
             var personal=new JsonArray(entries.Where(e=>e?["Kind"]?.GetValue<string>()=="personal").Select(e=>e!.DeepClone()).ToArray());
             for(int i=personal.Count;i<entries.Count;i++)Omit("text","Textos editados: incluyen texto del juego.");
             manual["Operations"]=kept;manual["Entries"]=personal;
+            // A mark that did not match is left as it came: it still accredits nothing.
+            if(ordered)ManualOrder.Set(manual,true);
             if(kept.Count==0&&personal.Count==0)native.Remove("ManualEdits");
         }
         if(native["MasterBatches"] is JsonObject batches)
@@ -561,7 +563,7 @@ internal static class ProfileV2Converter
         if(root["ProgressiveApp"] is JsonObject app)foreach(var (key,_) in app)
             if(!FrameApp.Contains(key,StringComparer.Ordinal))throw Fail("legacy-settings-without-actions","La receta no tiene acciones del motor pero configura ProgressiveApp."+key+".");
         if(root["ProgressiveApp"]?["ManualEdits"] is JsonObject manual)foreach(var (key,value) in manual)
-            if(key is not ("Version" or "Game" or "Generation" or "Operations" or "Entries")&&!(key=="MissingHistoryPayloads"&&value is JsonArray{Count:0}))
+            if(key is not ("Version" or "Game" or "Generation" or "Operations" or "Entries" or ManualOrder.Node)&&!(key=="MissingHistoryPayloads"&&value is JsonArray{Count:0}))
                 throw Fail("legacy-settings-without-actions","Las modificaciones manuales declaran «"+key+"», que no tiene representación sin el bloque.");
         if(!manualSelected)throw Fail("empty-recipe","La receta no contiene acciones del motor ni operaciones que convertir.");
         foreach(var (key,why) in new[]{("SavedUtc","se conserva en la procedencia"),("ActionCoverageVersion","metadato de la receta"),("PartialSnapshot","marca de creación desde el historial"),("HistoryCoverage","sus notas pasan a las omisiones")})

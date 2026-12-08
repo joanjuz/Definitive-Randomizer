@@ -157,37 +157,42 @@ internal sealed class ShareableProfile
         {
             if (manual["MissingHistoryPayloads"] is JsonArray { Count: > 0 })
                 throw new InvalidDataException("El historial tiene modificaciones antiguas sin datos completos. Guárdalas de nuevo antes de exportar un perfil.");
-            var operations = manual["Operations"] as JsonArray ?? [];
-            var kept = new JsonArray();
-            foreach (var group in operations.Select(o => o!.AsObject()).GroupBy(o => o["Kind"]?.GetValue<string>() ?? ""))
+            var operations = (manual["Operations"] as JsonArray ?? []).Select(o => o!.AsObject()).ToArray();
+            bool ordered = ManualOrder.Accredited(manual);
+            // Counted by kind; the operations themselves are filtered in their own order (PV1-STRIP-ORDER).
+            foreach (var group in operations.GroupBy(KindOf))
             {
-                bool shareable = ShareableOperations.Contains(group.Key);
-                int left = 0, texts = 0;
-                if (shareable) foreach (var operation in group)
+                if (!ShareableOperations.Contains(group.Key))
                 {
-                    // A created template travels only when its content is in the operation; the local folder never does.
-                    // Exact values travel only for Pokémon fields; an operation with game text stays out.
-                    if (group.Key == "exact-overrides" && !PersonalOnly(operation)) { texts++; continue; }
-                    if (group.Key == "authored-template")
+                    omitted.Add(new(group.Key, group.Count(), group.Key switch
                     {
-                        if (operation["Payload"]?["Template"] is not JsonObject) { left++; continue; }
-                        var copy = (JsonObject)operation.DeepClone(); (copy["Payload"]!["Asset"] as JsonObject)?.Remove("Directory"); kept.Add(copy); continue;
-                    }
-                    kept.Add(operation.DeepClone());
+                        "resources" => "Recursos reemplazados: contienen datos del juego o archivos propios y no se comparten.",
+                        "exact-overrides" => "Valores exactos de textos: incluyen texto del juego.",
+                        _ => "Operación no compartible en el formato 1.",
+                    }));
+                    continue;
                 }
-                if (left > 0) omitted.Add(new(group.Key, left, "Templates creados cuyo contenido ya no está disponible en este equipo."));
-                if (texts > 0) omitted.Add(new("text", texts, "Textos editados: incluyen texto del juego."));
-                if (!shareable) omitted.Add(new(group.Key, group.Count(), group.Key switch
-                {
-                    "resources" => "Recursos reemplazados: contienen datos del juego o archivos propios y no se comparten.",
-                    "exact-overrides" => "Valores exactos de textos: incluyen texto del juego.",
-                    _ => "Operación no compartible en el formato 1.",
-                }));
+                if (group.Key == "authored-template" && group.Count(MissingTemplate) is > 0 and var left)
+                    omitted.Add(new(group.Key, left, "Templates creados cuyo contenido ya no está disponible en este equipo."));
+                if (group.Key == "exact-overrides" && group.Count(o => !PersonalOnly(o)) is > 0 and var texts)
+                    omitted.Add(new("text", texts, "Textos editados: incluyen texto del juego."));
+            }
+            var kept = new JsonArray();
+            foreach (var operation in operations)
+            {
+                string kind = KindOf(operation);
+                // A created template travels only when its content is in the operation; the local folder never does.
+                // Exact values travel only for Pokémon fields; an operation with game text stays out.
+                if (!ShareableOperations.Contains(kind) || kind == "exact-overrides" && !PersonalOnly(operation) || kind == "authored-template" && MissingTemplate(operation)) continue;
+                var copy = (JsonObject)operation.DeepClone();
+                if (kind == "authored-template") (copy["Payload"]!["Asset"] as JsonObject)?.Remove("Directory");
+                kept.Add(copy);
             }
             var entries = manual["Entries"] as JsonArray ?? [];
             var personal = new JsonArray(entries.Where(e => e?["Kind"]?.GetValue<string>() == "personal").Select(e => e!.DeepClone()).ToArray());
             if (personal.Count != entries.Count) omitted.Add(new("text", entries.Count - personal.Count, "Textos editados: incluyen texto del juego."));
             manual["Operations"] = kept; manual["Entries"] = personal;
+            ManualOrder.Set(manual, ordered);
             if (kept.Count == 0 && personal.Count == 0) native.Remove("ManualEdits");
         }
         StripMasterBatches(recipe, native, omitted);
@@ -224,6 +229,8 @@ internal sealed class ShareableProfile
         if (batches.Count == 0) native.Remove("MasterBatches");
     }
 
+    private static string KindOf(JsonObject operation) => operation["Kind"]?.GetValue<string>() ?? "";
+    private static bool MissingTemplate(JsonObject operation) => operation["Payload"]?["Template"] is not JsonObject;
     private static bool PersonalOnly(JsonObject operation) => operation["Payload"]?["Entries"] is JsonArray entries && entries.All(e => e?["Kind"]?.GetValue<string>() == "personal");
     private static readonly Regex LocalPath = new(@"(^|[\s""'=(])([A-Za-z]:[\\/]|\\\\[^\\]|/home/|/Users/)", RegexOptions.Compiled);
     internal static void RejectLocalPaths(JsonNode? node, string at, string projectRoot)
@@ -491,7 +498,9 @@ internal sealed class ShareableProfile
         {
             var operations = new JsonArray((manual["Operations"] as JsonArray ?? []).Where(o => kinds.Contains(o!["Kind"]!.GetValue<string>())).Select(o => o!.DeepClone()).ToArray());
             var entries = personal ? manual["Entries"]?.DeepClone() ?? new JsonArray() : new JsonArray();
+            bool ordered = ManualOrder.Accredited(manual);
             manual["Operations"] = operations; manual["Entries"] = entries;
+            ManualOrder.Set(manual, ordered);
             manualKept = operations.Count > 0 || entries.AsArray().Count > 0;
             if (!manualKept) native.Remove("ManualEdits");
         }
