@@ -159,7 +159,7 @@ La sesión mantiene en memoria Personal, movimientos, Level Up y evoluciones (`G
   - **Tabla ausente:** una tabla ausente al preparar y presente al aplicar, o al revés, no se considera intacta.
   - **Sin efecto:** recargar el mismo contenido (los editores recargan tras guardar) no cambia ni el resumen ni la versión, y no rechaza nada.
   - **Alcance:** la garantía cubre los cambios por recarga, que es como la aplicación modifica las tablas de sesión; ningún código de la aplicación edita sus registros en sitio. No cubre un registro editado en memoria y restaurado durante el mismo sorteo.
-- **Registro:** el motivo de una operación verificada es «Las tablas de la sesión que usa coincidían con los archivos acreditados.». La capacidad sigue en `seeded`: la reproducción no se ha verificado comparando salidas (P1.3-E).
+- **Registro:** el motivo de una operación verificada es «Las tablas de la sesión que usa coincidían con los archivos acreditados.». La capacidad sigue en `seeded`. La comparación de salidas de [P1.3-E](#acreditación-binaria-p13-e) acredita escenarios concretos, no cada registro, y no cambia el esquema.
 
 ### Dependencias por editor
 
@@ -180,6 +180,78 @@ La sesión mantiene en memoria Personal, movimientos, Level Up y evoluciones (`G
 | Tiendas Gen7 | — | `item` solo cuando la vista previa parchea precios o vitaminas, con la huella de los bytes que parchea; dependencias de mentas. Los pasos de inventario leen solo nombres de objetos. |
 | MT/MO y tutores Gen6, compatibilidades, tiendas Gen6, Pickup, objetos de campo | — | Sus archivos, fijados al abrir el editor y verificados al aplicar. Los tutores ORAS fijan el número de movimientos al abrir el editor y no lo acreditan: ningún editor cambia ese número. |
 
+## Acreditación binaria (P1.3-E)
+
+`--seed-matrix-real` ([RUNNER_PRUEBAS.md](RUNNER_PRUEBAS.md)) compara salidas reales. Usa copias privadas de extracciones de las cuatro familias, cuya identidad e integridad se verificaron antes de empezar:
+
+- Title ID y código de producto de la cabecera NCCH.
+- Cadena de hashes: ExHeader, ExeFS y árbol IVFC completo de la RomFS.
+- Contenido extraído comparado archivo por archivo con la RomFS verificada.
+
+Las tres ejecuciones parten de copias idénticas:
+
+- **A:** contextos `dr-seed-1` nuevos con una maestra fija, en una sola sesión.
+- **B:** reproducción explícita (`RngContext.Reproduce`) de los contextos que A registró. En los borradores, cada sorteo de `Draws` por orden. El proyecto se reabre antes de cada paso.
+- **C:** otra maestra.
+
+Resultados:
+
+| Título (NCCH) | Pasos | Archivos | Modificados | A = B (por paso y manifiesto) | C varía | Comprobaciones |
+|---|---|---|---|---|---|---|
+| Y (0004000000055E00) | 16 | 664 | 15 | sí, 16/16 | 16/16 | 89 |
+| Rubí Omega (000400000011C400) | 16 | 666 | 14 | sí, 16/16 | 16/16 | 89 |
+| Luna (0004000000175E00) | 14 | 677 | 23 | sí, 14/14 | 14/14 | 81 |
+| Ultra Luna (00040000001B5100) | 16 | 759 | 23 | sí, 16/16 | 16/16 | 89 |
+
+- **Sin cambios de archivos:** ningún título añade ni elimina archivos del juego. La fuente sigue intacta al terminar.
+- **Igualdad de A y B:** los manifiestos ordenados SHA-256 de A y B son iguales en los cuatro títulos (RomFS, ExeFS y cabeceras). Siguen iguales después de deshacer dos sorteos, rehacer uno con el deshacer de su deshacer y volver a ejecutarlos desde el registro.
+- **Sorteos múltiples:** en los borradores de MT (Luna y Ultra Luna) y de tutores (Ultra Luna), B reproduce los dos sorteos de `Draws`, con la edición manual intermedia.
+- **Flujos de tiendas Gen7:** B reproduce los tres flujos de las tiendas Gen7.
+- **Dependencias:** la secuencia encadena Personal, movimientos, Level Up y entrenadores, así que B reproduce también esas dependencias.
+- **Rutas heredadas:** la ruta `legacy-int32` se reproduce con su semilla registrada.
+- **Hierba de X/Y:** la reparación aleatoria de hierba en Y sortea su hierba de forma reproducible. El bloque de suelo pintado no depende de la semilla.
+- **Integridad CRO/CRR:** correcta al empezar y al terminar.
+  - El último paso es la herramienta existente «Reconstruir hashes CRO y CRR», determinista, sin semilla y registrada.
+  - La herramienta corrige un comportamiento anterior a P1.3 que la matriz puso de manifiesto: los estáticos Gen6 escriben `DllField.cro` y `DllPoke3Select.cro` sin sus hashes, las tiendas Gen7 no actualizan `static.crr` y los tutores USUM dejan `Shop.cro` sin hashes.
+  - No se corrige en P1.3.
+- **Variación en C:** `--seed-matrix-report` compara las entradas de cada paso de C con las de A: archivos sustituidos, dependencias y precondiciones del historial.
+  - **Solo semilla:** entradas idénticas y resultado distinto. Lo cumplen Personal y movimientos en los cuatro títulos, los objetos de campo en Y y Pickup en Luna y Ultra Luna.
+  - **Semilla y pasos anteriores:** en el resto de pasos con semilla, las entradas ya difieren porque las cambiaron los pasos previos. La variación no se atribuye solo a la semilla.
+  - **Sin semilla:** la herramienta de hashes CRO/CRR solo varía porque varían sus entradas.
+- **Deshacer, rehacer y nueva ejecución:** el historial de B registra seis entradas tras la secuencia en cada título:
+  1. deshacer el último sorteo con punto de restauración;
+  2. rehacer (`restore`, deshaciendo el deshacer);
+  3. deshacerlo de nuevo;
+  4. deshacer el sorteo anterior;
+  5. y 6. las dos nuevas ejecuciones, en el orden original, con su contexto explícito: `dr-seed-1` `explicit` con la operación de A, o `legacy-int32` con la semilla de A.
+
+  | Título | Pasos deshechos y vueltos a ejecutar |
+  |---|---|
+  | Y | hierba de la zona de captura y encuentros `legacy-int32` |
+  | Rubí Omega | objetos de campo y encuentros `legacy-int32` |
+  | Luna | tiendas y Pickup |
+  | Ultra Luna | Pickup y Tótem BST |
+- **Reconstrucción:** se hizo una vez para Y y otra para Ultra Luna, a partir de la copia A.
+  - La reextracción coincide archivo por archivo con la copia: 656 y 750 archivos de RomFS y ExeFS.
+  - `--seed-matrix-verify` lo comprueba sobre las reextracciones existentes, sin reconstruir.
+  - **ExHeader completo:** 2048 bytes en ambas. Y no tiene ninguna diferencia. Ultra Luna solo difiere en 0x0D (`00` → `01`): el bit 0 de las opciones SCI, «`code.bin` comprimido». La reconstrucción guarda `code.bin` comprimido y la reextracción lo descomprime.
+  - **Cabecera NCCH, campo a campo:**
+    - Sin cambios: magia, ID de partición, ID de programa, código de producto, versión NCCH, tamaño del ExHeader e indicadores 0x188–0x18E.
+    - Propios de la reconstrucción: firma, tamaño del contenido, regiones, hashes de los superbloques, hash del ExHeader (coincide con el ExHeader reextraído) y cifrado de clave fija (0x18F).
+    - Código de creador: siempre `01`, el valor que CTRUtil escribe en toda reconstrucción (`CTR.cs`). Ultra Luna tenía `00`, Y ya tenía `01`, y la candidata aceptada de HOTFIX-03 también tiene `01`.
+  - `plain` y logo: idénticos a los de la extracción.
+  - **SHA-256 de las imágenes:**
+    - Y: `8F27294FD7C00EF3D29B7D77EA54797AAF03A589C1BDEFC7C6BF5F860B3431A0`.
+    - Ultra Luna: `0C6F8D14A8D49DD06B4E03F05577F11C7E5590FDC93C5DE2E833E76839D329F8`.
+
+
+Alcance de la acreditación:
+
+- **Qué se reproduce:** los contextos RNG registrados, aplicados mediante los servicios reales, paso a paso y con las mismas opciones que fija el probe. No es la ejecución íntegra desde un perfil: los perfiles y Batch no crean ni consumen contextos `dr-seed-1` (P1.4).
+- **Verificada:** la reproducción de las secuencias de la tabla, en esos títulos, sobre una extracción inicial idéntica y en el mismo ejecutable: las mismas operaciones, en el mismo orden, con las opciones del probe.
+- **Potencial, no verificada:** otros títulos de la misma familia (X, AS, Sol, Ultra Sol), otras opciones, otros órdenes, Batch, perfiles y otra versión de la aplicación.
+- **Fuera:** la reproducción del contenedor `.3ds` (la reconstrucción no es determinista en los 0x2C bytes de `CardInfo.InitialData` del NCSD; se comparan componentes, nunca contenedores) y la validación jugable.
+
 ## Límites
 
 - Perfiles y Batch no crean todavía semillas `dr-seed-1`.
@@ -191,4 +263,4 @@ La sesión mantiene en memoria Personal, movimientos, Level Up y evoluciones (`G
 
   Todos se recalculan desde las opciones y las tablas en cada ejecución, bajo el cerrojo del motor. Una ejecución con otras opciones en medio no cambia el resultado siguiente.
 - **`FirstMoveSequence`:** es el único estado estático aleatorio registrado. El saneado de movimientos de los entrenadores Gen7 lo usa, y se prueba por ese camino.
-- No acredita reproducción exacta de ROMs: las suites son sintéticas y no usan ROMs ni validan el juego.
+- Las suites del CI son sintéticas. La reproducción con datos reales solo está acreditada en los escenarios de [P1.3-E](#acreditación-binaria-p13-e), sin validación jugable.

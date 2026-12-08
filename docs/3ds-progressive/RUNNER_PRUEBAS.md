@@ -113,6 +113,26 @@ Desde Ultra Sol/Ultra Luna, `--rare-candy-only` incluye además la rutina USUM (
   - Tabla ausente o ilegible: una operación nueva se detiene; una `legacy-int32` conserva su resultado y no la acredita.
   - Rutas heredadas: con la misma semilla dan los mismos bytes que antes del cambio en disco y pasan a `rules`. Sobre tablas equivalentes mantienen `seeded`. El orden por potencia de Level Up sigue recargando los movimientos.
 
+`--seed-matrix-real <extracción verificada> <carpeta nueva>` (P1.3-E; datos reales, no CI) acredita por comparación binaria la reproducción `dr-seed-1` ([SEMILLAS_DR_SEED_1.md](SEMILLAS_DR_SEED_1.md#acreditación-binaria-p13-e)). Crea tres copias independientes de la extracción (sin enlaces; la fuente solo se lee y se comprueba intacta al final) con RomFS, los archivos de ExeFS que nombra `HeaderExeFS.bin` y las cabeceras de la raíz, y ejecuta con los servicios reales la secuencia de la familia: Personal, movimientos, Level Up, movimientos huevo, evoluciones, encuentros, entrenadores, estáticos, intercambios Gen6, MT (borrador Gen7 con dos sorteos y una edición manual), tutores (ORAS; borrador USUM), tiendas (flujos Gen7), Pickup, objetos de campo, Tótem BST (USUM), hierba aleatoria X/Y, una ruta `legacy-int32` y la herramienta de hashes CRO/CRR.
+  - A: contextos nuevos con una maestra fija. B: los contextos que A registró, reproducidos explícitamente (los sorteos de un borrador uno a uno), reabriendo el proyecto antes de cada paso. C: otra maestra.
+  - Compara por paso los archivos del historial (ruta, SHA-256 anterior y posterior) y, al final, manifiestos SHA-256 ordenados por archivo (`*-game-manifest.txt`); el historial y los puntos de restauración de cada copia quedan en `<copia>-state` y se listan aparte (`*-app-manifest.txt`).
+  - En B deshace los dos últimos sorteos con punto de restauración, rehace el último deshaciendo su deshacer y los vuelve a ejecutar desde el registro; el manifiesto debe volver a ser el de A.
+  - Escribe `matrix.txt` con la tabla por paso. No ejecuta el juego.
+
+`--seed-matrix-rebuild <copia A> <imagen nueva> <reextracción nueva>` reconstruye una vez la copia como Full3DS, la reextrae y aplica `--seed-matrix-verify`. No compara contenedores `.3ds`.
+
+`--seed-matrix-verify <copia A> <imagen existente> <reextracción existente>` comprueba una reconstrucción existente sin reconstruir:
+  - la reextracción procede de esa imagen (SHA-256 de `extraction-manifest.json`);
+  - RomFS y ExeFS coinciden archivo por archivo con la copia;
+  - el ExHeader completo tiene la misma longitud, y solo puede cambiar el bit «`code.bin` comprimido» de 0x0D;
+  - la cabecera NCCH, campo a campo, conserva la identidad; el código de creador es el `01` de CTRUtil;
+  - el hash del ExHeader en la cabecera es el del ExHeader reextraído;
+  - `plain` y logo coinciden.
+
+`--seed-matrix-report <salida de --seed-matrix-real>` lee, sin escribir, los historiales de A, B y C:
+  - para cada paso de C, si la variación se debe solo a la semilla (entradas idénticas a las de A) o también a los pasos anteriores;
+  - las entradas de deshacer, rehacer y nueva ejecución registradas en B.
+
 `--portable-history-only` verifica con tablas sintéticas de Ultra Sol/Ultra Luna y X/Y el historial portable: templates CSV de evoluciones, movimientos y estadísticas sin sus archivos; operaciones ordenadas con randomizaciones repetidas e intercaladas (un template previo vuelve a randomizarse, uno posterior se conserva; estadísticas antes de randomizar Pokémon); deshacer y reconstruir la secuencia; un Global Template intercalado ejecutado por pasos con el motor original (`LegacyBatch`) sobre un proyecto sintético; receta y perfil importados en proyectos limpios con dos semillas; cobertura parcial declarada (randomización sin configuración, «Excluir Shadow Tag» reproducido); historiales antiguos, parámetros repetidos, CSV de Batch sin ruta local y manipulaciones. No usa ROMs ni valida el juego.
 
 `--portable-history-probe export <trabajo> <copia origen> <evoluciones.csv> <evoluciones2.csv> <movimientos.csv>`, `import <trabajo> <copia limpia> recipe|profile` y `batch <trabajo> <copia limpia> <salida nueva>` se ejecutan en procesos separados sobre copias privadas independientes. `export` copia los CSV a `<trabajo>/templates`, aplica un template de estadísticas y una randomización de Pokémon, un template de evoluciones, un Global Template intercalado (parche determinista de obediencia), el segundo template de evoluciones y el de movimientos, edita a mano, deshace una edición, reabre y guarda receta ordenada, historial y perfil en `<trabajo>/out`. Antes de `import` se borra `<trabajo>/templates`; `import` aplica la receta o el perfil con la aplicación real de Global Template en una copia limpia sin historial y compara evoluciones, movimientos, textos en español, `Battle.cro` y `code.bin` byte a byte con el origen. `batch` ejecuta dos lotes de una ROM con semillas distintas y compara los datos deterministas; con `PORTABLE_PROBE_REEXTRACT=1` también reextrae la primera ROM. Nunca escribe en las fuentes ni en los CSV originales; no ejecuta el juego.
