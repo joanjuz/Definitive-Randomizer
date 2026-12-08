@@ -29,6 +29,7 @@ internal static class RestorePoints
     {
         try
         {
+            BeforeSave?.Invoke(entry.Id);
             var game=files.Where(f=>f.Changed).ToArray();
             // An operation without file changes gets an empty point: undoing it only records that it no longer applies.
             if(game.Length==0&&!entry.Parameters.ContainsKey(ProjectHistory.NoFileChanges)||game.Sum(f=>(long)f.Original().Length)>MaxBytes)return;
@@ -52,11 +53,18 @@ internal static class RestorePoints
         var points=Directory.Exists(Root(storage))?new DirectoryInfo(Root(storage)).GetDirectories().OrderByDescending(d=>d.CreationTimeUtc).ToArray():[];
         RestorePointManifest? Of(DirectoryInfo d)=>Find(storage,Guid.TryParse(d.Name,out var id)?id:Guid.Empty);
         // Empty points are counted apart, so they never evict the copies of real file changes. The points of one application
-        // (Group) count as one and are kept or removed together: its block undo needs all of them.
-        foreach(var kind in points.GroupBy(d=>Of(d) is {Files.Count:0}))
-            foreach(var old in kind.GroupBy(d=>Of(d)?.Group??d.Name).Skip(Keep).SelectMany(g=>g))
+        // (Group) count as one and are kept or removed together, whatever each holds: its block undo needs all of them. A group with
+        // any file copy counts with the file points.
+        var groups=points.GroupBy(d=>Of(d)?.Group??d.Name).ToArray();
+        foreach(var kind in groups.GroupBy(g=>g.All(d=>Of(d) is {Files.Count:0})))
+            foreach(var old in kind.Skip(Keep).SelectMany(g=>g))
                 try{old.Delete(true);}catch(IOException){}catch(UnauthorizedAccessException){}
     }
+    /// <summary>Test seam: runs as a restore point starts to be saved; an exception there leaves the entry without a point (best effort).</summary>
+    internal static Action<Guid>? BeforeSave {get;set;}
+    /// <summary>Whether the entry has a complete restore point (manifest and every copy), without looking at the project.</summary>
+    internal static bool Complete(string storage,Guid entry)=>Find(storage,entry) is {} manifest&&
+        manifest.Files.All(f=>File.Exists(Path.Combine(Root(storage),entry.ToString("N"),f.Blob)));
     /// <summary>Removes the point of an entry that was undone (its undo entry now owns the way back).</summary>
     internal static void Discard(string storage,Guid entry)
     {
@@ -118,8 +126,14 @@ internal static class RestorePoints
         string expected=ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(history.Read()));
         // The files as each undo leaves them, starting from the project as it is now.
         var state=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
-        byte[] Current(string path)=>state.TryGetValue(path,out var bytes)?bytes:File.ReadAllBytes(path);
         var originals=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
+        // Each project file is read once: the bytes checked are the bytes the transaction expects, so a change made after the check is
+        // refused by the transaction and never becomes the original.
+        byte[] Current(string path)
+        {
+            if(state.TryGetValue(path,out var bytes))return bytes;
+            bytes=File.ReadAllBytes(path);originals[path]=bytes;return bytes;
+        }
         var steps=new List<HistoryStep>();
         foreach(var entry in newestFirst)
         {
@@ -136,7 +150,6 @@ internal static class RestorePoints
                 if(!string.Equals(Hash(original),file.BeforeSha256,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("La copia de "+file.Path+" no coincide con su huella.");
                 if(!string.Equals(Hash(current),file.AfterSha256,StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Un cambio posterior modificó "+file.Path+". Deshaz antes los cambios más recientes.");
-                originals.TryAdd(path,File.ReadAllBytes(path));
                 changes.Add(new FileChange(path,current,original));state[path]=original;
             }
             steps.Add(new HistoryStep("Restauración","Restaurar archivos · deshacer «"+manifest.Title+"»",new Dictionary<string,string>{{"UndoOf",entry.ToString()}},changes,null){Section=manifest.Section});

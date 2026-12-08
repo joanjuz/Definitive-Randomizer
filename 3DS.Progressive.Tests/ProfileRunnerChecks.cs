@@ -91,6 +91,252 @@ internal static class ProfileRunnerChecks
         await Modern(check);
         await Transactions(check);
         await Legacy(check);
+        await Review(check);
+    }
+
+    /// <summary>Writes fixed bytes into one project file of the stage (a test executor bound to a deterministic type).</summary>
+    private sealed class Put(byte[] bytes):ProfileOperationExecutor
+    {
+        internal override IReadOnlyCollection<string> Types=>["personal.modify"];
+        internal override string? ConfigProblem(ProfileV2Operation op)=>op.Config["target"] is JsonValue?null:"Falta target.";
+        internal override IReadOnlyCollection<string>? MayWrite(ProfileV2Operation op)=>[Synthetic.Target(op)];
+        internal override ProfileUnitResult Execute(ProfileUnitContext c){c.Stage.Write(Synthetic.Target(c.Operation),bytes);return new(){Potential="exact"};}
+    }
+    private static ProfileV2Document Reseal(ProfileV2Document d)=>ProfileV2.Read(ProfileV2.Write(d));
+    private static ProfileV2Document Edit(ProfileV2Document d,string type,Func<ProfileV2Operation,ProfileV2Operation> edit)=>
+        Reseal(d with {Operations=d.Operations.Select(o=>o.Type==type?edit(o):o).ToArray()});
+    private static ProfileV2Document FromGt(JsonNode root)=>ProfileV2Converter.FromGlobalTemplate(Encoding.UTF8.GetBytes(root.ToJsonString()),new(Now,AppVersion:"1.1.0-preview.5")).Document;
+    private static ProfileV2Document FromHistory(Fixture f)=>ProfileV2FromHistory.FromProject(f.Session.History,new(Now,"Desde el historial",ProfileId:Guid.NewGuid(),AppVersion:"1.1.0-preview.5")).Document;
+
+    // ---- coordinator review (R01–R06) ----------------------------------------------------------------------------------
+
+    private static async Task Review(Action<bool,string> check)
+    {
+        await Requirements(check);
+        await StrictDependencies(check);
+        await ReadOnlyPlanning(check);
+        await Concurrency(check);
+        await StagedPreflight(check);
+        await Fidelity(check);
+        await Reversibility(check);
+    }
+
+    // R01: a legacy requirement is delegated only when the recipe itself enforces it.
+    private static async Task Requirements(Action<bool,string> check)
+    {
+        using var f=Project(GameVersion.USUM);
+        var profile=Convert(Recipe(f,"USUM",manual:true));
+        var extra=Edit(profile,ProfileOperationRegistry.LegacyBlock,o=>o with {Requires=[..o.Requires,"patch:nature-mints"]});
+        string block=extra.Operations.Single(o=>o.Type==ProfileOperationRegistry.LegacyBlock).Id;
+        var unknown=ProfileRunner.Plan(extra,f.Session,new(){LegacyDraw=1});
+        var unmet=ProfileRunner.Plan(extra,f.Session,new(){LegacyDraw=1,Capabilities=_=>false});
+        var met=ProfileRunner.Plan(extra,f.Session,new(){LegacyDraw=1,Capabilities=r=>r=="patch:nature-mints"?true:null});
+        check(unknown.Problems.Any(p=>p.Code=="requirement-unverifiable"&&p.Operation==block)&&unmet.Problems.Any(p=>p.Code=="requirement-unmet"&&p.Operation==block)&&met.Executable,
+            "R01_LegacyRequirementNotEnforcedByEngineIsChecked");
+        var other=Edit(profile,ProfileOperationRegistry.LegacyBlock,o=>o with {Requires=[..o.Requires,"capability:runner-unknown"]});
+        check(Has(ProfileRunner.Plan(other,f.Session,new(){LegacyDraw=1,Capabilities=r=>r=="patch:nature-mints"?true:null}),"requirement-unverifiable"),
+            "R01_UnknownLegacyRequirementBlocks");
+        // The Player Level Caps installer of a playercaps manual operation: enforced by the recipe itself, so delegated.
+        var root=JsonNode.Parse(Recipe(f,"USUM",manual:true).ToJson())!.AsObject();
+        root["ProgressiveApp"]!["ManualEdits"]!["Operations"]!.AsArray().Add(new JsonObject{["Kind"]="playercaps",["Key"]="playercaps:1",
+            ["Payload"]=JsonNode.Parse("{\"Table\":{\"Entries\":[{\"Label\":\"x\",\"Kind\":0,\"FlagOffset\":16,\"FlagBit\":8,\"Cap\":15}]}}")});
+        var caps=FromGt(root);
+        var capsOp=caps.Operations.Single(o=>o.Type==ProfileOperationRegistry.LegacyManual);
+        var capsPlan=ProfileRunner.Plan(caps,f.Session,new(){LegacyDraw=1});
+        check(capsOp.Requires.Contains("patch:player-level-caps")&&!capsPlan.Problems.Any(p=>p.Code.StartsWith("requirement-",StringComparison.Ordinal))&&
+              capsPlan.Notes.Any(n=>n.Contains("patch:player-level-caps",StringComparison.Ordinal)&&n.Contains("impone la propia receta",StringComparison.Ordinal)),
+            "R01_RequirementEnforcedByEngineDelegated"+Why(capsPlan));
+        await Task.CompletedTask;
+    }
+
+    // R02: dependencies only with their declared SHA-256.
+    private static async Task StrictDependencies(Action<bool,string> check)
+    {
+        using var f=Project(GameVersion.USUM);
+        const string text="runner,dependency\n1,2\n";string sha=ProjectHistory.Hash(Encoding.UTF8.GetBytes(text));
+        string local=Path.Combine(f.Root,"runner-extra.txt");
+        ProfileV2Document With(bool embedded)
+        {
+            var root=JsonNode.Parse(Recipe(f,"USUM",manual:false).ToJson())!.AsObject();
+            var asset=new JsonObject{["FileName"]="runner-extra.txt",["Sha256"]=sha};
+            if(embedded)asset["Content"]=text;
+            root["Assets"]=new JsonArray(asset);
+            return FromGt(root);
+        }
+        var inside=With(true);var outside=With(false);
+        var plan=ProfileRunner.Plan(inside,f.Session,new(){LegacyDraw=3});
+        string? ran=plan.Executable?await Code(()=>ProfileRunner.ExecuteAsync(plan,f.Session)):"blocked";
+        check(ran is null,"R02_EmbeddedContentUsed"+Why(plan)+" "+ran);
+        check(Has(ProfileRunner.Plan(outside,f.Session,new(){LegacyDraw=3}),"executor-incompatible"),"R02_MissingExternalDependencyBlocks");
+        File.WriteAllText(local,"runner,dependency\n9,9\n");
+        check(Has(ProfileRunner.Plan(outside,f.Session,new(){LegacyDraw=3}),"executor-incompatible"),"R02_DifferentExternalDependencyBlocks");
+        File.WriteAllText(local,text);
+        var same=ProfileRunner.Plan(outside,f.Session,new(){LegacyDraw=3});
+        File.WriteAllText(local,"runner,dependency\n9,9\n");
+        var before=Files(f);
+        check(same.Executable&&await Code(()=>ProfileRunner.ExecuteAsync(same,f.Session))=="plan-stale"&&Same(before,Files(f)),"R02_DependencyChangedAfterPlanningBlocks");
+        File.WriteAllText(local,text);
+        same=ProfileRunner.Plan(outside,f.Session,new(){LegacyDraw=3});
+        check(same.Executable&&await Code(()=>ProfileRunner.ExecuteAsync(same,f.Session)) is null,"R02_IdenticalExternalFileUsed"+Why(same));
+        // The Global Template keeps its old rule: a different local file only warns, and its preview still runs.
+        File.WriteAllText(local,"runner,dependency\n9,9\n");
+        var gtRoot=JsonNode.Parse(Recipe(f,"USUM",manual:false).ToJson())!.AsObject();
+        gtRoot["Assets"]=new JsonArray(new JsonObject{["FileName"]="runner-extra.txt",["Sha256"]=sha});
+        var gt=GlobalTemplateDocument.Parse(gtRoot.ToJsonString(),"USUM",7);
+        f.Session.RefreshPersonalAfterExternalEdit();f.Session.GameConfiguration.InitializeMoves();
+        using var preview=await new GlobalTemplateApplication(f.Session).PreviewAsync(gt);
+        check(preview.Warnings.Count>0,"R02_GlobalTemplateBehaviourUnchanged");
+    }
+
+    // R03: planning reads only; execution revalidates everything and refuses another plan or project.
+    private static async Task ReadOnlyPlanning(Action<bool,string> check)
+    {
+        var executors=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize","trainers.randomize"));
+        var a=Op(1,"moves.randomize","derived",Banner);var b=Op(2,"trainers.randomize","derived",Header);
+        using var f=Project(GameVersion.USUM);
+        string journal=f.Session.History.ExtensionPath[..^".v3.json".Length]+".json",pending=journal+".pending";
+        Directory.CreateDirectory(pending);
+        var before=Files(f);
+        var blocked=ProfileRunner.Plan(Doc(PerRun,a),f.Session,new(){Master=1},executors);
+        check(Has(blocked,"history-unavailable")&&Directory.Exists(pending)&&!File.Exists(journal)&&Same(before,Files(f)),"R03_InterruptedSaveRefusedWithoutRecovering");
+        Directory.Delete(pending);
+        // A static record precondition is checked again when the plan runs.
+        var guarded=Doc(PerRun,b with {Preconditions=[new("record",Banner+"#0",ProjectHistory.Hash(Bytes(f,Banner)))]});
+        var plan=ProfileRunner.Plan(guarded,f.Session,new(){Master=1},executors);
+        File.WriteAllBytes(Path.Combine(f.Root,Banner.Replace('/','\\')),Enumerable.Repeat((byte)0x33,64).ToArray());
+        check(plan.Executable&&plan.CheckedFiles.Count==0&&await Code(()=>ProfileRunner.ExecuteAsync(plan,f.Session))=="plan-stale","R03_StaticRecordPreconditionRevalidated");
+        // Altered plans and plans of another project.
+        plan=ProfileRunner.Plan(Doc(PerRun,a,b),f.Session,new(){Master=1},executors);
+        check(await Code(()=>ProfileRunner.ExecuteAsync(plan with {Units=plan.Units.Reverse().ToArray()},f.Session))=="plan-altered"&&
+              await Code(()=>ProfileRunner.ExecuteAsync(plan with {Document=Doc(PerRun,b,a)},f.Session))=="plan-altered"&&
+              await Code(()=>ProfileRunner.ExecuteAsync(plan with {Master=2},f.Session))=="plan-altered","R03_AlteredPlanRefused");
+        using(var other=Project(GameVersion.USUM))
+        {
+            var untouched=Files(other);
+            check(await Code(()=>ProfileRunner.ExecuteAsync(plan,other.Session))=="plan-mismatch"&&Same(untouched,Files(other)),"R03_PlanOfAnotherProjectRefused");
+        }
+        using(var xy=Project(GameVersion.XY))
+            check(await Code(()=>ProfileRunner.ExecuteAsync(plan,xy.Session)) is "plan-mismatch","R03_PlanMovedToIncompatibleTargetRefused");
+        // A profile limited to one game of the family cannot be checked on a project that only knows its family.
+        var limited=Reseal(Doc(PerRun,a) with {Target=new("3ds","USUM",7,["UM"])});
+        check(Has(ProfileRunner.Plan(limited,f.Session,new(){Master=1},executors),"target-unverifiable"),"R03_SingleGameProfileNotRunOnTheFamily");
+        check(ProfileRunner.Plan(Doc(PerRun,a,b),f.Session,new(){Master=1},executors) is {Executable:true} ok&&await Code(()=>ProfileRunner.ExecuteAsync(ok,f.Session)) is null,
+            "R03_UnchangedPlanRuns");
+    }
+
+    // R04: a change made between the checks and the commit is refused, never overwritten.
+    private static async Task Concurrency(Action<bool,string> check)
+    {
+        var executors=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize","trainers.randomize"));
+        var d=Doc(PerRun,Op(1,"moves.randomize","derived",Banner),Op(2,"trainers.randomize","derived",Header));
+        using var f=Project(GameVersion.USUM);
+        string bannerPath=Path.Combine(f.Root,Banner.Replace('/','\\')),headerPath=Path.Combine(f.Root,Header.Replace('/','\\'));
+        byte[] foreign=Enumerable.Repeat((byte)0x5A,64).ToArray();
+        string journal=HistorySha(f);
+        var plan=ProfileRunner.Plan(d,f.Session,new(){Master=4,Probe=s=>{if(s=="verified")File.WriteAllBytes(bannerPath,foreign);}},executors);
+        check(await Code(()=>ProfileRunner.ExecuteAsync(plan,f.Session))=="source-changed"&&File.ReadAllBytes(bannerPath).SequenceEqual(foreign)&&journal==HistorySha(f),
+            "R04_ChangeAfterVerificationRefusedAndKept");
+        var before=Files(f);
+        plan=ProfileRunner.Plan(d,f.Session,new(){Master=4},executors);
+        // A missing journal is created empty before the transaction (as a single commit does): compare its entries.
+        f.Session.History.BeforeCommit=()=>{File.WriteAllBytes(headerPath,foreign);journal=HistorySha(f);};
+        string failure;try{await ProfileRunner.ExecuteAsync(plan,f.Session);failure="none";}catch(Exception e){failure=e.GetType().Name;}
+        f.Session.History.BeforeCommit=null;
+        var now=Files(f);
+        check(failure!="none"&&File.ReadAllBytes(headerPath).SequenceEqual(foreign)&&now[Banner.Replace('/','\\')]==before[Banner.Replace('/','\\')]&&journal==HistorySha(f),
+            $"R04_ChangeBeforeTransactionRefusedAndKept ({failure}; header kept {File.ReadAllBytes(headerPath).SequenceEqual(foreign)}, banner {now[Banner.Replace('/','\\')]==before[Banner.Replace('/','\\')]}, journal {journal==HistorySha(f)})");
+        // The same for a block undo.
+        var (report,_)=await Apply(d,new(){Master=4},executors,f);
+        journal=HistorySha(f);var applied=Files(f);
+        f.Session.History.BeforeCommit=()=>File.WriteAllBytes(bannerPath,foreign);
+        bool refused;try{ProfileRunner.Undo(f.Session,report.ApplicationId);refused=false;}catch(Exception){refused=true;}
+        f.Session.History.BeforeCommit=null;
+        check(refused&&File.ReadAllBytes(bannerPath).SequenceEqual(foreign)&&Files(f)[Header.Replace('/','\\')]==applied[Header.Replace('/','\\')]&&journal==HistorySha(f),
+            "R04_UndoRefusesConcurrentChangeAndKeepsIt");
+    }
+
+    // R05: the legacy engine's preflight checks the stage the earlier units leave.
+    private static async Task StagedPreflight(Action<bool,string> check)
+    {
+        using var source=Project(GameVersion.USUM);
+        var gt=Recipe(source,"USUM",manual:true,onlyManual:true);
+        var app=new GlobalTemplateApplication(source.Session);
+        using(var p=await app.PreviewAsync(gt))app.Apply(p);
+        var history=FromHistory(source);
+        string personal=Rel(source,source.PersonalPath);
+        var put=Op(9,"personal.modify","none",personal);
+        var mixed=Reseal(history with {Operations=[put,..history.Operations]});
+        using(var target=Project(GameVersion.USUM))
+        {
+            // The project is unusable until the earlier unit puts its file back: the engine works only if it sees the stage.
+            byte[] good=File.ReadAllBytes(target.PersonalPath);
+            File.WriteAllBytes(target.PersonalPath,new byte[256]);
+            var plan=ProfileRunner.Plan(mixed,target.Session,new(),ProfileExecutorRegistry.Default.With(new Put(good)));
+            string? ran=plan.Executable?await Code(()=>ProfileRunner.ExecuteAsync(plan,target.Session)):"blocked";
+            check(ran is null&&Hp(target,1)==61,"R05_EarlierUnitEstablishesWhatTheBlockNeeds"+Why(plan)+" "+ran);
+        }
+        using(var target=Project(GameVersion.USUM))
+        {
+            var before=Files(target);string journal=HistorySha(target);bool engineStarted=false;
+            var plan=ProfileRunner.Plan(mixed,target.Session,new(){Report=_=>engineStarted=true},ProfileExecutorRegistry.Default.With(new Put(new byte[256])));
+            string? code=plan.Executable?await Code(()=>ProfileRunner.ExecuteAsync(plan,target.Session)):"blocked";
+            check(code=="engine-preflight"&&!engineStarted&&Same(before,Files(target))&&journal==HistorySha(target),"R05_EarlierUnitBreaksTheBlockBeforeTheEngine ("+code+")");
+        }
+    }
+
+    // R06 A: what the profile declared survives the history and a profile made from it.
+    private static async Task Fidelity(Action<bool,string> check)
+    {
+        using(var f=Project(GameVersion.USUM))
+        {
+            var profile=Convert(Recipe(f,"USUM",manual:true));
+            var limited=Edit(profile,ProfileOperationRegistry.LegacyBlock,o=>o with {Coverage=new("partial",[..o.Coverage.Omitted,new("orden-manual","Declarada por el perfil.")]),
+                Reproduction=new("rules"),Requires=[..o.Requires,"patch:nature-mints"]});
+            string block=limited.Operations.Single(o=>o.Type==ProfileOperationRegistry.LegacyBlock).Id;
+            var plan=ProfileRunner.Plan(limited,f.Session,new(){LegacyDraw=8,Capabilities=_=>true});
+            await ProfileRunner.ExecuteAsync(plan,f.Session);
+            var record=f.Session.History.ReadExtended().Effective().Single().Operation;
+            check(record.Coverage=="partial"&&record.Reproduction.Potential=="rules","R06A_LegacyLimitationRecordedInHistory");
+            var back=FromHistory(f).Operations.Single(o=>o.Id==block);
+            check(back.Coverage.Omitted.Any(o=>o.What=="orden-manual")&&back.Reproduction.Potential=="rules"&&back.Requires.Contains("patch:nature-mints"),
+                "R06A_LegacyLimitationSurvivesProfileFromHistory");
+        }
+        var a=Op(1,"moves.randomize","derived",Banner) with {Coverage=new("partial",[new("orden-manual","Declarada por el perfil.")]),Reproduction=new("rules"),
+            Requires=["game:usum","patch:nature-mints"]};
+        var (report,fm)=await Apply(Doc(PerRun,a),new(){Master=2,Capabilities=_=>true},ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize")));
+        using(fm)
+        {
+            var back=FromHistory(fm).Operations.Single();
+            check(back.Id==a.Id&&back.Coverage.Level=="partial"&&back.Coverage.Omitted.Any(o=>o.Reason.Contains("orden-manual",StringComparison.Ordinal)&&o.Reason.Contains("patch:nature-mints",StringComparison.Ordinal))&&
+                  back.Reproduction.Potential=="rules","R06A_ModernLimitationsStatedWhenNotRepresentable");
+        }
+    }
+
+    // R06 B: an application is never presented as fully reversible without all its restore points.
+    private static async Task Reversibility(Action<bool,string> check)
+    {
+        var executors=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize","trainers.randomize"));
+        var d=Doc(PerRun,Op(1,"moves.randomize","derived",Banner),Op(2,"trainers.randomize","derived",Header));
+        using(var f=Project(GameVersion.USUM))
+        {
+            int saves=0;RestorePoints.BeforeSave=_=>{if(++saves==2)throw new IOException("Punto de restauración no guardado (prueba).");};
+            ProfileRunReport report;
+            try{(report,_)=await Apply(d,new(){Master=6},executors,f);}finally{RestorePoints.BeforeSave=null;}
+            var applied=Files(f);
+            bool refused;try{ProfileRunner.Undo(f.Session,report.ApplicationId);refused=false;}catch(InvalidOperationException){refused=true;}
+            check(!report.Reversible&&report.Irreversible!.Contains("1 de 2",StringComparison.Ordinal)&&refused&&Same(applied,Files(f)),"R06B_MissingPointReportedAndUndoRefused");
+        }
+        using(var f=Project(GameVersion.USUM))
+        {
+            // One application with a file point and an empty point, then more empty points than are kept: the group stays whole.
+            var empty=Op(3,"trainers.randomize","derived",Header) with {Config=new JsonObject{["target"]=Header,["value"]=0,["count"]=0}};
+            var (first,_)=await Apply(Doc(PerRun,Op(1,"moves.randomize","derived",Banner),empty),new(){Master=6},executors,f);
+            var before=Files(f);
+            for(int i=0;i<RestorePoints.Keep+1;i++)await Apply(Doc(PerRun,empty),new(){Master=(ulong)(10+i)},executors,f);
+            check(first.Reversible&&ProfileRunner.Irreversible(f.Session,first.ApplicationId) is null,"R06B_GroupKeptWholeWhenPruning");
+            ProfileRunner.Undo(f.Session,first.ApplicationId);
+            check(!Same(before,Files(f))&&f.Session.History.ReadExtended().Effective().All(e=>e.Operation.ApplicationId!=first.ApplicationId),"R06B_GroupUndoneAfterPruning");
+        }
     }
 
     // ---- registry -----------------------------------------------------------------------------------------------------

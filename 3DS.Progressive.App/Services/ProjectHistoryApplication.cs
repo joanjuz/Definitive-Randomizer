@@ -24,6 +24,8 @@ public sealed partial class ProjectHistory
 {
     /// <summary>Journal parameter that groups the entries of one Profile V2 application (its <c>ApplicationId</c>).</summary>
     internal const string ProfileApplicationKey="ProfileApplication";
+    /// <summary>Test seam: runs in <see cref="CommitSequence"/> after everything is prepared and right before the transaction starts.</summary>
+    internal Action? BeforeCommit {get;set;}
 
     /// <summary>
     /// Commits several entries in one verified transaction: the game files go from their current bytes to the bytes of the last step
@@ -82,6 +84,7 @@ public sealed partial class ProjectHistory
                 throw new InvalidDataException((ExtensionNotice??"No se pudo extender el historial.")+" No se ha escrito nada.");
             var game=final.Where(f=>f.Changed).ToArray();
             FileChange[] transaction=[..game,new FileChange(_path,original,proposed),..extension is null?Array.Empty<FileChange>():[extension]];
+            BeforeCommit?.Invoke();
             using var recovery=RecoveryJournal.Begin(_path+".pending",_root,_path,transaction,ExtensionPath);
             FileTransaction.Commit(transaction,AfterReplace,recovery);
             foreach(var (entry,files) in points)RestorePoints.Save(StorageDirectory,_root,entry,files,group);

@@ -226,10 +226,10 @@ Nada se recorta dentro de una operación. Solo quedan en `embedded` los contenid
 
 ### Planificación
 
-`Plan` no escribe nada en el proyecto ni en el historial y no ejecuta ninguna operación. Comprueba, por este orden:
+`Plan` no escribe nada en el proyecto ni en el historial y no ejecuta ninguna operación. Lee el historial sin recuperarlo (`ReadExtendedWithoutRecovery`): un guardado interrumpido se rechaza (`history-unavailable`) y queda intacto. Comprueba, por este orden:
 
 1. integridad del documento (se relee con el lector estricto);
-2. destino (plataforma, familia y generación);
+2. destino (plataforma, familia y generación). El proyecto solo se identifica por su familia: un perfil limitado a algunos de sus juegos (por ejemplo, solo UM) se rechaza (`target-unverifiable`);
 3. selección parcial (`SelectionProblem`); un flujo heredado se elige entero (`legacy-stream-partial`);
 4. por operación: tipo y algoritmo, configuración (con sus contenidos incorporados), ejecutor disponible, configuración que el ejecutor acepta, requisitos y contenidos (presentes y con su huella);
 5. semilla maestra (`fixed`, la indicada o un sorteo) y la semilla de cada unidad;
@@ -238,7 +238,9 @@ Nada se recorta dentro de una operación. Solo quedan en `embedded` los contenid
 
 Cada problema es un diagnóstico con código y operación (`type-unknown`, `config-invalid`, `executor-missing`, `algo-unsupported`, `requirement-unmet`, `requirement-unverifiable`, `content-missing`, `content-altered`, `seed-fixed`, `seed-unsupported`, `precondition-failed`, `selection-invalid`, `legacy-stream-partial`, `target-incompatible`, `family-incompatible`, `executor-incompatible`...). Un plan con problemas no se ejecuta (`plan-blocked`). Nada se reordena, deduplica, completa ni omite en silencio: una operación sin ejecutor bloquea la selección que la incluye, y basta con excluirla para aplicar el resto.
 
-**Requisitos.** `game:` se comprueba contra el proyecto. Los demás de una operación moderna necesitan respuesta de `Capabilities` (`requirement-unverifiable` si no la hay). Los de un bloque heredado los comprueba el motor, como siempre.
+**Requisitos.** `game:` se comprueba contra el proyecto. Solo se delegan al motor los requisitos que la propia receta impone al ejecutarse, con la misma regla que la exportación de P1.4-B (`ProfileV2Converter.EngineRequirements`): su juego, el instalador de Player Level Caps de una operación `playercaps` y la política de mentas del bloque. Cualquier otro requisito, también de una operación heredada, necesita respuesta de `Capabilities`: `false` da `requirement-unmet` y sin respuesta, `requirement-unverifiable`.
+
+**Plan y ejecución.** El plan guarda lo sorteado (semilla maestra y sorteo heredado) y una huella de todo lo decidido (`Fingerprint`): documento, destino, proyecto, historial, unidades, semillas y comprobaciones. `ExecuteAsync` rechaza un plan modificado (`plan-altered`) o hecho para otro proyecto (`plan-mismatch`). Después vuelve a planificar con las mismas opciones contra el proyecto actual, lo que repite todas las comprobaciones estáticas (historial, archivos, precondiciones `record`, requisitos, contenidos y dependencias). Si el resultado no es idéntico, se rechaza (`plan-stale`).
 
 **Precondiciones.** Los errores estáticos se separan de las precondiciones dinámicas:
 
@@ -269,19 +271,25 @@ Regenerar la semilla de un flujo incrustado es una acción explícita reservada 
 
 - **Preparación:** `ProfileStage` es una copia privada del proyecto (copia al primer cambio; carpetas temporales propias con prefijo `DR-profile-run-`, que se borran siempre). El proyecto y las ROM originales no se tocan durante la ejecución.
 - **Ejecutores modernos:** leen y escriben el staging. Las capturas del historial están suprimidas: el runner registra cada unidad una sola vez.
-- **Ejecutor heredado** (`ProfileLegacyExecutor`): reconstruye la receta con sus contenidos incorporados (`ProfileV2Converter.Recipe`; sin archivos externos), ejecuta el motor del Global Template en una copia limpia del staging y adopta el resultado (sin crear ni borrar archivos). La fase manual base va dentro de la pasada del motor, antes de los finalizadores; las recetas clásicas, ordenadas y solo manuales y los marcadores CRO/CRR se comportan como en el Global Template.
-- **Comprobación:** antes de confirmar se verifica que el proyecto y el historial no cambiaron desde el plan (`plan-stale`, `source-changed`).
+- **Ejecutor heredado** (`ProfileLegacyExecutor`):
+  - Reconstruye la receta con sus contenidos incorporados (`ProfileV2Converter.Recipe`) y convierte el staging en una copia privada verificada.
+  - Abre esa copia como proyecto: si no se puede abrir, se detiene (`engine-preflight`). La comprobación previa del motor valida así el estado que dejan las unidades anteriores, no el proyecto real.
+  - Ejecuta el motor del Global Template sobre una copia limpia del staging y adopta el resultado, sin crear ni borrar archivos.
+  - La fase manual base va dentro de la pasada del motor, antes de los finalizadores. Las recetas clásicas, ordenadas y solo manuales y los marcadores CRO/CRR se comportan como en el Global Template.
+- **Dependencias estrictas:** cada recurso de la receta debe declarar su SHA-256 y estar disponible con él: su copia incorporada (verificada) o un archivo local idéntico. Un recurso ausente o distinto bloquea el plan (`executor-incompatible`) y la ejecución. Nunca se sustituye por otro archivo y el motor no recibe `AllowAssetMismatch`. El Global Template y Batch conservan su regla anterior (aviso y archivo actual).
+- **Comprobación:** antes de confirmar se verifica que el proyecto y el historial no cambiaron desde el plan (`source-changed`). Los cambios finales se toman de los bytes de la instantánea comprobada: un archivo distinto se rechaza al prepararlos y, después, la transacción rechaza cualquier archivo que ya no tenga esos bytes. Un cambio concurrente nunca pasa a ser el nuevo original ni se sobrescribe. El deshacer en bloque (`UndoSequence`) lee cada archivo una sola vez con la misma garantía.
 - **Confirmación:** una aplicación es **una transacción** (`CommitSequence`): archivos del juego, diario y extensión V3 se reemplazan juntos o nada (`FileTransaction` y diario de recuperación). Un fallo, una cancelación o un corte antes o durante la confirmación no dejan cambios parciales.
 
 **Registro en Historial V3.** Una entrada por unidad, con huellas intermedias reales:
 
 - unidad moderna: `HistoryOperation` con `ApplicationId`, `OperationId`, `InstanceId` nuevo, algoritmo, configuración efectiva, semilla y contexto, dependencias, precondiciones, contenidos y potencial;
-- flujo heredado: la entrada maestra de Global Template y sus filas por acción, como el Global Template, y un registro `global-template.apply` con la semilla `legacy-int32` del flujo. No se fabrican registros por operación: el motor no los separa. Las identidades del perfil viajan en el nodo `Profile` de la configuración y `ProfileV2FromHistory` las recupera si la receta se reconstruye con el mismo número de operaciones;
+- flujo heredado: la entrada maestra de Global Template y sus filas por acción, como el Global Template, y un registro `global-template.apply` con la semilla `legacy-int32` del flujo. No se fabrican registros por operación: el motor no los separa. Las identidades del perfil viajan en el nodo `Profile` de la configuración y `ProfileV2FromHistory` las recupera si la receta se reconstruye con el mismo número de operaciones. Con ellas viaja `Profile.Declared`: las omisiones, requisitos y potencial que declaraba cada operación. El perfil reconstruido los conserva y nunca los mejora. Si no se pueden asignar, lo declara (`limitaciones-perfil`) y se limita a `rules`. El registro tiene cobertura `partial` cuando hay limitaciones y lleva las precondiciones de sus operaciones;
+- operación moderna con omisiones o requisitos que el registro no puede representar: se registran como cobertura `partial` con su motivo, que el perfil reconstruido conserva como omisión;
 - la aplicación (`Source: "profile"`) lleva `ProfileId`, `ProfileOperationsSha256` y la semilla maestra.
 
 Un perfil creado después desde ese historial conserva identidades, semillas, orden y contenidos.
 
-**Deshacer y rehacer.** Los puntos de restauración se agrupan por aplicación. `ProfileRunner.Undo` deshace la aplicación entera en una transacción (sus entradas, de la más reciente a la más antigua) y `Redo` la rehace sin volver a ejecutar nada. Ambos siguen la cadena de deshacer de cada entrada, así que conviven con el «Deshacer» ordinario de una sola unidad.
+**Deshacer y rehacer.** Los puntos de restauración se agrupan por aplicación. `ProfileRunner.Undo` deshace la aplicación entera en una transacción (sus entradas, de la más reciente a la más antigua) y `Redo` la rehace sin volver a ejecutar nada. Ambos siguen la cadena de deshacer de cada entrada, así que conviven con el «Deshacer» ordinario de una sola unidad. Los puntos se guardan después de confirmar y, si uno falla, el informe lo declara (`Reversible` falso, `Irreversible` con el motivo). Ni `Undo` ni `Redo` actúan si falta algún punto: nunca deshacen a medias. La poda conserva o elimina cada grupo entero; un grupo con alguna copia de archivos cuenta con los puntos de archivos.
 
 ### Informe
 
@@ -296,9 +304,9 @@ Las limitaciones heredadas (`orden-manual` y las demás de `coverage.omitted`) s
 
 ### Límites conocidos
 
-- La comprobación previa del motor heredado valida contra el proyecto real, no contra el staging.
 - Cada unidad heredada copia el proyecto completo.
-- Dentro de una familia no se distingue el juego concreto (US/UM).
+- Dentro de una familia no se distingue el juego concreto (US/UM): un perfil limitado a uno de ellos se rechaza.
+- En una operación moderna, las omisiones y los requisitos adicionales se conservan como texto de una omisión, no como campos propios (hasta que C3 defina su registro).
 - Tras aplicar, el editor debe recargar el proyecto, como tras un Global Template.
 - La comparación con el motor original se hace con proyectos sintéticos. La validación con ROM reales y en juego queda para P1.4-E y P1.7.
 

@@ -142,7 +142,15 @@ No usa ROMs y no ejecuta ningún perfil.
 - ejecución moderna sintética: tipos repetidos en orden, mismo resultado con la misma semilla, semillas por identidad independientes de otras operaciones, semillas explícitas (también negativas) y restauración del generador y de los estados estáticos;
 - transacción e Historial V3: fallo antes y durante la ejecución, cancelación, precondición dinámica, escritura fuera del staging, plan obsoleto, confirmación interrumpida con recuperación, una entrada por unidad sin capturas duplicadas, extensión con aplicación y perfil, perfil creado después desde el historial, deshacer simple y deshacer/rehacer de la aplicación;
 - bloques heredados contra el motor original (Global Template en vista previa con la misma semilla): receta clásica con fase manual base, solo manual, ordenada, `rng.seed` de X/Y, semilla negativa, flujo cuya receta discrepa de su semilla, cancelación del motor, dos flujos independientes y un perfil mixto reproducido en una copia limpia;
-- honestidad: limitaciones conservadas, potencial que no sube, selección parcial como cobertura parcial y nada verificado.
+- honestidad: limitaciones conservadas, potencial que no sube, selección parcial como cobertura parcial y nada verificado;
+- revisión del coordinador:
+  - requisitos heredados no impuestos por el motor (incumplido o desconocido) frente al instalador de Player Level Caps, que sí lo impone;
+  - dependencias incorporadas, externas idénticas, distintas, ausentes y cambiadas tras planificar, con el Global Template sin cambios;
+  - planificación con un guardado interrumpido; precondición `record` revalidada; planes alterados, de otro proyecto o de otro destino; perfil limitado a un juego de la familia;
+  - cambios concurrentes después de la verificación y justo antes de la transacción, también al deshacer;
+  - comprobación previa del motor sobre el staging, en los dos sentidos;
+  - limitaciones y requisitos declarados que sobreviven al historial;
+  - punto de restauración no guardado y poda por grupo completo.
 
 No usa ROMs ni valida el juego.
 

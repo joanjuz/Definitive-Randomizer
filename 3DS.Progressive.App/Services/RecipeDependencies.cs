@@ -50,7 +50,37 @@ internal static class RecipeDependencies
     /// Builds the dependency root the engine reads (custom_balance_templates and Templates of the installation, then each
     /// asset at its name and canonical role). An asset is taken from the same file on disk or else from its embedded copy.
     /// </summary>
-    internal static void Prepare(GlobalTemplateDocument document,GameProjectSession project,string root)
+    /// <summary>
+    /// Strict mode (Profile V2 runner, P1.4-C2): every asset must declare its SHA-256 and be available exactly, from its verified embedded
+    /// copy or from a local file with the same bytes. Null when it is; otherwise why not. Nothing is written.
+    /// </summary>
+    internal static string? StrictProblem(GlobalTemplateDocument document,string projectRoot)
+    {
+        if(document.Section("Assets") is not JsonArray assets)return null;
+        var folders=Folders(document,projectRoot).ToArray();
+        foreach(var entry in assets.OfType<JsonObject>())
+            if(StrictSource(entry,folders,out _) is {} problem)return problem;
+        return null;
+    }
+    /// <summary>The exact bytes of an asset in strict mode: embedded (verified) or a local file with the declared SHA-256; else the problem.</summary>
+    private static string? StrictSource(JsonObject entry,string[] folders,out byte[]? bytes)
+    {
+        bytes=null;
+        string name=entry["FileName"]?.GetValue<string>()??"";
+        string? sha=entry["Sha256"]?.GetValue<string>();
+        if(name.Length==0)return null;
+        if(string.IsNullOrEmpty(sha))return "El recurso "+name+" no declara su SHA-256: no se puede exigir.";
+        try{bytes=Embedded(entry);}catch(InvalidDataException e){return e.Message;}
+        if(bytes is not null)return null;
+        string? source=OptionalTemplates.FindAsset(folders,name,sha);
+        if(source is null)return "Falta el recurso "+name+" (SHA-256 "+sha[..Math.Min(12,sha.Length)]+"…): no viaja en el perfil ni está en esta instalación.";
+        bytes=File.ReadAllBytes(source);
+        if(!Convert.ToHexString(SHA256.HashData(bytes)).Equals(sha,StringComparison.OrdinalIgnoreCase))
+        {bytes=null;return "El recurso local "+name+" tiene otro SHA-256: no se sustituye por el declarado.";}
+        return null;
+    }
+
+    internal static void Prepare(GlobalTemplateDocument document,GameProjectSession project,string root,bool strict=false)
     {
         var folders=Folders(document,project.ProjectRoot).ToArray();
         foreach(string folder in new[]{"custom_balance_templates","Templates"})
@@ -68,8 +98,14 @@ internal static class RecipeDependencies
             string? sha=entry["Sha256"]?.GetValue<string>();
             string? source=OptionalTemplates.FindAsset(folders,name,sha);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            if(strict)
+            {
+                // Exactly the declared bytes, or nothing runs; the same bytes that were checked are written.
+                if(StrictSource(entry,folders,out var exact) is {} problem)throw new InvalidDataException(problem);
+                if(exact is not null)File.WriteAllBytes(target,exact);
+            }
             // The same file wins; otherwise the copy that travels in the recipe; a different file only with a warning (as before).
-            if(source is not null&&sha is not null&&OptionalTemplates.Sha256(source).Equals(sha,StringComparison.OrdinalIgnoreCase))File.Copy(source,target,true);
+            else if(source is not null&&sha is not null&&OptionalTemplates.Sha256(source).Equals(sha,StringComparison.OrdinalIgnoreCase))File.Copy(source,target,true);
             else if(Embedded(entry) is {} bytes)File.WriteAllBytes(target,bytes);
             else if(source is not null)File.Copy(source,target,true);
             else throw new FileNotFoundException("No se encontró el asset: "+name);

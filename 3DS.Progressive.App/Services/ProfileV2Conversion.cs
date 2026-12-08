@@ -615,6 +615,19 @@ internal static class ProfileV2Converter
     // ---- Profile V2 → Global Template v1 -------------------------------------------------------------------------
 
     /// <summary>
+    /// The requirements a legacy operation's recipe enforces by itself when the engine runs it: its game, the Player Level Caps installer
+    /// of a <c>playercaps</c> manual operation, and the mint policy of the block (it refuses to run without the patch). Any other
+    /// requirement is not guaranteed by Global Template v1 (export refuses it; the runner checks it or blocks).
+    /// </summary>
+    internal static IReadOnlySet<string> EngineRequirements(ProfileV2Operation op,bool isBlock,GlobalTemplateDocument exported,string family)
+    {
+        var enforced=new HashSet<string>(StringComparer.Ordinal){"game:"+family.ToLowerInvariant()};
+        if(op.Type==ProfileOperationRegistry.LegacyManual&&op.Config["operation"]?["Kind"]?.GetValue<string>()=="playercaps")enforced.Add(CapsPatch);
+        if(isBlock&&UsumMintItemPolicy.Read(exported))enforced.Add(MintPatch);
+        return enforced;
+    }
+
+    /// <summary>
     /// The Global Template v1 of a profile, only when it says exactly the same: a legacy stream, one block at most, the manual phases in their
     /// steps, the same seed, the same contents and CRO/CRR modes. Anything else is refused with the reason; nothing is dropped or degraded.
     /// </summary>
@@ -641,12 +654,9 @@ internal static class ProfileV2Converter
         var (json,exported)=Recipe(d,d.Operations);
         // Requirements: exactly those the recipe itself enforces when it runs (its game; the Player Level Caps installer; the mint
         // policy, which refuses to run without the patch). Any other one would be lost: refused, never relaxed.
-        bool mints=UsumMintItemPolicy.Read(exported);
         foreach(var op in d.Operations)
         {
-            var enforced=new HashSet<string>(StringComparer.Ordinal){gameReq};
-            if(op.Type==ProfileOperationRegistry.LegacyManual&&op.Config["operation"]!["Kind"]!.GetValue<string>()=="playercaps")enforced.Add(CapsPatch);
-            if(op==block&&mints)enforced.Add(MintPatch);
+            var enforced=EngineRequirements(op,op==block,exported,family);
             if(!enforced.SetEquals(op.Requires))
                 throw Fail("export-not-representable","Global Template v1 no garantiza los requisitos de "+op.Title+" ("+string.Join(", ",op.Requires)+"); aplicaría "+string.Join(", ",enforced)+".");
         }

@@ -243,8 +243,17 @@ internal static class ProfileV2FromHistory
             if(op.Config["Omitted"] is JsonArray recorded)
                 foreach(var o in recorded.OfType<JsonObject>())
                     extra.Add(new(Text(o["What"])+" ("+(o["Count"]?.ToJsonString()??"?")+")",Text(o["Reason"])??"Omitido al incorporar la receta."));
-            if(op.Coverage=="partial"&&extra.Count==0)extra.Add(new(GlobalTemplateType,op.Reason??"Cobertura parcial registrada en el historial."));
+            // What the profile that applied this stream declared per operation (P1.4-C2): kept, never raised. Not assignable: stated.
+            var recordedIds=RecordedIdentities(op.Config,ops.Count);
+            var declared=recordedIds is null?null:RecordedDeclared(op.Config,ops.Count);
+            bool declaredLost=op.Config[ProfileRunner.ProfileIdentitiesKey]?[ProfileRunner.DeclaredKey] is not null&&declared is null;
+            if(op.Coverage=="partial"&&extra.Count==0&&declared is null)extra.Add(new(GlobalTemplateType,op.Reason??"Cobertura parcial registrada en el historial."));
             string cap="seeded";
+            if(declaredLost)
+            {
+                extra.Add(new("limitaciones-perfil","El perfil que aplicó esta receta declaró limitaciones, requisitos o un potencial que no se pueden asignar a sus operaciones: no se acredita más de lo que muestra la receta."));
+                cap="rules";
+            }
             if(!orderKept&&StripOrderRisk(built.Root) is {} kinds)
             {
                 // PV1-STRIP-ORDER: without ManualOrder evidence the recipe may have been captured, or exported before, grouped by kind.
@@ -260,7 +269,6 @@ internal static class ProfileV2FromHistory
             }
             string potential=ProfileOperationRegistry.Min([h.Potential(entry),cap]);
             // A stream applied by the Profile V2 runner (P1.4-C2) records the identities it ran with: they are kept, as any OperationId is.
-            var recordedIds=RecordedIdentities(op.Config,ops.Count);
             string stream=Identity(recordedIds?.Stream??Id(op.InstanceId,"stream"),op.InstanceId);
             if(recordedIds is not null)
             {
@@ -274,6 +282,12 @@ internal static class ProfileV2FromHistory
             for(int i=0;i<ops.Count;i++)
             {
                 var o=ops[i] with {Rng=new(ProfileOperationRegistry.RngShared,null,stream),Reproduction=new(potential)};
+                if(declared?[i] is {} x)
+                {
+                    var kept=o.Coverage.Omitted.Concat(x.Omitted).Distinct().ToArray();
+                    o=o with {Coverage=new(kept.Length==0?"complete":"partial",kept),Requires=o.Requires.Concat(x.Requires).Distinct(StringComparer.Ordinal).ToArray(),
+                        Reproduction=new(ProfileOperationRegistry.Min([potential,x.Potential]))};
+                }
                 if(_ids.Contains(o.Id))throw new InvalidOperationException("Identidad derivada repetida: "+o.Id);
                 if(i==carrierAt)
                 {
@@ -321,6 +335,26 @@ internal static class ProfileV2FromHistory
             string? stream=Text(p["Stream"]);
             if(stream is not null&&(!ProfileV2.IsId(stream)||ids.Contains(stream)))return null;
             return (stream,ids);
+        }
+
+        /// <summary>
+        /// What the runner recorded per operation (<c>Profile.Declared</c>): omissions, requirements and potential, one row per operation of
+        /// the converted recipe. Null when absent or malformed (the caller then states that it could not be kept).
+        /// </summary>
+        private static (ProfileV2Omission[] Omitted,string[] Requires,string Potential)[]? RecordedDeclared(JsonObject config,int count)
+        {
+            if(config[ProfileRunner.ProfileIdentitiesKey]?[ProfileRunner.DeclaredKey] is not JsonArray rows||rows.Count!=count)return null;
+            var result=new (ProfileV2Omission[],string[],string)[count];
+            for(int i=0;i<count;i++)
+            {
+                if(rows[i] is not JsonObject row||row["Omitted"] is not JsonArray omitted||row["Requires"] is not JsonArray requires||Text(row["Potential"]) is not {} potential)return null;
+                if(ProfileOperationRegistry.Rank(potential)<0)return null;
+                var o=omitted.OfType<JsonObject>().Select(x=>(What:Text(x["What"]),Reason:Text(x["Reason"]))).ToArray();
+                var r=requires.Select(Text).ToArray();
+                if(o.Length!=omitted.Count||o.Any(x=>x.What is null||x.Reason is null)||r.Any(x=>x is null||!System.Text.RegularExpressions.Regex.IsMatch(x,"^(game|patch|capability):[a-z0-9][a-z0-9.-]*$")))return null;
+                result[i]=(o.Select(x=>new ProfileV2Omission(x.What!,x.Reason!)).ToArray(),r.OfType<string>().ToArray(),potential);
+            }
+            return result;
         }
 
         /// <summary>The recorded identity when the profile does not have it yet; otherwise one derived from the instance. Seeds never change.</summary>

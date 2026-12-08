@@ -83,17 +83,20 @@ internal sealed class GlobalTemplateApplication(GameProjectSession project)
     /// <paramref name="workspace"/>; nothing is assembled and the source is only read. <paramref name="seed"/> null keeps the preview's own
     /// seed (a draw, with the X/Y rng.seed series); a value is the exact seed of the shared stream (Profile V2 runner, P1.4-C2).
     /// <paramref name="beforeRun"/> captures the source state after the preflight and right before the engine starts.
+    /// <paramref name="strict"/> (Profile V2 runner): assets only with their declared SHA-256, never another file, and no asset mismatch
+    /// allowed to the engine. <paramref name="checkOn"/> is the session the preflight validates (the runner's stage); by default this one.
     /// </summary>
     internal async Task<EngineRun> RunEngineAsync(GlobalTemplateDocument frozen,string workspace,string sourceRoot,int? seed,Action<string>? report,
-        Func<Task<(Dictionary<string,string> Hashes,string History)>>? beforeRun=null,CancellationToken token=default)
+        Func<Task<(Dictionary<string,string> Hashes,string History)>>? beforeRun=null,CancellationToken token=default,bool strict=false,GameProjectSession? checkOn=null)
     {
         string recipe=Path.Combine(workspace,"recipe.json");
         // Save carries manual .assets while keeping their original verified hashes.
         frozen.Save(recipe);
         // Installation templates plus the recipe assets: same file on disk, or the copy embedded in the recipe.
-        RecipeDependencies.Prepare(frozen,project,workspace);
-        var preflight=await new BatchRomExecution(project).PreflightAsync(new(recipe,workspace,"preview",1,false,false,true));
+        RecipeDependencies.Prepare(frozen,project,workspace,strict);
+        var preflight=await new BatchRomExecution(checkOn??project).PreflightAsync(new(recipe,workspace,"preview",1,false,false,true));
         var localWarnings=frozen.CheckAssets([workspace]);
+        if(strict&&localWarnings.Any())throw new InvalidDataException(string.Join(" | ",localWarnings));
         // A missing file stops the preview; a file with another SHA-256 only warns, and the current one is used.
         var missing=localWarnings.Where(warning=>!BatchRomExecution.IsHashMismatch(warning)).ToArray();
         if(missing.Length>0)throw new InvalidDataException(string.Join(" | ",missing));
@@ -104,7 +107,7 @@ internal sealed class GlobalTemplateApplication(GameProjectSession project)
         if(blocking.Length>0)throw new InvalidDataException(string.Join(" | ",blocking));
         token.ThrowIfCancellationRequested();
         var state=beforeRun is null?((Dictionary<string,string>?)null,(string?)null):await beforeRun();
-        await File.WriteAllTextAsync(Path.Combine(workspace,"request.json"),JsonSerializer.Serialize(new{ProjectRoot=sourceRoot,TemplatePath=recipe,OutputDirectory=workspace,BaseName="preview",Count=1,RestoreBackups=false,KeepEditableProjects=true,PreviewOnly=true,AllowAssetMismatch=changedAssets.Length>0,Language=project.GameConfiguration.Language,Seed=seed}),token);
+        await File.WriteAllTextAsync(Path.Combine(workspace,"request.json"),JsonSerializer.Serialize(new{ProjectRoot=sourceRoot,TemplatePath=recipe,OutputDirectory=workspace,BaseName="preview",Count=1,RestoreBackups=false,KeepEditableProjects=true,PreviewOnly=true,AllowAssetMismatch=!strict&&changedAssets.Length>0,Language=project.GameConfiguration.Language,Seed=seed}),token);
         report?.Invoke("Ejecutando la receta sobre una copia temporal…");
         using var process=new Process{StartInfo=new ProcessStartInfo(BatchRomExecution.RunnerPath){UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden,WorkingDirectory=workspace}};
         process.StartInfo.ArgumentList.Add("--batch-bridge");process.StartInfo.ArgumentList.Add(Path.Combine(workspace,"request.json"));

@@ -36,6 +36,8 @@ internal sealed record ProfileRunOptions
     internal int? Rom {get;init;}
     internal Func<string,bool?>? Capabilities {get;init;}
     internal Action<string>? Report {get;init;}
+    /// <summary>Test seam: called with <c>"verified"</c> after the source check and before the final changes are taken.</summary>
+    internal Action<string>? Probe {get;init;}
 }
 
 /// <summary>Read access to the files of a project or of a stage, by project-relative path.</summary>
@@ -75,6 +77,15 @@ internal sealed record ProfilePlan(ProfileV2Document Document,ProfileRunOptions 
 {
     internal bool Executable=>Problems.Count==0&&Units.Count>0;
     internal IEnumerable<ProfileV2Operation> Operations=>Units.SelectMany(u=>u.Operations);
+    /// <summary>The project the plan was made for, and the registries it used; execution plans again with them.</summary>
+    internal string ProjectRoot {get;init;}="";
+    internal ProfileExecutorRegistry Executors {get;init;}=ProfileExecutorRegistry.Default;
+    internal ProfileOperationRegistry Types {get;init;}=ProfileOperationRegistry.Default;
+    /// <summary>
+    /// What was planned, as one hash: document, target, project, history, seeds, units and every static check. Execution refuses a plan
+    /// whose fields no longer give this value (altered) or whose project no longer plans to it (stale or another project).
+    /// </summary>
+    internal string Fingerprint {get;init;}="";
 }
 
 /// <summary>What one executor run produced, beyond the files it wrote on the stage.</summary>
@@ -127,7 +138,7 @@ internal abstract class ProfileOperationExecutor
     internal virtual bool Supports(ProfileV2Operation op)=>true;
     internal virtual string? ConfigProblem(ProfileV2Operation op)=>null;
     /// <summary>Static compatibility of a unit with the project (backend available, game…), or null.</summary>
-    internal virtual string? Compatibility(ProfileV2Document d,IReadOnlyList<ProfileV2Operation> unit,ProfileTarget target)=>null;
+    internal virtual string? Compatibility(ProfileV2Document d,IReadOnlyList<ProfileV2Operation> unit,ProfileTarget target,GameProjectSession session)=>null;
     /// <summary>Project-relative files the operation may write, or null when unknown (then later preconditions wait for the real state).</summary>
     internal virtual IReadOnlyCollection<string>? MayWrite(ProfileV2Operation op)=>null;
     /// <summary>A <c>record</c> or <c>patch</c> precondition over <paramref name="files"/>: true, false, or null when this executor cannot check it.</summary>
@@ -165,12 +176,17 @@ internal sealed record ProfileUnitReport(string[] Operations,string Type,string?
 /// </summary>
 internal sealed record ProfileRunReport(string ApplicationId,string ProfileId,string ProfileOperationsSha256,string? Master,int? Rom,
     IReadOnlyList<ProfileUnitReport> Units,string Coverage,IReadOnlyList<string> CoverageReasons,string Potential,bool Verified,
-    IReadOnlyList<string> Limitations,IReadOnlyDictionary<string,bool?> InputsMatch,IReadOnlyList<string> Notes);
+    IReadOnlyList<string> Limitations,IReadOnlyDictionary<string,bool?> InputsMatch,IReadOnlyList<string> Notes)
+{
+    /// <summary>Null when the whole application can be undone at once; otherwise why not (a restore point could not be kept).</summary>
+    internal string? Irreversible {get;init;}
+    internal bool Reversible=>Irreversible is null;
+}
 
 internal static class ProfileRunner
 {
     /// <summary>Configuration node of a Global Template record applied by the runner: the profile identities it ran with.</summary>
-    internal const string ProfileIdentitiesKey="Profile";
+    internal const string ProfileIdentitiesKey="Profile",DeclaredKey="Declared";
     internal const string Module="Perfil";
 
     // ---- plan ------------------------------------------------------------------------------------------------------
@@ -185,9 +201,18 @@ internal static class ProfileRunner
         var target=ProfileTarget.Of(session);
         var problems=new List<ProfileRunDiagnostic>();var notes=new List<string>();
         void Problem(string code,string? op,string message)=>problems.Add(new(code,op,message));
-        string historySha=ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(session.History.Read()));
-        ProfilePlan Result(IReadOnlyList<ProfileUnit> units,ulong? master,Dictionary<string,string>? files=null,Dictionary<string,bool?>? inputs=null)=>
-            new(d,options,target,units,problems,notes,master,historySha,files??[],inputs??[]);
+        // Read only: an interrupted save is refused, never recovered, while planning.
+        HistoryExtensionSnapshot? history=null;string historySha="";
+        try{history=session.History.ReadExtendedWithoutRecovery().Snapshot;historySha=ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(history.Document));}
+        catch(Exception e)when(e is IOException or InvalidDataException or JsonException)
+        {Problem("history-unavailable",null,"No se puede leer el historial sin modificarlo: "+e.Message);}
+        ProfilePlan Result(IReadOnlyList<ProfileUnit> units,ulong? master,Dictionary<string,string>? files=null,Dictionary<string,bool?>? inputs=null)
+        {
+            var plan=new ProfilePlan(d,options,target,units,problems,notes,master,historySha,files??[],inputs??[])
+                {ProjectRoot=Path.GetFullPath(session.ProjectRoot),Executors=executors,Types=types};
+            return plan with {Fingerprint=Fingerprint(plan)};
+        }
+        if(history is null)return Result([],null);
 
         // Integrity: the document as it is now (also an edited copy in memory) must read back strictly.
         try{ProfileV2.Read(JsonSerializer.SerializeToUtf8Bytes(d,ProfileV2.Options),types);}
@@ -197,7 +222,13 @@ internal static class ProfileRunner
             Problem("target-incompatible",null,"El perfil es de "+d.Target.Family+" y el proyecto es "+target.Family+".");
             return Result([],null);
         }
-        notes.Add("El proyecto es de la familia "+target.Family+"; el juego concreto ("+string.Join(", ",d.Target.Games)+") no se distingue dentro de ella.");
+        // The project tells its family, not which of its games it is: a profile limited to some of them cannot be checked.
+        var familyGames=ProfileV2.Platforms[d.Target.Platform][d.Target.Family].Games;
+        if(!familyGames.All(g=>d.Target.Games.Contains(g,StringComparer.OrdinalIgnoreCase)))
+        {
+            Problem("target-unverifiable",null,"El perfil se limita a "+string.Join(", ",d.Target.Games)+" y el proyecto solo se identifica como "+target.Family+": no se puede comprobar el juego concreto.");
+            return Result([],null);
+        }
 
         // Selection: exactly what was asked, in the profile's order; never completed, never reordered.
         var selected=options.Selection is null?d.Operations.Select(o=>o.Id).ToHashSet(StringComparer.Ordinal):options.Selection.ToHashSet(StringComparer.Ordinal);
@@ -208,6 +239,21 @@ internal static class ProfileRunner
         if(ProfileV2Legacy.IsLegacyStream(d.Seed)&&ops.Length!=d.Operations.Length)
             Problem("legacy-stream-partial",null,"Una receta convertida es un único flujo heredado: se aplica entera o nada (quitar una parte cambiaría lo que sortea el resto).");
         if(problems.Count>0)return Result([],null);
+
+        // What each legacy stream's recipe enforces by itself (P1.4-B export rule); anything else is checked here.
+        var streamRecipes=new Dictionary<string,(GlobalTemplateDocument Template,ProfileV2Operation? Block)?>(StringComparer.Ordinal);
+        IReadOnlySet<string>? Enforced(ProfileV2Operation op)
+        {
+            string key=op.Rng.Stream??"";
+            if(!streamRecipes.TryGetValue(key,out var built))
+            {
+                var members=ops.Where(o=>ProfileV2Legacy.IsLegacyType(o.Type)&&(o.Rng.Stream??"")==key).ToArray();
+                try{built=(ProfileV2Converter.Recipe(d,members).Template,members.FirstOrDefault(o=>o.Type==ProfileOperationRegistry.LegacyBlock));}
+                catch(ProfileV2Exception){built=null;}
+                streamRecipes[key]=built;
+            }
+            return built is {} b?ProfileV2Converter.EngineRequirements(op,op==b.Block,b.Template,target.Family):null;
+        }
 
         // Each operation: type, algorithm, configuration, family, executor, requirements, contents.
         foreach(var op in ops)
@@ -224,11 +270,15 @@ internal static class ProfileRunner
             {
                 if(requirement.StartsWith("game:",StringComparison.Ordinal))
                 {
-                    if(!requirement[5..].Equals(target.Family,StringComparison.OrdinalIgnoreCase))Problem("requirement-unmet",op.Id,"Requiere "+requirement+".");
+                    string game=requirement[5..];
+                    if(game.Equals(target.Family,StringComparison.OrdinalIgnoreCase))continue;
+                    if(familyGames.Contains(game,StringComparer.OrdinalIgnoreCase))Problem("requirement-unverifiable",op.Id,"Requiere "+requirement+": el proyecto solo se identifica como "+target.Family+".");
+                    else Problem("requirement-unmet",op.Id,"Requiere "+requirement+".");
                     continue;
                 }
-                // A legacy recipe enforces its own patches when it runs (installer or policy that refuses without it).
-                if(ProfileV2Legacy.IsLegacyType(op.Type)){notes.Add(op.Title+": «"+requirement+"» lo comprueba el motor heredado al ejecutarse.");continue;}
+                // Delegated only when the recipe itself enforces it when it runs (installer, or a policy that refuses without the patch).
+                if(ProfileV2Legacy.IsLegacyType(op.Type)&&Enforced(op) is {} enforced&&enforced.Contains(requirement))
+                {notes.Add(op.Title+": «"+requirement+"» lo impone la propia receta al ejecutarse.");continue;}
                 switch(options.Capabilities?.Invoke(requirement))
                 {
                     case true:break;
@@ -253,6 +303,10 @@ internal static class ProfileRunner
         else if(d.Seed.Scheme==DrSeed.Scheme&&d.Seed.Policy==ProfileV2.Fixed)master=DrSeed.Parse(d.Seed.Master!);
         if(options.Master is {} asked&&d.Seed.Policy==ProfileV2.Fixed&&master is {} own&&asked!=own)
         {Problem("seed-fixed",null,"El perfil tiene semilla fija: no admite otra semilla maestra.");return Result([],null);}
+        // What was drawn becomes part of the plan, so that executing it plans exactly the same seeds again.
+        if(master is {} drawn&&d.Seed.Policy!=ProfileV2.Fixed)options=options with {Master=drawn};
+        if(ops.Any(o=>o.Rng.Mode==ProfileOperationRegistry.RngShared&&o.Rng.Stream is null))
+            options=options with {LegacyDraw=options.LegacyDraw??RandomNumberGenerator.GetInt32(int.MaxValue)};
 
         // Units in the profile's order: consecutive operations of one shared stream form one unit.
         var units=new List<ProfileUnit>();
@@ -269,7 +323,7 @@ internal static class ProfileRunner
                 if(stream is not null){rng=ProfileV2.StreamContext(d,stream);seed=rng.Seed32;}
                 else
                 {
-                    seed=ProfileV2Legacy.RunSeed(d.Seed,options.Rom??0,options.LegacyDraw??RandomNumberGenerator.GetInt32(int.MaxValue));
+                    seed=ProfileV2Legacy.RunSeed(d.Seed,options.Rom??0,options.LegacyDraw!.Value);
                     rng=RngContext.Legacy(seed,RngContext.GlobalUtilRand);
                 }
                 if(target.Family=="XY"&&seed<0)Problem("seed-unsupported",op.Id,"El motor de X/Y necesita una semilla desde 0: el flujo tiene "+seed+".");
@@ -284,13 +338,13 @@ internal static class ProfileRunner
             }
         }
         foreach(var unit in units)
-            if(unit.Executor.Compatibility(d,unit.Operations,target) is {} incompatible)Problem("executor-incompatible",unit.Operations[0].Id,incompatible);
+            if(unit.Executor.Compatibility(d,unit.Operations,target,session) is {} incompatible)Problem("executor-incompatible",unit.Operations[0].Id,incompatible);
 
         // Preconditions: checked now when nothing selected before can change them; otherwise right before their unit.
         var project=new ProfileProjectFiles(session.ProjectRoot);
         var checkedFiles=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         var inputs=new Dictionary<string,bool?>(StringComparer.Ordinal);
-        var effective=new HashSet<string>(session.History.ReadExtended().Effective().Select(e=>e.Operation.InstanceId),StringComparer.Ordinal);
+        var effective=new HashSet<string>(history.Effective().Select(e=>e.Operation.InstanceId),StringComparer.Ordinal);
         for(int u=0;u<units.Count;u++)
         {
             var unit=units[u];var planned=new List<ProfilePlannedPrecondition>();
@@ -342,6 +396,23 @@ internal static class ProfileRunner
         _=>executor.Precondition(files,op,p),
     };
 
+    /// <summary>The hash of everything a plan decided (see <see cref="ProfilePlan.Fingerprint"/>).</summary>
+    internal static string Fingerprint(ProfilePlan p)
+    {
+        var text=new System.Text.StringBuilder();
+        void Add(object? value)=>text.Append(value).Append('\u001f');
+        Add(ProfileV2.DocumentSha256(p.Document));Add(p.Target);Add(p.ProjectRoot);Add(p.HistorySha256);Add(p.Master);Add(p.Options.Rom);
+        Add(string.Join(",",p.Problems.Select(x=>x.Code+":"+x.Operation)));
+        foreach(var u in p.Units)
+        {
+            Add(u.Index);Add(u.Executor.GetType().FullName);Add(string.Join(",",u.Operations.Select(o=>o.Id)));Add(u.Stream);Add(u.LegacySeed);
+            Add(u.Rng is null?null:JsonSerializer.Serialize(u.Rng.Describe()));
+            foreach(var c in u.Preconditions)Add(c.Operation+"|"+c.Reference.Kind+"|"+c.Reference.Ref+"|"+c.Reference.Sha256+"|"+c.When);
+        }
+        foreach(var (file,sha) in p.CheckedFiles.OrderBy(f=>f.Key,StringComparer.OrdinalIgnoreCase))Add(file+"="+sha);
+        return ProjectHistory.Hash(System.Text.Encoding.UTF8.GetBytes(text.ToString()));
+    }
+
     // ---- stage, execute, verify, commit, report --------------------------------------------------------------------------
 
     /// <summary>
@@ -352,13 +423,21 @@ internal static class ProfileRunner
     {
         if(!plan.Executable)throw new ProfileRunException("plan-blocked","El plan no se puede ejecutar: "+string.Join(" · ",plan.Problems.Select(p=>p.Message)));
         var d=plan.Document;var history=session.History;
-        // The plan's static checks still hold: same history, same files it checked.
-        string historySha=ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(history.Read()));
-        if(historySha!=plan.HistorySha256)throw new ProfileRunException("plan-stale","El historial cambió desde la planificación: vuelve a planificar.");
-        var project=new ProfileProjectFiles(session.ProjectRoot);
-        foreach(var (file,sha) in plan.CheckedFiles)
-            if(!string.Equals(project.Sha256(file),sha,StringComparison.OrdinalIgnoreCase))throw new ProfileRunException("plan-stale","El archivo "+file+" cambió desde la planificación.");
+        // The plan is the one that was made (not edited afterwards), for this project.
+        if(Fingerprint(plan)!=plan.Fingerprint)throw new ProfileRunException("plan-altered","El plan se modificó después de planificarse: vuelve a planificar.");
+        if(!string.Equals(plan.ProjectRoot,Path.GetFullPath(session.ProjectRoot),StringComparison.OrdinalIgnoreCase))
+            throw new ProfileRunException("plan-mismatch","El plan se hizo para otro proyecto.");
+        // Every static check again, against the project as it is now (history, files, records, patches, requirements, contents, target):
+        // planning the same document with the same seeds must give exactly the same plan.
+        var again=Plan(d,session,plan.Options,plan.Executors,plan.Types);
+        if(!again.Executable||again.Fingerprint!=plan.Fingerprint)
+            throw new ProfileRunException("plan-stale","El proyecto, su historial o una condición comprobada cambiaron desde la planificación: vuelve a planificar."+
+                (again.Problems.Count>0?" "+string.Join(" · ",again.Problems.Select(p=>p.Message)):""));
+        string historySha=plan.HistorySha256;
         var snapshot=await Task.Run(()=>GlobalTemplateApplication.Snapshot(session),token);
+        // The snapshot the stage starts from must be the state just checked.
+        foreach(var (file,sha) in plan.CheckedFiles)
+            if(!string.Equals(snapshot.GetValueOrDefault(file),sha,StringComparison.OrdinalIgnoreCase))throw new ProfileRunException("plan-stale","El archivo "+file+" cambió desde la planificación.");
         var application=Guid.NewGuid();
         var identity=ProfileV2.Application(d,d.Seed.Scheme==DrSeed.Scheme?plan.Master:null);
         var steps=new List<HistoryStep>();var units=new List<(ProfileUnit Unit,ProfileUnitResult Result,string[] Files,string Potential)>();
@@ -403,11 +482,15 @@ internal static class ProfileRunner
         var now=await Task.Run(()=>GlobalTemplateApplication.Snapshot(session),token);
         if(now.Count!=snapshot.Count||snapshot.Any(p=>now.GetValueOrDefault(p.Key)!=p.Value)||ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(history.Read()))!=historySha)
             throw new ProfileRunException("source-changed","El proyecto o su historial cambiaron durante la aplicación. No se ha escrito nada.");
+        plan.Options.Probe?.Invoke("verified");
+        // Bound to the verified snapshot: a file changed since then is refused here, and after this the transaction itself refuses any
+        // file that is no longer exactly these bytes. A concurrent change is never taken as the new original.
         var final=stage.Final();
         token.ThrowIfCancellationRequested();
         // Commit: from here the transaction either completes or rolls back; it is not cancelled half way.
         var recorded=history.CommitSequence(steps,final,historySha,application.ToString("N"));
-        return Report(plan,application,units,recorded);
+        // Restore points are best effort: the report says whether the application really can be undone as a whole.
+        return Report(plan,application,units,recorded) with {Irreversible=Irreversible(session,application.ToString("D"))};
     }
 
     private static HistoryStep Step(ProfileV2Document d,ProfileUnit unit,ProfileUnitResult result,FileChange[] files,Guid application,HistoryApplication identity,
@@ -424,22 +507,39 @@ internal static class ProfileRunner
             {
                 ["Stream"]=unit.Stream,
                 ["Operations"]=new JsonArray(unit.Operations.Select(o=>(JsonNode)JsonValue.Create(o.Id)!).ToArray()),
+                // What the profile declared per operation and the recipe alone does not say: it survives a profile made from this history.
+                [DeclaredKey]=new JsonArray(unit.Operations.Select(o=>(JsonNode)new JsonObject
+                {
+                    ["Omitted"]=new JsonArray(o.Coverage.Omitted.Select(x=>(JsonNode)new JsonObject{["What"]=x.What,["Reason"]=x.Reason}).ToArray()),
+                    ["Requires"]=new JsonArray(o.Requires.Select(r=>(JsonNode)JsonValue.Create(r)!).ToArray()),
+                    ["Potential"]=o.Reproduction.Potential,
+                }).ToArray()),
             };
-            // An embedded stream keeps its recorded seed record as is; a converted recipe records the seed its run used.
-            capture=capture with {Config=config,Rng=unit.Rng,Potential=ProfileOperationRegistry.Min([capture.Potential,potential])};
+            var limits=unit.Operations.SelectMany(o=>o.Coverage.Omitted.Select(x=>x.What)).Distinct().ToArray();
+            // An embedded stream keeps its recorded seed record as is; a converted recipe records the seed its run used. Its limitations
+            // and preconditions are recorded with it, never dropped.
+            capture=capture with {Config=config,Rng=unit.Rng,Potential=ProfileOperationRegistry.Min([capture.Potential,potential]),
+                Coverage=limits.Length>0?"partial":capture.Coverage,Reason=limits.Length>0?"Limitaciones declaradas por el perfil: "+string.Join(", ",limits)+".":capture.Reason,
+                Preconditions=[..capture.Preconditions,..unit.Operations.SelectMany(o=>o.Preconditions).Where(p=>capture.Preconditions.All(c=>c.Ref!=p.Ref||c.Kind!=p.Kind))]};
             var operation=HistoryCapture.Describe(session.ProjectRoot,capture,files)!;
             operation=operation with {ApplicationId=application,Application=identity,OperationId=Guid.ParseExact(unit.Operations[0].Id,"D"),
                 Dependencies=[..operation.Dependencies,..reads.Where(r=>operation.Dependencies.All(x=>x.Ref!=r.Ref))]};
             return new HistoryStep("Global Template","Aplicar Global Template · "+template.Name,parameters,files,operation){Template=template,Seed=result.Seed};
         }
         var op=unit.Operations[0];
+        // A modern record has no field for declared omissions or extra requirements: they are recorded as its partial coverage and reason,
+        // so a profile made from this history keeps them as an omission instead of gaining guarantees.
+        var capabilities=ProfileOperationRegistry.Default.Find(op.Type)?.Capabilities??[];
+        var extraRequires=op.Requires.Where(r=>!r.StartsWith("game:",StringComparison.Ordinal)&&!capabilities.Contains(r)).ToArray();
+        var declared=op.Coverage.Omitted.Select(x=>x.What+": "+x.Reason).Concat(extraRequires.Length>0?["requisitos del perfil: "+string.Join(", ",extraRequires)]:[]).ToArray();
         var written=files.Select(f=>new HistoryReference("file",HistoryCapture.Reference(session.ProjectRoot,f.Path),Convert.ToHexString(f.Fingerprint)));
         var described=new HistoryOperation(op.Type,(JsonObject)op.Config.DeepClone(),application,identity)
         {
             OperationId=Guid.ParseExact(op.Id,"D"),Rng=unit.Rng,
             Dependencies=written.Concat(reads).DistinctBy(r=>r.Ref,StringComparer.OrdinalIgnoreCase).OrderBy(r=>r.Ref,StringComparer.Ordinal).ToArray(),
             Preconditions=op.Preconditions,Embedded=op.Embedded.Select(sha=>ProfileV2Legacy.Bytes(d.Embedded[sha])).ToArray(),
-            Coverage=op.Coverage.Level,Potential=potential,Reason=result.Reason,
+            Coverage=declared.Length>0?"partial":op.Coverage.Level,Potential=potential,
+            Reason=declared.Length>0?string.Join(" · ",declared)+(result.Reason is {} r?" · "+r:""):result.Reason,
         };
         return new HistoryStep(Module,"Aplicar perfil · "+op.Title,parameters,files,described){Section=op.Section};
     }
@@ -472,6 +572,7 @@ internal static class ProfileRunner
     {
         var entries=Holders(session.History,applicationId,applied:true);
         if(entries.Length==0)throw new InvalidOperationException("La aplicación no tiene cambios vigentes que deshacer.");
+        if(Incomplete(session,entries) is {} why)throw new InvalidOperationException(why);
         return RestorePoints.UndoSequence(session.History,session.ProjectRoot,entries,"undo-"+applicationId);
     }
     /// <summary>Redoes an undone application: undoes the entries that undid it, newest first. Files come back; nothing runs again.</summary>
@@ -479,7 +580,19 @@ internal static class ProfileRunner
     {
         var undos=Holders(session.History,applicationId,applied:false);
         if(undos.Length==0)throw new InvalidOperationException("La aplicación no está deshecha.");
+        if(Incomplete(session,undos) is {} why)throw new InvalidOperationException(why);
         return RestorePoints.UndoSequence(session.History,session.ProjectRoot,undos,"redo-"+applicationId);
+    }
+    /// <summary>Null when every change the application holds now has a complete restore point; otherwise why it cannot be undone at once.</summary>
+    internal static string? Irreversible(GameProjectSession session,string applicationId)
+    {
+        var entries=Holders(session.History,applicationId,applied:true);
+        return entries.Length==0?"La aplicación no tiene cambios vigentes.":Incomplete(session,entries);
+    }
+    private static string? Incomplete(GameProjectSession session,Guid[] entries)
+    {
+        int missing=entries.Count(id=>!RestorePoints.Complete(session.History.StorageDirectory,id));
+        return missing==0?null:"Faltan "+missing+" de "+entries.Length+" puntos de restauración de la aplicación: no se puede deshacer entera y no se deshace a medias.";
     }
     /// <summary>
     /// For each entry of the application, the newest link of its undo chain (the entry, its undo, the undo of that undo...): an odd chain
@@ -572,7 +685,11 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
         {
             string target=Path.Combine(root,relative);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(Physical(Root,relative),target);
+            // The copy must be the snapshot that was verified, not whatever the project holds now.
+            byte[] bytes=File.ReadAllBytes(Physical(Root,relative));
+            if(!string.Equals(ProjectHistory.Hash(bytes),_original[relative],StringComparison.OrdinalIgnoreCase))
+                throw new ProfileRunException("source-changed","El archivo "+relative+" cambió durante la aplicación. No se ha escrito nada.");
+            File.WriteAllBytes(target,bytes);
         }
         Root=root;_writable=true;
     }
@@ -614,8 +731,21 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
         return changes;
     }
     /// <summary>The changes of the whole run: from the project's current bytes to the stage's.</summary>
+    /// <summary>
+    /// The changes of the whole run, from the project's bytes to the stage's. Each original is read once and must have the fingerprint of
+    /// the snapshot the run started from; <see cref="FileTransaction"/> then refuses to replace a file that no longer has those bytes.
+    /// </summary>
     internal IReadOnlyList<FileChange> Final()=>_original.Keys.Where(r=>_hashes[r]!=_original[r]).Order(StringComparer.OrdinalIgnoreCase)
-        .Select(r=>new FileChange(Path.Combine(_project,r),File.ReadAllBytes(Path.Combine(_project,r)),Read(r))).ToArray();
+        .Select(r=>new FileChange(Path.Combine(_project,r),Verified(Path.Combine(_project,r),r),Read(r))).ToArray();
+    private byte[] Verified(string path,string relative)
+    {
+        byte[] bytes=File.ReadAllBytes(path);
+        if(!string.Equals(ProjectHistory.Hash(bytes),_original[relative],StringComparison.OrdinalIgnoreCase))
+            throw new ProfileRunException("source-changed","El archivo "+relative+" cambió durante la aplicación. No se ha escrito nada.");
+        return bytes;
+    }
+    /// <summary>Makes the stage a private, verified copy (before a unit that reads it out of process).</summary>
+    internal void Materialize()=>EnsureWritable();
 
     public void Dispose()
     {
@@ -639,19 +769,29 @@ internal sealed class ProfileLegacyExecutor:ProfileOperationExecutor
 {
     internal override IReadOnlyCollection<string> Types=>ProfileV2Legacy.LegacyTypes;
     internal override bool Grouped=>true;
-    internal override string? Compatibility(ProfileV2Document d,IReadOnlyList<ProfileV2Operation> unit,ProfileTarget target)
+    internal override string? Compatibility(ProfileV2Document d,IReadOnlyList<ProfileV2Operation> unit,ProfileTarget target,GameProjectSession session)
     {
         if(target.Generation is not (6 or 7))return "El motor heredado requiere Gen6 o Gen7.";
         if(!File.Exists(BatchRomExecution.RunnerPath))return "Falta el motor heredado (LegacyBatch/pk3DS.WinForms.exe).";
-        try{_=ProfileV2Converter.Recipe(d,unit);return null;}
+        GlobalTemplateDocument template;
+        try{template=ProfileV2Converter.Recipe(d,unit).Template;}
         catch(ProfileV2Exception e){return "El flujo heredado no se puede reconstruir como receta: "+e.Message;}
+        // Strict dependencies: the embedded copy or a local file with the declared SHA-256; never another file.
+        return RecipeDependencies.StrictProblem(template,session.ProjectRoot) is {} missing?"Dependencia no disponible con su huella: "+missing:null;
     }
     internal override async Task<ProfileUnitResult> ExecuteAsync(ProfileUnitContext context,CancellationToken token)
     {
         var (_,template)=ProfileV2Converter.Recipe(context.Document,context.Operations);
+        // The engine and its preflight see the state the earlier units left: a private, verified copy opened as a project.
+        context.Stage.Materialize();
+        GameProjectSession staged;
+        try{staged=GameProjectSession.Open(context.Stage.Root,recoverInterruptedSave:false);}
+        catch(Exception e)when(e is not OperationCanceledException)
+        {throw new ProfileRunException("engine-preflight","El estado que dejan las operaciones anteriores no se puede abrir como proyecto: "+e.Message+" No se ha escrito nada.",e);}
+        token.ThrowIfCancellationRequested();
         string workspace=context.Stage.NewWorkspace();
         var run=await new GlobalTemplateApplication(context.Session).RunEngineAsync(template,workspace,context.Stage.Root,
-            context.LegacySeed??throw new InvalidOperationException("Un flujo heredado necesita su semilla."),context.Report,null,token);
+            context.LegacySeed??throw new InvalidOperationException("Un flujo heredado necesita su semilla."),context.Report,null,token,strict:true,checkOn:staged);
         context.Stage.Adopt(run.Stage);
         return new(){Template=template,Seed=run.Seed,Warnings=run.Warnings,Potential="seeded",Reason=HistoryCapture.SharedGenerator};
     }
