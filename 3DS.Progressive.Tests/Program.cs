@@ -374,6 +374,7 @@ if(args.Length==1&&args[0]=="--history-capture-only")
     Exception? failure=null;var thread=new Thread(()=>{try{var app=new ThreeDS.Progressive.App();app.InitializeComponent();WpfTestHost.SuppressStartup();ThreeDS.Progressive.StudioDialog.AutomatedChecks=true;HistoryCaptureChecks.RunUi(Check);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
     Console.WriteLine($"Completed {checks} history capture checks (synthetic USUM/XY tables; no ROM, not in game).");return;
 }
+if(args.Length==1&&args[0]=="--profile-v2-only"){ProfileV2Checks.Run(Check,Reject);Console.WriteLine($"Completed {checks} Profile V2 checks (contract, reader and writer, integrity, registry; synthetic, no ROM, no project, not in game).");return;}
 if(args.Length==1&&args[0]=="--history-v3-only"){HistoryV3Checks.Run(Check,Reject);Console.WriteLine($"Completed {checks} history extension checks (synthetic; no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--seed-integration-only")
 {

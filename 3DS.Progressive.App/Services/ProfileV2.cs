@@ -1,0 +1,504 @@
+using System.Globalization;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using pk3DS.Core.Randomizers;
+
+namespace ThreeDS.Progressive.Services;
+
+// Profile V2 document (docs/contracts/PROFILE_V2.md). Every object is closed: an unknown property is rejected. Optional values are
+// written only when present, so an explicit null and an absent property mean the same and hash the same.
+internal sealed record ProfileV2Generator(string Name,string Version,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? Commit=null);
+internal sealed record ProfileV2Target(string Platform,string Family,int Generation,string[] Games);
+internal sealed record ProfileV2Compatibility(string MinApp,Dictionary<string,int> Algorithms);
+/// <summary>Seed policy of the profile: <c>fixed</c> carries its <c>dr-seed-1</c> master; <c>per-run</c> never does (each run supplies one).</summary>
+internal sealed record ProfileV2Seed(string Scheme,string Policy,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? Master=null);
+/// <summary>
+/// <c>none</c>: no randomness. <c>derived</c>: <c>s_op = Derive(S_rom, "op", id)</c> from the run master. <c>explicit</c>: a recorded seed
+/// (<see cref="HistoryRngRecord"/>, the same record the history stores), reproduced whatever the profile's master is.
+/// </summary>
+internal sealed record ProfileV2Rng(string Mode,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] HistoryRngRecord? Seed=null);
+internal sealed record ProfileV2Omission(string What,string Reason);
+internal sealed record ProfileV2Coverage(string Level,ProfileV2Omission[] Omitted);
+/// <summary>Potential capacity only. A document never credits a reproduction: see <see cref="ProfileV2Verification"/>.</summary>
+internal sealed record ProfileV2Reproduction(string Potential);
+/// <summary>Reserved CRO/CRR integrity mode of an operation (INTEG-CRO-04): <c>legacy</c> or <c>preventive</c>. Its executor arrives in P1.4-D.</summary>
+internal sealed record ProfileV2CroIntegrity(string Scheme,string Mode);
+internal sealed record ProfileV2Content(string MediaType,string Text);
+internal sealed record ProfileV2Provenance(string SourceFormat,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? SourceSha256=null,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? DuplicatedFrom=null);
+/// <summary>
+/// A claimed comparison of a run's outputs (manifest SHA-256 of RomFS/ExeFS, closed exclusion list). It is evidence to check again,
+/// never a credit: reading a document never makes a reproduction verified.
+/// </summary>
+internal sealed record ProfileV2Verification(string Level,string Exclusions,string OperationsSha256,string Master,int Rom,
+    string InputManifestSha256,string OutputManifestSha256,string VerifiedUtc);
+internal sealed record ProfileV2Integrity(string Canonical,string OperationsSha256,string DocumentSha256);
+/// <summary>
+/// One operation. <see cref="Id"/> is its derivation identity (<c>OperationId</c>): stable when its configuration is edited, when it is
+/// moved and when the profile is duplicated. Application and instance identities belong to the history, never to the profile.
+/// </summary>
+internal sealed record ProfileV2Operation(string Id,string Type,string Algo,string Title,JsonObject Config,ProfileV2Rng Rng,string[] Embedded,
+    string[] Requires,string[] After,string[] Conflicts,HistoryReference[] Preconditions,ProfileV2Coverage Coverage,ProfileV2Reproduction Reproduction,
+    string Fingerprint,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? Section=null,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] ProfileV2CroIntegrity? Cro=null,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? DependsOn=null);
+internal sealed record ProfileV2Document(string Format,int Version,string Id,string Name,string Author,string Description,string CreatedUtc,string ModifiedUtc,
+    ProfileV2Generator Generator,ProfileV2Target Target,ProfileV2Compatibility Compatibility,ProfileV2Seed Seed,ProfileV2Operation[] Operations,
+    Dictionary<string,ProfileV2Content> Embedded,ProfileV2Coverage Coverage,ProfileV2Reproduction Reproduction,ProfileV2Provenance Provenance,
+    ProfileV2Verification[] Verifications,ProfileV2Integrity Integrity);
+
+internal sealed class ProfileV2Exception(string code,string message):IOException(message)
+{
+    internal string Code=>code;
+}
+
+/// <summary>The five separate answers about an operation. Nothing here is ever «verified» from a document.</summary>
+internal sealed record ProfileV2OperationStatus(bool Known,bool ConfigValid,bool Executable,string Potential,bool Verified);
+
+/// <summary>
+/// Strict reader and writer of Profile V2. Pure: they read and write bytes or the one file named, never a project. Reading never
+/// creates identities or seeds, never repairs and never drops content; every derived value and hash is recomputed and compared.
+/// </summary>
+internal static class ProfileV2
+{
+    internal const string Format=ShareableProfile.Format,Extension=ShareableProfile.Extension,Canonical=HistoryCanonical.Json,CroScheme="cro-integrity-1";
+    internal const int Version=2;
+    internal const int MaxBytes=4*1024*1024;
+    internal const string Fixed="fixed",PerRun="per-run",ReservedXySeed="xy-v1";
+    internal static readonly IReadOnlySet<string> Sources=new HashSet<string>(StringComparer.Ordinal){"profile-v2","history-v3","gt-v1","profile-v1"};
+    internal static readonly IReadOnlySet<string> MediaTypes=new HashSet<string>(StringComparer.Ordinal){"text/csv","application/json"};
+    /// <summary>Platforms this version reads. The model is platform-neutral; NDS and Switch are not declared supported.</summary>
+    internal static readonly IReadOnlyDictionary<string,IReadOnlyDictionary<string,(int Generation,string[] Games)>> Platforms=
+        new Dictionary<string,IReadOnlyDictionary<string,(int,string[])>>
+        {
+            ["3ds"]=new Dictionary<string,(int,string[])>{["XY"]=(6,["X","Y"]),["ORAS"]=(6,["OR","AS"]),["SM"]=(7,["S","M"]),["USUM"]=(7,["US","UM"])},
+        };
+    // Closed list of configuration keys that would carry game content or a local path. Matched by key, at any depth, never by value text.
+    private static readonly HashSet<string> ContentKeys=new(StringComparer.OrdinalIgnoreCase){"contentBase64","bytes","blob","restoreBlob","originalBytes"};
+    private static readonly HashSet<string> AbsoluteKeys=new(StringComparer.OrdinalIgnoreCase){"projectRoot","romPath","outputPath","fullPath"};
+    private static readonly HashSet<string> PathKeys=new(StringComparer.OrdinalIgnoreCase){"path","file","filePath","sourcePath"};
+    private static readonly Regex Requirement=new("^(game|patch|capability):[a-z0-9][a-z0-9.-]*$",RegexOptions.CultureInvariant);
+    private static readonly Regex SectionName=new("^[a-z0-9][a-z0-9.-]{0,63}$",RegexOptions.CultureInvariant);
+    private static readonly Regex Commit=new("^[0-9a-f]{7,40}$",RegexOptions.CultureInvariant);
+    private static readonly UTF8Encoding Utf8=new(false,true);
+
+    internal static readonly JsonSerializerOptions Options=new()
+    {
+        PropertyNamingPolicy=JsonNamingPolicy.CamelCase,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow,
+        RespectNullableAnnotations=true,RespectRequiredConstructorParameters=true,MaxDepth=64,WriteIndented=true,
+    };
+
+    // ---- reading ---------------------------------------------------------------------------------------------------
+
+    internal static ProfileV2Document Load(string path,ProfileOperationRegistry? registry=null)
+    {
+        if(new FileInfo(path).Length>MaxBytes)throw TooLarge(new FileInfo(path).Length);
+        return Read(File.ReadAllBytes(path),registry);
+    }
+
+    internal static ProfileV2Document Read(byte[] bytes,ProfileOperationRegistry? registry=null)
+    {
+        if(bytes.LongLength>MaxBytes)throw TooLarge(bytes.LongLength);
+        ReadOnlyMemory<byte> data=bytes.AsMemory(bytes.Length>=3&&bytes[0]==0xEF&&bytes[1]==0xBB&&bytes[2]==0xBF?3:0);
+        try
+        {
+            using var parsed=JsonDocument.Parse(data,new JsonDocumentOptions{MaxDepth=64});
+            if(HistoryExtensionFile.HasDuplicates(parsed.RootElement))throw Fail("duplicate-property","El perfil repite una propiedad JSON.");
+            if(parsed.RootElement.ValueKind!=JsonValueKind.Object)throw Fail("json-invalid","El perfil no es un objeto JSON.");
+            var root=parsed.RootElement;
+            if(!root.TryGetProperty("format",out var f)||f.ValueKind!=JsonValueKind.String||f.GetString()!=Format)throw Fail("format-unknown","No es un perfil de Definitive Randomizer.");
+            if(!root.TryGetProperty("version",out var v)||v.ValueKind!=JsonValueKind.Number||!v.TryGetInt32(out int version))throw Fail("version-unsupported","Versión de perfil no válida.");
+            if(version!=Version)throw Fail("version-unsupported",version==ShareableProfile.Version?"Perfil versión 1: se importa con su conversor, no con el lector V2.":
+                $"Perfil versión {version.ToString(CultureInfo.InvariantCulture)}: esta versión solo lee la versión 2.");
+        }
+        catch(JsonException){throw Fail("json-invalid","El perfil no es JSON válido.");}
+        ProfileV2Document? document;
+        try{document=JsonSerializer.Deserialize<ProfileV2Document>(data.Span,Options);}
+        catch(Exception e)when(e is JsonException or NotSupportedException or InvalidOperationException or ArgumentException)
+        {throw Fail("schema","El perfil no cumple el esquema: "+e.Message);}
+        if(document is null)throw Fail("schema","Perfil vacío.");
+        VerifyIntegrity(document);
+        Validate(document,registry??ProfileOperationRegistry.Default);
+        return document;
+    }
+
+    // ---- writing ---------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Computes the derived values (fingerprints, algorithm summary, coverage level, potential, integrity) from the content. It never
+    /// changes identities, seeds, order or content: duplicated or invalid content is left for <see cref="Validate"/> to reject.
+    /// </summary>
+    internal static ProfileV2Document Seal(ProfileV2Document d)
+    {
+        var operations=d.Operations.Select(op=>op with {Fingerprint=Fingerprint(op)}).ToArray();
+        var algorithms=new Dictionary<string,int>(StringComparer.Ordinal);
+        foreach(var (type,version) in operations.Select(o=>(o.Type,AlgoVersion(o))).Where(x=>x.Item2>0).OrderBy(x=>x.Type,StringComparer.Ordinal))
+            algorithms[type]=Math.Max(algorithms.GetValueOrDefault(type),version);
+        var sealedDocument=d with
+        {
+            Operations=operations,Compatibility=d.Compatibility with {Algorithms=algorithms},
+            Coverage=d.Coverage with {Level=CoverageLevel(d.Coverage.Omitted,operations)},
+            Reproduction=new(ProfileOperationRegistry.Min(operations.Select(o=>o.Reproduction.Potential))),
+        };
+        return sealedDocument with {Integrity=new(Canonical,OperationsSha256(operations),DocumentSha256(sealedDocument))};
+    }
+
+    /// <summary>Seals, validates and serializes. Over 4 MiB it fails and names the largest parts; nothing is ever dropped.</summary>
+    internal static byte[] Write(ProfileV2Document document,ProfileOperationRegistry? registry=null)
+    {
+        var sealedDocument=Seal(document);
+        Validate(sealedDocument,registry??ProfileOperationRegistry.Default);
+        byte[] bytes=JsonSerializer.SerializeToUtf8Bytes(sealedDocument,Options);
+        if(bytes.LongLength>MaxBytes)throw TooLarge(bytes.LongLength,sealedDocument);
+        return bytes;
+    }
+
+    /// <summary>Writes the profile to <paramref name="path"/> (only that file). The caller asks before replacing an existing one.</summary>
+    internal static void Save(ProfileV2Document document,string path,ProfileOperationRegistry? registry=null)
+    {
+        if(!path.EndsWith(Extension,StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Un perfil se guarda con la extensión "+Extension+".",nameof(path));
+        byte[] bytes=Write(document,registry);
+        string full=Path.GetFullPath(path),temporary=full+".tmp";
+        if(Path.GetDirectoryName(full) is {} folder)Directory.CreateDirectory(folder);
+        File.WriteAllBytes(temporary,bytes);
+        File.Move(temporary,full,true);
+    }
+
+    /// <summary>
+    /// A copy with a new profile identity. Derivation identities, seeds, order and content are kept, so it reproduces the same results;
+    /// regenerating identities or seeds is a separate, explicit decision. The copy shares nothing mutable with the original: it is rebuilt
+    /// from the serialized model, so configurations (<see cref="JsonObject"/>), arrays and dictionaries are new instances.
+    /// </summary>
+    internal static ProfileV2Document Duplicate(ProfileV2Document d,Guid id,string name,DateTime utcNow)
+    {
+        string now=Utc(utcNow);
+        d=JsonSerializer.Deserialize<ProfileV2Document>(JsonSerializer.SerializeToUtf8Bytes(d,Options),Options)!;
+        return Seal(d with {Id=id.ToString("D"),Name=name,CreatedUtc=now,ModifiedUtc=now,Provenance=d.Provenance with {DuplicatedFrom=d.Id}});
+    }
+
+    internal static string Utc(DateTime time)=>time.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ",CultureInfo.InvariantCulture);
+
+    // ---- hashes (drc-json-1 over the model, so indentation, escaping and property order never count) ---------------------
+
+    internal static string Fingerprint(ProfileV2Operation op)
+    {
+        var node=JsonSerializer.SerializeToNode(op,Options)!.AsObject();node.Remove("fingerprint");
+        return HistoryCanonical.JsonSha256(node);
+    }
+    /// <summary>The ordered operations, fingerprints included: moving an operation changes it.</summary>
+    internal static string OperationsSha256(IReadOnlyList<ProfileV2Operation> operations)=>HistoryCanonical.JsonSha256(JsonSerializer.SerializeToNode(operations.ToArray(),Options)!);
+    /// <summary>Every property but <c>integrity</c>, which holds this hash and the operations hash.</summary>
+    internal static string DocumentSha256(ProfileV2Document d)
+    {
+        var node=JsonSerializer.SerializeToNode(d,Options)!.AsObject();node.Remove("integrity");
+        return HistoryCanonical.JsonSha256(node);
+    }
+    internal static string ContentSha256(string text)=>Convert.ToHexString(SHA256.HashData(Utf8.GetBytes(text)));
+
+    private static void VerifyIntegrity(ProfileV2Document d)
+    {
+        if(d.Integrity.Canonical!=Canonical)throw Fail("integrity-unknown","Codificación canónica desconocida: "+d.Integrity.Canonical);
+        if(!IsUpperHash(d.Integrity.OperationsSha256)||!IsUpperHash(d.Integrity.DocumentSha256)||d.Operations is null)throw Fail("integrity-invalid","Huellas de integridad no válidas.");
+        foreach(var op in d.Operations)
+            if(op is null||op.Fingerprint!=Fingerprint(op))throw Fail("fingerprint-altered","Una operación no coincide con su huella: "+op?.Id);
+        if(d.Integrity.OperationsSha256!=OperationsSha256(d.Operations))throw Fail("operations-altered","Las operaciones no coinciden con su huella (contenido u orden).");
+        if(d.Integrity.DocumentSha256!=DocumentSha256(d))throw Fail("document-altered","El documento no coincide con su huella.");
+    }
+
+    // ---- validation ------------------------------------------------------------------------------------------------
+
+    internal static void Validate(ProfileV2Document d,ProfileOperationRegistry registry)
+    {
+        if(d.Format!=Format)throw Fail("format-unknown","No es un perfil de Definitive Randomizer.");
+        if(d.Version!=Version)throw Fail("version-unsupported","Versión de perfil no admitida.");
+        if(!IsId(d.Id))throw Fail("identity-invalid","Identidad del perfil no válida.");
+        Text(d.Name,1,120,"name");Text(d.Author,0,80,"author");Text(d.Description,0,2000,"description",multiline:true);
+        if(!IsUtc(d.CreatedUtc)||!IsUtc(d.ModifiedUtc)||string.CompareOrdinal(d.ModifiedUtc,d.CreatedUtc)<0)throw Fail("text-invalid","Fechas del perfil no válidas.");
+        Text(d.Generator.Name,1,80,"generator.name");Text(d.Generator.Version,1,40,"generator.version");
+        if(d.Generator.Commit is {} commit&&!Commit.IsMatch(commit))throw Fail("text-invalid","Commit del generador no válido.");
+        Target(d.Target);
+        Text(d.Compatibility.MinApp,1,40,"compatibility.minApp");
+        Seed(d.Seed);
+        if(d.Operations.Length==0)throw Fail("operations-empty","El perfil no contiene operaciones.");
+
+        var ids=new Dictionary<string,int>(StringComparer.Ordinal);
+        for(int i=0;i<d.Operations.Length;i++)
+        {
+            var op=d.Operations[i];
+            if(!IsId(op.Id))throw Fail("identity-invalid","Identidad de operación no válida: "+op.Id);
+            if(!ids.TryAdd(op.Id,i))throw Fail("operation-duplicate","Dos operaciones comparten la identidad "+op.Id+".");
+        }
+        var contracts=new ProfileOperationContract[d.Operations.Length];
+        for(int i=0;i<d.Operations.Length;i++)contracts[i]=Operation(d,d.Operations[i],registry,ids);
+        Order(d,contracts,ids);
+        Embedded(d);
+        Omissions(d.Coverage.Omitted);
+        if(d.Coverage.Level!=CoverageLevel(d.Coverage.Omitted,d.Operations))throw Fail("coverage-invalid","La cobertura del perfil no corresponde a sus operaciones y omisiones.");
+        if(d.Reproduction.Potential!=ProfileOperationRegistry.Min(d.Operations.Select(o=>o.Reproduction.Potential)))
+            throw Fail("reproduction-invalid","La reproducción del perfil debe ser la mínima de sus operaciones.");
+        var algorithms=Seal(d).Compatibility.Algorithms;
+        if(d.Compatibility.Algorithms.Count!=algorithms.Count||algorithms.Any(a=>d.Compatibility.Algorithms.GetValueOrDefault(a.Key)!=a.Value))
+            throw Fail("compatibility-invalid","El resumen de algoritmos no corresponde a las operaciones.");
+        if(!Sources.Contains(d.Provenance.SourceFormat)||d.Provenance.SourceSha256 is {} s&&!IsUpperHash(s)||
+            d.Provenance.DuplicatedFrom is {} from&&(!IsId(from)||from==d.Id))throw Fail("provenance-invalid","Procedencia no válida.");
+        foreach(var v in d.Verifications)
+            if(v is null||v.Level!="exact"||v.Exclusions!=HistoryExtensionFile.NcsdExclusions||!IsUpperHash(v.OperationsSha256)||!RngContext.IsMaster(v.Master)||v.Rom<0||
+               !IsUpperHash(v.InputManifestSha256)||!IsUpperHash(v.OutputManifestSha256)||!IsUtc(v.VerifiedUtc))throw Fail("verification-invalid","Registro de verificación no válido.");
+    }
+
+    private static void Target(ProfileV2Target t)
+    {
+        if(!Platforms.TryGetValue(t.Platform,out var families))throw Fail("target-unsupported","Plataforma no admitida por Profile V2 en esta versión: "+t.Platform);
+        if(!families.TryGetValue(t.Family,out var family)||family.Generation!=t.Generation)throw Fail("target-unsupported","Familia o generación no admitida: "+t.Family);
+        if(t.Games.Length==0||t.Games.Any(g=>g is null||!family.Games.Contains(g))||t.Games.Distinct().Count()!=t.Games.Length||
+           !t.Games.SequenceEqual(family.Games.Where(t.Games.Contains)))throw Fail("target-unsupported","Juegos compatibles no válidos para "+t.Family+".");
+    }
+
+    private static void Seed(ProfileV2Seed s)
+    {
+        if(s.Scheme==ReservedXySeed)throw Fail("seed-scheme-reserved","El esquema xy-v1 está reservado para la importación de templates X/Y (P1.4-B).");
+        if(s.Scheme!=DrSeed.Scheme)throw Fail("seed-invalid","Esquema de semilla desconocido: "+s.Scheme);
+        if(s.Policy==Fixed){if(!RngContext.IsMaster(s.Master))throw Fail("seed-invalid","Una semilla fija necesita su semilla maestra como entero decimal canónico.");}
+        else if(s.Policy==PerRun){if(s.Master is not null)throw Fail("seed-invalid","Una semilla por ejecución no guarda semilla maestra.");}
+        else throw Fail("seed-invalid","Política de semilla desconocida: "+s.Policy);
+    }
+
+    private static ProfileOperationContract Operation(ProfileV2Document d,ProfileV2Operation op,ProfileOperationRegistry registry,IReadOnlyDictionary<string,int> ids)
+    {
+        string at=" ("+op.Id+")";
+        if(registry.Find(op.Type) is not {} c)throw Fail("type-unknown","Tipo de operación desconocido: "+op.Type+at);
+        if(!c.Type.Knows(op.Algo))throw Fail("algorithm-unknown","Versión de algoritmo desconocida: "+op.Algo+at);
+        if(c.NotPortable is {} why)throw Fail("not-portable",op.Type+" no puede formar parte de un perfil: "+why);
+        if(!c.Platforms.Contains(d.Target.Platform)||!c.Families.Contains(d.Target.Family))throw Fail("family-incompatible",op.Type+" no existe en "+d.Target.Family+at);
+        Text(op.Title,1,200,"title");
+        if(op.Section is {} section&&!SectionName.IsMatch(section))throw Fail("text-invalid","Sección no válida"+at);
+        Config(c,op.Config,at);
+        Rng(c,op.Rng,at);
+        if(op.Embedded.Any(h=>!IsUpperHash(h))||op.Embedded.Distinct(StringComparer.Ordinal).Count()!=op.Embedded.Length)throw Fail("embedded-invalid","Contenidos incorporados no válidos"+at);
+        foreach(var h in op.Embedded)if(!d.Embedded.ContainsKey(h))throw Fail("embedded-missing","Falta el contenido incorporado "+h+at);
+        if(op.Requires.Any(r=>r is null||!Requirement.IsMatch(r))||op.Requires.Distinct(StringComparer.Ordinal).Count()!=op.Requires.Length)throw Fail("requires-invalid","Requisitos no válidos"+at);
+        if(op.Requires.Any(r=>r.StartsWith("game:",StringComparison.Ordinal)&&r!="game:"+d.Target.Family.ToLowerInvariant()))throw Fail("family-incompatible","Requisito de juego distinto del destino"+at);
+        if(c.Capabilities.Any(cap=>!op.Requires.Contains(cap)))throw Fail("requires-invalid","Faltan capacidades requeridas por "+op.Type+at);
+        if(op.DependsOn is {Length:0})throw Fail("reference-invalid","dependsOn vacío: sin dependencias se omite"+at);
+        foreach(var list in new[]{op.After,op.Conflicts,op.DependsOn??[]})
+        {
+            if(list.Any(r=>!IsId(r))||list.Distinct(StringComparer.Ordinal).Count()!=list.Length||list.Contains(op.Id))throw Fail("reference-invalid","Referencias no válidas"+at);
+            if(list.FirstOrDefault(r=>!ids.ContainsKey(r)) is {} missing)throw Fail("reference-missing","Referencia a una operación inexistente: "+missing+at);
+        }
+        if(op.DependsOn is {} deps&&deps.FirstOrDefault(r=>op.After.Contains(r)||op.Conflicts.Contains(r)) is {} both)
+            throw Fail("reference-invalid","Una dependencia obligatoria no se repite en after ni en conflicts: "+both+at);
+        if(op.Preconditions.FirstOrDefault(r=>r?.Kind=="operation"&&ids.ContainsKey(r.Ref)) is {} inner)
+            throw Fail("reference-invalid","Una operación del propio perfil se declara en dependsOn, no como precondición: "+inner.Ref+at);
+        if(op.Preconditions.Any(r=>r is null||r.Kind is not ("record" or "file" or "patch" or "operation")||string.IsNullOrWhiteSpace(r.Ref)||
+            r.Sha256 is not null&&!IsHash(r.Sha256)))throw Fail("precondition-invalid","Precondiciones no válidas"+at);
+        if(op.Preconditions.FirstOrDefault(r=>r.Kind is "record" or "file"&&!PortableRef(r.Ref)) is {} local)throw Fail("not-portable","Una precondición nombra una ruta local: "+local.Ref);
+        if(c.RequiresRecordPreconditions&&(op.Preconditions.Length==0||op.Preconditions.Any(r=>r.Sha256 is null)))
+            throw Fail("precondition-invalid","Una edición de mapa requiere las huellas de los registros afectados"+at);
+        if(op.Coverage.Level is not ("complete" or "partial")||(op.Coverage.Level=="partial")==(op.Coverage.Omitted.Length==0))
+            throw Fail("coverage-invalid","Cobertura de la operación no válida (parcial exige omisiones con motivo)"+at);
+        Omissions(op.Coverage.Omitted);
+        string potential=op.Reproduction.Potential;
+        if(ProfileOperationRegistry.Rank(potential)<0)throw Fail("reproduction-invalid","Reproducción desconocida"+at);
+        if(ProfileOperationRegistry.Rank(potential)>ProfileOperationRegistry.Rank(c.MaxPotential))throw Fail("reproduction-invalid",op.Type+" no admite la reproducción "+potential+at);
+        if(potential=="exact"&&op.Rng.Seed?.Isolation==RngContext.GlobalUtilRand)throw Fail("reproduction-invalid","Un generador global no admite reproducción exacta"+at);
+        if(op.Cro is {} cro&&(c.CroModes.Count==0||cro.Scheme!=CroScheme||!c.CroModes.Contains(cro.Mode)))throw Fail("cro-invalid","Modo de integridad CRO/CRR no válido para "+op.Type+at);
+        return c;
+    }
+
+    private static void Config(ProfileOperationContract c,JsonObject config,string at)
+    {
+        if(!c.Config.Open)
+        {
+            foreach(var (key,value) in config)
+                if(!c.Config.Fields.TryGetValue(key,out var kind)||value is null||value.GetValueKind()!=kind)throw Fail("config-invalid","Configuración no válida ("+key+")"+at);
+            if(c.Config.Required.FirstOrDefault(k=>!config.ContainsKey(k)) is {} missing)throw Fail("config-invalid","Falta "+missing+" en la configuración"+at);
+        }
+        if(c.Id==ProfileOperationRegistry.LegacyBlock)
+        {
+            if(config["engine"]!.GetValue<string>()!=ProfileOperationRegistry.LegacyBlockEngine||config["rngSemantics"]!.GetValue<string>()!=ProfileOperationRegistry.LegacySharedStream)
+                throw Fail("config-invalid","Motor o semántica del bloque heredado desconocidos"+at);
+            var actions=config["actions"]!.AsArray();
+            if(actions.Count==0||actions.Any(a=>a is null||a.GetValueKind()!=JsonValueKind.String||string.IsNullOrWhiteSpace(a.GetValue<string>()))||
+               actions.Select(a=>a!.GetValue<string>()).Distinct(StringComparer.Ordinal).Count()!=actions.Count)
+                throw Fail("config-invalid","Las acciones del bloque heredado deben ser únicas (limitación del motor)"+at);
+        }
+        Portable(config,at);
+    }
+    private static void Portable(JsonNode? node,string at)
+    {
+        switch(node)
+        {
+            case JsonObject o:
+                foreach(var (key,value) in o)
+                {
+                    if(ContentKeys.Contains(key)||AbsoluteKeys.Contains(key))throw Fail("not-portable","La configuración transporta contenido o rutas locales ("+key+")"+at);
+                    if(PathKeys.Contains(key)&&value is JsonValue v&&v.TryGetValue(out string? text)&&!PortableRef(text))throw Fail("not-portable","La configuración nombra una ruta local ("+key+")"+at);
+                    Portable(value,at);
+                }
+                break;
+            case JsonArray a:foreach(var item in a)Portable(item,at);break;
+        }
+    }
+    /// <summary>A reference inside the game or the profile: relative, without drive, root, home or parent segments.</summary>
+    internal static bool PortableRef(string? text)=>!string.IsNullOrWhiteSpace(text)&&!Path.IsPathRooted(text)&&!text.Contains(':')&&!text.StartsWith('~')&&
+        !text.StartsWith('\\')&&!text.StartsWith('/')&&text.Split('/','\\').All(s=>s!="..");
+
+    private static void Rng(ProfileOperationContract c,ProfileV2Rng rng,string at)
+    {
+        if(!c.RngModes.Contains(rng.Mode))throw Fail("rng-invalid","Modo de aleatoriedad "+rng.Mode+" no admitido por "+c.Id+at);
+        if(rng.Mode is ProfileOperationRegistry.RngNone or ProfileOperationRegistry.RngDerived)
+        {
+            if(rng.Seed is not null)throw Fail("rng-invalid","Solo una semilla explícita guarda su registro"+at);
+            return;
+        }
+        if(rng.Seed is not {} seed)throw Fail("rng-invalid","Una semilla explícita necesita su registro"+at);
+        if(!c.SeedSchemes.Contains(seed.Scheme))throw Fail("rng-invalid","Esquema de semilla no admitido: "+seed.Scheme+at);
+        if(RngContext.Problem(seed) is {} problem)throw Fail("rng-invalid",problem+at);
+    }
+
+    /// <summary>Every <c>after</c> and <c>dependsOn</c> reference points backwards and no type-level dependency is broken. The order is never changed.</summary>
+    private static void Order(ProfileV2Document d,ProfileOperationContract[] contracts,IReadOnlyDictionary<string,int> ids)
+    {
+        var state=new int[d.Operations.Length];
+        bool Cycle(int i)
+        {
+            if(state[i]==1)return true;
+            if(state[i]==2)return false;
+            state[i]=1;
+            foreach(var r in Before(d.Operations[i]))if(Cycle(ids[r]))return true;
+            state[i]=2;return false;
+        }
+        for(int i=0;i<state.Length;i++)if(Cycle(i))throw Fail("dependency-cycle","Las dependencias de orden forman un ciclo ("+d.Operations[i].Id+").");
+        for(int i=0;i<d.Operations.Length;i++)
+        {
+            foreach(var r in Before(d.Operations[i]))
+                if(ids[r]>i)throw Fail("order-incompatible","La operación "+d.Operations[i].Id+" debe ejecutarse después de "+r+"; el orden del perfil no se cambia.");
+            for(int j=i+1;j<d.Operations.Length;j++)
+                if(contracts[i].MustRunAfter.Contains(d.Operations[j].Type))throw Fail("order-incompatible",d.Operations[i].Type+" debe ejecutarse después de "+d.Operations[j].Type+".");
+        }
+    }
+
+    /// <summary>The operations that must precede this one: order restrictions and mandatory dependencies alike.</summary>
+    private static IEnumerable<string> Before(ProfileV2Operation op)=>op.DependsOn is {} deps?op.After.Concat(deps):op.After;
+
+    private static void Embedded(ProfileV2Document d)
+    {
+        var used=d.Operations.SelectMany(o=>o.Embedded).ToHashSet(StringComparer.Ordinal);
+        foreach(var (sha,content) in d.Embedded)
+        {
+            if(!IsUpperHash(sha)||content is null)throw Fail("embedded-invalid","Clave de contenido incorporado no válida.");
+            if(!MediaTypes.Contains(content.MediaType))throw Fail("not-portable","Tipo de contenido incorporado no admitido: "+content.MediaType);
+            string actual;
+            try{actual=ContentSha256(content.Text);}catch(EncoderFallbackException){throw Fail("embedded-invalid","Contenido incorporado que no es texto válido: "+sha);}
+            if(actual!=sha)throw Fail("embedded-altered","El contenido incorporado no coincide con su SHA-256: "+sha);
+            if(!used.Contains(sha))throw Fail("embedded-orphan","Contenido incorporado que ninguna operación usa: "+sha);
+        }
+    }
+
+    private static void Omissions(ProfileV2Omission[] omitted)
+    {
+        if(omitted.Any(o=>o is null||string.IsNullOrWhiteSpace(o.What)||string.IsNullOrWhiteSpace(o.Reason)||o.What.Length>500||o.Reason.Length>500))
+            throw Fail("coverage-invalid","Cada omisión necesita qué se omitió y su motivo.");
+    }
+
+    private static string CoverageLevel(ProfileV2Omission[] omitted,IEnumerable<ProfileV2Operation> operations)=>
+        omitted.Length==0&&operations.All(o=>o.Coverage.Level=="complete")?"complete":"partial";
+    private static int AlgoVersion(ProfileV2Operation op)
+    {
+        int at=op.Algo?.LastIndexOf('@')??-1;
+        return at>0&&op.Algo![..at]==op.Type&&int.TryParse(op.Algo.AsSpan(at+1),NumberStyles.None,CultureInfo.InvariantCulture,out int v)?v:0;
+    }
+
+    // ---- operations: status, seeds, selection ------------------------------------------------------------------------
+
+    /// <summary>Known type, valid configuration, executor available, potential reproduction, verified (always false from a document).</summary>
+    internal static ProfileV2OperationStatus Status(ProfileV2Operation op,ProfileOperationRegistry? registry=null)
+    {
+        var c=(registry??ProfileOperationRegistry.Default).Find(op.Type);
+        bool known=c is not null&&c.Type.Knows(op.Algo),valid=false;
+        if(known)try{Config(c!,op.Config,"");valid=true;}catch(ProfileV2Exception){}
+        return new(known,valid,known&&c!.Executable,op.Reproduction.Potential,false);
+    }
+
+    /// <summary>
+    /// The random source of an operation: none, its recorded seed (explicit) or <c>Derive(S_rom, "op", id)</c> (derived). It depends on
+    /// the operation's identity, never on its position. A per-run profile needs the run's master; a fixed one uses its own.
+    /// </summary>
+    internal static RngContext? Resolve(ProfileV2Document d,ProfileV2Operation op,ulong? runMaster=null,int? rom=null)
+    {
+        switch(op.Rng.Mode)
+        {
+            case ProfileOperationRegistry.RngNone:return null;
+            case ProfileOperationRegistry.RngExplicit:return RngContext.Reproduce(op.Rng.Seed!);
+        }
+        ulong master;
+        if(d.Seed.Policy==Fixed)
+        {
+            master=DrSeed.Parse(d.Seed.Master!);
+            if(runMaster is {} other&&other!=master)throw new InvalidOperationException("Un perfil con semilla fija usa su propia semilla maestra.");
+        }
+        else master=runMaster??throw new InvalidOperationException("Un perfil con semilla por ejecución necesita la semilla maestra de la ejecución.");
+        return RngContext.ForOperation(master,Guid.ParseExact(op.Id,"D"),rom);
+    }
+
+    /// <summary>The history application of a run of this profile: its identity and operations hash, never a new identity for the profile.</summary>
+    internal static HistoryApplication Application(ProfileV2Document d,ulong? master)=>
+        new("profile",d.Id,d.Integrity.OperationsSha256,master is {} m?DrSeed.Format(m):null,HistoryApplication.CurrentEngine);
+
+    /// <summary>
+    /// Why a selection of operations cannot be applied on its own, or null: an operation the profile lacks, a declared or type-level
+    /// conflict, or a mandatory dependency (<c>dependsOn</c>) left out. Never completes the selection silently. An <c>after</c>
+    /// reference to an excluded operation is an order restriction only and lapses; the selection runs in the profile's order.
+    /// </summary>
+    internal static string? SelectionProblem(ProfileV2Document d,IReadOnlyCollection<string> selected,ProfileOperationRegistry? registry=null)
+    {
+        registry??=ProfileOperationRegistry.Default;
+        var chosen=d.Operations.Where(o=>selected.Contains(o.Id)).ToArray();
+        if(chosen.Length!=selected.Count)return "La selección nombra operaciones que el perfil no contiene.";
+        foreach(var op in chosen)
+        {
+            if(op.Conflicts.FirstOrDefault(selected.Contains) is {} other)return "La operación "+op.Id+" es incompatible con "+other+".";
+            if(op.DependsOn?.FirstOrDefault(r=>!selected.Contains(r)) is {} missing)return "La operación "+op.Id+" depende de "+missing+", que no está seleccionada.";
+            var c=registry.Find(op.Type);
+            if(c is not null&&chosen.FirstOrDefault(o=>o!=op&&c.Conflicts.Contains(o.Type)) is {} conflicting)return op.Type+" es incompatible con "+conflicting.Type+".";
+        }
+        return null;
+    }
+
+    // ---- helpers ---------------------------------------------------------------------------------------------------
+
+    private static ProfileV2Exception Fail(string code,string message)=>new(code,message);
+    private static ProfileV2Exception TooLarge(long size,ProfileV2Document? d=null)
+    {
+        string detail="";
+        if(d is not null)
+        {
+            var parts=d.Operations.Select(o=>(Name:"operación «"+o.Title+"» ("+o.Type+")",Size:(long)JsonSerializer.SerializeToUtf8Bytes(o,Options).Length))
+                .Concat(d.Embedded.Select(e=>(Name:"contenido "+e.Key[..12]+"…",Size:(long)Encoding.UTF8.GetByteCount(e.Value.Text))))
+                .OrderByDescending(p=>p.Size).Take(3).Select(p=>p.Name+": "+p.Size.ToString(CultureInfo.InvariantCulture)+" bytes");
+            detail=" Lo más grande: "+string.Join("; ",parts)+".";
+        }
+        return Fail("too-large",$"El perfil ocupa {size.ToString(CultureInfo.InvariantCulture)} bytes y el límite es 4 MiB ({MaxBytes.ToString(CultureInfo.InvariantCulture)}). No se ha retirado nada."+detail);
+    }
+    private static void Text(string? text,int min,int max,string field,bool multiline=false)
+    {
+        if(text is null||text.Length<min||text.Length>max||min>0&&string.IsNullOrWhiteSpace(text)||text.Any(ch=>char.IsControl(ch)&&!(multiline&&ch is '\n' or '\r' or '\t')))
+            throw Fail("text-invalid","Texto no válido: "+field+".");
+    }
+    internal static bool IsId(string? text)=>Guid.TryParseExact(text,"D",out var id)&&id!=Guid.Empty&&id.ToString("D")==text;
+    private static bool IsHash(string? text)=>text is {Length:64}&&text.All(Uri.IsHexDigit);
+    /// <summary>The spelling the writer produces (<see cref="Convert.ToHexString(byte[])"/>): one spelling per hash.</summary>
+    private static bool IsUpperHash(string? text)=>IsHash(text)&&!text!.Any(char.IsLower);
+    private static bool IsUtc(string? text)=>text is not null&&DateTime.TryParseExact(text,"yyyy-MM-ddTHH:mm:ssZ",CultureInfo.InvariantCulture,
+        DateTimeStyles.AdjustToUniversal|DateTimeStyles.AssumeUniversal,out _);
+}

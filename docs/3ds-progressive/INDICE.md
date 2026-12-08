@@ -103,6 +103,7 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 - Habilidades especiales · Disfraz en otras especies (Ultra Sol/Ultra Luna, experimental; confirmado en juego): [DISFRAZ_OTRAS_ESPECIES_USUM.md](DISFRAZ_OTRAS_ESPECIES_USUM.md).
 - Habilidades especiales · Sistema Alfa en otras especies (Ultra Sol/Ultra Luna, experimental, combinable con Multitipo; confirmado en juego): [SISTEMA_ALFA_OTRAS_ESPECIES_USUM.md](SISTEMA_ALFA_OTRAS_ESPECIES_USUM.md).
 - Perfiles compartibles (juegos 3DS): [PERFILES_COMPARTIBLES.md](PERFILES_COMPARTIBLES.md) y su contrato [SHAREABLE_PROFILE_V1.md](../contracts/SHAREABLE_PROFILE_V1.md).
+- Profile V2 (perfil unificado: modelo, semillas, integridad, registro de tipos; solo infraestructura): [PROFILE_V2.md](../contracts/PROFILE_V2.md).
 - Historial portable (templates CSV de evoluciones y movimientos en Global Template y perfiles, sin los archivos originales): [HISTORIAL_PORTABLE_TEMPLATES.md](HISTORIAL_PORTABLE_TEMPLATES.md).
 - Extensión V3 del historial (archivo paralelo subordinado al diario: identidad de operaciones, semillas registradas, persistencia, deshacer/rehacer y exportación): [HISTORIAL_EXTENSION_V3.md](HISTORIAL_EXTENSION_V3.md).
 - Matriz de captura del historial por familia y módulo: [HISTORIAL_V3_MATRIZ.md](HISTORIAL_V3_MATRIZ.md).
