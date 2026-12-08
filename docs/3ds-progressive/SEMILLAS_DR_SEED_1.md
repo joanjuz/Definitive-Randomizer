@@ -214,13 +214,40 @@ Resultados:
   - El último paso es la herramienta existente «Reconstruir hashes CRO y CRR», determinista, sin semilla y registrada.
   - La herramienta corrige un comportamiento anterior a P1.3 que la matriz puso de manifiesto: los estáticos Gen6 escriben `DllField.cro` y `DllPoke3Select.cro` sin sus hashes, las tiendas Gen7 no actualizan `static.crr` y los tutores USUM dejan `Shop.cro` sin hashes.
   - No se corrige en P1.3.
+- **Variación en C:** `--seed-matrix-report` compara las entradas de cada paso de C con las de A: archivos sustituidos, dependencias y precondiciones del historial.
+  - **Solo semilla:** entradas idénticas y resultado distinto. Lo cumplen Personal y movimientos en los cuatro títulos, los objetos de campo en Y y Pickup en Luna y Ultra Luna.
+  - **Semilla y pasos anteriores:** en el resto de pasos con semilla, las entradas ya difieren porque las cambiaron los pasos previos. La variación no se atribuye solo a la semilla.
+  - **Sin semilla:** la herramienta de hashes CRO/CRR solo varía porque varían sus entradas.
+- **Deshacer, rehacer y nueva ejecución:** el historial de B registra seis entradas tras la secuencia en cada título:
+  1. deshacer el último sorteo con punto de restauración;
+  2. rehacer (`restore`, deshaciendo el deshacer);
+  3. deshacerlo de nuevo;
+  4. deshacer el sorteo anterior;
+  5. y 6. las dos nuevas ejecuciones, en el orden original, con su contexto explícito: `dr-seed-1` `explicit` con la operación de A, o `legacy-int32` con la semilla de A.
+
+  | Título | Pasos deshechos y vueltos a ejecutar |
+  |---|---|
+  | Y | hierba de la zona de captura y encuentros `legacy-int32` |
+  | Rubí Omega | objetos de campo y encuentros `legacy-int32` |
+  | Luna | tiendas y Pickup |
+  | Ultra Luna | Pickup y Tótem BST |
 - **Reconstrucción:** se hizo una vez para Y y otra para Ultra Luna, a partir de la copia A.
   - La reextracción coincide archivo por archivo con la copia: 656 y 750 archivos de RomFS y ExeFS.
-  - El ExHeader coincide desde 0x200. En Ultra Luna solo cambia el byte 0xD, el indicador de `code.bin` comprimido que fija la reconstrucción, igual que en las candidatas anteriores.
+  - `--seed-matrix-verify` lo comprueba sobre las reextracciones existentes, sin reconstruir.
+  - **ExHeader completo:** 2048 bytes en ambas. Y no tiene ninguna diferencia. Ultra Luna solo difiere en 0x0D (`00` → `01`): el bit 0 de las opciones SCI, «`code.bin` comprimido». La reconstrucción guarda `code.bin` comprimido y la reextracción lo descomprime.
+  - **Cabecera NCCH, campo a campo:**
+    - Sin cambios: magia, ID de partición, ID de programa, código de producto, versión NCCH, tamaño del ExHeader e indicadores 0x188–0x18E.
+    - Propios de la reconstrucción: firma, tamaño del contenido, regiones, hashes de los superbloques, hash del ExHeader (coincide con el ExHeader reextraído) y cifrado de clave fija (0x18F).
+    - Código de creador: siempre `01`, el valor que CTRUtil escribe en toda reconstrucción (`CTR.cs`). Ultra Luna tenía `00`, Y ya tenía `01`, y la candidata aceptada de HOTFIX-03 también tiene `01`.
+  - `plain` y logo: idénticos a los de la extracción.
+  - **SHA-256 de las imágenes:**
+    - Y: `8F27294FD7C00EF3D29B7D77EA54797AAF03A589C1BDEFC7C6BF5F860B3431A0`.
+    - Ultra Luna: `0C6F8D14A8D49DD06B4E03F05577F11C7E5590FDC93C5DE2E833E76839D329F8`.
 
 
 Alcance de la acreditación:
 
+- **Qué se reproduce:** los contextos RNG registrados, aplicados mediante los servicios reales, paso a paso y con las mismas opciones que fija el probe. No es la ejecución íntegra desde un perfil: los perfiles y Batch no crean ni consumen contextos `dr-seed-1` (P1.4).
 - **Verificada:** la reproducción de las secuencias de la tabla, en esos títulos, sobre una extracción inicial idéntica y en el mismo ejecutable: las mismas operaciones, en el mismo orden, con las opciones del probe.
 - **Potencial, no verificada:** otros títulos de la misma familia (X, AS, Sol, Ultra Sol), otras opciones, otros órdenes, Batch, perfiles y otra versión de la aplicación.
 - **Fuera:** la reproducción del contenedor `.3ds` (la reconstrucción no es determinista en los 0x2C bytes de `CardInfo.InitialData` del NCSD; se comparan componentes, nunca contenedores) y la validación jugable.

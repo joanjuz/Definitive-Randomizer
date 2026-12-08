@@ -119,7 +119,19 @@ Desde Ultra Sol/Ultra Luna, `--rare-candy-only` incluye además la rutina USUM (
   - En B deshace los dos últimos sorteos con punto de restauración, rehace el último deshaciendo su deshacer y los vuelve a ejecutar desde el registro; el manifiesto debe volver a ser el de A.
   - Escribe `matrix.txt` con la tabla por paso. No ejecuta el juego.
 
-`--seed-matrix-rebuild <copia A> <imagen nueva> <reextracción nueva>` reconstruye una vez la copia como Full3DS, la reextrae y exige que RomFS y ExeFS coincidan archivo por archivo con el manifiesto de la copia, y que el ExHeader reextraído coincida desde 0x200. No compara contenedores `.3ds`.
+`--seed-matrix-rebuild <copia A> <imagen nueva> <reextracción nueva>` reconstruye una vez la copia como Full3DS, la reextrae y aplica `--seed-matrix-verify`. No compara contenedores `.3ds`.
+
+`--seed-matrix-verify <copia A> <imagen existente> <reextracción existente>` comprueba una reconstrucción existente sin reconstruir:
+  - la reextracción procede de esa imagen (SHA-256 de `extraction-manifest.json`);
+  - RomFS y ExeFS coinciden archivo por archivo con la copia;
+  - el ExHeader completo tiene la misma longitud, y solo puede cambiar el bit «`code.bin` comprimido» de 0x0D;
+  - la cabecera NCCH, campo a campo, conserva la identidad; el código de creador es el `01` de CTRUtil;
+  - el hash del ExHeader en la cabecera es el del ExHeader reextraído;
+  - `plain` y logo coinciden.
+
+`--seed-matrix-report <salida de --seed-matrix-real>` lee, sin escribir, los historiales de A, B y C:
+  - para cada paso de C, si la variación se debe solo a la semilla (entradas idénticas a las de A) o también a los pasos anteriores;
+  - las entradas de deshacer, rehacer y nueva ejecución registradas en B.
 
 `--portable-history-only` verifica con tablas sintéticas de Ultra Sol/Ultra Luna y X/Y el historial portable: templates CSV de evoluciones, movimientos y estadísticas sin sus archivos; operaciones ordenadas con randomizaciones repetidas e intercaladas (un template previo vuelve a randomizarse, uno posterior se conserva; estadísticas antes de randomizar Pokémon); deshacer y reconstruir la secuencia; un Global Template intercalado ejecutado por pasos con el motor original (`LegacyBatch`) sobre un proyecto sintético; receta y perfil importados en proyectos limpios con dos semillas; cobertura parcial declarada (randomización sin configuración, «Excluir Shadow Tag» reproducido); historiales antiguos, parámetros repetidos, CSV de Batch sin ruta local y manipulaciones. No usa ROMs ni valida el juego.
 

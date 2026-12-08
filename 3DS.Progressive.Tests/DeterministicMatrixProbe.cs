@@ -291,14 +291,36 @@ internal static class DeterministicMatrixProbe
         Console.WriteLine($"{label}: matrix written to {Path.Combine(output,"matrix.txt")}. Gameplay NOT tested.");
     }
 
-    /// <summary><c>--seed-matrix-rebuild &lt;copia A&gt; &lt;imagen nueva&gt; &lt;reextracción nueva&gt;</c>: one Full3DS rebuild, reextracted and compared with A's manifest.</summary>
+    /// <summary><c>--seed-matrix-rebuild &lt;copia A&gt; &lt;imagen nueva&gt; &lt;reextracción nueva&gt;</c>: one Full3DS rebuild, then <see cref="Verify"/>.</summary>
     internal static void Rebuild(string copy,string image,string reextract,Action<bool,string> check)
     {
-        copy=Path.GetFullPath(copy);var expected=Game(copy);
-        var project=GameProjectSession.Open(copy,false);
+        var project=GameProjectSession.Open(Path.GetFullPath(copy),false);
         var built=new GameRomRebuildService(project).BuildAsync(RomRebuildKind.Full3DS,image).GetAwaiter().GetResult();
         Console.WriteLine($"Image: {built.File}, {built.Bytes} bytes, SHA256 {built.Hash}");
         new GameRomExtractionService(copy).ExtractAsync(image,reextract).GetAwaiter().GetResult();
+        Verify(copy,image,reextract,check);
+    }
+
+    private static readonly (int Start,int End,string Name,bool Allowed)[] NcchFields=
+    [
+        (0x000,0x100,"firma RSA",true),(0x100,0x104,"magia NCCH",false),(0x104,0x108,"tamaño del contenido",true),(0x108,0x110,"ID de partición",false),
+        (0x110,0x112,"código de creador (CTRUtil fija «01», CTR.cs)",true),(0x112,0x114,"versión NCCH",false),(0x114,0x118,"semilla de verificación",true),(0x118,0x120,"ID de programa",false),
+        (0x120,0x130,"reservado",true),(0x130,0x150,"hash del logo",true),(0x150,0x160,"código de producto",false),(0x160,0x180,"hash del ExHeader",true),
+        (0x180,0x184,"tamaño del ExHeader",false),(0x184,0x188,"reservado",true),(0x188,0x18F,"indicadores",false),(0x18F,0x190,"indicador de cifrado",true),
+        (0x190,0x1A0,"regiones plain y logo",true),(0x1A0,0x1C0,"regiones ExeFS y RomFS",true),(0x1C0,0x1E0,"hash del superbloque ExeFS",true),(0x1E0,0x200,"hash del superbloque RomFS",true),
+    ];
+    /// <summary>
+    /// <c>--seed-matrix-verify &lt;copia A&gt; &lt;imagen&gt; &lt;reextracción existente&gt;</c>: checks an existing rebuild without rebuilding.
+    /// RomFS and ExeFS file by file; the whole ExHeader (length and every differing byte; only the compressed-code flag may change);
+    /// the whole NCCH header field by field (identity unchanged; signature, sizes, regions, hashes and the crypto flag are the
+    /// rebuild's own); plain region and logo identical to the source.
+    /// </summary>
+    internal static void Verify(string copy,string image,string reextract,Action<bool,string> check)
+    {
+        copy=Path.GetFullPath(copy);var expected=Game(copy);
+        string imageHash=Hash(image);var manifest=System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(reextract,"extraction-manifest.json")))!;
+        Console.WriteLine($"Image: {image}, {new FileInfo(image).Length} bytes, SHA256 {imageHash}");
+        check(string.Equals(manifest["SourceSha256"]!.GetValue<string>(),imageHash,StringComparison.OrdinalIgnoreCase),"The reextraction was made from this image (SHA-256 in extraction-manifest.json)");
         // The reextraction names the folders RomFS/ExeFS and the ExHeader exheader.bin; .code.bin is the decompressed code.
         var got=new SortedDictionary<string,(long,string)>(StringComparer.Ordinal);
         foreach(string file in Directory.GetFiles(reextract,"*",SearchOption.AllDirectories))
@@ -313,12 +335,72 @@ internal static class DeterministicMatrixProbe
         var diff=Compare(gameExpected,got);
         Console.WriteLine($"Reextraction vs copy: added {diff.Added.Length} [{string.Join(", ",diff.Added)}], removed {diff.Removed.Length} [{string.Join(", ",diff.Removed)}], modified {diff.Modified.Length} [{string.Join(", ",diff.Modified)}]");
         check(diff.Added.Length==0&&diff.Removed.Length==0&&diff.Modified.Length==0,$"Reextraction: RomFS and ExeFS match the copy file by file ({gameExpected.Count} files)");
+
+        // ExHeader, whole: SCI flags at 0x0D, bit 0 = code.bin compressed in ExeFS.
         byte[] exh=File.ReadAllBytes(Path.Combine(reextract,"exheader.bin")),source=File.ReadAllBytes(Path.Combine(copy,"DecryptedExHeader.bin"));
-        // The rebuild stores code.bin compressed, so the ExHeader differs only in the code-size fields that compression changes.
-        int[] differing=Enumerable.Range(0,Math.Min(exh.Length,source.Length)).Where(i=>exh[i]!=source[i]).ToArray();
-        Console.WriteLine($"ExHeader: {exh.Length} bytes vs {source.Length}; differing offsets: {string.Join(",",differing.Select(i=>"0x"+i.ToString("X")))}");
-        check(exh.AsSpan(0x200).SequenceEqual(source.AsSpan(0x200,exh.Length-0x200)),"Reextraction: ExHeader ACI and access descriptor (0x200+) identical to the source");
-        check(Compare(expected,Game(copy)) is {Added.Length:0,Removed.Length:0,Modified.Length:0},"The copy did not change during the rebuild");
+        int[] differing=Enumerable.Range(0,Math.Max(exh.Length,source.Length)).Where(i=>i>=exh.Length||i>=source.Length||exh[i]!=source[i]).ToArray();
+        Console.WriteLine($"ExHeader: {exh.Length} bytes (source {source.Length}); differing bytes: {(differing.Length==0?"none":string.Join(", ",differing.Select(i=>$"0x{i:X} {(i<source.Length?source[i].ToString("X2"):"--")}→{(i<exh.Length?exh[i].ToString("X2"):"--")}")))}");
+        bool compressed=manifest["CodeDecompressed"]!.GetValue<bool>();
+        check(exh.Length==source.Length,"ExHeader: same length as the source");
+        check(differing.All(i=>i==0xD&&(exh[i]^source[i])==1&&(exh[i]&1)==1&&compressed),
+            "ExHeader: no difference, or only bit 0 of 0x0D (compressed code.bin) set by the rebuild, which stores code.bin compressed (CodeDecompressed in the reextraction)");
+
+        // NCCH header, whole, field by field.
+        string headerPath=new[]{"HeaderNCCH0.bin","HeaderNCCH.bin"}.Select(n=>Path.Combine(copy,n)).First(File.Exists);
+        byte[] all=File.ReadAllBytes(headerPath),old=all[^0x200..],ncch=File.ReadAllBytes(Path.Combine(reextract,"ncchheader.bin"));
+        check(ncch.Length==0x200,"NCCH header: 0x200 bytes");
+        foreach(var (start,end,name,allowed) in NcchFields)
+        {
+            bool same=old.AsSpan(start,end-start).SequenceEqual(ncch.AsSpan(start,end-start));
+            if(!same)Console.WriteLine($"NCCH 0x{start:X3}-0x{end-1:X3} {name}: {Convert.ToHexString(old,start,Math.Min(16,end-start))}… → {Convert.ToHexString(ncch,start,Math.Min(16,end-start))}…{(allowed?" (propio de la reconstrucción)":"")}");
+            if(!allowed)check(same,$"NCCH header: {name} unchanged");
+        }
+        check(ncch[0x110]==(byte)'0'&&ncch[0x111]==(byte)'1',"NCCH header: maker code «01», the value CTRUtil writes in every rebuild (CTR.cs)");
+        check(SHA256.HashData(exh.AsSpan(0,0x400)).AsSpan().SequenceEqual(ncch.AsSpan(0x160,0x20)),"NCCH header: its ExHeader hash matches the reextracted ExHeader");
+        foreach(var (rebuilt,original) in new[]{("plain.bin","PlainRGN.bin"),("logo.bcma.lz","LogoLZ.bin")})
+        {
+            string a=Path.Combine(reextract,rebuilt),b=Path.Combine(copy,original);
+            check(File.Exists(a)==File.Exists(b)&&(!File.Exists(a)||File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b))),$"{rebuilt}: identical to the source {original}");
+        }
+        check(Compare(expected,Game(copy)) is {Added.Length:0,Removed.Length:0,Modified.Length:0},"The copy is unchanged");
         Console.WriteLine("Gameplay NOT tested.");
+    }
+
+    /// <summary>
+    /// <c>--seed-matrix-report &lt;salida de --seed-matrix-real&gt;</c>, read only: from the histories of A, B and C.
+    /// For each step of C, whether its inputs (files it replaced, dependencies and preconditions) equal those of A: then the
+    /// difference comes from the seed alone; otherwise the seed and the earlier steps both change it. And the entries B recorded
+    /// after the sequence: undo, redo and re-execution.
+    /// </summary>
+    internal static void Report(string output,Action<bool,string> check)
+    {
+        output=Path.GetFullPath(output);
+        (HistoryEntry Entry,HistoryExtensionEntry? Link)[] Read(string name)
+        {
+            string root=Path.Combine(output,name);Use(root);var snapshot=GameProjectSession.Open(root,false).History.ReadExtended();
+            return snapshot.Document.Entries.Select(e=>(e,snapshot.Links.TryGetValue(e.Id,out var l)?l:null)).ToArray();
+        }
+        var a=Read("A");var b=Read("B");var c=Read("C");
+        static Dictionary<string,string?> Inputs(HistoryEntry e,HistoryOperationRecord op)=>
+            e.Files.Select(f=>("file:"+f.Path.Replace('\\','/'),(string?)f.BeforeSha256))
+            .Concat(op.Dependencies.Concat(op.Preconditions).Select(r=>(r.Kind+":"+r.Ref.Replace('\\','/'),r.Sha256)))
+            .GroupBy(x=>x.Item1).ToDictionary(g=>g.Key,g=>g.First().Item2);
+        check(a.Length==c.Length,"A and C have the same number of entries");
+        Console.WriteLine("paso | operación | resultado A≠C | entradas A=C | causa | entradas distintas");
+        for(int i=0;i<a.Length;i++)
+        {
+            var (ea,la)=a[i];var (ec,lc)=c[i];
+            if(la?.Op is not {} oa||lc?.Op is not {} oc)continue;
+            var (ia,ic)=(Inputs(ea,oa),Inputs(ec,oc));
+            string[] other=ia.Keys.Union(ic.Keys).Where(k=>!ia.TryGetValue(k,out var x)||!ic.TryGetValue(k,out var y)||!string.Equals(x,y,StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal).ToArray();
+            bool result=!ea.Files.Select(f=>f.Path+f.AfterSha256).SequenceEqual(ec.Files.Select(f=>f.Path+f.AfterSha256));
+            string cause=!result?"sin variación":oa.Rng is null?"sin semilla: solo entradas":other.Length==0?"solo semilla":"semilla y pasos anteriores";
+            Console.WriteLine($"{i+1} | {oa.Type} | {(result?"sí":"no")} | {(other.Length==0?"sí":"no")} | {cause} | {string.Join(", ",other)}");
+        }
+        int n=a.Length;
+        Console.WriteLine($"B: {b.Length} entries, {n} from the sequence; afterwards:");
+        foreach(var (e,l) in b.Skip(n))
+            Console.WriteLine($"  {e.Action} | {(l?.Reversal is {} r?$"reversal {r.Effect} of {r.UndoOf}":l?.Op is {} o?$"op {o.Type} {o.Rng?.Scheme} {o.Rng?.Derivation?.Mode} operation={o.Rng?.Derivation?.Operation}":"no record")} | files {string.Join(", ",e.Files.Select(f=>f.Path.Replace('\\','/')))}");
+        check(b.Length>n,"B recorded the undo, redo and re-execution entries");
     }
 }

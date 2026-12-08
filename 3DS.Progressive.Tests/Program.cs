@@ -196,6 +196,16 @@ if(args.Length==3&&args[0]=="--seed-matrix-real")
     using var matrixState=new TestState();DeterministicMatrixProbe.Run(args[1],args[2],Check);
     Console.WriteLine($"Completed {checks} deterministic matrix checks on private copies of a real extraction (not in game).");return;
 }
+if(args.Length==4&&args[0]=="--seed-matrix-verify")
+{
+    DeterministicMatrixProbe.Verify(args[1],args[2],args[3],Check);
+    Console.WriteLine($"Completed {checks} checks of an existing rebuild (no rebuild; not in game).");return;
+}
+if(args.Length==2&&args[0]=="--seed-matrix-report")
+{
+    using var reportState=new TestState();DeterministicMatrixProbe.Report(args[1],Check);
+    Console.WriteLine($"Completed {checks} checks of a matrix history (read only).");return;
+}
 if(args.Length==4&&args[0]=="--seed-matrix-rebuild")
 {
     DeterministicMatrixProbe.Rebuild(args[1],args[2],args[3],Check);
