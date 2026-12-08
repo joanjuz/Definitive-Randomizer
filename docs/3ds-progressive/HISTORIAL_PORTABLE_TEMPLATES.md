@@ -98,6 +98,7 @@ Lo no reproducible se enumera en `ProgressiveApp.HistoryCoverage.Notes`. Una rec
 - Global Template sigue en `Version=1` y `ActionCoverageVersion=8`. Una versión anterior rechaza explícitamente las operaciones nuevas («Operación manual no reconocida») y el marcador de secuencia. Las recetas anteriores se leen y ejecutan igual.
 - Perfiles: formato 1, según [el contrato](../contracts/SHAREABLE_PROFILE_V1.md).
 - La lista `Actions` sigue sin repeticiones: las repeticiones viven en las operaciones ordenadas.
+- Profile V2: una receta clásica u ordenada se convierte conservando sus pasos, sus `Key` (participan en la semilla de cada operación), sus repeticiones y los CSV incorporados, y vuelve a Global Template cuando es representable ([PROFILE_V2.md](../contracts/PROFILE_V2.md), «Formatos anteriores»).
 
 ## Limitaciones (deuda técnica)
 

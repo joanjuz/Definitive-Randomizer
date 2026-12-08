@@ -38,6 +38,8 @@ Los motores existentes usan `System.Random(int)`. `DrSeed.ToSeed32` reduce la se
 | `legacy-int32` | Operaciones y recetas actuales | Cualquier `int`, negativas incluidas; sin maestra ni flujos |
 | `dr-seed-1` | Operaciones del esquema nuevo | Maestra, ROM, clave de operación, efectiva, reducción y flujos usados |
 
+Profile V2 (P1.4-B) añade dos esquemas para las recetas convertidas, solo como esquema del perfil: `xy-v1` (la serie fija de X/Y de Batch) y `legacy-int32` por ejecución. Describen el flujo compartido de la receta, que sus operaciones consumen sin semilla propia (`rng.mode: "shared"`), y nunca se mezclan con `dr-seed-1` en un mismo perfil ([PROFILE_V2.md](../contracts/PROFILE_V2.md), «Flujo heredado y semillas»).
+
 `RngContext` (Historial V3) se crea con `ForOperation` (derivada, clave = identidad de la operación), `Reproduce` (explícita: reutiliza maestra, ROM y clave de un registro bajo otra identidad) o `Legacy`. Al validar un registro se recalcula toda la cadena: una semilla que no se deriva de su maestra y claves se rechaza. Una semilla derivada cuya clave no es la identidad de su operación también se rechaza. Las entradas antiguas no reciben semilla.
 
 ## Aislamiento con `RngScope`

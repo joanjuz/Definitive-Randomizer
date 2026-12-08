@@ -78,6 +78,8 @@ internal sealed class ShareableProfile
     internal string RecipeSha256 => _root["recipeSha256"]!.GetValue<string>();
     internal IReadOnlyList<ProfileSection> Sections { get; }
     internal IReadOnlyList<ProfileOmission> Omitted { get; }
+    /// <summary>A copy of the verified recipe (read-only use: the Profile V2 converter).</summary>
+    internal GlobalTemplateDocument Recipe => _recipe.Clone();
     private ShareableProfile(JsonObject root, GlobalTemplateDocument recipe, IReadOnlyList<ProfileSection> sections, IReadOnlyList<ProfileOmission> omitted)
     { _root = root; _recipe = recipe; Sections = sections; Omitted = omitted; }
 

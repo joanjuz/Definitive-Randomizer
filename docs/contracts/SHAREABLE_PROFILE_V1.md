@@ -75,6 +75,10 @@ Evaluación de solo lectura, por sección:
 
 Elegir secciones produce una receta Global Template con solo ese contenido y la procedencia del perfil en `ProgressiveApp.Profile` (nombre, autor, huella y secciones elegidas). Nada se escribe en el proyecto hasta «Aplicar cambios» de Global Template.
 
+## Conversión a Profile V2
+
+`ProfileV2Converter.FromProfileV1` convierte un perfil de formato 1 en Profile V2 sin modificarlo ni aplicarlo. Usa este lector y conserva metadatos, requisitos de sección, omisiones y cobertura ([PROFILE_V2.md](PROFILE_V2.md), «Formatos anteriores»). Este formato sigue leyéndose y aplicándose como antes.
+
 ## Evolución
 
 Los cambios compatibles (campos opcionales nuevos, requisitos nuevos, más juegos) se hacen dentro de la versión 1: una aplicación anterior los rechaza con el mensaje de juego no admitido o bloquea la sección por requisito desconocido. Así se añadieron XY, ORAS y SM a los perfiles, que al principio solo admitían USUM. Un cambio incompatible exige `version` 2.

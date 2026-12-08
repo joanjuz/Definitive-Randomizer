@@ -16,12 +16,17 @@ internal sealed record ProfileV2Generator(string Name,string Version,
     [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? Commit=null);
 internal sealed record ProfileV2Target(string Platform,string Family,int Generation,string[] Games);
 internal sealed record ProfileV2Compatibility(string MinApp,Dictionary<string,int> Algorithms);
-/// <summary>Seed policy of the profile: <c>fixed</c> carries its <c>dr-seed-1</c> master; <c>per-run</c> never does (each run supplies one).</summary>
+/// <summary>
+/// Seed policy of the profile: <c>fixed</c> carries its master; <c>per-run</c> never does (each run supplies one). <c>dr-seed-1</c> is the
+/// scheme of new profiles. <c>xy-v1</c> and <c>legacy-int32</c> describe the single shared stream of a converted Global Template
+/// (P1.4-B): see <see cref="ProfileV2Legacy"/>.
+/// </summary>
 internal sealed record ProfileV2Seed(string Scheme,string Policy,
     [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? Master=null);
 /// <summary>
 /// <c>none</c>: no randomness. <c>derived</c>: <c>s_op = Derive(S_rom, "op", id)</c> from the run master. <c>explicit</c>: a recorded seed
-/// (<see cref="HistoryRngRecord"/>, the same record the history stores), reproduced whatever the profile's master is.
+/// (<see cref="HistoryRngRecord"/>, the same record the history stores), reproduced whatever the profile's master is. <c>shared</c>: the
+/// operation consumes the legacy shared stream of a converted recipe (<c>xy-v1</c> or <c>legacy-int32</c> profiles only).
 /// </summary>
 internal sealed record ProfileV2Rng(string Mode,
     [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] HistoryRngRecord? Seed=null);
@@ -31,10 +36,18 @@ internal sealed record ProfileV2Coverage(string Level,ProfileV2Omission[] Omitte
 internal sealed record ProfileV2Reproduction(string Potential);
 /// <summary>Reserved CRO/CRR integrity mode of an operation (INTEG-CRO-04): <c>legacy</c> or <c>preventive</c>. Its executor arrives in P1.4-D.</summary>
 internal sealed record ProfileV2CroIntegrity(string Scheme,string Mode);
-internal sealed record ProfileV2Content(string MediaType,string Text);
+/// <summary>
+/// Embedded content, keyed by the SHA-256 of its bytes. Without <see cref="Encoding"/> the bytes are the UTF-8 of <see cref="Text"/>;
+/// with <c>base64</c> (P1.4-B) <see cref="Text"/> is their canonical Base64, only for bytes that are not valid UTF-8 text.
+/// </summary>
+internal sealed record ProfileV2Content(string MediaType,string Text,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? Encoding=null);
+/// <summary>Where the document comes from. <see cref="SourceGenerator"/> and <see cref="SourceCreatedUtc"/> keep, verbatim, what a converted format declared.</summary>
 internal sealed record ProfileV2Provenance(string SourceFormat,
     [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? SourceSha256=null,
-    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? DuplicatedFrom=null);
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? DuplicatedFrom=null,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? SourceGenerator=null,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? SourceCreatedUtc=null);
 /// <summary>
 /// A claimed comparison of a run's outputs (manifest SHA-256 of RomFS/ExeFS, closed exclusion list). It is evidence to check again,
 /// never a credit: reading a document never makes a reproduction verified.
@@ -74,9 +87,9 @@ internal static class ProfileV2
     internal const string Format=ShareableProfile.Format,Extension=ShareableProfile.Extension,Canonical=HistoryCanonical.Json,CroScheme="cro-integrity-1";
     internal const int Version=2;
     internal const int MaxBytes=4*1024*1024;
-    internal const string Fixed="fixed",PerRun="per-run",ReservedXySeed="xy-v1";
+    internal const string Fixed="fixed",PerRun="per-run",XySeed=ProfileV2Legacy.XyScheme,LegacySeed=RngContext.LegacyScheme,Base64="base64";
     internal static readonly IReadOnlySet<string> Sources=new HashSet<string>(StringComparer.Ordinal){"profile-v2","history-v3","gt-v1","profile-v1"};
-    internal static readonly IReadOnlySet<string> MediaTypes=new HashSet<string>(StringComparer.Ordinal){"text/csv","application/json"};
+    internal static readonly IReadOnlySet<string> MediaTypes=new HashSet<string>(StringComparer.Ordinal){"text/csv","text/plain","application/json"};
     /// <summary>Platforms this version reads. The model is platform-neutral; NDS and Switch are not declared supported.</summary>
     internal static readonly IReadOnlyDictionary<string,IReadOnlyDictionary<string,(int Generation,string[] Games)>> Platforms=
         new Dictionary<string,IReadOnlyDictionary<string,(int,string[])>>
@@ -228,7 +241,7 @@ internal static class ProfileV2
         if(d.Generator.Commit is {} commit&&!Commit.IsMatch(commit))throw Fail("text-invalid","Commit del generador no válido.");
         Target(d.Target);
         Text(d.Compatibility.MinApp,1,40,"compatibility.minApp");
-        Seed(d.Seed);
+        Seed(d.Seed,d.Target);
         if(d.Operations.Length==0)throw Fail("operations-empty","El perfil no contiene operaciones.");
 
         var ids=new Dictionary<string,int>(StringComparer.Ordinal);
@@ -250,7 +263,9 @@ internal static class ProfileV2
         if(d.Compatibility.Algorithms.Count!=algorithms.Count||algorithms.Any(a=>d.Compatibility.Algorithms.GetValueOrDefault(a.Key)!=a.Value))
             throw Fail("compatibility-invalid","El resumen de algoritmos no corresponde a las operaciones.");
         if(!Sources.Contains(d.Provenance.SourceFormat)||d.Provenance.SourceSha256 is {} s&&!IsUpperHash(s)||
-            d.Provenance.DuplicatedFrom is {} from&&(!IsId(from)||from==d.Id))throw Fail("provenance-invalid","Procedencia no válida.");
+            d.Provenance.DuplicatedFrom is {} from&&(!IsId(from)||from==d.Id)||!Optional(d.Provenance.SourceGenerator,160)||!Optional(d.Provenance.SourceCreatedUtc,40))
+            throw Fail("provenance-invalid","Procedencia no válida.");
+        if(ProfileV2Legacy.Problem(d) is var (code,message))throw Fail(code,message);
         foreach(var v in d.Verifications)
             if(v is null||v.Level!="exact"||v.Exclusions!=HistoryExtensionFile.NcsdExclusions||!IsUpperHash(v.OperationsSha256)||!RngContext.IsMaster(v.Master)||v.Rom<0||
                !IsUpperHash(v.InputManifestSha256)||!IsUpperHash(v.OutputManifestSha256)||!IsUtc(v.VerifiedUtc))throw Fail("verification-invalid","Registro de verificación no válido.");
@@ -264,9 +279,23 @@ internal static class ProfileV2
            !t.Games.SequenceEqual(family.Games.Where(t.Games.Contains)))throw Fail("target-unsupported","Juegos compatibles no válidos para "+t.Family+".");
     }
 
-    private static void Seed(ProfileV2Seed s)
+    private static void Seed(ProfileV2Seed s,ProfileV2Target target)
     {
-        if(s.Scheme==ReservedXySeed)throw Fail("seed-scheme-reserved","El esquema xy-v1 está reservado para la importación de templates X/Y (P1.4-B).");
+        if(s.Scheme==XySeed)
+        {
+            // xy-v1: the historical X/Y series (Gen6MintExecutionContract.SeedForRom). Its master is the rng.seed value, 0..2^31-1.
+            if(target.Family!="XY")throw Fail("seed-invalid","El esquema xy-v1 solo existe en X/Y.");
+            if(s.Policy==Fixed){if(!ProfileV2Legacy.IsXyMaster(s.Master))throw Fail("seed-invalid","Una semilla xy-v1 fija es un entero decimal canónico entre 0 y 2147483647.");}
+            else if(s.Policy==PerRun){if(s.Master is not null)throw Fail("seed-invalid","Una semilla por ejecución no guarda semilla maestra.");}
+            else throw Fail("seed-invalid","Política de semilla desconocida: "+s.Policy);
+            return;
+        }
+        if(s.Scheme==LegacySeed)
+        {
+            // legacy-int32: each run draws any Int32 (negatives included); Global Template v1 never fixed it outside X/Y.
+            if(s.Policy!=PerRun||s.Master is not null)throw Fail("seed-invalid","El flujo legacy-int32 solo admite una semilla por ejecución, sin semilla maestra.");
+            return;
+        }
         if(s.Scheme!=DrSeed.Scheme)throw Fail("seed-invalid","Esquema de semilla desconocido: "+s.Scheme);
         if(s.Policy==Fixed){if(!RngContext.IsMaster(s.Master))throw Fail("seed-invalid","Una semilla fija necesita su semilla maestra como entero decimal canónico.");}
         else if(s.Policy==PerRun){if(s.Master is not null)throw Fail("seed-invalid","Una semilla por ejecución no guarda semilla maestra.");}
@@ -282,8 +311,8 @@ internal static class ProfileV2
         if(!c.Platforms.Contains(d.Target.Platform)||!c.Families.Contains(d.Target.Family))throw Fail("family-incompatible",op.Type+" no existe en "+d.Target.Family+at);
         Text(op.Title,1,200,"title");
         if(op.Section is {} section&&!SectionName.IsMatch(section))throw Fail("text-invalid","Sección no válida"+at);
-        Config(c,op.Config,at);
-        Rng(c,op.Rng,at);
+        Config(c,op.Config,at,op.Embedded);
+        Rng(c,op.Rng,at,ProfileV2Legacy.IsLegacyStream(d.Seed));
         if(op.Embedded.Any(h=>!IsUpperHash(h))||op.Embedded.Distinct(StringComparer.Ordinal).Count()!=op.Embedded.Length)throw Fail("embedded-invalid","Contenidos incorporados no válidos"+at);
         foreach(var h in op.Embedded)if(!d.Embedded.ContainsKey(h))throw Fail("embedded-missing","Falta el contenido incorporado "+h+at);
         if(op.Requires.Any(r=>r is null||!Requirement.IsMatch(r))||op.Requires.Distinct(StringComparer.Ordinal).Count()!=op.Requires.Length)throw Fail("requires-invalid","Requisitos no válidos"+at);
@@ -315,7 +344,7 @@ internal static class ProfileV2
         return c;
     }
 
-    private static void Config(ProfileOperationContract c,JsonObject config,string at)
+    private static void Config(ProfileOperationContract c,JsonObject config,string at,IReadOnlyCollection<string>? embedded=null)
     {
         if(!c.Config.Open)
         {
@@ -323,40 +352,48 @@ internal static class ProfileV2
                 if(!c.Config.Fields.TryGetValue(key,out var kind)||value is null||value.GetValueKind()!=kind)throw Fail("config-invalid","Configuración no válida ("+key+")"+at);
             if(c.Config.Required.FirstOrDefault(k=>!config.ContainsKey(k)) is {} missing)throw Fail("config-invalid","Falta "+missing+" en la configuración"+at);
         }
-        if(c.Id==ProfileOperationRegistry.LegacyBlock)
-        {
-            if(config["engine"]!.GetValue<string>()!=ProfileOperationRegistry.LegacyBlockEngine||config["rngSemantics"]!.GetValue<string>()!=ProfileOperationRegistry.LegacySharedStream)
-                throw Fail("config-invalid","Motor o semántica del bloque heredado desconocidos"+at);
-            var actions=config["actions"]!.AsArray();
-            if(actions.Count==0||actions.Any(a=>a is null||a.GetValueKind()!=JsonValueKind.String||string.IsNullOrWhiteSpace(a.GetValue<string>()))||
-               actions.Select(a=>a!.GetValue<string>()).Distinct(StringComparer.Ordinal).Count()!=actions.Count)
-                throw Fail("config-invalid","Las acciones del bloque heredado deben ser únicas (limitación del motor)"+at);
-        }
-        Portable(config,at);
+        if(ProfileV2Legacy.ConfigProblem(c.Id,config) is {} problem)throw Fail("config-invalid",problem+at);
+        Portable(config,at,embedded??[]);
     }
-    private static void Portable(JsonNode? node,string at)
+    private static void Portable(JsonNode? node,string at,IReadOnlyCollection<string> embedded)
     {
         switch(node)
         {
             case JsonObject o:
+                // A content reference (P1.4-B) names an embedded content of the operation; the bytes never stay in the configuration.
+                // It is only the value of a historical content field: anywhere else no format could restore it.
+                if(ProfileV2Legacy.ContentReference(o) is not null)
+                    throw Fail("config-invalid","Referencia a un contenido incorporado fuera de un campo de contenido"+at);
                 foreach(var (key,value) in o)
                 {
-                    if(ContentKeys.Contains(key)||AbsoluteKeys.Contains(key))throw Fail("not-portable","La configuración transporta contenido o rutas locales ("+key+")"+at);
+                    if(ProfileV2Legacy.ContentReference(value as JsonObject) is {} reference)
+                    {
+                        if(!ProfileV2Legacy.ContentFields.Contains(key,StringComparer.Ordinal))
+                            throw Fail("config-invalid","Referencia a un contenido incorporado en un campo que no es de contenido ("+key+")"+at);
+                        if(!IsUpperHash(reference)||!embedded.Contains(reference))throw Fail("embedded-missing","Referencia a un contenido incorporado que la operación no declara"+at);
+                        continue;
+                    }
+                    if(ContentKeys.Contains(key)&&ProfileV2Legacy.ContentReference(value as JsonObject) is null||AbsoluteKeys.Contains(key))
+                        throw Fail("not-portable","La configuración transporta contenido o rutas locales ("+key+")"+at);
                     if(PathKeys.Contains(key)&&value is JsonValue v&&v.TryGetValue(out string? text)&&!PortableRef(text))throw Fail("not-portable","La configuración nombra una ruta local ("+key+")"+at);
-                    Portable(value,at);
+                    Portable(value,at,embedded);
                 }
                 break;
-            case JsonArray a:foreach(var item in a)Portable(item,at);break;
+            case JsonArray a:foreach(var item in a)Portable(item,at,embedded);break;
         }
     }
     /// <summary>A reference inside the game or the profile: relative, without drive, root, home or parent segments.</summary>
     internal static bool PortableRef(string? text)=>!string.IsNullOrWhiteSpace(text)&&!Path.IsPathRooted(text)&&!text.Contains(':')&&!text.StartsWith('~')&&
         !text.StartsWith('\\')&&!text.StartsWith('/')&&text.Split('/','\\').All(s=>s!="..");
 
-    private static void Rng(ProfileOperationContract c,ProfileV2Rng rng,string at)
+    private static void Rng(ProfileOperationContract c,ProfileV2Rng rng,string at,bool legacyStream)
     {
         if(!c.RngModes.Contains(rng.Mode))throw Fail("rng-invalid","Modo de aleatoriedad "+rng.Mode+" no admitido por "+c.Id+at);
-        if(rng.Mode is ProfileOperationRegistry.RngNone or ProfileOperationRegistry.RngDerived)
+        // One stream or the other: a converted recipe keeps its single shared stream; a new profile never consumes one.
+        if(legacyStream&&rng.Mode is not (ProfileOperationRegistry.RngNone or ProfileOperationRegistry.RngShared))
+            throw Fail("rng-invalid","Un perfil con flujo heredado (xy-v1 o legacy-int32) solo contiene operaciones sin aleatoriedad o del flujo compartido"+at);
+        if(!legacyStream&&rng.Mode==ProfileOperationRegistry.RngShared)throw Fail("rng-invalid","El flujo compartido requiere el esquema de semilla xy-v1 o legacy-int32"+at);
+        if(rng.Mode is ProfileOperationRegistry.RngNone or ProfileOperationRegistry.RngDerived or ProfileOperationRegistry.RngShared)
         {
             if(rng.Seed is not null)throw Fail("rng-invalid","Solo una semilla explícita guarda su registro"+at);
             return;
@@ -399,7 +436,16 @@ internal static class ProfileV2
             if(!IsUpperHash(sha)||content is null)throw Fail("embedded-invalid","Clave de contenido incorporado no válida.");
             if(!MediaTypes.Contains(content.MediaType))throw Fail("not-portable","Tipo de contenido incorporado no admitido: "+content.MediaType);
             string actual;
-            try{actual=ContentSha256(content.Text);}catch(EncoderFallbackException){throw Fail("embedded-invalid","Contenido incorporado que no es texto válido: "+sha);}
+            if(content.Encoding==Base64)
+            {
+                // One spelling per content: canonical Base64, and only for bytes that are not UTF-8 text.
+                byte[] bytes;
+                try{bytes=Convert.FromBase64String(content.Text??"");}catch(FormatException){throw Fail("embedded-invalid","Contenido Base64 no válido: "+sha);}
+                if(Convert.ToBase64String(bytes)!=content.Text||ProfileV2Legacy.AsText(bytes) is not null)throw Fail("embedded-invalid","Contenido Base64 no canónico o representable como texto: "+sha);
+                actual=Convert.ToHexString(SHA256.HashData(bytes));
+            }
+            else if(content.Encoding is not null)throw Fail("embedded-invalid","Codificación de contenido desconocida: "+content.Encoding);
+            else try{actual=ContentSha256(content.Text);}catch(EncoderFallbackException){throw Fail("embedded-invalid","Contenido incorporado que no es texto válido: "+sha);}
             if(actual!=sha)throw Fail("embedded-altered","El contenido incorporado no coincide con su SHA-256: "+sha);
             if(!used.Contains(sha))throw Fail("embedded-orphan","Contenido incorporado que ninguna operación usa: "+sha);
         }
@@ -439,6 +485,7 @@ internal static class ProfileV2
         switch(op.Rng.Mode)
         {
             case ProfileOperationRegistry.RngNone:return null;
+            case ProfileOperationRegistry.RngShared:throw new InvalidOperationException("Una operación del flujo compartido no tiene semilla propia: la serie del perfil la da ProfileV2Legacy.RunSeed.");
             case ProfileOperationRegistry.RngExplicit:return RngContext.Reproduce(op.Rng.Seed!);
         }
         ulong master;
@@ -496,9 +543,12 @@ internal static class ProfileV2
             throw Fail("text-invalid","Texto no válido: "+field+".");
     }
     internal static bool IsId(string? text)=>Guid.TryParseExact(text,"D",out var id)&&id!=Guid.Empty&&id.ToString("D")==text;
+    private static bool Optional(string? text,int max)=>text is null||text.Length<=max&&!text.Any(char.IsControl);
     private static bool IsHash(string? text)=>text is {Length:64}&&text.All(Uri.IsHexDigit);
     /// <summary>The spelling the writer produces (<see cref="Convert.ToHexString(byte[])"/>): one spelling per hash.</summary>
-    private static bool IsUpperHash(string? text)=>IsHash(text)&&!text!.Any(char.IsLower);
+    internal static bool IsUpperHash(string? text)=>IsHash(text)&&!text!.Any(char.IsLower);
+    internal static bool IsUtcText(string? text)=>IsUtc(text);
+    internal static bool IsSectionName(string? text)=>text is not null&&SectionName.IsMatch(text);
     private static bool IsUtc(string? text)=>text is not null&&DateTime.TryParseExact(text,"yyyy-MM-ddTHH:mm:ssZ",CultureInfo.InvariantCulture,
         DateTimeStyles.AdjustToUniversal|DateTimeStyles.AssumeUniversal,out _);
 }
