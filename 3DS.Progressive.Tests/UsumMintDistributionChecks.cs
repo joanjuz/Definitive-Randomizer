@@ -134,10 +134,19 @@ internal static class UsumMintDistributionChecks
         check(!UsumMintItemPolicy.Read(old)&&NativeGen7MartBridge.Read(old) is {AddMints:false},"MintDistributionLegacyRecipeDefaultFalse"+tag);
         var forged=GlobalTemplateDocument.Empty("USUM",7);forged.SetSection("Actions",new JsonArray(new JsonObject{["Id"]=UsumMintItemPolicy.AddGeneralAction,["Parameters"]=new JsonObject()}));
         reject(()=>UsumMintItemPolicy.ValidateDocument(forged),"MintDistributionNoLegacyFallbackForMintDistribution"+tag);
-        var expected=new GameMartService(f.Session){MintInclusion=true};var expectedShop=NativeGen7MartBridge.Prepare(expected,NativeGen7MartBridge.Read(document)!,91).Output;
+        // Batch keeps the legacy CRO behaviour until P1.4 (INTEG-CRO-04): the same preparation in legacy mode.
+        var expected=new GameMartService(f.Session){MintInclusion=true};byte[] expectedShop;
+        using(CroPreventiveIntegrity.Use(CroIntegrityMode.Legacy))expectedShop=NativeGen7MartBridge.Prepare(expected,NativeGen7MartBridge.Read(document)!,91).Output;
         NativeGen7MartBridge.ExecuteSession(f.Session,document.ToJson(),91);
         check(File.ReadAllBytes(shopPath).SequenceEqual(expectedShop),"MintDistributionBatchShopReplayExact"+tag);
-        var manualShop=new GameMartService(f.Session);manualShop.RegularShops[0].Rows.Clear();manualShop.RegularShops[0].Rows.Add(new(1,30));manualShop.Apply(manualShop.Prepare());
+        // The legacy Batch leaves the CRO/CRR integrity pending: a new manual edit is refused until «Integridad CRO/CRR» repairs it.
+        var manualShop=new GameMartService(f.Session);manualShop.RegularShops[0].Rows.Clear();manualShop.RegularShops[0].Rows.Add(new(1,30));
+        byte[] afterBatch=File.ReadAllBytes(shopPath);
+        reject(()=>manualShop.Prepare(),"MintDistributionManualRefusedAfterLegacyBatch"+tag);
+        check(File.ReadAllBytes(shopPath).SequenceEqual(afterBatch),"MintDistributionRefusalWritesNothing"+tag);
+        var repair=new GameCroIntegrityService(f.Session);repair.Apply(repair.Preview(true));
+        check(new GameCroIntegrityService(f.Session).Preview(true).Changes.Count==0,"MintDistributionIntegrityToolCompletesAfterBatch"+tag);
+        manualShop=new GameMartService(f.Session);manualShop.RegularShops[0].Rows.Clear();manualShop.RegularShops[0].Rows.Add(new(1,30));manualShop.Apply(manualShop.Prepare());
         NativeGen7MartBridge.FinalizeMintsSession(f.Session,document);var finalShop=new GameMartService(f.Session);
         check(finalShop.RegularShops[0].Rows[0].ItemId==30&&finalShop.RegularShops.Take(8).All(s=>ids.All(id=>s.Rows.Any(r=>r.ItemId==id))),"MintDistributionManualOverridesKeepRowsAndAll21"+tag);
         byte[] finalBytes=File.ReadAllBytes(shopPath);int historyCount=f.Session.History.Read().Entries.Count;

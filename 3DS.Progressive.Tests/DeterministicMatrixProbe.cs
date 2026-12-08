@@ -131,7 +131,7 @@ internal static class DeterministicMatrixProbe
     internal static (string[] Added,string[] Removed,string[] Modified) Compare(SortedDictionary<string,(long Bytes,string Sha)> from,SortedDictionary<string,(long Bytes,string Sha)> to)=>
         (to.Keys.Except(from.Keys).ToArray(),from.Keys.Except(to.Keys).ToArray(),from.Keys.Intersect(to.Keys).Where(k=>from[k]!=to[k]).ToArray());
 
-    private static void Copy(string source,string target)
+    internal static void Copy(string source,string target)
     {
         Directory.CreateDirectory(target);
         foreach(string folder in GameFolders)CopyTree(Path.Combine(source,folder),Path.Combine(target,folder),f=>!NotExeFs(source,f));
@@ -162,7 +162,7 @@ internal static class DeterministicMatrixProbe
     /// <summary>Runs the sequence on one copy. <paramref name="recorded"/> is A's record of every step (B only).</summary>
     /// <summary>Each copy keeps its history and restore points in its own state folder next to it (application metadata, never game content).</summary>
     private static string State(string root)=>root+"-state";
-    private static void Use(string root){Directory.CreateDirectory(State(root));Environment.SetEnvironmentVariable("PROGRESSIVE_STATE_DIR",State(root));}
+    internal static void Use(string root){Directory.CreateDirectory(State(root));Environment.SetEnvironmentVariable("PROGRESSIVE_STATE_DIR",State(root));}
     private static List<Result> Sequence(string root,Mode mode,ulong master,IReadOnlyList<Result>? recorded,Action<bool,string> check,string label)
     {
         Use(root);

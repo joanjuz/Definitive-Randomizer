@@ -221,6 +221,7 @@ if(args.Length==1&&args[0]=="--cro-editors-only")
     CroEditorIntegrityChecks.Run(Check);
     Console.WriteLine($"Completed {checks} preventive CRO/CRR integrity checks of the CRO editors (synthetic; not in game).");return;
 }
+if(args.Length==4&&args[0]=="--cro-editors-candidates"){CroEditorCandidates.Run(args[1],args[2],args[3],Check);Console.WriteLine($"Completed {checks} INTEG-CRO-04 candidate checks (copies, one rebuild per candidate, reextraction compared). Gameplay NOT tested.");return;}
 if(args.Length==6&&args[0]=="--cro-editors-real")
 {
     CroEditorIntegrityChecks.RunReal(args[1],args[2],args[3],args[4],args[5],Check);
