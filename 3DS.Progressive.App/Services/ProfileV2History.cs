@@ -57,6 +57,10 @@ internal static class ProfileV2FromHistory
         private readonly HashSet<string> _lostInstances=new(StringComparer.Ordinal);
         /// <summary>Project file → last profile operation that wrote it, and → the last omitted entry that wrote it.</summary>
         private readonly Dictionary<string,string> _writers=new(StringComparer.OrdinalIgnoreCase),_lost=new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Project file → included operation with a limitation that wrote it: readers inherit the limitation (chains).</summary>
+        private readonly Dictionary<string,string> _limited=new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Composed applications with another change between their parts: their real order has no representation.</summary>
+        private readonly HashSet<string> _interleaved=new(StringComparer.Ordinal);
         private readonly Dictionary<string,List<(HistoryEntry Entry,HistoryOperationRecord Op)>> _parts=new(StringComparer.Ordinal);
         private IReadOnlyList<HistoryEntry> _effective=[];
         private string _family="";
@@ -66,6 +70,7 @@ internal static class ProfileV2FromHistory
             _family=ProfileV2.Platforms["3ds"].Keys.FirstOrDefault(f=>f.Equals(h.Document.Game,StringComparison.OrdinalIgnoreCase))??
                 throw new ProfileV2Exception("target-unsupported","El historial es de "+h.Document.Game+": Profile V2 no lo admite en esta versión.");
             _effective=EffectiveHistory.Entries(h.Document.Entries);
+            Interleaved();
             foreach(var entry in _effective)
             {
                 // An undo or redo is not an operation: its effect is which entries are effective.
@@ -119,7 +124,8 @@ internal static class ProfileV2FromHistory
             if(c.NotPortable is {} why){Out("not-portable",why+(op.Reason is {} r?" "+r:""));return;}
             if(op.Coverage=="none"){Out("coverage-none",op.Reason??"Sin cobertura en el historial.");return;}
             if(!c.Families.Contains(_family)){Out("family-incompatible",op.Type+" no existe en "+_family+".");return;}
-            if(Contents(op) is not {} refs){Out("content-missing","Un contenido incorporado no está disponible o está alterado: no se sustituye por otro.");return;}
+            if(Contents(op) is not {} contents){Out("content-missing","Un contenido incorporado no está disponible o está alterado: no se sustituye por otro.");return;}
+            string[] refs=contents.Select(c=>c.Sha).ToArray();
             string cap=c.MaxPotential;
             ProfileV2Rng rng;
             if(op.Rng is {} seed)
@@ -160,21 +166,41 @@ internal static class ProfileV2FromHistory
             if(op.Coverage=="partial")omissions.Add(new(op.Type,op.Reason??"Cobertura parcial registrada en el historial."));
             string id=Identity(op.OperationId,op.InstanceId);
             string potential=ProfileOperationRegistry.Min([h.Potential(entry),cap,c.MaxPotential]);
+            // Only an operation that stays in the profile leaves its contents in it.
+            foreach(var (sha,content) in contents)_embedded.TryAdd(sha,content);
             _ops.Add(new(id,op.Type,op.Algo,Title(entry,op.Type),config,rng,refs,["game:"+_family.ToLowerInvariant(),..c.Capabilities],after.ToArray(),[],preconditions.ToArray(),
                 new(omissions.Count==0?"complete":"partial",omissions.Distinct().ToArray()),new(potential),"",null,cro,dependsOn.Count==0?null:dependsOn.ToArray(),inputs));
             foreach(var instance in instances??[op.InstanceId])_instances[instance]=id;
-            Wrote(written,id);
+            Wrote(written,id,omissions.Count>0);
         }
 
         /// <summary>
         /// A studio template made of several commits: one operation, at its closing record, only while that record attests every part
         /// still in force (<see cref="HistoryExtensionSnapshot.BlockComplete"/>). Its block identity belongs to the history and is not kept.
         /// </summary>
+        private void Interleaved()
+        {
+            var counted=_effective.Where(e=>!e.Parameters.ContainsKey("UndoOf")&&!(e.Parameters.ContainsKey("GlobalApplication")&&!e.Parameters.ContainsKey("GlobalTemplateSnapshot"))&&
+                !(e.Files.Count==0&&e.Parameters.ContainsKey("RecordTemplateUse"))).ToArray();
+            string? App(HistoryEntry e)=>h.Links.TryGetValue(e.Id,out var l)&&l.Op is {} o&&o.Config["Block"] is not null?o.ApplicationId:null;
+            foreach(var app in counted.Select(App).OfType<string>().Distinct())
+            {
+                int first=Array.FindIndex(counted,e=>App(e)==app),last=Array.FindLastIndex(counted,e=>App(e)==app);
+                if(counted[first..(last+1)].Any(e=>App(e)!=app))_interleaved.Add(app);
+            }
+        }
+
         private void Composed(HistoryEntry entry,HistoryOperationRecord op)
         {
             if(h.BlockComplete(op.ApplicationId)!=true)
             {
                 Lose(entry,op,"block-incomplete","Parte de un template compuesto incompleto (sin cierre vigente o con partes deshechas): no se presenta como completo.");
+                return;
+            }
+            // Never moved to its closing record: another change ran between its parts, and that order has no representation in one operation.
+            if(_interleaved.Contains(op.ApplicationId))
+            {
+                Lose(entry,op,"block-interleaved","Parte de un template compuesto con otras operaciones entre sus partes: su orden real no se puede representar y no se traslada.");
                 return;
             }
             if(!_parts.TryGetValue(op.ApplicationId,out var parts))_parts[op.ApplicationId]=parts=[];
@@ -183,10 +209,6 @@ internal static class ProfileV2FromHistory
             var config=(JsonObject)op.Config.DeepClone();
             foreach(string key in new[]{"Block","Role","Parts"})config.Remove(key);
             var omissions=new List<ProfileV2Omission>();
-            // Another operation between its parts: the profile places the template at its closing record, which is not where all of it ran.
-            int first=IndexOf(all[0].Entry);
-            if(_effective.Skip(first).Take(IndexOf(entry)-first).Any(e=>!all.Any(p=>p.Entry.Id==e.Id)&&!e.Parameters.ContainsKey("UndoOf")))
-                omissions.Add(new("orden","Otras operaciones se aplicaron entre las partes del template; el perfil lo sitúa en su cierre."));
             _notes.Add("Template compuesto «"+Title(entry,op.Type)+"»: una operación con sus "+(all.Length-1).ToString(CultureInfo.InvariantCulture)+" partes.");
             Regular(entry,op,all.Select(p=>p.Entry).ToArray(),config,all.SelectMany(p=>p.Op.Dependencies).ToArray(),
                 all.SelectMany(p=>p.Op.Preconditions).DistinctBy(r=>(r.Kind,r.Ref)).ToArray(),omissions,all.Select(p=>p.Op.InstanceId));
@@ -221,6 +243,12 @@ internal static class ProfileV2FromHistory
                     extra.Add(new(Text(o["What"])+" ("+(o["Count"]?.ToJsonString()??"?")+")",Text(o["Reason"])??"Omitido al incorporar la receta."));
             if(op.Coverage=="partial"&&extra.Count==0)extra.Add(new(GlobalTemplateType,op.Reason??"Cobertura parcial registrada en el historial."));
             string cap="seeded";
+            if(StripOrderRisk(built.Root) is {} kinds)
+            {
+                // PV1-STRIP-ORDER: the history captured the recipe through ShareableProfile.Strip, which groups the manual operations by kind.
+                extra.Add(new("orden-manual","La receta se incorporó agrupando sus operaciones manuales por tipo ("+kinds+"): el orden original de su fase manual puede no conservarse."));
+                cap="rules";
+            }
             var after=Order(op.Dependencies.Concat(op.Preconditions),[],extra,ref cap);
             if(!block&&(after.Count>0||op.Preconditions.Length>0))
             {
@@ -250,7 +278,21 @@ internal static class ProfileV2FromHistory
                 seed.Seed32.ToString(CultureInfo.InvariantCulture)+").");
             foreach(var note in built.Notes)_notes.Add("Global Template «"+name+"»: "+note);
             _instances[op.InstanceId]=ops[carrierAt].Id;
-            Wrote([entry],ops[carrierAt].Id);
+            Wrote([entry],ops[carrierAt].Id,extra.Count>0||ops.Any(o=>o.Coverage.Omitted.Length>0));
+        }
+
+        /// <summary>
+        /// The kinds of the base-phase manual operations when there are several: ShareableProfile.Strip leaves them grouped, so an interleaved
+        /// original order cannot be told from the capture. Operations a sequence step names keep their order by key.
+        /// </summary>
+        private static string? StripOrderRisk(JsonObject recipe)
+        {
+            if(recipe["Actions"] is not JsonArray actions||!actions.Any(a=>Text(a?["Id"])?.Equals(ManualEditTemplate.ActionId,StringComparison.OrdinalIgnoreCase)==true))return null;
+            var app=recipe["ProgressiveApp"] as JsonObject;
+            var listed=(app?[RecipeSequence.Node]?["Steps"] as JsonArray??[]).OfType<JsonObject>().SelectMany(st=>st["Keys"] as JsonArray??[]).Select(Text).OfType<string>().ToHashSet(StringComparer.Ordinal);
+            var kinds=(app?["ManualEdits"]?["Operations"] as JsonArray??[]).OfType<JsonObject>().Where(o=>Text(o["Key"]) is not {} k||!listed.Contains(k))
+                .Select(o=>Text(o["Kind"])??"").Distinct(StringComparer.Ordinal).ToArray();
+            return kinds.Length>1?string.Join(", ",kinds):null;
         }
 
         // ---- helpers ------------------------------------------------------------------------------------------------
@@ -272,17 +314,17 @@ internal static class ProfileV2FromHistory
         }
 
         /// <summary>The embedded contents of an operation, verified against their SHA-256, or null when one is not available.</summary>
-        private string[]? Contents(HistoryOperationRecord op)
+        private List<(string Sha,ProfileV2Content Content)>? Contents(HistoryOperationRecord op)
         {
-            var refs=new List<string>();
+            var found=new List<(string,ProfileV2Content)>();
             foreach(string recorded in op.Embedded)
             {
                 string sha=recorded.ToUpperInvariant();
                 byte[]? bytes=h.UnavailableBlobs.Contains(recorded)?null:blob(recorded);
                 if(bytes is null||ProjectHistory.Hash(bytes)!=sha)return null;
-                _embedded.TryAdd(sha,Content(bytes,op.Type));refs.Add(sha);
+                found.Add((sha,Content(bytes,op.Type)));
             }
-            return refs.ToArray();
+            return found;
         }
         private static ProfileV2Content Content(byte[] bytes,string type)
         {
@@ -315,6 +357,7 @@ internal static class ProfileV2FromHistory
             {
                 if(_writers.TryGetValue(file,out var writer)&&!dependsOn.Contains(writer)&&!after.Contains(writer))after.Add(writer);
                 if(_lost.TryGetValue(file,out var what)){omissions.Add(new("precedente:"+file,"Lo escribió una operación que el perfil omite ("+what+"): esta operación puede depender de ella."));cap="rules";}
+                else if(_limited.TryGetValue(file,out var limited)){omissions.Add(new("precedente-limitado:"+file,"Lo escribió una operación del perfil con limitaciones ("+limited+"): su resultado no se reproduce con seguridad."));cap="rules";}
             }
             return after;
         }
@@ -324,9 +367,13 @@ internal static class ProfileV2FromHistory
             int cut=reference.IndexOfAny(['#','@']);
             return (cut<0?reference:reference[..cut]).Replace('\\','/');
         }
-        private void Wrote(IEnumerable<HistoryEntry> entries,string id)
+        /// <summary>
+        /// Records the writes of an included operation. An earlier omission or limitation is never cleared by a later write: it may still be
+        /// in the parts of the file this operation did not touch.
+        /// </summary>
+        private void Wrote(IEnumerable<HistoryEntry> entries,string id,bool limited)
         {
-            foreach(var f in entries.SelectMany(e=>e.Files)){string file=File(f.Path);_writers[file]=id;_lost.Remove(file);}
+            foreach(var f in entries.SelectMany(e=>e.Files)){string file=File(f.Path);_writers[file]=id;if(limited)_limited[file]=id;}
         }
 
         private void Lose(HistoryEntry entry,HistoryOperationRecord? op,string code,string reason)
@@ -337,7 +384,6 @@ internal static class ProfileV2FromHistory
             if(op is not null)_lostInstances.Add(op.InstanceId);
             foreach(var f in entry.Files)_lost[File(f.Path)]=what;
         }
-        private int IndexOf(HistoryEntry entry){for(int i=0;i<_effective.Count;i++)if(_effective[i].Id==entry.Id)return i;return -1;}
         private static string Title(HistoryEntry entry,string type)
         {
             string text=new((entry.Action.Length>0?entry.Action:type).Select(ch=>char.IsControl(ch)?' ':ch).ToArray());

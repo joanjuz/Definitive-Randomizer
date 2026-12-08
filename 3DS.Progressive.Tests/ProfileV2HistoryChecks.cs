@@ -111,6 +111,7 @@ internal static class ProfileV2HistoryChecks
         Contract(check,Code);
         Size(Code);
         Project(check,reject);
+        Review(check,Code);
     }
 
     // ---- a mixed history ---------------------------------------------------------------------------------------------
@@ -343,6 +344,92 @@ internal static class ProfileV2HistoryChecks
         check(legacy.Streams is null&&!Encoding.UTF8.GetString(ProfileV2.Write(legacy)).Contains("\"streams\"",StringComparison.Ordinal),"Contract_P14BDocumentsUnchanged");
         var dup=ProfileV2.Duplicate(d,Guid.NewGuid(),"Copia",Now);
         check(dup.Streams!.Select(x=>x.Id).SequenceEqual(s.Select(x=>x.Id))&&dup.Integrity.OperationsSha256==d.Integrity.OperationsSha256&&!ReferenceEquals(dup.Streams,s),"Contract_DuplicateKeepsStreams");
+    }
+
+    // ---- coordinator review: execution identity, orphan contents, fidelity, PV1-STRIP-ORDER --------------------------
+
+    private static void Review(Action<bool,string> check,Action<string,string,Action> code)
+    {
+        // 1. The execution identity covers the streams and their seeds; documents without streams keep their hash.
+        var f=new Fixture();
+        GlobalTemplate(f,"Receta",-3,["romfs/a/1/0/5"]);
+        var d=f.Create().Document;
+        var reseeded=ProfileV2.Read(ProfileV2.Write(d with {Streams=[d.Streams![0] with {Seed=RngContext.Legacy(-4,RngContext.GlobalUtilRand).Describe()}]}));
+        check(reseeded.Integrity.OperationsSha256!=d.Integrity.OperationsSha256&&
+            ProfileV2.Application(reseeded,null).ProfileOperationsSha256!=ProfileV2.Application(d,null).ProfileOperationsSha256,"Hash_StreamSeedChangesExecutionIdentity");
+        check(d.Integrity.OperationsSha256!=ProfileV2.OperationsSha256(d.Operations),"Hash_StreamsCovered");
+        var forged=JsonNode.Parse(ProfileV2.Write(d))!.AsObject();
+        forged["streams"]![0]!["seed"]!["seed32"]=-4;
+        code("operations-altered","Hash_ForgedStreamSeedRejected",()=>ProfileV2.Read(Encoding.UTF8.GetBytes(forged.ToJsonString())));
+        var legacy=ProfileV2Converter.FromGlobalTemplate(Encoding.UTF8.GetBytes(Recipe("R").ToJsonString()),new(Now,AppVersion:"1")).Document;
+        check(legacy.Integrity.OperationsSha256==ProfileV2.OperationsSha256(legacy.Operations)&&ProfileV2.OperationsSha256(legacy.Operations,null)==ProfileV2.OperationsSha256(legacy.Operations),"Hash_WithoutStreamsUnchanged");
+
+        // 2. Only the contents of included operations stay.
+        var c=new Fixture();
+        string kept=c.Blob(Encoding.UTF8.GetBytes(Csv)),leaves=c.Blob(Encoding.UTF8.GetBytes("Species,HP\n1,9\n"));
+        c.Add("Template CSV local",Fixture.Op("template.csv",new JsonObject{["TemplateKind"]="Moves",["romPath"]="C:/x"},potential:"exact",embedded:[leaves]),["romfs/a/0/1/1"]);
+        c.Add("Template doble",Fixture.Op("template.csv",new JsonObject{["TemplateKind"]="Moves"},potential:"exact",embedded:[kept,H('9')]),["romfs/a/0/1/2"]);
+        c.Add("Randomizar MT",Fixture.Op("machines.randomize",new JsonObject{["Seeds"]=new JsonArray(3)},RngContext.Legacy(3,RngContext.LocalRandom).Describe(),potential:"seeded"),["exefs/code.bin"]);
+        var contents=c.Create();
+        check(contents.Document.Operations.Select(o=>o.Type).SequenceEqual(["machines.randomize"])&&contents.Document.Embedded.Count==0,"Contents_OmittedOperationsLeaveNoContent");
+        check(contents.Diagnostics.Any(x=>x.Code=="not-portable")&&contents.Diagnostics.Any(x=>x.Code=="content-missing"),"Contents_BothOmissionsStated");
+
+        // 3a. A composed template with another change between its parts is never moved to its closing record.
+        var b=new Fixture();
+        string content=b.Blob(Encoding.UTF8.GetBytes("{\"Kind\":\"Trainers\"}"));
+        var rng=RngContext.Legacy(-9,RngContext.LocalRandom).Describe();
+        string app=Guid.NewGuid().ToString("D");
+        HistoryOperationRecord Part(string role,JsonArray? parts=null)
+        {
+            var config=new JsonObject{["TemplateKind"]="Trainers",["Block"]=app,["Role"]=role};
+            if(parts is not null)config["Parts"]=parts;
+            bool closing=parts is not null;
+            return Fixture.Op("template.authored",config,rng,app:app,coverage:closing?"complete":"partial",potential:closing?"seeded":"rules",embedded:[content]);
+        }
+        var p1=b.Add("Template",Part(HistoryBlock.Start),["romfs/a/1/0/5"]);
+        b.Add("Randomizar tutores",Fixture.Op("tutors.randomize",new JsonObject(),RngContext.Legacy(2,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/1/0/5")]),["romfs/a/0/0/8"]);
+        var p2=b.Add("Template",Part(HistoryBlock.Part),["romfs/a/1/0/6"]);
+        b.Add("Template",Part(HistoryBlock.Complete,new JsonArray(p1.Id.ToString("D"),p2.Id.ToString("D"))));
+        b.Add("Randomizar estáticos",Fixture.Op("statics.randomize",new JsonObject(),RngContext.Legacy(1,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/1/0/6")]),["romfs/a/1/9/4"]);
+        var interleaved=b.Create();
+        var types=interleaved.Document.Operations.Select(o=>o.Type).ToArray();
+        check(types.SequenceEqual(["tutors.randomize","statics.randomize"])&&interleaved.Diagnostics.Count(x=>x.Code=="block-interleaved")==3,"Fidelity_InterleavedBlockNotMoved");
+        var tutors=interleaved.Document.Operations[0];var statics=interleaved.Document.Operations[1];
+        check(tutors.Reproduction.Potential=="rules"&&tutors.Coverage.Omitted.Any(o=>o.What=="precedente:romfs/a/1/0/5")&&
+            statics.Reproduction.Potential=="rules"&&statics.Coverage.Omitted.Any(o=>o.What=="precedente:romfs/a/1/0/6"),"Fidelity_InterleavedReadersLimited");
+
+        // 3b. Limitations travel along a chain of reads; a later write never clears them.
+        var ch=new Fixture();
+        ch.Add("Editar textos",Fixture.Op("text.edit",new JsonObject{["Local"]=true},coverage:"none",potential:"none",reason:"Textos: local."),["romfs/a/0/3/2"]);
+        ch.Add("B",Fixture.Op("statics.randomize",new JsonObject(),RngContext.Legacy(1,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/0/3/2")]),["romfs/a/1/9/4"]);
+        ch.Add("C",Fixture.Op("trades.randomize",new JsonObject(),RngContext.Legacy(2,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/1/9/4")]),["romfs/a/1/9/5"]);
+        ch.Add("D",Fixture.Op("pickup.randomize",new JsonObject(),RngContext.Legacy(3,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/1/9/5")]),["romfs/a/1/9/6"]);
+        ch.Add("E",Fixture.Op("machines.randomize",new JsonObject(),RngContext.Legacy(4,RngContext.LocalRandom).Describe(),potential:"seeded"),["romfs/a/0/3/2"]);
+        ch.Add("F",Fixture.Op("tutors.randomize",new JsonObject(),RngContext.Legacy(5,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/0/3/2")]),["romfs/a/0/0/8"]);
+        ch.Add("G",Fixture.Op("field-items.randomize",new JsonObject(),RngContext.Legacy(6,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/0/1/1")]),["romfs/a/0/1/1"]);
+        var chain=ch.Create().Document.Operations;
+        check(chain[1].Coverage.Omitted.Any(o=>o.What=="precedente-limitado:romfs/a/1/9/4")&&chain[1].Reproduction.Potential=="rules","Chain_SecondLevelLimited");
+        check(chain[2].Coverage.Omitted.Any(o=>o.What=="precedente-limitado:romfs/a/1/9/5")&&chain[2].Reproduction.Potential=="rules","Chain_ThirdLevelLimited");
+        check(chain[4].Coverage.Omitted.Any(o=>o.What=="precedente:romfs/a/0/3/2")&&chain[4].Reproduction.Potential=="rules","Chain_LaterWriteDoesNotClear");
+        check(chain[5].Coverage.Level=="complete"&&chain[5].Reproduction.Potential=="seeded","Chain_UnrelatedStaysSeeded");
+
+        // 4. PV1-STRIP-ORDER: a captured recipe with several kinds of manual operations may have lost its order.
+        var g=new Fixture();
+        var recipe=Recipe("Mixta");
+        recipe["ProgressiveApp"]!["ManualEdits"]!["Operations"]!.AsArray().Add(new JsonObject{["Kind"]=TemplateApplicationHistory.Kind,["Key"]="template-csv:1",
+            ["Payload"]=new JsonObject{["Format"]=TemplateApplicationHistory.Format,["TemplateKind"]=TemplateApplicationHistory.Moves,["Scope"]="All",
+                ["Settings"]=new JsonObject{["Mode"]="Balance"},["Csv"]=Csv,["Source"]=new JsonObject{["FileName"]="moves.csv",["Sha256"]=Sha(Encoding.UTF8.GetBytes(Csv))}}});
+        string sha=g.Blob(Encoding.UTF8.GetBytes(recipe.ToJsonString()));
+        g.Add("Aplicar Global Template · Mixta",Fixture.Op("global-template.apply",new JsonObject{["Name"]="Mixta",["SnapshotSha256"]=sha,["Omitted"]=new JsonArray()},
+            RngContext.Legacy(7,RngContext.GlobalUtilRand).Describe(),potential:"seeded",embedded:[sha]),["romfs/a/1/0/5"],
+            new Dictionary<string,string>{["GlobalTemplateSnapshot"]="{}",["GlobalApplication"]="m"});
+        g.Add("Randomizar tutores",Fixture.Op("tutors.randomize",new JsonObject(),RngContext.Legacy(2,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/1/0/5")]),["romfs/a/0/0/8"]);
+        var mixed=g.Create().Document;
+        var block=mixed.Operations.Single(o=>o.Type==ProfileOperationRegistry.LegacyBlock);
+        check(block.Coverage.Omitted.Any(o=>o.What=="orden-manual")&&mixed.Operations.Where(o=>o.Rng.Stream is not null).All(o=>o.Reproduction.Potential=="rules"),"StripOrder_CaptureLimited");
+        check(mixed.Operations.Single(o=>o.Type=="tutors.randomize").Coverage.Omitted.Any(o=>o.What=="precedente-limitado:romfs/a/1/0/5"),"StripOrder_ReadersLimited");
+        var single=f.Create().Document.Operations.Single(o=>o.Type==ProfileOperationRegistry.LegacyBlock);
+        check(!single.Coverage.Omitted.Any(o=>o.What=="orden-manual")&&single.Reproduction.Potential=="seeded","StripOrder_SingleKindNotLimited");
     }
 
     private static void Size(Action<string,string,Action> code)

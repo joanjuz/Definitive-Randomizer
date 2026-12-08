@@ -175,7 +175,7 @@ internal static class ProfileV2
             Coverage=d.Coverage with {Level=CoverageLevel(d.Coverage.Omitted,operations)},
             Reproduction=new(ProfileOperationRegistry.Min(operations.Select(o=>o.Reproduction.Potential))),
         };
-        return sealedDocument with {Integrity=new(Canonical,OperationsSha256(operations),DocumentSha256(sealedDocument))};
+        return sealedDocument with {Integrity=new(Canonical,OperationsSha256(operations,d.Streams),DocumentSha256(sealedDocument))};
     }
 
     /// <summary>Seals, validates and serializes. Over 4 MiB it fails and names the largest parts; nothing is ever dropped.</summary>
@@ -222,6 +222,13 @@ internal static class ProfileV2
     }
     /// <summary>The ordered operations, fingerprints included: moving an operation changes it.</summary>
     internal static string OperationsSha256(IReadOnlyList<ProfileV2Operation> operations)=>HistoryCanonical.JsonSha256(JsonSerializer.SerializeToNode(operations.ToArray(),Options)!);
+    /// <summary>
+    /// The execution identity of a profile (<c>ProfileOperationsSha256</c> of its applications). With embedded streams (P1.4-C1) it also covers
+    /// their definitions and seeds, so two profiles that differ only in a stream never share it; without streams it is the hash of the
+    /// operations alone, exactly as before.
+    /// </summary>
+    internal static string OperationsSha256(IReadOnlyList<ProfileV2Operation> operations,IReadOnlyList<ProfileV2Stream>? streams)=>streams is null?OperationsSha256(operations):
+        HistoryCanonical.JsonSha256(new JsonObject{["operations"]=JsonSerializer.SerializeToNode(operations.ToArray(),Options),["streams"]=JsonSerializer.SerializeToNode(streams.ToArray(),Options)});
     /// <summary>Every property but <c>integrity</c>, which holds this hash and the operations hash.</summary>
     internal static string DocumentSha256(ProfileV2Document d)
     {
@@ -236,7 +243,7 @@ internal static class ProfileV2
         if(!IsUpperHash(d.Integrity.OperationsSha256)||!IsUpperHash(d.Integrity.DocumentSha256)||d.Operations is null)throw Fail("integrity-invalid","Huellas de integridad no válidas.");
         foreach(var op in d.Operations)
             if(op is null||op.Fingerprint!=Fingerprint(op))throw Fail("fingerprint-altered","Una operación no coincide con su huella: "+op?.Id);
-        if(d.Integrity.OperationsSha256!=OperationsSha256(d.Operations))throw Fail("operations-altered","Las operaciones no coinciden con su huella (contenido u orden).");
+        if(d.Integrity.OperationsSha256!=OperationsSha256(d.Operations,d.Streams))throw Fail("operations-altered","Las operaciones no coinciden con su huella (contenido, orden o flujos heredados).");
         if(d.Integrity.DocumentSha256!=DocumentSha256(d))throw Fail("document-altered","El documento no coincide con su huella.");
     }
 
