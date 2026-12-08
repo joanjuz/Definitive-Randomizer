@@ -83,10 +83,14 @@ public sealed partial class ProjectHistory
             if(extension is null&&results.Any(r=>r.Record is not null))
                 throw new InvalidDataException((ExtensionNotice??"No se pudo extender el historial.")+" No se ha escrito nada.");
             var game=final.Where(f=>f.Changed).ToArray();
+            // A file the steps change and change back (A → B → A) has no net change, but the entries say it held A: it is held and
+            // checked by the same transaction, never rewritten, so the journal cannot describe a file someone changed meanwhile.
+            var paths=new HashSet<string>(game.Select(f=>f.Path),StringComparer.OrdinalIgnoreCase);
+            var hold=steps.SelectMany(s=>s.Files.Where(f=>f.Changed)).Where(f=>paths.Add(f.Path)).Select(f=>new FileChange(f.Path,f.Original(),f.Original())).ToArray();
             FileChange[] transaction=[..game,new FileChange(_path,original,proposed),..extension is null?Array.Empty<FileChange>():[extension]];
             BeforeCommit?.Invoke();
             using var recovery=RecoveryJournal.Begin(_path+".pending",_root,_path,transaction,ExtensionPath);
-            FileTransaction.Commit(transaction,AfterReplace,recovery);
+            FileTransaction.Commit(transaction,AfterReplace,recovery,hold);
             foreach(var (entry,files) in points)RestorePoints.Save(StorageDirectory,_root,entry,files,group);
             // As a single undo: the restore point of an undone entry is spent; redo uses the point of the undo entry.
             foreach(var id in undone)RestorePoints.Discard(StorageDirectory,id);

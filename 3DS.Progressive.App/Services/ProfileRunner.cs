@@ -363,7 +363,8 @@ internal static class ProfileRunner
                     string relative=Relative(p.Ref);
                     if(!Untouched(relative)){planned.Add(new(op.Id,p,ProfilePreconditionTime.BeforeUnit));continue;}
                     bool? holds=Check(project,unit.Executor,op,p);
-                    if(holds==true){if(p.Kind=="file")checkedFiles[relative]=p.Sha256!;}
+                    // Kept in the plan: execution checks it again on the snapshot it really starts from.
+                    if(holds==true){if(p.Kind=="file")checkedFiles[relative]=p.Sha256!;planned.Add(new(op.Id,p,ProfilePreconditionTime.Plan));}
                     else Problem(holds is null?"precondition-unverifiable":"precondition-failed",op.Id,(holds is null?"No se puede comprobar":"No se cumple")+" la precondición "+p.Kind+" "+p.Ref+".");
                 }
                 // Inputs are evidence of the recorded run, never a requirement: they only say whether an exact reproduction is possible.
@@ -405,7 +406,9 @@ internal static class ProfileRunner
         Add(string.Join(",",p.Problems.Select(x=>x.Code+":"+x.Operation)));
         foreach(var u in p.Units)
         {
-            Add(u.Index);Add(u.Executor.GetType().FullName);Add(string.Join(",",u.Operations.Select(o=>o.Id)));Add(u.Stream);Add(u.LegacySeed);
+            Add(u.Index);Add(u.Executor.GetType().FullName);Add(u.Stream);Add(u.LegacySeed);
+            // The whole operation, not only its id: a plan whose operation was swapped for another with the same id is a different plan.
+            foreach(var o in u.Operations)Add(o.Id+"="+HistoryCanonical.JsonSha256(JsonSerializer.SerializeToNode(o,ProfileV2.Options)!));
             Add(u.Rng is null?null:JsonSerializer.Serialize(u.Rng.Describe()));
             foreach(var c in u.Preconditions)Add(c.Operation+"|"+c.Reference.Kind+"|"+c.Reference.Ref+"|"+c.Reference.Sha256+"|"+c.When);
         }
@@ -433,6 +436,9 @@ internal static class ProfileRunner
         if(!again.Executable||again.Fingerprint!=plan.Fingerprint)
             throw new ProfileRunException("plan-stale","El proyecto, su historial o una condición comprobada cambiaron desde la planificación: vuelve a planificar."+
                 (again.Problems.Count>0?" "+string.Join(" · ",again.Problems.Select(p=>p.Message)):""));
+        // From here only what was just validated runs: the units of the new plan, built from the document.
+        plan=again;
+        plan.Options.Probe?.Invoke("replanned");
         string historySha=plan.HistorySha256;
         var snapshot=await Task.Run(()=>GlobalTemplateApplication.Snapshot(session),token);
         // The snapshot the stage starts from must be the state just checked.
@@ -442,6 +448,14 @@ internal static class ProfileRunner
         var identity=ProfileV2.Application(d,d.Seed.Scheme==DrSeed.Scheme?plan.Master:null);
         var steps=new List<HistoryStep>();var units=new List<(ProfileUnit Unit,ProfileUnitResult Result,string[] Files,string Potential)>();
         using var stage=new ProfileStage(session,snapshot);
+        // Static preconditions (file, record, patch) hold on the snapshot this run really starts from; the stage only reads bytes with its fingerprint.
+        foreach(var unit in plan.Units)
+            foreach(var p in unit.Preconditions.Where(p=>p.When==ProfilePreconditionTime.Plan))
+            {
+                var op=unit.Operations.First(o=>o.Id==p.Operation);
+                if(Check(stage,unit.Executor,op,p.Reference) is not true)
+                    throw new ProfileRunException("precondition-failed","La precondición "+p.Reference.Kind+" "+p.Reference.Ref+" de «"+op.Title+"» ya no se cumple en el proyecto. No se ha escrito nada.");
+            }
         foreach(var unit in plan.Units)
         {
             token.ThrowIfCancellationRequested();
@@ -659,7 +673,11 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
     public byte[] Read(string relative)
     {
         if(!_original.ContainsKey(relative))throw new FileNotFoundException("El archivo no forma parte del proyecto: "+relative);
-        return File.ReadAllBytes(Physical(Root,relative));
+        byte[] bytes=File.ReadAllBytes(Physical(Root,relative));
+        // Until the stage is a private copy it reads the project: only bytes with the snapshot's fingerprint are accepted.
+        if(!_writable&&!string.Equals(ProjectHistory.Hash(bytes),_original[relative],StringComparison.OrdinalIgnoreCase))
+            throw new ProfileRunException("source-changed","El archivo "+relative+" cambió durante la aplicación. No se ha escrito nada.");
+        return bytes;
     }
     public string? Sha256(string relative)=>_hashes.GetValueOrDefault(relative);
 
@@ -691,6 +709,8 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
                 throw new ProfileRunException("source-changed","El archivo "+relative+" cambió durante la aplicación. No se ha escrito nada.");
             File.WriteAllBytes(target,bytes);
         }
+        // A unit that began on the project takes its "before" bytes from this verified copy, never from the live project.
+        if(_unitRoot is not null&&string.Equals(_unitRoot,_project,StringComparison.OrdinalIgnoreCase))_unitRoot=root;
         Root=root;_writable=true;
     }
     /// <summary>Takes the copy a legacy unit left as the new stage, after checking it has exactly the project's files.</summary>
@@ -725,12 +745,14 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
         {
             if(_hashes[relative]==_unitHashes![relative])continue;
             byte[] before=_unitBefore!.TryGetValue(relative,out var b)?b:File.ReadAllBytes(Physical(_unitRoot!,relative));
+            // The bytes a unit started from are the ones the stage held then (the snapshot's for the first unit).
+            if(!string.Equals(ProjectHistory.Hash(before),_unitHashes![relative],StringComparison.OrdinalIgnoreCase))
+                throw new ProfileRunException("source-changed","El archivo "+relative+" cambió durante la aplicación. No se ha escrito nada.");
             changes.Add((relative,before,Read(relative)));
         }
         _unitBefore=null;_unitHashes=null;_unitRoot=null;
         return changes;
     }
-    /// <summary>The changes of the whole run: from the project's current bytes to the stage's.</summary>
     /// <summary>
     /// The changes of the whole run, from the project's bytes to the stage's. Each original is read once and must have the fingerprint of
     /// the snapshot the run started from; <see cref="FileTransaction"/> then refuses to replace a file that no longer has those bytes.

@@ -119,6 +119,79 @@ internal static class ProfileRunnerChecks
         await StagedPreflight(check);
         await Fidelity(check);
         await Reversibility(check);
+        await Precisions(check);
+    }
+
+    // Final precisions: R03.1 (only validated units run), R03.2 (static preconditions on the real snapshot), R04.1 (A → B → A).
+    private static async Task Precisions(Action<bool,string> check)
+    {
+        var executors=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize","trainers.randomize"));
+        using(var f=Project(GameVersion.USUM))
+        {
+            var d=Doc(PerRun,Op(1,"moves.randomize","derived",Banner),Op(2,"trainers.randomize","derived",Header));
+            var plan=ProfileRunner.Plan(d,f.Session,new(){Master=5},executors);
+            // Same id, other configuration, the original document kept.
+            var swapped=plan.Units.Select((u,i)=>i==1?u with {Operations=[u.Operations[0] with {Config=new JsonObject{["target"]=Banner,["value"]=9}}]}:u).ToArray();
+            var before=Files(f);string journal=HistorySha(f);
+            check(await Code(()=>ProfileRunner.ExecuteAsync(plan with {Units=swapped},f.Session))=="plan-altered"&&Same(before,Files(f))&&journal==HistorySha(f),
+                "R03_1_SwappedOperationWithSameIdRefused");
+            var forged=plan with {Units=swapped};forged=forged with {Fingerprint=ProfileRunner.Fingerprint(forged)};
+            check(await Code(()=>ProfileRunner.ExecuteAsync(forged,f.Session))=="plan-stale"&&Same(before,Files(f))&&journal==HistorySha(f),
+                "R03_1_ForgedPlanNeverRunsItsOwnUnits");
+        }
+        using(var f=Project(GameVersion.USUM))
+        {
+            // A static record precondition, broken between the second planning and the snapshot the stage starts from.
+            string bannerPath=Path.Combine(f.Root,Banner.Replace('/','\\'));byte[] foreign=Enumerable.Repeat((byte)0x44,64).ToArray();
+            var guarded=Doc(PerRun,Op(2,"trainers.randomize","derived",Header) with {Preconditions=[new("record",Banner+"#0",ProjectHistory.Hash(Bytes(f,Banner)))]});
+            var plan=ProfileRunner.Plan(guarded,f.Session,new(){Master=5,Probe=s=>{if(s=="replanned")File.WriteAllBytes(bannerPath,foreign);}},executors);
+            string headerSha=Files(f)[Header.Replace('/','\\')],journal=HistorySha(f);
+            check(plan.Executable&&await Code(()=>ProfileRunner.ExecuteAsync(plan,f.Session))=="precondition-failed"&&File.ReadAllBytes(bannerPath).SequenceEqual(foreign)&&
+                  Files(f)[Header.Replace('/','\\')]==headerSha&&journal==HistorySha(f),"R03_2_StaticPreconditionBoundToSnapshot");
+        }
+        using(var f=Project(GameVersion.USUM))
+        {
+            // A → B → A: no net change, but two entries that say the file held A.
+            string bannerPath=Path.Combine(f.Root,Banner.Replace('/','\\'));byte[] a=Bytes(f,Banner);byte[] foreign=Enumerable.Repeat((byte)0x55,64).ToArray();
+            var back=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize")).With(new Put(a));
+            var d=Doc(PerRun,Op(1,"moves.randomize","derived",Banner),Op(2,"personal.modify","none",Banner));
+            var plan=ProfileRunner.Plan(d,f.Session,new(){Master=5},back);
+            string journal=HistorySha(f);
+            f.Session.History.BeforeCommit=()=>{File.WriteAllBytes(bannerPath,foreign);journal=HistorySha(f);};
+            string failure;try{await ProfileRunner.ExecuteAsync(plan,f.Session);failure="none";}catch(Exception e){failure=e.GetType().Name;}
+            f.Session.History.BeforeCommit=null;
+            check(failure!="none"&&File.ReadAllBytes(bannerPath).SequenceEqual(foreign)&&journal==HistorySha(f),"R04_1_NetZeroFileChangedBeforeCommitRefused ("+failure+")");
+            File.WriteAllBytes(bannerPath,a);
+            var written=File.GetLastWriteTimeUtc(bannerPath);
+            plan=ProfileRunner.Plan(d,f.Session,new(){Master=5},back);
+            string? ran=plan.Executable?await Code(()=>ProfileRunner.ExecuteAsync(plan,f.Session)):"blocked";
+            var entries=f.Session.History.Read().Entries.Where(e=>e.Parameters.ContainsKey(ProjectHistory.ProfileApplicationKey)).ToArray();
+            check(ran is null&&entries.Length==2&&Bytes(f,Banner).SequenceEqual(a)&&File.GetLastWriteTimeUtc(bannerPath)==written,"R04_1_NetZeroFileHeldNotRewritten"+Why(plan)+" "+ran);
+            // Undoing it is the same case: the file is held, not rewritten.
+            var report=entries[0].Parameters[ProjectHistory.ProfileApplicationKey];
+            f.Session.History.BeforeCommit=()=>File.WriteAllBytes(bannerPath,foreign);
+            bool refused;try{ProfileRunner.Undo(f.Session,report);refused=false;}catch(Exception){refused=true;}
+            f.Session.History.BeforeCommit=null;
+            check(refused&&File.ReadAllBytes(bannerPath).SequenceEqual(foreign),"R04_1_NetZeroUndoRefusesConcurrentChange");
+        }
+        using(var f=Project(GameVersion.USUM))
+        {
+            // The "before" bytes of a unit that begins on the project (the first legacy unit) come from the verified copy.
+            string bannerPath=Path.Combine(f.Root,Banner.Replace('/','\\'));byte[] a=Bytes(f,Banner);
+            using var stage=new ProfileStage(f.Session,Files(f));
+            stage.BeginUnit();stage.Materialize();
+            File.WriteAllBytes(bannerPath,Enumerable.Repeat((byte)0x66,64).ToArray());
+            string engine=Path.Combine(stage.NewWorkspace(),"engine");
+            foreach(string file in Directory.EnumerateFiles(stage.Root,"*",SearchOption.AllDirectories))
+            {
+                string target=Path.Combine(engine,Path.GetRelativePath(stage.Root,file));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);File.Copy(file,target);
+            }
+            File.WriteAllBytes(Path.Combine(engine,Banner.Replace('/','\\')),Enumerable.Repeat((byte)0x77,64).ToArray());
+            stage.Adopt(engine);
+            var change=stage.EndUnit().Single();
+            check(change.Before.SequenceEqual(a),"R04_1_LegacyBeforeBytesFromVerifiedCopy");
+        }
     }
 
     // R01: a legacy requirement is delegated only when the recipe itself enforces it.

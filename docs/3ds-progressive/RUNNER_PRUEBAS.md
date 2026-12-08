@@ -150,7 +150,8 @@ No usa ROMs y no ejecuta ningún perfil.
   - cambios concurrentes después de la verificación y justo antes de la transacción, también al deshacer;
   - comprobación previa del motor sobre el staging, en los dos sentidos;
   - limitaciones y requisitos declarados que sobreviven al historial;
-  - punto de restauración no guardado y poda por grupo completo.
+  - punto de restauración no guardado y poda por grupo completo;
+  - precisiones finales: operación sustituida con el mismo identificador (también con la huella recalculada), precondición estática rota antes de la instantánea, archivo A → B → A modificado antes de confirmar o de deshacer, y bytes anteriores de la primera unidad heredada.
 
 No usa ROMs ni valida el juego.
 
