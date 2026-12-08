@@ -375,6 +375,7 @@ if(args.Length==1&&args[0]=="--history-capture-only")
     Console.WriteLine($"Completed {checks} history capture checks (synthetic USUM/XY tables; no ROM, not in game).");return;
 }
 if(args.Length==1&&args[0]=="--profile-v2-conversion-only"){ProfileV2ConversionChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} Profile V2 conversion checks (Global Template v1, Profile V1, legacy stream and xy-v1, contents, export; synthetic, no ROM, no project, not in game).");return;}
+if(args.Length==1&&args[0]=="--profile-v2-history-only"){ProfileV2HistoryChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} Profile V2 history checks (creation from the effective history, identities and seeds, embedded legacy streams, composed blocks, omissions; synthetic, read only, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-v2-only"){ProfileV2Checks.Run(Check,Reject);Console.WriteLine($"Completed {checks} Profile V2 checks (contract, reader and writer, integrity, registry; synthetic, no ROM, no project, not in game).");return;}
 if(args.Length==1&&args[0]=="--history-v3-only"){HistoryV3Checks.Run(Check,Reject);Console.WriteLine($"Completed {checks} history extension checks (synthetic; no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--seed-integration-only")

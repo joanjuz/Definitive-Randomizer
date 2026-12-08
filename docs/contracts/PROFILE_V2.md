@@ -2,7 +2,7 @@
 
 Contrato del perfil unificado. El perfil será la fuente principal de configuración. Describe operaciones ordenadas con su configuración efectiva. No es un sistema paralelo al historial: reutiliza los tipos, identidades y semillas de la [extensión V3 del historial](../3ds-progressive/HISTORIAL_EXTENSION_V3.md) y de [dr-seed-1](../3ds-progressive/SEMILLAS_DR_SEED_1.md).
 
-**Estado (P1.4-B):** infraestructura (P1.4-A: modelo, lectura y escritura estrictas, validación, integridad y registro de tipos) y conversores documentales desde Global Template v1 y Profile V1, con la exportación de compatibilidad a Global Template v1 (ver «Formatos anteriores»). Todavía no existen la creación desde el historial ni los ejecutores. Global Template, Profile V1 y Batch no cambian. Código: `ProfileV2.cs`, `ProfileV2Registry.cs` y `ProfileV2Conversion.cs` (`3DS.Progressive.App/Services`). Pruebas: `--profile-v2-only` y `--profile-v2-conversion-only`.
+**Estado (P1.4-C1):** infraestructura (P1.4-A: modelo, lectura y escritura estrictas, validación, integridad y registro de tipos), conversores documentales desde Global Template v1 y Profile V1, con la exportación de compatibilidad a Global Template v1 (P1.4-B, «Formatos anteriores»), y creación desde el historial efectivo con perfiles mixtos (P1.4-C1, «Creación desde el historial»). Todavía no existen los ejecutores. Global Template, Profile V1 y Batch no cambian. Código: `ProfileV2.cs`, `ProfileV2Registry.cs`, `ProfileV2Conversion.cs` y `ProfileV2History.cs` (`3DS.Progressive.App/Services`). Pruebas: `--profile-v2-only`, `--profile-v2-conversion-only` y `--profile-v2-history-only`.
 
 ## Documento
 
@@ -20,6 +20,7 @@ Archivo `*.drprofile.json`, UTF-8 (se admite BOM), de 4 MiB como máximo. Propie
 | `seed` | `scheme` (`dr-seed-1`; `xy-v1` o `legacy-int32` en una receta convertida), `policy` (`fixed` o `per-run`) y `master`, solo si es `fixed`. |
 | `operations` | Lista ordenada, no vacía. Ver abajo. |
 | `embedded` | Mapa SHA-256 → `{ mediaType, text, encoding? }`. Ver «Contenidos incorporados». |
+| `streams` (opcional) | Flujos heredados incrustados de un perfil `dr-seed-1` (P1.4-C1). Ver «Flujos heredados incrustados». |
 | `coverage` | `level` (`complete` o `partial`) y `omitted` (`[{ what, reason }]`). |
 | `reproduction` | `potential`: la mínima de las operaciones. |
 | `provenance` | `sourceFormat` (`profile-v2`, `history-v3`, `gt-v1` o `profile-v1`), `sourceSha256`, `duplicatedFrom`, `sourceGenerator` (hasta 160 caracteres) y `sourceCreatedUtc` (hasta 40), todos opcionales. Los dos últimos conservan, tal cual, lo que declaraba el formato convertido. |
@@ -42,6 +43,7 @@ Archivo `*.drprofile.json`, UTF-8 (se admite BOM), de 4 MiB como máximo. Propie
 | `preconditions` | `[{ kind, ref, sha256 }]`, como en el historial: `record`, `file`, `patch` u `operation`. Una precondición `operation` nombra un estado previo externo al perfil; una operación del propio perfil va en `dependsOn`. |
 | `coverage`, `reproduction` | Por operación. |
 | `cro` (opcional) | Modo de integridad CRO/CRR reservado: `{ scheme: "cro-integrity-1", mode: "legacy" \| "preventive" }`. |
+| `inputs` (opcional) | Huellas `{ kind, ref, sha256 }` (`record` o `file`) de lo que leyó la ejecución registrada (P1.4-C1). Son evidencia para una reproducción exacta, nunca requisitos: no impiden aplicar la operación sobre otro estado. La referencia es relativa o `external:<nombre>` (un archivo leído fuera del proyecto, solo por su nombre). Sin huellas se omite; `[]` se rechaza. |
 | `fingerprint` | SHA-256 canónico de la operación. |
 
 **Identidades.** Hay que distinguir cuatro identidades:
@@ -63,8 +65,9 @@ Las dos últimas pertenecen al historial y nunca se guardan en el perfil. La apl
   - `explicit`: el registro `HistoryRngRecord` del historial, tal cual. Puede ser `dr-seed-1` con toda su derivación, que se recalcula al leer, o `legacy-int32`, que conserva cualquier `Int32`, también los negativos. Se reproduce con `RngContext.Reproduce`.
 - No se exige que las semillas efectivas sean distintas.
 - No se inventan semillas: una semilla ausente sigue ausente.
-- `shared`: la operación consume el flujo compartido heredado de una receta convertida (ver «Formatos anteriores»). No tiene semilla propia.
-- `xy-v1` y `legacy-int32` como esquema del perfil describen ese flujo heredado. Un perfil con uno de ellos solo admite operaciones heredadas con `rng.mode` `shared` o `none`; un perfil `dr-seed-1` nunca usa `shared`. Los dos mundos no se mezclan en un documento.
+- `shared`: la operación consume un flujo compartido heredado y no tiene semilla propia. Es el del documento en una receta convertida (ver «Formatos anteriores»), o, en un perfil `dr-seed-1`, el flujo incrustado que nombra `rng.stream` (ver «Flujos heredados incrustados»).
+- `xy-v1` y `legacy-int32` como esquema del perfil describen el flujo heredado de todo el documento. Un perfil con uno de ellos solo admite operaciones heredadas con `rng.mode` `shared` o `none`, sin `rng.stream` ni `streams`.
+- Un perfil `dr-seed-1` solo usa `shared` dentro de un flujo incrustado. Es un **perfil mixto** cuando combina operaciones `dr-seed-1`, semillas `legacy-int32` explícitas, operaciones deterministas y flujos incrustados, en su orden real.
 - Los algoritmos RNG no cambian.
 
 ## Registro de tipos
@@ -125,11 +128,98 @@ Nunca completa la selección por su cuenta: el usuario debe añadir la dependenc
 - `legacy-manual-operation`: una operación de `ProgressiveApp.ManualEdits.Operations`, tal cual (`operation`, con su `Key`), con `step`, `phase` (`base` o `sequence`) y `manualVersion`.
 - `legacy-manual-values`: los valores exactos de Pokémon (`ManualEdits.Entries`), en la fase `base` y antes que las operaciones de esa fase, que es el orden en que los aplica el motor. No llevan contenidos incorporados.
 
+## Flujos heredados incrustados (P1.4-C1)
+
+Un perfil `dr-seed-1` puede llevar varios flujos heredados, uno por aplicación de Global Template del historial. Cada flujo conserva su propio contexto de ejecución: la semilla con la que se aplicó y su flujo `Util.Rand` compartido. Sus operaciones no se convierten en generadores independientes. Es una ampliación explícita del documento versión 2, con su propia versión de flujo: los documentos de P1.4-B no cambian (sin `streams` ni `rng.stream`, mismas huellas), y un lector anterior rechaza un perfil con flujos como propiedad desconocida.
+
+| Propiedad | Contenido |
+| --- | --- |
+| `id` | Identidad del flujo (GUID en minúsculas). Única, y distinta de las identidades de las operaciones. |
+| `version` | `1`. |
+| `engine`, `semantics` | `global-template-v1` y `legacy-shared-stream`. |
+| `seed` | El `HistoryRngRecord` registrado, tal cual. Solo `legacy-int32`: conserva cualquier `Int32`, también los negativos. Se reproduce con `RngContext.Reproduce` (`ProfileV2.StreamContext`). |
+| `recipeSha256` (opcional) | SHA-256 de la receta que incorporó el historial. |
+
+Reglas:
+
+- Las operaciones del flujo usan `rng: { mode: "shared", stream: <id> }`. Solo los tipos heredados admiten `shared`.
+- Son consecutivas y siguen las reglas de una receta convertida: bloque, fases y pasos (`step`), `Key` únicas, la fase base después del bloque y dependiente de él, y los contenidos y marcadores CRO/CRR de la receta. No se comprueba la coherencia de la semilla con `rng.seed`: la semilla es la registrada.
+- A diferencia de una receta convertida, el bloque puede declarar `after`: sigue a las operaciones que escribieron lo que lee.
+- Cada flujo declarado tiene al menos una operación; `streams: []` se rechaza.
+- Una selección incluye el flujo entero o nada (`SelectionProblem`): quitar una parte cambiaría lo que sortea el resto.
+- `ProfileV2.Resolve` no da semilla a una operación del flujo; `ProfileV2.StreamContext` da la del flujo.
+- Un perfil con flujos es `dr-seed-1` y no se exporta a Global Template v1 (`export-not-representable`).
+
+## Creación desde el historial (P1.4-C1)
+
+`ProfileV2FromHistory` crea un perfil desde el historial efectivo. Es documental: lee el diario, su extensión V3 verificada y sus contenidos incorporados, y construye un documento. No ejecuta, no recupera ni escribe nada, ni en el proyecto ni en la carpeta de estado. Un guardado interrumpido se rechaza (`InterruptedSaveException`). No consulta las tablas actuales, la interfaz ni archivos externos.
+
+| Uso | API |
+| --- | --- |
+| Desde el historial de un proyecto, sin recuperarlo | `ProfileV2FromHistory.FromProject(historial, opciones)` |
+| Desde un historial exportado con su extensión | `ProfileV2FromHistory.FromImport(importación, opciones)` |
+| Desde una extensión ya leída y un lector de contenidos | `ProfileV2FromHistory.Create(extensión, contenidos, opciones)` |
+
+Las opciones fijan la hora, el nombre, el autor, la descripción, la identidad del perfil (nueva si no se indica) y la versión de la aplicación. El resultado lleva el documento sellado, las `Notes` y los `Diagnostics` de cada entrada que no pudo llevar.
+
+**Destino y semilla.**
+- La familia es la del historial. Se declaran todos sus juegos: el historial no distingue el juego dentro de la familia.
+- La semilla del perfil es `dr-seed-1` `per-run` sin maestra: ninguna operación deriva de ella, porque cada una conserva su semilla registrada.
+- `provenance`: `history-v3`, con la huella del diario.
+
+**Historial efectivo.** La unidad es la instancia efectiva, en el orden del diario:
+- Las entradas deshechas no entran y las rehechas vuelven (`EffectiveHistory`). Las entradas de deshacer y rehacer no son operaciones.
+- Las repetidas se conservan todas. Nada se fusiona por `ActionId` ni por tipo, y no se usa solo el último Global Template.
+- La configuración es la registrada, copiada tal cual (incluidos los `Seeds` de MT y tutores y las referencias históricas como `AfterRandom`). Nunca se completa con la interfaz o las tablas actuales.
+
+**Identidades y semillas.**
+- Cada operación conserva su `OperationId` si el perfil aún no lo tiene.
+- Si ya lo tiene, la instancia recibe otra identidad derivada de su `InstanceId`. Ocurre, por ejemplo, con el mismo perfil aplicado dos veces.
+- La semilla viaja siempre como `explicit` con el `HistoryRngRecord` registrado, tal cual, incluida su clave de derivación original. Nunca se recalcula desde la posición ni se convierte a otro esquema.
+- `ApplicationId` e `InstanceId` no se guardan en el perfil.
+- Una operación aleatoria sin semilla registrada queda `derived`, con reproducción `rules` y la omisión `seed`: recibirá una semilla nueva al aplicarse y no reproduce el resultado original. No se inventa una semilla histórica.
+
+**Global Template.** Cada aplicación es un flujo incrustado con su semilla registrada.
+- La receta incorporada pasó por `ShareableProfile.Strip` al capturarse, que agrupa por tipo las operaciones manuales (PV1-STRIP-ORDER). Si su fase base tiene operaciones manuales de varios tipos, el orden original no se puede comprobar: el bloque declara la omisión `orden-manual` y el flujo baja a `rules`. Las operaciones que nombra un paso de la secuencia conservan su orden por clave.
+- La receta incorporada se convierte con las reglas de «Formatos anteriores». Nunca se reconstruye desde los nombres de las acciones.
+- Sus filas por acción no son operaciones.
+- Lo que su captura omitió se declara como omisión de su bloque.
+- Sin receta incorporada, sin semilla o con una receta que no se puede convertir, la aplicación se omite.
+
+**Bloques compuestos** (templates del estudio):
+- Un bloque completo (`BlockComplete`) cuyas partes son consecutivas es una sola operación, en la posición de su cierre. Se le quitan las identidades del bloque (`Block`, `Role`, `Parts`) y reúne las huellas y precondiciones de sus partes.
+- Si otro cambio se aplicó entre sus partes, el bloque no se traslada: se omite parte por parte (`block-interleaved`), porque su orden real no tiene representación.
+- Un bloque incompleto se omite, parte por parte; nunca se presenta como completo.
+
+**Dependencias.**
+- `Dependencies` del historial → `inputs`.
+- `Preconditions` → `preconditions`. Una precondición `operation` que nombra una instancia del perfil pasa a `dependsOn`.
+- `after` sale solo del flujo de datos registrado: la última operación del perfil que escribió un archivo que esta lee o exige, y las randomizaciones de `AfterRandom`. No se infieren dependencias entre tipos.
+
+**Omisiones.** No entran, y cada una se declara en `coverage.omitted` (`historial:<entrada> <tipo> · <acción>`, con su motivo) y en los diagnósticos:
+- los tipos no portables;
+- las operaciones sin cobertura;
+- las entradas sin extensión V3 válida (anteriores, sin describir, alteradas o con una extensión corrupta o incompatible);
+- los contenidos no disponibles;
+- las configuraciones o precondiciones con rutas locales;
+- los marcadores CRO/CRR desconocidos;
+- los bloques incompletos.
+
+Nada se recorta dentro de una operación. Solo quedan en `embedded` los contenidos de las operaciones incluidas. Una operación incluida que lee o exige un archivo escrito por una operación omitida recibe la omisión `precedente:<archivo>` y su reproducción baja a `rules`. La limitación se propaga en cadena: quien lee un archivo escrito por una operación incluida con alguna omisión recibe `precedente-limitado:<archivo>` y también baja a `rules`. Una escritura posterior no borra la limitación de un archivo, porque puede seguir en las partes que no tocó. Un historial con alguna omisión nunca da un perfil completo.
+
+**Cobertura y reproducción.** La reproducción de cada operación es la mínima entre la potencial del historial (que ya rebaja los bloques incompletos y los contenidos no disponibles), el máximo del tipo y las limitaciones anteriores. Nunca se eleva. Las verificaciones del historial no se trasladan: un perfil creado no adquiere reproducción acreditada.
+
+**Sin operaciones portables:** `history-nothing-portable`, con el recuento de diagnósticos por código. Un historial de una familia no admitida da `target-unsupported`.
+
+**CRO/CRR.** En los tipos que lo admiten, el modo sale del marcador `CroIntegrity` de la entrada del diario, de `Parameters` o de `Settings`. Sin marcador queda heredado. Un marcador de un tipo que no admite `cro` se conserva solo dentro de su configuración.
+
+**Límite.** 4 MiB, como cualquier perfil: por encima se rechaza (`too-large`) y no se retira nada.
+
 ## Canonicalización e integridad
 
 - La codificación `drc-json-1` es la de `HistoryCanonical`. No depende del orden de las propiedades, la sangría ni el escape de las cadenas. El orden de los arrays sí cuenta, y los números conservan su texto literal (`10` ≠ `10.0`). Se aplica al modelo, así que una propiedad opcional ausente y una explícitamente nula son el mismo documento.
 - `fingerprint`: la operación sin `fingerprint`.
-- `operationsSha256`: el array de operaciones con sus huellas. Cambia si se altera o se mueve una operación.
+- `operationsSha256`: el array de operaciones con sus huellas. Cambia si se altera o se mueve una operación. Es la identidad de ejecución (`ProfileOperationsSha256` de la aplicación y de las verificaciones). Con flujos incrustados (P1.4-C1) es la huella de `{ operations, streams }`: cubre también sus definiciones y semillas, de modo que cambiar la semilla de un flujo cambia la identidad de ejecución. Sin flujos sigue siendo la del array, como antes.
 - `documentSha256`: el documento sin `integrity`, que es la única propiedad que contiene estas huellas.
 - Los contenidos incorporados se verifican por su clave (SHA-256 de sus bytes).
 - Las huellas se escriben en hexadecimal en mayúsculas. Se rechaza cualquier otra grafía.
@@ -146,7 +236,8 @@ Se rechazan:
 - las identidades repetidas;
 - los formatos o versiones distintos;
 - los tipos o algoritmos desconocidos;
-- las estructuras ambiguas: `explicit` sin semilla, semilla en `none` o `derived`, `partial` sin omisiones, `complete` con omisiones o `cro` en un tipo que no lo admite.
+- las estructuras ambiguas: `explicit` sin semilla, semilla en `none` o `derived`, `partial` sin omisiones, `complete` con omisiones o `cro` en un tipo que no lo admite;
+- los flujos incrustados que incumplen sus reglas (`stream-invalid`) y `rng.stream` fuera de una operación `shared` de un perfil `dr-seed-1`.
 
 `config` sigue el esquema de su tipo:
 
@@ -327,6 +418,7 @@ Se conservan y se validan, pero nunca acreditan. Un perfil importado no adquiere
 | Calcular los valores derivados y escribir solo el archivo indicado | `ProfileV2.Seal`, `ProfileV2.Write` y `ProfileV2.Save(path)` (extensión `.drprofile.json`; temporal y reemplazo atómico) |
 | Duplicar | `ProfileV2.Duplicate` |
 | Obtener la semilla de una operación | `ProfileV2.Resolve(perfil, operación, semilla de la ejecución, ROM)`, que devuelve el `RngContext`. Con `fixed` se rechaza otra semilla maestra. |
+| Obtener la semilla de un flujo heredado incrustado | `ProfileV2.StreamContext(perfil, flujo)` |
 | Consultar las cinco respuestas de una operación | `ProfileV2.Status` |
 | Comprobar una selección parcial (conflictos y dependencias obligatorias) | `ProfileV2.SelectionProblem` |
 | Obtener la aplicación en el historial | `ProfileV2.Application` |

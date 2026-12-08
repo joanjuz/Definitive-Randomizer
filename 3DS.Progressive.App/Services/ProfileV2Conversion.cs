@@ -122,22 +122,34 @@ internal static class ProfileV2Legacy
     /// </summary>
     internal static (string Code,string Message)? Problem(ProfileV2Document d)
     {
-        bool stream=IsLegacyStream(d.Seed);
-        if(!stream)
-            return d.Operations.Any(o=>o.Type==ProfileOperationRegistry.LegacyBlock&&o.Config.ContainsKey("step"))?("legacy-invalid","El paso del flujo heredado solo existe con xy-v1 o legacy-int32."):null;
-        if(d.Operations.FirstOrDefault(o=>!IsLegacyType(o.Type)) is {} other)return ("legacy-mixed","Un perfil con flujo heredado solo contiene operaciones heredadas: "+other.Type+".");
-        var blocks=d.Operations.Where(o=>o.Type==ProfileOperationRegistry.LegacyBlock).ToArray();
+        if(!IsLegacyStream(d.Seed))
+        {
+            // dr-seed-1: only an embedded stream (P1.4-C1) places legacy operations in steps; each one follows the rules of a converted recipe.
+            if(d.Operations.Any(o=>o.Type==ProfileOperationRegistry.LegacyBlock&&o.Config.ContainsKey("step")&&o.Rng.Stream is null))
+                return ("legacy-invalid","El paso del flujo heredado solo existe con xy-v1, legacy-int32 o dentro de un flujo heredado incrustado.");
+            foreach(var group in d.Operations.Where(o=>o.Rng.Stream is not null).GroupBy(o=>o.Rng.Stream!,StringComparer.Ordinal))
+                if(Group(d,group.ToArray(),false) is {} problem)return problem;
+            return null;
+        }
+        return Group(d,d.Operations,true);
+    }
+
+    /// <summary>The rules of one shared stream: the whole document of a converted recipe, or one embedded stream (without the seed checks: its seed is the recorded one).</summary>
+    private static (string Code,string Message)? Group(ProfileV2Document d,ProfileV2Operation[] ops,bool document)
+    {
+        if(ops.FirstOrDefault(o=>!IsLegacyType(o.Type)) is {} other)return ("legacy-mixed","Un perfil con flujo heredado solo contiene operaciones heredadas: "+other.Type+".");
+        var blocks=ops.Where(o=>o.Type==ProfileOperationRegistry.LegacyBlock).ToArray();
         if(blocks.Length>1)return ("legacy-invalid","Un flujo heredado tiene un solo bloque del motor.");
         var block=blocks.SingleOrDefault();
         if(block is not null&&!block.Config.ContainsKey("step"))return ("legacy-invalid","El bloque heredado necesita su paso en el flujo.");
         int Step(ProfileV2Operation o)=>o.Config["step"]!.GetValue<int>();
         string Phase(ProfileV2Operation o)=>o.Type==ProfileOperationRegistry.LegacyBlock?PhaseBase:o.Config["phase"]!.GetValue<string>();
-        int previous=-1,blockAt=block is null?-1:Array.IndexOf(d.Operations,block);
+        int previous=-1,blockAt=block is null?-1:Array.IndexOf(ops,block);
         int? baseStep=block is null?null:Step(block);
         var keys=new HashSet<string>(StringComparer.Ordinal);int? manualVersion=null;
-        for(int i=0;i<d.Operations.Length;i++)
+        for(int i=0;i<ops.Length;i++)
         {
-            var op=d.Operations[i];int step=Step(op);string at=" ("+op.Id+")";
+            var op=ops[i];int step=Step(op);string at=" ("+op.Id+")";
             if(step<previous)return ("legacy-order","El flujo heredado no vuelve a un paso anterior"+at+".");
             previous=step;
             if(op.Type!=ProfileOperationRegistry.LegacyBlock&&(op.After.Length>0||op.Conflicts.Length>0||op.Preconditions.Length>0))
@@ -160,7 +172,9 @@ internal static class ProfileV2Legacy
             }
             if(op.Type==ProfileOperationRegistry.LegacyBlock)
             {
-                if(op.DependsOn is not null||op.After.Length>0||op.Conflicts.Length>0)return ("legacy-invalid","El bloque heredado no declara dependencias"+at+".");
+                // In a converted recipe the block opens the stream; an embedded stream (P1.4-C1) may follow what wrote the files it reads.
+                if(op.DependsOn is not null||op.Conflicts.Length>0||document&&op.After.Length>0)
+                    return ("legacy-invalid","El bloque heredado no declara dependencias"+at+".");
                 if(op.Cro is {Mode:CroPreventiveIntegrity.Preventive})return ("cro-invalid","Global Template v1 no tiene integridad preventiva a nivel del motor"+at+".");
             }
             else
@@ -177,10 +191,10 @@ internal static class ProfileV2Legacy
                 catch(InvalidDataException e){return ("cro-invalid",e.Message);}
                 if((op.Cro?.Mode??CroPreventiveIntegrity.Legacy)!=mode)return ("cro-invalid","El modo CRO/CRR de la operación no coincide con su marcador"+at+".");
             }
-            if(op.Type==ProfileOperationRegistry.LegacyValues&&d.Operations.Count(o=>o.Type==ProfileOperationRegistry.LegacyValues)>1)
+            if(op.Type==ProfileOperationRegistry.LegacyValues&&ops.Count(o=>o.Type==ProfileOperationRegistry.LegacyValues)>1)
                 return ("legacy-invalid","Un flujo heredado tiene una sola lista de valores exactos.");
             // The manual phase applies the exact values first, then its operations in order: the profile keeps that order.
-            if(op.Type==ProfileOperationRegistry.LegacyValues&&d.Operations.Take(i).Any(o=>o.Type==ProfileOperationRegistry.LegacyManual&&Phase(o)==PhaseBase))
+            if(op.Type==ProfileOperationRegistry.LegacyValues&&ops.Take(i).Any(o=>o.Type==ProfileOperationRegistry.LegacyManual&&Phase(o)==PhaseBase))
                 return ("legacy-order","Los valores exactos se aplican antes que las operaciones de su fase"+at+".");
             var refs=References(op.Config).ToHashSet(StringComparer.Ordinal);
             if(!refs.SetEquals(op.Embedded))return ("embedded-invalid","Los contenidos incorporados de una operación heredada son los que su configuración referencia"+at+".");
@@ -192,6 +206,7 @@ internal static class ProfileV2Legacy
         if(block is not null&&(game is null||!game.Equals(d.Target.Family,StringComparison.OrdinalIgnoreCase)&&!game.Equals("ANY",StringComparison.OrdinalIgnoreCase)||
             block.Config["recipe"]?["Generation"] is not JsonValue gen||!Whole(gen,out int generation)||generation!=d.Target.Generation))
             return ("legacy-invalid","La receta del bloque no corresponde al destino del perfil.");
+        if(!document)return null;
         bool xyRecipe=d.Target.Family=="XY"&&(block is null||game!.Equals("XY",StringComparison.OrdinalIgnoreCase));
         if(xyRecipe!=(d.Seed.Scheme==XyScheme))return ("seed-invalid",xyRecipe?"Una receta de X/Y usa la serie xy-v1.":"La serie xy-v1 solo existe en recetas de X/Y.");
         var seedAction=block?.Config["actions"]!.AsArray().OfType<JsonObject>().FirstOrDefault(a=>a["id"]!.GetValue<string>().Equals(SeedAction,StringComparison.OrdinalIgnoreCase));
@@ -313,6 +328,33 @@ internal static class ProfileV2Converter
     private static ProfileV2Conversion Convert(JsonObject root,string family,string sourceFormat,string sourceSha,ProfileV2ConversionOptions options,V1? v1)
     {
         var (generation,games)=ProfileV2.Platforms["3ds"][family];
+        var built=Build(root,family,sourceSha,v1);
+        var (template,notes,ops,embedded,seed)=(built.Template,built.Notes,built.Operations,built.Embedded,built.Seed);
+        root=built.Root;
+        var omitted=built.Omitted;
+        string now=ProfileV2.Utc(options.UtcNow),name=(options.Name??template.Name).Trim();
+        if(name.Length is 0 or >120||name.Any(char.IsControl))throw Fail("name-invalid","El nombre de la receta no es válido para un perfil (1–120 caracteres): indica otro.");
+        string? saved=root["SavedUtc"] is JsonValue sv&&sv.GetValueKind()==JsonValueKind.String?sv.GetValue<string>():null;
+        string created=saved is not null&&DateTime.TryParse(saved,CultureInfo.InvariantCulture,DateTimeStyles.AdjustToUniversal|DateTimeStyles.AssumeUniversal,out var when)&&
+            string.CompareOrdinal(ProfileV2.Utc(when),now)<=0?ProfileV2.Utc(when):now;
+        string app0=AppVersion(options);
+        var document=new ProfileV2Document(ProfileV2.Format,ProfileV2.Version,Id(sourceSha,"profile"),name,"","",created,now,
+            new("Definitive Randomizer",app0),new("3ds",family,generation,games),new(app0,[]),seed,ops.ToArray(),embedded,
+            new(omitted.Count==0?"complete":"partial",omitted.Distinct().ToArray()),new("none"),
+            new(sourceFormat,sourceSha,null,null,saved is {Length:<=40}?saved:null),[],new("","",""));
+        return new(Seal(document),notes);
+    }
+
+    /// <summary>
+    /// The operations of a recipe in its shared stream, its embedded contents, the omissions of what a profile cannot carry and the notes.
+    /// <paramref name="idSource"/> keys the operation identities (the source bytes for a conversion, the history instance for P1.4-C1).
+    /// </summary>
+    internal sealed record RecipeBuild(GlobalTemplateDocument Template,JsonObject Root,List<string> Notes,List<ProfileV2Operation> Operations,
+        Dictionary<string,ProfileV2Content> Embedded,ProfileV2Seed Seed,List<ProfileV2Omission> Omitted);
+    internal static RecipeBuild Build(JsonObject root,string family,string idSource)=>Build(root,family,idSource,null);
+    private static RecipeBuild Build(JsonObject root,string family,string sourceSha,V1? v1)
+    {
+        var (generation,_)=ProfileV2.Platforms["3ds"][family];
         string game=root["Game"]!.GetValue<string>();
         var notes=new List<string>();
         // The recipe must be valid for the engine as it is (sequence, manual operations, unique actions, assets); nothing is repaired.
@@ -442,17 +484,7 @@ internal static class ProfileV2Converter
             foreach(var o in v1.Omitted)omitted.Add(new(o.What+" ("+o.Count.ToString(CultureInfo.InvariantCulture)+")",o.Reason.Length==0?"Omitido por el perfil V1.":o.Reason));
             if(v1.Partial&&omitted.Count==0)omitted.Add(new("profile-v1","El perfil V1 se declaraba parcial."));
         }
-        string now=ProfileV2.Utc(options.UtcNow),name=(options.Name??template.Name).Trim();
-        if(name.Length is 0 or >120||name.Any(char.IsControl))throw Fail("name-invalid","El nombre de la receta no es válido para un perfil (1–120 caracteres): indica otro.");
-        string? saved=root["SavedUtc"] is JsonValue sv&&sv.GetValueKind()==JsonValueKind.String?sv.GetValue<string>():null;
-        string created=saved is not null&&DateTime.TryParse(saved,CultureInfo.InvariantCulture,DateTimeStyles.AdjustToUniversal|DateTimeStyles.AssumeUniversal,out var when)&&
-            string.CompareOrdinal(ProfileV2.Utc(when),now)<=0?ProfileV2.Utc(when):now;
-        string app0=AppVersion(options);
-        var document=new ProfileV2Document(ProfileV2.Format,ProfileV2.Version,Id(sourceSha,"profile"),name,"","",created,now,
-            new("Definitive Randomizer",app0),new("3ds",family,generation,games),new(app0,[]),seed,ops.ToArray(),embedded,
-            new(omitted.Count==0?"complete":"partial",omitted.Distinct().ToArray()),new("none"),
-            new(sourceFormat,sourceSha,null,null,saved is {Length:<=40}?saved:null),[],new("","",""));
-        return new(Seal(document),notes);
+        return new(template,root,notes,ops,embedded,seed,omitted);
     }
 
     /// <summary>

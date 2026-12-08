@@ -26,10 +26,20 @@ internal sealed record ProfileV2Seed(string Scheme,string Policy,
 /// <summary>
 /// <c>none</c>: no randomness. <c>derived</c>: <c>s_op = Derive(S_rom, "op", id)</c> from the run master. <c>explicit</c>: a recorded seed
 /// (<see cref="HistoryRngRecord"/>, the same record the history stores), reproduced whatever the profile's master is. <c>shared</c>: the
-/// operation consumes the legacy shared stream of a converted recipe (<c>xy-v1</c> or <c>legacy-int32</c> profiles only).
+/// operation consumes a legacy shared stream: the whole document's in a converted recipe (<c>xy-v1</c> or <c>legacy-int32</c> profiles), or,
+/// in a <c>dr-seed-1</c> profile (P1.4-C1), the embedded stream it names with <see cref="Stream"/>.
 /// </summary>
 internal sealed record ProfileV2Rng(string Mode,
-    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] HistoryRngRecord? Seed=null);
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] HistoryRngRecord? Seed=null,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? Stream=null);
+/// <summary>
+/// An embedded legacy stream of a <c>dr-seed-1</c> profile (P1.4-C1, <c>streams</c> version 1): one Global Template application of the
+/// history with its recorded seed (<c>legacy-int32</c>, reproduced with <see cref="RngContext.Reproduce"/>). Its operations are consecutive,
+/// use <c>rng.mode: shared</c> with this identity and keep one shared flow, as in the application they come from. <see cref="RecipeSha256"/>
+/// is the SHA-256 of the recipe the history embedded.
+/// </summary>
+internal sealed record ProfileV2Stream(string Id,int Version,string Engine,string Semantics,HistoryRngRecord Seed,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? RecipeSha256=null);
 internal sealed record ProfileV2Omission(string What,string Reason);
 internal sealed record ProfileV2Coverage(string Level,ProfileV2Omission[] Omitted);
 /// <summary>Potential capacity only. A document never credits a reproduction: see <see cref="ProfileV2Verification"/>.</summary>
@@ -64,11 +74,13 @@ internal sealed record ProfileV2Operation(string Id,string Type,string Algo,stri
     string Fingerprint,
     [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? Section=null,
     [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] ProfileV2CroIntegrity? Cro=null,
-    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? DependsOn=null);
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? DependsOn=null,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] HistoryReference[]? Inputs=null);
 internal sealed record ProfileV2Document(string Format,int Version,string Id,string Name,string Author,string Description,string CreatedUtc,string ModifiedUtc,
     ProfileV2Generator Generator,ProfileV2Target Target,ProfileV2Compatibility Compatibility,ProfileV2Seed Seed,ProfileV2Operation[] Operations,
     Dictionary<string,ProfileV2Content> Embedded,ProfileV2Coverage Coverage,ProfileV2Reproduction Reproduction,ProfileV2Provenance Provenance,
-    ProfileV2Verification[] Verifications,ProfileV2Integrity Integrity);
+    ProfileV2Verification[] Verifications,ProfileV2Integrity Integrity,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] ProfileV2Stream[]? Streams=null);
 
 internal sealed class ProfileV2Exception(string code,string message):IOException(message)
 {
@@ -163,7 +175,7 @@ internal static class ProfileV2
             Coverage=d.Coverage with {Level=CoverageLevel(d.Coverage.Omitted,operations)},
             Reproduction=new(ProfileOperationRegistry.Min(operations.Select(o=>o.Reproduction.Potential))),
         };
-        return sealedDocument with {Integrity=new(Canonical,OperationsSha256(operations),DocumentSha256(sealedDocument))};
+        return sealedDocument with {Integrity=new(Canonical,OperationsSha256(operations,d.Streams),DocumentSha256(sealedDocument))};
     }
 
     /// <summary>Seals, validates and serializes. Over 4 MiB it fails and names the largest parts; nothing is ever dropped.</summary>
@@ -210,6 +222,13 @@ internal static class ProfileV2
     }
     /// <summary>The ordered operations, fingerprints included: moving an operation changes it.</summary>
     internal static string OperationsSha256(IReadOnlyList<ProfileV2Operation> operations)=>HistoryCanonical.JsonSha256(JsonSerializer.SerializeToNode(operations.ToArray(),Options)!);
+    /// <summary>
+    /// The execution identity of a profile (<c>ProfileOperationsSha256</c> of its applications). With embedded streams (P1.4-C1) it also covers
+    /// their definitions and seeds, so two profiles that differ only in a stream never share it; without streams it is the hash of the
+    /// operations alone, exactly as before.
+    /// </summary>
+    internal static string OperationsSha256(IReadOnlyList<ProfileV2Operation> operations,IReadOnlyList<ProfileV2Stream>? streams)=>streams is null?OperationsSha256(operations):
+        HistoryCanonical.JsonSha256(new JsonObject{["operations"]=JsonSerializer.SerializeToNode(operations.ToArray(),Options),["streams"]=JsonSerializer.SerializeToNode(streams.ToArray(),Options)});
     /// <summary>Every property but <c>integrity</c>, which holds this hash and the operations hash.</summary>
     internal static string DocumentSha256(ProfileV2Document d)
     {
@@ -224,7 +243,7 @@ internal static class ProfileV2
         if(!IsUpperHash(d.Integrity.OperationsSha256)||!IsUpperHash(d.Integrity.DocumentSha256)||d.Operations is null)throw Fail("integrity-invalid","Huellas de integridad no válidas.");
         foreach(var op in d.Operations)
             if(op is null||op.Fingerprint!=Fingerprint(op))throw Fail("fingerprint-altered","Una operación no coincide con su huella: "+op?.Id);
-        if(d.Integrity.OperationsSha256!=OperationsSha256(d.Operations))throw Fail("operations-altered","Las operaciones no coinciden con su huella (contenido u orden).");
+        if(d.Integrity.OperationsSha256!=OperationsSha256(d.Operations,d.Streams))throw Fail("operations-altered","Las operaciones no coinciden con su huella (contenido, orden o flujos heredados).");
         if(d.Integrity.DocumentSha256!=DocumentSha256(d))throw Fail("document-altered","El documento no coincide con su huella.");
     }
 
@@ -251,6 +270,7 @@ internal static class ProfileV2
             if(!IsId(op.Id))throw Fail("identity-invalid","Identidad de operación no válida: "+op.Id);
             if(!ids.TryAdd(op.Id,i))throw Fail("operation-duplicate","Dos operaciones comparten la identidad "+op.Id+".");
         }
+        Streams(d,ids);
         var contracts=new ProfileOperationContract[d.Operations.Length];
         for(int i=0;i<d.Operations.Length;i++)contracts[i]=Operation(d,d.Operations[i],registry,ids);
         Order(d,contracts,ids);
@@ -312,7 +332,7 @@ internal static class ProfileV2
         Text(op.Title,1,200,"title");
         if(op.Section is {} section&&!SectionName.IsMatch(section))throw Fail("text-invalid","Sección no válida"+at);
         Config(c,op.Config,at,op.Embedded);
-        Rng(c,op.Rng,at,ProfileV2Legacy.IsLegacyStream(d.Seed));
+        Rng(c,op.Rng,at,ProfileV2Legacy.IsLegacyStream(d.Seed),d.Streams);
         if(op.Embedded.Any(h=>!IsUpperHash(h))||op.Embedded.Distinct(StringComparer.Ordinal).Count()!=op.Embedded.Length)throw Fail("embedded-invalid","Contenidos incorporados no válidos"+at);
         foreach(var h in op.Embedded)if(!d.Embedded.ContainsKey(h))throw Fail("embedded-missing","Falta el contenido incorporado "+h+at);
         if(op.Requires.Any(r=>r is null||!Requirement.IsMatch(r))||op.Requires.Distinct(StringComparer.Ordinal).Count()!=op.Requires.Length)throw Fail("requires-invalid","Requisitos no válidos"+at);
@@ -331,6 +351,13 @@ internal static class ProfileV2
         if(op.Preconditions.Any(r=>r is null||r.Kind is not ("record" or "file" or "patch" or "operation")||string.IsNullOrWhiteSpace(r.Ref)||
             r.Sha256 is not null&&!IsHash(r.Sha256)))throw Fail("precondition-invalid","Precondiciones no válidas"+at);
         if(op.Preconditions.FirstOrDefault(r=>r.Kind is "record" or "file"&&!PortableRef(r.Ref)) is {} local)throw Fail("not-portable","Una precondición nombra una ruta local: "+local.Ref);
+        if(op.Inputs is {} inputs)
+        {
+            // Fingerprints of what the recorded run read: evidence for an exact reproduction, never a requirement to apply it.
+            if(inputs.Length==0)throw Fail("precondition-invalid","inputs vacío: sin huellas de entrada se omite"+at);
+            if(inputs.Any(r=>r is null||r.Kind is not ("record" or "file")||!IsHash(r.Sha256)||!PortableInput(r.Ref))||
+               inputs.Select(r=>r.Ref).Distinct(StringComparer.Ordinal).Count()!=inputs.Length)throw Fail("precondition-invalid","Huellas de entrada no válidas"+at);
+        }
         if(c.RequiresRecordPreconditions&&(op.Preconditions.Length==0||op.Preconditions.Any(r=>r.Sha256 is null)))
             throw Fail("precondition-invalid","Una edición de mapa requiere las huellas de los registros afectados"+at);
         if(op.Coverage.Level is not ("complete" or "partial")||(op.Coverage.Level=="partial")==(op.Coverage.Omitted.Length==0))
@@ -344,6 +371,12 @@ internal static class ProfileV2
         return c;
     }
 
+    /// <summary>Why a configuration cannot be part of a profile (schema, legacy shape or portability), or null.</summary>
+    internal static string? ConfigProblem(ProfileOperationContract c,JsonObject config,IReadOnlyCollection<string> embedded)
+    {
+        try{Config(c,config,"",embedded);return null;}
+        catch(ProfileV2Exception e){return e.Message;}
+    }
     private static void Config(ProfileOperationContract c,JsonObject config,string at,IReadOnlyCollection<string>? embedded=null)
     {
         if(!c.Config.Open)
@@ -383,16 +416,22 @@ internal static class ProfileV2
         }
     }
     /// <summary>A reference inside the game or the profile: relative, without drive, root, home or parent segments.</summary>
+    /// <summary>An input reference: portable, or a file read from outside the project, named only as <c>external:&lt;name&gt;</c>.</summary>
+    private static bool PortableInput(string? text)=>text is not null&&text.StartsWith("external:",StringComparison.Ordinal)?
+        text.Length>9&&text[9..].IndexOfAny(['/','\\',':'])<0&&text[9..] is not (".." or "."):PortableRef(text);
     internal static bool PortableRef(string? text)=>!string.IsNullOrWhiteSpace(text)&&!Path.IsPathRooted(text)&&!text.Contains(':')&&!text.StartsWith('~')&&
         !text.StartsWith('\\')&&!text.StartsWith('/')&&text.Split('/','\\').All(s=>s!="..");
 
-    private static void Rng(ProfileOperationContract c,ProfileV2Rng rng,string at,bool legacyStream)
+    private static void Rng(ProfileOperationContract c,ProfileV2Rng rng,string at,bool legacyStream,ProfileV2Stream[]? streams)
     {
         if(!c.RngModes.Contains(rng.Mode))throw Fail("rng-invalid","Modo de aleatoriedad "+rng.Mode+" no admitido por "+c.Id+at);
-        // One stream or the other: a converted recipe keeps its single shared stream; a new profile never consumes one.
+        // A converted recipe keeps its single shared stream (the document's); a dr-seed-1 profile consumes only the embedded streams it declares.
         if(legacyStream&&rng.Mode is not (ProfileOperationRegistry.RngNone or ProfileOperationRegistry.RngShared))
             throw Fail("rng-invalid","Un perfil con flujo heredado (xy-v1 o legacy-int32) solo contiene operaciones sin aleatoriedad o del flujo compartido"+at);
-        if(!legacyStream&&rng.Mode==ProfileOperationRegistry.RngShared)throw Fail("rng-invalid","El flujo compartido requiere el esquema de semilla xy-v1 o legacy-int32"+at);
+        if(rng.Stream is not null&&(legacyStream||rng.Mode!=ProfileOperationRegistry.RngShared))
+            throw Fail("rng-invalid","Solo una operación del flujo compartido de un perfil dr-seed-1 nombra su flujo"+at);
+        if(!legacyStream&&rng.Mode==ProfileOperationRegistry.RngShared&&(rng.Stream is null||streams?.Any(s=>s?.Id==rng.Stream)!=true))
+            throw Fail("rng-invalid","En un perfil dr-seed-1, el flujo compartido es uno de los flujos heredados que declara (streams)"+at);
         if(rng.Mode is ProfileOperationRegistry.RngNone or ProfileOperationRegistry.RngDerived or ProfileOperationRegistry.RngShared)
         {
             if(rng.Seed is not null)throw Fail("rng-invalid","Solo una semilla explícita guarda su registro"+at);
@@ -401,6 +440,30 @@ internal static class ProfileV2
         if(rng.Seed is not {} seed)throw Fail("rng-invalid","Una semilla explícita necesita su registro"+at);
         if(!c.SeedSchemes.Contains(seed.Scheme))throw Fail("rng-invalid","Esquema de semilla no admitido: "+seed.Scheme+at);
         if(RngContext.Problem(seed) is {} problem)throw Fail("rng-invalid",problem+at);
+    }
+
+    /// <summary>
+    /// Embedded legacy streams (P1.4-C1): only in <c>dr-seed-1</c>; never empty; identities unique and distinct from the operations';
+    /// version 1 of the Global Template v1 shared stream with a recorded <c>legacy-int32</c> seed; every stream used, by consecutive operations.
+    /// </summary>
+    private static void Streams(ProfileV2Document d,IReadOnlyDictionary<string,int> ids)
+    {
+        if(d.Streams is not {} streams)return;
+        if(ProfileV2Legacy.IsLegacyStream(d.Seed))throw Fail("stream-invalid","Un perfil con flujo heredado de documento no declara flujos incrustados.");
+        if(streams.Length==0)throw Fail("stream-invalid","streams vacío: sin flujos se omite.");
+        var seen=new HashSet<string>(StringComparer.Ordinal);
+        foreach(var s in streams)
+        {
+            if(s is null||!IsId(s.Id)||!seen.Add(s.Id)||ids.ContainsKey(s.Id))throw Fail("stream-invalid","Identidad de flujo heredado no válida o repetida: "+s?.Id);
+            if(s.Version!=1||s.Engine!=ProfileOperationRegistry.LegacyBlockEngine||s.Semantics!=ProfileOperationRegistry.LegacySharedStream)
+                throw Fail("stream-invalid","Flujo heredado desconocido: "+s.Id);
+            if(s.Seed is null||s.Seed.Scheme!=RngContext.LegacyScheme||RngContext.Problem(s.Seed) is not null)
+                throw Fail("stream-invalid","Un flujo heredado conserva su semilla legacy-int32 registrada: "+s.Id);
+            if(s.RecipeSha256 is {} sha&&!IsUpperHash(sha))throw Fail("stream-invalid","Huella de receta no válida: "+s.Id);
+            var at=d.Operations.Select((o,i)=>(o,i)).Where(x=>x.o?.Rng?.Stream==s.Id).Select(x=>x.i).ToArray();
+            if(at.Length==0)throw Fail("stream-invalid","Flujo heredado que ninguna operación usa: "+s.Id);
+            if(at[^1]-at[0]!=at.Length-1)throw Fail("stream-invalid","Las operaciones de un flujo heredado son consecutivas: "+s.Id);
+        }
     }
 
     /// <summary>Every <c>after</c> and <c>dependsOn</c> reference points backwards and no type-level dependency is broken. The order is never changed.</summary>
@@ -485,7 +548,9 @@ internal static class ProfileV2
         switch(op.Rng.Mode)
         {
             case ProfileOperationRegistry.RngNone:return null;
-            case ProfileOperationRegistry.RngShared:throw new InvalidOperationException("Una operación del flujo compartido no tiene semilla propia: la serie del perfil la da ProfileV2Legacy.RunSeed.");
+            case ProfileOperationRegistry.RngShared:throw new InvalidOperationException(op.Rng.Stream is null?
+                "Una operación del flujo compartido no tiene semilla propia: la serie del perfil la da ProfileV2Legacy.RunSeed.":
+                "Una operación del flujo compartido no tiene semilla propia: la de su flujo la da ProfileV2.StreamContext.");
             case ProfileOperationRegistry.RngExplicit:return RngContext.Reproduce(op.Rng.Seed!);
         }
         ulong master;
@@ -497,6 +562,10 @@ internal static class ProfileV2
         else master=runMaster??throw new InvalidOperationException("Un perfil con semilla por ejecución necesita la semilla maestra de la ejecución.");
         return RngContext.ForOperation(master,Guid.ParseExact(op.Id,"D"),rom);
     }
+
+    /// <summary>The recorded seed of an embedded legacy stream, reproduced as is (negative <c>legacy-int32</c> values included).</summary>
+    internal static RngContext StreamContext(ProfileV2Document d,string stream)=>
+        RngContext.Reproduce((d.Streams?.FirstOrDefault(s=>s.Id==stream)??throw new InvalidOperationException("El perfil no declara el flujo "+stream+".")).Seed);
 
     /// <summary>The history application of a run of this profile: its identity and operations hash, never a new identity for the profile.</summary>
     internal static HistoryApplication Application(ProfileV2Document d,ulong? master)=>
@@ -518,6 +587,9 @@ internal static class ProfileV2
             if(op.DependsOn?.FirstOrDefault(r=>!selected.Contains(r)) is {} missing)return "La operación "+op.Id+" depende de "+missing+", que no está seleccionada.";
             var c=registry.Find(op.Type);
             if(c is not null&&chosen.FirstOrDefault(o=>o!=op&&c.Conflicts.Contains(o.Type)) is {} conflicting)return op.Type+" es incompatible con "+conflicting.Type+".";
+            // An embedded legacy stream is one shared flow: leaving part of it out would change what the rest draws.
+            if(op.Rng.Stream is {} stream&&d.Operations.FirstOrDefault(o=>o.Rng.Stream==stream&&!selected.Contains(o.Id)) is {} left)
+                return "La operación "+op.Id+" comparte el flujo heredado "+stream+" con "+left.Id+", que no está seleccionada: el flujo se selecciona entero.";
         }
         return null;
     }
