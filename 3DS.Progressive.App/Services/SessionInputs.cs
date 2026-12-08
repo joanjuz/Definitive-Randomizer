@@ -21,9 +21,9 @@ internal sealed class SessionInputs
 {
     internal const string Verified="Las tablas de la sesión que usa coincidían con los archivos acreditados.";
     private readonly GameConfig _config;
-    private readonly IReadOnlyList<(string Name,byte[]? Digest)> _held;
+    private readonly IReadOnlyList<(string Name,byte[]? Digest,int Version)> _held;
     private SessionInputs(GameConfig config,IReadOnlyList<(string Path,byte[] Fingerprint)> reads,IReadOnlyList<string> refreshed,IReadOnlyList<string> divergent,
-        IReadOnlyList<(string Name,byte[]? Digest)> held)
+        IReadOnlyList<(string Name,byte[]? Digest,int Version)> held)
     {_config=config;Reads=reads;Refreshed=refreshed;Divergent=divergent;_held=held;}
     /// <summary>The records the session holds for <paramref name="name"/>, as one digest (lengths included).</summary>
     private static byte[]? Digest(GameConfig config,string name)
@@ -75,23 +75,28 @@ internal sealed class SessionInputs
                 divergent.Add(name);
             }
             // What the operation is about to read from the session.
-            var held=names.Distinct(StringComparer.Ordinal).Where(GameConfig.SessionTables.Contains).Select(n=>(n,Digest(config,n))).ToArray();
+            var held=names.Distinct(StringComparer.Ordinal).Where(GameConfig.SessionTables.Contains).Select(n=>(n,Digest(config,n),config.TableVersion(n))).ToArray();
             return new(config,reads,refreshed,divergent,held);
         }
     }
+    // A table absent at preparation and loaded since, or loaded then and absent now, is not the one the operation read.
+    private static bool SameDigest(byte[]? now,byte[]? then)=>now is null?then is null:then is not null&&now.AsSpan().SequenceEqual(then);
     private static bool Same(byte[][] a,byte[][]? b)=>b is not null&&a.Length==b.Length&&a.Zip(b).All(p=>p.First.AsSpan().SequenceEqual(p.Second));
 
     /// <summary>
-    /// Whether the session still holds the records this operation read. The lock above covers the check and the reload, not
-    /// the draw that follows; a table changed meanwhile (reloaded with other contents, edited in memory) may have given the
-    /// draw part of other data, so the proposal is not applied. Reloading the same contents (the editors reload after saving)
-    /// changes nothing and rejects nothing.
+    /// Whether the session kept the records this operation read, from its preparation to now. The lock above covers the check
+    /// and the reload, not the draw that follows, which may run on another thread while other editors save and undo; a table
+    /// reloaded with other contents meanwhile may have given the draw part of other data, so the proposal is not applied. The
+    /// version counts every such reload, so contents that changed and came back (A, B, A) are rejected too; the digest
+    /// catches records edited in memory that are still different now. Reloading the same contents (the editors reload after
+    /// saving) changes neither and rejects nothing. Not covered: a record edited in memory and restored within the draw; no
+    /// path of the application edits session records in place (they change by reloading).
     /// </summary>
     internal void EnsureIntact()
     {
         lock(_config)
-            foreach(var (name,digest) in _held)
-                if(!(Digest(_config,name) is {} now&&digest is not null?now.SequenceEqual(digest):digest is null))
+            foreach(var (name,digest,version) in _held)
+                if(_config.TableVersion(name)!=version||!SameDigest(Digest(_config,name),digest))
                     throw new StaleProposalException(name,$"La tabla «{name}» de la sesión cambió después de preparar la propuesta. No se escribió nada; prepárala de nuevo.");
     }
 

@@ -118,18 +118,22 @@ public class GameConfig
     public void InitializePersonal() => UsePersonal(GetGARCData("personal"));
     private void UsePersonal(GARCFile garc)
     {
+        var before = TableRecords("personal");
         var table = new PersonalTable(garc.GetFile(garc.FileCount - 1), Version);
         GARCPersonal = garc;
         Personal = table;
+        Replaced("personal", before);
     }
 
     public void InitializeLearnset() => UseLearnsets(GetGARCData("levelup"));
     private void UseLearnsets(GARCFile garc)
     {
+        var before = TableRecords("levelup");
         var sets = ReadLearnsets(garc);
         GARCLearnsets = garc;
         if (sets != null)
             Learnsets = sets;
+        Replaced("levelup", before);
     }
     private Learnset[] ReadLearnsets(GARCFile garc) => Generation switch
     {
@@ -146,10 +150,12 @@ public class GameConfig
     public void InitializeMoves() => UseMoves(GetGARCData("move"));
     private void UseMoves(GARCFile garc)
     {
+        var before = TableRecords("move");
         var moves = ReadMoves(garc);
         GARCMoves = garc;
         if (moves != null)
             Moves = moves;
+        Replaced("move", before);
     }
     private Move[] ReadMoves(GARCFile garc)
     {
@@ -171,9 +177,11 @@ public class GameConfig
     public void InitializeEvos() => UseEvolutions(GetGARCData("evolution"));
     private void UseEvolutions(GARCFile garc)
     {
+        var before = TableRecords("evolution");
         var sets = ReadEvolutions(garc);
         if (sets != null)
             Evolutions = sets;
+        Replaced("evolution", before);
     }
     private EvolutionSet[] ReadEvolutions(GARCFile garc) => Generation switch
     {
@@ -184,6 +192,22 @@ public class GameConfig
 
     /// <summary>Tables an editor reads from memory, which <see cref="LoadTable"/> and <see cref="TableRecords"/> handle.</summary>
     public static readonly string[] SessionTables = ["personal", "move", "levelup", "evolution"];
+
+    private readonly int[] _tableVersions = new int[4];
+    /// <summary>
+    /// How many times <paramref name="name"/> was loaded with records other than the ones it held. It only grows: a table loaded
+    /// with other contents and then with the original ones again counts twice. Reloading the same records leaves it as it is.
+    /// </summary>
+    public int TableVersion(string name) => System.Threading.Volatile.Read(ref _tableVersions[Array.IndexOf(SessionTables, name)]);
+    private void Replaced(string name, byte[][] before)
+    {
+        var after = TableRecords(name);
+        bool same = before != null && after != null && before.Length == after.Length;
+        for (int i = 0; same && i < before.Length; i++)
+            same = before[i].AsSpan().SequenceEqual(after[i]);
+        if (!same)
+            System.Threading.Interlocked.Increment(ref _tableVersions[Array.IndexOf(SessionTables, name)]);
+    }
 
     /// <summary>
     /// Loads <paramref name="name"/> (one of <see cref="SessionTables"/>) from these exact archive bytes, as its Initialize method

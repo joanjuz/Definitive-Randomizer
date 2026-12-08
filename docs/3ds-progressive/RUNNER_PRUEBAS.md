@@ -106,7 +106,7 @@ Desde Ultra Sol/Ultra Luna, `--rare-candy-only` incluye además la rutina USUM (
   - Sesión abierta con tablas desactualizadas frente a sesión nueva: misma operación y semilla, mismos bytes. Cubre Personal seguido de encuentros y evoluciones; movimientos seguidos de Level Up (con orden por potencia) y movimientos huevo; y en X/Y y USUM, entrenadores con Progressive Move Power tras cambiar las cuatro tablas. Sin cambios no se recarga nada.
   - Deshacer y rehacer, seguidos de una randomización dependiente.
   - MT Gen7: el sorteo relee los movimientos y el borrador conserva la huella que leyó. En MT y tutores Gen7, dos sorteos sobre versiones distintas del archivo de movimientos se rechazan; sobre la misma, se guarda una sola huella.
-  - Una tabla recargada con otro contenido después de verificarla deja caducada la propuesta que espera. Las tablas intactas o recargadas con el mismo contenido no rechazan nada.
+  - Una tabla recargada con otro contenido después de verificarla deja caducada la propuesta que espera. También se rechaza si el contenido cambió y volvió al original (A → B → A), o si una tabla ausente al preparar está presente al aplicar. Las tablas intactas o recargadas con el mismo contenido no rechazan nada.
   - Un destino sin cambios modificado fuera antes de aplicar: no se escribe ni se registra.
   - Tiendas Gen7: el archivo de objetos se acredita con los bytes que parchea la vista previa, y no se acredita si solo se randomizan inventarios.
   - Dependencia modificada entre la vista previa y la aplicación: `StaleProposalException` o rechazo, sin escritura ni entrada.

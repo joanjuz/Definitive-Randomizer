@@ -331,6 +331,22 @@ internal static class InputEquivalenceChecks
         check(error is StaleProposalException {Dependency:"personal"}&&File.ReadAllBytes(target).SequenceEqual(before)&&Count(f)==count,
             "SM concurrency: a table changed in memory after the verification makes the waiting proposal stale, though its file is unchanged");
         f.Game.Personal.Table[3].HP--;
+        // A → B → A while the proposal waits: another editor saves Personal (reload B) and the save is undone (reload A).
+        var original=File.ReadAllBytes(f.PersonalPath);a=wild.PreviewRecords(o,all,Op(A));count=Count(f);
+        ChangePersonal(f,32);f.Game.InitializePersonal();File.WriteAllBytes(f.PersonalPath,original);f.Game.InitializePersonal();
+        error=null;try{wild.Apply(a);}catch(Exception ex){error=ex;}
+        check(error is StaleProposalException {Dependency:"personal"}&&File.ReadAllBytes(target).SequenceEqual(before)&&Count(f)==count,
+            "SM concurrency: contents that changed and came back (A, B, A) while the proposal waited make it stale; nothing written");
+        // A table not loaded when the proposal was prepared and loaded since is not the one it read.
+        // (Set directly, without a reload, so only the digest can tell.)
+        string evoPath=ModuleChecks.PathFor(f,"evolution");f.Game.InitializeEvos();var evolutions=f.Game.Evolutions;var property=typeof(GameConfig).GetProperty("Evolutions")!;
+        File.Move(evoPath,evoPath+".aside");property.SetValue(f.Game,null);
+        var absent=SessionInputs.Prepare(f.Game,false,"evolution");
+        Exception? still=null;try{absent.EnsureIntact();}catch(Exception ex){still=ex;}
+        property.SetValue(f.Game,evolutions);File.Move(evoPath+".aside",evoPath);
+        Exception? loaded=null;try{absent.EnsureIntact();}catch(Exception ex){loaded=ex;}
+        check(evolutions is not null&&absent.Divergent.Contains("evolution")&&still is null&&loaded is StaleProposalException {Dependency:"evolution"},
+            "SM concurrency: a table absent at preparation stays intact while absent, and is not taken as intact once present (null against a digest)");
         a=wild.PreviewRecords(o,all,Op(A));wild.Apply(a);
         check(Count(f)==count+1,"SM concurrency: prepared again over the current table, it applies");
     }
