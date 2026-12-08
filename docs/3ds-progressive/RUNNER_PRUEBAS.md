@@ -122,7 +122,10 @@ No usa ROMs ni proyectos y no ejecuta ningún perfil.
 - identidades repetidas en aplicaciones independientes (también de un perfil), con su semilla registrada;
 - semillas `dr-seed-1` derivadas y explícitas, `legacy-int32` negativas y ausentes;
 - varios Global Templates consecutivos como flujos heredados incrustados, entre operaciones modernas;
-- templates compuestos completos, incompletos y con una parte deshecha;
+- templates compuestos completos, incompletos, con una parte deshecha o con operaciones intercaladas;
+- la identidad de ejecución con flujos (semilla alterada o falsificada) y sin ellos;
+- contenidos de operaciones omitidas, también con varios contenidos y uno ausente;
+- limitaciones en cadena y recetas capturadas con varios tipos de operaciones manuales (PV1-STRIP-ORDER);
 - templates incorporados, MT y tutores con varios sorteos y marcadores CRO/CRR;
 - dependencias de orden por flujo de datos, precondiciones y huellas de entrada;
 - operaciones locales, restauraciones, entradas sin extensión, alteradas, extensiones corruptas o incompatibles, contenidos ausentes y rutas locales;

@@ -180,14 +180,15 @@ Las opciones fijan la hora, el nombre, el autor, la descripción, la identidad d
 - Una operación aleatoria sin semilla registrada queda `derived`, con reproducción `rules` y la omisión `seed`: recibirá una semilla nueva al aplicarse y no reproduce el resultado original. No se inventa una semilla histórica.
 
 **Global Template.** Cada aplicación es un flujo incrustado con su semilla registrada.
+- La receta incorporada pasó por `ShareableProfile.Strip` al capturarse, que agrupa por tipo las operaciones manuales (PV1-STRIP-ORDER). Si su fase base tiene operaciones manuales de varios tipos, el orden original no se puede comprobar: el bloque declara la omisión `orden-manual` y el flujo baja a `rules`. Las operaciones que nombra un paso de la secuencia conservan su orden por clave.
 - La receta incorporada se convierte con las reglas de «Formatos anteriores». Nunca se reconstruye desde los nombres de las acciones.
 - Sus filas por acción no son operaciones.
 - Lo que su captura omitió se declara como omisión de su bloque.
 - Sin receta incorporada, sin semilla o con una receta que no se puede convertir, la aplicación se omite.
 
 **Bloques compuestos** (templates del estudio):
-- Un bloque completo (`BlockComplete`) es una sola operación, en la posición de su cierre. Se le quitan las identidades del bloque (`Block`, `Role`, `Parts`) y reúne las huellas y precondiciones de sus partes.
-- Si otra operación se aplicó entre sus partes, se declara la omisión `orden`.
+- Un bloque completo (`BlockComplete`) cuyas partes son consecutivas es una sola operación, en la posición de su cierre. Se le quitan las identidades del bloque (`Block`, `Role`, `Parts`) y reúne las huellas y precondiciones de sus partes.
+- Si otro cambio se aplicó entre sus partes, el bloque no se traslada: se omite parte por parte (`block-interleaved`), porque su orden real no tiene representación.
 - Un bloque incompleto se omite, parte por parte; nunca se presenta como completo.
 
 **Dependencias.**
@@ -204,7 +205,7 @@ Las opciones fijan la hora, el nombre, el autor, la descripción, la identidad d
 - los marcadores CRO/CRR desconocidos;
 - los bloques incompletos.
 
-Nada se recorta dentro de una operación. Una operación incluida que lee o exige un archivo escrito por una operación omitida recibe la omisión `precedente:<archivo>` y su reproducción baja a `rules`. Un historial con alguna omisión nunca da un perfil completo.
+Nada se recorta dentro de una operación. Solo quedan en `embedded` los contenidos de las operaciones incluidas. Una operación incluida que lee o exige un archivo escrito por una operación omitida recibe la omisión `precedente:<archivo>` y su reproducción baja a `rules`. La limitación se propaga en cadena: quien lee un archivo escrito por una operación incluida con alguna omisión recibe `precedente-limitado:<archivo>` y también baja a `rules`. Una escritura posterior no borra la limitación de un archivo, porque puede seguir en las partes que no tocó. Un historial con alguna omisión nunca da un perfil completo.
 
 **Cobertura y reproducción.** La reproducción de cada operación es la mínima entre la potencial del historial (que ya rebaja los bloques incompletos y los contenidos no disponibles), el máximo del tipo y las limitaciones anteriores. Nunca se eleva. Las verificaciones del historial no se trasladan: un perfil creado no adquiere reproducción acreditada.
 
@@ -218,7 +219,7 @@ Nada se recorta dentro de una operación. Una operación incluida que lee o exig
 
 - La codificación `drc-json-1` es la de `HistoryCanonical`. No depende del orden de las propiedades, la sangría ni el escape de las cadenas. El orden de los arrays sí cuenta, y los números conservan su texto literal (`10` ≠ `10.0`). Se aplica al modelo, así que una propiedad opcional ausente y una explícitamente nula son el mismo documento.
 - `fingerprint`: la operación sin `fingerprint`.
-- `operationsSha256`: el array de operaciones con sus huellas. Cambia si se altera o se mueve una operación.
+- `operationsSha256`: el array de operaciones con sus huellas. Cambia si se altera o se mueve una operación. Es la identidad de ejecución (`ProfileOperationsSha256` de la aplicación y de las verificaciones). Con flujos incrustados (P1.4-C1) es la huella de `{ operations, streams }`: cubre también sus definiciones y semillas, de modo que cambiar la semilla de un flujo cambia la identidad de ejecución. Sin flujos sigue siendo la del array, como antes.
 - `documentSha256`: el documento sin `integrity`, que es la única propiedad que contiene estas huellas.
 - Los contenidos incorporados se verifican por su clave (SHA-256 de sus bytes).
 - Las huellas se escriben en hexadecimal en mayúsculas. Se rechaza cualquier otra grafía.
