@@ -131,12 +131,13 @@ public sealed partial class ProjectHistory
     }
     /// <summary>
     /// A proposal is frozen with the files it read (P1.3-D). If any of them changed or disappeared since, its result no longer
-    /// follows from the credited inputs: the commit is rejected before anything is written. The targets of the commit are left to
-    /// their editor and to the transaction, which check them; content embedded from outside the project travels with the entry.
+    /// follows from the credited inputs: the commit is rejected before anything is written. The files it replaces are checked by
+    /// the transaction; a target left unchanged is not replaced, so it is checked here. Content embedded from outside the project
+    /// travels with the entry.
     /// </summary>
     private void RejectStale(HistoryOperation operation,IReadOnlyList<FileChange> files)
     {
-        var written=files.Select(f=>Path.GetFullPath(f.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var written=files.Where(f=>f.Changed).Select(f=>Path.GetFullPath(f.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach(var dependency in operation.Dependencies)
         {
             if(dependency.Kind!="file"||dependency.Sha256 is null||dependency.Ref.StartsWith("external:",StringComparison.Ordinal))continue;
@@ -228,8 +229,8 @@ public sealed partial class ProjectHistory
 }
 
 /// <summary>A proposal whose inputs changed after it was prepared: nothing was written.</summary>
-internal sealed class StaleProposalException(string dependency):InvalidOperationException(
-    $"La propuesta quedó desactualizada: «{dependency}» cambió desde que se preparó. No se escribió nada; prepárala de nuevo.")
+internal sealed class StaleProposalException(string dependency,string? message=null):InvalidOperationException(
+    message??$"La propuesta quedó desactualizada: «{dependency}» cambió desde que se preparó. No se escribió nada; prepárala de nuevo.")
 {
     internal string Dependency {get;}=dependency;
 }

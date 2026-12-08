@@ -202,7 +202,10 @@ public sealed partial class GameMartService
             ["SinglePurchase"]=_singlePurchase,["SinglePurchaseExempt"]=HistoryCapture.Numbers(SinglePurchaseExempt.Select(i=>(int)i))};
         if(problem is not null)config["Diagnostic"]=problem;
         var preconditions=HistoryRecords.Before(root,[written]);
-        var reads=preview.MintDependencies.Concat(SessionInputs.Prepare(_project.GameConfiguration,false,"item").Reads).ToArray();
+        // The item archive is consumed once, when the preview patches prices and vitamins (ItemOriginal); the shop steps read only
+        // item names. Its fingerprint is the one of those bytes, not of the file now.
+        var itemPath=Path.Combine(_project.GameConfiguration.RomFS,_project.GameConfiguration.GetGARCReference("item").Reference);
+        var reads=preview.MintDependencies.Concat(preview.ItemOriginal is {} items?[(itemPath,SHA256.HashData(items))]:Array.Empty<(string,byte[])>()).ToArray();
         var seeds=steps.Where(s=>s["Seed"] is not null).Select(s=>s["Seed"]!.GetValue<int>()).ToArray();
         var capture=seeds.Length>0?HistoryCapture.Seeded("shops.randomize",config,Rng is {Scheme:RngContext.DerivedScheme} rng?rng:RngContext.Legacy(seeds[0],RngContext.LocalRandom),reads)
             :steps.Any(s=>s["Action"]!.GetValue<string>()!=Manual)||_singlePurchaseExempt is not null?new("shops.presets",config){Reads=reads,Reason=HistoryCapture.SessionTables}

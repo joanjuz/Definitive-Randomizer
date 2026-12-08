@@ -146,9 +146,10 @@ public sealed class GameLevelUpService:ILevelUpSource
         var sets=files.Select(data=>new Learnset6(data)).ToArray();
         var effective=settings;
         // The power order reads the move data now on disk (CSV balances and edits included), not a cached copy. The legacy path
-        // reloads it whole, as it always did; a new operation reloads only the tables that differ from their files. Without the
-        // option nothing is reloaded, so the previous behaviour and its random sequence stay identical.
-        if(!metronome&&settings.ScalePowerByLevel&&!SessionInputs.Refreshes(rng))_config.InitializeMoves();
+        // always read the file (it reloaded it whole; now only if it differs, with the same content); a new operation reloads
+        // only the tables that differ. Without the option nothing is reloaded, so the previous behaviour and its random
+        // sequence stay identical.
+        if(!metronome&&settings.ScalePowerByLevel&&!SessionInputs.Refreshes(rng))SessionInputs.Prepare(_config,true,"move");
         // Metronome reads no table: it credits none.
         var reads=metronome?SessionInputs.Prepare(_config,rng):SessionInputs.Prepare(_config,rng,"personal","move");
         if(metronome)

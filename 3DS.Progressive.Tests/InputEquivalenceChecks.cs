@@ -31,6 +31,10 @@ internal static class InputEquivalenceChecks
             Missing(version,check,reject);
         }
         Machines(check,reject);
+        Draws(check,reject);
+        Concurrency(check,reject);
+        UnchangedTarget(check,reject);
+        Marts(check,reject);
         if(OperatingSystem.IsWindows())foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})Trainers(version,check);
     }
 
@@ -125,8 +129,10 @@ internal static class InputEquivalenceChecks
             byte[] snapshot=entry.Snapshot();
             check(!Equivalent(f.Game,"personal"),version+" core: a record changed only in memory is detected");
             check(entry.HP==hp&&entry.Snapshot().SequenceEqual(snapshot),version+" core: reading a record back writes nothing into it");
-            var personal=f.Game.Personal;f.Game.LoadTable("personal",File.ReadAllBytes(f.PersonalPath));
+            var personal=f.Game.Personal;byte[][] held=personal.Table.Select(p=>p.Snapshot()).ToArray();
+            f.Game.LoadTable("personal",File.ReadAllBytes(f.PersonalPath));
             check(!ReferenceEquals(personal,f.Game.Personal)&&Equivalent(f.Game,"personal")&&Equivalent(f.Game,"move"),version+" core: LoadTable reloads only that table, from the given bytes");
+            check(personal.Table.Select(p=>p.Snapshot()).Zip(held).All(x=>x.First.SequenceEqual(x.Second)),version+" core: reloading replaces the table; the objects an engine already holds keep their records");
         }
     }
 
@@ -273,6 +279,110 @@ internal static class InputEquivalenceChecks
         check(File.ReadAllBytes(code).SequenceEqual(before)&&Count(f)==count,label+": nothing written and nothing recorded");
         var retry=new GameMachineTutorService(f.Session);retry.RandomizeMachines(Op(A));retry.SaveMachines();
         check(Count(f)==count+1&&Recorded(f,"move"),label+": a new draw over the current files is saved and credits the move file");
+    }
+
+    /// <summary>
+    /// Several draws of one Gen7 draft that read different versions of the move file are not merged into one fingerprint: the
+    /// draft is rejected. Draws over the same file keep one fingerprint (review point 1).
+    /// </summary>
+    private static void Draws(Action<bool,string> check,Action<Action,string> reject)
+    {
+        foreach(bool tutors in new[]{false,true})
+        {
+            string label="USUM "+(tutors?"tutors":"MT")+" draws";
+            using var f=new Fixture(GameVersion.USUM);HistoryCaptureChecks.SetupMachines7(f,tutors:tutors);int count=Count(f);
+            var e=new GameMachineTutorService(f.Session);
+            void Draw(Guid id){if(tutors)e.RandomizeTutorMoves(Op(id));else e.RandomizeMachines(Op(id));}
+            void Save(){if(tutors)e.ApplyTutorEdits(e.PreviewTutorEdits());else e.SaveMachines();}
+            var written=Directory.EnumerateFiles(f.Root,"*",SearchOption.AllDirectories).Where(p=>!p.Contains("history",StringComparison.OrdinalIgnoreCase))
+                .ToDictionary(p=>p,File.ReadAllBytes);
+            Draw(A);ChangeMoves(f,13);Draw(B);
+            Exception? error=null;try{Save();}catch(Exception ex){error=ex;}
+            check(error is StaleProposalException,label+": two draws over different move files: rejected, not merged into one fingerprint");
+            check(Count(f)==count&&written.Where(p=>p.Key!=f.MovePath).All(p=>File.ReadAllBytes(p.Key).SequenceEqual(p.Value)),label+": nothing written and nothing recorded");
+            var again=new GameMachineTutorService(f.Session);e=again;Draw(A);Draw(B);Save();
+            var op=f.Session.History.ReadExtended().Links[f.Session.History.Read().Entries[^1].Id].Op!;
+            check(Count(f)==count+1&&op.Dependencies.Count(d=>d.Ref==Ref(f,"move"))==1&&Recorded(f,"move"),label+": two draws over the same move file save with its single fingerprint");
+        }
+    }
+
+    /// <summary>
+    /// The verification lock does not cover the draw that follows: a table replaced after it (another operation reloaded it)
+    /// makes the proposal stale, even with the same file on disk. Untouched tables never reject (review point 2).
+    /// </summary>
+    private static void Concurrency(Action<bool,string> check,Action<Action,string> reject)
+    {
+        using var f=HistoryCaptureChecks.Create(GameVersion.SM);
+        var wild=new GameEncounterService(f.Session);int[] all=wild.Entries.Select(e=>e.Id).ToArray();var o=Options(wild,Bst);
+        var eggs=new GameEggMoveService(f.Session);int[] eggIds=eggs.Entries.Select(e=>e.Id).ToArray();var eo=Options(eggs,("Count",7));
+        var a=wild.PreviewRecords(o,all,Op(A));var b=eggs.Preview(eo,eggIds,Op(B));int count=Count(f);
+        wild.Apply(a);eggs.Apply(b);
+        check(Count(f)==count+2,"SM concurrency: two proposals over the same untouched tables both apply");
+        a=wild.PreviewRecords(o,all,Op(A));count=Count(f);f.Game.InitializePersonal();f.Game.InitializeMoves();wild.Apply(a);
+        check(Count(f)==count+1,"SM concurrency: reloading the same contents (as editors do after saving) rejects nothing");
+        a=wild.PreviewRecords(o,all,Op(A));count=Count(f);string target=ModuleChecks.PathFor(f,"encdata");byte[] before=File.ReadAllBytes(target);
+        // Another operation reloads Personal with other contents while this proposal waits.
+        ChangePersonal(f,31);_=new GameEvolutionService(f.Session).Preview(Options(new GameEvolutionService(f.Session),("Operation",1)),[1],Op(B));
+        Exception? error=null;try{wild.Apply(a);}catch(Exception ex){error=ex;}
+        check(error is StaleProposalException {Dependency:"personal"}&&File.ReadAllBytes(target).SequenceEqual(before)&&Count(f)==count,
+            "SM concurrency: a table reloaded with other contents after the verification makes the waiting proposal stale; nothing written");
+        // A record changed in memory after the verification, with the file as it was credited.
+        a=wild.PreviewRecords(o,all,Op(A));f.Game.Personal.Table[3].HP++;error=null;try{wild.Apply(a);}catch(Exception ex){error=ex;}
+        check(error is StaleProposalException {Dependency:"personal"}&&File.ReadAllBytes(target).SequenceEqual(before)&&Count(f)==count,
+            "SM concurrency: a table changed in memory after the verification makes the waiting proposal stale, though its file is unchanged");
+        f.Game.Personal.Table[3].HP--;
+        a=wild.PreviewRecords(o,all,Op(A));wild.Apply(a);
+        check(Count(f)==count+1,"SM concurrency: prepared again over the current table, it applies");
+    }
+
+    /// <summary>A target left unchanged keeps its credited fingerprint: changed outside, the operation is not recorded (review point 3).</summary>
+    private static void UnchangedTarget(Action<bool,string> check,Action<Action,string> reject)
+    {
+        using var f=HistoryCaptureChecks.Create(GameVersion.USUM);var history=f.Session.History;
+        string path=ModuleChecks.PathFor(f,"evolution");byte[] bytes=File.ReadAllBytes(path);
+        var files=new[]{new FileChange(path,bytes,bytes)};
+        var capture=new CapturedOperation("evolutions.customize",new System.Text.Json.Nodes.JsonObject{["Scope"]="All"}){Rng=Op(A),Potential="seeded"};
+        var operation=HistoryCaptureDescribe(f,capture,files);int count=Count(f);
+        ChangeEvolutions(f,21);byte[] changed=File.ReadAllBytes(path);
+        Exception? error=null;try{history.Commit(files,"Evoluciones","Randomizar Evoluciones",[],null,operation:operation);}catch(Exception ex){error=ex;}
+        check(error is StaleProposalException {Dependency:var d}&&d==Ref(f,"evolution")&&Count(f)==count&&File.ReadAllBytes(path).SequenceEqual(changed),
+            "USUM unchanged target: changed outside before applying, the operation without changes is rejected; nothing written or recorded");
+        var evo=new GameEvolutionService(f.Session);int[] ids=evo.Entries.Select(e=>e.Id).ToArray();
+        var none=evo.Preview(Options(evo,("Operation",0),("Species",0),("Trade",0)),ids,Op(A));
+        ChangeEvolutions(f,22);count=Count(f);
+        reject(()=>evo.Apply(none),"USUM unchanged target: through the editor, a proposal without changes over a target changed outside is rejected");
+        check(Count(f)==count,"USUM unchanged target: through the editor nothing is recorded");
+    }
+    private static HistoryOperation HistoryCaptureDescribe(Fixture f,CapturedOperation capture,IReadOnlyList<FileChange> files)=>
+        HistoryCapture.Describe(f.Session.History.ProjectRoot,capture,files)!;
+
+    /// <summary>Gen7 shops credit the item archive with the bytes the preview patched, never the file read later (review point 4).</summary>
+    private static void Marts(Action<bool,string> check,Action<Action,string> reject)
+    {
+        using var f=new Fixture(GameVersion.SM);string[] names=HistoryCaptureChecks.SetupMartsSm(f);
+        names[16]="Rare Candy";f.Game.GameTextStrings[f.Game.GameText.First(t=>t.Name==TextName.ItemNames).Index]=names;
+        var session=Fixture.CreateSession(f.Game,f.Root,f.PersonalPath);
+        string itemPath=ModuleChecks.PathFor(f,"item");
+        var random=NativeGen7MartBridge.Prepare(new GameMartService(session),new Gen7MartState(RandomRegular:true),Op(A));
+        check(random.ItemOriginal is null&&random.Capture is not null&&!random.Capture.Reads.Any(r=>Path.GetFullPath(r.Path).Equals(Path.GetFullPath(itemPath),StringComparison.OrdinalIgnoreCase)),
+            "SM shops: randomized inventories read only item names; the item archive is not credited");
+        var e=new GameMartService(session);e.AddRareCandies();var candy=e.Prepare();
+        byte[] consumed=candy.ItemOriginal!;
+        ChangeItems(f);
+        check(candy.Capture!.Reads.Single(r=>Path.GetFullPath(r.Path).Equals(Path.GetFullPath(itemPath),StringComparison.OrdinalIgnoreCase)).Fingerprint
+            .SequenceEqual(System.Security.Cryptography.SHA256.HashData(consumed)),"SM shops: the price patch credits the item bytes it patched, taken when it read them");
+        int count=Count(f);byte[] changed=File.ReadAllBytes(itemPath);
+        reject(()=>e.Apply(candy),"SM shops: the item archive changed after the preview: rejected");
+        check(Count(f)==count&&File.ReadAllBytes(itemPath).SequenceEqual(changed),"SM shops: nothing written and nothing recorded");
+        var again=new GameMartService(session);again.AddRareCandies();var fresh=again.Prepare();again.Apply(fresh);
+        var op=f.Session.History.ReadExtended().Links[f.Session.History.Read().Entries[^1].Id].Op!;
+        check(op.Dependencies.Any(d=>d.Ref==Ref(f,"item")&&d.Sha256==ProjectHistory.Hash(changed)),"SM shops: prepared again, the record keeps the fingerprint of the item bytes it read");
+    }
+    private static void ChangeItems(Fixture f)
+    {
+        var files=ModuleChecks.Read(f,"item");
+        for(int i=1;i<files.Length;i++){var item=new Item(files[i]){BuyPrice=700+i};files[i]=item.Write();}
+        f.WriteGarc(ModuleChecks.PathFor(f,"item"),files,f.Game.GetGARCReference("item"));
     }
 
     /// <summary>Trainers read Personal, moves, Level Up and evolutions from the session (validation 2, 3 and 4).</summary>

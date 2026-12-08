@@ -20,8 +20,19 @@ namespace ThreeDS.Progressive.Services;
 internal sealed class SessionInputs
 {
     internal const string Verified="Las tablas de la sesión que usa coincidían con los archivos acreditados.";
-    private SessionInputs(IReadOnlyList<(string Path,byte[] Fingerprint)> reads,IReadOnlyList<string> refreshed,IReadOnlyList<string> divergent)
-    {Reads=reads;Refreshed=refreshed;Divergent=divergent;}
+    private readonly GameConfig _config;
+    private readonly IReadOnlyList<(string Name,byte[]? Digest)> _held;
+    private SessionInputs(GameConfig config,IReadOnlyList<(string Path,byte[] Fingerprint)> reads,IReadOnlyList<string> refreshed,IReadOnlyList<string> divergent,
+        IReadOnlyList<(string Name,byte[]? Digest)> held)
+    {_config=config;Reads=reads;Refreshed=refreshed;Divergent=divergent;_held=held;}
+    /// <summary>The records the session holds for <paramref name="name"/>, as one digest (lengths included).</summary>
+    private static byte[]? Digest(GameConfig config,string name)
+    {
+        if(config.TableRecords(name) is not {} records)return null;
+        using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach(var record in records){hash.AppendData(BitConverter.GetBytes(record.Length));hash.AppendData(record);}
+        return hash.GetHashAndReset();
+    }
     /// <summary>The credited files with the fingerprint of the bytes the operation reads.</summary>
     internal IReadOnlyList<(string Path,byte[] Fingerprint)> Reads {get;}
     /// <summary>Session tables loaded again because they were missing or differed from their file.</summary>
@@ -63,10 +74,26 @@ internal sealed class SessionInputs
                 if(refresh||memory is null){config.LoadTable(name,bytes);refreshed.Add(name);reads.Add((path,fingerprint));continue;}
                 divergent.Add(name);
             }
+            // What the operation is about to read from the session.
+            var held=names.Distinct(StringComparer.Ordinal).Where(GameConfig.SessionTables.Contains).Select(n=>(n,Digest(config,n))).ToArray();
+            return new(config,reads,refreshed,divergent,held);
         }
-        return new(reads,refreshed,divergent);
     }
     private static bool Same(byte[][] a,byte[][]? b)=>b is not null&&a.Length==b.Length&&a.Zip(b).All(p=>p.First.AsSpan().SequenceEqual(p.Second));
+
+    /// <summary>
+    /// Whether the session still holds the records this operation read. The lock above covers the check and the reload, not
+    /// the draw that follows; a table changed meanwhile (reloaded with other contents, edited in memory) may have given the
+    /// draw part of other data, so the proposal is not applied. Reloading the same contents (the editors reload after saving)
+    /// changes nothing and rejects nothing.
+    /// </summary>
+    internal void EnsureIntact()
+    {
+        lock(_config)
+            foreach(var (name,digest) in _held)
+                if(!(Digest(_config,name) is {} now&&digest is not null?now.SequenceEqual(digest):digest is null))
+                    throw new StaleProposalException(name,$"La tabla «{name}» de la sesión cambió después de preparar la propuesta. No se escribió nada; prepárala de nuevo.");
+    }
 
     /// <summary>
     /// <paramref name="capture"/> with these inputs credited. A divergent legacy run keeps its seed but no longer claims that the
@@ -74,10 +101,16 @@ internal sealed class SessionInputs
     /// </summary>
     internal CapturedOperation Credit(CapturedOperation capture)
     {
+        // One fingerprint per file: two reads of different contents (draws of one draft over a file changed in between) are not
+        // merged into either of them; the proposal is rejected.
+        foreach(var group in capture.Reads.Concat(Reads).GroupBy(r=>Path.GetFullPath(r.Path),StringComparer.OrdinalIgnoreCase))
+            if(group.Select(r=>Convert.ToHexString(r.Fingerprint)).Distinct().Count()>1)
+                throw new StaleProposalException(Path.GetFileName(group.Key),$"La propuesta leyó dos versiones distintas de «{Path.GetFileName(group.Key)}». No se escribió nada; prepárala de nuevo.");
         var reads=capture.Reads.Concat(Reads).DistinctBy(r=>Path.GetFullPath(r.Path),StringComparer.OrdinalIgnoreCase).ToArray();
-        if(Divergent.Count==0)return capture with {Reads=reads,Reason=capture.Reason==HistoryCapture.SessionTables?Verified:capture.Reason};
+        var inputs=capture.Inputs.Append(this).ToArray();
+        if(Divergent.Count==0)return capture with {Reads=reads,Inputs=inputs,Reason=capture.Reason==HistoryCapture.SessionTables?Verified:capture.Reason};
         string reason=$"Usó tablas de la sesión distintas de sus archivos ({string.Join(", ",Divergent)}): resultado heredado, no acreditado.";
-        return capture with {Reads=reads,Potential=capture.Potential is "seeded" or "exact"?"rules":capture.Potential,
+        return capture with {Reads=reads,Inputs=inputs,Potential=capture.Potential is "seeded" or "exact"?"rules":capture.Potential,
             Reason=capture.Reason is null||capture.Reason==HistoryCapture.SessionTables?reason:capture.Reason+" "+reason};
     }
 }

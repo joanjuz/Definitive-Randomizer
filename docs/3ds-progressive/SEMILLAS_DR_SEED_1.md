@@ -152,7 +152,9 @@ La sesión mantiene en memoria Personal, movimientos, Level Up y evoluciones (`G
 - **Entrenadores:** antes recargaban siempre las cuatro tablas. Ahora recargan solo las distintas, con el mismo resultado en todas las rutas.
 - **Level Up con orden por potencia:** la ruta heredada sigue recargando el archivo de movimientos completo, como antes.
 - **Tabla ausente o ilegible:** una operación nueva se detiene antes de sortear, sin escribir nada. Una heredada no la acredita.
-- **Aplicación:** `ProjectHistory.Commit` recalcula las huellas de las dependencias que no escribe. Si alguna cambió o falta, lanza `StaleProposalException` antes de escribir. Los destinos del guardado los verifican su editor y la transacción. Las aplicaciones en bloque (templates compuestos) quedan fuera, para P1.4.
+- **Aplicación:** `ProjectHistory.Commit` recalcula las huellas de las dependencias que no reemplaza, incluidos los destinos que quedan sin cambios. Si alguna cambió o falta, lanza `StaleProposalException` antes de escribir nada. La transacción verifica los archivos que reemplaza. Las aplicaciones en bloque (templates compuestos) quedan fuera, para P1.4.
+- **Una huella por archivo:** si los sorteos de un mismo borrador (MT y tutores Gen7) leyeron versiones distintas de un archivo, la propuesta se rechaza; no se elige ninguna. Esos sorteos solo consumen el número de movimientos, pero el registro guarda una sola huella por archivo y no puede representar dos lecturas.
+- **Concurrencia:** el cerrojo de `GameConfig` protege la comprobación y la recarga; es un cerrojo hoja que no toma el generador ni el cerrojo del motor de entrenadores, así que no altera el orden aprobado en P1.3-B. Recargar sustituye la tabla sin modificar los objetos que un motor ya tiene. La propuesta conserva un resumen de los registros que verificó. Si al aplicarla la sesión tiene otros (recargada con otro contenido o modificada en memoria), se rechaza aunque el archivo coincida. Recargar el mismo contenido no rechaza nada.
 - **Registro:** el motivo de una operación verificada es «Las tablas de la sesión que usa coincidían con los archivos acreditados.». La capacidad sigue en `seeded`: la reproducción no se ha verificado comparando salidas (P1.3-E).
 
 ### Dependencias por editor
@@ -171,8 +173,8 @@ La sesión mantiene en memoria Personal, movimientos, Level Up y evoluciones (`G
 | Estáticos Gen6, intercambios Gen6 | `personal` | Su archivo, fijado al abrir el editor. |
 | Hierba de zona de captura (X/Y) | `personal` | Solo cuando sortea. |
 | MT/MO y tutores Gen7 | `move` (solo el número de movimientos) | `code`, tienda de tutores. Cada sorteo verifica y acredita lo que leyó. |
-| Tiendas Gen7 | — | `item`, dependencias de mentas |
-| MT/MO y tutores Gen6, compatibilidades, tiendas Gen6, Pickup, objetos de campo | — | Sus archivos, fijados al abrir el editor y verificados al aplicar. Los tutores ORAS usan el número de movimientos fijado al abrir. |
+| Tiendas Gen7 | — | `item` solo cuando la vista previa parchea precios o vitaminas, con la huella de los bytes que parchea; dependencias de mentas. Los pasos de inventario leen solo nombres de objetos. |
+| MT/MO y tutores Gen6, compatibilidades, tiendas Gen6, Pickup, objetos de campo | — | Sus archivos, fijados al abrir el editor y verificados al aplicar. Los tutores ORAS fijan el número de movimientos al abrir el editor y no lo acreditan: ningún editor cambia ese número. |
 
 ## Límites
 

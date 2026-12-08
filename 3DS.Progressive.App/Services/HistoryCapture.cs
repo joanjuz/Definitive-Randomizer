@@ -14,6 +14,8 @@ internal sealed record CapturedOperation(string Type,JsonObject Config)
 {
     internal RngContext? Rng {get;init;}
     internal IReadOnlyList<(string Path,byte[] Fingerprint)> Reads {get;init;}=[];
+    /// <summary>The session tables verified before the draw; they must still be held when the proposal is applied.</summary>
+    internal IReadOnlyList<SessionInputs> Inputs {get;init;}=[];
     internal IReadOnlyList<byte[]> Embedded {get;init;}=[];
     internal IReadOnlyList<HistoryReference> Preconditions {get;init;}=[];
     internal string Coverage {get;init;}="complete";
@@ -44,6 +46,7 @@ internal static class HistoryCapture
     internal static HistoryOperation? Describe(string root,CapturedOperation? capture,IReadOnlyList<FileChange> targets)
     {
         if(capture is null||IsSuppressed)return null;
+        foreach(var inputs in capture.Inputs)inputs.EnsureIntact();
         // Previous fingerprints: of every file the commit may write, and of the other files that were read.
         var files=targets.Select(f=>(f.Path,f.Fingerprint)).Concat(capture.Reads)
             .Select(f=>new HistoryReference("file",Reference(root,f.Path),Convert.ToHexString(f.Fingerprint)))
