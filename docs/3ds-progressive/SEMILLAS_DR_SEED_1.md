@@ -250,7 +250,8 @@ Alcance de la acreditación:
 - **Qué se reproduce:** los contextos RNG registrados, aplicados mediante los servicios reales, paso a paso y con las mismas opciones que fija el probe. No es la ejecución íntegra desde un perfil: los perfiles y Batch no crean ni consumen contextos `dr-seed-1` (P1.4).
 - **Verificada:** la reproducción de las secuencias de la tabla, en esos títulos, sobre una extracción inicial idéntica y en el mismo ejecutable: las mismas operaciones, en el mismo orden, con las opciones del probe.
 - **Potencial, no verificada:** otros títulos de la misma familia (X, AS, Sol, Ultra Sol), otras opciones, otros órdenes, Batch, perfiles y otra versión de la aplicación.
-- **Fuera:** la reproducción del contenedor `.3ds` (la reconstrucción no es determinista en los 0x2C bytes de `CardInfo.InitialData` del NCSD; se comparan componentes, nunca contenedores) y la validación jugable.
+- **Fuera:** la reproducción del contenedor `.3ds`. La reconstrucción no es determinista en los 0x2C bytes de `CardInfo.InitialData` del NCSD, así que se comparan componentes, nunca contenedores.
+- **Validación jugable:** el propietario aprobó las dos candidatas, Y y Ultra Luna, con las 16 comprobaciones (8 por juego) y cerró P1.3. La aprobación cubre esas dos imágenes y sus secuencias. No se extiende a Rubí Omega ni a Luna, que solo tienen acreditación binaria, ni a otros títulos u opciones.
 
 ## Límites
 
@@ -263,4 +264,4 @@ Alcance de la acreditación:
 
   Todos se recalculan desde las opciones y las tablas en cada ejecución, bajo el cerrojo del motor. Una ejecución con otras opciones en medio no cambia el resultado siguiente.
 - **`FirstMoveSequence`:** es el único estado estático aleatorio registrado. El saneado de movimientos de los entrenadores Gen7 lo usa, y se prueba por ese camino.
-- Las suites del CI son sintéticas. La reproducción con datos reales solo está acreditada en los escenarios de [P1.3-E](#acreditación-binaria-p13-e), sin validación jugable.
+- Las suites del CI son sintéticas. La reproducción con datos reales solo está acreditada en los escenarios de [P1.3-E](#acreditación-binaria-p13-e). La validación jugable se limita a las candidatas Y y Ultra Luna.
