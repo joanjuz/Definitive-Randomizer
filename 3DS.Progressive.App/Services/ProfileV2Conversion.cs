@@ -521,8 +521,8 @@ internal static class ProfileV2Converter
             var personal=new JsonArray(entries.Where(e=>e?["Kind"]?.GetValue<string>()=="personal").Select(e=>e!.DeepClone()).ToArray());
             for(int i=personal.Count;i<entries.Count;i++)Omit("text","Textos editados: incluyen texto del juego.");
             manual["Operations"]=kept;manual["Entries"]=personal;
-            // A mark that did not match is left as it came: it still accredits nothing.
-            if(ordered)ManualOrder.Set(manual,true);
+            // A mark that did not match leaves: after the filter it could match by accident and accredit an order nobody recorded.
+            ManualOrder.Set(manual,ordered);
             if(kept.Count==0&&personal.Count==0)native.Remove("ManualEdits");
         }
         if(native["MasterBatches"] is JsonObject batches)

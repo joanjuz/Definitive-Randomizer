@@ -523,6 +523,23 @@ internal static class ProfileV2HistoryChecks
         check(!Limited(FromCapture(sequence)),"Order_ExplicitSequenceNotLimited");
         var converted=ProfileV2Converter.FromGlobalTemplate(Encoding.UTF8.GetBytes(captured.ToJson()),new(Now,AppVersion:"1")).Document;
         check(Names(converted).SequenceEqual(keys),"Order_MarkedRecipeConvertsWithoutBlock");
+
+        // The conversion filter: a mark that did not match before it never comes back, even when the filtered list matches it again.
+        var pair=(JsonObject)JsonNode.Parse(GlobalTemplateDocument.FromHistory(Edits(A+":1",B+":2"),"USUM",7,null).ToJson())!;
+        pair["Actions"]!.AsArray().Insert(0,new JsonObject{["Id"]="trainers.randomize",["Parameters"]=new JsonObject()});
+        var tampered=(JsonObject)pair.DeepClone();
+        tampered["ProgressiveApp"]!["ManualEdits"]!["Operations"]!.AsArray().Insert(1,Manual("resources","resources:c"));
+        check(!ManualOrder.Accredited(tampered["ProgressiveApp"]!["ManualEdits"] as JsonObject),"Order_UnmarkedInsertionInvalidates");
+        var stale=ProfileV2Converter.Build((JsonObject)tampered.DeepClone(),"USUM","order");
+        var frame=stale.Operations.Single(o=>o.Type==ProfileOperationRegistry.LegacyBlock).Config["recipe"]!["ProgressiveApp"]!["ManualEdits"]!.AsObject();
+        check(stale.Root["ProgressiveApp"]!["ManualEdits"]!["Operations"]!.AsArray().Count==2&&stale.Root["ProgressiveApp"]!["ManualEdits"]![ManualOrder.Node] is null&&
+            frame[ManualOrder.Node] is null,"Order_ConversionDropsInvalidMark");
+        var valid=(JsonObject)pair.DeepClone();
+        var validManual=valid["ProgressiveApp"]!["ManualEdits"]!.AsObject();
+        validManual["Operations"]!.AsArray().Insert(1,Manual("resources","resources:c"));
+        ManualOrder.Set(validManual,true);
+        var carried=ProfileV2Converter.Build(valid,"USUM","order").Root["ProgressiveApp"]!["ManualEdits"] as JsonObject;
+        check(carried!["Operations"]!.AsArray().Count==2&&ManualOrder.Accredited(carried),"Order_ConversionKeepsValidMark");
     }
 
     private static void Size(Action<string,string,Action> code)
