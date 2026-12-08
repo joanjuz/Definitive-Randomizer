@@ -112,6 +112,7 @@ internal static class ProfileV2HistoryChecks
         Size(Code);
         Project(check,reject);
         Review(check,Code);
+        StripOrder(check);
     }
 
     // ---- a mixed history ---------------------------------------------------------------------------------------------
@@ -430,6 +431,115 @@ internal static class ProfileV2HistoryChecks
         check(mixed.Operations.Single(o=>o.Type=="tutors.randomize").Coverage.Omitted.Any(o=>o.What=="precedente-limitado:romfs/a/1/0/5"),"StripOrder_ReadersLimited");
         var single=f.Create().Document.Operations.Single(o=>o.Type==ProfileOperationRegistry.LegacyBlock);
         check(!single.Coverage.Omitted.Any(o=>o.What=="orden-manual")&&single.Reproduction.Potential=="seeded","StripOrder_SingleKindNotLimited");
+    }
+
+    // ---- PV1-STRIP-ORDER: preserved order and its evidence ----------------------------------------------------------
+
+    private static JsonObject Manual(string kind,string key)=>new(){["Kind"]=kind,["Key"]=key,
+        ["Payload"]=kind=="resources"?new JsonObject{["Files"]=new JsonArray()}:new JsonObject()};
+    private static HistoryDocument Edits(params string[] keys)=>new(2,"USUM","p",keys.Select((key,i)=>new HistoryEntry(Guid.NewGuid(),
+        new DateTimeOffset(2026,12,1,10,i,0,TimeSpan.Zero),"Editor","Editar",[],new Dictionary<string,string>{["ManualOperation"]=Manual(key.Split(':')[0],key).ToJsonString()},[],"Edit")).ToArray());
+    /// <summary>The journal capture suffixes each key with its entry: the target names the operation.</summary>
+    private static string Name(JsonObject op)=>(op["Target"]??op["Key"])!.GetValue<string>();
+    private static IEnumerable<string> Names(ProfileV2Document d)=>d.Operations.Select(o=>o.Config["operation"] as JsonObject).OfType<JsonObject>().Select(Name);
+    private static string Order(GlobalTemplateDocument doc)=>string.Join(" ",ManualOperations.Read(doc).Select(Name));
+    private static JsonObject? ManualNode(GlobalTemplateDocument doc)=>doc.Section("ProgressiveApp")?["ManualEdits"] as JsonObject;
+    /// <summary>A recipe as a file of an earlier version carries it: the same operations, no evidence of their order.</summary>
+    private static GlobalTemplateDocument Unmarked(GlobalTemplateDocument doc)
+    {
+        var copy=doc.Clone();var app=copy.Section("ProgressiveApp")!.AsObject();app["ManualEdits"]!.AsObject().Remove(ManualOrder.Node);
+        copy.SetSection("ProgressiveApp",app);return copy;
+    }
+    private static (byte[] Bytes,JsonObject Config) Captured(GlobalTemplateDocument doc)
+    {
+        var captured=HistoryGlobalCapture.Describe(doc,7,Path.Combine(Path.GetTempPath(),"dr-order-project"),"USUM",7);
+        return (captured.Embedded.Single(),captured.Config);
+    }
+    private static ProfileV2Document FromCapture(GlobalTemplateDocument doc)
+    {
+        var (bytes,config)=Captured(doc);var f=new Fixture();string sha=f.Blob(bytes);
+        f.Add("Aplicar Global Template",Fixture.Op("global-template.apply",(JsonObject)config.DeepClone(),RngContext.Legacy(7,RngContext.GlobalUtilRand).Describe(),potential:"seeded",embedded:[sha],
+            coverage:config["Omitted"]!.AsArray().Count>0?"partial":"complete"),["romfs/a/1/0/5"],new Dictionary<string,string>{["GlobalTemplateSnapshot"]="{}",["GlobalApplication"]="o"});
+        return f.Create().Document;
+    }
+    private static bool Limited(ProfileV2Document d)=>d.Operations.Any(o=>o.Coverage.Omitted.Any(x=>x.What=="orden-manual"));
+
+    private static void StripOrder(Action<bool,string> check)
+    {
+        const string A="typechart",B="shiny";
+        string[] keys=[A+":1",B+":2",A+":3",B+":4"];
+        var captured=GlobalTemplateDocument.FromHistory(Edits(keys),"USUM",7,null);
+        check(Order(captured)==string.Join(" ",keys)&&ManualOrder.Accredited(ManualNode(captured)),"Order_JournalCaptureAccredited");
+
+        // Strip: interleaved and repeated kinds stay; leaving something out does not move the rest.
+        var copy=captured.Clone();
+        check(ShareableProfile.Strip(copy).Count==0&&Order(copy)==string.Join(" ",keys)&&ManualOrder.Accredited(ManualNode(copy)),"Order_StripKeepsInterleaved");
+        var filtered=GlobalTemplateDocument.FromHistory(Edits(A+":1","resources:r",B+":2",A+":3","resources:s",B+":4"),"USUM",7,null);
+        var left=ShareableProfile.Strip(filtered);
+        check(Order(filtered)==string.Join(" ",keys)&&left.Single() is {What:"resources",Count:2}&&ManualOrder.Accredited(ManualNode(filtered)),"Order_FilterKeepsRestAndCounts");
+        var old=Unmarked(captured);ShareableProfile.Strip(old);
+        check(Order(old)==string.Join(" ",keys)&&ManualNode(old)![ManualOrder.Node] is null,"Order_StripNeverAccredits");
+
+        // Whatever reorders without knowing the mark invalidates it, as an earlier version grouping by kind would.
+        var grouped=(JsonObject)ManualNode(captured)!.DeepClone();
+        grouped["Operations"]=new JsonArray(grouped["Operations"]!.AsArray().GroupBy(o=>o!["Kind"]!.GetValue<string>()).SelectMany(g=>g).Select(o=>o!.DeepClone()).ToArray());
+        check(!ManualOrder.Accredited(grouped)&&ManualOrder.AtRisk(grouped),"Order_RegroupingBreaksTheMark");
+
+        // Profile V1: export and read.
+        using(var project=DefinitiveGameDataChecks.Create())
+        {
+            var profile=ShareableProfile.Create(project.Session,captured,"Orden","","");
+            var read=ShareableProfile.Parse(profile.ToJson());
+            check(Order(read.Recipe)==string.Join(" ",keys)&&ManualOrder.Accredited(ManualNode(read.Recipe)),"Order_ProfileV1RoundTrip");
+            var earlier=ShareableProfile.Parse(ShareableProfile.Create(project.Session,Unmarked(captured),"Antiguo","","").ToJson());
+            check(!ManualOrder.Accredited(ManualNode(earlier.Recipe))&&Limited(FromCapture(earlier.Recipe)),"Order_EarlierProfileStaysLimited");
+        }
+
+        // Global Template capture in History V3, and the profile built from it.
+        var snapshot=GlobalTemplateDocument.Parse(Encoding.UTF8.GetString(Captured(captured).Bytes),"USUM",7);
+        check(Order(snapshot)==string.Join(" ",keys)&&ManualOrder.Accredited(ManualNode(snapshot)),"Order_HistoryCaptureKeepsIt");
+        var fresh=FromCapture(captured);
+        check(!Limited(fresh)&&Names(fresh).SequenceEqual(keys)&&
+            fresh.Operations.All(o=>o.Reproduction.Potential=="seeded"),"Order_AccreditedCaptureNotLimited");
+        check(Limited(FromCapture(Unmarked(captured))),"Order_EarlierCaptureLimited");
+
+        // A new capture of an affected recipe gains no guarantee: loaded and merged, or applied to a project and rebuilt from its journal.
+        var affected=Unmarked(captured);
+        var merged=GlobalTemplateDocument.FromHistory(Edits(A+":9"),"USUM",7,affected);
+        check(!ManualOrder.Accredited(ManualNode(merged))&&Limited(FromCapture(merged)),"Order_AffectedBaseNotAccredited");
+        var journal=Edits(keys);
+        var applied=new HistoryEntry(Guid.NewGuid(),new DateTimeOffset(2026,12,1,9,0,0,TimeSpan.Zero),"Global Template","Aplicar",[],
+            new Dictionary<string,string>{["GlobalTemplateSnapshot"]=affected.ToJson()},[],"Action");
+        var rebuilt=GlobalTemplateDocument.FromHistory(journal with {Entries=[applied,..journal.Entries]},"USUM",7,null);
+        check(!ManualOrder.Accredited(ManualNode(rebuilt)),"Order_AffectedApplicationNotAccredited");
+        var recorded=applied with {Parameters=new Dictionary<string,string>{["GlobalTemplateSnapshot"]=captured.ToJson()}};
+        check(ManualOrder.Accredited(ManualNode(GlobalTemplateDocument.FromHistory(journal with {Entries=[recorded,..journal.Entries]},"USUM",7,null))),"Order_AccreditedApplicationKeepsIt");
+
+        // An explicit sequence and a recipe of an earlier version keep converting.
+        var sequence=Unmarked(captured);var app=sequence.Section("ProgressiveApp")!.AsObject();
+        app[RecipeSequence.Node]=new JsonObject{["Version"]=RecipeSequence.Version,["Steps"]=new JsonArray(new JsonObject{["Kind"]="operations",["Keys"]=new JsonArray(ManualOperations.Read(sequence).Select(o=>(JsonNode)o["Key"]!.DeepClone()).ToArray())})};
+        sequence.SetSection("ProgressiveApp",app);
+        var actions=sequence.Section("Actions")!.AsArray();actions.Add(new JsonObject{["Id"]=RecipeSequence.Marker,["Parameters"]=new JsonObject()});sequence.SetSection("Actions",actions);
+        check(!Limited(FromCapture(sequence)),"Order_ExplicitSequenceNotLimited");
+        var converted=ProfileV2Converter.FromGlobalTemplate(Encoding.UTF8.GetBytes(captured.ToJson()),new(Now,AppVersion:"1")).Document;
+        check(Names(converted).SequenceEqual(keys),"Order_MarkedRecipeConvertsWithoutBlock");
+
+        // The conversion filter: a mark that did not match before it never comes back, even when the filtered list matches it again.
+        var pair=(JsonObject)JsonNode.Parse(GlobalTemplateDocument.FromHistory(Edits(A+":1",B+":2"),"USUM",7,null).ToJson())!;
+        pair["Actions"]!.AsArray().Insert(0,new JsonObject{["Id"]="trainers.randomize",["Parameters"]=new JsonObject()});
+        var tampered=(JsonObject)pair.DeepClone();
+        tampered["ProgressiveApp"]!["ManualEdits"]!["Operations"]!.AsArray().Insert(1,Manual("resources","resources:c"));
+        check(!ManualOrder.Accredited(tampered["ProgressiveApp"]!["ManualEdits"] as JsonObject),"Order_UnmarkedInsertionInvalidates");
+        var stale=ProfileV2Converter.Build((JsonObject)tampered.DeepClone(),"USUM","order");
+        var frame=stale.Operations.Single(o=>o.Type==ProfileOperationRegistry.LegacyBlock).Config["recipe"]!["ProgressiveApp"]!["ManualEdits"]!.AsObject();
+        check(stale.Root["ProgressiveApp"]!["ManualEdits"]!["Operations"]!.AsArray().Count==2&&stale.Root["ProgressiveApp"]!["ManualEdits"]![ManualOrder.Node] is null&&
+            frame[ManualOrder.Node] is null,"Order_ConversionDropsInvalidMark");
+        var valid=(JsonObject)pair.DeepClone();
+        var validManual=valid["ProgressiveApp"]!["ManualEdits"]!.AsObject();
+        validManual["Operations"]!.AsArray().Insert(1,Manual("resources","resources:c"));
+        ManualOrder.Set(validManual,true);
+        var carried=ProfileV2Converter.Build(valid,"USUM","order").Root["ProgressiveApp"]!["ManualEdits"] as JsonObject;
+        check(carried!["Operations"]!.AsArray().Count==2&&ManualOrder.Accredited(carried),"Order_ConversionKeepsValidMark");
     }
 
     private static void Size(Action<string,string,Action> code)

@@ -89,6 +89,8 @@ public static class ManualEditTemplate
             }
             operations.RemoveAll(o=>o["Key"]?.GetValue<string>()==operationKey);operations.Add(merged);
         }
+        // The order is accredited only when neither the starting recipe nor any recipe applied to this project may have lost it.
+        bool orderedBase=!ManualOrder.AtRisk(native["ManualEdits"] as JsonObject)&&!history.Entries.Any(AppliedWithoutOrder);
         foreach(var saved in ManualOperations.Read(doc))AddOperation(saved);
         void Merge(Edit next)
         {
@@ -149,10 +151,18 @@ public static class ManualEditTemplate
         if(doc.Game.Equals("ANY",StringComparison.OrdinalIgnoreCase))doc.SetSection("Game",JsonValue.Create(history.Game));
         if(doc.Game!=history.Game)throw new InvalidDataException("El historial de modificaciones manuales pertenece a otro juego.");
         native["ManualEdits"]=new JsonObject{["Version"]=2,["Game"]=doc.Game,["Generation"]=doc.Generation,["Entries"]=JsonSerializer.SerializeToNode(edits),["Operations"]=new JsonArray(operations.Select(o=>(JsonNode)o.DeepClone()).ToArray()),["MissingHistoryPayloads"]=JsonSerializer.SerializeToNode(missing)};
+        ManualOrder.Set(native["ManualEdits"]!.AsObject(),orderedBase);
         doc.SetSection("ProgressiveApp",native);
         var actions=doc.Section("Actions")!.AsArray();
         if(!actions.Any(a=>a?["Id"]?.GetValue<string>()==ActionId))actions.Add(new JsonObject{["Id"]=ActionId,["Parameters"]=new JsonObject()});
         doc.SetSection("Actions",actions);
+    }
+    /// <summary>An application of a recipe whose manual order was already in doubt: what it wrote in the journal follows that order.</summary>
+    private static bool AppliedWithoutOrder(HistoryEntry entry)
+    {
+        if(!entry.Parameters.TryGetValue("GlobalTemplateSnapshot",out var json))return false;
+        try{return ManualOrder.AtRisk(JsonNode.Parse(json)?["ProgressiveApp"]?["ManualEdits"] as JsonObject);}
+        catch(Exception e)when(e is JsonException or InvalidOperationException){return true;}
     }
     internal static void Validate(GlobalTemplateDocument doc)
     {

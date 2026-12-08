@@ -258,7 +258,9 @@ internal sealed class GlobalTemplateDocument
             }
             kept.Add(op.DeepClone());
         }
+        bool orderKept=ManualOrder.Accredited(native["ManualEdits"] as JsonObject);
         native["ManualEdits"]!["Operations"]=kept;
+        ManualOrder.Set(native["ManualEdits"]!.AsObject(),orderKept);
         if(notes.Count>0)native["HistoryCoverage"]=new JsonObject{["Version"]=1,["Notes"]=new JsonArray(notes.Distinct().Select(n=>(JsonNode)JsonValue.Create(n)!).ToArray())};
         SetSection("ProgressiveApp",native);
         if(RecipeSequence.Has(this))RecipeSequence.Reconcile(this);
