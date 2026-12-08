@@ -41,9 +41,11 @@ internal static class ProfileV2Checks
     }
     private static JsonObject LegacyConfig()=>new()
     {
-        ["engine"]=ProfileOperationRegistry.LegacyBlockEngine,["actions"]=new JsonArray("moves","trainers"),["randSettings"]=new JsonObject{["Level"]=10},
-        ["masterBatches"]=new JsonObject(),["rngSemantics"]=ProfileOperationRegistry.LegacySharedStream,
+        ["engine"]=ProfileOperationRegistry.LegacyBlockEngine,["actions"]=new JsonArray(Action("moves.randomize"),Action("trainers.randomize")),
+        ["randSettings"]=new JsonArray(new JsonObject{["Level"]=10}),["masterBatches"]=new JsonObject(),["rngSemantics"]=ProfileOperationRegistry.LegacySharedStream,
+        ["recipe"]=new JsonObject{["Version"]=1,["Game"]="USUM",["Generation"]=7},["assets"]=new JsonArray(),
     };
+    private static JsonObject Action(string id)=>new(){["id"]=id,["parameters"]=new JsonObject()};
     /// <summary>Recomputes only fingerprints and hashes, so a wrong derived value (coverage, potential, algorithms) survives to the reader.</summary>
     private static ProfileV2Document Reseal(ProfileV2Document d)
     {
@@ -124,10 +126,17 @@ internal static class ProfileV2Checks
         check(ProfileV2.Seal(Sample()).Integrity==d.Integrity&&Sample().Integrity==d.Integrity,"Canonical_StableAcrossRuns");
         // Frozen vector of drc-json-1 over the sample: a change here is a new canonical encoding, never a silent one.
         check(d.Integrity.Canonical=="drc-json-1","Canonical_Tag");
-        check(d.Integrity.OperationsSha256=="405055AC91FB4202E82AB1D9A6D02AB3F3B0CE91B8FE8396690AFD33E73E0390"&&
-              d.Integrity.DocumentSha256=="584F921D0975F2D8343D655EC6407971F3665A7C9460DF0988C8751F9245E84B","Canonical_FrozenVector");
+        // P1.4-B changed the sample's block (configuration schema 2), not the encoding: the P1.4-A sample, sealed now, keeps its vector.
+        check(d.Integrity.OperationsSha256=="D75A65B97625F9F5F00E1D16449C4FF138FB758A1760BB1F9215F9E69A343C7D"&&
+              d.Integrity.DocumentSha256=="58DF8622F1E249FFE5A79C198E0C52C1B355CBCE70BA36AC9A58F6D491CBCC79","Canonical_FrozenVector");
+        var p14a=Sample();var p14aOps=p14a.Operations.ToArray();
+        p14aOps[5]=p14aOps[5] with {Config=new JsonObject{["engine"]=ProfileOperationRegistry.LegacyBlockEngine,["actions"]=new JsonArray("moves","trainers"),
+            ["randSettings"]=new JsonObject{["Level"]=10},["masterBatches"]=new JsonObject(),["rngSemantics"]=ProfileOperationRegistry.LegacySharedStream}};
+        var p14aSealed=ProfileV2.Seal(p14a with {Operations=p14aOps});
+        check(p14aSealed.Integrity.OperationsSha256=="405055AC91FB4202E82AB1D9A6D02AB3F3B0CE91B8FE8396690AFD33E73E0390"&&
+              p14aSealed.Integrity.DocumentSha256=="584F921D0975F2D8343D655EC6407971F3665A7C9460DF0988C8751F9245E84B","Canonical_P14aVectorUnchanged");
         // Number spelling is literal in drc-json-1: 10 and 10.0 are different configurations.
-        var number=Node(d);number["operations"]![5]!["config"]!["randSettings"]!["Level"]=JsonNode.Parse("10.0");
+        var number=Node(d);number["operations"]![5]!["config"]!["randSettings"]![0]!["Level"]=JsonNode.Parse("10.0");
         code("fingerprint-altered","Canonical_NumberSpellingCounts",()=>ProfileV2.Read(Bytes(number)));
     }
 
@@ -166,7 +175,10 @@ internal static class ProfileV2Checks
         bad("seed-invalid","Seed_PerRunWithMaster",Sample() with {Seed=new(DrSeed.Scheme,ProfileV2.PerRun,"5")});
         bad("seed-invalid","Seed_FixedWithoutMaster",Sample() with {Seed=new(DrSeed.Scheme,ProfileV2.Fixed)});
         bad("seed-invalid","Seed_UnknownPolicy",Sample() with {Seed=new(DrSeed.Scheme,"sometimes","5")});
-        bad("seed-scheme-reserved","Seed_XyReserved",Sample() with {Seed=new(ProfileV2.ReservedXySeed,ProfileV2.Fixed,"5")});
+        // xy-v1 and legacy-int32 (P1.4-B) describe a converted recipe's shared stream: never on a USUM profile of new operations.
+        bad("seed-invalid","Seed_XyOutsideXY",Sample() with {Seed=new(ProfileV2.XySeed,ProfileV2.Fixed,"5")});
+        bad("seed-invalid","Seed_LegacyInt32Fixed",Sample() with {Seed=new(ProfileV2.LegacySeed,ProfileV2.Fixed,"-5")});
+        bad("rng-invalid","Seed_LegacyStreamWithDerived",Sample() with {Seed=new(ProfileV2.LegacySeed,ProfileV2.PerRun)});
         bad("seed-invalid","Seed_UnknownScheme",Sample() with {Seed=new("dr-seed-2",ProfileV2.Fixed,"5")});
 
         var d=Sample();
@@ -218,7 +230,7 @@ internal static class ProfileV2Checks
         check(!ReferenceEquals(copy.Operations,d.Operations)&&!ReferenceEquals(copy.Operations[0].Config,d.Operations[0].Config)&&
               !ReferenceEquals(copy.Embedded,d.Embedded),"Identity_DuplicateNewInstances");
         copy.Operations[0].Config["power"]=false;copy.Operations[0].Config["added"]=1;
-        ((JsonObject)copy.Operations[5].Config["randSettings"]!)["Level"]=99;((JsonArray)copy.Operations[5].Config["actions"]!).Add("statics");
+        ((JsonObject)copy.Operations[5].Config["randSettings"]![0]!)["Level"]=99;((JsonArray)copy.Operations[5].Config["actions"]!).Add(Action("statics.randomize"));
         ((JsonArray)copy.Operations[6].Config["values"]!)[0]=7;
         copy.Operations[3].Requires[0]="game:xy";copy.Operations[3].After[0]=G(2);copy.Operations[4].Preconditions[0]=new("record","b",Hash64);
         copy.Operations[6].Coverage.Omitted[0]=new("Otro","otro");copy.Operations[1].Embedded[0]=Hash64;
@@ -360,7 +372,7 @@ internal static class ProfileV2Checks
         bad("config-invalid","Unknown_ClosedConfig",With(o=>o with {Config=block},5));
         var noBatches=LegacyConfig();noBatches.Remove("masterBatches");
         bad("config-invalid","Block_MissingField",With(o=>o with {Config=noBatches},5));
-        var repeated=LegacyConfig();repeated["actions"]=new JsonArray("moves","moves");
+        var repeated=LegacyConfig();repeated["actions"]=new JsonArray(Action("moves.randomize"),Action("MOVES.randomize"));
         bad("config-invalid","Block_RepeatedAction",With(o=>o with {Config=repeated},5));
         var engine=LegacyConfig();engine["engine"]="global-template-v2";
         bad("config-invalid","Block_UnknownEngine",With(o=>o with {Config=engine},5));
@@ -411,7 +423,7 @@ internal static class ProfileV2Checks
         check(registry.Find(ProfileOperationRegistry.LegacyBlock) is {Kind:OperationTypeRegistry.Random} b&&OperationTypeRegistry.Find(b.Id) is null,"Registry_LegacyBlockProfileOnly");
         check(registry.All.All(c=>!c.Executable&&c.Executor==ProfileOperationRegistry.ExecutorNone),"Registry_NoExecutorYet");
         check(registry.All.All(c=>c.Platforms.SetEquals(["3ds"])),"Registry_Only3ds");
-        check(registry.All.All(c=>ProfileOperationRegistry.Rank(c.MaxPotential)>=0&&(c.Kind==OperationTypeRegistry.Random)==c.RngModes.Contains("derived")),"Registry_ContractsConsistent");
+        check(registry.All.All(c=>ProfileOperationRegistry.Rank(c.MaxPotential)>=0&&(c.Kind==OperationTypeRegistry.Random)==(c.RngModes.Contains("derived")||c.RngModes.Contains("shared"))),"Registry_ContractsConsistent");
         var d=Sample();
         foreach(var op in d.Operations)
         {

@@ -2,7 +2,7 @@
 
 Contrato del perfil unificado. El perfil será la fuente principal de configuración. Describe operaciones ordenadas con su configuración efectiva. No es un sistema paralelo al historial: reutiliza los tipos, identidades y semillas de la [extensión V3 del historial](../3ds-progressive/HISTORIAL_EXTENSION_V3.md) y de [dr-seed-1](../3ds-progressive/SEMILLAS_DR_SEED_1.md).
 
-**Estado (P1.4-A):** solo la infraestructura (modelo, lectura y escritura estrictas, validación, integridad y registro de tipos). Todavía no existen los conversores desde Global Template v1 o Profile v1, la creación desde el historial ni los ejecutores. Global Template, Profile V1 y Batch no cambian. Código: `ProfileV2.cs` y `ProfileV2Registry.cs` (`3DS.Progressive.App/Services`). Pruebas: `--profile-v2-only`.
+**Estado (P1.4-B):** infraestructura (P1.4-A: modelo, lectura y escritura estrictas, validación, integridad y registro de tipos) y conversores documentales desde Global Template v1 y Profile V1, con la exportación de compatibilidad a Global Template v1 (ver «Formatos anteriores»). Todavía no existen la creación desde el historial ni los ejecutores. Global Template, Profile V1 y Batch no cambian. Código: `ProfileV2.cs`, `ProfileV2Registry.cs` y `ProfileV2Conversion.cs` (`3DS.Progressive.App/Services`). Pruebas: `--profile-v2-only` y `--profile-v2-conversion-only`.
 
 ## Documento
 
@@ -17,12 +17,12 @@ Archivo `*.drprofile.json`, UTF-8 (se admite BOM), de 4 MiB como máximo. Propie
 | `generator` | `name`, `version` y `commit` opcional (de 7 a 40 caracteres hexadecimales en minúsculas). |
 | `target` | `platform`, `family`, `generation` y `games`. En esta versión: `3ds` con XY (6; X, Y), ORAS (6; OR, AS), SM (7; S, M) y USUM (7; US, UM). `games` no vacío, sin repetir y en ese orden. El modelo no depende de la plataforma, pero DS y Switch no se declaran admitidas. |
 | `compatibility` | `minApp` y `algorithms`: el mapa tipo → versión de algoritmo más alta usada. Se calcula a partir de las operaciones. |
-| `seed` | `scheme` (`dr-seed-1`), `policy` (`fixed` o `per-run`) y `master`, solo si es `fixed`. |
+| `seed` | `scheme` (`dr-seed-1`; `xy-v1` o `legacy-int32` en una receta convertida), `policy` (`fixed` o `per-run`) y `master`, solo si es `fixed`. |
 | `operations` | Lista ordenada, no vacía. Ver abajo. |
-| `embedded` | Mapa SHA-256 → `{ mediaType, text }`. |
+| `embedded` | Mapa SHA-256 → `{ mediaType, text, encoding? }`. Ver «Contenidos incorporados». |
 | `coverage` | `level` (`complete` o `partial`) y `omitted` (`[{ what, reason }]`). |
 | `reproduction` | `potential`: la mínima de las operaciones. |
-| `provenance` | `sourceFormat` (`profile-v2`, `history-v3`, `gt-v1` o `profile-v1`), `sourceSha256` opcional y `duplicatedFrom` opcional. |
+| `provenance` | `sourceFormat` (`profile-v2`, `history-v3`, `gt-v1` o `profile-v1`), `sourceSha256`, `duplicatedFrom`, `sourceGenerator` (hasta 160 caracteres) y `sourceCreatedUtc` (hasta 40), todos opcionales. Los dos últimos conservan, tal cual, lo que declaraba el formato convertido. |
 | `verifications` | Declaraciones de comparación de salidas (lista, puede estar vacía). Ver «Reproducción». |
 | `integrity` | `canonical` (`drc-json-1`), `operationsSha256` y `documentSha256`. |
 
@@ -63,7 +63,8 @@ Las dos últimas pertenecen al historial y nunca se guardan en el perfil. La apl
   - `explicit`: el registro `HistoryRngRecord` del historial, tal cual. Puede ser `dr-seed-1` con toda su derivación, que se recalcula al leer, o `legacy-int32`, que conserva cualquier `Int32`, también los negativos. Se reproduce con `RngContext.Reproduce`.
 - No se exige que las semillas efectivas sean distintas.
 - No se inventan semillas: una semilla ausente sigue ausente.
-- `xy-v1` está reservado para importar templates X/Y (P1.4-B). En esta versión se rechaza con un diagnóstico propio.
+- `shared`: la operación consume el flujo compartido heredado de una receta convertida (ver «Formatos anteriores»). No tiene semilla propia.
+- `xy-v1` y `legacy-int32` como esquema del perfil describen ese flujo heredado. Un perfil con uno de ellos solo admite operaciones heredadas con `rng.mode` `shared` o `none`; un perfil `dr-seed-1` nunca usa `shared`. Los dos mundos no se mezclan en un documento.
 - Los algoritmos RNG no cambian.
 
 ## Registro de tipos
@@ -111,15 +112,18 @@ Las restricciones de orden y los conflictos entre tipos están vacíos hasta que
 
 Nunca completa la selección por su cuenta: el usuario debe añadir la dependencia o quitar la operación. Una selección se aplica en el orden del perfil.
 
-**`legacy-engine-block`.** Configuración cerrada:
+**Tipos heredados.** Solo existen en perfiles. Configuración cerrada; `engine` es siempre `"global-template-v1"`. Ninguno tiene ejecutor (P1.4-C) y su reproducción máxima es `seeded`.
 
-- `engine: "global-template-v1"`;
-- `actions` (únicas, por la limitación del motor);
-- `randSettings`;
-- `masterBatches`;
-- `rngSemantics: "legacy-shared-stream"`.
-
-Representa una receta antigua con su flujo RNG compartido. El conversor y el ejecutor llegan en P1.4-B y P1.4-C.
+- `legacy-engine-block` (esquema 2; el esquema 1 de P1.4-A no llegó a escribirse y se rechaza):
+  - `actions`: `[{ id, parameters }]`, en el orden de la receta, únicas sin distinguir mayúsculas (limitación del motor), sin `recipe.ordered-sequence` y con al menos una acción distinta de `manual-edits.apply`: nunca hay bloques vacíos;
+  - `randSettings`: el array `RandSettings` tal cual;
+  - `masterBatches`: `ProgressiveApp.MasterBatches`;
+  - `recipe`: el resto de la receta (juego, generación, `Trainer`, `Wild`, `LevelCaps`, los nodos nativos de `ProgressiveApp` y los campos desconocidos), sin repetir `Actions`, `RandSettings`, `Assets`, `MasterBatches`, `Sequence` ni las operaciones manuales que son operaciones del perfil;
+  - `assets`: los `Assets`, con su contenido en `embedded`;
+  - `rngSemantics: "legacy-shared-stream"`;
+  - `step` (opcional): su paso en el flujo heredado.
+- `legacy-manual-operation`: una operación de `ProgressiveApp.ManualEdits.Operations`, tal cual (`operation`, con su `Key`), con `step`, `phase` (`base` o `sequence`) y `manualVersion`.
+- `legacy-manual-values`: los valores exactos de Pokémon (`ManualEdits.Entries`), en la fase `base`.
 
 ## Canonicalización e integridad
 
@@ -127,7 +131,7 @@ Representa una receta antigua con su flujo RNG compartido. El conversor y el eje
 - `fingerprint`: la operación sin `fingerprint`.
 - `operationsSha256`: el array de operaciones con sus huellas. Cambia si se altera o se mueve una operación.
 - `documentSha256`: el documento sin `integrity`, que es la única propiedad que contiene estas huellas.
-- Los contenidos incorporados se verifican por su clave (SHA-256 del texto UTF-8).
+- Los contenidos incorporados se verifican por su clave (SHA-256 de sus bytes).
 - Las huellas se escriben en hexadecimal en mayúsculas. Se rechaza cualquier otra grafía.
 - El lector recalcula todas las huellas y valores derivados y rechaza el documento si no coinciden. Nunca repara.
 - Un cambio de codificación exige otra etiqueta.
@@ -156,12 +160,124 @@ Por encima de 4 MiB, la lectura se rechaza antes de interpretar el documento. La
 El perfil no transporta ROM, archivos extraídos, tablas resultantes, recursos, textos del juego, blobs de restauración ni rutas locales. La comprobación sigue el esquema, no busca texto:
 
 - **Tipos no portables:** se rechazan `text.*`, `garc.shuffle`, `resource.replace`, `local.restore`, `map.restore` y `patch.cro-recipes`. `global-template.apply` entra como `legacy-engine-block`.
-- **Contenidos incorporados:** solo `text/csv` y `application/json`.
+- **Contenidos incorporados:** solo `text/csv`, `text/plain` y `application/json`.
 - **Configuración**, en cualquier nivel:
   - las claves `contentBase64`, `bytes`, `blob`, `restoreBlob`, `originalBytes`, `projectRoot`, `romPath`, `outputPath` y `fullPath` se rechazan;
   - las claves `path`, `file`, `filePath` y `sourcePath` solo admiten rutas relativas, sin unidad, raíz, `~` ni `..`.
 - **Precondiciones** `record` y `file`: solo admiten rutas relativas.
 - El texto libre (descripción, notas) no se rechaza aunque parezca una ruta.
+
+## Contenidos incorporados
+
+La clave es el SHA-256 de los bytes, en mayúsculas.
+
+- Sin `encoding`, los bytes son el UTF-8 de `text`.
+- Con `encoding: "base64"` (P1.4-B), `text` es su Base64 canónico. Solo se usa para bytes que no son texto UTF-8 válido: un mismo contenido tiene una sola grafía. Cualquier otra codificación se rechaza.
+
+Una configuración no contiene los bytes: una **referencia de contenido** `{ "embeddedSha256": "<SHA-256>" }` ocupa el lugar del campo y debe figurar en `embedded` de la operación. En los tipos heredados, `embedded` de la operación es exactamente el conjunto de sus referencias. Las claves de contenido no portables (`contentBase64` y similares) solo se admiten con una referencia.
+
+## Formatos anteriores (P1.4-B)
+
+La conversión es documental: bytes de entrada, documento de salida. No abre proyectos, no lee los archivos que nombra una receta, no ejecuta ni randomiza nada. Código: `ProfileV2Converter` y `ProfileV2Legacy` (`ProfileV2Conversion.cs`).
+
+| Uso | API |
+| --- | --- |
+| Global Template v1 → Profile V2 | `ProfileV2Converter.FromGlobalTemplate(bytes, opciones)` |
+| Profile V1 → Profile V2 | `ProfileV2Converter.FromProfileV1(bytes, opciones)` |
+| Profile V2 → Global Template v1 | `ProfileV2Converter.ToGlobalTemplate(perfil)` |
+| Semilla de la ROM `i` de un flujo heredado | `ProfileV2Legacy.RunSeed(seed, i, sorteo)` |
+
+Las opciones fijan la hora (`UtcNow`), la familia (solo para una receta `Game: "ANY"`), un nombre alternativo y la versión de la aplicación. El resultado lleva el documento sellado y sus `Notes`: lo que la conversión tuvo que decir. Nunca omite algo en silencio.
+
+**Identidades.** Se derivan del SHA-256 de los bytes de origen. Convertir el mismo archivo dos veces da el mismo documento.
+
+### Global Template v1
+
+La receta debe ser válida tal cual para el motor (`GlobalTemplateDocument.Parse`): versión, juego, acciones únicas, operaciones manuales, secuencia y nombres de assets. No se repara nada.
+
+- **Clásica** (sin secuencia): un `legacy-engine-block` si hay acciones del motor (todo lo que no sea `manual-edits.apply` ni el marcador). Después, su fase manual: los valores exactos y cada operación manual en el orden de la lista, con `step` del bloque, `phase: "base"` y `dependsOn` del bloque. Esa fase se ejecuta dentro de la pasada del motor, antes de sus finalizadores.
+- **Solo operaciones** (sin acciones del motor): no hay bloque. El resto de la receta debe ser el marco vacío. Si configura algo más (`RandSettings`, `Trainer`, nodos nativos, assets…), se rechaza (`legacy-settings-without-actions`) en lugar de perderlo. `SavedUtc`, `ActionCoverageVersion`, `PartialSnapshot` y `HistoryCoverage` se mencionan en las notas.
+- **Ordenada** (`ProgressiveApp.Sequence` versión 1 con `recipe.ordered-sequence`): cada paso, en su orden.
+  - Un paso `operations` produce sus operaciones en el orden de `Keys`, con `phase: "sequence"`, su propio `step` y sin dependencias.
+  - El paso `actions` produce el bloque y su fase base (las operaciones que ningún paso nombra).
+  - Se conservan las operaciones anteriores, internas y posteriores al bloque, las repetidas y sus `Key`. No se deduplica nada.
+  - Una referencia rota o repetida, una versión desconocida, un paso desconocido, dos pasos de acciones o una operación no reconocida se rechazan (`sequence-invalid`, `recipe-invalid`).
+  - Una secuencia sin paso para las acciones de la receta (solo `rng.seed`) también se rechaza (`sequence-unrepresentable`).
+- **Operaciones no seleccionadas:** sin `manual-edits.apply`, las operaciones manuales no se ejecutan. Quedan como datos inertes en la receta del bloque y no se convierten en operaciones.
+
+Lo que un perfil no puede llevar sale con las reglas de Profile V1: recursos, textos del juego, templates sin contenido y Batch sin su CSV. Cada salida se declara en `coverage.omitted`. A diferencia del exportador V1, el orden de las operaciones se conserva. Una ruta local en cualquier valor se rechaza (`not-portable`).
+
+### Flujo heredado y semillas
+
+Una receta v1 tiene un único flujo `Util.Rand`. Se siembra una vez por ROM y lo consumen, en este orden, el motor (orden técnico fijo) y cada fase manual. Cada fase hace un sorteo `Random32` y sus operaciones derivan su semilla de ese sorteo y de su `Key`. Por eso se conservan las `Key` y la división en pasos (`step`). El flujo no se reparte en generadores independientes: las operaciones heredadas usan `rng.mode: "shared"`.
+
+| Receta | `seed` | Semilla de la ROM `i` (`RunSeed`) |
+| --- | --- | --- |
+| `Game: "XY"` con `rng.seed` | `xy-v1`, `fixed`, `master` = su `value` (0–2147483647) | `(master + i·0x9E3779B9) mod 2^31` |
+| `Game: "XY"` sin `rng.seed` | `xy-v1`, `per-run` | el sorteo de la ROM sin su bit de signo |
+| Cualquier otra (ORAS, SM, USUM, `ANY`) | `legacy-int32`, `per-run` | el sorteo de la ROM tal cual, negativas incluidas |
+
+- Es la aritmética de `Gen6MintExecutionContract.SeedForRom` (Batch de Preview 4). La suite la compara con esa función y con vectores fijos.
+- `xy-v1` no se sustituye por `dr-seed-1`. Una semilla `legacy-int32` negativa nunca se convierte en positiva.
+- Fuera de X/Y, Batch no usa `rng.seed`: la acción se conserva en el bloque y una nota lo indica.
+- Un `rng.seed` de X/Y que Batch rechaza (negativo, con signo o fuera de rango) hace fallar la conversión (`seed-invalid`): no se inventa otra semilla.
+- `value` se conserva tal cual en el bloque (`"007"` sigue siendo `"007"`; la maestra es `7`).
+
+El lector comprueba la coherencia:
+
+- `xy-v1` si y solo si la receta es de `Game: "XY"`;
+- `fixed` si y solo si el bloque tiene `rng.seed` con ese valor;
+- un solo bloque;
+- la fase base, tras el bloque y dependiente de él;
+- pasos que nunca retroceden;
+- `Key` únicas;
+- solo tipos heredados.
+
+**Reproducción:** como máximo `seeded` con `xy-v1` fijo y `rules` en los demás casos. Una conversión nunca acredita `exact` ni añade verificaciones.
+
+### Contenidos
+
+Se extraen a `embedded` los campos de contenido de los contratos históricos, en cualquier nivel:
+
+- `Content` y `ContentBase64` (assets);
+- `Csv` y `CsvBase64` (templates CSV, Batch y sus instantáneas);
+- `TemplateCSV` y `TemplateCSVBase64` (parámetros del historial).
+
+Cada campo se sustituye por su referencia. Los bytes no cambian: un texto queda como texto y un binario como Base64 canónico. Se deduplican los contenidos idénticos por SHA-256, nunca las operaciones.
+
+- Un contenido que no coincide con su `Sha256` (o `Source.Sha256`) hermano se rechaza (`content-altered`), y un Base64 inválido también (`content-invalid`).
+- Un asset sin contenido sigue siendo una dependencia por nombre y SHA-256. Se declara como omisión de su operación (`dependency:<archivo>`) y nunca se sustituye por un archivo instalado.
+- El límite de 4 MiB se mantiene.
+
+### Integridad CRO/CRR
+
+El marcador `CroIntegrity: "preventive"` de una operación manual se conserva en su `operation` y se refleja en `cro: preventive`. Sin marcador, la operación queda heredada (sin `cro`). Un marcador desconocido se rechaza. El lector exige que `cro` y el marcador coincidan: nunca se convierte una receta antigua a integridad preventiva. Un bloque no admite `preventive`, porque Global Template v1 no tiene ese modo en el motor. No se ejecuta ninguna reparación.
+
+### Profile V1
+
+Se lee con su lector (huella `recipeSha256` comprobada antes de nada, secciones, contenido admitido) y su receta se convierte como un Global Template.
+
+- Se conservan nombre, autor, descripción, fecha (`createdUtc`, también en `sourceCreatedUtc`), generador (`sourceGenerator`) y juego.
+- Cada operación recibe los requisitos de su sección (`actions/*` y `options/*` en el bloque; `manual/<tipo>` en sus operaciones), también los que esta versión no deriva. Un requisito sin forma en Profile V2 se rechaza (`requires-unrepresentable`).
+- Las secciones se convierten en `section`: `manual.<tipo>` y `manual.personal-fields`. Las de acciones se recalculan desde el bloque.
+- `omitted` pasa a `coverage.omitted` como `qué (número)` con su motivo. Un perfil V1 `partial` sin omisiones sigue parcial.
+- `dependencies` es copia de los assets de la receta y no se duplica.
+
+### Exportación a Global Template v1
+
+Solo cuando el perfil es representable sin cambiar su semántica:
+
+- flujo heredado;
+- un bloque como máximo;
+- fases en sus pasos;
+- la misma semilla;
+- contenidos restaurados con sus bytes;
+- sin `cro` preventivo en el bloque;
+- sin requisitos que Global Template no exprese (solo el juego, `patch:player-level-caps` en `playercaps` y `patch:nature-mints` en el bloque).
+
+La secuencia se reconstruye solo si hay fases fuera de la del bloque. Una receta clásica vuelve idéntica en forma canónica; una ordenada, con el mismo plan de ejecución.
+
+Cualquier otro caso se rechaza con `export-not-representable` y su motivo: `dr-seed-1`, un requisito sin forma, un contenido binario en un campo de texto o una receta resultante no válida. Nunca se retira una operación. No existe exportación a Profile V1.
 
 ## Cobertura y reproducción
 

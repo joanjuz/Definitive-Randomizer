@@ -73,6 +73,7 @@ internal static class RunnerCatalog
         new("--history-inspection-only","",RunnerCategory.Synthetic,true),
         new("--history-v3-only","",RunnerCategory.Synthetic,true),
         new("--profile-v2-only","",RunnerCategory.Synthetic,true),
+        new("--profile-v2-conversion-only","",RunnerCategory.Synthetic,true),
         new("--history-capture-only","",RunnerCategory.Synthetic,true),
         new("--seed-only","",RunnerCategory.Synthetic,true),
         new("--seed-integration-only","",RunnerCategory.Synthetic,true),
