@@ -50,7 +50,8 @@ internal sealed record ProfileV2Operation(string Id,string Type,string Algo,stri
     string[] Requires,string[] After,string[] Conflicts,HistoryReference[] Preconditions,ProfileV2Coverage Coverage,ProfileV2Reproduction Reproduction,
     string Fingerprint,
     [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? Section=null,
-    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] ProfileV2CroIntegrity? Cro=null);
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] ProfileV2CroIntegrity? Cro=null,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? DependsOn=null);
 internal sealed record ProfileV2Document(string Format,int Version,string Id,string Name,string Author,string Description,string CreatedUtc,string ModifiedUtc,
     ProfileV2Generator Generator,ProfileV2Target Target,ProfileV2Compatibility Compatibility,ProfileV2Seed Seed,ProfileV2Operation[] Operations,
     Dictionary<string,ProfileV2Content> Embedded,ProfileV2Coverage Coverage,ProfileV2Reproduction Reproduction,ProfileV2Provenance Provenance,
@@ -175,11 +176,13 @@ internal static class ProfileV2
 
     /// <summary>
     /// A copy with a new profile identity. Derivation identities, seeds, order and content are kept, so it reproduces the same results;
-    /// regenerating identities or seeds is a separate, explicit decision.
+    /// regenerating identities or seeds is a separate, explicit decision. The copy shares nothing mutable with the original: it is rebuilt
+    /// from the serialized model, so configurations (<see cref="JsonObject"/>), arrays and dictionaries are new instances.
     /// </summary>
     internal static ProfileV2Document Duplicate(ProfileV2Document d,Guid id,string name,DateTime utcNow)
     {
         string now=Utc(utcNow);
+        d=JsonSerializer.Deserialize<ProfileV2Document>(JsonSerializer.SerializeToUtf8Bytes(d,Options),Options)!;
         return Seal(d with {Id=id.ToString("D"),Name=name,CreatedUtc=now,ModifiedUtc=now,Provenance=d.Provenance with {DuplicatedFrom=d.Id}});
     }
 
@@ -286,11 +289,16 @@ internal static class ProfileV2
         if(op.Requires.Any(r=>r is null||!Requirement.IsMatch(r))||op.Requires.Distinct(StringComparer.Ordinal).Count()!=op.Requires.Length)throw Fail("requires-invalid","Requisitos no válidos"+at);
         if(op.Requires.Any(r=>r.StartsWith("game:",StringComparison.Ordinal)&&r!="game:"+d.Target.Family.ToLowerInvariant()))throw Fail("family-incompatible","Requisito de juego distinto del destino"+at);
         if(c.Capabilities.Any(cap=>!op.Requires.Contains(cap)))throw Fail("requires-invalid","Faltan capacidades requeridas por "+op.Type+at);
-        foreach(var list in new[]{op.After,op.Conflicts})
+        if(op.DependsOn is {Length:0})throw Fail("reference-invalid","dependsOn vacío: sin dependencias se omite"+at);
+        foreach(var list in new[]{op.After,op.Conflicts,op.DependsOn??[]})
         {
             if(list.Any(r=>!IsId(r))||list.Distinct(StringComparer.Ordinal).Count()!=list.Length||list.Contains(op.Id))throw Fail("reference-invalid","Referencias no válidas"+at);
             if(list.FirstOrDefault(r=>!ids.ContainsKey(r)) is {} missing)throw Fail("reference-missing","Referencia a una operación inexistente: "+missing+at);
         }
+        if(op.DependsOn is {} deps&&deps.FirstOrDefault(r=>op.After.Contains(r)||op.Conflicts.Contains(r)) is {} both)
+            throw Fail("reference-invalid","Una dependencia obligatoria no se repite en after ni en conflicts: "+both+at);
+        if(op.Preconditions.FirstOrDefault(r=>r?.Kind=="operation"&&ids.ContainsKey(r.Ref)) is {} inner)
+            throw Fail("reference-invalid","Una operación del propio perfil se declara en dependsOn, no como precondición: "+inner.Ref+at);
         if(op.Preconditions.Any(r=>r is null||r.Kind is not ("record" or "file" or "patch" or "operation")||string.IsNullOrWhiteSpace(r.Ref)||
             r.Sha256 is not null&&!IsHash(r.Sha256)))throw Fail("precondition-invalid","Precondiciones no válidas"+at);
         if(op.Preconditions.FirstOrDefault(r=>r.Kind is "record" or "file"&&!PortableRef(r.Ref)) is {} local)throw Fail("not-portable","Una precondición nombra una ruta local: "+local.Ref);
@@ -358,7 +366,7 @@ internal static class ProfileV2
         if(RngContext.Problem(seed) is {} problem)throw Fail("rng-invalid",problem+at);
     }
 
-    /// <summary>Every <c>after</c> reference points backwards and no type-level dependency is broken. The order is never changed.</summary>
+    /// <summary>Every <c>after</c> and <c>dependsOn</c> reference points backwards and no type-level dependency is broken. The order is never changed.</summary>
     private static void Order(ProfileV2Document d,ProfileOperationContract[] contracts,IReadOnlyDictionary<string,int> ids)
     {
         var state=new int[d.Operations.Length];
@@ -367,18 +375,21 @@ internal static class ProfileV2
             if(state[i]==1)return true;
             if(state[i]==2)return false;
             state[i]=1;
-            foreach(var r in d.Operations[i].After)if(Cycle(ids[r]))return true;
+            foreach(var r in Before(d.Operations[i]))if(Cycle(ids[r]))return true;
             state[i]=2;return false;
         }
         for(int i=0;i<state.Length;i++)if(Cycle(i))throw Fail("dependency-cycle","Las dependencias de orden forman un ciclo ("+d.Operations[i].Id+").");
         for(int i=0;i<d.Operations.Length;i++)
         {
-            foreach(var r in d.Operations[i].After)
+            foreach(var r in Before(d.Operations[i]))
                 if(ids[r]>i)throw Fail("order-incompatible","La operación "+d.Operations[i].Id+" debe ejecutarse después de "+r+"; el orden del perfil no se cambia.");
             for(int j=i+1;j<d.Operations.Length;j++)
                 if(contracts[i].MustRunAfter.Contains(d.Operations[j].Type))throw Fail("order-incompatible",d.Operations[i].Type+" debe ejecutarse después de "+d.Operations[j].Type+".");
         }
     }
+
+    /// <summary>The operations that must precede this one: order restrictions and mandatory dependencies alike.</summary>
+    private static IEnumerable<string> Before(ProfileV2Operation op)=>op.DependsOn is {} deps?op.After.Concat(deps):op.After;
 
     private static void Embedded(ProfileV2Document d)
     {
@@ -444,7 +455,11 @@ internal static class ProfileV2
     internal static HistoryApplication Application(ProfileV2Document d,ulong? master)=>
         new("profile",d.Id,d.Integrity.OperationsSha256,master is {} m?DrSeed.Format(m):null,HistoryApplication.CurrentEngine);
 
-    /// <summary>Why a selection of operations cannot be applied together (declared or type-level conflicts), or null.</summary>
+    /// <summary>
+    /// Why a selection of operations cannot be applied on its own, or null: an operation the profile lacks, a declared or type-level
+    /// conflict, or a mandatory dependency (<c>dependsOn</c>) left out. Never completes the selection silently. An <c>after</c>
+    /// reference to an excluded operation is an order restriction only and lapses; the selection runs in the profile's order.
+    /// </summary>
     internal static string? SelectionProblem(ProfileV2Document d,IReadOnlyCollection<string> selected,ProfileOperationRegistry? registry=null)
     {
         registry??=ProfileOperationRegistry.Default;
@@ -453,6 +468,7 @@ internal static class ProfileV2
         foreach(var op in chosen)
         {
             if(op.Conflicts.FirstOrDefault(selected.Contains) is {} other)return "La operación "+op.Id+" es incompatible con "+other+".";
+            if(op.DependsOn?.FirstOrDefault(r=>!selected.Contains(r)) is {} missing)return "La operación "+op.Id+" depende de "+missing+", que no está seleccionada.";
             var c=registry.Find(op.Type);
             if(c is not null&&chosen.FirstOrDefault(o=>o!=op&&c.Conflicts.Contains(o.Type)) is {} conflicting)return op.Type+" es incompatible con "+conflicting.Type+".";
         }

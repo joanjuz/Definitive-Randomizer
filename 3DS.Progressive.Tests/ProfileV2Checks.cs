@@ -213,6 +213,19 @@ internal static class ProfileV2Checks
         check(copy.Id==G(200)&&copy.Provenance.DuplicatedFrom==d.Id&&copy.Integrity.OperationsSha256==d.Integrity.OperationsSha256&&
               copy.Integrity.DocumentSha256!=d.Integrity.DocumentSha256,"Identity_DuplicateKeepsOperationsAndSeeds");
         check(ProfileV2.Resolve(copy,copy.Operations[0])!.Seed32==ProfileV2.Resolve(d,d.Operations[0])!.Seed32,"Identity_DuplicateSameDerivedSeed");
+        // The copy shares nothing mutable: editing its configurations, arrays and dictionaries leaves the original and its hashes intact.
+        var before=Raw(d);var integrity=d.Integrity;
+        check(!ReferenceEquals(copy.Operations,d.Operations)&&!ReferenceEquals(copy.Operations[0].Config,d.Operations[0].Config)&&
+              !ReferenceEquals(copy.Embedded,d.Embedded),"Identity_DuplicateNewInstances");
+        copy.Operations[0].Config["power"]=false;copy.Operations[0].Config["added"]=1;
+        ((JsonObject)copy.Operations[5].Config["randSettings"]!)["Level"]=99;((JsonArray)copy.Operations[5].Config["actions"]!).Add("statics");
+        ((JsonArray)copy.Operations[6].Config["values"]!)[0]=7;
+        copy.Operations[3].Requires[0]="game:xy";copy.Operations[3].After[0]=G(2);copy.Operations[4].Preconditions[0]=new("record","b",Hash64);
+        copy.Operations[6].Coverage.Omitted[0]=new("Otro","otro");copy.Operations[1].Embedded[0]=Hash64;
+        copy.Operations[0]=copy.Operations[1];copy.Target.Games[0]="X";copy.Coverage.Omitted[0]=new("Otro","otro");
+        copy.Embedded.Clear();copy.Compatibility.Algorithms["x"]=9;
+        check(before.AsSpan().SequenceEqual(Raw(d))&&d.Integrity==integrity&&ProfileV2.OperationsSha256(d.Operations)==integrity.OperationsSha256&&
+              ProfileV2.DocumentSha256(d)==integrity.DocumentSha256&&ProfileV2.Read(ProfileV2.Write(d)).Integrity==integrity,"Identity_DuplicateIndependent");
         bad("provenance-invalid","Identity_DuplicatedFromItself",d with {Provenance=new("profile-v2",DuplicatedFrom:d.Id)});
         var app=ProfileV2.Application(d,5);
         check(app.Source=="profile"&&app.ProfileId==d.Id&&app.ProfileOperationsSha256==d.Integrity.OperationsSha256&&HistoryExtensionFile.Valid(app),"Identity_ApplicationUsesProfileIdentity");
@@ -234,6 +247,26 @@ internal static class ProfileV2Checks
         ProfileV2.Write(conflict);
         check(ProfileV2.SelectionProblem(conflict,[G(1),G(2)]) is not null&&ProfileV2.SelectionProblem(conflict,[G(1),G(3)]) is null&&
               ProfileV2.SelectionProblem(conflict,[G(99)]) is not null,"Order_ConflictSelection");
+        // dependsOn is a mandatory dependency; after only orders. Both point backwards.
+        var dep=ProfileV2.Seal(With(o=>o with {DependsOn=[G(1)],After=[]},3));
+        check(ProfileV2.Read(ProfileV2.Write(dep)).Operations[3].DependsOn!.SequenceEqual([G(1)]),"Order_DependsOnRoundTrip");
+        check(!Encoding.UTF8.GetString(Raw(d)).Contains("dependsOn"),"Order_DependsOnAbsentWhenNone");
+        bad("order-incompatible","Order_DependsOnLater",With(o=>o with {DependsOn=[G(5)]},3));
+        bad("reference-missing","Order_DependsOnMissing",With(o=>o with {DependsOn=[G(77)]},3));
+        bad("reference-invalid","Order_DependsOnSelf",With(o=>o with {DependsOn=[G(4)]},3));
+        bad("reference-invalid","Order_DependsOnEmpty",With(o=>o with {DependsOn=[]},3));
+        bad("reference-invalid","Order_DependsOnAlsoAfter",With(o=>o with {DependsOn=[G(1)]},3));
+        bad("reference-invalid","Order_DependsOnAlsoConflict",With(o=>o with {DependsOn=[G(2)],Conflicts=[G(2)]},3));
+        bad("reference-invalid","Order_OperationPreconditionInProfile",With(o=>o with {Preconditions=[new("operation",G(1),null)]},3));
+        var cyc2=d.Operations.ToArray();cyc2[0]=cyc2[0] with {DependsOn=[G(4)]};
+        bad("dependency-cycle","Order_DependsOnCycle",d with {Operations=cyc2});
+        // Partial selections: an excluded after lapses; an excluded mandatory dependency is reported, transitively, never added silently.
+        check(ProfileV2.SelectionProblem(d,[G(4)]) is null&&ProfileV2.SelectionProblem(d,[G(3),G(4)]) is null,"Selection_AfterExcludedLapses");
+        check(ProfileV2.SelectionProblem(dep,[G(4)]) is {} why&&why.Contains(G(1))&&ProfileV2.SelectionProblem(dep,[G(1),G(4)]) is null,"Selection_DependencyRequired");
+        var chain=ProfileV2.Seal(With(o=>o with {DependsOn=[G(4)]},4));chain=ProfileV2.Seal(chain with {Operations=[..chain.Operations[..3],chain.Operations[3] with {DependsOn=[G(1)],After=[]},..chain.Operations[4..]]});
+        check(ProfileV2.SelectionProblem(chain,[G(4),G(5)]) is not null&&ProfileV2.SelectionProblem(chain,[G(1),G(5)]) is not null&&
+              ProfileV2.SelectionProblem(chain,[G(1),G(4),G(5)]) is null&&ProfileV2.SelectionProblem(chain,[G(1)]) is null,"Selection_DependencyTransitive");
+        check(ProfileV2.SelectionProblem(dep,[..dep.Operations.Select(o=>o.Id)]) is null,"Selection_FullProfile");
         // Type-level dependencies and conflicts come from the registry: the order is validated, never changed.
         var custom=new ProfileOperationRegistry(ProfileOperationRegistry.Default.All.Select(c=>c.Id switch
         {

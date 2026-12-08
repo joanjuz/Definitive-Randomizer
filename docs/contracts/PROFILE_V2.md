@@ -37,8 +37,9 @@ Archivo `*.drprofile.json`, UTF-8 (se admite BOM), de 4 MiB como máximo. Propie
 | `rng` | `mode` y `seed` (solo en `explicit`). |
 | `embedded` | SHA-256 de los contenidos incorporados que usa. |
 | `requires` | `game:<familia>`, `patch:<id>` o `capability:<id>`. |
-| `after`, `conflicts` | Identidades de otras operaciones del perfil. |
-| `preconditions` | `[{ kind, ref, sha256 }]`, como en el historial: `record`, `file`, `patch` u `operation`. |
+| `after`, `conflicts` | Identidades de otras operaciones del perfil: restricciones de orden e incompatibilidades. |
+| `dependsOn` (opcional) | Identidades de las operaciones del perfil sin las que esta no puede aplicarse (dependencias obligatorias). Sin dependencias, se omite; `[]` se rechaza. |
+| `preconditions` | `[{ kind, ref, sha256 }]`, como en el historial: `record`, `file`, `patch` u `operation`. Una precondición `operation` nombra un estado previo externo al perfil; una operación del propio perfil va en `dependsOn`. |
 | `coverage`, `reproduction` | Por operación. |
 | `cro` (opcional) | Modo de integridad CRO/CRR reservado: `{ scheme: "cro-integrity-1", mode: "legacy" \| "preventive" }`. |
 | `fingerprint` | SHA-256 canónico de la operación. |
@@ -50,7 +51,7 @@ Archivo `*.drprofile.json`, UTF-8 (se admite BOM), de 4 MiB como máximo. Propie
 - la de la aplicación (`ApplicationId`, al aplicar);
 - la de la instancia efectiva (`InstanceId`, una por operación aplicada).
 
-Las dos últimas pertenecen al historial y nunca se guardan en el perfil. La aplicación de un perfil en el historial es `source: "profile"`, con `ProfileId` y `ProfileOperationsSha256`. Leer un perfil no crea identidades ni semillas. Duplicarlo cambia la identidad del perfil y conserva las identidades de derivación, las semillas, el orden y el contenido. Regenerarlas sería una acción explícita.
+Las dos últimas pertenecen al historial y nunca se guardan en el perfil. La aplicación de un perfil en el historial es `source: "profile"`, con `ProfileId` y `ProfileOperationsSha256`. Leer un perfil no crea identidades ni semillas. Duplicarlo cambia la identidad del perfil y conserva las identidades de derivación, las semillas, el orden y el contenido. La copia es independiente: no comparte configuraciones, arrays ni diccionarios con el original, y editarla no altera el original ni sus huellas. Regenerar identidades o semillas sería una acción explícita.
 
 ## Semillas
 
@@ -73,7 +74,7 @@ Las dos últimas pertenecen al historial y nunca se guardan en el perfil. La apl
 - esquema de configuración;
 - modos RNG y esquemas de semilla explícita;
 - capacidades requeridas;
-- dependencias de orden (`MustRunAfter`) y conflictos entre tipos;
+- restricciones de orden (`MustRunAfter`) y conflictos entre tipos;
 - precondiciones exigidas (las ediciones de mapa requieren las huellas de los registros afectados);
 - reproducción máxima;
 - disponibilidad del ejecutor;
@@ -88,14 +89,27 @@ Son cinco preguntas separadas:
 4. ¿Cuál es su reproducción potencial?
 5. ¿Está verificada? Un documento nunca lo acredita.
 
-Las dependencias de orden y los conflictos entre tipos están vacíos hasta que cada ejecutor los acredite con su prueba. Los modos CRO/CRR se admiten en `record.edit`, `shops.*`, `tutors.*`, `patch.player-level-caps` y `legacy-engine-block`. Si falta `cro`, se aplica la semántica de INTEG-CRO-04 (sin marcador, modo heredado); se ejecutará en P1.4-D.
+Las restricciones de orden y los conflictos entre tipos están vacíos hasta que cada ejecutor los acredite con su prueba. El registro no declara dependencias obligatorias entre tipos. Los modos CRO/CRR se admiten en `record.edit`, `shops.*`, `tutors.*`, `patch.player-level-caps` y `legacy-engine-block`. Si falta `cro`, se aplica la semántica de INTEG-CRO-04 (sin marcador, modo heredado); se ejecutará en P1.4-D.
 
 **Orden.** El orden del array es el de ejecución. Nunca se reordena ni se deduplica, tampoco por `ActionId`, y se admiten tipos repetidos con identidades distintas.
 
-- `after` solo puede apuntar a operaciones anteriores.
-- Se rechazan las referencias inexistentes, las autorreferencias, las repeticiones y los ciclos.
-- Un orden que incumple una dependencia de tipo se rechaza, sin corregirlo.
-- `conflicts` no invalida el perfil: impide seleccionar a la vez las dos operaciones (`SelectionProblem`).
+- `after` y `dependsOn` solo pueden apuntar a operaciones anteriores.
+- Se rechazan las referencias inexistentes, las autorreferencias, las repeticiones y los ciclos. Una identidad de `dependsOn` no se repite en `after` (ya implica el orden) ni en `conflicts`.
+- Un orden que incumple una restricción de tipo se rechaza, sin corregirlo.
+- `conflicts` no invalida el perfil: impide seleccionar a la vez las dos operaciones.
+
+**Restricción de orden y dependencia obligatoria.** Son cosas distintas:
+
+- `after` (y `MustRunAfter` entre tipos) es una **restricción de orden**: si las dos operaciones se aplican, la referida va antes. Si la referida queda fuera de una selección, la restricción decae y la operación puede aplicarse sola.
+- `dependsOn` es una **dependencia obligatoria**: la operación no puede aplicarse sin la referida. También implica el orden.
+
+**Selecciones parciales.** `SelectionProblem` explica por qué una selección no puede aplicarse:
+
+- nombra operaciones que el perfil no contiene;
+- reúne dos operaciones incompatibles (declaradas o por tipo);
+- excluye una dependencia obligatoria de una operación elegida. Se comprueba en cadena: cada dependencia elegida debe tener también las suyas.
+
+Nunca completa la selección por su cuenta: el usuario debe añadir la dependencia o quitar la operación. Una selección se aplica en el orden del perfil.
 
 **`legacy-engine-block`.** Configuración cerrada:
 
@@ -176,7 +190,7 @@ Se conservan y se validan, pero nunca acreditan. Un perfil importado no adquiere
 | Duplicar | `ProfileV2.Duplicate` |
 | Obtener la semilla de una operación | `ProfileV2.Resolve(perfil, operación, semilla de la ejecución, ROM)`, que devuelve el `RngContext`. Con `fixed` se rechaza otra semilla maestra. |
 | Consultar las cinco respuestas de una operación | `ProfileV2.Status` |
-| Comprobar conflictos de una selección | `ProfileV2.SelectionProblem` |
+| Comprobar una selección parcial (conflictos y dependencias obligatorias) | `ProfileV2.SelectionProblem` |
 | Obtener la aplicación en el historial | `ProfileV2.Application` |
 
 Ninguna de estas funciones abre ni modifica un proyecto.
