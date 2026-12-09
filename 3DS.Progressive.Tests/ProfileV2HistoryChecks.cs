@@ -403,7 +403,7 @@ internal static class ProfileV2HistoryChecks
         var ch=new Fixture();
         ch.Add("Editar textos",Fixture.Op("text.edit",new JsonObject{["Local"]=true},coverage:"none",potential:"none",reason:"Textos: local."),["romfs/a/0/3/2"]);
         ch.Add("B",Fixture.Op("statics.randomize",new JsonObject(),RngContext.Legacy(1,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/0/3/2")]),["romfs/a/1/9/4"]);
-        ch.Add("C",Fixture.Op("trades.randomize",new JsonObject(),RngContext.Legacy(2,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/1/9/4")]),["romfs/a/1/9/5"]);
+        ch.Add("C",Fixture.Op("encounters.randomize",new JsonObject(),RngContext.Legacy(2,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/1/9/4")]),["romfs/a/1/9/5"]);
         ch.Add("D",Fixture.Op("pickup.randomize",new JsonObject(),RngContext.Legacy(3,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/1/9/5")]),["romfs/a/1/9/6"]);
         ch.Add("E",Fixture.Op("machines.randomize",new JsonObject(),RngContext.Legacy(4,RngContext.LocalRandom).Describe(),potential:"seeded"),["romfs/a/0/3/2"]);
         ch.Add("F",Fixture.Op("tutors.randomize",new JsonObject(),RngContext.Legacy(5,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/0/3/2")]),["romfs/a/0/0/8"]);

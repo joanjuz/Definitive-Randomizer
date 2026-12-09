@@ -1,0 +1,474 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using pk3DS.Core;
+using ThreeDS.Progressive.Models;
+using ThreeDS.Progressive.Services;
+
+/// <summary>
+/// Profile V2 executors of the secondary editors (P1.4-C4). The reference is the editor: it applies an operation on project A, a profile
+/// is made from that history, the runner applies it on an identical, untouched project B, and the profile rebuilt from B runs again on C.
+/// Synthetic tables; no ROM, not in game. Equal bytes here do not attest the exact reproduction of a real ROM.
+/// </summary>
+internal static class ProfileSecondaryChecks
+{
+    private static readonly DateTime Now=new(2026,12,8,12,0,0,DateTimeKind.Utc);
+
+    private static Guid Id(int n)=>new(n,0x0C4C,0x4C04,[0x80,0x44,0,0,0,0,0,7]);
+    private static RngContext Seed(int n)=>SeedIntegrationChecks.Op(Id(n));
+    private static int[] All(IProjectEditor e)=>e.Entries.Select(x=>x.Id).ToArray();
+    private static Dictionary<string,int> Options(IProjectEditor editor,params (string Key,int Value)[] values)
+    {
+        var options=EditorValues.Flatten(editor.RandomOptions);foreach(var (k,v) in values)options[k]=v;return options;
+    }
+
+    private sealed record Case(string Type,string Label,GameVersion[] Games,Action<Fixture> Setup,Action<GameProjectSession> Apply);
+
+    private static void Learn(Fixture f,int species,params int[] moves)
+    {
+        byte[] set=new byte[moves.Length*4+4];
+        for(int i=0;i<moves.Length;i++){BitConverter.GetBytes((ushort)moves[i]).CopyTo(set,i*4);BitConverter.GetBytes((ushort)1).CopyTo(set,i*4+2);}
+        set.AsSpan(moves.Length*4).Fill(0xFF);
+        var sets=ModuleChecks.Read(f,"levelup").Select(r=>(byte[])r.Clone()).ToArray();sets[species]=set;
+        f.WriteGarc(ModuleChecks.PathFor(f,"levelup"),sets,f.Game.GetGARCReference("levelup"));
+    }
+    private static void ClearFlags(Fixture f,int offset,int length)
+    {
+        var personal=new pk3DS.Core.CTR.GARC.MemGARC(File.ReadAllBytes(f.PersonalPath)).Files;
+        foreach(var record in personal.Take(personal.Length-1))record.AsSpan(offset,length).Clear();
+        GarcTransaction.RebuildPersonalMaster(personal);
+        File.WriteAllBytes(f.PersonalPath,GarcTransaction.Build(File.ReadAllBytes(f.PersonalPath),f.Game.GetGARCReference("personal"),personal));
+    }
+    private static void FieldItems7Setup(Fixture f)
+    {
+        ModuleChecks.CreateArchives(f);
+        // Distinct items, so any shuffle changes something.
+        var items=new GameFieldItemsService(f.Session);int[] all=All(items);
+        for(int i=0;i<all.Length&&i<12;i++){var values=EditorValues.Flatten(items.Read(all[i]));values["Item"]=17+i;items.Save(all[i],values);}
+    }
+    /// <summary>Gifts beyond the three starters, which the baseline rewrites.</summary>
+    private static void Gifts(Fixture f)
+    {
+        ModuleChecks.CreateArchives(f);
+        var files=ModuleChecks.Read(f,"encounterstatic").Select(r=>(byte[])r.Clone()).ToArray();
+        int size=pk3DS.Core.Structures.EncounterGift7.SIZE;var gifts=new byte[size*5];
+        for(int i=0;i<5;i++)files[0].AsSpan(0,size).CopyTo(gifts.AsSpan(i*size));
+        files[0]=gifts;f.WriteGarc(ModuleChecks.PathFor(f,"encounterstatic"),files,f.Game.GetGARCReference("encounterstatic"));
+    }
+    private static void UsumShopSetup(Fixture f)
+    {
+        HistoryCaptureChecks.SetupMartsSm(f);
+        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),StablePolishChecks.UsumShop67());SyntheticCrr.Credit(f.Game.RomFS);
+    }
+
+    private static readonly GameVersion[] Gen6=[GameVersion.XY,GameVersion.ORAS];
+    private static readonly int[] Pool=Enumerable.Range(1,30).ToArray();
+
+    private static IEnumerable<Case> Cases()
+    {
+        Action<Fixture> machines6=f=>{ModuleChecks.CreateArchives(f);Machine6Checks.Setup(f);};
+        yield return new("machines.randomize","TM/HM",Gen6,machines6,s=>{var e=new GameMachine6Service(s);e.Apply(e.Preview(Options(e,("Tms",1)),[1],Seed(1)));});
+        yield return new("machines.presets","HM restriction",Gen6,machines6,s=>{var e=new GameMachine6Service(s);e.Apply(e.Preview(Options(e,("Tms",0),("Hms",0),("HmRestriction",1)),[1]));});
+        yield return new("machines.compatibility","TM compatibility",Gen6,f=>{machines6(f);ClearFlags(f,0x28,16);Learn(f,1,3);},
+            s=>{var e=new GameTmCompatibilityService(s);e.Apply(e.Preview(true,false));});
+        yield return new("tutors.randomize","tutors",[GameVersion.ORAS],f=>{ModuleChecks.CreateArchives(f);Tutor6Checks.Setup(f);},
+            s=>{var e=new GameTutor6Service(s);e.Apply(e.Preview(Options(e,("Moves",1),("Prices",1)),[2,0,1],Seed(2)));});
+        yield return new("tutors.presets","tutor prices",[GameVersion.ORAS],f=>{ModuleChecks.CreateArchives(f);Tutor6Checks.Setup(f);},
+            s=>{var e=new GameTutor6Service(s);e.Apply(e.Preview(Options(e,("Moves",0),("Prices",2),("Price",7)),[0,1]));});
+        yield return new("tutors.compatibility","tutor compatibility",[GameVersion.ORAS],f=>{ModuleChecks.CreateArchives(f);Tutor6CompatibilityChecks.Setup(f);},
+            s=>{var e=new GameTutor6CompatibilityService(s);e.Apply(e.Preview(true,true));});
+
+        Action<Fixture> marts6=f=>{ModuleChecks.CreateArchives(f);Mart6Checks.Setup(f);};
+        yield return new("shops.randomize","shops",Gen6,marts6,s=>{var e=new GameMart6Service(s);e.Apply(e.Preview(Options(e,("Operation",0),("UseChecks",0),("SpecialOnly",0),("KeepX",1)),All(e),Seed(3)));});
+        yield return new("shops.presets","candies",Gen6,marts6,s=>{var e=new GameMart6Service(s);e.Apply(e.Preview(Options(e,("Operation",1),("UseChecks",0)),All(e)));});
+        yield return new("shops.randomize","shop draft",Gen6,marts6,s=>
+        {
+            var e=new GameMart6Service(s);var options=Options(e,("UseChecks",1),("Randomize",1));
+            var draft=e.ReadAllItems().Select(a=>(int[])a.Clone()).ToArray();draft[1][0]=draft[1][0]==23?24:23;
+            e.Apply(e.PrepareDraft(draft,options,All(e),Seed(4),fixedPrices:[10],banned:new HashSet<int>([11,12])));
+        });
+        yield return new("shops.presets","shop draft preset",Gen6,marts6,s=>
+        {
+            var e=new GameMart6Service(s);var options=Options(e,("UseChecks",1),("Candies",1));
+            // The synthetic table has fixed slots: the candy is put by hand, so the preset only sets its price.
+            var draft=e.ReadAllItems().Select(a=>(int[])a.Clone()).ToArray();for(int i=0;i<(s.GameConfiguration.ORAS?10:9);i++)draft[i][0]=50;
+            e.Apply(e.PrepareDraft(draft,options,All(e),0));
+        });
+        yield return new("trades.randomize","trades",Gen6,f=>{ModuleChecks.CreateArchives(f);Trade6Checks.Setup(f);},
+            s=>{var e=new GameTrade6Service(s);e.Apply(e.Preview(Options(e,("Offers",1)),[1],Seed(5)));});
+        yield return new("statics.randomize","statics",Gen6,f=>{ModuleChecks.CreateArchives(f);HistoryCaptureChecks.SetupStatics6(f);},
+            s=>{var e=new GameStaticEncounter6Service(s);e.Apply(e.Preview(Options(e,("Species",0),("Forms",0),("ScaleLevels",1),("LevelFlat",5)),All(e),Seed(6)));});
+        yield return new("field-items.randomize","field items",Gen6,HistoryCaptureChecks.SetupFieldItems6,
+            s=>{var e=new GameFieldItems6Service(s);var o=Options(e,("RandomPool",1));e.Apply(e.Preview(o,All(e),Seed(7)));});
+
+        yield return new("pickup.randomize","pickup",[GameVersion.XY,GameVersion.ORAS,GameVersion.SM,GameVersion.USUM],f=>{ModuleChecks.CreateArchives(f);HistoryCaptureChecks.SetupPickup(f);},
+            s=>{var e=new GamePickupService(s);var rows=e.Randomize(e.Read(),Seed(8));e.Apply(e.Preview(rows));});
+        yield return new("pickup.randomize","pickup with a hand item",[GameVersion.XY,GameVersion.USUM],f=>{ModuleChecks.CreateArchives(f);HistoryCaptureChecks.SetupPickup(f);},
+            s=>{var e=new GamePickupService(s);var rows=e.Randomize(e.Read(),-9);rows[0].Item=rows[0].Item==1?2:1;e.Apply(e.Preview(rows));});
+
+        Action<Fixture> archives=ModuleChecks.CreateArchives;
+        yield return new("statics.randomize","statics",[GameVersion.SM,GameVersion.USUM],archives,
+            s=>{var e=new GameStaticEncounterService(s);e.Apply(e.PreviewRecords(Options(e,("Species",0),("ScaleLevels",1),("LevelFlat",3)),All(e),Seed(9)));});
+        yield return new("statics.gift-baseline","gift baseline",[GameVersion.SM,GameVersion.USUM],Gifts,
+            s=>{var e=new GameStaticEncounterService(s);e.Apply(e.PreviewGiftBstBaseline());});
+        yield return new("statics.totem-bst","Totem BST",[GameVersion.USUM],archives,s=>
+        {
+            var e=new GameStaticEncounterService(s);var rules=e.TotemRules().ToArray();foreach(var r in rules)r.Use=false;
+            var first=rules.First(r=>r.Id==4);first.Use=true;first.MinBST=1;first.MaxBST=1530;e.Apply(e.PreviewTotemRules(rules,true,Seed(10)));
+        });
+        yield return new("statics.totem-level-caps","Totem caps",[GameVersion.USUM],archives,s=>
+        {
+            var e=new GameStaticEncounterService(s);var rules=e.TotemRules().ToArray();foreach(var r in rules)r.Use=false;
+            var first=rules.First(r=>r.Id==4);first.Use=true;first.LevelCap=33;e.Apply(e.PreviewTotemRules(rules,false));
+        });
+        yield return new("field-items.randomize","field items",[GameVersion.SM,GameVersion.USUM],FieldItems7Setup,s=>
+        {
+            var e=new GameFieldItemsService(s);var o=Options(e,("ExcludeKey",1));
+            var proposal=Enumerable.Range(11,64).Select(n=>e.Preview(o,All(e),Seed(n))).First(p=>p.Changes.Count>0);e.Apply(proposal);
+        });
+        yield return new("machines.randomize","TM draft with two draws",[GameVersion.USUM],f=>HistoryCaptureChecks.SetupMachines7(f,false),s=>
+        {
+            var e=new GameMachineTutorService(s);e.Machines[5].MoveId=165;e.RandomizeMachines(Seed(12));
+            e.Machines[1].MoveId=e.Machines[1].MoveId==1?2:1;e.RandomizeMachines(Seed(13));
+            e.Machines[0].MoveId=e.Machines[0].MoveId==1?2:1;e.SaveMachines();
+        });
+        yield return new("machines.randomize","TM draft with legacy seeds",[GameVersion.USUM],f=>HistoryCaptureChecks.SetupMachines7(f,false),
+            s=>{var e=new GameMachineTutorService(s);e.RandomizeMachines(-3);e.RandomizeMachines(606);e.SaveMachines();});
+        yield return new("machines.compatibility","TM compatibility",[GameVersion.USUM],f=>{HistoryCaptureChecks.SetupMachines7(f,false);ClearFlags(f,0x28,16);Learn(f,1,3);},
+            s=>{var e=new GameTmCompatibilityService(s);e.Apply(e.Preview(true,false));});
+        yield return new("tutors.randomize","tutor draft",[GameVersion.USUM],f=>HistoryCaptureChecks.SetupMachines7(f,true),s=>
+        {
+            var e=new GameMachineTutorService(s);e.RandomizeTutorMoves(Seed(14));e.RandomizeTutorMoves(-21);e.Tutors[3].Price=77;
+            e.ApplyTutorEdits(e.PreviewTutorEdits());
+        });
+        yield return new("tutors.compatibility","tutor compatibility",[GameVersion.USUM],f=>{HistoryCaptureChecks.SetupMachines7(f,true);ClearFlags(f,0x38,14);Learn(f,1,1);},
+            s=>{var e=new GameTutorCompatibilityService(s);e.Apply(e.Preview(true,false));});
+
+        Action<Fixture> shopsSm=f=>HistoryCaptureChecks.SetupMartsSm(f);
+        foreach(var (version,setup) in new[]{(GameVersion.SM,shopsSm),(GameVersion.USUM,(Action<Fixture>)UsumShopSetup)})
+        {
+            yield return new("shops.randomize","shop steps",[version],setup,s=>
+            {
+                var e=new GameMartService(s);e.RandomizeShops(false,false,true,-12,Pool);e.RegularShops[0].Rows[0].ItemId=e.RegularShops[0].Rows[0].ItemId==31?32:31;
+                e.BanAbilityCapsule(77,Pool);e.RandomizeShops(true,seed:5,customPool:Pool);e.FreeMegaStoneBP();e.BpShops[0].Rows[0].Price=3;e.Apply(e.Prepare());
+            });
+            yield return new("shops.randomize","shop recipe streams",[version],setup,s=>
+            {
+                var e=new GameMartService(s);
+                e.Apply(NativeGen7MartBridge.Prepare(e,new Gen7MartState(RandomRegular:true,RandomBP:true,FreeMega:true),Seed(15)));
+            });
+            yield return new("shops.presets","shop presets",[version],setup,s=>{var e=new GameMartService(s);e.FreeMegaStoneBP();e.Apply(e.Prepare());});
+        }
+        yield return new("shops.randomize","shop slots added and removed",[GameVersion.USUM],UsumShopSetup,s=>
+        {
+            var e=new GameMartService(s);e.RandomizeShops(false,false,true,41,Pool);
+            var rows=e.RegularShops[1].Rows;GameMartService.TryRemoveRegularSlot(e.RegularShops[1],rows[0]);
+            e.RegularShops[2].Rows.Add(new MartSlotRow(e.RegularShops[2].Rows.Count+1,7));e.Apply(e.Prepare());
+        });
+    }
+
+    private static Fixture Project(GameVersion version,Action<Fixture> setup)
+    {
+        var f=HistoryCaptureChecks.Create(version);GlobalApplicationChecks.PrepareOpenable(f);setup(f);
+        if(f.Game.Generation==6)Openable6(f);
+        // The editor is recognized by its file count: a table a fixture adds replaces one of the padding files.
+        int desired=f.Game.XY?271:f.Game.ORAS?299:f.Game.SM?311:333;
+        int extra=Directory.EnumerateFiles(Path.Combine(f.Game.RomFS,"a"),"*",SearchOption.AllDirectories).Count(path=>Path.GetFileName(path).Length==1)-desired;
+        if(extra>0)foreach(string folder in Directory.GetDirectories(Path.Combine(f.Game.RomFS,"a","padding")).Take(extra).ToArray())Directory.Delete(folder,true);
+        return f;
+    }
+    /// <summary>A Gen6 project opens with its TM table in code.bin: the fixtures of other editors write a code.bin without it.</summary>
+    private static void Openable6(Fixture f)
+    {
+        string path=Path.Combine(f.Game.ExeFS,"code.bin"),dotted=Path.Combine(f.Game.ExeFS,".code.bin");
+        byte[] code=File.ReadAllBytes(File.Exists(dotted)?dotted:path);
+        if(File.Exists(dotted))File.Delete(dotted);
+        if(code.Length<0x401000)Array.Resize(ref code,0x401000);
+        if(code.AsSpan(0x400000).IndexOf(GameMachine6Service.Signature)<0)
+        {
+            GameMachine6Service.Signature.CopyTo(code,0x400C00);
+            for(int i=0;i<107;i++)BitConverter.GetBytes((ushort)(i+1)).CopyTo(code,0x400C08+i*2);
+        }
+        File.WriteAllBytes(path,code);
+    }
+    private static GameProjectSession Open(Fixture f)=>GameProjectSession.Open(f.Root,recoverInterruptedSave:false);
+    private static Dictionary<string,string> Files(GameProjectSession s)=>GlobalTemplateApplication.Snapshot(s);
+    private static bool Same(Dictionary<string,string> a,Dictionary<string,string> b)=>a.Count==b.Count&&a.All(p=>b.GetValueOrDefault(p.Key)==p.Value);
+    private static string Differs(Dictionary<string,string> a,Dictionary<string,string> b)=>
+        Same(a,b)?"":" ["+string.Join(",",a.Keys.Union(b.Keys).Where(k=>a.GetValueOrDefault(k)!=b.GetValueOrDefault(k)).Take(6))+"]";
+    private static string HistorySha(GameProjectSession s)=>ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(s.History.Read()));
+    private static ProfileV2Document FromHistory(GameProjectSession s)=>
+        ProfileV2FromHistory.FromProject(s.History,new(Now,"Desde el historial",ProfileId:Id(999),AppVersion:"1.1.0-preview.5")).Document;
+    private static ProfileV2Document Reseal(ProfileV2Document d)=>ProfileV2.Read(ProfileV2.Write(d with
+    {
+        Compatibility=d.Compatibility with {},Reproduction=new(ProfileOperationRegistry.Min(d.Operations.Select(o=>o.Reproduction.Potential))),
+        Coverage=new(d.Coverage.Omitted.Length==0&&d.Operations.All(o=>o.Coverage.Level=="complete")?"complete":"partial",d.Coverage.Omitted)
+    }));
+    private static ProfileV2Document With(ProfileV2Document d,params ProfileV2Operation[] ops)
+    {
+        var used=ops.SelectMany(o=>o.Embedded).ToHashSet(StringComparer.Ordinal);
+        return Reseal(d with {Operations=ops,Embedded=d.Embedded.Where(e=>used.Contains(e.Key)).ToDictionary(e=>e.Key,e=>e.Value)});
+    }
+    private static ProfileV2Document Configure(ProfileV2Document d,Action<JsonObject> edit)
+    {
+        var config=(JsonObject)d.Operations[0].Config.DeepClone();edit(config);
+        return With(d,d.Operations[0] with {Config=config});
+    }
+    private static string Why(ProfilePlan plan)=>plan.Executable?"":" ["+string.Join(" · ",plan.Problems.Select(p=>p.Code+": "+p.Message))+"]";
+    private static HistoryOperationRecord[] Records(GameProjectSession s)=>s.History.ReadExtended().Effective().Select(e=>e.Operation).ToArray();
+
+    /// <summary>Plans and runs; the refusal code (null: it ran) with its message.</summary>
+    private static async Task<(string? Code,string Message)> Try(ProfileV2Document d,Fixture f,ProfileExecutorRegistry? executors=null)
+    {
+        var s=Open(f);
+        try
+        {
+            var plan=ProfileRunner.Plan(d,s,new(),executors);
+            if(!plan.Executable)return (plan.Problems[0].Code,plan.Problems[0].Message);
+            await ProfileRunner.ExecuteAsync(plan,s);return (null,"");
+        }
+        catch(ProfileRunException e){return (e.Code,e.Message);}
+    }
+    /// <summary>Whether an edited profile is refused, with nothing written, and with which code.</summary>
+    private static async Task Refused(ProfileV2Document d,GameVersion version,Action<Fixture> setup,Action<bool,string> check,string label,params string[] codes)
+    {
+        using var f=Project(version,setup);var s=Open(f);var before=Files(s);string journal=HistorySha(s);
+        var (code,message)=await Try(d,f);
+        check(codes.Contains(code)&&Same(before,Files(Open(f)))&&journal==HistorySha(Open(f)),label+" ["+(code??"ran")+": "+message+"]");
+    }
+
+    internal static async Task Run(Action<bool,string> check)
+    {
+        using var state=new TestState();
+        Registry(check);
+        foreach(var item in Cases())
+            foreach(var version in item.Games)
+            {
+                try{await Module(version,item,check);}
+                catch(Exception e){check(false,version+" "+item.Label+": "+e.GetType().Name+" "+e.Message);}
+            }
+        await Cro(check);
+        await Rules(check);
+        await Units(check);
+        await Integration(check);
+    }
+
+    private static void Registry(Action<bool,string> check)
+    {
+        check(Profile3dsSecondary.Types.Length==15&&Profile3dsSecondary.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true})&&
+              Profile3dsSecondary.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsSecondary.Types.Order(StringComparer.Ordinal))&&
+              Profile3dsSecondary.Types.All(t=>Cases().Any(c=>c.Type==t)),"Registry_EveryC4TypeHasOneExecutorAndACase");
+        string[] later=["record.edit","trades.accept-any","records.without-megas","template.csv","template.authored","patch.player-level-caps"];
+        check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_LaterPhasesStayWithoutExecutor");
+        check(ProfileOperationRegistry.Default.Find("trades.randomize")!.Families.SetEquals(["XY","ORAS"])&&ProfileOperationRegistry.Default.Find("statics.totem-bst")!.Families.SetEquals(["USUM"])&&
+              ProfileOperationRegistry.Default.Find("statics.gift-baseline")!.Families.SetEquals(["SM","USUM"])&&ProfileOperationRegistry.Default.Find("statics.randomize")!.CroModes.Count==2,
+              "Registry_FamiliesAndCroModesFollowTheEditors");
+    }
+
+    private static async Task Module(GameVersion version,Case item,Action<bool,string> check)
+    {
+        string label=version+" "+item.Label+": ";
+        using var a=Project(version,item.Setup);using var b=Project(version,item.Setup);using var c=Project(version,item.Setup);
+        // The editors that save their setup keep it out of the profile: only what the case applies is captured.
+        int earlier=Records(Open(a)).Length;
+        var original=Files(Open(a));
+        item.Apply(Open(a));
+        var edited=Files(Open(a));var records=Records(Open(a));
+        check(!Same(original,edited)&&records.Length==earlier+1&&records[^1].Type==item.Type,label+"the editor changes the synthetic project");
+        var reference=records[^1];
+        var full=FromHistory(Open(a));var op=full.Operations[^1];
+        var d=With(full,op with {After=[]});
+        var target=Open(b);SeedIntegrationChecks.Scramble(11,5);var outer=SeedIntegrationChecks.Perturb();
+        var plan=ProfileRunner.Plan(d,target,new());
+        check(plan.Executable&&Same(original,Files(target)),label+"the profile of that history plans without writing"+Why(plan));
+        if(!plan.Executable)return;
+        var report=await ProfileRunner.ExecuteAsync(plan,target);
+        check(Same(edited,Files(Open(b))),label+"the profile writes the same bytes as the editor"+Differs(edited,Files(Open(b))));
+        check(SeedIntegrationChecks.Untouched(outer),label+"the outer generator and static states come back untouched");
+        var record=Records(Open(b))[^1];
+        var contents=op.Embedded.ToDictionary(sha=>sha,sha=>ProfileV2Legacy.Bytes(d.Embedded[sha]));
+        check(record.Type==item.Type&&ProfileEquivalence.Difference(item.Type,reference.Config,record.Config,contents,contents) is null&&
+              record.Rng?.Seed32==reference.Rng?.Seed32&&(record.Rng is null)==(reference.Rng is null)&&record.Embedded.SequenceEqual(reference.Embedded),
+              label+"Historial V3 records the configuration, contents and seed that ran");
+        check(ProfileOperationRegistry.Rank(report.Potential)<=ProfileOperationRegistry.Rank(op.Reproduction.Potential)&&!report.Verified&&record.Reproduction.Verified is null,
+              label+"running it never raises the reproduction or verifies it");
+        var rebuilt=FromHistory(Open(b));var again=rebuilt.Operations[^1];
+        check(again.Id==op.Id&&again.Rng.Seed?.Seed32==op.Rng.Seed?.Seed32&&again.Requires.SequenceEqual(op.Requires)&&again.Cro?.Mode==op.Cro?.Mode&&again.Embedded.SequenceEqual(op.Embedded),
+              label+"the rebuilt profile keeps identity, seed, requirements, CRO mode and contents");
+        var (code,message)=await Try(With(rebuilt,again with {After=[]}),c);
+        check(code is null&&Same(edited,Files(Open(c))),label+"the rebuilt profile gives the same bytes again ["+(code??"ran")+": "+message+"]");
+
+        // Strict configuration: nothing unknown is ignored and nothing missing is filled in.
+        await Refused(Configure(d,o=>o["Surprise"]=1),version,item.Setup,check,label+"an unknown option blocks","config-invalid","executor-incompatible");
+        string removed=op.Config.Select(p=>p.Key).First(k=>k is not ("CroIntegrity" or "ManualBeforeRules" or "FixedPrices" or "CustomPool" or "Banned" or "Kind"));
+        await Refused(Configure(d,o=>o.Remove(removed)),version,item.Setup,check,label+"a missing «"+removed+"» blocks","config-invalid","executor-incompatible");
+    }
+
+    // ---- CRO/CRR integrity modes ------------------------------------------------------------------------------------------
+
+    private static async Task Cro(Action<bool,string> check)
+    {
+        var all=Cases().ToArray();
+        Case Get(GameVersion v,string type,string label)=>all.Single(c=>c.Type==type&&c.Label==label&&c.Games.Contains(v));
+        foreach(var (version,item) in new[]{(GameVersion.XY,Get(GameVersion.XY,"statics.randomize","statics")),(GameVersion.USUM,Get(GameVersion.USUM,"tutors.randomize","tutor draft")),
+            (GameVersion.SM,Get(GameVersion.SM,"shops.randomize","shop steps")),(GameVersion.USUM,Get(GameVersion.USUM,"shops.presets","shop presets"))})
+        {
+            string label=version+" CRO "+item.Type+": ";
+            using var preventive=Project(version,item.Setup);using var legacy=Project(version,item.Setup);
+            string crr=Path.Combine(legacy.Game.RomFS,".crr","static.crr");byte[] untouched=File.ReadAllBytes(crr);
+            item.Apply(Open(preventive));
+            using(CroPreventiveIntegrity.Use(CroIntegrityMode.Legacy))item.Apply(Open(legacy));
+            var modern=FromHistory(Open(preventive));var old=FromHistory(Open(legacy));
+            check(modern.Operations[^1].Cro?.Mode==CroPreventiveIntegrity.Preventive&&old.Operations[^1].Cro?.Mode==CroPreventiveIntegrity.Legacy,label+"the profile keeps the recorded mode");
+            using var one=Project(version,item.Setup);
+            var (code,message)=await Try(old,one);
+            check(code is null&&Same(Files(Open(legacy)),Files(Open(one)))&&File.ReadAllBytes(Path.Combine(one.Game.RomFS,".crr","static.crr")).SequenceEqual(untouched),
+                label+"legacy runs as recorded and leaves static.crr ["+(code??"ran")+": "+message+"]");
+            // Without any marker the operation ran with the historical behaviour: never turned preventive.
+            var unmarked=Configure(old,o=>o.Remove("CroIntegrity"));unmarked=With(unmarked,unmarked.Operations[0] with {Cro=null});
+            using var two=Project(version,item.Setup);
+            (code,message)=await Try(unmarked,two);
+            check(code is null&&Same(Files(Open(legacy)),Files(Open(two))),label+"without a marker it runs as legacy ["+(code??"ran")+": "+message+"]");
+            var conflicting=With(modern,modern.Operations[0] with {Cro=new(ProfileV2.CroScheme,CroPreventiveIntegrity.Legacy)});
+            await Refused(conflicting,version,item.Setup,check,label+"a mode that contradicts the configuration blocks","config-invalid");
+            // Preventive never repairs and never falls back: a stale static.crr refuses the whole operation.
+            using var stale=Project(version,item.Setup);
+            string path=Path.Combine(stale.Game.RomFS,".crr","static.crr");byte[] bytes=File.ReadAllBytes(path);bytes[^1]^=0xFF;File.WriteAllBytes(path,bytes);
+            var before=Files(Open(stale));
+            (code,message)=await Try(modern,stale);
+            check(code is not null&&Same(before,Files(Open(stale))),label+"preventive on a stale static.crr writes nothing ["+(code??"ran")+"]");
+        }
+        var tutors=Get(GameVersion.ORAS,"tutors.randomize","tutors");
+        using var f=Project(GameVersion.ORAS,tutors.Setup);tutors.Apply(Open(f));var d=FromHistory(Open(f));
+        await Refused(With(d,d.Operations[0] with {Cro=new(ProfileV2.CroScheme,CroPreventiveIntegrity.Preventive)}),GameVersion.ORAS,tutors.Setup,check,
+            "CRO: preventive on a variant that writes no CRO blocks","executor-incompatible");
+    }
+
+    // ---- preconditions of each editor -------------------------------------------------------------------------------------
+
+    private static async Task Rules(Action<bool,string> check)
+    {
+        var all=Cases().ToArray();
+        Case Get(GameVersion v,string type,string label)=>all.Single(c=>c.Type==type&&c.Label==label&&c.Games.Contains(v));
+        ProfileV2Document Record(GameVersion version,Case item)
+        {
+            using var f=Project(version,item.Setup);item.Apply(Open(f));var d=FromHistory(Open(f));
+            return With(d,d.Operations[^1] with {After=[]});
+        }
+        // A required mint patch is checked, never installed.
+        foreach(var (version,item) in new[]{(GameVersion.USUM,Get(GameVersion.USUM,"pickup.randomize","pickup")),(GameVersion.USUM,Get(GameVersion.USUM,"field-items.randomize","field items")),
+            (GameVersion.XY,Get(GameVersion.XY,"shops.randomize","shops"))})
+            await Refused(Configure(Record(version,item),o=>o["IncludeMints"]=true),version,item.Setup,check,version+" "+item.Type+": mints without their patch block","executor-incompatible");
+        {
+            var item=Get(GameVersion.USUM,"shops.randomize","shop steps");var d=Record(GameVersion.USUM,item);
+            await Refused(Configure(d,o=>o["Steps"]![0]!["IncludeMints"]=true),GameVersion.USUM,item.Setup,check,"Gen7 shops: mints without their patch block","executor-incompatible");
+            await Refused(Configure(d,o=>o["SinglePurchase"]=true),GameVersion.USUM,item.Setup,check,"Gen7 shops: single purchase waits for P1.4-D","config-invalid");
+            await Refused(Configure(d,o=>o["Diagnostic"]="Se reordenaron ranuras"),GameVersion.USUM,item.Setup,check,"Gen7 shops: a draft that cannot be rebuilt blocks","config-invalid");
+            await Refused(Configure(d,o=>o["Steps"]![0]!["Seed"]=999),GameVersion.USUM,item.Setup,check,"Gen7 shops: a step seed other than the operation's blocks","config-invalid");
+            await Refused(With(d,d.Operations[0] with {Rng=new(ProfileOperationRegistry.RngDerived),Reproduction=new("rules")}),GameVersion.USUM,item.Setup,check,
+                "Gen7 shops: a new seed cannot replace the step seeds","config-invalid","seed-invalid");
+            await Refused(Configure(d,o=>o["Steps"]![0]!["Surprise"]=1),GameVersion.USUM,item.Setup,check,"Gen7 shops: an unknown step option blocks","config-invalid");
+            // Applying the same profile again finds the records already changed: its preconditions fail.
+            using var f=Project(GameVersion.USUM,item.Setup);
+            var first=await Try(d,f);var applied=Files(Open(f));var second=await Try(d,f);
+            check(first.Code is null&&second.Code=="precondition-failed"&&Same(applied,Files(Open(f))),"Gen7 shops: record preconditions block a second application ["+second.Code+"]");
+        }
+        {
+            var item=Get(GameVersion.USUM,"machines.randomize","TM draft with legacy seeds");var d=Record(GameVersion.USUM,item);
+            await Refused(Configure(d,o=>o["Draws"]!.AsArray().RemoveAt(0)),GameVersion.USUM,item.Setup,check,"Gen7 TM: draws must match their seeds","config-invalid");
+            await Refused(With(d,d.Operations[0] with {Rng=new(ProfileOperationRegistry.RngExplicit,RngContext.Legacy(1,RngContext.LocalRandom).Describe())}),GameVersion.USUM,item.Setup,check,
+                "Gen7 TM: another seed for the operation blocks","config-invalid");
+            using var f=Project(GameVersion.USUM,item.Setup);var source=Open(f);
+            var editor=new GameMachineTutorService(source);editor.RandomizeMachines(Seed(30));editor.SaveMachines(synchronizeDescriptions:true);
+            var sync=FromHistory(Open(f));using var g=Project(GameVersion.USUM,item.Setup);
+            var plan=ProfileRunner.Plan(sync,Open(g),new());var report=await ProfileRunner.ExecuteAsync(plan,Open(g));
+            check(Same(Files(Open(f)),Files(Open(g)))&&report.Units.Single().Warnings.Contains(ProfileMachinesExecutor.TextLanguage)&&report.Potential=="rules",
+                "Gen7 TM: synchronized descriptions run and are not accredited beyond rules");
+        }
+        {
+            var item=Get(GameVersion.XY,"pickup.randomize","pickup");var d=Record(GameVersion.XY,item);
+            await Refused(Configure(d,o=>o["Rates"]![0]![0]=10),GameVersion.XY,item.Setup,check,"Gen6 Pickup: probabilities it cannot write block","executor-incompatible");
+            var fieldItems=Get(GameVersion.USUM,"field-items.randomize","field items");var field=Record(GameVersion.USUM,fieldItems);
+            await Refused(Configure(field,o=>o["Options"]!["Surprise"]=1),GameVersion.USUM,fieldItems.Setup,check,"Field items: an unknown nested option blocks","executor-incompatible");
+            var tutors=Get(GameVersion.ORAS,"tutors.randomize","tutors");var t=Record(GameVersion.ORAS,tutors);
+            await Refused(Configure(t,o=>o["Excluded"]=new JsonArray(165)),GameVersion.ORAS,tutors.Setup,check,"Tutors: other exclusions than the engine's are not silently replaced","config-mismatch");
+            var totem=Get(GameVersion.USUM,"statics.totem-bst","Totem BST");var rules=Record(GameVersion.USUM,totem);
+            await Refused(Configure(rules,o=>o["Rules"]![0]!["RecordId"]=9999),GameVersion.USUM,totem.Setup,check,"Totem: a rule for another record blocks","executor-incompatible");
+        }
+    }
+
+    /// <summary>Two shop operations in one profile: the second one was captured over what the first left, and runs on it.</summary>
+    private static async Task Units(Action<bool,string> check)
+    {
+        foreach(var version in new[]{GameVersion.SM,GameVersion.USUM})
+        {
+            string label=version+" two shop units: ";
+            Action<Fixture> setup=version==GameVersion.USUM?UsumShopSetup:f=>HistoryCaptureChecks.SetupMartsSm(f);
+            using var a=Project(version,setup);using var b=Project(version,setup);
+            var original=Files(Open(a));
+            var one=new GameMartService(Open(a));one.RandomizeShops(false,false,true,17,Pool);one.RegularShops[0].Rows[0].ItemId=one.RegularShops[0].Rows[0].ItemId==31?32:31;one.Apply(one.Prepare());
+            var two=new GameMartService(Open(a));two.RandomizeShops(true,seed:-4,customPool:Pool);two.BanAbilityCapsule(9,Pool);two.Apply(two.Prepare());
+            var d=FromHistory(Open(a));
+            check(d.Operations.Count(o=>o.Type=="shops.randomize")==2&&d.Operations[1].After.Contains(d.Operations[0].Id),label+"the second operation is ordered after the first");
+            var plan=ProfileRunner.Plan(d,Open(b),new());
+            check(plan.Executable&&plan.Units.Count==2,label+"two units plan"+Why(plan));
+            if(!plan.Executable)continue;
+            var report=await ProfileRunner.ExecuteAsync(plan,Open(b));
+            check(Same(Files(Open(a)),Files(Open(b)))&&report.Units.Count==2,label+"the same bytes as the editor"+Differs(Files(Open(a)),Files(Open(b))));
+            ProfileRunner.Undo(Open(b),report.ApplicationId);
+            check(Same(original,Files(Open(b))),label+"undo restores both");
+        }
+    }
+
+    // ---- several modules, C3 and the legacy engine ------------------------------------------------------------------------
+
+    private static async Task Integration(Action<bool,string> check)
+    {
+        foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})
+        {
+            string label=version+" integration: ";
+            Action<Fixture> setup=version==GameVersion.USUM?f=>{HistoryCaptureChecks.SetupMachines7(f,true);ClearFlags(f,0x28,16);HistoryCaptureChecks.SetupPickup(f);}
+                :f=>{ModuleChecks.CreateArchives(f);Machine6Checks.Setup(f);ClearFlags(f,0x28,16);HistoryCaptureChecks.SetupPickup(f);};
+            using var a=Project(version,setup);using var b=Project(version,setup);
+            var original=Files(Open(a));
+            // The legacy recipe first, then C3 and C4: the compatibility reads the learnsets and machines the others leave.
+            var recipe=GlobalTemplateDocument.Empty(version.ToString(),a.Game.Generation);
+            NativeMasterBatchBridge.Capture(recipe,new MasterBatchState(BatchAction.PersonalRandomize,new(){Abilities=true},0),a.Game.Generation);
+            recipe.SetSection("Actions",new JsonArray(new JsonObject{["Id"]="personal.randomize",["Parameters"]=new JsonObject()}));
+            var application=new GlobalTemplateApplication(Open(a));
+            using(var preview=await application.PreviewAsync(recipe))application.Apply(preview);
+            var l=new GameLevelUpService(Open(a));l.ApplyRandomization(l.PrepareRandomization(new(false,false,0,false,1,false,false,1,false),true));
+            var e=new GameEggMoveService(Open(a));e.Apply(e.Preview(Options(e,("Count",5)),All(e),Seed(40)));
+            var tm=new GameTmCompatibilityService(Open(a));tm.Apply(tm.Preview(true,false));
+            var pickup=new GamePickupService(Open(a));pickup.Apply(pickup.Preview(pickup.Randomize(pickup.Read(),Seed(41))));
+            var d=FromHistory(Open(a));
+            check(d.Operations.Select(o=>o.Type).SequenceEqual([ProfileOperationRegistry.LegacyBlock,"level-up-moves.metronome","egg-moves.randomize","machines.compatibility","pickup.randomize"]),
+                label+"a legacy block, C3 and C4 operations in one profile");
+            var plan=ProfileRunner.Plan(d,Open(b),new());
+            check(plan.Executable,label+"it plans"+Why(plan));
+            if(!plan.Executable)continue;
+            var report=await ProfileRunner.ExecuteAsync(plan,Open(b));
+            check(Same(Files(Open(a)),Files(Open(b))),label+"the compatibility follows the learnsets the earlier operation leaves"+Differs(Files(Open(a)),Files(Open(b))));
+            var applied=Files(Open(b));
+            ProfileRunner.Undo(Open(b),report.ApplicationId);
+            check(Same(original,Files(Open(b)))&&Records(Open(b)).Length==0,label+"undo restores the whole application");
+            ProfileRunner.Redo(Open(b),report.ApplicationId);
+            check(Same(applied,Files(Open(b)))&&Records(Open(b)).Length==d.Operations.Length,label+"redo brings it back");
+
+            // A requirement declared by an operation travels through the history and is checked on the next run.
+            var dependent=With(d,d.Operations[0],d.Operations[1] with {After=[],Inputs=null},
+                d.Operations[3] with {After=[],Inputs=null,DependsOn=[d.Operations[1].Id]});
+            using var c=Project(version,setup);var ordered=await Try(dependent,c);
+            var again=FromHistory(Open(c));
+            check(ordered.Code is null&&again.Operations[^1].DependsOn is [var needed]&&needed==d.Operations[1].Id&&ProfileV2.SelectionProblem(again,[again.Operations[^1].Id]) is not null,
+                label+"a mandatory dependency survives the history");
+
+            // A failure in the middle leaves nothing behind.
+            using var g=Project(version,setup);var before=Files(Open(g));string journal=HistorySha(Open(g));
+            var broken=d.Operations.Select(o=>o.Type=="pickup.randomize"?o with {Config=new JsonObject(o.Config.Select(p=>KeyValuePair.Create<string,JsonNode?>(p.Key,
+                p.Key=="ManualItems"?new JsonArray(new JsonObject{["Row"]=0,["Item"]=1,["Previous"]=60000}):p.Value?.DeepClone())))}:o).ToArray();
+            var failed=await Try(With(d,broken),g);
+            check(failed.Code=="config-mismatch"&&Same(before,Files(Open(g)))&&journal==HistorySha(Open(g)),label+"a failure in the last operation writes nothing ["+failed.Code+"]");
+        }
+    }
+}

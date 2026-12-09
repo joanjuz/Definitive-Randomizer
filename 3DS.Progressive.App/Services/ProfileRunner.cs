@@ -51,8 +51,15 @@ internal interface IProfileFiles
 /// <summary>The project as it is, read only.</summary>
 internal sealed class ProfileProjectFiles(string root):IProfileFiles
 {
-    public bool Exists(string relative)=>File.Exists(Path.Combine(root,relative));
-    public byte[] Read(string relative)=>File.ReadAllBytes(Path.Combine(root,relative));
+    // The snapshot names ExeFS code «code.bin»; a project may hold it as «.code.bin».
+    private string Physical(string relative)
+    {
+        string path=Path.Combine(root,relative);
+        string hidden=Path.Combine(Path.GetDirectoryName(path)!,".code.bin");
+        return !File.Exists(path)&&Path.GetFileName(path).Equals("code.bin",StringComparison.OrdinalIgnoreCase)&&File.Exists(hidden)?hidden:path;
+    }
+    public bool Exists(string relative)=>File.Exists(Physical(relative));
+    public byte[] Read(string relative)=>File.ReadAllBytes(Physical(relative));
     public string? Sha256(string relative)=>Exists(relative)?ProjectHistory.Hash(Read(relative)):null;
 }
 
@@ -159,7 +166,7 @@ internal abstract class ProfileOperationExecutor
 }
 
 /// <summary>
-/// Executor registry. <see cref="Default"/> is what production runs: the legacy engine and the main randomizers (P1.4-C3). New executors (C4, D) are added here
+/// Executor registry. <see cref="Default"/> is what production runs: the legacy engine, the main randomizers (P1.4-C3) and the secondary editors (P1.4-C4). New executors (D) are added here
 /// without touching the runner; test executors are passed explicitly and never reach <see cref="Default"/>.
 /// </summary>
 internal sealed class ProfileExecutorRegistry
@@ -396,11 +403,15 @@ internal static class ProfileRunner
         return Result(units,master,checkedFiles,inputs);
     }
 
+    /// <summary>The name the snapshot gives a project file: ExeFS code is «code.bin» whether it is stored hidden or not.</summary>
+    internal static string Canonical(string relative)=>Path.GetFileName(relative).Equals(".code.bin",StringComparison.OrdinalIgnoreCase)?
+        Path.Combine(Path.GetDirectoryName(relative)??"","code.bin"):relative;
     private static string Relative(string reference)
     {
         string path=reference.Replace('/',Path.DirectorySeparatorChar);
-        int hash=path.IndexOf('#');
-        return hash>=0?path[..hash]:path;
+        // A record reference names its file before «#member» or «@0xrange».
+        int hash=path.IndexOf('#'),range=path.LastIndexOf("@0x",StringComparison.Ordinal);
+        return Canonical(hash>=0?path[..hash]:range>=0?path[..range]:path);
     }
     private static bool? Check(IProfileFiles files,ProfileOperationExecutor executor,ProfileV2Operation op,HistoryReference p)=>p.Kind switch
     {

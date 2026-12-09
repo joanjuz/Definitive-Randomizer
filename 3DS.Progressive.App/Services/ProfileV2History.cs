@@ -145,7 +145,9 @@ internal static class ProfileV2FromHistory
             ProfileV2CroIntegrity? cro=null;
             if(c.CroModes.Count>0)
             {
-                string? marker=entry.Parameters.GetValueOrDefault(CroPreventiveIntegrity.Key)??Text(config["Parameters"]?[CroPreventiveIntegrity.Key])??Text(config["Settings"]?[CroPreventiveIntegrity.Key]);
+                string? marker=entry.Parameters.GetValueOrDefault(CroPreventiveIntegrity.Key)??Text(config["Parameters"]?[CroPreventiveIntegrity.Key])??Text(config["Settings"]?[CroPreventiveIntegrity.Key])??
+                    // The capture of an editor, and so the record of an applied profile, keeps the mode in the configuration (INTEG-CRO-04).
+                    Text(config[CroPreventiveIntegrity.Key]);
                 if(marker is CroPreventiveIntegrity.Preventive or CroPreventiveIntegrity.Legacy)cro=new(ProfileV2.CroScheme,marker);
                 else if(marker is not null){Out("cro-invalid","Marcador de integridad CRO/CRR desconocido: "+marker+".");return;}
             }

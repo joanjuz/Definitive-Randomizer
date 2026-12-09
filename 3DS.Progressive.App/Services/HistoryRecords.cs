@@ -39,6 +39,39 @@ internal static class HistoryRecords
         if(ranges is null){yield return new("file",name,ProjectHistory.Hash(before));yield break;}
         foreach(var (start,length) in ranges)yield return new("record",$"{name}@0x{start:X}+{length}",ProjectHistory.Hash(before.AsSpan(start,length).ToArray()));
     }
+    /// <summary>
+    /// Whether a <c>record</c> precondition written by <see cref="Before(string,IEnumerable{FileChange})"/> still holds: a member,
+    /// a packed part (<c>file#i/j</c>) or a byte range (<c>file@0xSTART+LENGTH</c>). Null when the reference cannot be read as one.
+    /// </summary>
+    internal static bool? Holds(IProfileFiles files,HistoryReference p)
+    {
+        if(p.Kind!="record"||p.Sha256 is null)return null;
+        int at=p.Ref.LastIndexOf("@0x",StringComparison.Ordinal),hash=p.Ref.LastIndexOf('#');
+        if(at<0&&hash<0)return null;
+        string file=p.Ref[..(at>=0?at:hash)].Replace('/',Path.DirectorySeparatorChar),where=p.Ref[(at>=0?at+3:hash+1)..];
+        var numbers=where.Split(at>=0?'+':'/');
+        if(!files.Exists(file))return false;
+        byte[] bytes=files.Read(file),found;
+        if(at>=0)
+        {
+            if(numbers.Length!=2||!int.TryParse(numbers[0],System.Globalization.NumberStyles.HexNumber,null,out int start)||!int.TryParse(numbers[1],out int length)||start<0||length<=0)return null;
+            if((long)start+length>bytes.Length)return false;
+            found=bytes.AsSpan(start,length).ToArray();
+        }
+        else
+        {
+            if(numbers.Length is <1 or >2||!int.TryParse(numbers[0],out int member)||member<0||Members(bytes) is not {} members)return null;
+            if(member>=members.Length)return false;
+            found=members[member];
+            if(numbers.Length==2)
+            {
+                if(!int.TryParse(numbers[1],out int part)||part<0||Packed(found) is not {} parts)return null;
+                if(part>=parts.Length)return false;
+                found=parts[part];
+            }
+        }
+        return string.Equals(ProjectHistory.Hash(found),p.Sha256,StringComparison.OrdinalIgnoreCase);
+    }
     private static byte[][]? Members(byte[] bytes)
     {
         if(bytes.Length<4||!bytes.AsSpan(0,4).SequenceEqual("CRAG"u8))return null;

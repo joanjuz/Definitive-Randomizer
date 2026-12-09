@@ -1,6 +1,6 @@
 # Historial V3: matriz de captura (Nintendo 3DS)
 
-Estado de la captura en el historial. **Captura no significa reproducción**: ninguna operación está verificada. Desde P1.4-C3, Profile V2 ejecuta los batch de movimientos y Pokémon, evoluciones, movimientos huevo, Level Up, entrenadores y salvajes ([PROFILE_V2.md](../contracts/PROFILE_V2.md), «Ejecutores principales»); el resto de la tabla no tiene ejecutor. «Probada» indica comprobaciones sintéticas (`--history-capture-only`), sin ROM ni juego.
+Estado de la captura en el historial. **Captura no significa reproducción**: ninguna operación está verificada. Desde P1.4-C3, Profile V2 ejecuta los batch de movimientos y Pokémon, evoluciones, movimientos huevo, Level Up, entrenadores y salvajes ([PROFILE_V2.md](../contracts/PROFILE_V2.md), «Ejecutores principales»). Desde P1.4-C4 ejecuta además MT/MO, tutores, tiendas, intercambios de Gen6, estáticos y Totem, objetos de campo y Pickup («Editores secundarios»); el resto de la tabla (compra única, ediciones manuales, mapas, mentas e iconos, Player Level Caps) no tiene ejecutor. «Probada» indica comprobaciones sintéticas (`--history-capture-only`), sin ROM ni juego.
 
 Cobertura: **C** completa · **P** parcial con diagnóstico · **L** local, no exportable · **N** no reproducible, con motivo. Capacidad: potencial máxima (`exact`, `seeded`, `rules`, `none`). — indica que el editor no existe en ese juego.
 

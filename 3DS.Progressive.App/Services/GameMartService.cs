@@ -179,6 +179,7 @@ public sealed partial class GameMartService
         }
     }
 
+    internal string ShopPath=>_path;
     public MartShopPreview Prepare(){var preview=Build();return preview with{Capture=Capture(preview)};}
     /// <summary>
     /// The presets and the hand edits of this draft in the order they happened, frozen with the preview. A hand edit keeps
