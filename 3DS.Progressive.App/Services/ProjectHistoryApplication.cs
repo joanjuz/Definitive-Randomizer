@@ -87,7 +87,6 @@ public sealed partial class ProjectHistory
                 rows.Add((master.Id,step.Operation,record));points.Add((master,changed));results.Add(new(master,record));
             }
             byte[] proposed=JsonSerializer.SerializeToUtf8Bytes(current with {Version=2,Entries=entries},Json);
-            bool extensionCreated=!File.Exists(ExtensionPath);
             var extension=PrepareExtension(current,proposed,rows);
             // A described step must reach the extension: an application is never left half described.
             if(extension is null&&results.Any(r=>r.Record is not null))
@@ -100,15 +99,9 @@ public sealed partial class ProjectHistory
             FileChange[] transaction=[..game,new FileChange(_path,original,proposed),..extension is null?Array.Empty<FileChange>():[extension]];
             BeforeCommit?.Invoke();
             // Right before the transaction: a save interrupted meanwhile is still refused, not recovered nor replaced.
-            if(!recover)
-                try{RejectPending();}
-                catch(InterruptedSaveException)
-                {
-                    // Refused before the transaction: the empty journal and extension this call created are taken back, nothing else exists.
-                    if(created)File.Delete(_path);
-                    if(extensionCreated&&File.Exists(ExtensionPath))File.Delete(ExtensionPath);
-                    throw;
-                }
+            // Nothing is deleted on that refusal: the empty journal or extension this call may have created cannot be proven still its own
+            // (another process may have changed it or listed it in that pending save), and recovery comes before a leftover empty file.
+            if(!recover)RejectPending();
             using var recovery=RecoveryJournal.Begin(_path+".pending",_root,_path,transaction,ExtensionPath);
             FileTransaction.Commit(transaction,AfterReplace,recovery,hold);
             foreach(var (entry,files) in points)RestorePoints.Save(StorageDirectory,_root,entry,files,group);

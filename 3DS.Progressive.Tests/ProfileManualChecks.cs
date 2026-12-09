@@ -146,13 +146,15 @@ internal static class ProfileManualChecks
         await Steps(check,"Mixed",Mixed);
         await Steps(check,"Declared",Declared);
         await Steps(check,"Pending",Pending);
+        await Steps(check,"Owned",Owned);
     }
-    /// <summary>Only the review checks (R01–R03): the editor cases and the rest are left to the whole suite.</summary>
+    /// <summary>Only the review checks (R01–R03, R02.1, R02.2): the editor cases and the rest are left to the whole suite.</summary>
     internal static async Task Review(Action<bool,string> check)
     {
         using var state=new TestState();
         await Steps(check,"Declared",Declared);
         await Steps(check,"Pending",Pending);
+        await Steps(check,"Owned",Owned);
     }
     private static async Task Steps(Action<bool,string> check,string label,Func<Action<bool,string>,Task> run)
     {
@@ -580,11 +582,52 @@ internal static class ProfileManualChecks
                 try{await ProfileRunner.ExecuteAsync(plan,s);}catch(ProfileRunException e){code=e.Code;}
                 finally{s.History.BeforeCommit=null;}
                 string? Sha(string path)=>File.Exists(path)?Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))):null;
+                // R02.2: without a prior history, a refusal right before the transaction may leave the empty journal and extension the
+                // commit created; they are kept, never deleted, and hold no entry.
+                bool leftover=at=="before-commit"&&journalSha is null;
                 bool kept=Directory.Exists(pending)&&Directory.GetFileSystemEntries(pending).Length==1&&File.ReadAllBytes(marker).SequenceEqual(new byte[]{1,2,3})&&
-                    Sha(journal)==journalSha&&Sha(s.History.ExtensionPath)==extensionSha;
+                    (leftover||Sha(journal)==journalSha&&Sha(s.History.ExtensionPath)==extensionSha);
                 Directory.Delete(pending,true);
+                if(leftover)kept&=Open(b).History.Read().Entries.Count==0;
                 check(code is "plan-stale" or "source-changed"&&kept&&Same(files,Files(Open(b)))&&Records(Open(b)).Length==priorRecords&&(version!=GameVersion.USUM||journalSha is not null&&extensionSha is not null),
                     version+" pending save at «"+at+"»: refused without recovering it; project, journal, extension and the pending save unchanged ["+(code??"ran")+"]");
             }
+    }
+
+    // ---- R02.2: the refusal never deletes a journal or extension it cannot prove its own ---------------------------------------
+
+    private static async Task Owned(Action<bool,string> check)
+    {
+        // Right before the transaction another process changes the journal and the extension (XY: the ones this commit has just created)
+        // and leaves a pending save whose manifest lists them: the refusal keeps both byte for byte, with the manifest.
+        foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})
+        {
+            using var a=Project(version,Archives);using var b=Project(version,Archives);
+            var m=new GameMoveService(Open(a));var v=m.Read(9);m.Save(9,v with{Power=v.Power==44?45:44});
+            var d=FromHistory(Open(a));d=With(d,d.Operations[^1] with {After=[]});
+            if(version==GameVersion.USUM){var prior=new GameMoveService(Open(b));var pv=prior.Read(12);prior.Save(12,pv with{PP=pv.PP==15?20:15});}
+            var s=Open(b);string extension=s.History.ExtensionPath,journal=extension[..^".v3.json".Length]+".json",pending=journal+".pending";
+            var files=Files(s);
+            byte[] journalBytes="{\"Version\":2,\"Entries\":[],\"other\":1}"u8.ToArray(),extensionBytes="{\"other\":2}"u8.ToArray();
+            string Sha(byte[] data)=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data)).ToLowerInvariant();
+            byte[] manifest=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new{Version=1,Complete=false,Token=Guid.NewGuid().ToString("N"),Ready=true,
+                Files=new[]{new{Path=journal,Before=Sha([]),After=Sha(journalBytes)},new{Path=extension,Before=Sha([]),After=Sha(extensionBytes)}}});
+            bool existed=File.Exists(journal);
+            void Interrupt()
+            {
+                File.WriteAllBytes(journal,journalBytes);File.WriteAllBytes(extension,extensionBytes);
+                Directory.CreateDirectory(pending);File.WriteAllBytes(Path.Combine(pending,"manifest.json"),manifest);
+            }
+            var plan=ProfileRunner.Plan(d,s);
+            s.History.BeforeCommit=Interrupt;
+            string? code=null;
+            try{await ProfileRunner.ExecuteAsync(plan,s);}catch(ProfileRunException e){code=e.Code;}
+            finally{s.History.BeforeCommit=null;}
+            bool kept=File.Exists(journal)&&File.ReadAllBytes(journal).SequenceEqual(journalBytes)&&File.Exists(extension)&&File.ReadAllBytes(extension).SequenceEqual(extensionBytes)&&
+                Directory.GetFileSystemEntries(pending).Length==1&&File.ReadAllBytes(Path.Combine(pending,"manifest.json")).SequenceEqual(manifest);
+            Directory.Delete(pending,true);
+            check(code=="source-changed"&&kept&&Same(files,Files(s))&&(version!=GameVersion.XY||!existed),
+                version+" journal and extension changed by another process and listed by a pending save: the refusal keeps them ["+(code??"ran")+"]");
+        }
     }
 }
