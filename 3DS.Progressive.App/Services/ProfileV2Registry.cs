@@ -29,8 +29,9 @@ internal sealed record ProfileOperationContract(OperationType Type,IReadOnlySet<
 /// <summary>
 /// Profile V2 operation registry. Every history type is listed with its profile contract, plus the profile-only legacy types of a
 /// converted Global Template v1 (P1.4-B): <c>legacy-engine-block</c> (the engine actions with their settings), <c>legacy-manual-operation</c>
-/// (one manual operation of the recipe, verbatim) and <c>legacy-manual-values</c> (its exact Pokémon values). Only these three legacy types have an executor (P1.4-C2: <see cref="ProfileLegacyExecutor"/>, one
-/// shared stream per execution unit); every other type declares none until its executor exists.
+/// (one manual operation of the recipe, verbatim) and <c>legacy-manual-values</c> (its exact Pokémon values). The three legacy types run
+/// with <see cref="ProfileLegacyExecutor"/> (P1.4-C2, one shared stream per unit) and the main randomizers with
+/// <see cref="Profile3dsExecutors"/> (P1.4-C3); every other type declares none until its executor exists.
 /// </summary>
 internal sealed class ProfileOperationRegistry
 {
@@ -73,9 +74,11 @@ internal sealed class ProfileOperationRegistry
             ["patch.cro-recipes"]="Las recetas CRO externas contienen bytes del juego.",
             ["global-template.apply"]="Un Global Template se incorpora como legacy-engine-block.",
         };
+        // Types with an executor in production (P1.4-C3). Their configuration stays open to read: the executor validates it to run it.
+        var executable=Profile3dsExecutors.Types.ToHashSet(StringComparer.Ordinal);
         var all=OperationTypeRegistry.All.Select(t=>Contract(t,families.GetValueOrDefault(t.Id)??Families3ds,
             potential.GetValueOrDefault(t.Id)??(t.Kind==OperationTypeRegistry.Random?"seeded":"exact"),
-            cro.Contains(t.Id),local.GetValueOrDefault(t.Id))).ToList();
+            cro.Contains(t.Id),local.GetValueOrDefault(t.Id))).Select(c=>executable.Contains(c.Id)?c with {Executor=ExecutorAvailable}:c).ToList();
         // Schema 2 (P1.4-B): actions with their parameters, RandSettings as the array Global Template v1 stores, the rest of the recipe
         // («recipe») and its assets; «step» places the block in the shared stream of a converted recipe. Schema 1 (P1.4-A) was never written.
         all.Add(new(new OperationType(LegacyBlock,OperationTypeRegistry.Random),Set("3ds"),Set(Families3ds),new ProfileConfigSchema(2,false,

@@ -73,14 +73,20 @@ public sealed partial class GameEncounterService
     }
 
     public override EditorProposal Preview(IReadOnlyDictionary<string,int> options,
-        IReadOnlyList<int> scope)
+        IReadOnlyList<int> scope)=>WithAreaFallback(options,()=>base.Preview(options,scope));
+
+    /// <summary>The editor's preview with a seed the caller created (a profile operation).</summary>
+    internal EditorProposal PreviewSeeded(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext rng)=>
+        WithAreaFallback(options,()=>PreviewRecords(options,scope,rng));
+
+    private EditorProposal WithAreaFallback(IReadOnlyDictionary<string,int> options,Func<EditorProposal> preview)
     {
         if(Config.Generation!=7 || !options.TryGetValue("Progressive",out int progressive)
-            ||progressive!=1)return base.Preview(options,scope);
+            ||progressive!=1)return preview();
         var original=Records();
         _previewAreaFallback=_locations.Values.Select(x=>x.File).Distinct()
             .ToDictionary(file=>file,file=>AreaFallback(file,original));
-        try { return base.Preview(options,scope); }
+        try { return preview(); }
         finally { _previewAreaFallback=null; }
     }
 }

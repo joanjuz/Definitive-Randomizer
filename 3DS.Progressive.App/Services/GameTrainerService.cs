@@ -39,7 +39,7 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
     /// <paramref name="rng"/> is the <c>dr-seed-1</c> operation of a direct editor action: the original engine runs inside its
     /// scope, opened on the engine's own thread. Null keeps the legacy seed (replays) on the shared global generator, as before.
     /// </summary>
-    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext? rng)
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext? rng,Func<pk3DS.Core.Randomizers.RngScope>? isolation=null)
     {
         var input=new Dictionary<string,int>(options);
         if(input.Remove("Species",out int species))input["CHK_RandomPKM"]=species;
@@ -61,7 +61,7 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
         int seed=rng?.Seed32??System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue);
         var engine=new ProgressiveLegacy.TrainerLogicHost(Config,records["trdata"],records["trpoke"]);
         engine.Restore(Original.Capture(input));
-        var output=rng is null?engine.Run(input,seed):engine.Run(input,rng.Scope);
+        var output=rng is null?engine.Run(input,seed):engine.Run(input,isolation??rng.Scope);
         var changes=new List<BatchChange>();
         foreach(int id in ids)
         {

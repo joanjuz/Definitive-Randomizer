@@ -2,7 +2,7 @@
 
 Contrato del perfil unificado. El perfil será la fuente principal de configuración. Describe operaciones ordenadas con su configuración efectiva. No es un sistema paralelo al historial: reutiliza los tipos, identidades y semillas de la [extensión V3 del historial](../3ds-progressive/HISTORIAL_EXTENSION_V3.md) y de [dr-seed-1](../3ds-progressive/SEMILLAS_DR_SEED_1.md).
 
-**Estado (P1.4-C2):** infraestructura (P1.4-A: modelo, lectura y escritura estrictas, validación, integridad y registro de tipos), conversores documentales desde Global Template v1 y Profile V1, con la exportación de compatibilidad a Global Template v1 (P1.4-B, «Formatos anteriores»), creación desde el historial efectivo con perfiles mixtos (P1.4-C1, «Creación desde el historial») y runner común con los ejecutores de los tipos heredados (P1.4-C2, «Ejecución»). Los tipos modernos todavía no tienen ejecutor (P1.4-C3, C4 y D). Global Template, Profile V1 y Batch no cambian para el usuario. Código: `ProfileV2.cs`, `ProfileV2Registry.cs`, `ProfileV2Conversion.cs`, `ProfileV2History.cs` y `ProfileRunner.cs` (`3DS.Progressive.App/Services`). Pruebas: `--profile-v2-only`, `--profile-v2-conversion-only`, `--profile-v2-history-only` y `--profile-runner-only`.
+**Estado (P1.4-C2):** infraestructura (P1.4-A: modelo, lectura y escritura estrictas, validación, integridad y registro de tipos), conversores documentales desde Global Template v1 y Profile V1, con la exportación de compatibilidad a Global Template v1 (P1.4-B, «Formatos anteriores»), creación desde el historial efectivo con perfiles mixtos (P1.4-C1, «Creación desde el historial») runner común con los ejecutores de los tipos heredados (P1.4-C2, «Ejecución») y ejecutores de los randomizadores principales (P1.4-C3, «Ejecutores principales»). Los demás tipos todavía no tienen ejecutor (P1.4-C4 y D). Global Template, Profile V1 y Batch no cambian para el usuario. Código: `ProfileV2.cs`, `ProfileV2Registry.cs`, `ProfileV2Conversion.cs`, `ProfileV2History.cs`, `ProfileRunner.cs` y `ProfileExecutors3ds.cs` (`3DS.Progressive.App/Services`). Pruebas: `--profile-v2-only`, `--profile-v2-conversion-only`, `--profile-v2-history-only`, `--profile-runner-only` y `--profile-executors-only`.
 
 ## Documento
 
@@ -89,7 +89,7 @@ Son cinco preguntas separadas:
 
 1. ¿Se conoce el tipo?
 2. ¿Es válida su configuración?
-3. ¿Tiene ejecutor? Solo los tres tipos heredados (P1.4-C2). Un tipo reconocido sin ejecutor bloquea la selección que lo incluye.
+3. ¿Tiene ejecutor? Los tres tipos heredados (P1.4-C2) y los randomizadores principales (P1.4-C3). Un tipo reconocido sin ejecutor bloquea la selección que lo incluye.
 4. ¿Cuál es su reproducción potencial?
 5. ¿Está verificada? Un documento nunca lo acredita.
 
@@ -272,7 +272,7 @@ Regenerar la semilla de un flujo incrustado es una acción explícita reservada 
 ### Ejecución y transacción
 
 - **Preparación:** `ProfileStage` es una copia privada del proyecto (copia al primer cambio; carpetas temporales propias con prefijo `DR-profile-run-`, que se borran siempre). El proyecto y las ROM originales no se tocan durante la ejecución.
-- **Ejecutores modernos:** leen y escriben el staging. Las capturas del historial están suprimidas: el runner registra cada unidad una sola vez.
+- **Ejecutores modernos:** leen y escriben el staging, solo en los archivos que declaran (`undeclared-write` en otro caso). Las capturas del historial están suprimidas: el runner registra cada unidad una sola vez.
 - **Ejecutor heredado** (`ProfileLegacyExecutor`):
   - Reconstruye la receta con sus contenidos incorporados (`ProfileV2Converter.Recipe`) y convierte el staging en una copia privada verificada.
   - Abre esa copia como proyecto: si no se puede abrir, se detiene (`engine-preflight`). La comprobación previa del motor valida así el estado que dejan las unidades anteriores, no el proyecto real.
@@ -286,7 +286,8 @@ Regenerar la semilla de un flujo incrustado es una acción explícita reservada 
 
 - unidad moderna: `HistoryOperation` con `ApplicationId`, `OperationId`, `InstanceId` nuevo, algoritmo, configuración efectiva, semilla y contexto, dependencias, precondiciones, contenidos y potencial;
 - flujo heredado: la entrada maestra de Global Template y sus filas por acción, como el Global Template, y un registro `global-template.apply` con la semilla `legacy-int32` del flujo. No se fabrican registros por operación: el motor no los separa. Las identidades del perfil viajan en el nodo `Profile` de la configuración y `ProfileV2FromHistory` las recupera si la receta se reconstruye con el mismo número de operaciones. Con ellas viaja `Profile.Declared`: las omisiones, requisitos y potencial que declaraba cada operación. El perfil reconstruido los conserva y nunca los mejora. Si no se pueden asignar, lo declara (`limitaciones-perfil`) y se limita a `rules`. El registro tiene cobertura `partial` cuando hay limitaciones y lleva las precondiciones de sus operaciones;
-- operación moderna con omisiones o requisitos que el registro no puede representar: se registran como cobertura `partial` con su motivo, que el perfil reconstruido conserva como omisión;
+- condiciones obligatorias de una operación moderna (P1.4-C3): los requisitos que su tipo no implica (`Requires`) y las operaciones de la aplicación sin las que no se aplica (`DependsOn`) son campos propios del registro. Los requisitos de un flujo heredado van en `Profile.Declared`; sus dependencias solo pueden ser internas y vuelven con la receta;
+- omisiones declaradas por una operación moderna: cobertura `partial` con su motivo, que el perfil reconstruido conserva como omisión. Son limitaciones, nunca condiciones;
 - la aplicación (`Source: "profile"`) lleva `ProfileId`, `ProfileOperationsSha256` y la semilla maestra.
 
 Un perfil creado después desde ese historial conserva identidades, semillas, orden y contenidos.
@@ -308,9 +309,63 @@ Las limitaciones heredadas (`orden-manual` y las demás de `coverage.omitted`) s
 
 - Cada unidad heredada copia el proyecto completo.
 - Dentro de una familia no se distingue el juego concreto (US/UM): un perfil limitado a uno de ellos se rechaza.
-- En una operación moderna, las omisiones y los requisitos adicionales se conservan como texto de una omisión, no como campos propios. Condición de entrada a C3: antes de habilitar ejecutores modernos en producción, sus requisitos obligatorios deben conservarse estructurados al aplicar y al reconstruir el perfil desde Historial V3.
+- Las omisiones declaradas de una operación moderna se agrupan en un único motivo al reconstruir el perfil. Sus requisitos y dependencias vuelven como campos propios.
 - Tras aplicar, el editor debe recargar el proyecto, como tras un Global Template.
 - La comparación con el motor original se hace con proyectos sintéticos. La validación con ROM reales y en juego queda para P1.4-E y P1.7.
+
+## Ejecutores principales (P1.4-C3)
+
+No añaden ningún motor. Cada ejecutor abre el staging como proyecto, llama a la vista previa del servicio del editor con la configuración y la semilla de la operación y escribe en el staging los bytes propuestos. No lee la interfaz y no aplica mediante los servicios: el historial se registra una sola vez.
+
+| Tipo (`@1`) | Archivos | Configuración que ejecuta | Semilla | Máximo |
+| --- | --- | --- | --- | --- |
+| `moves.randomize` | movimientos | `Action`, `Scope`, `MoveTypes`, `MoveCategories`, `TypeCount` (igual al del proyecto) | sí | exact |
+| `moves.metronome` | movimientos | `Action`, `Scope` | no | exact |
+| `personal.randomize` | Personal | `Action`, `Scope`, opciones de randomización, `StatSlots`, porcentajes, `BanTraps` | sí | seeded |
+| `personal.modify` | Personal | `Action`, `Scope`, opciones de modificación y, con CSV de estadísticas, `Template` (`FileName`, `Sha256`) incorporado | no | exact |
+| `personal.ban-traps` | Personal | `Action`, `Scope` | no | exact |
+| `evolutions.customize` | evoluciones | `Options` (`Operation` 0, `Species`, `BST`, `Trade`, `TradeLevel`), `Scope` | sí | seeded |
+| `evolutions.randomize`, `evolutions.every-level` | evoluciones | `Options` (`Operation` 1 o 2 y los cinco filtros), `Scope` | sí | seeded |
+| `evolutions.remove-trade` | evoluciones | `Options` (`Operation` 3), `Scope` | no | exact |
+| `egg-moves.randomize` | movimientos huevo | `Options` (`Hms` obligatoria en Gen6 e inexistente en Gen7), `Scope`, `BannedMoves` | sí | seeded |
+| `level-up-moves.randomize` | Level Up | `Scope` `All`, `Settings` (sin `ScalePowerByLevel`: orden aleatorio, como los registros anteriores), `Exclusions` | sí | seeded |
+| `level-up-moves.metronome` | Level Up | `Scope` `All` | no | exact |
+| `trainers.randomize` | `trdata`, `trpoke` | `Controls`, `Scope`, `TemplateSha256` incorporado (reglas, niveles, escalado, movimientos, objetos, exclusiones) | sí | seeded |
+| `encounters.randomize` | `encdata` | `Options` (incluidos los rangos BST), `Scope`; en SM y USUM `TemplateSha256` incorporado, que XY y ORAS no tienen | sí | seeded |
+
+Todos en XY, ORAS, SM y USUM. Entrenadores requiere Windows.
+
+**Validación.** El esquema del registro sigue abierto para leer: un perfil anterior se lee igual. Para ejecutar, la configuración debe tener exactamente los campos del editor, con sus tipos y rangos (`config-invalid`). Una opción desconocida no se ignora y una ausente no se completa. Lo que depende del proyecto (opciones de otra generación, número de tipos, tablas ausentes, catálogo del motor) da `executor-incompatible`.
+
+**Controles dinámicos** (entrenadores y salvajes):
+- Los rangos `BST.i.campo` son consecutivos desde 0, cada uno con sus cinco campos.
+- Las opciones se comprueban contra el catálogo que ofrece el servicio con el template registrado: sin claves desconocidas ni ausentes y dentro de sus rangos.
+- Las reglas individuales `Rule.<id>.*` son las del entrenador que estaba seleccionado al capturar, no necesariamente el primero. Cada identificador debe existir en el juego y estar completo (`ZMove` solo en Gen7).
+
+**Templates incorporados.** Se comprueban antes de usar sus reglas, con la versión, el juego y los rangos que exige el editor.
+- Entrenadores: además, lectura estricta (un miembro desconocido bloquea) y ninguna regla de un entrenador inexistente.
+- Wild: las propiedades que el formato v1 no define se admiten, porque el editor las conserva por contrato y el motor no las lee.
+
+**Compatibilidad en el staging.** Todo lo que depende del proyecto se comprueba al planificar y otra vez sobre el estado que dejan las operaciones anteriores.
+
+**Equivalencia.** Lo que usó el motor debe ser lo declarado, también el template; si no, la aplicación se bloquea sin escribir (`config-mismatch`). Los valores iguales son iguales se escriban como se escriban. Además, solo se acreditan estas normalizaciones:
+- un alcance que enumera todos los registros equivale a `All`, y su orden no cuenta;
+- las exclusiones de Level Up son un conjunto;
+- un registro de Level Up sin `ScalePowerByLevel` corre con él desactivado;
+- unos controles de entrenadores anteriores a Progressive Move Power (sin `GlobalMoves.MovePower` ni `GlobalMoves.MovePowerGuarantee`) los toman del template restaurado;
+- un template es el mismo si su JSON lo es, con un miembro ausente equivalente a uno nulo.
+
+Los campos del motor de evoluciones que la variante registrada no lee se completan con sus valores neutros y no forman parte de la configuración.
+
+**Semillas y aislamiento.** Cada ejecución corre en un ámbito propio con los estados estáticos canónicos y lo restaura todo al terminar. Una `legacy-int32` conserva su valor, negativos incluidos, y parte de esos estados canónicos. Una operación determinista no recibe semilla. Entrenadores abre el ámbito en el hilo de su motor.
+
+**Registro.** El historial guarda la configuración y los contenidos con los que corrió el motor. Si se normalizaron, el informe lo avisa. Su potencial es el que da el servicio (nunca por encima del de la operación) y nada queda verificado.
+
+**Límites.**
+- La comparación con el editor se hace con tablas sintéticas: no acredita la reproducción exacta en una ROM real ni en el juego.
+- Los objetos equipados inteligentes y los movesets mejorados de entrenadores leen tablas instaladas con la aplicación, cuya huella el historial no registra.
+- Cada unidad abre el staging como proyecto, y la primera copia el proyecto completo.
+- No incluye ediciones manuales, templates independientes, `records.without-megas` ni mecánicas nativas.
 
 ## Canonicalización e integridad
 
@@ -527,4 +582,4 @@ Ninguna de estas funciones abre ni modifica un proyecto.
 | Planificar sin escribir nada | `ProfileRunner.Plan(perfil, sesión, opciones, ejecutores)` → `ProfilePlan` |
 | Ejecutar un plan ejecutable | `ProfileRunner.ExecuteAsync(plan, sesión, cancelación)` → `ProfileRunReport` |
 | Deshacer o rehacer una aplicación completa | `ProfileRunner.Undo(sesión, aplicación)` y `ProfileRunner.Redo(sesión, aplicación)` |
-| Registrar ejecutores | `ProfileExecutorRegistry` (`Default` solo contiene `ProfileLegacyExecutor`; `With` crea otro registro sin tocar el de producción) |
+| Registrar ejecutores | `ProfileExecutorRegistry` (`Default`: `ProfileLegacyExecutor` y `Profile3dsExecutors`; `With` añade ejecutores para otros tipos en otro registro, sin tocar el de producción) |

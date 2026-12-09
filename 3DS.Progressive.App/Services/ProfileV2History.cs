@@ -55,6 +55,8 @@ internal static class ProfileV2FromHistory
         /// <summary>History instance → profile operation that carries it.</summary>
         private readonly Dictionary<string,string> _instances=new(StringComparer.Ordinal);
         private readonly HashSet<string> _lostInstances=new(StringComparer.Ordinal);
+        /// <summary>(Application, recorded <c>OperationId</c>) → profile operation: what mandatory dependencies refer to.</summary>
+        private readonly Dictionary<(string Application,string Operation),string> _applied=[];
         /// <summary>Project file → last profile operation that wrote it, and → the last omitted entry that wrote it.</summary>
         private readonly Dictionary<string,string> _writers=new(StringComparer.OrdinalIgnoreCase),_lost=new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Project file → included operation with a limitation that wrote it: readers inherit the limitation (chains).</summary>
@@ -149,6 +151,12 @@ internal static class ProfileV2FromHistory
             }
             // An operation precondition that names an instance carried by the profile is a mandatory dependency between its operations.
             var preconditions=new List<HistoryReference>();var dependsOn=new List<string>();
+            foreach(string needed in op.DependsOn??[])
+            {
+                // A mandatory dependency is never dropped: without it in the profile, the operation does not travel either.
+                if(!_applied.TryGetValue((op.ApplicationId,needed),out var dependency)){Out("dependency-unavailable","Depende obligatoriamente de una operación de su aplicación que el perfil no contiene: "+needed+".");return;}
+                if(!dependsOn.Contains(dependency))dependsOn.Add(dependency);
+            }
             foreach(var p in recorded)
                 if(p.Kind=="operation"&&_instances.TryGetValue(p.Ref,out var target)){if(!dependsOn.Contains(target))dependsOn.Add(target);}
                 else preconditions.Add(p);
@@ -168,7 +176,9 @@ internal static class ProfileV2FromHistory
             string potential=ProfileOperationRegistry.Min([h.Potential(entry),cap,c.MaxPotential]);
             // Only an operation that stays in the profile leaves its contents in it.
             foreach(var (sha,content) in contents)_embedded.TryAdd(sha,content);
-            _ops.Add(new(id,op.Type,op.Algo,Title(entry,op.Type),config,rng,refs,["game:"+_family.ToLowerInvariant(),..c.Capabilities],after.ToArray(),[],preconditions.ToArray(),
+            string[] requires=new[]{"game:"+_family.ToLowerInvariant()}.Concat(c.Capabilities).Concat(op.Requires??[]).Distinct(StringComparer.Ordinal).ToArray();
+            _applied[(op.ApplicationId,op.OperationId)]=id;
+            _ops.Add(new(id,op.Type,op.Algo,Title(entry,op.Type),config,rng,refs,requires,after.ToArray(),[],preconditions.ToArray(),
                 new(omissions.Count==0?"complete":"partial",omissions.Distinct().ToArray()),new(potential),"",null,cro,dependsOn.Count==0?null:dependsOn.ToArray(),inputs));
             foreach(var instance in instances??[op.InstanceId])_instances[instance]=id;
             Wrote(written,id,omissions.Count>0);
@@ -296,6 +306,7 @@ internal static class ProfileV2FromHistory
                         Preconditions=block?[..op.Preconditions]:[]};
                 }
                 _ids.Add(o.Id);_ops.Add(o);
+                if(recordedIds is not null)_applied[(op.ApplicationId,recordedIds.Value.Operations[i])]=o.Id;
             }
             foreach(var (key,content) in built.Embedded)_embedded.TryAdd(key,content);
             _streams.Add(new(stream,1,ProfileOperationRegistry.LegacyBlockEngine,ProfileOperationRegistry.LegacySharedStream,seed,sha));
@@ -351,7 +362,7 @@ internal static class ProfileV2FromHistory
                 if(ProfileOperationRegistry.Rank(potential)<0)return null;
                 var o=omitted.OfType<JsonObject>().Select(x=>(What:Text(x["What"]),Reason:Text(x["Reason"]))).ToArray();
                 var r=requires.Select(Text).ToArray();
-                if(o.Length!=omitted.Count||o.Any(x=>x.What is null||x.Reason is null)||r.Any(x=>x is null||!System.Text.RegularExpressions.Regex.IsMatch(x,"^(game|patch|capability):[a-z0-9][a-z0-9.-]*$")))return null;
+                if(o.Length!=omitted.Count||o.Any(x=>x.What is null||x.Reason is null)||r.Any(x=>!HistoryExtensionFile.IsRequirement(x)))return null;
                 result[i]=(o.Select(x=>new ProfileV2Omission(x.What!,x.Reason!)).ToArray(),r.OfType<string>().ToArray(),potential);
             }
             return result;
