@@ -29,7 +29,16 @@ public sealed partial class GameMoveService
         config["ContentFormat"]=builtIn?"rules-json":"csv";config["ContentUsedSha256"]=ProjectHistory.Hash(used);
         return capture with{Config=config,Embedded=[used],Coverage="complete",Potential="exact",Reason=null};
     }
-    private BatchPreview PreviewMoveTemplate(BatchSettings settings, IReadOnlyList<int> scope)
+    /// <summary>
+    /// The built-in rules of this version, applied as the balance does when the shipped CSV has no rows (P1.4-D2): the same engine, with
+    /// the rules given instead of read from the installed file. <paramref name="settings"/> must name no template.
+    /// </summary>
+    internal BatchPreview PreviewBuiltInBalance(BatchSettings settings, IReadOnlyList<int> scope)
+    {
+        if(settings.TemplatePath is not null)throw new ArgumentException("El balance con reglas internas no admite un CSV.");
+        return PreviewMoveTemplate(settings, scope, builtInRules: true);
+    }
+    private BatchPreview PreviewMoveTemplate(BatchSettings settings, IReadOnlyList<int> scope, bool builtInRules = false)
     {
         if(!SupportsProgressiveBalance&&settings.TemplatePath is null)throw new InvalidOperationException("El balance de movimientos Progressive está disponible en XY, ORAS y USUM; no en Sol/Luna.");
         int[] ids = scope.Distinct().Order().ToArray();
@@ -39,9 +48,9 @@ public sealed partial class GameMoveService
         byte[][] records = _config.XY ? outer : Mini.UnpackMini(outer[0], "WD");
         if (records is null || ids.Length == 0 || ids.Any(i => i < 1 || i >= records.Length))
             throw new ArgumentException("El alcance no contiene movimientos válidos.");
-        string templatePath = Path.GetFullPath(settings.TemplatePath ?? LegacyTemplatePath);
-        byte[] templateHash = SHA256.HashData(File.ReadAllBytes(templatePath));
-        var rows = MoveTemplates.LoadMovePatches(templatePath, _config.GetText(TextName.MoveNames));
+        string templatePath = builtInRules ? "" : Path.GetFullPath(settings.TemplatePath ?? LegacyTemplatePath);
+        byte[] templateHash = builtInRules ? [] : SHA256.HashData(File.ReadAllBytes(templatePath));
+        var rows = builtInRules ? [] : MoveTemplates.LoadMovePatches(templatePath, _config.GetText(TextName.MoveNames));
         bool builtIn = rows.Length == 0 && settings.TemplatePath is null;
         if (builtIn) rows = BuiltInMoveBalance.ForGeneration(_config.Generation);
         if (rows.Length == 0) throw new InvalidDataException("El CSV no contiene movimientos.");
@@ -51,7 +60,8 @@ public sealed partial class GameMoveService
         var selected = rows.Where(p => wanted.Contains(p.Move)).ToArray();
         if (selected.Length == 0) throw new InvalidDataException("No hay filas del template dentro del alcance elegido.");
         var originals = selected.Select(p => p.Move).Distinct().ToDictionary(id => id, id => (byte[])records[id].Clone());
-        var dependencies = new List<(string Path, byte[] Fingerprint)> { (templatePath, templateHash) };
+        var dependencies = new List<(string Path, byte[] Fingerprint)>();
+        if (!builtInRules) dependencies.Add((templatePath, templateHash));
         var files = new List<FileChange>();
         var changes = new List<BatchChange>();
         string work = Path.Combine(Path.GetTempPath(), "3ds-progressive-balance-" + Guid.NewGuid().ToString("N"));
@@ -113,7 +123,7 @@ public sealed partial class GameMoveService
                 changes.AddRange(BatchDifferences.AllMoveFields(pair.Key, name, before, after, Types));
             }
             if (settings.MoveDescriptions) PreviewDescriptions(selected, files, dependencies, changes);
-            byte[] templateBytes = GarcTransaction.ReadUnchanged(templatePath, templateHash);
+            byte[] templateBytes = builtInRules ? [] : GarcTransaction.ReadUnchanged(templatePath, templateHash);
             var parameters = ProjectHistory.Settings(settings, ids, dependencies, Entries.Count);
             // Keep the CSV and its normalized rows in the history: recipes and profiles must not need the file.
             // A legacy recipe without a chosen CSV keeps resolving to the bundled default, as recorded.
@@ -182,13 +192,13 @@ public sealed partial class GameMoveService
 
     private static string ShortHash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes))[..12];
 
-    private bool NeedsExternalBattle(MoveTemplates.MovePatchRow row,bool explicitOnly=false)
+    internal bool NeedsExternalBattle(MoveTemplates.MovePatchRow row,bool explicitOnly=false)
     {
         if (row.KingShieldAttackMinusOne || (!explicitOnly && _config.Generation == 7 && row.Move is 300 or 346 && row.Param0x0B.HasValue)) return true;
         return MoveTemplates.SplitTokens(row.BattlePatch).Any(t => !IsDataOnlyToken(t));
     }
 
-    private static bool IsDataOnlyToken(string token) => MoveTemplates.NormalizeToken(token) is
+    internal static bool IsDataOnlyToken(string token) => MoveTemplates.NormalizeToken(token) is
         "magiccoatthreeturns" or "gen7magiccoatthreeturns" or "capamagica3turnos";
 
     private void ValidateBattleRequest(MoveTemplates.MovePatchRow row)

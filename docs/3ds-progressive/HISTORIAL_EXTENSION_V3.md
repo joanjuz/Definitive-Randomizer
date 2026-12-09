@@ -92,7 +92,7 @@ Player Level Caps, mentas e iconos, Persistent Items, Caramelo multiuso, Mega Ab
 
 ## Templates
 
-- CSV de movimientos y evoluciones (`template.csv`): contenido incorporado por SHA-256, ajustes, alcance y reglas, con el formato portátil del Global Template. Cada aplicación se registra, también repetida o sin cambios. El template de estadísticas viaja dentro de `personal.modify`.
+- CSV de movimientos y evoluciones (`template.csv`): contenido incorporado por SHA-256, ajustes, alcance y reglas, con el formato portátil del Global Template. Cada aplicación se registra, también repetida o sin cambios. El template de estadísticas viaja dentro de `personal.modify`; `template.stats` no tiene formato propio ni ejecutor. Profile V2 ejecuta `template.csv` y `template.authored` (P1.4-D2, ver PROFILE_V2.md, «Templates»).
 - Templates del estudio (`template.authored`): un bloque con una parte por guardado (identidad y dependencias propias) y un registro de cierre. Solo está completo mientras sigan vigentes el cierre y todas sus partes; un fallo, una interrupción o deshacer un guardado lo dejan incompleto.
 - El balance de movimientos incluido con la aplicación incorpora exactamente el contenido usado (su CSV o sus reglas integradas) y se distingue de un CSV propio.
 

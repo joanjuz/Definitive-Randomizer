@@ -42,10 +42,12 @@ internal sealed class HistoryBlock:IDisposable
     internal void Recorded(Guid entry){if(_pendingPart)_parts.Add(entry);}
 
     /// <summary>A template of the studio: its own rules and options travel embedded.</summary>
-    internal static HistoryBlock Authored(AuthoredTemplate template,int seed)
+    internal static HistoryBlock Authored(AuthoredTemplate template,int seed)=>new(AuthoredCapture(template,seed));
+    /// <summary>What a studio template records about itself (also what a profile run must show it ran with, P1.4-D2).</summary>
+    internal static CapturedOperation AuthoredCapture(AuthoredTemplate template,int seed)
     {
         byte[] content=JsonSerializer.SerializeToUtf8Bytes(template);
         var config=new JsonObject{["TemplateKind"]=template.Kind,["TemplateSha256"]=ProjectHistory.Hash(content),["Seed"]=seed};
-        return new(new CapturedOperation("template.authored",config){Rng=RngContext.Legacy(seed,RngContext.LocalRandom),Embedded=[content]});
+        return new CapturedOperation("template.authored",config){Rng=RngContext.Legacy(seed,RngContext.LocalRandom),Embedded=[content]};
     }
 }
