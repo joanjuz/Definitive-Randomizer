@@ -131,7 +131,11 @@ internal sealed class ProfileMachinesExecutor:ProfileSecondaryExecutor
         if(!Draft(op))
         {
             var editor=new GameMachine6Service(staged);
-            return Result(context,editor.Preview(Integers(config["Options"]),[1],op.Type=="machines.presets"?Unused:Rng(context)),[TextLanguage]);
+            var proposal=editor.Preview(Integers(config["Options"]),[1],op.Type=="machines.presets"?Unused:Rng(context));
+            // The editor rewrites the descriptions of the active language when the moves change: that part is not accredited.
+            bool described=proposal.Files.Any(f=>f.Changed&&ProjectFileNames.Same(Path.GetRelativePath(staged.ProjectRoot,f.Path),Path.GetRelativePath(staged.ProjectRoot,TablePath(staged,"gametext"))));
+            var accredited=described&&proposal.Capture is {} c?c with {Potential=ProfileOperationRegistry.Min([c.Potential,"rules"]),Reason=TextLanguage}:proposal.Capture;
+            return Result(context,accredited,proposal.Files.Select(f=>(f.Path,f.Proposed())),described?[TextLanguage]:null);
         }
         var machines=new GameMachineTutorService(staged);var draws=Draws(config);
         void Set(JsonObject edit)=>machines.Machines[Int(edit["Record"])-1].MoveId=Int(edit["Value"]);
@@ -143,10 +147,12 @@ internal sealed class ProfileMachinesExecutor:ProfileSecondaryExecutor
         foreach(var edit in Objects(config["ManualAfter"]!["Edits"]))Set(edit);
         bool synchronize=Bool(config["SynchronizeDescriptions"]);
         var (files,_)=machines.PrepareMachines(synchronize);
-        var capture=machines.CaptureMachines(synchronize);
-        // The text bank is the one of the active language: the descriptions are not accredited.
-        if(synchronize&&capture is not null)capture=capture with {Potential="rules",Reason=TextLanguage};
-        return Result(context,capture,files.Select(f=>(f.Path,f.Proposed())),synchronize?[TextLanguage]:null);
+        // The preconditions the editor saves with it: the records its hand edits were made over.
+        var capture=machines.CaptureMachines(synchronize) is {} made?made with {Preconditions=HistoryRecords.Before(staged.History.ProjectRoot,files)}:null;
+        // The text bank is the one of the active language: the descriptions it rewrites are not accredited.
+        bool text=files.Any(f=>f.Changed&&ProjectFileNames.Same(Path.GetRelativePath(staged.ProjectRoot,f.Path),Path.GetRelativePath(staged.ProjectRoot,TablePath(staged,"gametext"))));
+        if(text&&capture is not null)capture=capture with {Potential=ProfileOperationRegistry.Min([capture.Potential,"rules"]),Reason=TextLanguage};
+        return Result(context,capture,files.Select(f=>(f.Path,f.Proposed())),text?[TextLanguage]:null);
     }
 }
 

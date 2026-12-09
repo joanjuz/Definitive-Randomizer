@@ -167,7 +167,10 @@ internal static class ProfileSecondaryChecks
         });
     }
 
-    private static Fixture Project(GameVersion version,Action<Fixture> setup)
+    /// <summary>
+    /// A project. <paramref name="hidden"/>: its ExeFS code is stored as «.code.bin» only, as an extraction leaves it (never both names).
+    /// </summary>
+    private static Fixture Project(GameVersion version,Action<Fixture> setup,bool hidden=false)
     {
         var f=HistoryCaptureChecks.Create(version);GlobalApplicationChecks.PrepareOpenable(f);setup(f);
         if(f.Game.Generation==6)Openable6(f);
@@ -175,6 +178,7 @@ internal static class ProfileSecondaryChecks
         int desired=f.Game.XY?271:f.Game.ORAS?299:f.Game.SM?311:333;
         int extra=Directory.EnumerateFiles(Path.Combine(f.Game.RomFS,"a"),"*",SearchOption.AllDirectories).Count(path=>Path.GetFileName(path).Length==1)-desired;
         if(extra>0)foreach(string folder in Directory.GetDirectories(Path.Combine(f.Game.RomFS,"a","padding")).Take(extra).ToArray())Directory.Delete(folder,true);
+        if(hidden)File.Move(Path.Combine(f.Game.ExeFS,"code.bin"),Path.Combine(f.Game.ExeFS,".code.bin"));
         return f;
     }
     /// <summary>A Gen6 project opens with its TM table in code.bin: the fixtures of other editors write a code.bin without it.</summary>
@@ -194,6 +198,9 @@ internal static class ProfileSecondaryChecks
     private static GameProjectSession Open(Fixture f)=>GameProjectSession.Open(f.Root,recoverInterruptedSave:false);
     private static Dictionary<string,string> Files(GameProjectSession s)=>GlobalTemplateApplication.Snapshot(s);
     private static bool Same(Dictionary<string,string> a,Dictionary<string,string> b)=>a.Count==b.Count&&a.All(p=>b.GetValueOrDefault(p.Key)==p.Value);
+    /// <summary>The same snapshot with the one resource identity of ExeFS code, to compare projects that name it differently.</summary>
+    private static Dictionary<string,string> Norm(Dictionary<string,string> files)=>files.ToDictionary(p=>ProjectFileNames.Identity(p.Key),p=>p.Value,StringComparer.OrdinalIgnoreCase);
+    private static int CodeFiles(GameProjectSession s)=>Files(s).Keys.Count(ProjectFileNames.IsCode);
     private static string Differs(Dictionary<string,string> a,Dictionary<string,string> b)=>
         Same(a,b)?"":" ["+string.Join(",",a.Keys.Union(b.Keys).Where(k=>a.GetValueOrDefault(k)!=b.GetValueOrDefault(k)).Take(6))+"]";
     private static string HistorySha(GameProjectSession s)=>ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(s.History.Read()));
@@ -248,6 +255,9 @@ internal static class ProfileSecondaryChecks
                 catch(Exception e){check(false,version+" "+item.Label+": "+e.GetType().Name+" "+e.Message);}
             }
         await Cro(check);
+        await Names(check);
+        await Preconditions(check);
+        await Policy(check);
         await Rules(check);
         await Units(check);
         await Integration(check);
@@ -420,16 +430,181 @@ internal static class ProfileSecondaryChecks
         }
     }
 
+
+    // ---- R01: one identity for ExeFS code, whatever name the project holds it under -----------------------------------------
+
+    private static async Task Names(Action<bool,string> check)
+    {
+        var all=Cases().ToArray();
+        Case Get(GameVersion v,string type,string label)=>all.Single(c=>c.Type==type&&c.Label==label&&c.Games.Contains(v));
+        var cases=new[]{(GameVersion.XY,Get(GameVersion.XY,"machines.randomize","TM/HM")),(GameVersion.XY,Get(GameVersion.XY,"shops.randomize","shop draft")),
+            (GameVersion.XY,Get(GameVersion.XY,"pickup.randomize","pickup")),(GameVersion.ORAS,Get(GameVersion.ORAS,"tutors.randomize","tutors")),
+            (GameVersion.ORAS,Get(GameVersion.ORAS,"field-items.randomize","field items")),(GameVersion.USUM,Get(GameVersion.USUM,"tutors.randomize","tutor draft")),
+            (GameVersion.USUM,Get(GameVersion.USUM,"machines.randomize","TM draft with two draws"))};
+        foreach(var (version,item) in cases)
+            foreach(var (a,b) in new[]{(true,true),(true,false),(false,true)})
+            {
+                string label=version+" "+item.Type+" "+item.Label+" ["+(a?".code.bin":"code.bin")+" → "+(b?".code.bin":"code.bin")+"]: ";
+                using var one=Project(version,item.Setup,a);using var two=Project(version,item.Setup,b);using var three=Project(version,item.Setup,!b);
+                var original=Files(Open(two));
+                item.Apply(Open(one));
+                var d=FromHistory(Open(one));var op=d.Operations[^1];d=With(d,op with {After=[]});
+                var edited=Norm(Files(Open(one)));
+                check(CodeFiles(Open(one))==1&&Files(Open(one)).Keys.Any(k=>k.EndsWith(a?".code.bin":"code.bin",StringComparison.OrdinalIgnoreCase)&&(a==Path.GetFileName(k).StartsWith('.')||!ProjectFileNames.IsCode(k))),
+                    label+"the editor keeps the project's own name, with a single code file");
+                var plan=ProfileRunner.Plan(d,Open(two),new());
+                check(plan.Executable&&Same(original,Files(Open(two))),label+"it plans without writing"+Why(plan));
+                if(!plan.Executable)continue;
+                var report=await ProfileRunner.ExecuteAsync(plan,Open(two));
+                var applied=Files(Open(two));
+                check(Same(edited,Norm(applied))&&CodeFiles(Open(two))==1&&applied.Keys.Where(ProjectFileNames.IsCode).Single().EndsWith(b?".code.bin":"code.bin",StringComparison.OrdinalIgnoreCase)&&
+                      File.Exists(Path.Combine(two.Game.ExeFS,b?".code.bin":"code.bin"))&&!File.Exists(Path.Combine(two.Game.ExeFS,b?"code.bin":".code.bin")),
+                    label+"the same bytes, under the name the project already had"+Differs(edited,Norm(applied)));
+                // The history names resources as the project does, and undo and redo act on that very file.
+                var history=Open(two).History.Read().Entries[^1];
+                check(history.Files.All(f=>File.Exists(Path.Combine(two.Root,f.Path)))&&history.Files.Count(f=>ProjectFileNames.IsCode(f.Path))<=1,label+"the commit names files that exist, with one code identity");
+                ProfileRunner.Undo(Open(two),report.ApplicationId);
+                check(Same(original,Files(Open(two)))&&CodeFiles(Open(two))==1,label+"undo restores the project, with the same names");
+                ProfileRunner.Redo(Open(two),report.ApplicationId);
+                check(Same(applied,Files(Open(two)))&&CodeFiles(Open(two))==1,label+"redo brings it back, with the same names");
+                // The profile rebuilt from that history runs on a project that names the file the other way.
+                var rebuilt=FromHistory(Open(two));var again=rebuilt.Operations[^1];
+                var (code,message)=await Try(With(rebuilt,again with {After=[]}),three);
+                check(code is null&&Same(edited,Norm(Files(Open(three))))&&CodeFiles(Open(three))==1,label+"the rebuilt profile runs on the other naming ["+(code??"ran")+": "+message+"]");
+            }
+        // A precondition on the whole file (not a record) names it with either name and finds it in either project.
+        {
+            var item=Get(GameVersion.XY,"pickup.randomize","pickup");
+            using var a=Project(GameVersion.XY,item.Setup);item.Apply(Open(a));
+            var full=FromHistory(Open(a));var d=With(full,full.Operations[^1] with {After=[],Preconditions=[]});
+            foreach(bool hidden in new[]{true,false})
+            {
+                using var f=Project(GameVersion.XY,item.Setup,hidden);var s=Open(f);
+                string sha=Files(s).Single(p=>ProjectFileNames.IsCode(p.Key)).Value;
+                foreach(string name in new[]{"ExeFS/.code.bin","ExeFS/code.bin"})
+                {
+                    var right=With(d,d.Operations[0] with {Preconditions=[new("file",name,sha)]});
+                    var wrong=With(d,d.Operations[0] with {Preconditions=[new("file",name,new string('A',64))]});
+                    var good=ProfileRunner.Plan(right,Open(f),new());var bad=ProfileRunner.Plan(wrong,Open(f),new());
+                    check(good.Executable&&!bad.Executable&&bad.Problems.Any(x=>x.Code=="precondition-failed"),
+                        "Names: a file precondition on «"+name+"» in a project that holds "+(hidden?".code.bin":"code.bin")+" ["+(good.Executable?"":Why(good))+"]");
+                }
+            }
+        }
+        // A mixed profile, with the legacy engine, whose copies keep the code hidden.
+        foreach(bool hidden in new[]{true,false})
+            await Integration(GameVersion.XY,hidden,check);
+    }
+
+    // ---- R03: the conditions an operation really needs -----------------------------------------------------------------------
+
+    private static async Task Preconditions(Action<bool,string> check)
+    {
+        var all=Cases().ToArray();
+        Case Get(GameVersion v,string type,string label)=>all.Single(c=>c.Type==type&&c.Label==label&&c.Games.Contains(v));
+        ProfileV2Document Bare(ProfileV2Document d)=>With(d,d.Operations[^1] with {After=[],Preconditions=[]});
+        foreach(var (version,item) in new[]{(GameVersion.SM,Get(GameVersion.SM,"shops.randomize","shop steps")),(GameVersion.USUM,Get(GameVersion.USUM,"shops.randomize","shop steps")),
+            (GameVersion.XY,Get(GameVersion.XY,"shops.randomize","shop draft")),(GameVersion.ORAS,Get(GameVersion.ORAS,"shops.randomize","shop draft")),
+            (GameVersion.USUM,Get(GameVersion.USUM,"machines.randomize","TM draft with two draws")),(GameVersion.USUM,Get(GameVersion.USUM,"tutors.randomize","tutor draft"))})
+        {
+            string label=version+" "+item.Type+" "+item.Label+": ";
+            using var a=Project(version,item.Setup);item.Apply(Open(a));
+            var full=FromHistory(Open(a));var d=With(full,full.Operations[^1] with {After=[]});var op=d.Operations[0];
+            check(op.Preconditions.Length>0,label+"the history keeps the conditions of its hand edits");
+            await Refused(Bare(full),version,item.Setup,check,label+"a profile without them is refused before writing","precondition-missing");
+            // The editor's own classification decides: relabelling the edit as absolute does not remove the condition.
+            var relabelled=Configure(Bare(full),o=>
+            {
+                foreach(var block in new[]{o["ManualAfter"],o["ManualBeforeRules"]}.Concat((o["Steps"] as JsonArray)?.AsEnumerable()??[]))
+                    if(block is JsonObject m&&m["Action"]?.GetValue<string>()=="manual"){m["Classification"]="absolute";m["RequiresPreconditions"]=false;m.Remove("AfterRandom");}
+            });
+            await Refused(relabelled,version,item.Setup,check,label+"relabelling the edits as absolute does not drop it","precondition-missing");
+            // Reconstruction: the record keeps what the run needed, and the profile rebuilt from it carries the same conditions.
+            using var b=Project(version,item.Setup);
+            var (code,message)=await Try(d,b);
+            var record=Records(Open(b))[^1];var rebuilt=FromHistory(Open(b)).Operations[^1];
+            check(code is null&&op.Preconditions.All(p=>record.Preconditions.Any(x=>ProfileRunner.SamePrecondition(x,p)))&&
+                  op.Preconditions.All(p=>rebuilt.Preconditions.Any(x=>ProfileRunner.SamePrecondition(x,p))),label+"the record and the rebuilt profile keep the conditions ["+(code??"ran")+": "+message+"]");
+        }
+        // Not every precondition is mandatory: without hand edits, the guard of a random operation may be absent.
+        {
+            var item=Get(GameVersion.USUM,"shops.randomize","shop recipe streams");
+            using var a=Project(GameVersion.USUM,item.Setup);item.Apply(Open(a));
+            var full=FromHistory(Open(a));
+            using var b=Project(GameVersion.USUM,item.Setup);var (code,message)=await Try(Bare(full),b);
+            check(code is null&&Same(Files(Open(a)),Files(Open(b))),"Preconditions: a random operation without hand edits does not need them ["+(code??"ran")+": "+message+"]");
+        }
+        // A partial coverage given by the editor is never recorded as complete.
+        {
+            var item=Get(GameVersion.SM,"shops.presets","shop presets");
+            using var a=Project(GameVersion.SM,item.Setup);item.Apply(Open(a));
+            var full=FromHistory(Open(a));var d=With(full,full.Operations[^1] with {After=[]});
+            using var b=Project(GameVersion.SM,item.Setup);var partial=new PartialExecutor();
+            var (code,message)=await Try(d,b,new ProfileExecutorRegistry([partial]));
+            var record=Records(Open(b)).LastOrDefault();
+            check(code is null&&partial.Ran&&d.Operations[0].Coverage.Level=="complete"&&record?.Coverage=="partial"&&record.Reason is not null,
+                "Coverage: a partial coverage of the editor is recorded as partial, not as the complete one of the profile ["+(code??"ran")+": "+message+"]");
+        }
+    }
+
+    /// <summary>Test executor of a production type: changes a byte and says its coverage is partial.</summary>
+    private sealed class PartialExecutor:ProfileOperationExecutor
+    {
+        internal bool Ran;
+        internal override IReadOnlyCollection<string> Types=>["shops.presets"];
+        internal override bool? Precondition(IProfileFiles files,ProfileV2Operation op,HistoryReference precondition)=>HistoryRecords.Holds(files,precondition);
+        internal override ProfileUnitResult Execute(ProfileUnitContext c)
+        {
+            string file=c.Stage.Files.First(f=>f.EndsWith("preview-fixture.bin",StringComparison.OrdinalIgnoreCase));
+            var bytes=c.Stage.Read(file);bytes[0]^=1;c.Stage.Write(file,bytes);
+            Ran=true;return new(){Potential="exact",Coverage="partial",Reason="El editor no describió toda la operación."};
+        }
+    }
+
+    // ---- R02: what is accredited when descriptions are rewritten ----------------------------------------------------------
+
+    private static async Task Policy(Action<bool,string> check)
+    {
+        var all=Cases().ToArray();
+        foreach(var version in Gen6)
+        {
+            foreach(var (type,label,rewrites) in new[]{("machines.randomize","TM/HM",true),("machines.presets","HM restriction",true)})
+            {
+                var item=all.Single(c=>c.Type==type&&c.Label==label&&c.Games.Contains(version));string name=version+" "+type+": ";
+                using var a=Project(version,item.Setup);using var b=Project(version,item.Setup);
+                var opened=Open(a);string text=Path.GetRelativePath(a.Root,Path.Combine(opened.GameConfiguration.RomFS,opened.GameConfiguration.GetGARCFileName("gametext")));
+                var original0=Files(Open(a));string before=original0[text];item.Apply(Open(a));
+                bool changed=Files(Open(a))[text]!=before;
+                check(changed==rewrites,name+"the editor "+(rewrites?"rewrites":"does not touch")+" the descriptions in the fixture"+(changed==rewrites?"":" ["+text+" | "+string.Join(", ",Files(Open(a)).Where(f=>!Same(new(){{f.Key,f.Value}},new(){{f.Key,original0.GetValueOrDefault(f.Key)??""}})).Select(f=>f.Key))+"]"));
+                var full=FromHistory(Open(a));var d=With(full,full.Operations[^1] with {After=[]});
+                var plan=ProfileRunner.Plan(d,Open(b),new());
+                check(plan.Executable,name+"it plans"+Why(plan));
+                if(!plan.Executable)continue;
+                var report=await ProfileRunner.ExecuteAsync(plan,Open(b));var record=Records(Open(b))[^1];
+                var warnings=report.Units.Single().Warnings;
+                check(Same(Files(Open(a)),Files(Open(b)))&&warnings.Contains(ProfileMachinesExecutor.TextLanguage)==rewrites&&
+                      (rewrites?record.Reproduction.Potential=="rules"&&report.Potential=="rules"&&record.Reason==ProfileMachinesExecutor.TextLanguage
+                               :record.Reproduction.Potential==full.Operations[^1].Reproduction.Potential&&report.Potential==record.Reproduction.Potential),
+                    name+(rewrites?"the rewritten descriptions are not accredited beyond rules, in the report and in History V3":"nothing is downgraded when no description is written"));
+                var rebuilt=FromHistory(Open(b)).Operations[^1];
+                check(!rewrites||rebuilt.Reproduction.Potential=="rules",name+"the rebuilt profile does not raise it");
+            }
+        }
+    }
+
     // ---- several modules, C3 and the legacy engine ------------------------------------------------------------------------
 
     private static async Task Integration(Action<bool,string> check)
     {
-        foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})
+        foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})await Integration(version,false,check);
+    }
+    private static async Task Integration(GameVersion version,bool hidden,Action<bool,string> check)
+    {
         {
-            string label=version+" integration: ";
+            string label=version+(hidden?" hidden code":"")+" integration: ";
             Action<Fixture> setup=version==GameVersion.USUM?f=>{HistoryCaptureChecks.SetupMachines7(f,true);ClearFlags(f,0x28,16);HistoryCaptureChecks.SetupPickup(f);}
                 :f=>{ModuleChecks.CreateArchives(f);Machine6Checks.Setup(f);ClearFlags(f,0x28,16);HistoryCaptureChecks.SetupPickup(f);};
-            using var a=Project(version,setup);using var b=Project(version,setup);
+            using var a=Project(version,setup,hidden);using var b=Project(version,setup,hidden);
             var original=Files(Open(a));
             // The legacy recipe first, then C3 and C4: the compatibility reads the learnsets and machines the others leave.
             var recipe=GlobalTemplateDocument.Empty(version.ToString(),a.Game.Generation);
@@ -446,7 +621,7 @@ internal static class ProfileSecondaryChecks
                 label+"a legacy block, C3 and C4 operations in one profile");
             var plan=ProfileRunner.Plan(d,Open(b),new());
             check(plan.Executable,label+"it plans"+Why(plan));
-            if(!plan.Executable)continue;
+            if(!plan.Executable)return;
             var report=await ProfileRunner.ExecuteAsync(plan,Open(b));
             check(Same(Files(Open(a)),Files(Open(b))),label+"the compatibility follows the learnsets the earlier operation leaves"+Differs(Files(Open(a)),Files(Open(b))));
             var applied=Files(Open(b));

@@ -156,7 +156,7 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
     internal sealed override string? ConfigProblem(ProfileV2Operation op)=>Validate(op) is {} problem?"La configuración de "+op.Type+" no se puede ejecutar: "+problem:null;
     protected static string TablePath(GameProjectSession session,string table)=>Path.Combine(session.GameConfiguration.RomFS,session.GameConfiguration.GetGARCFileName(table));
     internal sealed override IReadOnlyCollection<string>? MayWrite(ProfileV2Operation op,GameProjectSession session)=>
-        Files(op,session).Select(p=>ProfileRunner.Canonical(Path.GetRelativePath(session.ProjectRoot,p))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        Files(op,session).Select(p=>Path.GetRelativePath(session.ProjectRoot,p)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     internal sealed override string? Compatibility(ProfileV2Document d,IReadOnlyList<ProfileV2Operation> unit,ProfileTarget target,GameProjectSession session)
     {
         if(Writes.FirstOrDefault(t=>!File.Exists(TablePath(session,t))) is {} missing)return "Falta la tabla «"+missing+"» del proyecto.";
@@ -188,9 +188,17 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
 
     private static void Put(ProfileUnitContext context,string path,byte[] bytes)
     {
-        string relative=ProfileRunner.Canonical(Path.GetRelativePath(context.Stage.Root,path));
+        string relative=Path.GetRelativePath(context.Stage.Root,path);
         if(!context.Stage.Read(relative).AsSpan().SequenceEqual(bytes))context.Stage.Write(relative,bytes);
     }
+    /// <summary>Whether the effective configuration has hand edits whose meaning depends on the records they were made over.</summary>
+    private static bool NeedsRecords(JsonNode? node)=>node switch
+    {
+        JsonObject o=>o["Action"] is JsonValue a&&a.GetValueKind()==JsonValueKind.String&&a.GetValue<string>()=="manual"&&o["Edits"] is JsonArray {Count:>0}&&
+            !(o["RequiresPreconditions"] is JsonValue r&&r.GetValueKind()==JsonValueKind.False)||o.Any(p=>NeedsRecords(p.Value)),
+        JsonArray a=>a.Any(NeedsRecords),
+        _=>false
+    };
     /// <summary>Writes the proposal on the stage and reports what it really ran with.</summary>
     protected static ProfileUnitResult Result(ProfileUnitContext context,CapturedOperation? capture,IEnumerable<(string Path,byte[] Bytes)> files,IReadOnlyList<string>? warnings=null)
     {
@@ -200,14 +208,21 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
         var effective=capture.Embedded.ToDictionary(ProjectHistory.Hash,b=>b,StringComparer.Ordinal);
         if(ProfileEquivalence.Difference(context.Operation.Type,context.Operation.Config,capture.Config,contents,effective,context.Operation.Cro?.Mode) is {} difference)
             throw new ProfileRunException("config-mismatch","«"+context.Operation.Title+"» no puede ejecutarse como está declarada: el motor usaría otra "+difference+". No se ha escrito nada.");
+        // A hand edit that depends on the content it was made over (a slot, a row, a flag) is only the same edit over the same records:
+        // the profile must carry those conditions. The editor's own classification decides, never the profile's.
+        var needed=NeedsRecords(capture.Config)?capture.Preconditions.Where(p=>p.Kind is "record" or "file").ToArray():[];
+        if(needed.FirstOrDefault(p=>!context.Operation.Preconditions.Any(x=>ProfileRunner.SamePrecondition(x,p))) is {} absent)
+            throw new ProfileRunException("precondition-missing","«"+context.Operation.Title+"» lleva ediciones a mano que dependen del contenido anterior y el perfil no declara la precondición "+
+                absent.Kind+" "+absent.Ref+". No se ha escrito nada.");
         foreach(var (path,bytes) in files)Put(context,path,bytes);
         var notes=new List<string>(warnings??[]);
         if(HistoryCanonical.JsonSha256(capture.Config)!=HistoryCanonical.JsonSha256(context.Operation.Config))
             notes.Add("La configuración efectiva normaliza la declarada sin cambiar sus reglas; el historial registra la efectiva.");
         // Files outside the stage (a CSV written for the run) are contents of the operation, already embedded.
-        var reads=capture.Reads.Select(r=>(Relative:Path.GetRelativePath(context.Stage.Root,r.Path),Sha256:Convert.ToHexString(r.Fingerprint)))
+        var reads=capture.Reads.Select(r=>(Relative:context.Stage.NameOf(Path.GetRelativePath(context.Stage.Root,r.Path)),Sha256:Convert.ToHexString(r.Fingerprint)))
             .Where(r=>!Path.IsPathRooted(r.Relative)&&!r.Relative.StartsWith("..",StringComparison.Ordinal)).ToArray();
-        return new(){Potential=capture.Potential,Reason=capture.Reason,Reads=reads,Config=capture.Config,Embedded=capture.Embedded,Warnings=notes};
+        return new(){Potential=capture.Potential,Reason=capture.Reason,Reads=reads,Config=capture.Config,Embedded=capture.Embedded,Warnings=notes,
+            Coverage=capture.Coverage,Preconditions=needed};
     }
     protected static ProfileUnitResult Result(ProfileUnitContext context,EditorProposal proposal,IReadOnlyList<string>? warnings=null)=>
         Result(context,proposal.Capture,proposal.Files.Select(f=>(f.Path,f.Proposed())),warnings);

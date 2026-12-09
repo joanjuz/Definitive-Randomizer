@@ -403,7 +403,13 @@ Los intercambios de Gen7 forman parte de `statics.randomize` (opción `Trades`);
 
 **Compatibilidad.** Se comprueba al planificar y otra vez sobre el staging. Una familia sin el editor, un borrador de otra generación, unas mentas sin su parche (se comprueban, nunca se instalan) o una compra única ya instalada bloquean (`executor-incompatible`).
 
-**Precondiciones.** Las ediciones de tiendas, MT y tutores Gen7 y estáticos capturan huellas de registros (`record`). Los ejecutores las comprueban (`HistoryRecords.Holds`: miembro, parte empaquetada o rango de bytes), también sobre el estado que dejan las unidades anteriores. Una referencia con rango (`archivo@0x…`) se asocia a su archivo, y el código de ExeFS es `code.bin` esté guardado oculto o no.
+**Precondiciones.** Las ediciones de tiendas, MT y tutores Gen7 y estáticos capturan huellas de registros (`record`). Los ejecutores las comprueban (`HistoryRecords.Holds`: miembro, parte empaquetada o rango de bytes), también sobre el estado que dejan las unidades anteriores. Una referencia con rango (`archivo@0x…`) se asocia a su archivo.
+- Distinguimos cuatro cosas: las precondiciones **declaradas** por el perfil; las **efectivamente necesarias** (las que el editor capturó para unas ediciones a mano cuyo significado depende del contenido: ranuras, filas, flags); las **huellas de lectura** (`inputs`, evidencia, nunca requisitos) y las **limitaciones de cobertura**.
+- Si la captura efectiva tiene ediciones a mano con `RequiresPreconditions` verdadero (la clasificación la decide el editor sobre el staging, no el perfil), el perfil debe declarar todas las precondiciones efectivas: si falta alguna, la aplicación se bloquea sin escribir (`precondition-missing`). Marcar las ediciones como absolutas en el perfil no las elimina. Sin ediciones a mano que dependan del contenido, la guarda de una operación aleatoria puede faltar.
+- Historial V3 conserva las declaradas y las efectivas, y el perfil reconstruido las lleva. Las huellas de lectura no se convierten en requisitos.
+- Una cobertura `partial` que da el propio editor se registra como parcial, no como la cobertura completa que declare el perfil.
+
+**Identidad de `code.bin`.** Un proyecto guarda el código de ExeFS como `code.bin` o `.code.bin` (nunca ambos) y ese nombre físico es el único que usan la instantánea, el staging, el historial, las dependencias, los `FileChange` y el deshacer/rehacer. Una referencia hecha en otro proyecto, con el otro nombre, encuentra el mismo recurso (`ProjectFileNames`): al planificar, en las precondiciones `file` y `record`, en `MayWrite` y en las lecturas y escrituras del staging. Nunca se renombra el archivo real ni se crea una segunda identidad.
 
 **Equivalencia.** Además de las de los randomizadores principales:
 - la clasificación de una edición manual (`Classification`, `RequiresPreconditions`, `AfterRandom`) describe el historial donde se capturó, no lo que escribe;
@@ -420,7 +426,7 @@ Cualquier otra diferencia bloquea. Los valores `Previous` de una edición manual
 
 **Límites.**
 - Comparación con tablas sintéticas: no acredita la reproducción exacta en una ROM real ni en el juego.
-- Las descripciones de MT solo se sincronizan en el banco del idioma activo del proyecto, que el historial no registra: con `SynchronizeDescriptions` el potencial baja a `rules` y el informe lo avisa. En Gen6 se escriben igualmente en ese idioma.
+- Las descripciones de MT solo se sincronizan en el banco del idioma activo del proyecto, que el historial no registra. Siempre que la operación reescribe ese banco (MT Gen7 con `SynchronizeDescriptions`; MT Gen6, tanto al randomizar como en `machines.presets`, porque el editor reescribe las descripciones de todas las MT) el potencial baja a `rules`, en el informe y en el registro de Historial V3, y el perfil reconstruido no lo sube. Si el banco no cambia, no se rebaja nada.
 - `trades.randomize` en XY y ORAS incluye, como en el editor, habilitar «aceptar cualquier Pokémon»: son un solo cambio y no se pueden ejecutar por separado. `trades.accept-any` no tiene ejecutor.
 - Un borrador de tiendas con filas reordenadas o desplazadas, o con un preset interrumpido, lleva `Diagnostic` y no se ejecuta (`config-invalid`); su captura ya era parcial.
 - No incluyen ediciones manuales por sí solas (`record.edit`), `records.without-megas` ni mecánicas nativas.
