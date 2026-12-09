@@ -37,7 +37,7 @@ internal static class ProfileRunnerChecks
         internal CancellationTokenSource? Cancel;
         internal override IReadOnlyCollection<string> Types=>types;
         internal override string? ConfigProblem(ProfileV2Operation op)=>op.Config["target"] is JsonValue?null:"La operación sintética necesita target.";
-        internal override IReadOnlyCollection<string>? MayWrite(ProfileV2Operation op)=>[Target(op)];
+        internal override IReadOnlyCollection<string>? MayWrite(ProfileV2Operation op,GameProjectSession session)=>[Target(op)];
         internal override bool? Precondition(IProfileFiles files,ProfileV2Operation op,HistoryReference p)=>
             p.Kind=="record"?string.Equals(files.Sha256(p.Ref.Split('#')[0].Replace('/','\\')),p.Sha256,StringComparison.OrdinalIgnoreCase):null;
         internal static string Target(ProfileV2Operation op)=>op.Config["target"]!.GetValue<string>().Replace('/','\\');
@@ -99,7 +99,7 @@ internal static class ProfileRunnerChecks
     {
         internal override IReadOnlyCollection<string> Types=>["personal.modify"];
         internal override string? ConfigProblem(ProfileV2Operation op)=>op.Config["target"] is JsonValue?null:"Falta target.";
-        internal override IReadOnlyCollection<string>? MayWrite(ProfileV2Operation op)=>[Synthetic.Target(op)];
+        internal override IReadOnlyCollection<string>? MayWrite(ProfileV2Operation op,GameProjectSession session)=>[Synthetic.Target(op)];
         internal override ProfileUnitResult Execute(ProfileUnitContext c){c.Stage.Write(Synthetic.Target(c.Operation),bytes);return new(){Potential="exact"};}
     }
     private static ProfileV2Document Reseal(ProfileV2Document d)=>ProfileV2.Read(ProfileV2.Write(d));
@@ -125,7 +125,7 @@ internal static class ProfileRunnerChecks
     // Final precisions: R03.1 (only validated units run), R03.2 (static preconditions on the real snapshot), R04.1 (A → B → A).
     private static async Task Precisions(Action<bool,string> check)
     {
-        var executors=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize","trainers.randomize"));
+        var executors=Base.With(new Synthetic("moves.randomize","trainers.randomize"));
         using(var f=Project(GameVersion.USUM))
         {
             var d=Doc(PerRun,Op(1,"moves.randomize","derived",Banner),Op(2,"trainers.randomize","derived",Header));
@@ -153,7 +153,7 @@ internal static class ProfileRunnerChecks
         {
             // A → B → A: no net change, but two entries that say the file held A.
             string bannerPath=Path.Combine(f.Root,Banner.Replace('/','\\'));byte[] a=Bytes(f,Banner);byte[] foreign=Enumerable.Repeat((byte)0x55,64).ToArray();
-            var back=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize")).With(new Put(a));
+            var back=Base.With(new Synthetic("moves.randomize")).With(new Put(a));
             var d=Doc(PerRun,Op(1,"moves.randomize","derived",Banner),Op(2,"personal.modify","none",Banner));
             var plan=ProfileRunner.Plan(d,f.Session,new(){Master=5},back);
             string journal=HistorySha(f);
@@ -264,7 +264,7 @@ internal static class ProfileRunnerChecks
     // R03: planning reads only; execution revalidates everything and refuses another plan or project.
     private static async Task ReadOnlyPlanning(Action<bool,string> check)
     {
-        var executors=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize","trainers.randomize"));
+        var executors=Base.With(new Synthetic("moves.randomize","trainers.randomize"));
         var a=Op(1,"moves.randomize","derived",Banner);var b=Op(2,"trainers.randomize","derived",Header);
         using var f=Project(GameVersion.USUM);
         string journal=f.Session.History.ExtensionPath[..^".v3.json".Length]+".json",pending=journal+".pending";
@@ -300,7 +300,7 @@ internal static class ProfileRunnerChecks
     // R04: a change made between the checks and the commit is refused, never overwritten.
     private static async Task Concurrency(Action<bool,string> check)
     {
-        var executors=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize","trainers.randomize"));
+        var executors=Base.With(new Synthetic("moves.randomize","trainers.randomize"));
         var d=Doc(PerRun,Op(1,"moves.randomize","derived",Banner),Op(2,"trainers.randomize","derived",Header));
         using var f=Project(GameVersion.USUM);
         string bannerPath=Path.Combine(f.Root,Banner.Replace('/','\\')),headerPath=Path.Combine(f.Root,Header.Replace('/','\\'));
@@ -344,14 +344,14 @@ internal static class ProfileRunnerChecks
             // The project is unusable until the earlier unit puts its file back: the engine works only if it sees the stage.
             byte[] good=File.ReadAllBytes(target.PersonalPath);
             File.WriteAllBytes(target.PersonalPath,new byte[256]);
-            var plan=ProfileRunner.Plan(mixed,target.Session,new(),ProfileExecutorRegistry.Default.With(new Put(good)));
+            var plan=ProfileRunner.Plan(mixed,target.Session,new(),Base.With(new Put(good)));
             string? ran=plan.Executable?await Code(()=>ProfileRunner.ExecuteAsync(plan,target.Session)):"blocked";
             check(ran is null&&Hp(target,1)==61,"R05_EarlierUnitEstablishesWhatTheBlockNeeds"+Why(plan)+" "+ran);
         }
         using(var target=Project(GameVersion.USUM))
         {
             var before=Files(target);string journal=HistorySha(target);bool engineStarted=false;
-            var plan=ProfileRunner.Plan(mixed,target.Session,new(){Report=_=>engineStarted=true},ProfileExecutorRegistry.Default.With(new Put(new byte[256])));
+            var plan=ProfileRunner.Plan(mixed,target.Session,new(){Report=_=>engineStarted=true},Base.With(new Put(new byte[256])));
             string? code=plan.Executable?await Code(()=>ProfileRunner.ExecuteAsync(plan,target.Session)):"blocked";
             check(code=="engine-preflight"&&!engineStarted&&Same(before,Files(target))&&journal==HistorySha(target),"R05_EarlierUnitBreaksTheBlockBeforeTheEngine ("+code+")");
         }
@@ -376,19 +376,38 @@ internal static class ProfileRunnerChecks
         }
         var a=Op(1,"moves.randomize","derived",Banner) with {Coverage=new("partial",[new("orden-manual","Declarada por el perfil.")]),Reproduction=new("rules"),
             Requires=["game:usum","patch:nature-mints"]};
-        var (report,fm)=await Apply(Doc(PerRun,a),new(){Master=2,Capabilities=_=>true},ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize")));
+        var (report,fm)=await Apply(Doc(PerRun,a),new(){Master=2,Capabilities=_=>true},Base.With(new Synthetic("moves.randomize")));
         using(fm)
         {
-            var back=FromHistory(fm).Operations.Single();
-            check(back.Id==a.Id&&back.Coverage.Level=="partial"&&back.Coverage.Omitted.Any(o=>o.Reason.Contains("orden-manual",StringComparison.Ordinal)&&o.Reason.Contains("patch:nature-mints",StringComparison.Ordinal))&&
-                  back.Reproduction.Potential=="rules","R06A_ModernLimitationsStatedWhenNotRepresentable");
+            var record=fm.Session.History.ReadExtended().Effective().Single().Operation;
+            var rebuilt=FromHistory(fm);var back=rebuilt.Operations.Single();
+            check(record.Requires is ["patch:nature-mints"]&&!record.Reason!.Contains("patch:",StringComparison.Ordinal)&&
+                  back.Requires.SequenceEqual(["game:usum","patch:nature-mints"]),"C3A_RequirementsRecordedAsConditions");
+            check(back.Id==a.Id&&back.Coverage.Level=="partial"&&back.Coverage.Omitted.Any(o=>o.Reason.Contains("orden-manual",StringComparison.Ordinal)&&!o.Reason.Contains("patch:",StringComparison.Ordinal))&&
+                  back.Reproduction.Potential=="rules","C3A_LimitationsStayDistinctFromRequirements");
+            var executors=Base.With(new Synthetic("moves.randomize"));
+            using var second=Project(GameVersion.USUM);
+            var unmet=ProfileRunner.Plan(Edit(rebuilt,"moves.randomize",o=>o with {Config=a.Config}),second.Session,new(){Capabilities=_=>false},executors);
+            var unknown=ProfileRunner.Plan(Edit(rebuilt,"moves.randomize",o=>o with {Config=a.Config}),second.Session,new(),executors);
+            var before=Files(second);
+            check(Has(unmet,"requirement-unmet")&&Has(unknown,"requirement-unverifiable")&&await Code(()=>ProfileRunner.ExecuteAsync(unmet,second.Session))=="plan-blocked"&&Same(before,Files(second)),
+                "C3A_UnmetRequirementBlocksTheSecondApplication");
+        }
+        // Mandatory dependencies between operations of one application come back as dependencies; plain history adds none.
+        var first=Op(1,"moves.randomize","derived",Banner);var dependent=Op(2,"trainers.randomize","derived",Header) with {DependsOn=[first.Id]};
+        var (_,fd)=await Apply(Doc(PerRun,first,dependent),new(){Master=3},Base.With(new Synthetic("moves.randomize","trainers.randomize")));
+        using(fd)
+        {
+            var rebuilt=FromHistory(fd);var types=rebuilt.Operations;
+            check(types[1].DependsOn is [var needed]&&needed==types[0].Id&&types[0].DependsOn is null&&ProfileV2.SelectionProblem(rebuilt,[types[1].Id]) is not null&&
+                  types.All(o=>o.Requires.SequenceEqual(["game:usum"])),"C3A_MandatoryDependencySurvivesHistory");
         }
     }
 
     // R06 B: an application is never presented as fully reversible without all its restore points.
     private static async Task Reversibility(Action<bool,string> check)
     {
-        var executors=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize","trainers.randomize"));
+        var executors=Base.With(new Synthetic("moves.randomize","trainers.randomize"));
         var d=Doc(PerRun,Op(1,"moves.randomize","derived",Banner),Op(2,"trainers.randomize","derived",Header));
         using(var f=Project(GameVersion.USUM))
         {
@@ -414,16 +433,21 @@ internal static class ProfileRunnerChecks
 
     // ---- registry -----------------------------------------------------------------------------------------------------
 
+    /// <summary>Production without the modern executors, so the synthetic ones can stand for their types.</summary>
+    private static readonly ProfileExecutorRegistry Base=new([new ProfileLegacyExecutor()]);
+
     private static void Registry(Action<bool,string> check)
     {
         var executable=ProfileOperationRegistry.Default.All.Where(c=>c.Executable).Select(c=>c.Id).Order(StringComparer.Ordinal).ToArray();
-        check(executable.SequenceEqual(ProfileExecutorRegistry.Default.Types.Order(StringComparer.Ordinal))&&executable.SequenceEqual(ProfileV2Legacy.LegacyTypes.Order(StringComparer.Ordinal)),
-            "Registry_OnlyLegacyTypesExecutableAndMatchProductionExecutors");
-        check(ProfileExecutorRegistry.Default.Types.All(ProfileV2Legacy.IsLegacyType),"Registry_NoSyntheticExecutorInProduction");
+        check(executable.SequenceEqual(ProfileExecutorRegistry.Default.Types.Order(StringComparer.Ordinal))&&
+              executable.SequenceEqual(ProfileV2Legacy.LegacyTypes.Concat(Profile3dsExecutors.Types).Order(StringComparer.Ordinal)),
+            "Registry_ExecutableTypesMatchProductionExecutors");
+        check(ProfileExecutorRegistry.Default.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is ProfileLegacyExecutor or Profile3dsExecutor),"Registry_NoSyntheticExecutorInProduction");
         bool duplicate=false;try{_=new ProfileExecutorRegistry([new Synthetic("moves.randomize"),new Synthetic("moves.randomize")]);}catch(InvalidOperationException){duplicate=true;}
         check(duplicate,"Registry_TwoExecutorsForOneTypeRefused");
-        var with=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize"));
-        check(with.Find("moves.randomize") is Synthetic&&with.Find(ProfileOperationRegistry.LegacyBlock) is ProfileLegacyExecutor&&ProfileExecutorRegistry.Default.Find("moves.randomize") is null,
+        var with=Base.With(new Synthetic("moves.randomize"));
+        check(with.Find("moves.randomize") is Synthetic&&with.Find(ProfileOperationRegistry.LegacyBlock) is ProfileLegacyExecutor&&ProfileExecutorRegistry.Default.Find("moves.randomize") is ProfileMovesExecutor&&
+              Base.Find("moves.randomize") is null,
             "Registry_ExtensibleWithoutTouchingDefault");
     }
 
@@ -433,7 +457,7 @@ internal static class ProfileRunnerChecks
     {
         using var f=Project(GameVersion.USUM);
         var synthetic=new Synthetic("moves.randomize","trainers.randomize","personal.modify");
-        var executors=ProfileExecutorRegistry.Default.With(synthetic);
+        var executors=Base.With(synthetic);
         var before=Files(f);string history=HistorySha(f);
         var a=Op(1,"moves.randomize","derived",Banner);var b=Op(2,"trainers.randomize","derived",Header);var c=Op(3,"personal.modify","none",Banner,value:9);
         var d=Doc(PerRun,a,b,c);
@@ -459,7 +483,7 @@ internal static class ProfileRunnerChecks
         var blocked=ProfileRunner.Plan(withOrphan,f.Session,new(){Master=42},executors);
         check(Has(blocked,"executor-missing")&&blocked.Units.Count==0&&blocked.Problems.Single(p=>p.Code=="executor-missing").Operation==orphan.Id,"Plan_TypeWithoutExecutorBlocksSelection");
         check(ProfileRunner.Plan(withOrphan,f.Session,new(){Master=42,Selection=[a.Id]},executors).Executable,"Plan_SelectionWithoutTheUnexecutableTypeRuns");
-        check(Has(ProfileRunner.Plan(d,f.Session,new(){Master=42}),"executor-missing"),"Plan_ProductionHasNoModernExecutor");
+        check(Has(ProfileRunner.Plan(d,f.Session,new(){Master=42}),"config-invalid"),"Plan_ProductionRefusesAConfigurationItCannotRun");
         // Incompatible game.
         using(var xy=Project(GameVersion.XY))check(Has(ProfileRunner.Plan(d,xy.Session,new(){Master=42},executors),"target-incompatible"),"Plan_IncompatibleGameBlocked");
         // Configuration the executor rejects.
@@ -511,7 +535,7 @@ internal static class ProfileRunnerChecks
     private static async Task Modern(Action<bool,string> check)
     {
         var synthetic=new Synthetic("moves.randomize","trainers.randomize","personal.modify");
-        var executors=ProfileExecutorRegistry.Default.With(synthetic);
+        var executors=Base.With(synthetic);
         var a=Op(1,"moves.randomize","derived",Banner);var b=Op(2,"trainers.randomize","derived",Header);
         var x=Op(5,"moves.randomize","derived",Banner) with {Title="Repetida"};
         var d=Doc(PerRun,a,b,x);
@@ -555,7 +579,7 @@ internal static class ProfileRunnerChecks
         var failing=new Synthetic("moves.randomize"){FailOn=a.Id};
         using(var ff=Project(GameVersion.USUM))
         {
-            var plan=ProfileRunner.Plan(Doc(PerRun,a),ff.Session,new(){Master=1},ProfileExecutorRegistry.Default.With(failing));
+            var plan=ProfileRunner.Plan(Doc(PerRun,a),ff.Session,new(){Master=1},Base.With(failing));
             string? code=await Code(()=>ProfileRunner.ExecuteAsync(plan,ff.Session));
             check(code=="execution-failed"&&ReferenceEquals(Util.Rand,outer)&&_static==7&&RngScope.Current is null,"Modern_StatesRestoredAfterException");
         }
@@ -573,27 +597,27 @@ internal static class ProfileRunnerChecks
         {
             var before=Files(f);string history=HistorySha(f);
             // Failure before writing: a blocked plan is never executed.
-            var blocked=ProfileRunner.Plan(Doc(PerRun,a,Op(4,"machines.randomize","derived",Header)),f.Session,new(){Master=1},ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize")));
+            var blocked=ProfileRunner.Plan(Doc(PerRun,a,Op(4,"machines.randomize","derived",Header)),f.Session,new(){Master=1},Base.With(new Synthetic("moves.randomize")));
             check(await Code(()=>ProfileRunner.ExecuteAsync(blocked,f.Session))=="plan-blocked"&&Same(before,Files(f))&&history==HistorySha(f),"Tx_BlockedPlanWritesNothing");
             // Failure during the execution, after an earlier unit wrote the stage.
             var failing=new Synthetic("moves.randomize","trainers.randomize"){FailOn=b.Id};
-            var plan=ProfileRunner.Plan(d,f.Session,new(){Master=1},ProfileExecutorRegistry.Default.With(failing));
+            var plan=ProfileRunner.Plan(d,f.Session,new(){Master=1},Base.With(failing));
             check(await Code(()=>ProfileRunner.ExecuteAsync(plan,f.Session))=="execution-failed"&&failing.Ran.Count==2&&Same(before,Files(f))&&history==HistorySha(f)&&Workspaces()==workspaces,
                 "Tx_FailureDuringExecutionWritesNothingAndCleansStage");
             // Cancellation while running.
             var cancelling=new Synthetic("moves.randomize","trainers.randomize"){CancelOn=a.Id,Cancel=new()};
-            plan=ProfileRunner.Plan(d,f.Session,new(){Master=1},ProfileExecutorRegistry.Default.With(cancelling));
+            plan=ProfileRunner.Plan(d,f.Session,new(){Master=1},Base.With(cancelling));
             check(await Code(()=>ProfileRunner.ExecuteAsync(plan,f.Session,cancelling.Cancel.Token))=="cancelled"&&cancelling.Ran.SequenceEqual([a.Id])&&Same(before,Files(f))&&history==HistorySha(f)&&
                   Workspaces()==workspaces,"Tx_CancellationWritesNothing");
             // A dynamic precondition that the earlier unit breaks stops the run before its unit.
             var guarded=Doc(PerRun,a,b with {Preconditions=[new("record",Banner+"#0",ProjectHistory.Hash(Bytes(f,Banner)))]});
-            var okExecutors=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize","trainers.randomize"));
+            var okExecutors=Base.With(new Synthetic("moves.randomize","trainers.randomize"));
             plan=ProfileRunner.Plan(guarded,f.Session,new(){Master=1},okExecutors);
             check(plan.Executable&&await Code(()=>ProfileRunner.ExecuteAsync(plan,f.Session))=="precondition-failed"&&Same(before,Files(f))&&history==HistorySha(f),"Tx_DynamicPreconditionCheckedOnStage");
             // An executor that writes the project directly is detected; nothing is committed.
             var rogue=new Synthetic("moves.randomize","trainers.randomize"){ExternalOn=a.Id};
             byte[] banner=Bytes(f,Banner);
-            plan=ProfileRunner.Plan(d,f.Session,new(){Master=1},ProfileExecutorRegistry.Default.With(rogue));
+            plan=ProfileRunner.Plan(d,f.Session,new(){Master=1},Base.With(rogue));
             check(await Code(()=>ProfileRunner.ExecuteAsync(plan,f.Session))=="source-changed"&&history==HistorySha(f),"Tx_WritesOutsideTheStageDetected");
             File.WriteAllBytes(Path.Combine(f.Root,Banner.Replace('/','\\')),banner);
             // The plan's checks are stale once the history changes.
@@ -616,7 +640,7 @@ internal static class ProfileRunnerChecks
         using(var f=Project(GameVersion.USUM))
         {
             var before=Files(f);int entries=f.Session.History.Read().Entries.Count;
-            var executors=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize","trainers.randomize"));
+            var executors=Base.With(new Synthetic("moves.randomize","trainers.randomize"));
             var (report,_)=await Apply(d,new(){Master=31},executors,f);
             var after=Files(f);var journal=f.Session.History.Read();
             var own=journal.Entries.Where(e=>e.Parameters.GetValueOrDefault(ProjectHistory.ProfileApplicationKey)==report.ApplicationId).ToArray();
@@ -653,10 +677,10 @@ internal static class ProfileRunnerChecks
         }
         // Honesty: an inherited limitation is reported and keeps the potential down.
         var limited=Doc(PerRun,a with {Coverage=new("partial",[new("orden-manual","Orden sin acreditar.")]),Reproduction=new("rules")});
-        var (honest,fh)=await Apply(limited,new(){Master=1},ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize")));
+        var (honest,fh)=await Apply(limited,new(){Master=1},Base.With(new Synthetic("moves.randomize")));
         using(fh)check(honest.Limitations.Any(l=>l.Contains("orden-manual",StringComparison.Ordinal))&&honest.Potential=="rules"&&honest.Units[0].Potential=="rules"&&
                        fh.Session.History.ReadExtended().Effective().Single().Operation.Reproduction.Potential=="rules","Honesty_LimitationsKeptAndNeverRaised");
-        var (partialRun,fp)=await Apply(Doc(PerRun,a,b),new(){Master=1,Selection=[b.Id]},ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize","trainers.randomize")));
+        var (partialRun,fp)=await Apply(Doc(PerRun,a,b),new(){Master=1,Selection=[b.Id]},Base.With(new Synthetic("moves.randomize","trainers.randomize")));
         using(fp)check(partialRun.Coverage=="partial"&&partialRun.CoverageReasons.Any(r=>r.StartsWith("Selección parcial",StringComparison.Ordinal)),"Honesty_PartialSelectionReportedPartial");
     }
 
@@ -815,7 +839,7 @@ internal static class ProfileRunnerChecks
             // Mixed: a synthetic modern operation before and after the two streams, on files the recipes do not write.
             var a=Op(1,"moves.randomize","derived",Banner);var b=Op(2,"trainers.randomize","derived",Header);
             var mixed=ProfileV2.Read(ProfileV2.Write(history with {Operations=[a,..history.Operations,b]}));
-            var executors=ProfileExecutorRegistry.Default.With(new Synthetic("moves.randomize","trainers.randomize"));
+            var executors=Base.With(new Synthetic("moves.randomize","trainers.randomize"));
             var plan=ProfileRunner.Plan(mixed,target.Session,new(){Master=55},executors);
             check(plan.Executable&&plan.Units.Count==4&&plan.Units[1].Stream==history.Streams![0].Id&&plan.Units[2].Stream==history.Streams[1].Id,"Legacy_MixedPlanUnits");
             var report=await ProfileRunner.ExecuteAsync(plan,target.Session);

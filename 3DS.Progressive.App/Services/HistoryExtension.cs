@@ -14,7 +14,9 @@ internal sealed record HistoryVerification(string Level,string ManifestSha256,st
 internal sealed record HistoryReproduction(string Potential,HistoryVerification? Verified=null);
 internal sealed record HistoryOperationRecord(string OperationId,string InstanceId,string ApplicationId,string Type,string Algo,string Kind,
     JsonObject Config,string ConfigSha256,HistoryRngRecord? Rng,HistoryReference[] Dependencies,HistoryReference[] Preconditions,string[] Embedded,
-    string Coverage,HistoryReproduction Reproduction,string? Reason);
+    string Coverage,HistoryReproduction Reproduction,string? Reason,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? Requires=null,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? DependsOn=null);
 /// <summary>An undo (<c>revert</c>) or a redo (<c>restore</c>) of recorded instances. Files are restored; nothing runs again.</summary>
 internal sealed record HistoryReversalRecord(string UndoOf,string Effect,string[] Instances);
 internal sealed record HistoryExtensionEntry(string EntryCanonical,string EntrySha256,
@@ -39,6 +41,12 @@ internal sealed record HistoryOperation(string Type,JsonObject Config,Guid Appli
     internal string Coverage {get;init;}="complete";
     internal string Potential {get;init;}="rules";
     internal string? Reason {get;init;}
+    /// <summary>
+    /// Mandatory conditions the operation was applied under (P1.4-C3): requirements the type itself does not imply, and the
+    /// <c>OperationId</c>s of the same application it cannot be applied without. Conditions, never omissions or warnings.
+    /// </summary>
+    internal IReadOnlyList<string> Requires {get;init;}=[];
+    internal IReadOnlyList<string> DependsOn {get;init;}=[];
 }
 
 internal enum HistoryExtensionState { Absent, Loaded, Corrupt, Incompatible }
@@ -177,8 +185,12 @@ internal static class HistoryExtensionFile
     private static bool IsHash(string? text)=>text is {Length:64}&&text.All(Uri.IsHexDigit);
     internal static bool Valid(HistoryApplication a)=>a.Source is "profile" or "editor" or "batch" or "legacy"&&!string.IsNullOrWhiteSpace(a.Engine)&&
         (a.ProfileId is null||IsId(a.ProfileId))&&(a.ProfileOperationsSha256 is null||IsHash(a.ProfileOperationsSha256))&&(a.Master is null||RngContext.IsMaster(a.Master));
+    internal static bool IsRequirement(string? text)=>text is not null&&System.Text.RegularExpressions.Regex.IsMatch(text,"^(game|patch|capability):[a-z0-9][a-z0-9.-]*$");
     internal static string? Problem(HistoryOperationRecord op)
     {
+        if(op.Requires is {} requires&&(requires.Length==0||!requires.All(IsRequirement)||requires.Distinct(StringComparer.Ordinal).Count()!=requires.Length))return "Requisitos de la operación no válidos.";
+        if(op.DependsOn is {} depends&&(depends.Length==0||!depends.All(IsId)||depends.Contains(op.OperationId)||depends.Distinct(StringComparer.Ordinal).Count()!=depends.Length))
+            return "Dependencias obligatorias de la operación no válidas.";
         if(!IsId(op.OperationId)||!IsId(op.InstanceId)||!IsId(op.ApplicationId))return "Identificadores de operación no válidos.";
         if(OperationTypeRegistry.Find(op.Type) is not {} type||!type.Knows(op.Algo))return "Tipo de operación no registrado.";
         if(op.Kind!=type.Kind)return "La clase de la operación no corresponde a su tipo.";

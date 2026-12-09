@@ -100,6 +100,9 @@ internal sealed record ProfileUnitResult
     internal GlobalTemplateDocument? Template {get;init;}
     internal int Seed {get;init;}
     internal IReadOnlyList<string> Warnings {get;init;}=[];
+    /// <summary>The configuration and contents the engine really ran with; null keeps the operation's.</summary>
+    internal JsonObject? Config {get;init;}
+    internal IReadOnlyList<byte[]>? Embedded {get;init;}
 }
 
 /// <summary>Everything an executor may use. It writes only through <see cref="Stage"/>; the project and its history are never its business.</summary>
@@ -139,8 +142,16 @@ internal abstract class ProfileOperationExecutor
     internal virtual string? ConfigProblem(ProfileV2Operation op)=>null;
     /// <summary>Static compatibility of a unit with the project (backend available, game…), or null.</summary>
     internal virtual string? Compatibility(ProfileV2Document d,IReadOnlyList<ProfileV2Operation> unit,ProfileTarget target,GameProjectSession session)=>null;
-    /// <summary>Project-relative files the operation may write, or null when unknown (then later preconditions wait for the real state).</summary>
-    internal virtual IReadOnlyCollection<string>? MayWrite(ProfileV2Operation op)=>null;
+    /// <summary>
+    /// Project-relative files the operation may write, or null when unknown (then later preconditions wait for the real state). A
+    /// declared list is binding: a unit that changes another file is refused.
+    /// </summary>
+    internal virtual IReadOnlyCollection<string>? MayWrite(ProfileV2Operation op,GameProjectSession session)=>null;
+    /// <summary>
+    /// True when the executor isolates the random state itself (its engine opens the scope, possibly on its own thread): the runner
+    /// then opens none, which would make that thread wait forever.
+    /// </summary>
+    internal virtual bool IsolatesItself=>false;
     /// <summary>A <c>record</c> or <c>patch</c> precondition over <paramref name="files"/>: true, false, or null when this executor cannot check it.</summary>
     internal virtual bool? Precondition(IProfileFiles files,ProfileV2Operation op,HistoryReference precondition)=>null;
     internal virtual ProfileUnitResult Execute(ProfileUnitContext context)=>throw new NotSupportedException("Este ejecutor no tiene una ejecución síncrona.");
@@ -148,7 +159,7 @@ internal abstract class ProfileOperationExecutor
 }
 
 /// <summary>
-/// Executor registry. <see cref="Default"/> is what production runs: only the legacy engine. New executors (C3, C4, D) are added here
+/// Executor registry. <see cref="Default"/> is what production runs: the legacy engine and the main randomizers (P1.4-C3). New executors (C4, D) are added here
 /// without touching the runner; test executors are passed explicitly and never reach <see cref="Default"/>.
 /// </summary>
 internal sealed class ProfileExecutorRegistry
@@ -160,7 +171,7 @@ internal sealed class ProfileExecutorRegistry
             foreach(string type in executor.Types)
                 if(!_byType.TryAdd(type,executor))throw new InvalidOperationException("Dos ejecutores para el tipo "+type+".");
     }
-    internal static ProfileExecutorRegistry Default{get;}=new([new ProfileLegacyExecutor()]);
+    internal static ProfileExecutorRegistry Default{get;}=new([new ProfileLegacyExecutor(),..Profile3dsExecutors.All()]);
     internal ProfileOperationExecutor? Find(string type)=>_byType.GetValueOrDefault(type);
     internal IReadOnlyCollection<string> Types=>_byType.Keys;
     internal ProfileExecutorRegistry With(params ProfileOperationExecutor[] more)=>new(_byType.Values.Distinct().Concat(more));
@@ -348,7 +359,7 @@ internal static class ProfileRunner
         for(int u=0;u<units.Count;u++)
         {
             var unit=units[u];var planned=new List<ProfilePlannedPrecondition>();
-            bool Untouched(string relative)=>units.Take(u).All(prior=>prior.Operations.All(o=>prior.Executor.MayWrite(o) is {} w&&!w.Contains(relative,StringComparer.OrdinalIgnoreCase)));
+            bool Untouched(string relative)=>units.Take(u).All(prior=>prior.Operations.All(o=>prior.Executor.MayWrite(o,session) is {} w&&!w.Contains(relative,StringComparer.OrdinalIgnoreCase)));
             foreach(var op in unit.Operations)
             {
                 foreach(var p in op.Preconditions)
@@ -477,7 +488,7 @@ internal static class ProfileRunner
                     else
                     {
                         // The random scope of the operation is always closed, on success, exception or cancellation.
-                        using var scope=unit.Rng?.Scope();
+                        using var scope=unit.Executor.IsolatesItself?null:unit.Rng?.Scope();
                         result=unit.Executor.Execute(context);
                     }
                 }
@@ -486,6 +497,9 @@ internal static class ProfileRunner
             catch(ProfileRunException){throw;}
             catch(Exception e){throw new ProfileRunException("execution-failed","«"+unit.Operations[0].Title+"» falló: "+e.Message+" No se ha escrito nada.",e);}
             var changes=stage.EndUnit();
+            if(!unit.Executor.Grouped&&unit.Executor.MayWrite(unit.Operations[0],session) is {} declared&&
+               changes.FirstOrDefault(c=>!declared.Contains(c.Relative,StringComparer.OrdinalIgnoreCase)).Relative is {} undeclared)
+                throw new ProfileRunException("undeclared-write","«"+unit.Operations[0].Title+"» modificó "+undeclared+", que su ejecutor no declara. No se ha escrito nada.");
             var files=changes.Select(c=>new FileChange(Path.Combine(session.ProjectRoot,c.Relative),c.Before,c.After)).ToArray();
             string potential=ProfileOperationRegistry.Min(unit.Operations.Select(o=>o.Reproduction.Potential).Append(result.Potential??"exact"));
             steps.Add(Step(d,unit,result,files,application,identity,potential,session));
@@ -541,19 +555,20 @@ internal static class ProfileRunner
             return new HistoryStep("Global Template","Aplicar Global Template · "+template.Name,parameters,files,operation){Template=template,Seed=result.Seed};
         }
         var op=unit.Operations[0];
-        // A modern record has no field for declared omissions or extra requirements: they are recorded as its partial coverage and reason,
-        // so a profile made from this history keeps them as an omission instead of gaining guarantees.
+        // Requirements and mandatory dependencies travel as their own fields (conditions); declared omissions as partial coverage and its
+        // reason (limitations). A profile made from this history keeps both and gains no guarantee.
         var capabilities=ProfileOperationRegistry.Default.Find(op.Type)?.Capabilities??[];
-        var extraRequires=op.Requires.Where(r=>!r.StartsWith("game:",StringComparison.Ordinal)&&!capabilities.Contains(r)).ToArray();
-        var declared=op.Coverage.Omitted.Select(x=>x.What+": "+x.Reason).Concat(extraRequires.Length>0?["requisitos del perfil: "+string.Join(", ",extraRequires)]:[]).ToArray();
+        var extraRequires=op.Requires.Where(r=>r!="game:"+d.Target.Family.ToLowerInvariant()&&!capabilities.Contains(r)).ToArray();
+        var declared=op.Coverage.Omitted.Select(x=>x.What+": "+x.Reason).ToArray();
         var written=files.Select(f=>new HistoryReference("file",HistoryCapture.Reference(session.ProjectRoot,f.Path),Convert.ToHexString(f.Fingerprint)));
-        var described=new HistoryOperation(op.Type,(JsonObject)op.Config.DeepClone(),application,identity)
+        var described=new HistoryOperation(op.Type,(JsonObject)(result.Config??op.Config).DeepClone(),application,identity)
         {
             OperationId=Guid.ParseExact(op.Id,"D"),Rng=unit.Rng,
             Dependencies=written.Concat(reads).DistinctBy(r=>r.Ref,StringComparer.OrdinalIgnoreCase).OrderBy(r=>r.Ref,StringComparer.Ordinal).ToArray(),
-            Preconditions=op.Preconditions,Embedded=op.Embedded.Select(sha=>ProfileV2Legacy.Bytes(d.Embedded[sha])).ToArray(),
+            Preconditions=op.Preconditions,Embedded=result.Embedded??op.Embedded.Select(sha=>ProfileV2Legacy.Bytes(d.Embedded[sha])).ToArray(),
             Coverage=declared.Length>0?"partial":op.Coverage.Level,Potential=potential,
             Reason=declared.Length>0?string.Join(" · ",declared)+(result.Reason is {} r?" · "+r:""):result.Reason,
+            Requires=extraRequires,DependsOn=op.DependsOn??[],
         };
         return new HistoryStep(Module,"Aplicar perfil · "+op.Title,parameters,files,described){Section=op.Section};
     }

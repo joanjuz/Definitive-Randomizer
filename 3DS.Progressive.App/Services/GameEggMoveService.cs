@@ -61,7 +61,7 @@ public sealed class GameEggMoveService : ArchiveProjectEditor
     /// <paramref name="rng"/> is the <c>dr-seed-1</c> operation of a direct editor action: the engine is built and run inside its
     /// scope. Null keeps the legacy seed (replays) on the shared global generator, as before.
     /// </summary>
-    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext? rng)
+    internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext? rng,int[]? exclusions=null)
     {
         EditorValues.Validate(RandomOptions,options);
         var ids=scope.Distinct().Order().ToArray();
@@ -72,9 +72,10 @@ public sealed class GameEggMoveService : ArchiveProjectEditor
         var original=all.Select(x=>x.ToArray()).ToArray();
         EggMoves[] sets=all.Select(Make).ToArray();
         var inputs=SessionInputs.Prepare(Config,rng,"personal","move");
-        int[] banned=Config.Generation==6
+        // A profile replays the exclusions recorded with the operation; the editor computes its own list.
+        int[] banned=exclusions??(Config.Generation==6
             ? [165,621,..(options["Hms"]==0?new[]{15,19,57,70,127,249,291}:Array.Empty<int>())]
-            : [165,621,464,..Legal.Z_Moves];
+            : [165,621,464,..Legal.Z_Moves]);
         // dr-seed-1: the scope. Legacy: the generator held exclusively while it reseeds and draws (same seed, same flow).
         using IDisposable generator=rng is null?RngScope.Exclusive():rng.Scope();
         var engine=new EggMoveRandomizer(Config,sets)
