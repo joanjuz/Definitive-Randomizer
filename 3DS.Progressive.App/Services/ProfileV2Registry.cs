@@ -29,7 +29,8 @@ internal sealed record ProfileOperationContract(OperationType Type,IReadOnlySet<
 /// <summary>
 /// Profile V2 operation registry. Every history type is listed with its profile contract, plus the profile-only legacy types of a
 /// converted Global Template v1 (P1.4-B): <c>legacy-engine-block</c> (the engine actions with their settings), <c>legacy-manual-operation</c>
-/// (one manual operation of the recipe, verbatim) and <c>legacy-manual-values</c> (its exact Pokémon values). No executor is available yet.
+/// (one manual operation of the recipe, verbatim) and <c>legacy-manual-values</c> (its exact Pokémon values). Only these three legacy types have an executor (P1.4-C2: <see cref="ProfileLegacyExecutor"/>, one
+/// shared stream per execution unit); every other type declares none until its executor exists.
 /// </summary>
 internal sealed class ProfileOperationRegistry
 {
@@ -81,15 +82,15 @@ internal sealed class ProfileOperationRegistry
                 new Dictionary<string,JsonValueKind>{["engine"]=JsonValueKind.String,["actions"]=JsonValueKind.Array,["randSettings"]=JsonValueKind.Array,
                     ["masterBatches"]=JsonValueKind.Object,["rngSemantics"]=JsonValueKind.String,["recipe"]=JsonValueKind.Object,["assets"]=JsonValueKind.Array,
                     ["step"]=JsonValueKind.Number},["engine","actions","randSettings","masterBatches","rngSemantics","recipe","assets"]),
-            Set(RngDerived,RngExplicit,RngShared),Set(RngContext.DerivedScheme,RngContext.LegacyScheme),[],[],[],false,"seeded",ExecutorNone,
+            Set(RngDerived,RngExplicit,RngShared),Set(RngContext.DerivedScheme,RngContext.LegacyScheme),[],[],[],false,"seeded",ExecutorAvailable,
             Set(CroPreventiveIntegrity.Legacy,CroPreventiveIntegrity.Preventive),null));
         var manual=new Dictionary<string,JsonValueKind>{["engine"]=JsonValueKind.String,["step"]=JsonValueKind.Number,["phase"]=JsonValueKind.String,["manualVersion"]=JsonValueKind.Number};
         all.Add(new(new OperationType(LegacyManual,OperationTypeRegistry.Random),Set("3ds"),Set(Families3ds),
             new ProfileConfigSchema(1,false,new Dictionary<string,JsonValueKind>(manual){["operation"]=JsonValueKind.Object},[..manual.Keys,"operation"]),
-            Set(RngShared),Set(),[],[],[],false,"seeded",ExecutorNone,Set(CroPreventiveIntegrity.Legacy,CroPreventiveIntegrity.Preventive),null));
+            Set(RngShared),Set(),[],[],[],false,"seeded",ExecutorAvailable,Set(CroPreventiveIntegrity.Legacy,CroPreventiveIntegrity.Preventive),null));
         all.Add(new(new OperationType(LegacyValues,OperationTypeRegistry.Random),Set("3ds"),Set(Families3ds),
             new ProfileConfigSchema(1,false,new Dictionary<string,JsonValueKind>(manual){["entries"]=JsonValueKind.Array},[..manual.Keys,"entries"]),
-            Set(RngShared),Set(),[],[],[],false,"seeded",ExecutorNone,Set(),null));
+            Set(RngShared),Set(),[],[],[],false,"seeded",ExecutorAvailable,Set(),null));
         return new(all);
     }
     private static ProfileOperationContract Contract(OperationType type,string[] families,string maxPotential,bool writesCro,string? notPortable)=>new(type,

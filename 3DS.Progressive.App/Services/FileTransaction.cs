@@ -44,15 +44,18 @@ internal static class FileTransaction
         internal bool Vacated,Installed;
         public void Dispose(){Original?.Dispose();Replacement?.Dispose();}
     }
-    internal static void Commit(IReadOnlyList<FileChange> files, Action<int>? afterReplace = null,RecoveryJournal? recovery=null)
+    /// <param name="hold">Files the change depends on but does not replace: each is held and must keep its fingerprint for the whole
+    /// transaction (as a replaced target is), and is never written.</param>
+    internal static void Commit(IReadOnlyList<FileChange> files, Action<int>? afterReplace = null,RecoveryJournal? recovery=null,IReadOnlyList<FileChange>? hold=null)
     {
-        if (files.Select(f => f.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() != files.Count)
+        hold??=[];
+        if (files.Concat(hold).Select(f => f.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() != files.Count+hold.Count)
             throw new InvalidDataException("La propuesta contiene un archivo repetido.");
         if(files.Count==0)return;
         if(recovery is null)
         {
             using var durable=StandaloneTransactions.Begin(files);
-            try { Commit(files,afterReplace,durable); }
+            try { Commit(files,afterReplace,durable,hold); }
             catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
             {
                 if(Directory.Exists(durable.DirectoryPath))
@@ -63,9 +66,11 @@ internal static class FileTransaction
         }
         string token = recovery?.Token ?? Guid.NewGuid().ToString("N");
         var slots = new List<Slot>();
+        var held = new List<ExclusiveFile>();
         bool completed = false;
         try
         {
+            foreach (var f in hold) GarcTransaction.ReadUnchanged(f.Path, f.Fingerprint);
             foreach (var f in files)
             {
                 GarcTransaction.ReadUnchanged(f.Path, f.Fingerprint);
@@ -81,6 +86,12 @@ internal static class FileTransaction
             {
                 slot.Original = ExclusiveFile.Open(slot.File.Path);
                 GarcTransaction.RequireUnchanged(slot.Original.ReadAll(), slot.File.Fingerprint);
+            }
+            foreach (var f in hold)
+            {
+                var file = ExclusiveFile.Open(f.Path);
+                held.Add(file);
+                GarcTransaction.RequireUnchanged(file.ReadAll(), f.Fingerprint);
             }
             int replaced = 0;
             foreach (var slot in slots)
@@ -121,6 +132,7 @@ internal static class FileTransaction
         }
         finally
         {
+            foreach (var file in held) file.Dispose();
             foreach (var slot in slots)
             {
                 if (completed) TryDeleteOnClose(slot.Original);

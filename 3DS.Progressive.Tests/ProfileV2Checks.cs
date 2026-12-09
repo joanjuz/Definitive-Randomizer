@@ -421,14 +421,16 @@ internal static class ProfileV2Checks
         var registry=ProfileOperationRegistry.Default;
         check(OperationTypeRegistry.All.All(t=>registry.Find(t.Id)?.Type==t),"Registry_ExtendsHistoryRegistry");
         check(registry.Find(ProfileOperationRegistry.LegacyBlock) is {Kind:OperationTypeRegistry.Random} b&&OperationTypeRegistry.Find(b.Id) is null,"Registry_LegacyBlockProfileOnly");
-        check(registry.All.All(c=>!c.Executable&&c.Executor==ProfileOperationRegistry.ExecutorNone),"Registry_NoExecutorYet");
+        // P1.4-C2: only the three legacy types have an executor; every modern type still has none.
+        check(registry.All.All(c=>c.Executable==ProfileV2Legacy.IsLegacyType(c.Id)&&c.Executor==(c.Executable?ProfileOperationRegistry.ExecutorAvailable:ProfileOperationRegistry.ExecutorNone)),
+            "Registry_OnlyLegacyTypesHaveExecutor");
         check(registry.All.All(c=>c.Platforms.SetEquals(["3ds"])),"Registry_Only3ds");
         check(registry.All.All(c=>ProfileOperationRegistry.Rank(c.MaxPotential)>=0&&(c.Kind==OperationTypeRegistry.Random)==(c.RngModes.Contains("derived")||c.RngModes.Contains("shared"))),"Registry_ContractsConsistent");
         var d=Sample();
         foreach(var op in d.Operations)
         {
             var s=ProfileV2.Status(op);
-            check(s.Known&&s.ConfigValid&&!s.Executable&&!s.Verified&&s.Potential==op.Reproduction.Potential,"Registry_Status_"+op.Type+"_"+op.Id[..8]);
+            check(s.Known&&s.ConfigValid&&s.Executable==ProfileV2Legacy.IsLegacyType(op.Type)&&!s.Verified&&s.Potential==op.Reproduction.Potential,"Registry_Status_"+op.Type+"_"+op.Id[..8]);
         }
         var unknown=ProfileV2.Status(d.Operations[0] with {Type="moves.reroll",Algo="moves.reroll@1"});
         check(!unknown.Known&&!unknown.ConfigValid&&!unknown.Executable,"Registry_StatusUnknown");

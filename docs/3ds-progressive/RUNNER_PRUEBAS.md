@@ -135,6 +135,26 @@ No usa ROMs ni proyectos y no ejecuta ningún perfil.
 
 No usa ROMs y no ejecuta ningún perfil.
 
+`--profile-runner-only` verifica el runner de Profile V2 ([PROFILE_V2.md](../contracts/PROFILE_V2.md), «Ejecución») sobre proyectos sintéticos de Ultra Sol/Ultra Luna y X/Y:
+
+- registro de ejecutores: solo los tipos heredados en producción; los ejecutores sintéticos solo existen en la suite;
+- planificación sin escrituras: integridad, destino, selecciones parciales, dependencias y conflictos, tipos sin ejecutor, configuración, contenidos incorporados alterados o ausentes, requisitos, precondiciones estáticas y diferidas, huellas de entrada como evidencia y semilla `fixed`;
+- ejecución moderna sintética: tipos repetidos en orden, mismo resultado con la misma semilla, semillas por identidad independientes de otras operaciones, semillas explícitas (también negativas) y restauración del generador y de los estados estáticos;
+- transacción e Historial V3: fallo antes y durante la ejecución, cancelación, precondición dinámica, escritura fuera del staging, plan obsoleto, confirmación interrumpida con recuperación, una entrada por unidad sin capturas duplicadas, extensión con aplicación y perfil, perfil creado después desde el historial, deshacer simple y deshacer/rehacer de la aplicación;
+- bloques heredados contra el motor original (Global Template en vista previa con la misma semilla): receta clásica con fase manual base, solo manual, ordenada, `rng.seed` de X/Y, semilla negativa, flujo cuya receta discrepa de su semilla, cancelación del motor, dos flujos independientes y un perfil mixto reproducido en una copia limpia;
+- honestidad: limitaciones conservadas, potencial que no sube, selección parcial como cobertura parcial y nada verificado;
+- revisión del coordinador:
+  - requisitos heredados no impuestos por el motor (incumplido o desconocido) frente al instalador de Player Level Caps, que sí lo impone;
+  - dependencias incorporadas, externas idénticas, distintas, ausentes y cambiadas tras planificar, con el Global Template sin cambios;
+  - planificación con un guardado interrumpido; precondición `record` revalidada; planes alterados, de otro proyecto o de otro destino; perfil limitado a un juego de la familia;
+  - cambios concurrentes después de la verificación y justo antes de la transacción, también al deshacer;
+  - comprobación previa del motor sobre el staging, en los dos sentidos;
+  - limitaciones y requisitos declarados que sobreviven al historial;
+  - punto de restauración no guardado y poda por grupo completo;
+  - precisiones finales: operación sustituida con el mismo identificador (también con la huella recalculada), precondición estática rota antes de la instantánea, archivo A → B → A modificado antes de confirmar o de deshacer, y bytes anteriores de la primera unidad heredada.
+
+No usa ROMs ni valida el juego.
+
 `--history-capture-only` verifica con tablas sintéticas de Ultra Sol/Ultra Luna y X/Y lo que registran en la extensión V3 los batch de Pokémon y movimientos, Metrónomo, evoluciones, movimientos huevo, Level Up, entrenadores y los editores secundarios (MT/MO, tutores, tiendas, intercambios, estáticos, salvajes, objetos de campo y Pickup en X/Y, ORAS, SM y USUM según disponibilidad), las ediciones de mapas sobre mapas sintéticos, las ediciones manuales, solas o intercaladas con presets, las mecánicas nativas, los templates, las aplicaciones de Global Template (también dos recetas por el motor original sobre un proyecto sintético), las operaciones locales, el inventario de puntos de escritura sobre el código fuente y los avisos: configuración aplicada, semilla usada, identidades, dependencias, templates incorporados, cancelación, fallo, ejecución sin cambios, deshacer/rehacer y que los replays no se capturan. Incluye una comprobación fuera de pantalla del editor de Level Up. No usa ROMs ni valida el juego.
 
 `--seed-only` verifica el sistema de semillas ([SEMILLAS_DR_SEED_1.md](SEMILLAS_DR_SEED_1.md)): vectores fijos de `dr-seed-1` (semillas 0 y máxima, ROM, operación, flujos, reducción a 32 bits), serialización canónica, semillas heredadas negativas, independencia del orden, inserción y eliminación de operaciones, contextos derivados y explícitos, registros alterados, aislamiento de `Util.Rand` y de los estados estáticos registrados (restauración, ámbitos anidados, excepciones, fallos al preparar o restaurar estados, concurrencia, liberación del acceso exclusivo, bloques heredados), un motor existente dentro de un ámbito y el almacenamiento en Historial V3. Sintética: no usa ROMs ni valida el juego.
@@ -226,6 +246,7 @@ dotnet .\3DS.Progressive.Tests\bin\Release\net10.0-windows\3DS.Progressive.Tests
 | `--profile-v2-only` | — | sí |
 | `--profile-v2-conversion-only` | — | sí |
 | `--profile-v2-history-only` | — | sí |
+| `--profile-runner-only` | — | sí |
 | `--history-capture-only` | — | sí |
 | `--seed-only` | — | sí |
 | `--seed-integration-only` | — | sí |

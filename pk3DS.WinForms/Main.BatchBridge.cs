@@ -23,6 +23,11 @@ internal sealed class BatchBridgeRequest
     public bool PreviewOnly {get;set;}
     public int Language {get;set;}=2;
     public bool UseSourceLanguage {get;set;}
+    /// <summary>
+    /// Preview only (Profile V2 runner, P1.4-C2): the exact seed of the shared stream, used as is. Without it the preview draws one and,
+    /// in X/Y, applies the rng.seed series as before; with it the series is never applied a second time.
+    /// </summary>
+    public int? Seed {get;set;}
 }
 
 
@@ -104,8 +109,18 @@ public partial class Main
         {
             OpenQuick(stage);
             if(Config.Generation!=generation||CurrentGlobalTemplateGame!=game)throw new InvalidDataException("La copia no corresponde al juego original.");
-            int seed=System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue);
-            if(Config.XY)seed=pk3DS.Core.Modding.Research.Gen6MintExecutionContract.SeedForRom(JsonSerializer.Serialize(template),0,seed);
+            int seed;
+            if(job.Seed is int forced)
+            {
+                // The X/Y trainer replay needs a seed from 0; the rng.seed series already produced the forced one.
+                if(Config.XY&&forced<0)throw new InvalidDataException("La semilla del replay X/Y no puede ser negativa.");
+                seed=forced;
+            }
+            else
+            {
+                seed=System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue);
+                if(Config.XY)seed=pk3DS.Core.Modding.Research.Gen6MintExecutionContract.SeedForRom(JsonSerializer.Serialize(template),0,seed);
+            }
             Util.ReseedRand(seed);
             string previous=Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY"),previousTemplate=Environment.GetEnvironmentVariable("DEFINITIVE_TEMPLATE_PATH"),previousXySeed=Environment.GetEnvironmentVariable(pk3DS.Core.Modding.Research.Gen6MintExecutionContract.ReplaySeedEnvironment);
             Environment.SetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY","1");Environment.SetEnvironmentVariable("DEFINITIVE_TEMPLATE_PATH",job.TemplatePath);
