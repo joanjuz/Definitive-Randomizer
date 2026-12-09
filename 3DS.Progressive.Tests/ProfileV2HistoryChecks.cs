@@ -267,7 +267,7 @@ internal static class ProfileV2HistoryChecks
         static ProfileV2Operation[] Authored(ProfileV2Document d)=>d.Operations.Where(o=>o.Type=="template.authored").ToArray();
 
         // A valid initial condition, one over a record the earlier part did not change, and one independent of every write.
-        var ok=Build([([A],[Rec(A+"#3",'A')]),([B],[Rec(A+"#4",'B')]),([C],[Rec(D+"#1",'E')])]);
+        var ok=Build([([B],[Rec(A+"#3",'A')]),([C],[Rec(A+"#4",'B')]),([C],[Rec(D+"#1",'E')])]);
         check(Authored(ok.Doc) is [{} o1]&&Same(o1.Preconditions,Rec(A+"#3",'A'),Rec(A+"#4",'B'),Rec(D+"#1",'E')),"BlockPre_InitialAndIndependentKept");
         // The same record read by two parts with the same fingerprint stays once, and the same fingerprint is not a contradiction.
         var repeated=Build([([B],[Rec(A+"#3",'A')]),([C],[Rec(A+"#3",'A')])]);
@@ -281,13 +281,28 @@ internal static class ProfileV2HistoryChecks
         // A part that changed the file without fingerprinting records changed all of it: any later condition on that file is intermediate.
         var whole=Build([([A],[]),([B],[Rec(A+"#4",'B')])]);
         check(Authored(whole.Doc).Length==0&&whole.Diagnostics.Any(x=>x.Code=="block-precondition"),"BlockPre_WholeFileWriteBlocks");
-        // A later condition over another record of the same file, or over a file the earlier part did not touch, is independent.
-        var other=Build([([A],[Rec(A+"#3",'A')]),([A],[Rec(A+"#4",'B')]),([B],[Rec(D+"#2",'C')])]);
-        check(Authored(other.Doc) is [{} o3]&&Same(o3.Preconditions,Rec(A+"#3",'A'),Rec(A+"#4",'B'),Rec(D+"#2",'C')),"BlockPre_OtherRecordsOfTheSameFileKept");
-        // Overlapping byte ranges are the same bytes; disjoint ones are not.
+        // R01.1: a precondition is what a part read, not what it wrote. A part that requires record 3 of a file it changes may have changed
+        // record 4 too, so a later condition over any record of that file is conservatively an intermediate state.
+        var sameFile=Build([([A],[Rec(A+"#3",'A')]),([B],[Rec(A+"#4",'B')])]);
+        check(Authored(sameFile.Doc).Length==0&&sameFile.Diagnostics.Count(x=>x.Code=="block-precondition")==3,"BlockPre_OtherRecordOfAWrittenFileBlocks");
+        // A part that only reads A and writes B: a later condition over B is intermediate; over A it is the initial state.
+        var readsA=Build([([B],[Rec(A+"#3",'A')]),([C],[Rec(B+"#2",'B')])]);
+        var readsAgain=Build([([B],[Rec(A+"#3",'A')]),([C],[Rec(A+"#4",'B')]),([C],[Rec(D+"#2",'C')])]);
+        check(Authored(readsA.Doc).Length==0&&Authored(readsAgain.Doc) is [{} o3]&&Same(o3.Preconditions,Rec(A+"#3",'A'),Rec(A+"#4",'B'),Rec(D+"#2",'C')),"BlockPre_ReadsAreNotWrites");
+        // Ranges of a written file are the file too: overlapping or not, they block.
         var ranges=Build([([A],[Rec(A+"@0x10+8",'A')]),([A],[Rec(A+"@0x14+8",'B')])]);
         var disjoint=Build([([A],[Rec(A+"@0x10+8",'A')]),([A],[Rec(A+"@0x20+8",'B')])]);
-        check(Authored(ranges.Doc).Length==0&&Authored(disjoint.Doc).Length==1,"BlockPre_RangesOverlapOnlyWhenTheyShareBytes");
+        check(Authored(ranges.Doc).Length==0&&Authored(disjoint.Doc).Length==0,"BlockPre_RangesOfAWrittenFileBlock");
+        // The project's own file identity: code.bin is .code.bin, and case does not matter.
+        const string Code="exefs/code.bin";
+        var codeNames=Build([([Code],[Rec(Code+"@0x10+4",'A')]),([B],[Rec("exefs/.code.bin@0x40+4",'B')])]);
+        var codeCase=Build([([Code],[]),([B],[Rec("ExeFS/.CODE.BIN@0x40+4",'B')])]);
+        var caseFile=Build([([A],[]),([B],[Rec("ROMFS/A/1/0/5#4",'B')])]);
+        check(Authored(codeNames.Doc).Length==0&&Authored(codeCase.Doc).Length==0&&Authored(caseFile.Doc).Length==0,"BlockPre_FileIdentityCodeNamesAndCase");
+        // The same identity makes two names of one file compatible when they agree, and contradictory when they do not.
+        var sameCode=Build([([B],[Rec(Code+"@0x10+4",'A')]),([C],[Rec("exefs/.code.bin@0x10+4",'A')])]);
+        var otherCode=Build([([B],[Rec(Code+"@0x10+4",'A')]),([C],[Rec("EXEFS/.code.bin@0x10+4",'B')])]);
+        check(Authored(sameCode.Doc).Length==1&&Authored(otherCode.Doc).Length==0&&otherCode.Diagnostics.Any(x=>x.Code=="block-precondition"),"BlockPre_EquivalentNamesCompareAsOne");
         // A block without conditions is untouched.
         check(Authored(Build([([A],[]),([B],[])]).Doc).Length==1,"BlockPre_OrdinaryBlockUnchanged");
     }
