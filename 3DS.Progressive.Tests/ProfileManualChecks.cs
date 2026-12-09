@@ -144,6 +144,15 @@ internal static class ProfileManualChecks
         await Steps(check,"Code names",Names);
         await Steps(check,"Flags",Flags);
         await Steps(check,"Mixed",Mixed);
+        await Steps(check,"Declared",Declared);
+        await Steps(check,"Pending",Pending);
+    }
+    /// <summary>Only the review checks (R01–R03): the editor cases and the rest are left to the whole suite.</summary>
+    internal static async Task Review(Action<bool,string> check)
+    {
+        using var state=new TestState();
+        await Steps(check,"Declared",Declared);
+        await Steps(check,"Pending",Pending);
     }
     private static async Task Steps(Action<bool,string> check,string label,Func<Action<bool,string>,Task> run)
     {
@@ -512,4 +521,59 @@ internal static class ProfileManualChecks
         check(failed.Code is "executor-incompatible" or "precondition-failed"&&Same(before,Files(Open(g)))&&journal==HistorySha(Open(g)),label+"a failure in the last operation writes nothing ["+failed.Code+": "+failed.Message+"]");
     }
     private static JsonObject Mutate(JsonObject config,Action<JsonObject> edit){var copy=(JsonObject)config.DeepClone();edit(copy);return copy;}
+
+    // ---- R01: a condition the profile declares survives the history; an editor's fingerprint stays evidence ------------------------
+
+    private static async Task Declared(Action<bool,string> check)
+    {
+        foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})
+        {
+            string label=version+" declared condition: ";
+            using var a=Project(version,Archives);using var b=Project(version,Archives);using var c=Project(version,Archives);using var g=Project(version,Archives);
+            var m=new GameMoveService(Open(a));var v=m.Read(9);m.Save(9,v with{Power=v.Power==44?45:44});
+            var d=FromHistory(Open(a));var op=d.Operations[^1];
+            var fingerprint=(op.Inputs??[]).First(i=>i.Kind=="record");
+            check(op.Preconditions.All(p=>p.Kind=="operation"),label+"the editor's fingerprint is evidence, not a condition");
+            // The edit, with that fingerprint declared as a condition by the profile.
+            var declared=With(d,op with {After=[],Preconditions=[..op.Preconditions,fingerprint]});
+            var (code,message)=await Try(declared,b);
+            var record=Records(Open(b))[^1];
+            check(code is null&&record.Mandatory is [var kept]&&kept==fingerprint,label+"the record keeps it as mandatory ["+(code??"ran")+": "+message+"]");
+            var rebuilt=FromHistory(Open(b)).Operations[^1];
+            check(rebuilt.Preconditions.Contains(fingerprint)&&!(rebuilt.Inputs??[]).Any(i=>i.Ref==fingerprint.Ref&&i.Kind=="record"),label+"the rebuilt profile keeps it as a condition");
+            // On a project whose record differs, the rebuilt profile is refused without writing.
+            var other=new GameMoveService(Open(c));var w=other.Read(9);other.Save(9,w with{Power=w.Power+7,PP=w.PP==15?20:15});
+            var before=Files(Open(c));string journal=HistorySha(Open(c));
+            (code,message)=await Try(With(FromHistory(Open(b)),rebuilt with {After=[]}),c);
+            check(code=="precondition-failed"&&Same(before,Files(Open(c)))&&journal==HistorySha(Open(c)),label+"it blocks where it does not hold, without changes ["+(code??"ran")+"]");
+            // The plain profile of the editor (fingerprint only) applies on that other result, and keeps it evidence after its run.
+            var g0=new GameMoveService(Open(g));var x=g0.Read(9);g0.Save(9,x with{Power=x.Power+7,PP=x.PP==15?20:15});
+            (code,message)=await Try(With(d,op with {After=[]}),g);
+            var plain=Records(Open(g))[^1];
+            check(code is null&&plain.Mandatory is null&&FromHistory(Open(g)).Operations[^1].Preconditions.All(p=>p.Kind=="operation"),
+                label+"an ordinary fingerprint stays evidence and applies over another result ["+(code??"ran")+": "+message+"]");
+        }
+    }
+
+    // ---- R02: a pending save is refused, never recovered, while a manual edit runs ----------------------------------------------
+
+    private static async Task Pending(Action<bool,string> check)
+    {
+        foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})
+        {
+            using var a=Project(version,Archives);using var b=Project(version,Archives);
+            var m=new GameMoveService(Open(a));var v=m.Read(9);m.Save(9,v with{Power=v.Power==44?45:44});
+            var d=FromHistory(Open(a));d=With(d,d.Operations[^1] with {After=[]});
+            var s=Open(b);string journal=s.History.ExtensionPath[..^".v3.json".Length]+".json",pending=journal+".pending";
+            var files=Files(s);byte[]? journalBytes=File.Exists(journal)?File.ReadAllBytes(journal):null;string extension=File.Exists(s.History.ExtensionPath)?HistorySha(s):"";
+            // The save is interrupted right after the run checked its plan: the executor must not read the project's history itself.
+            var plan=ProfileRunner.Plan(d,s,new(){Probe=step=>{if(step=="replanned")Directory.CreateDirectory(pending);}});
+            string? code=null;
+            try{await ProfileRunner.ExecuteAsync(plan,s);}catch(ProfileRunException e){code=e.Code;}
+            bool kept=Directory.Exists(pending)&&(journalBytes is null?!File.Exists(journal):File.ReadAllBytes(journal).SequenceEqual(journalBytes));
+            Directory.Delete(pending);
+            check(code=="plan-stale"&&kept&&Same(files,Files(Open(b))),version+" pending save: refused without recovering it or writing anything ["+(code??"ran")+"]");
+            check(Records(Open(b)).Length==0&&(extension==""||HistorySha(Open(b))==extension),version+" pending save: the history is as before");
+        }
+    }
 }

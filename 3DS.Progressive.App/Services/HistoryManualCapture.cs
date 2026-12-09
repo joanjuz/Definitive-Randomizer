@@ -61,14 +61,30 @@ internal static class HistoryManualCapture
     /// Whether the meaning of an edit depends on the structure of its record (slots, rows, flags). The contract decides it from the
     /// kind, editor and fields, never from a declared <c>Classification</c>: such an edit needs the records it was made over (P1.4-D1).
     /// </summary>
-    internal static bool Structural(JsonObject config)=>Text(config["Kind"]) switch
+    /// <summary>
+    /// Whether the edit depends on the structure of its records, so its record conditions are needed (P1.4-D1). Only a recognized value
+    /// edit, completely described, is not: an unknown kind or editor, or an incomplete configuration, keeps its conditions.
+    /// </summary>
+    internal static bool Structural(JsonObject config)=>!ValueEdit(config);
+    private static bool ValueEdit(JsonObject config)
     {
-        // Only a complete edit of simple fields is a value edit; an incomplete or unknown one keeps its conditions.
-        "record"=>Text(config["Editor"]) is not {} editor||SlotEditors.Contains(editor)||config["Edits"] is not JsonArray {Count:>0} edits||
-            edits.Any(e=>Text(e?["Field"]) is not {} field||field.Contains('.')),
-        "pokemon" or "move" or "typechart" or "machines7" or "tutors7"=>false,
-        _=>true,
-    };
+        if(config["Edits"] is not JsonArray {Count:>0} edits||edits.Any(e=>e is not JsonObject row||row["Value"] is null))return false;
+        var rows=edits.Cast<JsonObject>().ToArray();
+        bool Fields(Func<string,bool> known)=>rows.All(r=>Text(r["Field"]) is {} f&&known(f));
+        bool Records()=>rows.All(r=>Number(r["Record"]));
+        return Text(config["Kind"]) switch
+        {
+            "pokemon"=>Records()&&Fields(f=>f.Length>0&&!f.Contains('.')),
+            "move"=>Number(config["Record"])&&Fields(f=>f.Length>0&&!f.Contains('.')),
+            "typechart"=>Records()&&Fields(f=>f=="Effectiveness"),
+            "machines7"=>Records()&&Fields(f=>f=="MoveId"),
+            "tutors7"=>Records()&&Fields(f=>f is "MoveId" or "Price"),
+            "record"=>Text(config["Editor"]) is {} editor&&ManualOperations.RecordEditors.Contains(editor)&&!SlotEditors.Contains(editor)&&!Native.Contains(editor)&&
+                editor!="GameBattleFacilityService"&&Number(config["Record"])&&Fields(f=>f.Length>0&&!f.Contains('.')),
+            _=>false,
+        };
+    }
+    private static bool Number(JsonNode? node)=>node is JsonValue v&&v.TryGetValue(out int _);
     private static string? Text(JsonNode? node)=>node is JsonValue v&&v.TryGetValue(out string? text)?text:null;
     internal static void Classify(JsonObject config,string classification,IEnumerable<string>? instances=null)
     {

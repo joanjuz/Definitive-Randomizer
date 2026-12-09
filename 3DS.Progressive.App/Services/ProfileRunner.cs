@@ -127,6 +127,11 @@ internal sealed class ProfileUnitContext(ProfileV2Document document,ProfileUnit 
     /// the randomizations of its own application it was applied after).
     /// </summary>
     internal IReadOnlyList<(ProfileV2Operation Operation,string[] Files)> Earlier {get;init;}=[];
+    /// <summary>
+    /// The project's history as this run validated it, read once without recovering anything (P1.4-D1): executors read it from here,
+    /// never from the project, so a run cannot recover or write a pending save.
+    /// </summary>
+    internal HistoryExtensionSnapshot? History {get;init;}
     /// <summary>An embedded content of the operation, verified against its key.</summary>
     internal byte[] Content(string sha)
     {
@@ -464,6 +469,13 @@ internal static class ProfileRunner
         plan=again;
         plan.Options.Probe?.Invoke("replanned");
         string historySha=plan.HistorySha256;
+        // The history the units read: once, without recovery, and exactly the one just validated.
+        HistoryExtensionSnapshot validated;
+        try{validated=session.History.ReadExtendedWithoutRecovery().Snapshot;}
+        catch(Exception e)when(e is IOException or InvalidDataException or JsonException)
+        {throw new ProfileRunException("plan-stale","No se puede leer el historial sin modificarlo: "+e.Message+" No se ha escrito nada.",e);}
+        if(ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(validated.Document))!=historySha)
+            throw new ProfileRunException("plan-stale","El historial cambió desde la planificación: vuelve a planificar.");
         var snapshot=await Task.Run(()=>GlobalTemplateApplication.Snapshot(session),token);
         // The snapshot the stage starts from must be the state just checked.
         foreach(var (file,sha) in plan.CheckedFiles)
@@ -490,7 +502,7 @@ internal static class ProfileRunner
                     throw new ProfileRunException("precondition-failed","La precondición "+p.Reference.Kind+" "+p.Reference.Ref+" de «"+op.Title+"» no se cumple en el estado que dejan las operaciones anteriores. No se ha escrito nada.");
             }
             var context=new ProfileUnitContext(d,unit,stage,session,plan.Options.Report)
-                {Earlier=units.SelectMany(u=>u.Unit.Operations.Select(o=>(o,u.Files))).ToArray()};
+                {Earlier=units.SelectMany(u=>u.Unit.Operations.Select(o=>(o,u.Files))).ToArray(),History=validated};
             stage.BeginUnit();
             ProfileUnitResult result;
             try
@@ -586,6 +598,8 @@ internal static class ProfileRunner
             Coverage=declared.Length>0||result.Coverage=="partial"?"partial":op.Coverage.Level,Potential=potential,
             Reason=declared.Length>0?string.Join(" · ",declared)+(result.Reason is {} r?" · "+r:""):result.Reason,
             Requires=extraRequires,DependsOn=op.DependsOn??[],
+            // The file and record conditions the profile declared stay conditions when the profile is rebuilt, whatever the edit's contract.
+            Mandatory=op.Type=="record.edit"?op.Preconditions.Where(p=>p.Kind is "file" or "record").Distinct().ToArray():[],
         };
         return new HistoryStep(Module,"Aplicar perfil · "+op.Title,parameters,files,described){Section=op.Section};
     }

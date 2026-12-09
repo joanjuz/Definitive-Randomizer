@@ -163,13 +163,14 @@ internal static class ProfileV2FromHistory
                 if(p.Kind=="operation"&&_instances.TryGetValue(p.Ref,out var target)){if(!dependsOn.Contains(target))dependsOn.Add(target);}
                 else preconditions.Add(p);
             // P1.4-D1: a manual edit whose meaning does not depend on the structure of its record (the contract says so, never the declared
-            // classification) needs none of the records it was made over, also after a randomization: their fingerprints are evidence of
-            // the recorded state (inputs), not conditions.
+            // classification) needs none of the records its editor captured, also after a randomization: those fingerprints are evidence
+            // of the recorded state (inputs), not conditions. The ones a profile declared (Mandatory) stay conditions.
             HistoryReference[] fingerprints=[];
             if(op.Type=="record.edit"&&!HistoryManualCapture.Structural(config))
             {
-                fingerprints=preconditions.Where(p=>p.Kind is "record" or "file").ToArray();
-                preconditions.RemoveAll(p=>p.Kind is "record" or "file");
+                var mandatory=op.Mandatory??[];
+                fingerprints=preconditions.Where(p=>p.Kind is "record" or "file"&&!mandatory.Contains(p)).ToArray();
+                preconditions.RemoveAll(fingerprints.Contains);
             }
             if(preconditions.Concat(fingerprints).FirstOrDefault(p=>p.Kind is "record" or "file"&&!ProfileV2.PortableRef(p.Ref)) is {} local){Out("not-portable","Una precondición nombra un archivo fuera del proyecto: "+local.Ref+".");return;}
             if(ProfileV2.ConfigProblem(c,config,refs) is {} problem){Out("not-portable",problem);return;}

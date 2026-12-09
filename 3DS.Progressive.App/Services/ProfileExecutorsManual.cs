@@ -460,7 +460,8 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
     /// </summary>
     private static ProfileUnitResult Classified(ProfileUnitContext context,JsonObject config,IReadOnlyCollection<string> files,ProfileUnitResult result)
     {
-        var history=context.Session.History.ReadExtended();
+        // The history the runner validated, read without recovery: never the project's own reader, which may recover a pending save.
+        var history=context.History??throw new ProfileRunException("history-unavailable","La ejecución no tiene el historial validado. No se ha escrito nada.");
         var refs=files.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var (any,instances)=HistoryManualCapture.EarlierRandom(history.Document,id=>history.Links.TryGetValue(id,out var l)&&l.Op is {Rng:not null} o?o.InstanceId:null,refs,
             id=>history.Links.TryGetValue(id,out var l)?l.Op:null,config);

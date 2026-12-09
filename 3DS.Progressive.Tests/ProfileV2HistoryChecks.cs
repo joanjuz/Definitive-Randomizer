@@ -112,6 +112,7 @@ internal static class ProfileV2HistoryChecks
         Size(Code);
         Project(check,reject);
         Review(check,Code);
+        ManualConditions(check);
         StripOrder(check);
     }
 
@@ -584,4 +585,55 @@ internal static class ProfileV2HistoryChecks
     private static void Put(string path,byte[] bytes){Directory.CreateDirectory(Path.GetDirectoryName(path)!);System.IO.File.WriteAllBytes(path,bytes);}
     private static string[] Tree(string root)=>Directory.EnumerateFileSystemEntries(root,"*",SearchOption.AllDirectories).Order(StringComparer.Ordinal)
         .Select(p=>p+"|"+(System.IO.File.Exists(p)?Sha(System.IO.File.ReadAllBytes(p))+"|"+System.IO.File.GetLastWriteTimeUtc(p).Ticks:"dir")).ToArray();
+
+    // ---- P1.4-D1 R01/R03: which conditions of a manual edit stay conditions -------------------------------------------------------
+
+    private static void ManualConditions(Action<bool,string> check)
+    {
+        var record=new HistoryReference("record","romfs/a/1/8/9#9",H('D'));var file=new HistoryReference("file","romfs/a/1/8/9",H('E'));
+        JsonObject Edits(params (string Key,JsonNode? Value)[] fields){var row=new JsonObject();foreach(var (k,v) in fields)row[k]=v;return new(){["Edits"]=new JsonArray(row)};}
+        JsonObject With(JsonObject config,params (string Key,JsonNode? Value)[] fields){foreach(var (k,v) in fields)config[k]=v;return config;}
+        var cases=new (string Label,JsonObject Config,bool Value)[]
+        {
+            ("complete move edit",With(Edits(("Field","Power"),("Value",60)),("Kind","move"),("Record",9)),true),
+            ("complete item record",With(Edits(("Field","BuyPrice"),("Value",60)),("Kind","record"),("Editor","GameItemService"),("Record",9)),true),
+            ("complete Pokémon edit",With(Edits(("Record",9),("Field","HP"),("Value","60")),("Kind","pokemon")),true),
+            ("move edit without its record",With(Edits(("Field","Power"),("Value",60)),("Kind","move")),false),
+            ("record edit of an unknown editor",With(Edits(("Field","Level"),("Value",5)),("Kind","record"),("Editor","GameNothingService"),("Record",9)),false),
+            ("record edit without its editor",With(Edits(("Field","Level"),("Value",5)),("Kind","record"),("Record",9)),false),
+            ("record edit of a facility",With(Edits(("Field","Level"),("Value",5)),("Kind","record"),("Editor","GameBattleFacilityService"),("Record",9)),false),
+            ("record edit of a native mechanic",With(Edits(("Field","Enabled"),("Value",1)),("Kind","record"),("Editor","GameOPowerService"),("Record",9)),false),
+            ("edit without a value",With(Edits(("Field","Power")),("Kind","move"),("Record",9)),false),
+            ("TM edit of an unknown field",With(Edits(("Record",3),("Field","Price"),("Value",5)),("Kind","machines7")),false),
+            ("type chart edit without its cell",With(Edits(("Field","Effectiveness"),("Value",8)),("Kind","typechart")),false),
+            ("edit without edits",new JsonObject{["Kind"]="move",["Record"]=9,["Edits"]=new JsonArray()},false),
+            ("unknown kind",With(Edits(("Record",9),("Field","Power"),("Value",60)),("Kind","future")),false),
+        };
+        foreach(var (label,config,value) in cases)
+        {
+            var f=new Fixture();
+            f.Add("Editar",Fixture.Op("record.edit",config,pre:[record,file]),["romfs/a/1/8/9"]);
+            var result=f.Create();var op=result.Document.Operations.SingleOrDefault(o=>o.Type=="record.edit");
+            bool kept=op is not null&&op.Preconditions.Contains(record)&&op.Preconditions.Contains(file);
+            bool evidence=op is not null&&!op.Preconditions.Any(p=>p.Kind is "record" or "file")&&(op.Inputs??[]).Any(i=>i.Ref==record.Ref);
+            check(HistoryManualCapture.Structural(config)==!value&&(value?evidence:kept),
+                "Manual_"+(value?"FingerprintsOfARecognizedValueEditAreInputs":"IncompleteOrUnknownKeepsItsConditions")+" · "+label);
+        }
+        // A condition the applied profile declared stays a condition, even on a value edit; the editor's own fingerprints do not.
+        {
+            var f=new Fixture();var extra=new HistoryReference("record","romfs/a/1/8/9#4",H('F'));
+            var op=Fixture.Op("record.edit",With(Edits(("Field","Power"),("Value",60)),("Kind","move"),("Record",9)),pre:[record,extra],app:Guid.NewGuid().ToString("D"))
+                with {Mandatory=[record]};
+            f.Add("Aplicar perfil",op,["romfs/a/1/8/9"],source:"profile");
+            var rebuilt=f.Create().Document.Operations.Single(o=>o.Type=="record.edit");
+            check(rebuilt.Preconditions.Contains(record)&&!rebuilt.Preconditions.Contains(extra)&&(rebuilt.Inputs??[]).Any(i=>i.Ref==extra.Ref),
+                "Manual_DeclaredConditionStaysAConditionAndTheFingerprintStaysEvidence");
+        }
+        // Mandatory is a subset of the recorded file and record preconditions, or the record is invalid.
+        {
+            var good=Fixture.Op("record.edit",With(Edits(("Field","Power"),("Value",60)),("Kind","move"),("Record",9)),pre:[record]) with {Mandatory=[record]};
+            check(HistoryExtensionFile.Problem(good) is null&&HistoryExtensionFile.Problem(good with {Mandatory=[file]}) is not null&&HistoryExtensionFile.Problem(good with {Mandatory=[]}) is not null,
+                "Manual_MandatoryIsASubsetOfThePreconditions");
+        }
+    }
 }

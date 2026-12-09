@@ -16,7 +16,8 @@ internal sealed record HistoryOperationRecord(string OperationId,string Instance
     JsonObject Config,string ConfigSha256,HistoryRngRecord? Rng,HistoryReference[] Dependencies,HistoryReference[] Preconditions,string[] Embedded,
     string Coverage,HistoryReproduction Reproduction,string? Reason,
     [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? Requires=null,
-    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? DependsOn=null);
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string[]? DependsOn=null,
+    [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] HistoryReference[]? Mandatory=null);
 /// <summary>An undo (<c>revert</c>) or a redo (<c>restore</c>) of recorded instances. Files are restored; nothing runs again.</summary>
 internal sealed record HistoryReversalRecord(string UndoOf,string Effect,string[] Instances);
 internal sealed record HistoryExtensionEntry(string EntryCanonical,string EntrySha256,
@@ -47,6 +48,11 @@ internal sealed record HistoryOperation(string Type,JsonObject Config,Guid Appli
     /// </summary>
     internal IReadOnlyList<string> Requires {get;init;}=[];
     internal IReadOnlyList<string> DependsOn {get;init;}=[];
+    /// <summary>
+    /// The <c>file</c> and <c>record</c> preconditions the applied profile declared (P1.4-D1): conditions, never fingerprints, whatever
+    /// the contract of the operation says of the ones its editor captures. Absent in editor captures and older records.
+    /// </summary>
+    internal IReadOnlyList<HistoryReference> Mandatory {get;init;}=[];
 }
 
 internal enum HistoryExtensionState { Absent, Loaded, Corrupt, Incompatible }
@@ -191,6 +197,8 @@ internal static class HistoryExtensionFile
         if(op.Requires is {} requires&&(requires.Length==0||!requires.All(IsRequirement)||requires.Distinct(StringComparer.Ordinal).Count()!=requires.Length))return "Requisitos de la operación no válidos.";
         if(op.DependsOn is {} depends&&(depends.Length==0||!depends.All(IsId)||depends.Contains(op.OperationId)||depends.Distinct(StringComparer.Ordinal).Count()!=depends.Length))
             return "Dependencias obligatorias de la operación no válidas.";
+        if(op.Mandatory is {} mandatory&&(mandatory.Length==0||mandatory.Any(m=>m is null||m.Kind is not ("file" or "record")||!(op.Preconditions??[]).Contains(m))||mandatory.Distinct().Count()!=mandatory.Length))
+            return "Precondiciones obligatorias de la operación no válidas.";
         if(!IsId(op.OperationId)||!IsId(op.InstanceId)||!IsId(op.ApplicationId))return "Identificadores de operación no válidos.";
         if(OperationTypeRegistry.Find(op.Type) is not {} type||!type.Knows(op.Algo))return "Tipo de operación no registrado.";
         if(op.Kind!=type.Kind)return "La clase de la operación no corresponde a su tipo.";
