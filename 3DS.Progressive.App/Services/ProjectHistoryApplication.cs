@@ -33,16 +33,25 @@ public sealed partial class ProjectHistory
     /// nothing is (same <see cref="FileTransaction"/> and <see cref="RecoveryJournal"/> as a single commit). Each step keeps its own
     /// restore point, grouped under <paramref name="group"/> so that pruning never separates the points of one application.
     /// </summary>
-    internal IReadOnlyList<HistoryStepResult> CommitSequence(IReadOnlyList<HistoryStep> steps,IReadOnlyList<FileChange> final,string expectedHistoryHash,string group)
+    /// <remarks>
+    /// With <paramref name="recover"/> false (a Profile V2 application, P1.4-D1) an interrupted save is refused, never recovered, from
+    /// the first read until the transaction begins; the other callers keep the ordinary recovery.
+    /// </remarks>
+    internal IReadOnlyList<HistoryStepResult> CommitSequence(IReadOnlyList<HistoryStep> steps,IReadOnlyList<FileChange> final,string expectedHistoryHash,string group,
+        bool recover=true)
     {
         if(steps.Count==0)throw new ArgumentException("Una aplicación sin pasos no se registra.",nameof(steps));
+        if(Diverted)throw new InvalidOperationException("Una aplicación no se registra sobre un staging desviado.");
         var results=new List<HistoryStepResult>();
         lock(_gate)
         {
-            RecoverPending();ExtensionNotice=null;var current=Read();
+            HistoryDocument current;
+            if(recover){RecoverPending();ExtensionNotice=null;current=Read();}
+            else{ExtensionNotice=null;current=ReadWithoutRecovery();}
             if(Hash(JsonSerializer.SerializeToUtf8Bytes(current))!=expectedHistoryHash)throw new IOException("El historial cambió durante la aplicación: no se ha escrito nada.");
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            if(!File.Exists(_path))File.WriteAllBytes(_path,JsonSerializer.SerializeToUtf8Bytes(current,Json));
+            bool created=!File.Exists(_path);
+            if(created)File.WriteAllBytes(_path,JsonSerializer.SerializeToUtf8Bytes(current,Json));
             byte[] original=File.ReadAllBytes(_path);
             var entries=new List<HistoryEntry>(current.Entries);
             var rows=new List<(Guid Entry,HistoryOperation? Operation,HistoryOperationRecord? Record)>();
@@ -89,6 +98,10 @@ public sealed partial class ProjectHistory
             var hold=steps.SelectMany(s=>s.Files.Where(f=>f.Changed)).Where(f=>paths.Add(f.Path)).Select(f=>new FileChange(f.Path,f.Original(),f.Original())).ToArray();
             FileChange[] transaction=[..game,new FileChange(_path,original,proposed),..extension is null?Array.Empty<FileChange>():[extension]];
             BeforeCommit?.Invoke();
+            // Right before the transaction: a save interrupted meanwhile is still refused, not recovered nor replaced.
+            // Nothing is deleted on that refusal: the empty journal or extension this call may have created cannot be proven still its own
+            // (another process may have changed it or listed it in that pending save), and recovery comes before a leftover empty file.
+            if(!recover)RejectPending();
             using var recovery=RecoveryJournal.Begin(_path+".pending",_root,_path,transaction,ExtensionPath);
             FileTransaction.Commit(transaction,AfterReplace,recovery,hold);
             foreach(var (entry,files) in points)RestorePoints.Save(StorageDirectory,_root,entry,files,group);

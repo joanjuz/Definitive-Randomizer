@@ -68,6 +68,7 @@ internal static class ProfileEquivalence
                 settings["ScalePowerByLevel"]=false;
         }
         Provenance(a);Provenance(b);
+        if(type=="record.edit"){Manual(a);Manual(b);}
         if(a["CroIntegrity"] is null&&b["CroIntegrity"] is JsonValue mode&&mode.GetValueKind()==JsonValueKind.String&&mode.GetValue<string>()==(cro??CroPreventiveIntegrity.Legacy))
             a["CroIntegrity"]=mode.DeepClone();
         if(type=="trainers.randomize"&&a["Controls"] is JsonObject controls&&b["Controls"] is JsonObject ran)
@@ -95,6 +96,20 @@ internal static class ProfileEquivalence
         Edit(config["ManualAfter"]);Edit(config["ManualBeforeRules"]);
         if(config["Steps"] is JsonArray steps)foreach(var step in steps)Edit(step);
         if(config["Draws"] is JsonArray draws)foreach(var draw in draws)if(draw?["Derivation"] is JsonObject derivation)derivation.Remove("Mode");
+    }
+    /// <summary>
+    /// A manual edit (P1.4-D1): its classification is provenance, and each <c>Previous</c> is evidence of the state it was made over,
+    /// never a value it writes. What it writes (records, fields, values, rows, positions, bits) must be the same.
+    /// </summary>
+    private static void Manual(JsonObject config)
+    {
+        foreach(string key in new[]{"Classification","RequiresPreconditions","AfterRandom"})config.Remove(key);
+        void Strip(JsonNode? node)
+        {
+            if(node is JsonObject o){if(o["Edits"] is JsonArray edits)foreach(var e in edits.OfType<JsonObject>())e.Remove("Previous");foreach(var (_,v) in o)Strip(v);}
+            else if(node is JsonArray a)foreach(var item in a)Strip(item);
+        }
+        Strip(config);
     }
     private static void Set(JsonObject o,string key)
     {

@@ -36,7 +36,10 @@ internal sealed record ProfileRunOptions
     internal int? Rom {get;init;}
     internal Func<string,bool?>? Capabilities {get;init;}
     internal Action<string>? Report {get;init;}
-    /// <summary>Test seam: called with <c>"verified"</c> after the source check and before the final changes are taken.</summary>
+    /// <summary>
+    /// Test seam: called with <c>"replanned"</c>, <c>"staged"</c> (stage taken), <c>"unit"</c> (after each unit) and <c>"verified"</c> (after the
+    /// source check and before the final changes are taken).
+    /// </summary>
     internal Action<string>? Probe {get;init;}
 }
 
@@ -122,6 +125,16 @@ internal sealed class ProfileUnitContext(ProfileV2Document document,ProfileUnit 
     internal string? Stream=>unit.Stream;
     internal GameProjectSession Session=>session;
     internal Action<string>? Report=>report;
+    /// <summary>
+    /// The operations this application already ran, in order, with the project files their unit changed (P1.4-D1: a manual edit names
+    /// the randomizations of its own application it was applied after).
+    /// </summary>
+    internal IReadOnlyList<(ProfileV2Operation Operation,string[] Files)> Earlier {get;init;}=[];
+    /// <summary>
+    /// The project's history as this run validated it, read once without recovering anything (P1.4-D1): executors read it from here,
+    /// never from the project, so a run cannot recover or write a pending save.
+    /// </summary>
+    internal HistoryExtensionSnapshot? History {get;init;}
     /// <summary>An embedded content of the operation, verified against its key.</summary>
     internal byte[] Content(string sha)
     {
@@ -389,8 +402,10 @@ internal static class ProfileRunner
                     bool? same=true;
                     foreach(var input in recorded)
                     {
-                        if(input.Kind!="file"||input.Ref.StartsWith("external:",StringComparison.Ordinal)||!Untouched(Relative(input.Ref))){same=same==false?false:null;continue;}
-                        if(!string.Equals(project.Sha256(Relative(input.Ref)),input.Sha256,StringComparison.OrdinalIgnoreCase))same=false;
+                        if(input.Kind is not ("file" or "record")||input.Ref.StartsWith("external:",StringComparison.Ordinal)||!Untouched(Relative(input.Ref))){same=same==false?false:null;continue;}
+                        // A record fingerprint (P1.4-D1) is read as its executor reads a record precondition; never as a condition.
+                        bool? equal=input.Kind=="file"?string.Equals(project.Sha256(Relative(input.Ref)),input.Sha256,StringComparison.OrdinalIgnoreCase):unit.Executor.Precondition(project,op,input);
+                        if(equal==false)same=false;else if(equal is null&&same==true)same=null;
                     }
                     inputs[op.Id]=same;
                     if(same==false)notes.Add(op.Title+": sus huellas de entrada difieren de las registradas; se aplica con las mismas reglas y semilla, pero la reproducción exacta no se puede acreditar.");
@@ -457,6 +472,13 @@ internal static class ProfileRunner
         plan=again;
         plan.Options.Probe?.Invoke("replanned");
         string historySha=plan.HistorySha256;
+        // The history the units read: once, without recovery, and exactly the one just validated.
+        HistoryExtensionSnapshot validated;
+        try{validated=session.History.ReadExtendedWithoutRecovery().Snapshot;}
+        catch(Exception e)when(e is IOException or InvalidDataException or JsonException)
+        {throw new ProfileRunException("plan-stale","No se puede leer el historial sin modificarlo: "+e.Message+" No se ha escrito nada.",e);}
+        if(ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(validated.Document))!=historySha)
+            throw new ProfileRunException("plan-stale","El historial cambió desde la planificación: vuelve a planificar.");
         var snapshot=await Task.Run(()=>GlobalTemplateApplication.Snapshot(session),token);
         // The snapshot the stage starts from must be the state just checked.
         foreach(var (file,sha) in plan.CheckedFiles)
@@ -465,6 +487,7 @@ internal static class ProfileRunner
         var identity=ProfileV2.Application(d,d.Seed.Scheme==DrSeed.Scheme?plan.Master:null);
         var steps=new List<HistoryStep>();var units=new List<(ProfileUnit Unit,ProfileUnitResult Result,string[] Files,string Potential)>();
         using var stage=new ProfileStage(session,snapshot);
+        plan.Options.Probe?.Invoke("staged");
         // Static preconditions (file, record, patch) hold on the snapshot this run really starts from; the stage only reads bytes with its fingerprint.
         foreach(var unit in plan.Units)
             foreach(var p in unit.Preconditions.Where(p=>p.When==ProfilePreconditionTime.Plan))
@@ -482,7 +505,8 @@ internal static class ProfileRunner
                 if(Check(stage,unit.Executor,op,p.Reference) is not true)
                     throw new ProfileRunException("precondition-failed","La precondición "+p.Reference.Kind+" "+p.Reference.Ref+" de «"+op.Title+"» no se cumple en el estado que dejan las operaciones anteriores. No se ha escrito nada.");
             }
-            var context=new ProfileUnitContext(d,unit,stage,session,plan.Options.Report);
+            var context=new ProfileUnitContext(d,unit,stage,session,plan.Options.Report)
+                {Earlier=units.SelectMany(u=>u.Unit.Operations.Select(o=>(o,u.Files))).ToArray(),History=validated};
             stage.BeginUnit();
             ProfileUnitResult result;
             try
@@ -510,11 +534,17 @@ internal static class ProfileRunner
             string potential=ProfileOperationRegistry.Min(unit.Operations.Select(o=>o.Reproduction.Potential).Append(result.Potential??"exact"));
             steps.Add(Step(d,unit,result,files,application,identity,potential,session));
             units.Add((unit,result,changes.Select(c=>c.Relative.Replace('\\','/')).ToArray(),potential));
+            plan.Options.Probe?.Invoke("unit");
         }
         token.ThrowIfCancellationRequested();
         // Verify: the project and its history are exactly as when the stage was taken, and the stage added or removed nothing.
         var now=await Task.Run(()=>GlobalTemplateApplication.Snapshot(session),token);
-        if(now.Count!=snapshot.Count||snapshot.Any(p=>now.GetValueOrDefault(p.Key)!=p.Value)||ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(history.Read()))!=historySha)
+        // Read without recovery: a save interrupted during the run is refused, never recovered by the application (P1.4-D1).
+        string verified;
+        try{verified=ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(history.ReadWithoutRecovery()));}
+        catch(Exception e)when(e is IOException or InvalidDataException or JsonException)
+        {throw new ProfileRunException("source-changed","El historial no se puede leer sin modificarlo: "+e.Message+" No se ha escrito nada.",e);}
+        if(now.Count!=snapshot.Count||snapshot.Any(p=>now.GetValueOrDefault(p.Key)!=p.Value)||verified!=historySha)
             throw new ProfileRunException("source-changed","El proyecto o su historial cambiaron durante la aplicación. No se ha escrito nada.");
         plan.Options.Probe?.Invoke("verified");
         // Bound to the verified snapshot: a file changed since then is refused here, and after this the transaction itself refuses any
@@ -522,7 +552,10 @@ internal static class ProfileRunner
         var final=stage.Final();
         token.ThrowIfCancellationRequested();
         // Commit: from here the transaction either completes or rolls back; it is not cancelled half way.
-        var recorded=history.CommitSequence(steps,final,historySha,application.ToString("N"));
+        IReadOnlyList<HistoryStepResult> recorded;
+        try{recorded=history.CommitSequence(steps,final,historySha,application.ToString("N"),recover:false);}
+        catch(InterruptedSaveException e)
+        {throw new ProfileRunException("source-changed","Apareció un guardado interrumpido antes del commit: no se recupera. "+e.Message+" No se ha escrito nada.",e);}
         // Restore points are best effort: the report says whether the application really can be undone as a whole.
         return Report(plan,application,units,recorded) with {Irreversible=Irreversible(session,application.ToString("D"))};
     }
@@ -578,6 +611,8 @@ internal static class ProfileRunner
             Coverage=declared.Length>0||result.Coverage=="partial"?"partial":op.Coverage.Level,Potential=potential,
             Reason=declared.Length>0?string.Join(" · ",declared)+(result.Reason is {} r?" · "+r:""):result.Reason,
             Requires=extraRequires,DependsOn=op.DependsOn??[],
+            // The file and record conditions the profile declared stay conditions when the profile is rebuilt, whatever the edit's contract.
+            Mandatory=op.Type=="record.edit"?op.Preconditions.Where(p=>p.Kind is "file" or "record").Distinct().ToArray():[],
         };
         return new HistoryStep(Module,"Aplicar perfil · "+op.Title,parameters,files,described){Section=op.Section};
     }

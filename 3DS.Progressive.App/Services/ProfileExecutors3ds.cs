@@ -17,8 +17,8 @@ internal static class Profile3dsExecutors
     internal static readonly string[] Types=["moves.randomize","moves.metronome","personal.randomize","personal.modify","personal.ban-traps",
         "evolutions.customize","evolutions.randomize","evolutions.every-level","evolutions.remove-trade","egg-moves.randomize",
         "level-up-moves.randomize","level-up-moves.metronome","trainers.randomize","encounters.randomize"];
-    internal static string[] Every=>[..Types,..Profile3dsSecondary.Types];
-    internal static ProfileOperationExecutor[] All()=>[..Main(),..Profile3dsSecondary.All()];
+    internal static string[] Every=>[..Types,..Profile3dsSecondary.Types,..Profile3dsManual.Types];
+    internal static ProfileOperationExecutor[] All()=>[..Main(),..Profile3dsSecondary.All(),..Profile3dsManual.All()];
     private static ProfileOperationExecutor[] Main()=>[new ProfileMovesExecutor(),new ProfilePersonalExecutor(),new ProfileEvolutionsExecutor(),
         new ProfileEggMovesExecutor(),new ProfileLevelUpExecutor(),new ProfileTrainersExecutor(),new ProfileEncountersExecutor()];
 }
@@ -186,7 +186,7 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
     protected static int[] Scope(JsonObject config,IEnumerable<int> all)=>config["Scope"] is JsonArray ids?ids.Select(n=>n!.GetValue<int>()).ToArray():all.ToArray();
     protected static Dictionary<string,int> Integers(JsonNode? node)=>node!.AsObject().ToDictionary(p=>p.Key,p=>p.Value!.GetValue<int>(),StringComparer.Ordinal);
 
-    private static void Put(ProfileUnitContext context,string path,byte[] bytes)
+    protected static void Put(ProfileUnitContext context,string path,byte[] bytes)
     {
         string relative=Path.GetRelativePath(context.Stage.Root,path);
         if(!context.Stage.Read(relative).AsSpan().SequenceEqual(bytes))context.Stage.Write(relative,bytes);

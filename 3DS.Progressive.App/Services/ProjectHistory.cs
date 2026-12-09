@@ -51,9 +51,32 @@ public sealed partial class ProjectHistory
     /// <summary>Test seam: runs after each target of a commit is replaced.</summary>
     internal Action<int>? AfterReplace {get;set;}
     internal void RejectPending(){StandaloneTransactions.RecoverPending(_root,recover:false);if(Directory.Exists(_path+".pending"))throw new InterruptedSaveException("El proyecto tiene un guardado interrumpido. La lectura de diagnóstico no lo modifica; ábrelo en la aplicación para recuperarlo.",_path+".pending");}
+    /// <summary>
+    /// A commit an editor asked for while a profile executor diverted the project it saves (P1.4-D1): nothing was written. The
+    /// manual scope and its evidence are those the editor opened; the executor writes the files on its stage and records it once.
+    /// </summary>
+    internal sealed record StagedCommit(IReadOnlyList<FileChange> Files,string Module,string Action,IReadOnlyList<BatchChange> Changes,
+        IReadOnlyDictionary<string,string> Parameters,HistoryOperation? Operation,System.Text.Json.Nodes.JsonObject? Manual,System.Text.Json.Nodes.JsonObject? Evidence);
+    private static readonly AsyncLocal<(string Root,Action<StagedCommit> Sink)?> DivertedSlot=new();
+    private sealed class Diversion((string Root,Action<StagedCommit> Sink)? previous):IDisposable{public void Dispose()=>DivertedSlot.Value=previous;}
+    /// <summary>
+    /// Until disposed, the commits of the project at <paramref name="root"/> (a profile stage, never a user's project) go to
+    /// <paramref name="sink"/> instead of being written: no game file, journal, extension or restore point is touched.
+    /// </summary>
+    internal static IDisposable Divert(string root,Action<StagedCommit> sink)
+    {
+        var previous=DivertedSlot.Value;DivertedSlot.Value=(Path.GetFullPath(root),sink);return new Diversion(previous);
+    }
+    private bool Diverted=>DivertedSlot.Value is {} d&&string.Equals(d.Root,_root,StringComparison.OrdinalIgnoreCase);
     internal void Commit(IReadOnlyList<FileChange> files,string module,string action,
         IEnumerable<BatchChange> changes,IReadOnlyDictionary<string,string>? parameters=null,string? section=null,HistoryOperation? operation=null)
     {
+        if(Diverted)
+        {
+            DivertedSlot.Value!.Value.Sink(new(files.ToArray(),module,action,changes.ToArray(),new Dictionary<string,string>(parameters??new Dictionary<string,string>()),operation,
+                ManualOperationScope.Current?.DeepClone().AsObject(),ManualOperationScope.Evidence?.DeepClone().AsObject()));
+            return;
+        }
         string? warning=null;
         lock(_gate)
         {
@@ -108,7 +131,8 @@ public sealed partial class ProjectHistory
             {
                 var extended=ReadExtended();
                 operation=HistoryManualCapture.Describe(_root,_game,module,action,options,values,ManualOperationScope.Evidence,document,
-                    id=>extended.Links.TryGetValue(id,out var link)&&link.Op is {Rng:not null} random?random.InstanceId:null,actual)
+                    id=>extended.Links.TryGetValue(id,out var link)&&link.Op is {Rng:not null} random?random.InstanceId:null,actual,
+                    id=>extended.Links.TryGetValue(id,out var link)?link.Op:null)
                     ??HistoryRegistryCapture.Describe(_root,_game,module,action,options,values,actual);
                 if(operation is not null)described=Describe(operation);
             }

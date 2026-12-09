@@ -93,7 +93,7 @@ Son cinco preguntas separadas:
 4. ¿Cuál es su reproducción potencial?
 5. ¿Está verificada? Un documento nunca lo acredita.
 
-Las restricciones de orden y los conflictos entre tipos están vacíos hasta que cada ejecutor los acredite con su prueba. El registro no declara dependencias obligatorias entre tipos. Los modos CRO/CRR se admiten en `record.edit`, `shops.*`, `tutors.*`, `statics.randomize`, `patch.player-level-caps` y `legacy-engine-block`. Si falta `cro`, se aplica la semántica de INTEG-CRO-04 (sin marcador, modo heredado); lo ejecutan los tipos de P1.4-C4 que escriben un CRO (ver «Editores secundarios»); el resto, en P1.4-D.
+Las restricciones de orden y los conflictos entre tipos están vacíos hasta que cada ejecutor los acredite con su prueba. El registro no declara dependencias obligatorias entre tipos. Los modos CRO/CRR se admiten en `record.edit`, `shops.*`, `tutors.*`, `statics.randomize`, `patch.player-level-caps` y `legacy-engine-block`. Si falta `cro`, se aplica la semántica de INTEG-CRO-04 (sin marcador, modo heredado); lo ejecutan los tipos de P1.4-C4 que escriben un CRO (ver «Editores secundarios») y las ediciones manuales de P1.4-D1 (ver «Ediciones manuales»); el resto, en P1.4-D.
 
 **Orden.** El orden del array es el de ejecución. Nunca se reordena ni se deduplica, tampoco por `ActionId`, y se admiten tipos repetidos con identidades distintas.
 
@@ -429,7 +429,51 @@ Cualquier otra diferencia bloquea. Los valores `Previous` de una edición manual
 - Las descripciones de MT solo se sincronizan en el banco del idioma activo del proyecto, que el historial no registra. Siempre que la operación reescribe ese banco (MT Gen7 con `SynchronizeDescriptions`; MT Gen6, tanto al randomizar como en `machines.presets`, porque el editor reescribe las descripciones de todas las MT) el potencial baja a `rules`, en el informe y en el registro de Historial V3, y el perfil reconstruido no lo sube. Si el banco no cambia, no se rebaja nada.
 - `trades.randomize` en XY y ORAS incluye, como en el editor, habilitar «aceptar cualquier Pokémon»: son un solo cambio y no se pueden ejecutar por separado. `trades.accept-any` no tiene ejecutor.
 - Un borrador de tiendas con filas reordenadas o desplazadas, o con un preset interrumpido, lleva `Diagnostic` y no se ejecuta (`config-invalid`); su captura ya era parcial.
-- No incluyen ediciones manuales por sí solas (`record.edit`), `records.without-megas` ni mecánicas nativas.
+- No incluyen ediciones manuales por sí solas (`record.edit`), `records.without-megas` ni mecánicas nativas (ver «Ediciones manuales»).
+
+## Ediciones manuales (P1.4-D1)
+
+Tampoco aquí hay un motor nuevo. El ejecutor de `record.edit` abre el staging como proyecto y llama al guardado del propio editor con **solo** los campos, celdas, bits o filas que registró la captura; lo que la edición no nombra conserva lo que dejaron las operaciones anteriores. Nunca se usa una instantánea histórica para rellenar. El guardado del editor se desvía al staging (`ProjectHistory.Divert`): sus archivos no llegan al proyecto, al diario ni a los puntos de restauración, y la aplicación queda registrada una sola vez, por el runner. Un editor que propone sin guardar (Pickup, tiendas) se ejecuta como en «Editores secundarios».
+
+| `Kind` | Editor | Familias | Clasificación por contrato | Archivos que puede escribir |
+| --- | --- | --- | --- | --- |
+| `pokemon` | Pokémon (Personal) | las cuatro | valores absolutos | Personal |
+| `move` | Movimientos | las cuatro | valores absolutos | movimientos |
+| `record` (campo simple) | entrenadores, encuentros, evoluciones, movimientos huevo, objetos, Megas, estáticos, objetos de campo, MT Gen6, tiendas Gen6, intercambios Gen6, tutores ORAS | las del editor | valores absolutos | los del editor (ver abajo) |
+| `record` (ranura `P0.`, `E0.`…, o editor de ranuras) | entrenadores, encuentros, evoluciones, movimientos huevo… | las del editor | relativa (depende del registro) | los del editor |
+| `learnset` | Aprendizaje por nivel | las cuatro | relativa | aprendizajes |
+| `typechart` | Tabla de tipos | XY y ORAS (`DllBattle.cro`, reparación heredada); SM y USUM (`code.bin`) | valores absolutos | `DllBattle.cro` o `code.bin` |
+| `machines7` | MT Gen7 | SM, USUM | valores absolutos | `code.bin`, texto de objetos |
+| `tutors7` | Tutores USUM | USUM | valores absolutos | `code.bin`, `Shop.cro`, `static.crr` |
+| `personal-flags` | compatibilidades (bits de Personal) | las cuatro | relativa | Personal |
+| `pickup` | Pickup a mano | las cuatro (Gen6: solo objetos) | relativa | tabla Pickup o `code.bin` |
+| `shops6`, `shops7` | tiendas a mano | XY, ORAS; SM, USUM | relativa | los de `shops.*` |
+
+Los archivos de `record` son los del ejecutor del mismo editor (estáticos, MT, tiendas, intercambios y tutores Gen6, objetos de campo) o sus tablas (`trdata`/`trpoke`, encuentros, evoluciones, movimientos huevo, objetos, Megas).
+
+**Bloqueadas, con diagnóstico explícito.**
+- Instalaciones de combate (`GameBattleFacilityService`): el editor depende del título de la instalación, que la captura no registró (`config-invalid`).
+- Mecánicas nativas (`HistoryManualCapture.Native`): no son ediciones de datos; quedan para P1.4-D4.
+- Un aprendizaje sin `Reordered` (capturas anteriores): no se reconstruye un orden supuesto.
+- `Kind` desconocido, editor arbitrario, campo o registro inexistente: no se instancia nada por reflexión ni se adivina (`config-invalid` o `executor-incompatible`).
+- La tabla de tipos de XY y ORAS con modo preventivo: el editor repara el CRO con el método heredado y el modo se ignoraría (`executor-incompatible`).
+
+**Clasificación.** La decide el contrato (`HistoryManualCapture.Structural`), nunca la clasificación declarada. La clasificación registrada (`HistoryManualCapture.ReadsStructure`) describe lo que hizo el editor con el proyecto delante. Las condiciones que necesita al reconstruirse o ejecutarse (`Structural`) son más conservadoras: solo es una edición de valores una variante reconocida y completamente descrita cuyos campos se acreditan sin el proyecto: `pokemon` y `move` con campos de `PersonalValues` y `MoveValues` (los mismos nombres con los que el editor registra sus cambios), `typechart` con sus celdas, `machines7` (`MoveId`) y `tutors7` (`MoveId`, `Price`) con sus filas; todas con valor en cada edición. Los campos de un editor de registros (`record`) solo existen en el proyecto que lee, así que una edición `record` conserva siempre sus condiciones, aunque se haya registrado como absoluta. Un `Kind` desconocido, un campo desconocido o una configuración incompleta también las conserva.
+- *Absoluta*: escribe valores; aplicar dos veces da lo mismo. Las huellas de registro o archivo que capturó su editor pasan, al crear el perfil, a `inputs` (evidencia de reproducción, no requisitos): con otra semilla anterior la edición se aplica igual y conserva los valores nuevos que no nombra; el plan no acredita esas entradas como las registradas. Aparecer después de una randomización le da orden (`after`), no una dependencia obligatoria.
+- **Condiciones declaradas por el perfil.** Las precondiciones `file` y `record` que declara un perfil aplicado son obligatorias: Historial V3 las registra en `Mandatory` (subconjunto de `Preconditions`) y el perfil reconstruido las conserva como precondiciones, también en una edición absoluta; sobre un proyecto que no las cumple se bloquea sin cambios. Las capturas del editor y los registros anteriores no tienen `Mandatory`: no se inventa su procedencia.
+- *Relativa*: ranuras, filas, bits y filas de tablas dependen del contenido. Sus precondiciones `record` son obligatorias: si faltan, se bloquea sin escribir (`precondition-missing`), también cuando el perfil la etiqueta como absoluta o quita `RequiresPreconditions`; si no se cumplen, `precondition-failed`.
+- *Después de aleatoria*: se recalcula en cada ejecución con el historial efectivo del proyecto y con las unidades anteriores de la misma aplicación que tienen semilla y escriben el mismo archivo. Las de la aplicación se nombran por su `OperationId` (como `DependsOn`) y las del proyecto por su instancia; nunca se apunta a una instancia que el proyecto no tiene. La relación nunca congela el resultado aleatorio: la edición vuelve a escribir solo sus valores.
+- **Granularidad de `AfterRandom`.** Por registro cuando se puede demostrar: la aleatorización de movimientos, evoluciones o movimientos huevo con un alcance explícito que no incluye el registro editado no lo escribe (comprobado en la suite), así que la edición es independiente. En el resto de casos, por archivo: una aleatorización que escribe el archivo cuenta aunque no haya tocado el registro.
+
+**Ejecución.** El historial que leen los ejecutores es el que el runner validó al empezar, leído una vez sin recuperar nada. Hasta el inicio de la transacción, la aplicación nunca recupera un guardado interrumpido (del diario o de una transacción individual): la verificación final y el commit (`CommitSequence` con `recover:false`) lo rechazan (`plan-stale` o `source-changed`) sin tocar el proyecto, el diario, la extensión ni el propio guardado pendiente. Ese rechazo no borra nada: si el commit acababa de crear un diario o una extensión vacíos (proyecto sin historial previo), se conservan, porque no puede acreditarse que sigan siendo solo suyos (otro proceso pudo modificarlos o incluirlos en el guardado pendiente) y la recuperabilidad está por delante de dejar un archivo vacío residual. Un diario vacío equivale a no tener historial. Los demás consumidores conservan la recuperación ordinaria. Antes de escribir, la edición declarada y la que describe el editor deben coincidir (`config-mismatch`, sin escribir); para las absolutas se comparan los valores que cambian, y una edición cuyos valores ya están no escribe nada. Lo que el editor guarda se comprueba contra el contenido del staging (`source-changed`) y se escribe en una sola unidad. Historial V3 registra la edición efectiva sin semilla, con su clasificación recalculada y su modo CRO; el perfil reconstruido conserva identidad, orden, dependencias, precondiciones y limitaciones. Potencial: `exact` para las absolutas, `rules` para el resto o si reescribe el banco de texto de las descripciones de MT.
+
+**CRO/CRR.** Estáticos Gen6 y tutores USUM usan `CroPreventiveIntegrity` como sus editores (heredado o preventivo, sin conversión automática). El resto no escribe CRO con el servicio preventivo: un modo preventivo declarado bloquea. No se tocan cargas, offsets ni `CTR.cs`.
+
+**`records.without-megas`.** Solo SM y USUM (el editor solo la ofrece en Gen7). `Editor` (encuentros, estáticos o evoluciones) y `Scope` `Obtainable`; se ejecuta la vista previa «quitar formas Mega» del propio editor, con sus exclusiones (los Totem conservan su forma). No es el parche de desbloqueo de megaevolución.
+
+**Equivalencia.** En `record.edit` se ignoran la clasificación (`Classification`, `RequiresPreconditions`, `AfterRandom`) y los valores `Previous` de cada edición: son evidencia del contexto, no valores que escribir.
+
+**Límites.** Tablas sintéticas: no acredita la reproducción exacta en una ROM real ni en el juego. La aleatorización de evoluciones no termina sobre las tablas sintéticas de ORAS y USUM, así que la granularidad por registro de evoluciones se comprueba solo en XY. La tabla de tipos Gen6 se comprueba solo en XY: no hay fixture CRO propia de ORAS. Las compatibilidades (`personal-flags`) se comprueban con una captura construida desde su propio ámbito, porque ningún editor actual las registra con ese tipo. Pendiente: D2 (templates), D3 (mapas, NPC, enfermeras, recordatorios, restauraciones) y D4 (parches, compra única, `trades.accept-any`, reparador CRO independiente).
 
 ## Canonicalización e integridad
 
