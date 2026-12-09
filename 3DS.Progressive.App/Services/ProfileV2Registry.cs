@@ -30,8 +30,8 @@ internal sealed record ProfileOperationContract(OperationType Type,IReadOnlySet<
 /// Profile V2 operation registry. Every history type is listed with its profile contract, plus the profile-only legacy types of a
 /// converted Global Template v1 (P1.4-B): <c>legacy-engine-block</c> (the engine actions with their settings), <c>legacy-manual-operation</c>
 /// (one manual operation of the recipe, verbatim) and <c>legacy-manual-values</c> (its exact Pokémon values). The three legacy types run
-/// with <see cref="ProfileLegacyExecutor"/> (P1.4-C2, one shared stream per unit) and the main randomizers with
-/// <see cref="Profile3dsExecutors"/> (P1.4-C3); every other type declares none until its executor exists.
+/// with <see cref="ProfileLegacyExecutor"/> (P1.4-C2, one shared stream per unit), the main randomizers and the secondary editors with
+/// <see cref="Profile3dsExecutors"/> (P1.4-C3 and C4); every other type declares none until its executor exists.
 /// </summary>
 internal sealed class ProfileOperationRegistry
 {
@@ -57,6 +57,8 @@ internal sealed class ProfileOperationRegistry
         var families=new Dictionary<string,string[]>(StringComparer.Ordinal)
         {
             ["tutors.randomize"]=["ORAS","USUM"],["tutors.presets"]=["ORAS","USUM"],["tutors.compatibility"]=["ORAS","USUM"],
+            // Gen7 trades belong to the static encounter editor (statics.randomize); the Totem rules and the gift baseline are Gen7 only.
+            ["trades.randomize"]=["XY","ORAS"],["statics.totem-bst"]=["USUM"],["statics.totem-level-caps"]=["USUM"],["statics.gift-baseline"]=["SM","USUM"],
             ["map.npc-view"]=["XY","ORAS","USUM"],["map.npc-move"]=["XY","ORAS","USUM"],["map.nurse"]=["XY","ORAS","USUM"],
             ["map.catch-zone"]=["XY","ORAS","USUM"],["map.trainer-facing"]=["XY","ORAS","USUM"],["map.move-reminder"]=["XY","ORAS"],
             ["map.visible-grass"]=["USUM"],["map.restore"]=["USUM"],["patch.nature-mints-icons"]=["XY","USUM"],["patch.persistent-items"]=["XY","USUM"],
@@ -65,7 +67,7 @@ internal sealed class ProfileOperationRegistry
         // Highest potential capacity per type (HISTORIAL_V3_MATRIZ.md). Random types are «seeded» unless the matrix says otherwise.
         var potential=new Dictionary<string,string>(StringComparer.Ordinal){["moves.randomize"]="exact"};
         // Reserved CRO/CRR integrity modes (INTEG-CRO-04, HOTFIX-03): the operations whose recipes carry the marker today, and the block.
-        string[] cro=["record.edit","shops.randomize","shops.presets","tutors.randomize","tutors.presets","patch.player-level-caps",LegacyBlock];
+        string[] cro=["record.edit","shops.randomize","shops.presets","tutors.randomize","tutors.presets","statics.randomize","patch.player-level-caps",LegacyBlock];
         // Never in a profile: they carry or restore game content, or are local by contract (HISTORIAL_EXTENSION_V3.md).
         var local=new Dictionary<string,string>(StringComparer.Ordinal)
         {
@@ -74,8 +76,8 @@ internal sealed class ProfileOperationRegistry
             ["patch.cro-recipes"]="Las recetas CRO externas contienen bytes del juego.",
             ["global-template.apply"]="Un Global Template se incorpora como legacy-engine-block.",
         };
-        // Types with an executor in production (P1.4-C3). Their configuration stays open to read: the executor validates it to run it.
-        var executable=Profile3dsExecutors.Types.ToHashSet(StringComparer.Ordinal);
+        // Types with an executor in production (P1.4-C3 and C4). Their configuration stays open to read: the executor validates it to run it.
+        var executable=Profile3dsExecutors.Every.ToHashSet(StringComparer.Ordinal);
         var all=OperationTypeRegistry.All.Select(t=>Contract(t,families.GetValueOrDefault(t.Id)??Families3ds,
             potential.GetValueOrDefault(t.Id)??(t.Kind==OperationTypeRegistry.Random?"seeded":"exact"),
             cro.Contains(t.Id),local.GetValueOrDefault(t.Id))).Select(c=>executable.Contains(c.Id)?c with {Executor=ExecutorAvailable}:c).ToList();

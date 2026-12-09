@@ -141,7 +141,9 @@ public sealed partial class GameMachineTutorService
                 row.MoveId=pool[cursor++];
         _generatedMachines=Machines.Select(r=>r.MoveId).ToArray();_machineSeeds.Add(seed);_machineDraws.Add(rng);_machineInputs.Add(inputs);
     }
-    private CapturedOperation? CaptureMachines(bool synchronizeDescriptions)
+    internal string CodePath=>_codePath;
+    internal string ShopPath=>_shopPath;
+    internal CapturedOperation? CaptureMachines(bool synchronizeDescriptions)
     {
         if(_machineSeeds.Count==0)return null;
         var manual=new System.Text.Json.Nodes.JsonObject{["Action"]="manual",["Edits"]=new System.Text.Json.Nodes.JsonArray(Machines.Select((r,i)=>(r,i)).Where(x=>x.r.MoveId!=_generatedMachines![x.i])

@@ -55,8 +55,7 @@ public sealed partial class GameFieldItems6Service : IProjectEditor,IOptionTempl
         if(game.Generation!=6)throw new ArgumentException("Se requiere XY u ORAS.");
         _itemPath=Path.Combine(game.RomFS,game.GetGARCFileName("item"));
         byte[] itemSource=File.ReadAllBytes(_itemPath);_itemHash=SHA256.HashData(itemSource);_items=new GARC.MemGARC(itemSource).Files;
-        int number=game.ORAS?29:31;var personal=game.GetGARCReference("personal");
-        _reference=personal.GetRelativeGARC(number-personal.FileNumber,"scripts");
+        _reference=ScriptsReference(game);
         _scriptsPath=Path.Combine(game.RomFS,_reference.Reference);
         byte[] source=File.ReadAllBytes(_scriptsPath);_scriptsHash=SHA256.HashData(source);
         var records=new GARC.MemGARC(source).Files;
@@ -93,6 +92,11 @@ public sealed partial class GameFieldItems6Service : IProjectEditor,IOptionTempl
         }
         void Add(int file,int offset,string kind,byte[] data)
         {if(BitConverter.ToUInt16(data,offset)>0)_slots.Add(_slots.Count+1,new(file,offset,kind));}
+    }
+    internal static GARCReference ScriptsReference(GameConfig game)
+    {
+        var personal=game.GetGARCReference("personal");
+        return personal.GetRelativeGARC((game.ORAS?29:31)-personal.FileNumber,"scripts");
     }
     private string Name(int item)=>item<_project.ItemNames.Count?_project.ItemNames[item]:$"Objeto #{item}";
     private static int Value(Slot slot,byte[][] records,byte[]? code)=>BitConverter.ToUInt16(

@@ -41,6 +41,7 @@ La entrada del diario se escribe en su forma normalizada de siempre (sin `Seed` 
 
 - Las aleatorias usan generador propio pero tablas cargadas en la sesión: capacidad `seeded`. Las compatibilidades MT/tutores, que solo usan bytes verificados, quedan como `exact` potencial.
 - Los estáticos Totem reciben la semilla desde la vista; la lógica no cambia.
+- Un perfil que los ejecuta (P1.4-C4) conserva en la configuración el modo CRO/CRR (`CroIntegrity`), los sorteos (`Draws`) y los pasos de tiendas tal como se registraron.
 - En tiendas SM/USUM con varios presets aleatorios, la semilla principal es la del primero y cada paso guarda la suya.
 - Volver a activar «aceptar cualquier Pokémon» cuando ya está activo no crea entrada.
 

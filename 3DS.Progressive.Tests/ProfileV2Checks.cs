@@ -421,8 +421,8 @@ internal static class ProfileV2Checks
         var registry=ProfileOperationRegistry.Default;
         check(OperationTypeRegistry.All.All(t=>registry.Find(t.Id)?.Type==t),"Registry_ExtendsHistoryRegistry");
         check(registry.Find(ProfileOperationRegistry.LegacyBlock) is {Kind:OperationTypeRegistry.Random} b&&OperationTypeRegistry.Find(b.Id) is null,"Registry_LegacyBlockProfileOnly");
-        // P1.4-C2 and C3: the legacy types and the main randomizers have an executor; every other type still has none.
-        bool Runs(string type)=>ProfileV2Legacy.IsLegacyType(type)||Profile3dsExecutors.Types.Contains(type);
+        // P1.4-C2, C3 and C4: the legacy types, the main randomizers and the secondary editors have an executor; every other type still has none.
+        bool Runs(string type)=>ProfileV2Legacy.IsLegacyType(type)||Profile3dsExecutors.Every.Contains(type);
         check(registry.All.All(c=>c.Executable==Runs(c.Id)&&c.Executor==(c.Executable?ProfileOperationRegistry.ExecutorAvailable:ProfileOperationRegistry.ExecutorNone)),
             "Registry_ExecutorsOnlyForImplementedTypes");
         check(registry.All.All(c=>c.Platforms.SetEquals(["3ds"])),"Registry_Only3ds");

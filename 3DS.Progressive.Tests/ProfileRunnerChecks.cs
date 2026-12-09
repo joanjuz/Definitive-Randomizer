@@ -440,7 +440,7 @@ internal static class ProfileRunnerChecks
     {
         var executable=ProfileOperationRegistry.Default.All.Where(c=>c.Executable).Select(c=>c.Id).Order(StringComparer.Ordinal).ToArray();
         check(executable.SequenceEqual(ProfileExecutorRegistry.Default.Types.Order(StringComparer.Ordinal))&&
-              executable.SequenceEqual(ProfileV2Legacy.LegacyTypes.Concat(Profile3dsExecutors.Types).Order(StringComparer.Ordinal)),
+              executable.SequenceEqual(ProfileV2Legacy.LegacyTypes.Concat(Profile3dsExecutors.Every).Order(StringComparer.Ordinal)),
             "Registry_ExecutableTypesMatchProductionExecutors");
         check(ProfileExecutorRegistry.Default.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is ProfileLegacyExecutor or Profile3dsExecutor),"Registry_NoSyntheticExecutorInProduction");
         bool duplicate=false;try{_=new ProfileExecutorRegistry([new Synthetic("moves.randomize"),new Synthetic("moves.randomize")]);}catch(InvalidOperationException){duplicate=true;}

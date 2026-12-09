@@ -2,7 +2,7 @@
 
 Contrato del perfil unificado. El perfil será la fuente principal de configuración. Describe operaciones ordenadas con su configuración efectiva. No es un sistema paralelo al historial: reutiliza los tipos, identidades y semillas de la [extensión V3 del historial](../3ds-progressive/HISTORIAL_EXTENSION_V3.md) y de [dr-seed-1](../3ds-progressive/SEMILLAS_DR_SEED_1.md).
 
-**Estado (P1.4-C2):** infraestructura (P1.4-A: modelo, lectura y escritura estrictas, validación, integridad y registro de tipos), conversores documentales desde Global Template v1 y Profile V1, con la exportación de compatibilidad a Global Template v1 (P1.4-B, «Formatos anteriores»), creación desde el historial efectivo con perfiles mixtos (P1.4-C1, «Creación desde el historial») runner común con los ejecutores de los tipos heredados (P1.4-C2, «Ejecución») y ejecutores de los randomizadores principales (P1.4-C3, «Ejecutores principales»). Los demás tipos todavía no tienen ejecutor (P1.4-C4 y D). Global Template, Profile V1 y Batch no cambian para el usuario. Código: `ProfileV2.cs`, `ProfileV2Registry.cs`, `ProfileV2Conversion.cs`, `ProfileV2History.cs`, `ProfileRunner.cs` y `ProfileExecutors3ds.cs` (`3DS.Progressive.App/Services`). Pruebas: `--profile-v2-only`, `--profile-v2-conversion-only`, `--profile-v2-history-only`, `--profile-runner-only` y `--profile-executors-only`.
+**Estado (P1.4-C4):** infraestructura (P1.4-A: modelo, lectura y escritura estrictas, validación, integridad y registro de tipos), conversores documentales desde Global Template v1 y Profile V1, con la exportación de compatibilidad a Global Template v1 (P1.4-B, «Formatos anteriores»), creación desde el historial efectivo con perfiles mixtos (P1.4-C1, «Creación desde el historial») runner común con los ejecutores de los tipos heredados (P1.4-C2, «Ejecución») ejecutores de los randomizadores principales (P1.4-C3, «Ejecutores principales») y de los editores secundarios (P1.4-C4, «Editores secundarios»). Los demás tipos todavía no tienen ejecutor (P1.4-D). Global Template, Profile V1 y Batch no cambian para el usuario. Código: `ProfileV2.cs`, `ProfileV2Registry.cs`, `ProfileV2Conversion.cs`, `ProfileV2History.cs`, `ProfileRunner.cs`, `ProfileExecutors3ds.cs` y `ProfileExecutorsSecondary.cs` (`3DS.Progressive.App/Services`). Pruebas: `--profile-v2-only`, `--profile-v2-conversion-only`, `--profile-v2-history-only`, `--profile-runner-only`, `--profile-executors-only` y `--profile-editors-only`.
 
 ## Documento
 
@@ -89,11 +89,11 @@ Son cinco preguntas separadas:
 
 1. ¿Se conoce el tipo?
 2. ¿Es válida su configuración?
-3. ¿Tiene ejecutor? Los tres tipos heredados (P1.4-C2) y los randomizadores principales (P1.4-C3). Un tipo reconocido sin ejecutor bloquea la selección que lo incluye.
+3. ¿Tiene ejecutor? Los tres tipos heredados (P1.4-C2), los randomizadores principales (P1.4-C3) y los editores secundarios (P1.4-C4). Un tipo reconocido sin ejecutor bloquea la selección que lo incluye.
 4. ¿Cuál es su reproducción potencial?
 5. ¿Está verificada? Un documento nunca lo acredita.
 
-Las restricciones de orden y los conflictos entre tipos están vacíos hasta que cada ejecutor los acredite con su prueba. El registro no declara dependencias obligatorias entre tipos. Los modos CRO/CRR se admiten en `record.edit`, `shops.*`, `tutors.*`, `patch.player-level-caps` y `legacy-engine-block`. Si falta `cro`, se aplica la semántica de INTEG-CRO-04 (sin marcador, modo heredado); se ejecutará en P1.4-D.
+Las restricciones de orden y los conflictos entre tipos están vacíos hasta que cada ejecutor los acredite con su prueba. El registro no declara dependencias obligatorias entre tipos. Los modos CRO/CRR se admiten en `record.edit`, `shops.*`, `tutors.*`, `statics.randomize`, `patch.player-level-caps` y `legacy-engine-block`. Si falta `cro`, se aplica la semántica de INTEG-CRO-04 (sin marcador, modo heredado); lo ejecutan los tipos de P1.4-C4 que escriben un CRO (ver «Editores secundarios»); el resto, en P1.4-D.
 
 **Orden.** El orden del array es el de ejecución. Nunca se reordena ni se deduplica, tampoco por `ActionId`, y se admiten tipos repetidos con identidades distintas.
 
@@ -366,6 +366,70 @@ Los campos del motor de evoluciones que la variante registrada no lee se complet
 - Los objetos equipados inteligentes y los movesets mejorados de entrenadores leen tablas instaladas con la aplicación, cuya huella el historial no registra.
 - Cada unidad abre el staging como proyecto, y la primera copia el proyecto completo.
 - No incluye ediciones manuales, templates independientes, `records.without-megas` ni mecánicas nativas.
+
+## Editores secundarios (P1.4-C4)
+
+Mismo diseño que los randomizadores principales: ningún motor nuevo. Cada ejecutor abre el staging como proyecto, llama a la vista previa del servicio del editor con la configuración, los sorteos y los valores a mano registrados, y escribe en el staging los bytes que propone; no lee la interfaz y no aplica mediante el servicio. Lo que el servicio declara haber usado debe ser lo declarado (`config-mismatch`, sin escribir). Las familias salen de los editores: no todos los tipos existen en las cuatro.
+
+| Tipo (`@1`) | Familias | Semilla | Archivos que puede escribir | Máximo |
+| --- | --- | --- | --- | --- |
+| `machines.randomize` | XY, ORAS (opciones); SM, USUM (borrador con sorteos) | sí | `code.bin`, texto de objetos | seeded (rules si sincroniza descripciones) |
+| `machines.presets` | XY, ORAS | no | `code.bin`, texto de objetos | exact |
+| `machines.compatibility` | las cuatro | no | Personal | exact |
+| `tutors.randomize` | ORAS (opciones); USUM (borrador con sorteos) | sí | ORAS: `code.bin`; USUM: `code.bin`, `Shop.cro`, `static.crr` | seeded |
+| `tutors.presets` | ORAS | no | `code.bin` | exact |
+| `tutors.compatibility` | ORAS, USUM | no | Personal | exact |
+| `shops.randomize`, `shops.presets` | XY, ORAS (opciones o borrador); SM, USUM (pasos) | `randomize`: sí; `presets`: no | XY/ORAS: `code.bin`, objetos; SM/USUM: `Shop.cro`, objetos, `static.crr` | seeded / exact |
+| `trades.randomize` | XY, ORAS | sí | `code.bin` | seeded |
+| `statics.randomize` | las cuatro | sí | Gen6: `DllField.cro`, `DllPoke3Select.cro`, `static.crr`; Gen7: estáticos y texto de selección de iniciales | seeded |
+| `statics.totem-bst` | USUM | sí | estáticos | seeded |
+| `statics.totem-level-caps`, `statics.gift-baseline` | USUM; SM y USUM | no | estáticos | exact |
+| `field-items.randomize` | las cuatro | sí | Gen7: encuentros; Gen6: scripts y `code.bin` | seeded |
+| `pickup.randomize` | las cuatro | sí | Gen7: tabla Pickup; Gen6: `code.bin` | seeded |
+
+Los intercambios de Gen7 forman parte de `statics.randomize` (opción `Trades`); `trades.randomize` solo existe en Gen6. Una operación determinista no recibe semilla.
+
+**Configuración por tipo.** Es la que registra el editor, con sus tipos y rangos; una opción desconocida no se ignora y una ausente no se completa. Las opciones anidadas se comprueban contra el catálogo del propio servicio (`Options` de estáticos y objetos de campo), no contra listas duplicadas.
+- MT/MO Gen6: `Options` (`Tms`, `Hms`, `Field`, `HmRestriction`), `Scope` `All`, `Excluded`, `FieldMoves`. Sin MT ni MO que sortear es `machines.presets`.
+- MT/MO Gen7 y tutores USUM (borrador): `Seeds`, `Excluded`, `ExcludeZMoves`, `Draws` (el registro de cada sorteo, en orden), `ManualBefore` (filas editadas antes de cada sorteo, por `BeforeDraw`) y `ManualAfter`; MT: `SynchronizeDescriptions`. Cada sorteo se reproduce con su propio registro, sin fundirlos en una sola semilla. La semilla de la operación es la de su último sorteo, así que **no admite una semilla nueva**: `Seeds` debe coincidir con `Draws` y con la semilla de la operación (`config-invalid`).
+- Compatibilidad: `Sanity` y `FollowEvolutions`, al menos una verdadera. Lee los aprendizajes, las evoluciones y las MT o tutores que dejan las operaciones anteriores, también sobre el staging.
+- Tutores ORAS: `Options`, `Scope` (el sorteo sigue el orden del alcance; los 60 deben estar en orden o ser `All`), `Excluded`, `Hms`.
+- Tiendas Gen7: `Kind` `shops7`, `Steps` en orden (cada preset con su semilla, su pool y su lista de excluidos, y las ediciones manuales intercaladas ranura a ranura), `SinglePurchase`, `SinglePurchaseExempt`. Cada paso aleatorio conserva su semilla: con `dr-seed-1` cada una debe ser la de su flujo (`shops.regular`, `shops.bp`, `shops.ban-ability-capsule`); con `legacy-int32`, la de la operación es la del primer paso aleatorio. No se funden varios sorteos en uno.
+- Tiendas XY y ORAS: `Options` (y `Scope`, `IncludeMints`) o un borrador `Kind` `shops6` con `ManualBeforeRules`, `FixedPrices`, `CustomPool`, `Banned` y `ExactShops`.
+- Intercambios: `Options.Offers` 1 y `Scope` `All`.
+- Estáticos: `Options` y `Scope`; en Gen6 además `Profiles` (las opciones efectivas de cada perfil, que el servicio deriva y debe coincidir). Totem: `Rules` (`Id`, `RecordId`, y `MinBST`/`MaxBST` o `LevelCap`), en el orden de los sorteos.
+- Objetos de campo: `Options`, `Scope`, `IncludeMints` y `TemplateSha256` incorporado (nunca un archivo instalado); el template se restaura con la comprobación estricta del editor.
+- Pickup: `IncludeMints`, `Rows`, `Rates` (una fila de diez probabilidades por fila) y `ManualItems`. En XY y ORAS, 29 filas sin probabilidades: las que no se pueden escribir bloquean.
+
+**Compatibilidad.** Se comprueba al planificar y otra vez sobre el staging. Una familia sin el editor, un borrador de otra generación, unas mentas sin su parche (se comprueban, nunca se instalan) o una compra única ya instalada bloquean (`executor-incompatible`).
+
+**Precondiciones.** Las ediciones de tiendas, MT y tutores Gen7 y estáticos capturan huellas de registros (`record`). Los ejecutores las comprueban (`HistoryRecords.Holds`: miembro, parte empaquetada o rango de bytes), también sobre el estado que dejan las unidades anteriores. Una referencia con rango (`archivo@0x…`) se asocia a su archivo.
+- Distinguimos cuatro cosas: las precondiciones **declaradas** por el perfil; las **efectivamente necesarias** (las que el editor capturó para unas ediciones a mano cuyo significado depende del contenido: ranuras, filas, flags); las **huellas de lectura** (`inputs`, evidencia, nunca requisitos) y las **limitaciones de cobertura**.
+- Si la captura efectiva tiene ediciones a mano con `RequiresPreconditions` verdadero (la clasificación la decide el editor sobre el staging, no el perfil), el perfil debe declarar todas las precondiciones efectivas: si falta alguna, la aplicación se bloquea sin escribir (`precondition-missing`). Marcar las ediciones como absolutas en el perfil no las elimina. Sin ediciones a mano que dependan del contenido, la guarda de una operación aleatoria puede faltar.
+- Historial V3 conserva las declaradas y las efectivas, y el perfil reconstruido las lleva. Las huellas de lectura no se convierten en requisitos.
+- Una cobertura `partial` que da el propio editor se registra como parcial, no como la cobertura completa que declare el perfil. El informe de la aplicación no tiene más cobertura que lo que se ejecutó: es `partial` si una unidad la declara parcial o su editor la da por parcial, con el motivo una sola vez y las limitaciones (declaradas y detectadas) listadas. La cobertura y el potencial de reproducción son independientes: ninguno se deduce del otro.
+
+**Identidad de `code.bin`.** Un proyecto guarda el código de ExeFS como `code.bin` o `.code.bin` (nunca ambos) y ese nombre físico es el único que usan la instantánea, el staging, el historial, las dependencias, los `FileChange` y el deshacer/rehacer. Una referencia hecha en otro proyecto, con el otro nombre, encuentra el mismo recurso (`ProjectFileNames`): al planificar, en las precondiciones `file` y `record`, en `MayWrite` y en las lecturas y escrituras del staging. Nunca se renombra el archivo real ni se crea una segunda identidad.
+
+**Equivalencia.** Además de las de los randomizadores principales:
+- la clasificación de una edición manual (`Classification`, `RequiresPreconditions`, `AfterRandom`) describe el historial donde se capturó, no lo que escribe;
+- un sorteo reproducido bajo su identidad es `explicit` en lugar de `derived`: las mismas semillas;
+- un CRO sin marcador de integridad corrió con el comportamiento heredado (`legacy`), y el modo puede declararse en la operación (`cro`) en lugar de en su configuración.
+Cualquier otra diferencia bloquea. Los valores `Previous` de una edición manual no se ignoran: una edición sobre otro contenido bloquea.
+
+**CRO/CRR (INTEG-CRO-04 y HOTFIX-03).** Se reutiliza `CroPreventiveIntegrity` sobre el staging, sin tocar cargas, offsets ni formatos.
+- Ausencia de marcador: semántica heredada. Nunca se convierte en silencio a preventiva.
+- `legacy`: solo el CRO (`static.crr` no se modifica). `preventive`: el CRO con sus hashes y su entrada de `static.crr` en la misma operación, o se rechaza antes de escribir si la integridad no era correcta; no repara ni vuelve al modo heredado.
+- Si `cro` y la configuración declaran modos distintos, bloquea. Un modo preventivo pedido a una variante que no escribe ningún CRO (tutores ORAS, estáticos Gen7, tiendas XY y ORAS) bloquea, porque se ignoraría.
+- Ejecutables: tutores USUM (`Shop.cro` y código), tiendas SM y USUM (`Shop.cro`), estáticos Gen6 (`DllField.cro` y `DllPoke3Select.cro`).
+- Pendiente de P1.4-D: la **compra única** (parche nativo con código ARM en `Shop.cro` y texto en todos los idiomas), el reparador independiente de CRO/CRR y cualquier operación nativa.
+
+**Límites.**
+- Comparación con tablas sintéticas: no acredita la reproducción exacta en una ROM real ni en el juego.
+- Las descripciones de MT solo se sincronizan en el banco del idioma activo del proyecto, que el historial no registra. Siempre que la operación reescribe ese banco (MT Gen7 con `SynchronizeDescriptions`; MT Gen6, tanto al randomizar como en `machines.presets`, porque el editor reescribe las descripciones de todas las MT) el potencial baja a `rules`, en el informe y en el registro de Historial V3, y el perfil reconstruido no lo sube. Si el banco no cambia, no se rebaja nada.
+- `trades.randomize` en XY y ORAS incluye, como en el editor, habilitar «aceptar cualquier Pokémon»: son un solo cambio y no se pueden ejecutar por separado. `trades.accept-any` no tiene ejecutor.
+- Un borrador de tiendas con filas reordenadas o desplazadas, o con un preset interrumpido, lleva `Diagnostic` y no se ejecuta (`config-invalid`); su captura ya era parcial.
+- No incluyen ediciones manuales por sí solas (`record.edit`), `records.without-megas` ni mecánicas nativas.
 
 ## Canonicalización e integridad
 

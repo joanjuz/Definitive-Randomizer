@@ -17,7 +17,9 @@ internal static class Profile3dsExecutors
     internal static readonly string[] Types=["moves.randomize","moves.metronome","personal.randomize","personal.modify","personal.ban-traps",
         "evolutions.customize","evolutions.randomize","evolutions.every-level","evolutions.remove-trade","egg-moves.randomize",
         "level-up-moves.randomize","level-up-moves.metronome","trainers.randomize","encounters.randomize"];
-    internal static ProfileOperationExecutor[] All()=>[new ProfileMovesExecutor(),new ProfilePersonalExecutor(),new ProfileEvolutionsExecutor(),
+    internal static string[] Every=>[..Types,..Profile3dsSecondary.Types];
+    internal static ProfileOperationExecutor[] All()=>[..Main(),..Profile3dsSecondary.All()];
+    private static ProfileOperationExecutor[] Main()=>[new ProfileMovesExecutor(),new ProfilePersonalExecutor(),new ProfileEvolutionsExecutor(),
         new ProfileEggMovesExecutor(),new ProfileLevelUpExecutor(),new ProfileTrainersExecutor(),new ProfileEncountersExecutor()];
 }
 
@@ -108,6 +110,30 @@ internal sealed class ProfileConfigCheck(JsonObject config,string where="")
             Fail(key,"debe nombrar un contenido incorporado de la operación");
         return this;
     }
+    /// <summary>A list of objects, each checked as <paramref name="fields"/> says.</summary>
+    internal ProfileConfigCheck Rows(string key,Action<ProfileConfigCheck> fields,bool optional=false,int min=0,int max=4096)
+    {
+        if(Get(key,optional) is not {} n)return this;
+        if(n is not JsonArray rows||rows.Count<min||rows.Count>max||rows.Any(r=>r is not JsonObject)){Fail(key,"debe ser una lista de "+min+" a "+max+" objetos");return this;}
+        for(int i=0;i<rows.Count&&_problem is null;i++)
+        {
+            var inner=new ProfileConfigCheck((JsonObject)rows[i]!,where+key+"["+i+"].");fields(inner);
+            _problem??=inner.Problem();
+        }
+        return this;
+    }
+    internal ProfileConfigCheck List(string key,int min,int max,bool optional=false,int? count=null)
+    {
+        if(Get(key,optional) is {} n&&!(n is JsonArray a&&(count is null||a.Count==count)&&a.All(x=>Int(x,out int v)&&v>=min&&v<=max)))
+            Fail(key,"debe ser una lista"+(count is null?"":" de "+count)+" de enteros entre "+min+" y "+max);
+        return this;
+    }
+    /// <summary>A value with its own rule; <paramref name="valid"/> receives it as written.</summary>
+    internal ProfileConfigCheck Value(string key,Func<JsonNode,bool> valid,string what,bool optional=false)
+    {
+        if(Get(key,optional) is {} n&&!valid(n))Fail(key,what);
+        return this;
+    }
     internal string? Problem()=>_problem??(config.Select(p=>p.Key).FirstOrDefault(k=>!_seen.Contains(k)) is {} unknown?"Opción no reconocida: «"+where+unknown+"». No se ignora.":null);
 }
 
@@ -117,8 +143,10 @@ internal sealed class ProfileConfigCheck(JsonObject config,string where="")
 /// </summary>
 internal abstract class Profile3dsExecutor:ProfileOperationExecutor
 {
-    /// <summary>The tables of the game the randomization writes.</summary>
-    protected abstract IReadOnlyList<string> Writes {get;}
+    /// <summary>The tables of the game the operation writes and cannot run without.</summary>
+    protected virtual IReadOnlyList<string> Writes=>[];
+    /// <summary>Every file the operation may change, as full paths. A unit that changes another one is refused.</summary>
+    protected virtual IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>Writes.Select(t=>TablePath(session,t));
     protected abstract string? Validate(ProfileV2Operation op);
     /// <summary>What depends on the project. Asked when planning and again on the state the earlier units left.</summary>
     protected virtual string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)=>null;
@@ -126,14 +154,14 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
 
     internal sealed override bool IsolatesItself=>true;
     internal sealed override string? ConfigProblem(ProfileV2Operation op)=>Validate(op) is {} problem?"La configuración de "+op.Type+" no se puede ejecutar: "+problem:null;
-    private static string TablePath(GameProjectSession session,string table)=>Path.Combine(session.GameConfiguration.RomFS,session.GameConfiguration.GetGARCFileName(table));
+    protected static string TablePath(GameProjectSession session,string table)=>Path.Combine(session.GameConfiguration.RomFS,session.GameConfiguration.GetGARCFileName(table));
     internal sealed override IReadOnlyCollection<string>? MayWrite(ProfileV2Operation op,GameProjectSession session)=>
-        Writes.Select(t=>Path.GetRelativePath(session.ProjectRoot,TablePath(session,t))).ToArray();
+        Files(op,session).Select(p=>Path.GetRelativePath(session.ProjectRoot,p)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     internal sealed override string? Compatibility(ProfileV2Document d,IReadOnlyList<ProfileV2Operation> unit,ProfileTarget target,GameProjectSession session)
     {
         if(Writes.FirstOrDefault(t=>!File.Exists(TablePath(session,t))) is {} missing)return "Falta la tabla «"+missing+"» del proyecto.";
         try{return Incompatible(d,unit[0],target,session);}
-        catch(Exception e)when(e is InvalidDataException or ArgumentException or JsonException or FormatException)
+        catch(Exception e)when(e is InvalidDataException or ArgumentException or JsonException or FormatException or IOException or NotSupportedException or InvalidOperationException)
         {return "La operación no es compatible con el proyecto: "+e.Message;}
     }
     internal sealed override ProfileUnitResult Execute(ProfileUnitContext context)
@@ -163,6 +191,14 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
         string relative=Path.GetRelativePath(context.Stage.Root,path);
         if(!context.Stage.Read(relative).AsSpan().SequenceEqual(bytes))context.Stage.Write(relative,bytes);
     }
+    /// <summary>Whether the effective configuration has hand edits whose meaning depends on the records they were made over.</summary>
+    private static bool NeedsRecords(JsonNode? node)=>node switch
+    {
+        JsonObject o=>o["Action"] is JsonValue a&&a.GetValueKind()==JsonValueKind.String&&a.GetValue<string>()=="manual"&&o["Edits"] is JsonArray {Count:>0}&&
+            !(o["RequiresPreconditions"] is JsonValue r&&r.GetValueKind()==JsonValueKind.False)||o.Any(p=>NeedsRecords(p.Value)),
+        JsonArray a=>a.Any(NeedsRecords),
+        _=>false
+    };
     /// <summary>Writes the proposal on the stage and reports what it really ran with.</summary>
     protected static ProfileUnitResult Result(ProfileUnitContext context,CapturedOperation? capture,IEnumerable<(string Path,byte[] Bytes)> files,IReadOnlyList<string>? warnings=null)
     {
@@ -170,16 +206,23 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
         // What ran must be what was asked: only the accredited normalizations may differ.
         var contents=context.Operation.Embedded.ToDictionary(sha=>sha,context.Content,StringComparer.Ordinal);
         var effective=capture.Embedded.ToDictionary(ProjectHistory.Hash,b=>b,StringComparer.Ordinal);
-        if(ProfileEquivalence.Difference(context.Operation.Type,context.Operation.Config,capture.Config,contents,effective) is {} difference)
+        if(ProfileEquivalence.Difference(context.Operation.Type,context.Operation.Config,capture.Config,contents,effective,context.Operation.Cro?.Mode) is {} difference)
             throw new ProfileRunException("config-mismatch","«"+context.Operation.Title+"» no puede ejecutarse como está declarada: el motor usaría otra "+difference+". No se ha escrito nada.");
+        // A hand edit that depends on the content it was made over (a slot, a row, a flag) is only the same edit over the same records:
+        // the profile must carry those conditions. The editor's own classification decides, never the profile's.
+        var needed=NeedsRecords(capture.Config)?capture.Preconditions.Where(p=>p.Kind is "record" or "file").ToArray():[];
+        if(needed.FirstOrDefault(p=>!context.Operation.Preconditions.Any(x=>ProfileRunner.SamePrecondition(x,p))) is {} absent)
+            throw new ProfileRunException("precondition-missing","«"+context.Operation.Title+"» lleva ediciones a mano que dependen del contenido anterior y el perfil no declara la precondición "+
+                absent.Kind+" "+absent.Ref+". No se ha escrito nada.");
         foreach(var (path,bytes) in files)Put(context,path,bytes);
         var notes=new List<string>(warnings??[]);
         if(HistoryCanonical.JsonSha256(capture.Config)!=HistoryCanonical.JsonSha256(context.Operation.Config))
             notes.Add("La configuración efectiva normaliza la declarada sin cambiar sus reglas; el historial registra la efectiva.");
         // Files outside the stage (a CSV written for the run) are contents of the operation, already embedded.
-        var reads=capture.Reads.Select(r=>(Relative:Path.GetRelativePath(context.Stage.Root,r.Path),Sha256:Convert.ToHexString(r.Fingerprint)))
+        var reads=capture.Reads.Select(r=>(Relative:context.Stage.NameOf(Path.GetRelativePath(context.Stage.Root,r.Path)),Sha256:Convert.ToHexString(r.Fingerprint)))
             .Where(r=>!Path.IsPathRooted(r.Relative)&&!r.Relative.StartsWith("..",StringComparison.Ordinal)).ToArray();
-        return new(){Potential=capture.Potential,Reason=capture.Reason,Reads=reads,Config=capture.Config,Embedded=capture.Embedded,Warnings=notes};
+        return new(){Potential=capture.Potential,Reason=capture.Reason,Reads=reads,Config=capture.Config,Embedded=capture.Embedded,Warnings=notes,
+            Coverage=capture.Coverage,Preconditions=needed};
     }
     protected static ProfileUnitResult Result(ProfileUnitContext context,EditorProposal proposal,IReadOnlyList<string>? warnings=null)=>
         Result(context,proposal.Capture,proposal.Files.Select(f=>(f.Path,f.Proposed())),warnings);

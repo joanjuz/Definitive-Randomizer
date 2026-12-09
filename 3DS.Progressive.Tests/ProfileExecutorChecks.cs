@@ -125,10 +125,9 @@ internal static class ProfileExecutorChecks
     private static void Registry(Action<bool,string> check)
     {
         check(Profile3dsExecutors.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true})&&
-              Profile3dsExecutors.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsExecutors.Types.Order(StringComparer.Ordinal)),
+              Profile3dsExecutors.All().Where(e=>e is not ProfileSecondaryExecutor).SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsExecutors.Types.Order(StringComparer.Ordinal)),
               "Registry_EveryC3TypeHasOneExecutor");
-        string[] later=["machines.randomize","tutors.randomize","shops.randomize","trades.randomize","statics.randomize","field-items.randomize","pickup.randomize",
-            "record.edit","template.csv","template.authored","records.without-megas","patch.player-level-caps"];
+        string[] later=["record.edit","trades.accept-any","template.csv","template.authored","records.without-megas","patch.player-level-caps"];
         check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_LaterPhasesStayWithoutExecutor");
     }
 

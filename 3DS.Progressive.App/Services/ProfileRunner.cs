@@ -51,8 +51,9 @@ internal interface IProfileFiles
 /// <summary>The project as it is, read only.</summary>
 internal sealed class ProfileProjectFiles(string root):IProfileFiles
 {
-    public bool Exists(string relative)=>File.Exists(Path.Combine(root,relative));
-    public byte[] Read(string relative)=>File.ReadAllBytes(Path.Combine(root,relative));
+    private string Physical(string relative)=>Path.Combine(root,ProjectFileNames.Resolve(relative,r=>File.Exists(Path.Combine(root,r))));
+    public bool Exists(string relative)=>File.Exists(Physical(relative));
+    public byte[] Read(string relative)=>File.ReadAllBytes(Physical(relative));
     public string? Sha256(string relative)=>Exists(relative)?ProjectHistory.Hash(Read(relative)):null;
 }
 
@@ -100,6 +101,10 @@ internal sealed record ProfileUnitResult
     internal GlobalTemplateDocument? Template {get;init;}
     internal int Seed {get;init;}
     internal IReadOnlyList<string> Warnings {get;init;}=[];
+    /// <summary>The coverage the editor itself gave the run (<c>partial</c> when it could not describe all of it); null keeps the operation's.</summary>
+    internal string? Coverage {get;init;}
+    /// <summary>The preconditions the run really needed (record fingerprints of hand edits that depend on the content), never reads.</summary>
+    internal IReadOnlyList<HistoryReference> Preconditions {get;init;}=[];
     /// <summary>The configuration and contents the engine really ran with; null keeps the operation's.</summary>
     internal JsonObject? Config {get;init;}
     internal IReadOnlyList<byte[]>? Embedded {get;init;}
@@ -159,7 +164,7 @@ internal abstract class ProfileOperationExecutor
 }
 
 /// <summary>
-/// Executor registry. <see cref="Default"/> is what production runs: the legacy engine and the main randomizers (P1.4-C3). New executors (C4, D) are added here
+/// Executor registry. <see cref="Default"/> is what production runs: the legacy engine, the main randomizers (P1.4-C3) and the secondary editors (P1.4-C4). New executors (D) are added here
 /// without touching the runner; test executors are passed explicitly and never reach <see cref="Default"/>.
 /// </summary>
 internal sealed class ProfileExecutorRegistry
@@ -359,7 +364,7 @@ internal static class ProfileRunner
         for(int u=0;u<units.Count;u++)
         {
             var unit=units[u];var planned=new List<ProfilePlannedPrecondition>();
-            bool Untouched(string relative)=>units.Take(u).All(prior=>prior.Operations.All(o=>prior.Executor.MayWrite(o,session) is {} w&&!w.Contains(relative,StringComparer.OrdinalIgnoreCase)));
+            bool Untouched(string relative)=>units.Take(u).All(prior=>prior.Operations.All(o=>prior.Executor.MayWrite(o,session) is {} w&&!w.Any(x=>ProjectFileNames.Same(x,relative))));
             foreach(var op in unit.Operations)
             {
                 foreach(var p in op.Preconditions)
@@ -399,8 +404,9 @@ internal static class ProfileRunner
     private static string Relative(string reference)
     {
         string path=reference.Replace('/',Path.DirectorySeparatorChar);
-        int hash=path.IndexOf('#');
-        return hash>=0?path[..hash]:path;
+        // A record reference names its file before «#member» or «@0xrange».
+        int hash=path.IndexOf('#'),range=path.LastIndexOf("@0x",StringComparison.Ordinal);
+        return hash>=0?path[..hash]:range>=0?path[..range]:path;
     }
     private static bool? Check(IProfileFiles files,ProfileOperationExecutor executor,ProfileV2Operation op,HistoryReference p)=>p.Kind switch
     {
@@ -454,7 +460,7 @@ internal static class ProfileRunner
         var snapshot=await Task.Run(()=>GlobalTemplateApplication.Snapshot(session),token);
         // The snapshot the stage starts from must be the state just checked.
         foreach(var (file,sha) in plan.CheckedFiles)
-            if(!string.Equals(snapshot.GetValueOrDefault(file),sha,StringComparison.OrdinalIgnoreCase))throw new ProfileRunException("plan-stale","El archivo "+file+" cambió desde la planificación.");
+            if(!string.Equals(snapshot.GetValueOrDefault(ProjectFileNames.Resolve(file,snapshot.ContainsKey)),sha,StringComparison.OrdinalIgnoreCase))throw new ProfileRunException("plan-stale","El archivo "+file+" cambió desde la planificación.");
         var application=Guid.NewGuid();
         var identity=ProfileV2.Application(d,d.Seed.Scheme==DrSeed.Scheme?plan.Master:null);
         var steps=new List<HistoryStep>();var units=new List<(ProfileUnit Unit,ProfileUnitResult Result,string[] Files,string Potential)>();
@@ -498,7 +504,7 @@ internal static class ProfileRunner
             catch(Exception e){throw new ProfileRunException("execution-failed","«"+unit.Operations[0].Title+"» falló: "+e.Message+" No se ha escrito nada.",e);}
             var changes=stage.EndUnit();
             if(!unit.Executor.Grouped&&unit.Executor.MayWrite(unit.Operations[0],session) is {} declared&&
-               changes.FirstOrDefault(c=>!declared.Contains(c.Relative,StringComparer.OrdinalIgnoreCase)).Relative is {} undeclared)
+               changes.FirstOrDefault(c=>!declared.Any(x=>ProjectFileNames.Same(x,c.Relative))).Relative is {} undeclared)
                 throw new ProfileRunException("undeclared-write","«"+unit.Operations[0].Title+"» modificó "+undeclared+", que su ejecutor no declara. No se ha escrito nada.");
             var files=changes.Select(c=>new FileChange(Path.Combine(session.ProjectRoot,c.Relative),c.Before,c.After)).ToArray();
             string potential=ProfileOperationRegistry.Min(unit.Operations.Select(o=>o.Reproduction.Potential).Append(result.Potential??"exact"));
@@ -565,13 +571,19 @@ internal static class ProfileRunner
         {
             OperationId=Guid.ParseExact(op.Id,"D"),Rng=unit.Rng,
             Dependencies=written.Concat(reads).DistinctBy(r=>r.Ref,StringComparer.OrdinalIgnoreCase).OrderBy(r=>r.Ref,StringComparer.Ordinal).ToArray(),
-            Preconditions=op.Preconditions,Embedded=result.Embedded??op.Embedded.Select(sha=>ProfileV2Legacy.Bytes(d.Embedded[sha])).ToArray(),
-            Coverage=declared.Length>0?"partial":op.Coverage.Level,Potential=potential,
+            // What the run needed is kept next to what the profile declared: the record never has fewer conditions than the run used.
+            Preconditions=[..op.Preconditions,..result.Preconditions.Where(p=>!op.Preconditions.Any(x=>SamePrecondition(x,p)))],
+            Embedded=result.Embedded??op.Embedded.Select(sha=>ProfileV2Legacy.Bytes(d.Embedded[sha])).ToArray(),
+            // A partial coverage is the profile's declared one or the editor's own: neither is ever recorded as complete.
+            Coverage=declared.Length>0||result.Coverage=="partial"?"partial":op.Coverage.Level,Potential=potential,
             Reason=declared.Length>0?string.Join(" · ",declared)+(result.Reason is {} r?" · "+r:""):result.Reason,
             Requires=extraRequires,DependsOn=op.DependsOn??[],
         };
         return new HistoryStep(Module,"Aplicar perfil · "+op.Title,parameters,files,described){Section=op.Section};
     }
+
+    internal static bool SamePrecondition(HistoryReference a,HistoryReference b)=>a.Kind==b.Kind&&string.Equals(a.Sha256,b.Sha256,StringComparison.OrdinalIgnoreCase)&&
+        string.Equals(ProjectFileNames.Identity(a.Ref),ProjectFileNames.Identity(b.Ref),StringComparison.OrdinalIgnoreCase);
 
     private static ProfileRunReport Report(ProfilePlan plan,Guid application,List<(ProfileUnit Unit,ProfileUnitResult Result,string[] Files,string Potential)> units,
         IReadOnlyList<HistoryStepResult> recorded)
@@ -582,9 +594,24 @@ internal static class ProfileRunner
         var reasons=new List<string>();
         if(plan.Operations.Count()!=d.Operations.Length)reasons.Add("Selección parcial: "+plan.Operations.Count()+" de "+d.Operations.Length+" operaciones.");
         reasons.AddRange(d.Coverage.Omitted.Select(o=>o.What+": "+o.Reason));
-        var limitations=plan.Operations.SelectMany(o=>o.Coverage.Omitted.Select(x=>o.Title+" · "+x.What+": "+x.Reason)).Distinct().ToArray();
+        var limitations=plan.Operations.SelectMany(o=>o.Coverage.Omitted.Select(x=>o.Title+" · "+x.What+": "+x.Reason)).ToList();
+        // The coverage of the report is never above that of what ran: a unit is partial when its operation declares it or its editor says so.
+        // Coverage and reproduction potential are separate; the reasons are stated once.
+        foreach(var u in units)
+        {
+            string title=u.Unit.Operations[0].Title;
+            if(u.Result.Coverage=="partial")
+            {
+                string why=u.Result.Reason??"El editor no describió toda la operación.";
+                limitations.Add(title+" · cobertura: "+why);
+                reasons.Add(title+": "+why);
+            }
+            if(u.Unit.Operations.Any(o=>o.Coverage.Level=="partial"))reasons.Add(title+": cobertura parcial declarada por el perfil.");
+        }
+        reasons=reasons.Distinct().ToList();
+        string[] distinct=limitations.Distinct().ToArray();
         return new(application.ToString("D"),d.Id,d.Integrity.OperationsSha256,plan.Master is {} m&&d.Seed.Scheme==DrSeed.Scheme?DrSeed.Format(m):null,plan.Options.Rom,
-            reports,reasons.Count==0?"complete":"partial",reasons,ProfileOperationRegistry.Min(units.Select(u=>u.Potential)),false,limitations,plan.InputsMatch,plan.Notes);
+            reports,reasons.Count==0?"complete":"partial",reasons,ProfileOperationRegistry.Min(units.Select(u=>u.Potential)),false,distinct,plan.InputsMatch,plan.Notes);
     }
 
     // ---- undo and redo of an application --------------------------------------------------------------------------------
@@ -651,6 +678,23 @@ internal static class ProfileRunner
 /// ExHeader) into a private temporary folder, and a legacy unit hands over the copy the engine wrote. Only files of the project snapshot
 /// exist: adding or removing one is refused. Every temporary folder it created is removed when it is disposed; the project never.
 /// </summary>
+/// <summary>
+/// One resource, one identity. A project holds its ExeFS code as «code.bin» or «.code.bin» (never both), and that physical name is the
+/// one every record keeps: the snapshot, the history and the files a commit writes. A reference made on another project, which may hold
+/// the other name, finds the same file; nothing is ever renamed or duplicated.
+/// </summary>
+internal static class ProjectFileNames
+{
+    internal static bool IsCode(string relative)=>Path.GetFileName(relative) is {} name&&(name.Equals("code.bin",StringComparison.OrdinalIgnoreCase)||name.Equals(".code.bin",StringComparison.OrdinalIgnoreCase));
+    private static string Other(string relative)=>Path.Combine(Path.GetDirectoryName(relative)??"",Path.GetFileName(relative).StartsWith('.')?"code.bin":".code.bin");
+    /// <summary>The name <paramref name="relative"/> has where <paramref name="has"/> says it exists, or itself.</summary>
+    internal static string Resolve(string relative,Func<string,bool> has)=>has(relative)||!IsCode(relative)||!has(Other(relative))?relative:Other(relative);
+    internal static bool Same(string a,string b)=>string.Equals(a,b,StringComparison.OrdinalIgnoreCase)||
+        IsCode(a)&&IsCode(b)&&string.Equals(Path.GetDirectoryName(a),Path.GetDirectoryName(b),StringComparison.OrdinalIgnoreCase);
+    /// <summary>A reference name with the resource's identity: for comparing references from different projects.</summary>
+    internal static string Identity(string reference)=>reference.Replace('\\','/').Replace("/.code.bin","/code.bin",StringComparison.OrdinalIgnoreCase);
+}
+
 internal sealed class ProfileStage:IProfileFiles,IDisposable
 {
     internal const string Prefix="DR-profile-run-";
@@ -673,20 +717,16 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
     }
     internal IReadOnlyCollection<string> Files=>_original.Keys.ToArray();
 
-    private static string Physical(string root,string relative)
-    {
-        string path=Path.Combine(root,relative);
-        // The engine's copies keep ExeFS code as .code.bin, as the Global Template preview does.
-        if(!File.Exists(path)&&Path.GetFileName(path).Equals("code.bin",StringComparison.OrdinalIgnoreCase))
-        {
-            string hidden=Path.Combine(Path.GetDirectoryName(path)!,".code.bin");
-            if(File.Exists(hidden))return hidden;
-        }
-        return path;
-    }
-    public bool Exists(string relative)=>_original.ContainsKey(relative)&&File.Exists(Physical(Root,relative));
+    /// <summary>
+    /// The key of a file: the name the project holds it under (the snapshot's). ExeFS code may be «code.bin» or «.code.bin» but is one
+    /// resource: either name finds it, and the engine's copies, which keep it hidden, are read under whichever name they have.
+    /// </summary>
+    private string Key(string relative)=>ProjectFileNames.Resolve(relative,_original.ContainsKey);
+    private static string Physical(string root,string key)=>Path.Combine(root,ProjectFileNames.Resolve(key,r=>File.Exists(Path.Combine(root,r))));
+    public bool Exists(string relative)=>_original.ContainsKey(Key(relative))&&File.Exists(Physical(Root,Key(relative)));
     public byte[] Read(string relative)
     {
+        relative=Key(relative);
         if(!_original.ContainsKey(relative))throw new FileNotFoundException("El archivo no forma parte del proyecto: "+relative);
         byte[] bytes=File.ReadAllBytes(Physical(Root,relative));
         // Until the stage is a private copy it reads the project: only bytes with the snapshot's fingerprint are accepted.
@@ -694,11 +734,14 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
             throw new ProfileRunException("source-changed","El archivo "+relative+" cambió durante la aplicación. No se ha escrito nada.");
         return bytes;
     }
-    public string? Sha256(string relative)=>_hashes.GetValueOrDefault(relative);
+    public string? Sha256(string relative)=>_hashes.GetValueOrDefault(Key(relative));
+    /// <summary>The name the project gives <paramref name="relative"/>, for the records that mention it.</summary>
+    internal string NameOf(string relative)=>Key(relative);
 
     /// <summary>Writes an existing project file on the stage (never on the project).</summary>
     internal void Write(string relative,byte[] bytes)
     {
+        relative=Key(relative);
         if(!_original.ContainsKey(relative))throw new InvalidOperationException("El staging solo modifica archivos existentes del proyecto: "+relative);
         EnsureWritable();
         if(_unitBefore is not null&&!_unitBefore.ContainsKey(relative))_unitBefore[relative]=Read(relative);

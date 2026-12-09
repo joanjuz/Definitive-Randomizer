@@ -44,14 +44,19 @@ internal static class ProfileControls
 /// <item>a scope listing every record becomes <c>All</c>, and its order does not count;</item>
 /// <item>Level Up exclusions are a set; a record without <c>ScalePowerByLevel</c> ran with it off;</item>
 /// <item>trainer controls recorded before Progressive Move Power get their two switches from the restored template;</item>
-/// <item>a template is the same when its JSON is, an absent member meaning the same as a null one.</item>
+/// <item>a template is the same when its JSON is, an absent member meaning the same as a null one;</item>
+/// <item>the classification of a hand edit (<c>Classification</c>, <c>RequiresPreconditions</c>, <c>AfterRandom</c>) describes the
+/// history it was captured on, not what it writes;</item>
+/// <item>a recorded draw reproduced under its own identity is <c>explicit</c> instead of <c>derived</c>: the same seeds;</item>
+/// <item>a CRO operation without the integrity marker ran with the historical behaviour (<c>legacy</c>); the mode may be declared
+/// in the operation (<c>cro</c>) instead of its configuration.</item>
 /// </list>
 /// Returns what differs, or null.
 /// </summary>
 internal static class ProfileEquivalence
 {
     internal static string? Difference(string type,JsonObject declared,JsonObject effective,IReadOnlyDictionary<string,byte[]> declaredContents,
-        IReadOnlyDictionary<string,byte[]> effectiveContents)
+        IReadOnlyDictionary<string,byte[]> effectiveContents,string? cro=null)
     {
         var a=(JsonObject)declared.DeepClone();var b=(JsonObject)effective.DeepClone();
         if(a["Scope"] is JsonArray&&b["Scope"] is JsonValue all&&all.GetValueKind()==JsonValueKind.String&&all.GetValue<string>()=="All")a["Scope"]="All";
@@ -62,6 +67,9 @@ internal static class ProfileEquivalence
             if(a["Settings"] is JsonObject settings&&settings["ScalePowerByLevel"] is null&&b["Settings"]?["ScalePowerByLevel"] is JsonValue power&&power.GetValueKind()==JsonValueKind.False)
                 settings["ScalePowerByLevel"]=false;
         }
+        Provenance(a);Provenance(b);
+        if(a["CroIntegrity"] is null&&b["CroIntegrity"] is JsonValue mode&&mode.GetValueKind()==JsonValueKind.String&&mode.GetValue<string>()==(cro??CroPreventiveIntegrity.Legacy))
+            a["CroIntegrity"]=mode.DeepClone();
         if(type=="trainers.randomize"&&a["Controls"] is JsonObject controls&&b["Controls"] is JsonObject ran)
             foreach(string key in ProfileTrainersExecutor.HistoricalControls)
                 if(controls[key] is null&&ran[key] is {} value)controls[key]=value.DeepClone();
@@ -77,6 +85,17 @@ internal static class ProfileEquivalence
         return Compare(a,b,"") is {} path?"configuración («"+path+"»)":null;
     }
 
+    private static void Provenance(JsonObject config)
+    {
+        void Edit(JsonNode? node)
+        {
+            if(node is JsonObject o&&o["Action"] is JsonValue action&&action.GetValueKind()==JsonValueKind.String&&action.GetValue<string>()=="manual")
+                foreach(string key in new[]{"Classification","RequiresPreconditions","AfterRandom"})o.Remove(key);
+        }
+        Edit(config["ManualAfter"]);Edit(config["ManualBeforeRules"]);
+        if(config["Steps"] is JsonArray steps)foreach(var step in steps)Edit(step);
+        if(config["Draws"] is JsonArray draws)foreach(var draw in draws)if(draw?["Derivation"] is JsonObject derivation)derivation.Remove("Mode");
+    }
     private static void Set(JsonObject o,string key)
     {
         if(o[key] is JsonArray a&&a.All(n=>n is JsonValue v&&v.GetValueKind()==JsonValueKind.Number))
