@@ -594,9 +594,24 @@ internal static class ProfileRunner
         var reasons=new List<string>();
         if(plan.Operations.Count()!=d.Operations.Length)reasons.Add("Selección parcial: "+plan.Operations.Count()+" de "+d.Operations.Length+" operaciones.");
         reasons.AddRange(d.Coverage.Omitted.Select(o=>o.What+": "+o.Reason));
-        var limitations=plan.Operations.SelectMany(o=>o.Coverage.Omitted.Select(x=>o.Title+" · "+x.What+": "+x.Reason)).Distinct().ToArray();
+        var limitations=plan.Operations.SelectMany(o=>o.Coverage.Omitted.Select(x=>o.Title+" · "+x.What+": "+x.Reason)).ToList();
+        // The coverage of the report is never above that of what ran: a unit is partial when its operation declares it or its editor says so.
+        // Coverage and reproduction potential are separate; the reasons are stated once.
+        foreach(var u in units)
+        {
+            string title=u.Unit.Operations[0].Title;
+            if(u.Result.Coverage=="partial")
+            {
+                string why=u.Result.Reason??"El editor no describió toda la operación.";
+                limitations.Add(title+" · cobertura: "+why);
+                reasons.Add(title+": "+why);
+            }
+            if(u.Unit.Operations.Any(o=>o.Coverage.Level=="partial"))reasons.Add(title+": cobertura parcial declarada por el perfil.");
+        }
+        reasons=reasons.Distinct().ToList();
+        string[] distinct=limitations.Distinct().ToArray();
         return new(application.ToString("D"),d.Id,d.Integrity.OperationsSha256,plan.Master is {} m&&d.Seed.Scheme==DrSeed.Scheme?DrSeed.Format(m):null,plan.Options.Rom,
-            reports,reasons.Count==0?"complete":"partial",reasons,ProfileOperationRegistry.Min(units.Select(u=>u.Potential)),false,limitations,plan.InputsMatch,plan.Notes);
+            reports,reasons.Count==0?"complete":"partial",reasons,ProfileOperationRegistry.Min(units.Select(u=>u.Potential)),false,distinct,plan.InputsMatch,plan.Notes);
     }
 
     // ---- undo and redo of an application --------------------------------------------------------------------------------

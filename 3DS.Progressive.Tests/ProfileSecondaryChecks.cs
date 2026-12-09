@@ -540,10 +540,27 @@ internal static class ProfileSecondaryChecks
             using var a=Project(GameVersion.SM,item.Setup);item.Apply(Open(a));
             var full=FromHistory(Open(a));var d=With(full,full.Operations[^1] with {After=[]});
             using var b=Project(GameVersion.SM,item.Setup);var partial=new PartialExecutor();
-            var (code,message)=await Try(d,b,new ProfileExecutorRegistry([partial]));
-            var record=Records(Open(b)).LastOrDefault();
+            var s=Open(b);var plan=ProfileRunner.Plan(d,s,new(),new ProfileExecutorRegistry([partial]));
+            ProfileRunReport? report=null;string? code=null;
+            try{if(plan.Executable)report=await ProfileRunner.ExecuteAsync(plan,s);else code=plan.Problems[0].Code;}catch(ProfileRunException e){code=e.Code;}
+            var record=Records(Open(b)).LastOrDefault();var rebuilt=FromHistory(Open(b)).Operations[^1];
             check(code is null&&partial.Ran&&d.Operations[0].Coverage.Level=="complete"&&record?.Coverage=="partial"&&record.Reason is not null,
-                "Coverage: a partial coverage of the editor is recorded as partial, not as the complete one of the profile ["+(code??"ran")+": "+message+"]");
+                "Coverage: a partial coverage of the editor is recorded as partial, not as the complete one of the profile ["+(code??"ran")+"]");
+            // The report says the same as the record: never more coverage than what ran, with the reason once, and apart from the potential.
+            check(report is {Coverage:"partial"}&&report.CoverageReasons.Count(r=>r.Contains("El editor no describió toda la operación."))==1&&
+                  report.Limitations.Any(l=>l.Contains("El editor no describió toda la operación."))&&report.Potential==record!.Reproduction.Potential,
+                "Coverage: the report of a partial unit is partial, with its reason once, and the potential is separate");
+            check(rebuilt.Coverage.Level=="partial"&&rebuilt.Coverage.Omitted.Length>0,"Coverage: the profile rebuilt from the record is partial too");
+            // A complete run gives a complete report.
+            using var c=Project(GameVersion.SM,item.Setup);var ok=Open(c);
+            var complete=await ProfileRunner.ExecuteAsync(ProfileRunner.Plan(d,ok,new()),ok);
+            check(complete.Coverage=="complete"&&complete.CoverageReasons.Count==0&&Records(Open(c))[^1].Coverage=="complete","Coverage: a complete operation gives a complete report");
+            // A partial coverage declared by the operation never gives a complete report either.
+            var declared=With(full,full.Operations[^1] with {After=[],Coverage=new("partial",[new("detalle","Limitación declarada por el perfil.")])});
+            using var e1=Project(GameVersion.SM,item.Setup);var s2=Open(e1);
+            var limited=await ProfileRunner.ExecuteAsync(ProfileRunner.Plan(declared,s2,new()),s2);
+            check(limited.Coverage=="partial"&&limited.CoverageReasons.Count>0&&limited.Limitations.Any(l=>l.Contains("Limitación declarada por el perfil."))&&Records(Open(e1))[^1].Coverage=="partial"&&
+                  limited.Potential==complete.Potential,"Coverage: a declared partial coverage gives a partial report, with its limitation, and does not change the potential");
         }
     }
 
