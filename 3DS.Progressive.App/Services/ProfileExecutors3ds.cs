@@ -120,7 +120,8 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
     /// <summary>The tables of the game the randomization writes.</summary>
     protected abstract IReadOnlyList<string> Writes {get;}
     protected abstract string? Validate(ProfileV2Operation op);
-    protected virtual string? Incompatible(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)=>null;
+    /// <summary>What depends on the project. Asked when planning and again on the state the earlier units left.</summary>
+    protected virtual string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)=>null;
     protected abstract ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged);
 
     internal sealed override bool IsolatesItself=>true;
@@ -131,7 +132,9 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
     internal sealed override string? Compatibility(ProfileV2Document d,IReadOnlyList<ProfileV2Operation> unit,ProfileTarget target,GameProjectSession session)
     {
         if(Writes.FirstOrDefault(t=>!File.Exists(TablePath(session,t))) is {} missing)return "Falta la tabla «"+missing+"» del proyecto.";
-        return Incompatible(unit[0],target,session);
+        try{return Incompatible(d,unit[0],target,session);}
+        catch(Exception e)when(e is InvalidDataException or ArgumentException or JsonException or FormatException)
+        {return "La operación no es compatible con el proyecto: "+e.Message;}
     }
     internal sealed override ProfileUnitResult Execute(ProfileUnitContext context)
     {
@@ -141,6 +144,8 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
         try{staged=GameProjectSession.Open(context.Stage.Root,recoverInterruptedSave:false);}
         catch(Exception e)when(e is not OperationCanceledException)
         {throw new ProfileRunException("engine-preflight","El estado que dejan las operaciones anteriores no se puede abrir como proyecto: "+e.Message+" No se ha escrito nada.",e);}
+        if(Compatibility(context.Document,context.Operations,ProfileTarget.Of(staged),staged) is {} incompatible)
+            throw new ProfileRunException("executor-incompatible",incompatible+" Así queda tras las operaciones anteriores. No se ha escrito nada.");
         return Run(context,staged);
     }
     /// <summary>
@@ -162,10 +167,15 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
     protected static ProfileUnitResult Result(ProfileUnitContext context,CapturedOperation? capture,IEnumerable<(string Path,byte[] Bytes)> files,IReadOnlyList<string>? warnings=null)
     {
         if(capture is null||capture.Type!=context.Operation.Type)throw new ProfileRunException("execution-mismatch","El motor describió otra operación: "+capture?.Type+". No se ha escrito nada.");
+        // What ran must be what was asked: only the accredited normalizations may differ.
+        var contents=context.Operation.Embedded.ToDictionary(sha=>sha,context.Content,StringComparer.Ordinal);
+        var effective=capture.Embedded.ToDictionary(ProjectHistory.Hash,b=>b,StringComparer.Ordinal);
+        if(ProfileEquivalence.Difference(context.Operation.Type,context.Operation.Config,capture.Config,contents,effective) is {} difference)
+            throw new ProfileRunException("config-mismatch","«"+context.Operation.Title+"» no puede ejecutarse como está declarada: el motor usaría otra "+difference+". No se ha escrito nada.");
         foreach(var (path,bytes) in files)Put(context,path,bytes);
         var notes=new List<string>(warnings??[]);
         if(HistoryCanonical.JsonSha256(capture.Config)!=HistoryCanonical.JsonSha256(context.Operation.Config))
-            notes.Add("La configuración efectiva difiere de la declarada; el historial registra la efectiva.");
+            notes.Add("La configuración efectiva normaliza la declarada sin cambiar sus reglas; el historial registra la efectiva.");
         // Files outside the stage (a CSV written for the run) are contents of the operation, already embedded.
         var reads=capture.Reads.Select(r=>(Relative:Path.GetRelativePath(context.Stage.Root,r.Path),Sha256:Convert.ToHexString(r.Fingerprint)))
             .Where(r=>!Path.IsPathRooted(r.Relative)&&!r.Relative.StartsWith("..",StringComparison.Ordinal)).ToArray();
@@ -185,7 +195,7 @@ internal sealed class ProfileMovesExecutor:Profile3dsExecutor
         return op.Type=="moves.metronome"?c.Literal("Action",nameof(BatchAction.Metronome)).Problem():
             c.Literal("Action",nameof(BatchAction.MoveRandomize)).Flag("MoveTypes").Flag("MoveCategories").Number("TypeCount",1,ushort.MaxValue).Problem();
     }
-    protected override string? Incompatible(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)=>
+    protected override string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)=>
         op.Type=="moves.randomize"&&op.Config["TypeCount"]!.GetValue<int>()!=session.Types.Count?
             "La operación sorteó entre "+op.Config["TypeCount"]+" tipos y el proyecto tiene "+session.Types.Count+".":null;
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
@@ -224,7 +234,7 @@ internal sealed class ProfilePersonalExecutor:Profile3dsExecutor
             c.Object("Template",t=>t.Text("FileName").Sha("Sha256",op.Embedded));
         return c.Problem();
     }
-    protected override string? Incompatible(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
+    protected override string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
         bool On(string key)=>op.Config[key] is JsonValue v&&v.GetValueKind()==JsonValueKind.True;
         if(!session.SupportsHms&&(On("Hms")||On("FullHms"))||!session.SupportsSpecialTutors&&(On("SpecialTutors")||On("FullSpecialTutors"))||session.Generation!=7&&On("SetCall"))
@@ -281,7 +291,7 @@ internal sealed class ProfileEggMovesExecutor:Profile3dsExecutor
     protected override IReadOnlyList<string> Writes=>["eggmove"];
     protected override string? Validate(ProfileV2Operation op)=>new ProfileConfigCheck(op.Config).Scope().Ids("BannedMoves")
         .Object("Options",o=>o.Number("Expand",0,1).Number("Count",1,24).Number("STAB",0,1).Number("STABPercent",0,100).Number("Hms",0,1,optional:true)).Problem();
-    protected override string? Incompatible(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)=>
+    protected override string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)=>
         (session.Generation==6)!=(op.Config["Options"]!["Hms"] is not null)?"La opción de MO como movimientos huevo solo existe, y es obligatoria, en Gen6.":null;
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
@@ -336,14 +346,64 @@ internal sealed class ProfileTrainersExecutor:Profile3dsExecutor
     internal const string InstalledTables="Los objetos equipados inteligentes y los movesets mejorados leen las tablas instaladas con la aplicación; el historial no registra su huella.";
     internal override IReadOnlyCollection<string> Types=>["trainers.randomize"];
     protected override IReadOnlyList<string> Writes=>["trdata","trpoke"];
-    protected override string? Validate(ProfileV2Operation op)=>new ProfileConfigCheck(op.Config).Scope().Integers("Controls").Sha("TemplateSha256",op.Embedded).Problem();
-    protected override string? Incompatible(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)=>
-        OperatingSystem.IsWindows()?null:"El motor de entrenadores requiere Windows.";
+    /// <summary>Controls a run recorded before Progressive Move Power existed does not have: the restored template decides them.</summary>
+    internal static readonly string[] HistoricalControls=[ProgressiveLegacy.TrainerLogicHost.MovePowerKey,ProgressiveLegacy.TrainerLogicHost.MovePowerGuaranteeKey];
+    private static readonly System.Text.RegularExpressions.Regex RuleKey=new(@"^Rule\.([1-9][0-9]{0,5})\.[A-Za-z]+$");
+    protected override string? Validate(ProfileV2Operation op)=>
+        new ProfileConfigCheck(op.Config).Scope().Integers("Controls").Sha("TemplateSha256",op.Embedded).Problem()??
+        ProfileControls.RangeProblem(op.Config["Controls"]!.AsObject().Select(p=>p.Key))??
+        (op.Config["Controls"]!.AsObject().Select(p=>p.Key).FirstOrDefault(k=>k.StartsWith("Rule.",StringComparison.Ordinal)&&!RuleKey.IsMatch(k)) is {} rule?"Regla de entrenador mal escrita: «"+rule+"».":null);
+    private static int[] Rules(IEnumerable<string> controls)=>controls.Select(k=>RuleKey.Match(k)).Where(m=>m.Success)
+        .Select(m=>int.Parse(m.Groups[1].Value,System.Globalization.CultureInfo.InvariantCulture)).Distinct().Order().ToArray();
+
+    /// <summary>
+    /// The recorded template, read strictly: an unknown member would be dropped in silence by the editor's reader, and a rule for a
+    /// trainer this game does not have would be ignored by the engine.
+    /// </summary>
+    private static string? TemplateProblem(string json,GameTrainerService editor,GameProjectSession session)
+    {
+        var options=new JsonSerializerOptions{PropertyNameCaseInsensitive=true,UnmappedMemberHandling=System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow,
+            Converters={new System.Text.Json.Serialization.JsonStringEnumConverter()}};
+        var template=JsonSerializer.Deserialize<ProgressiveLegacy.TrainerRandomizerTemplate>(json,options)??throw new InvalidDataException("Template de entrenadores vacío.");
+        ProgressiveLegacy.TrainerRandomizerTemplateFile.Validate(template,session.GameConfiguration.Version.ToString());
+        var known=editor.Entries.Select(e=>e.Id).ToHashSet();
+        var unknown=(template.LevelCaps?.Trainers??[]).Select(t=>t.TrainerID).Concat((template.TrainerMoveRules?.Trainers??[]).Select(t=>t.TrainerID)).Where(id=>!known.Contains(id)).Distinct().ToArray();
+        return unknown.Length==0?null:"El template tiene reglas de entrenadores que el juego no tiene: "+string.Join(", ",unknown.Take(8))+".";
+    }
+
+    /// <summary>
+    /// Restores the recorded template and checks the controls against the catalog the engine offers with it, one trainer rule at a
+    /// time. Leaves the editor with the first recorded rule selected, as the editor that captured the operation had it.
+    /// </summary>
+    private static string? Prepare(GameTrainerService editor,GameProjectSession session,JsonObject config,string json)
+    {
+        if(TemplateProblem(json,editor,session) is {} problem)return problem;
+        editor.RestoreOptions(json);
+        var controls=Integers(config["Controls"]);
+        var rules=Rules(controls.Keys);
+        if(rules.Length==0)return "Faltan las reglas del entrenador seleccionado (Rule.<id>.*).";
+        if(rules.FirstOrDefault(id=>!editor.Entries.Any(e=>e.Id==id)) is int missing and >0)return "El juego no tiene el entrenador "+missing+" de las reglas.";
+        var catalog=new Dictionary<string,EditorField>(StringComparer.Ordinal);
+        foreach(int id in rules.Reverse())
+        {
+            editor.SelectOptionsEntry(id);
+            foreach(var field in editor.RandomOptions.SelectMany(g=>g.Fields))catalog[field.Key]=field;
+        }
+        return ProfileControls.CatalogProblem(controls,catalog.Values,HistoricalControls);
+    }
+
+    protected override string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
+    {
+        if(!OperatingSystem.IsWindows())return "El motor de entrenadores requiere Windows.";
+        string json=System.Text.Encoding.UTF8.GetString(ProfileV2Legacy.Bytes(d.Embedded[op.Config["TemplateSha256"]!.GetValue<string>()]));
+        return Prepare(new GameTrainerService(session),session,op.Config,json);
+    }
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
         var editor=new GameTrainerService(staged);var config=context.Operation.Config;
         // The recorded template holds rules, caps, scaling, move power, items and exclusions; the recorded controls go on top.
-        editor.RestoreOptions(System.Text.Encoding.UTF8.GetString(context.Content(config["TemplateSha256"]!.GetValue<string>())));
+        if(Prepare(editor,staged,config,System.Text.Encoding.UTF8.GetString(context.Content(config["TemplateSha256"]!.GetValue<string>()))) is {} problem)
+            throw new ProfileRunException("executor-incompatible",problem+" No se ha escrito nada.");
         var rng=Rng(context);
         // The engine runs on its own thread: the isolation is opened there, never held here.
         RngScope Open()
@@ -361,14 +421,26 @@ internal sealed class ProfileEncountersExecutor:Profile3dsExecutor
 {
     internal override IReadOnlyCollection<string> Types=>["encounters.randomize"];
     protected override IReadOnlyList<string> Writes=>["encdata"];
-    protected override string? Validate(ProfileV2Operation op)=>new ProfileConfigCheck(op.Config).Scope().Integers("Options").Sha("TemplateSha256",op.Embedded,optional:true).Problem();
-    protected override string? Incompatible(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)=>
-        (session.Generation==7)!=(op.Config["TemplateSha256"] is not null)?"El template Wild existe, y es obligatorio, en Sol/Luna y Ultra Sol/Ultra Luna; XY y ORAS no lo tienen.":null;
+    protected override string? Validate(ProfileV2Operation op)=>
+        new ProfileConfigCheck(op.Config).Scope().Integers("Options").Sha("TemplateSha256",op.Embedded,optional:true).Problem()??
+        ProfileControls.RangeProblem(op.Config["Options"]!.AsObject().Select(p=>p.Key));
+    /// <summary>The recorded template and ranges restored, and the options checked against the catalog they give.</summary>
+    private static string? Prepare(GameEncounterService editor,JsonObject config,string? template)
+    {
+        if(template is not null)editor.RestoreOptions(template);
+        var options=Integers(config["Options"]);
+        editor.RestoreRangeOptions(options);
+        return ProfileControls.CatalogProblem(options,editor.RandomOptions.SelectMany(g=>g.Fields),[]);
+    }
+    private static string? Template(JsonObject config,Func<string,byte[]> content)=>
+        config["TemplateSha256"] is {} sha?System.Text.Encoding.UTF8.GetString(content(sha.GetValue<string>())):null;
+    protected override string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)=>
+        (session.Generation==7)!=(op.Config["TemplateSha256"] is not null)?"El template Wild existe, y es obligatorio, en Sol/Luna y Ultra Sol/Ultra Luna; XY y ORAS no lo tienen.":
+        Prepare(new GameEncounterService(session),op.Config,Template(op.Config,sha=>ProfileV2Legacy.Bytes(d.Embedded[sha])));
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
         var editor=new GameEncounterService(staged);var config=context.Operation.Config;var options=Integers(config["Options"]);
-        if(config["TemplateSha256"] is {} template)editor.RestoreOptions(System.Text.Encoding.UTF8.GetString(context.Content(template.GetValue<string>())));
-        editor.RestoreRangeOptions(options);
+        if(Prepare(editor,config,Template(config,context.Content)) is {} problem)throw new ProfileRunException("executor-incompatible",problem+" No se ha escrito nada.");
         var ids=Scope(config,editor.Entries.Select(e=>e.Id));
         using var isolated=Isolate(context);
         return Result(context,editor.PreviewSeeded(options,ids,Rng(context)));

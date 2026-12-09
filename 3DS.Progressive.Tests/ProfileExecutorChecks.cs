@@ -116,6 +116,7 @@ internal static class ProfileExecutorChecks
                 await Integration(version,csv,check);
             }
             await Compatibility(csv,check);
+            await Review(check);
             await Mixed(check);
         }
         finally{Directory.Delete(folder,true);}
@@ -252,6 +253,159 @@ internal static class ProfileExecutorChecks
         File.AppendAllText(csv,"2,,1,,,,,\n");
         await ProfileRunner.ExecuteAsync(ProfileRunner.Plan(profile,Open(g),new()),Open(g));
         check(Same(Files(Open(f)),Files(Open(g)))&&op.Embedded.Length==1,"Content_TheEmbeddedCsvRunsAfterTheOriginalFileChanged");
+    }
+
+    // ---- coordinator review: strict nested configuration (R01) and effective compatibility (R02) --------------------
+
+    /// <summary>Replaces the embedded template of the only operation, as an edited profile would.</summary>
+    private static ProfileV2Document Retemplate(ProfileV2Document d,Action<JsonObject> edit,bool indented=false)
+    {
+        var op=d.Operations[0];string old=op.Config["TemplateSha256"]!.GetValue<string>();
+        var template=JsonNode.Parse(d.Embedded[old].Text)!.AsObject();edit(template);
+        string text=template.ToJsonString(new JsonSerializerOptions{WriteIndented=indented});
+        string sha=ProjectHistory.Hash(Encoding.UTF8.GetBytes(text));
+        var config=(JsonObject)op.Config.DeepClone();config["TemplateSha256"]=sha;
+        return Reseal(d with {Operations=[op with {Config=config,Embedded=[sha]}],Embedded=new Dictionary<string,ProfileV2Content>{{sha,new("application/json",text)}}});
+    }
+    /// <summary>The same property whatever case the template writes it in.</summary>
+    private static string Key(JsonObject o,string name)=>o.Select(p=>p.Key).First(k=>k.Equals(name,StringComparison.OrdinalIgnoreCase));
+
+    private static async Task Review(Action<bool,string> check)
+    {
+        // Runs an edited profile on an untouched project: the code it was refused with (null: it ran), and nothing written when refused.
+        async Task<(string? Code,bool Untouched,Dictionary<string,string> After,ProfileRunReport? Report)> Try(GameVersion version,ProfileV2Document d,bool trainers)
+        {
+            using var f=Project(version,trainers);var s=Open(f);var before=Files(s);string journal=HistorySha(s);
+            var plan=ProfileRunner.Plan(d,s,new());
+            ProfileRunReport? report=null;
+            string? code=!plan.Executable?plan.Problems[0].Code:await Code(async()=>report=await ProfileRunner.ExecuteAsync(plan,s));
+            return (code,Same(before,Files(Open(f)))&&journal==HistorySha(Open(f)),Files(Open(f)),report);
+        }
+        async Task Refused(GameVersion version,ProfileV2Document d,string code,string label,bool trainers=false)
+        {
+            var r=await Try(version,d,trainers);
+            check(r.Code==code&&r.Untouched,label+" ["+(r.Code??"ran")+"]");
+        }
+        async Task Equivalent(GameVersion version,ProfileV2Document d,Dictionary<string,string> expected,string label,bool trainers=false)
+        {
+            var r=await Try(version,d,trainers);
+            check(r.Code is null&&Same(expected,r.After)&&r.Report!.Units.Single().Warnings.Any(w=>w.StartsWith("La configuración efectiva normaliza",StringComparison.Ordinal)),
+                label+" ["+(r.Code??"ran")+"]");
+        }
+        (ProfileV2Document Profile,Dictionary<string,string> Result) Record(GameVersion version,Action<GameProjectSession> apply,bool trainers=false)
+        {
+            using var f=Project(version,trainers);apply(Open(f));
+            return (FromHistory(Open(f)),Files(Open(f)));
+        }
+
+        foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})
+        {
+            // Three Progressive BST ranges, other than the editor's six: dynamic keys that must be accepted.
+            var wild=Record(version,s=>
+            {
+                var e=new GameEncounterService(s);
+                var ranges=new[]{(1,30),(31,60),(61,100)}.SelectMany((r,i)=>new[]{("MinLevel",r.Item1),("MaxLevel",r.Item2),("MinBST",400),("MaxBST",440),("FullRandom",0)}
+                    .Select(v=>("BST."+i+"."+v.Item1,v.Item2))).ToDictionary(v=>v.Item1,v=>v.Item2);
+                e.RestoreRangeOptions(ranges);
+                e.Apply(e.PreviewSeeded(Options(e,[("Progressive",1),..ranges.Select(v=>(v.Key,v.Value))]),All(e),Seed(1)));
+            });
+            var valid=await Try(version,wild.Profile,false);
+            check(valid.Code is null&&Same(wild.Result,valid.After)&&wild.Profile.Operations[0].Config["Options"]!["BST.2.MaxBST"] is not null&&
+                  wild.Profile.Operations[0].Config["Options"]!["BST.3.MaxBST"] is null,version+" R01 wild: three dynamic BST ranges run as recorded");
+            ProfileV2Document Wild(Action<JsonObject> edit)=>Configure(wild.Profile,c=>edit(c["Options"]!.AsObject()));
+            await Refused(version,Wild(o=>o["Surprise"]=1),"executor-incompatible",version+" R01 wild: an unknown nested option blocks");
+            await Refused(version,Wild(o=>o.Remove("UniquePerTable")),"executor-incompatible",version+" R01 wild: a missing option blocks");
+            await Refused(version,Wild(o=>o["BST"]=101),"executor-incompatible",version+" R01 wild: a value out of range blocks");
+            await Refused(version,Wild(o=>o["BST.0.Color"]=1),"config-invalid",version+" R01 wild: an unknown range field blocks");
+            await Refused(version,Wild(o=>o.Remove("BST.1.MinBST")),"config-invalid",version+" R01 wild: an incomplete range blocks");
+            await Refused(version,Wild(o=>{foreach(var key in o.Select(p=>p.Key).Where(k=>k.StartsWith("BST.1.")).ToArray())o.Remove(key);}),"config-invalid",version+" R01 wild: a gap between ranges blocks");
+        }
+        {
+            var wild=Record(GameVersion.USUM,s=>Cases(GameVersion.USUM,"").Single(c=>c.Label=="wild").Apply(s,1));
+            await Refused(GameVersion.USUM,Retemplate(wild.Profile,t=>t[Key(t,"version")]=2),"executor-incompatible","R01 wild template: another version blocks");
+            await Refused(GameVersion.USUM,Retemplate(wild.Profile,t=>t[Key(t,"game")]="ORAS"),"executor-incompatible","R01 wild template: another game blocks");
+            await Refused(GameVersion.USUM,Retemplate(wild.Profile,t=>t[Key(t,"g1")]=false),"config-mismatch","R02 wild: a template that disagrees with the options is not silently replaced");
+            await Equivalent(GameVersion.USUM,Retemplate(wild.Profile,_=>{}),wild.Result,"R02 wild: the same template written otherwise is equivalent");
+        }
+        if(OperatingSystem.IsWindows())
+            foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})
+            {
+                // The rules of the trainer selected in the editor (not the first one) are part of the controls.
+                var trainers=Record(version,s=>
+                {
+                    var t=new GameTrainerService(s);t.SelectOptionsEntry(2);var o=Options(t);if(s.Generation==6)o["CHK_StoryMEvos"]=0;
+                    t.Apply(t.Preview(o,[1,2],Seed(1)));
+                },true);
+                var controls=trainers.Profile.Operations[0].Config["Controls"]!.AsObject();
+                var valid=await Try(version,trainers.Profile,true);
+                check(controls["Rule.2.CapUse"] is not null&&controls["Rule.1.CapUse"] is null&&valid.Code is null&&Same(trainers.Result,valid.After),
+                    version+" R01 trainers: the rules of another selected trainer run as recorded ["+(valid.Code??"ran")+"]");
+                ProfileV2Document Controls(Action<JsonObject> edit)=>Configure(trainers.Profile,c=>edit(c["Controls"]!.AsObject()));
+                await Refused(version,Controls(o=>o["CHK_Surprise"]=1),"executor-incompatible",version+" R01 trainers: an unknown control blocks",true);
+                await Refused(version,Controls(o=>o.Remove("CHK_RandomPKM")),"executor-incompatible",version+" R01 trainers: a missing control blocks",true);
+                await Refused(version,Controls(o=>o["CHK_RandomPKM"]=2),"executor-incompatible",version+" R01 trainers: a value out of range blocks",true);
+                await Refused(version,Controls(o=>o.Remove("Rule.2.LevelCap")),"executor-incompatible",version+" R01 trainers: an incomplete trainer rule blocks",true);
+                await Refused(version,Controls(o=>o["Rule.999999.CapUse"]=0),"executor-incompatible",version+" R01 trainers: a rule for a trainer the game does not have blocks",true);
+                await Refused(version,Controls(o=>o["Rule.x.CapUse"]=0),"config-invalid",version+" R01 trainers: a malformed rule key blocks",true);
+                await Refused(version,Controls(o=>o["BST.0.Color"]=0),"config-invalid",version+" R01 trainers: an unknown range field blocks",true);
+                await Refused(version,Retemplate(trainers.Profile,t=>t["Surprise"]=1),"executor-incompatible",version+" R01 trainer template: an unknown member blocks",true);
+                await Refused(version,Retemplate(trainers.Profile,t=>t[Key(t,"Game")]="ORAS"),"executor-incompatible",version+" R01 trainer template: another game blocks",true);
+                await Refused(version,Retemplate(trainers.Profile,t=>
+                {
+                    var caps=t[Key(t,"LevelCaps")]!.AsObject();
+                    caps[Key(caps,"Trainers")]!.AsArray().Add(new JsonObject{["TrainerID"]=60000,["Use"]=true});
+                }),"executor-incompatible",version+" R01 trainer template: a rule for a trainer the game does not have blocks",true);
+                // The controls win over the template in the engine: a template that says otherwise would be silently overridden.
+                await Refused(version,Retemplate(trainers.Profile,t=>
+                {
+                    var caps=t[Key(t,"LevelCaps")]!.AsObject();string gap=Key(caps,"PreviousTrainerGap");
+                    caps[gap]=caps[gap]!.GetValue<int>()==7?8:7;
+                }),"config-mismatch",version+" R02 trainers: a template that disagrees with the controls blocks",true);
+                await Equivalent(version,Retemplate(trainers.Profile,_=>{},indented:true),trainers.Result,version+" R02 trainers: the same template written otherwise is equivalent",true);
+                await Equivalent(version,Controls(o=>{foreach(string key in ProfileTrainersExecutor.HistoricalControls)o.Remove(key);}),trainers.Result,
+                    version+" R02 trainers: controls recorded before Progressive Move Power are equivalent",true);
+            }
+        {
+            var egg=Record(GameVersion.USUM,s=>Cases(GameVersion.USUM,"").Single(c=>c.Label=="egg").Apply(s,1));
+            int count;using(var f=Project(GameVersion.USUM))count=new GameEggMoveService(Open(f)).Entries.Count;
+            await Equivalent(GameVersion.USUM,Configure(egg.Profile,c=>c["Scope"]=new JsonArray(Enumerable.Range(1,count).Reverse().Select(i=>(JsonNode)JsonValue.Create(i)!).ToArray())),
+                egg.Result,"R02 scope: every record listed, in any order, is All");
+            var level=Record(GameVersion.USUM,s=>{var l=new GameLevelUpService(s);l.ApplyRandomization(l.PrepareSeededRandomization(LevelUp with {ScalePowerByLevel=false},Seed(1)));});
+            await Equivalent(GameVersion.USUM,Configure(level.Profile,c=>
+            {
+                c["Settings"]!.AsObject().Remove("ScalePowerByLevel");
+                c["Exclusions"]=new JsonArray(c["Exclusions"]!.AsArray().Reverse().Select(n=>n!.DeepClone()).ToArray());
+            }),level.Result,"R02 level up: exclusions as a set and an older record without the power order are equivalent");
+
+            // The state an earlier operation leaves is checked again: here it changes the number of types before the moves run.
+            var moves=Record(GameVersion.USUM,s=>Cases(GameVersion.USUM,"").Single(c=>c.Label=="moves").Apply(s,1));
+            using var target=Project(GameVersion.USUM);var session=Open(target);var before=Files(session);
+            var reference=target.Game.GetGARCReference("gametext");
+            byte[] text=TextFile.GetBytes(target.Game,Enumerable.Range(0,999).Select(i=>"Entry"+i).ToArray());
+            string temporary=Path.Combine(target.Root,"..",Guid.NewGuid().ToString("N"));
+            target.WriteGarc(temporary,Enumerable.Range(0,target.Game.GameText.Max(row=>row.Index)+1).Select(_=>text).ToArray(),reference);
+            byte[] fewer=File.ReadAllBytes(temporary);File.Delete(temporary);
+            var rewrite=new Rewrite(Enumerable.Range(0,10).Select(language=>Path.GetRelativePath(target.Root,
+                Path.Combine(target.Game.RomFS,reference.GetRelativeGARC(language,"gametext").Reference))).ToArray(),fewer);
+            var first=moves.Profile.Operations[0] with {Id=Id(500).ToString("D"),Type="shops.presets",Algo=OperationTypeRegistry.Get("shops.presets").Algorithm,
+                Title="Cambia los tipos",Config=new JsonObject(),Rng=new(ProfileOperationRegistry.RngNone),Reproduction=new("exact"),After=[],Inputs=null};
+            var both=With(moves.Profile,first,moves.Profile.Operations[0] with {After=[],Inputs=null});
+            var plan=ProfileRunner.Plan(both,session,new(),new ProfileExecutorRegistry([rewrite,new ProfileMovesExecutor()]));
+            check(plan.Executable&&await Code(()=>ProfileRunner.ExecuteAsync(plan,session))=="executor-incompatible"&&rewrite.Ran&&Same(before,Files(Open(target))),
+                "R02 staging: compatibility is checked again on what the earlier operations leave"+Why(plan));
+        }
+    }
+
+    /// <summary>Test executor of a type without a production one: writes the same bytes into some files of the stage.</summary>
+    private sealed class Rewrite(string[] files,byte[] bytes):ProfileOperationExecutor
+    {
+        internal bool Ran;
+        internal override IReadOnlyCollection<string> Types=>["shops.presets"];
+        internal override ProfileUnitResult Execute(ProfileUnitContext c)
+        {
+            foreach(string file in files)if(c.Stage.Exists(file))c.Stage.Write(file,bytes);
+            Ran=true;return new(){Potential="exact"};
+        }
     }
 
     // ---- modern and legacy operations in one profile ------------------------------------------------------------------

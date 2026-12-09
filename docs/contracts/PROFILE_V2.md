@@ -335,11 +335,31 @@ No añaden ningún motor. Cada ejecutor abre el staging como proyecto, llama a l
 
 Todos en XY, ORAS, SM y USUM. Entrenadores requiere Windows.
 
-**Validación.** El esquema del registro sigue abierto para leer: un perfil anterior se lee igual. Para ejecutar, la configuración debe tener exactamente los campos del editor, con sus tipos y rangos (`config-invalid`). Una opción desconocida no se ignora y una ausente no se completa. La única excepción son los campos del motor de evoluciones que la variante registrada no lee. Lo que depende del proyecto (opciones de otra generación, número de tipos, tablas ausentes) da `executor-incompatible`.
+**Validación.** El esquema del registro sigue abierto para leer: un perfil anterior se lee igual. Para ejecutar, la configuración debe tener exactamente los campos del editor, con sus tipos y rangos (`config-invalid`). Una opción desconocida no se ignora y una ausente no se completa. Lo que depende del proyecto (opciones de otra generación, número de tipos, tablas ausentes, catálogo del motor) da `executor-incompatible`.
+
+**Controles dinámicos** (entrenadores y salvajes):
+- Los rangos `BST.i.campo` son consecutivos desde 0, cada uno con sus cinco campos.
+- Las opciones se comprueban contra el catálogo que ofrece el servicio con el template registrado: sin claves desconocidas ni ausentes y dentro de sus rangos.
+- Las reglas individuales `Rule.<id>.*` son las del entrenador que estaba seleccionado al capturar, no necesariamente el primero. Cada identificador debe existir en el juego y estar completo (`ZMove` solo en Gen7).
+
+**Templates incorporados.** Se comprueban antes de usar sus reglas, con la versión, el juego y los rangos que exige el editor.
+- Entrenadores: además, lectura estricta (un miembro desconocido bloquea) y ninguna regla de un entrenador inexistente.
+- Wild: las propiedades que el formato v1 no define se admiten, porque el editor las conserva por contrato y el motor no las lee.
+
+**Compatibilidad en el staging.** Todo lo que depende del proyecto se comprueba al planificar y otra vez sobre el estado que dejan las operaciones anteriores.
+
+**Equivalencia.** Lo que usó el motor debe ser lo declarado, también el template; si no, la aplicación se bloquea sin escribir (`config-mismatch`). Los valores iguales son iguales se escriban como se escriban. Además, solo se acreditan estas normalizaciones:
+- un alcance que enumera todos los registros equivale a `All`, y su orden no cuenta;
+- las exclusiones de Level Up son un conjunto;
+- un registro de Level Up sin `ScalePowerByLevel` corre con él desactivado;
+- unos controles de entrenadores anteriores a Progressive Move Power (sin `GlobalMoves.MovePower` ni `GlobalMoves.MovePowerGuarantee`) los toman del template restaurado;
+- un template es el mismo si su JSON lo es, con un miembro ausente equivalente a uno nulo.
+
+Los campos del motor de evoluciones que la variante registrada no lee se completan con sus valores neutros y no forman parte de la configuración.
 
 **Semillas y aislamiento.** Cada ejecución corre en un ámbito propio con los estados estáticos canónicos y lo restaura todo al terminar. Una `legacy-int32` conserva su valor, negativos incluidos, y parte de esos estados canónicos. Una operación determinista no recibe semilla. Entrenadores abre el ámbito en el hilo de su motor.
 
-**Registro.** El historial guarda la configuración y los contenidos con los que corrió el motor. Si difieren de los declarados, el informe lo avisa. Su potencial es el que da el servicio (nunca por encima del de la operación) y nada queda verificado.
+**Registro.** El historial guarda la configuración y los contenidos con los que corrió el motor. Si se normalizaron, el informe lo avisa. Su potencial es el que da el servicio (nunca por encima del de la operación) y nada queda verificado.
 
 **Límites.**
 - La comparación con el editor se hace con tablas sintéticas: no acredita la reproducción exacta en una ROM real ni en el juego.
