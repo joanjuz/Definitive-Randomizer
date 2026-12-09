@@ -192,7 +192,7 @@ Las opciones fijan la hora, el nombre, el autor, la descripción, la identidad d
 - Sin receta incorporada, sin semilla o con una receta que no se puede convertir, la aplicación se omite.
 
 **Bloques compuestos** (templates del estudio):
-- Un bloque completo (`BlockComplete`) cuyas partes son consecutivas es una sola operación, en la posición de su cierre. Se le quitan las identidades del bloque (`Block`, `Role`, `Parts`) y reúne las huellas y precondiciones de sus partes.
+- Un bloque completo (`BlockComplete`) cuyas partes son consecutivas es una sola operación, en la posición de su cierre. Se le quitan las identidades del bloque (`Block`, `Role`, `Parts`) y reúne las huellas y precondiciones de sus partes, con la procedencia de cada una (P1.4-D2, R01): la precondición de una parte describe el archivo o registro *antes de esa parte*. Solo viaja la que recae sobre algo que ninguna parte anterior modificó (es el estado inicial del bloque); repetida con la misma huella se conserva una vez. Si una parte posterior exige un registro, rango de bytes o archivo que una parte anterior cambió (estado intermedio que el perfil no puede representar ni comprobar), o dos partes dan huellas distintas a la misma referencia, el bloque completo se omite con el diagnóstico `block-precondition` en todas sus partes: ninguna condición obligatoria desaparece en silencio. Lo que una parte modificó son sus registros fingerprinted (los que difieren) o el archivo entero si no dejó ninguno. Los bloques sin precondiciones (el estudio no las captura) no cambian.
 - Si otro cambio se aplicó entre sus partes, el bloque no se traslada: se omite parte por parte (`block-interleaved`), porque su orden real no tiene representación.
 - Un bloque incompleto se omite, parte por parte; nunca se presenta como completo.
 
@@ -487,6 +487,8 @@ Sin motor nuevo. `template.csv` y `template.authored` ejecutan el servicio que u
 | `bundled-file` | el CSV que incluía la aplicación que lo usó (`ContentUsedSha256`) | igual; el registro conserva el origen declarado, tras comprobar que ajustes, alcance y reglas coinciden | XY, ORAS, USUM (no SM) |
 | `built-in` | las reglas internas serializadas (`rules-json`) | `GameMoveService.PreviewBuiltInBalance`: el mismo motor con las reglas de esta versión, solo si su serialización es byte a byte la registrada | XY, ORAS, USUM (no SM) |
 
+Las reglas internas se prueban de forma controlada (`BuiltIn` en `--profile-templates-review-only`): el CSV instalado se sustituye durante la prueba por uno sin filas (el editor cae a las reglas internas), por otro con filas de otro balance y por ninguno; en todos los casos el perfil da los bytes del editor, `ContentUsedSha256`, `RulesSha256` y `ContentSha256` coinciden con los del editor, y unas reglas incorporadas distintas, una huella de reglas ajena o declararlas como CSV se rechazan.
+
 Configuración: `Format`, `Semantics` (`Deterministic`), `TemplateKind` (`Moves` o `Evolutions`), `Scope`, `Settings` (solo `Moves`: ajustes de `BatchSettings`, sin semilla ni ruta), `Source` (`FileName` sin ruta y `Sha256`), `RulesSha256`, `ContentSha256`, y en el balance integrado `LegacyDefault`, `ContentFormat` y `ContentUsedSha256`. Cualquier otro campo se rechaza.
 
 - **Distinción de huellas.** `Source.Sha256` es el CSV elegido; `ContentUsedSha256` es lo que usó el balance integrado; `ContentSha256` identifica lo que hace la operación (tipo, alcance, ajustes, contenido) y se recalcula con el CSV incorporado (`TemplateApplicationHistory.Validate`); `RulesSha256` es la huella de las filas que el analizador lee *en este proyecto* (mismos nombres y catálogo). Al planificar y al ejecutar, si el proyecto interpreta el contenido de otro modo se bloquea (`executor-incompatible`/`config-mismatch`). Un perfil sin `RulesSha256` se ejecuta pero no se acredita por encima de `rules`.
@@ -510,13 +512,17 @@ Los cinco tipos del estudio con sus modalidades: `Moves`, `Evolutions`, `Stats`,
 
 **Sin ejecutor.** Ningún registro del historial lo produce: el template de estadísticas viaja dentro de `personal.modify` (`Template`, ya ejecutado por `ProfilePersonalExecutor`) o como `template.authored` de tipo `Stats`. No se inventa un formato histórico ni se duplica un ejecutor.
 
+### Integración
+
+`Integrated` (`--profile-templates-review-only`) reutiliza la fixture mixta de D1 (`ProfileManualChecks.MixedEditors`) y añade dos `template.csv` y dos `template.authored` a un perfil con bloque heredado (C2), C3, C4 y D1: mismos archivos que los editores, cada operación registrada una vez (los templates sin partes de bloque), un deshacer y un rehacer de la aplicación completa, y un fallo dentro de un ejecutor D2 (el ejecutor real se ejecuta y falla después, con unidades anteriores ya escritas en el staging): no queda archivo, entrada del historial ni carpeta de staging.
+
 ### Matriz de variantes
 
 | Tipo / variante | Familias | RNG | Potencial | Archivos | Prueba |
 | --- | --- | --- | --- | --- | --- |
 | `template.csv` evoluciones | XY, ORAS, SM, USUM | no | exact | evoluciones | editor ↔ perfil, byte a byte; ámbito parcial |
 | `template.csv` balance (custom) | XY, USUM | no | exact | movimientos (+ texto) | ídem; con y sin alcance |
-| `template.csv` balance incluido | XY, USUM | no | exact | movimientos | ídem (origen `bundled-file` o `built-in` según el entorno) |
+| `template.csv` balance incluido | XY, USUM | no | exact | movimientos | ídem (origen `bundled-file` o `built-in` según el entorno); `built-in` además controlado |
 | `template.authored` Moves / Evolutions / Stats | XY, USUM (Stats y Evolutions: las cuatro) | semilla registrada, no sortea | seeded | movimientos / evoluciones / Personal | ídem |
 | `template.authored` FieldItems | XY (Gen6), USUM | sí | seeded | scripts, código, objetos / encuentros | ídem; semilla sustituida |
 | `template.authored` Shops `Replace` | XY, ORAS (Gen6) | sí | seeded | código, objetos | ídem |

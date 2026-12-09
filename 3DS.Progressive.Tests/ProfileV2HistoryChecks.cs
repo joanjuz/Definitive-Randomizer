@@ -107,6 +107,7 @@ internal static class ProfileV2HistoryChecks
         }
         Mixed(check,reject);
         Blocks(check);
+        BlockPreconditions(check);
         Sources(check,Code);
         Contract(check,Code);
         Size(Code);
@@ -235,6 +236,61 @@ internal static class ProfileV2HistoryChecks
     }
 
     // ---- composed blocks ------------------------------------------------------------------------------------------
+
+    /// <summary>P1.4-D2 R01: where each precondition of a composed block comes from decides whether it travels.</summary>
+    internal static void BlockPreconditions(Action<bool,string> check)
+    {
+        static HistoryReference Rec(string r,char hash)=>new("record",r,H(hash));
+        // parts: (files written, preconditions captured before that part). The closing record carries none of its own.
+        (ProfileV2Document Doc,IReadOnlyList<HistoryDiagnostic> Diagnostics) Build((string[] Files,HistoryReference[] Pre)[] parts)
+        {
+            var f=new Fixture();string content=f.Blob(Encoding.UTF8.GetBytes("{\"Kind\":\"Trainers\"}"));
+            var rng=RngContext.Legacy(-9,RngContext.LocalRandom).Describe();
+            string app=Guid.NewGuid().ToString("D"),opId=Guid.NewGuid().ToString("D");
+            HistoryOperationRecord Part(string role,HistoryReference[] pre,JsonArray? ids=null,string coverage="partial")
+            {
+                var config=new JsonObject{["TemplateKind"]="Trainers",["Seed"]=-9,["Block"]=app,["Role"]=role};
+                if(ids is not null)config["Parts"]=ids;
+                return Fixture.Op("template.authored",config,rng,opId,app,coverage,coverage=="complete"?"seeded":"rules",[content],[],pre) with {OperationId=Guid.NewGuid().ToString("D")};
+            }
+            // Something else always travels, so that a blocked block is a diagnostic and not an empty history.
+            f.Add("Randomizar tutores",Fixture.Op("tutors.randomize",new JsonObject(),RngContext.Legacy(2,RngContext.LocalRandom).Describe(),potential:"seeded",deps:[File("romfs/a/0/0/8")]),["romfs/a/0/0/8"]);
+            var ids=new JsonArray();
+            for(int i=0;i<parts.Length;i++)ids.Add(f.Add("Template",Part(i==0?HistoryBlock.Start:HistoryBlock.Part,parts[i].Pre),parts[i].Files).Id.ToString("D"));
+            f.Add("Template",Part(HistoryBlock.Complete,[],ids,"complete"));
+            var made=f.Create();
+            return (made.Document,made.Diagnostics);
+        }
+        const string A="romfs/a/1/0/5",B="romfs/a/1/0/6",C="romfs/a/1/0/7",D="romfs/a/1/0/9";
+        static bool Same(IEnumerable<HistoryReference> got,params HistoryReference[] want)=>
+            got.Select(x=>(x.Kind,x.Ref,x.Sha256)).OrderBy(x=>x).SequenceEqual(want.Select(x=>(x.Kind,x.Ref,x.Sha256)).OrderBy(x=>x));
+        static ProfileV2Operation[] Authored(ProfileV2Document d)=>d.Operations.Where(o=>o.Type=="template.authored").ToArray();
+
+        // A valid initial condition, one over a record the earlier part did not change, and one independent of every write.
+        var ok=Build([([A],[Rec(A+"#3",'A')]),([B],[Rec(A+"#4",'B')]),([C],[Rec(D+"#1",'E')])]);
+        check(Authored(ok.Doc) is [{} o1]&&Same(o1.Preconditions,Rec(A+"#3",'A'),Rec(A+"#4",'B'),Rec(D+"#1",'E')),"BlockPre_InitialAndIndependentKept");
+        // The same record read by two parts with the same fingerprint stays once, and the same fingerprint is not a contradiction.
+        var repeated=Build([([B],[Rec(A+"#3",'A')]),([C],[Rec(A+"#3",'A')])]);
+        check(Authored(repeated.Doc) is [{} o2]&&Same(o2.Preconditions,Rec(A+"#3",'A')),"BlockPre_RepeatedCompatibleOnce");
+        // Two fingerprints for the same record over the initial state: contradictory, so the block does not travel.
+        var conflict=Build([([B],[Rec(A+"#3",'A')]),([C],[Rec(A+"#3",'B')])]);
+        check(Authored(conflict.Doc).Length==0&&conflict.Diagnostics.Count(x=>x.Code=="block-precondition")==3&&conflict.Doc.Coverage.Omitted.Any(x=>x.Reason.Contains("contradicen")),"BlockPre_DifferentFingerprintsBlock");
+        // A later condition over what an earlier part changed is an intermediate state: the block does not travel, with a diagnostic.
+        var later=Build([([A],[Rec(A+"#3",'A')]),([B],[Rec(A+"#3",'D')])]);
+        check(Authored(later.Doc).Length==0&&later.Diagnostics.Count(x=>x.Code=="block-precondition")==3&&later.Doc.Coverage.Omitted.Any(x=>x.Reason.Contains("intermedia")),"BlockPre_IntermediateStateBlocks");
+        // A part that changed the file without fingerprinting records changed all of it: any later condition on that file is intermediate.
+        var whole=Build([([A],[]),([B],[Rec(A+"#4",'B')])]);
+        check(Authored(whole.Doc).Length==0&&whole.Diagnostics.Any(x=>x.Code=="block-precondition"),"BlockPre_WholeFileWriteBlocks");
+        // A later condition over another record of the same file, or over a file the earlier part did not touch, is independent.
+        var other=Build([([A],[Rec(A+"#3",'A')]),([A],[Rec(A+"#4",'B')]),([B],[Rec(D+"#2",'C')])]);
+        check(Authored(other.Doc) is [{} o3]&&Same(o3.Preconditions,Rec(A+"#3",'A'),Rec(A+"#4",'B'),Rec(D+"#2",'C')),"BlockPre_OtherRecordsOfTheSameFileKept");
+        // Overlapping byte ranges are the same bytes; disjoint ones are not.
+        var ranges=Build([([A],[Rec(A+"@0x10+8",'A')]),([A],[Rec(A+"@0x14+8",'B')])]);
+        var disjoint=Build([([A],[Rec(A+"@0x10+8",'A')]),([A],[Rec(A+"@0x20+8",'B')])]);
+        check(Authored(ranges.Doc).Length==0&&Authored(disjoint.Doc).Length==1,"BlockPre_RangesOverlapOnlyWhenTheyShareBytes");
+        // A block without conditions is untouched.
+        check(Authored(Build([([A],[]),([B],[])]).Doc).Length==1,"BlockPre_OrdinaryBlockUnchanged");
+    }
 
     private static void Blocks(Action<bool,string> check)
     {

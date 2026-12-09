@@ -478,13 +478,16 @@ internal static class ProfileManualChecks
 
     // ---- a profile with the legacy engine, C3, C4 and D1 ----------------------------------------------------------------------
 
-    private static async Task Mixed(Action<bool,string> check)
+    /// <summary>The fixture of the mixed profile: archives, the Pickup tables and the repeated learnset.</summary>
+    internal static void MixedSetup(Fixture f){ModuleChecks.CreateArchives(f);HistoryCaptureChecks.SetupPickup(f);Repeated(f);}
+
+    /// <summary>
+    /// The editors of the mixed profile (legacy block, C3, C4 and D1), then <paramref name="extra"/> (P1.4-D2 adds its templates there).
+    /// Returns the profile of the history and the one that is carried: the fixture's own edit is already in every copy.
+    /// </summary>
+    internal static async Task<(ProfileV2Document Full,ProfileV2Document Carried)> MixedEditors(Fixture a,Action<GameProjectSession>? extra=null)
     {
         var version=GameVersion.XY;
-        Action<Fixture> setup=f=>{ModuleChecks.CreateArchives(f);HistoryCaptureChecks.SetupPickup(f);Repeated(f);};
-        string label="Mixed: ";
-        using var a=Project(version,setup);using var b=Project(version,setup);
-        var original=Files(Open(a));
         var recipe=GlobalTemplateDocument.Empty(version.ToString(),a.Game.Generation);
         NativeMasterBatchBridge.Capture(recipe,new MasterBatchState(BatchAction.PersonalRandomize,new(){Abilities=true},0),a.Game.Generation);
         recipe.SetSection("Actions",new JsonArray(new JsonObject{["Id"]="personal.randomize",["Parameters"]=new JsonObject()}));
@@ -495,7 +498,22 @@ internal static class ProfileManualChecks
         RandomMoves(Open(a),82);EditPp(Open(a),9);
         int index=Open(a).Entries.First().Index;var p=Open(a);var v=p.ReadPersonal(index);p.SavePersonal(index,v with{Speed=v.Speed==50?51:50});
         Learnset(Open(a));
+        extra?.Invoke(Open(a));
         var d=FromHistory(Open(a));
+        string setupId=d.Operations[0].Id,setupInstance=Records(Open(a))[0].InstanceId;
+        var carried=With(d,d.Operations.Skip(1).Select(o=>o with {After=o.After.Where(x=>x!=setupId).ToArray(),DependsOn=o.DependsOn?.Where(x=>x!=setupId).ToArray() is {Length:>0} k?k:null,
+            Preconditions=o.Preconditions.Where(x=>!(x.Kind=="operation"&&x.Ref==setupInstance)).ToArray()}).ToArray());
+        return (d,carried);
+    }
+
+    private static async Task Mixed(Action<bool,string> check)
+    {
+        var version=GameVersion.XY;
+        string label="Mixed: ";
+        using var a=Project(version,MixedSetup);using var b=Project(version,MixedSetup);
+        var original=Files(Open(a));
+        var (full,carried)=await MixedEditors(a);
+        var d=full;
         check(d.Operations.Select(o=>o.Type).SequenceEqual(["record.edit",ProfileOperationRegistry.LegacyBlock,"egg-moves.randomize","pickup.randomize","moves.randomize","record.edit","record.edit","record.edit"]),
             label+"a legacy block, C3, C4 and D1 in one profile ["+string.Join(",",d.Operations.Select(o=>o.Type))+"]");
         // The first one is the learnset the fixture saves with its editor.
@@ -503,9 +521,7 @@ internal static class ProfileManualChecks
         check(pokemon.Config["Classification"]!.GetValue<string>()=="after-random"&&pokemon.After.Contains(d.Operations[1].Id)&&pokemon.Preconditions.All(x=>x.Kind=="operation"),
             label+"a Pokémon edit after the legacy randomization keeps its order, without a fictitious record condition");
         // The fixture's own edit is already in every copy: the profile carries the rest.
-        string setupId=d.Operations[0].Id;
-        d=With(d,d.Operations.Skip(1).Select(o=>o with {After=o.After.Where(x=>x!=setupId).ToArray(),DependsOn=o.DependsOn?.Where(x=>x!=setupId).ToArray() is {Length:>0} k?k:null,
-            Preconditions=o.Preconditions.Where(x=>!(x.Kind=="operation"&&x.Ref==Records(Open(a))[0].InstanceId)).ToArray()}).ToArray());
+        d=carried;
         var plan=ProfileRunner.Plan(d,Open(b),new());
         check(plan.Executable,label+"it plans"+Why(plan));
         if(!plan.Executable)return;
@@ -517,7 +533,7 @@ internal static class ProfileManualChecks
         ProfileRunner.Redo(Open(b),report.ApplicationId);
         check(Same(applied,Files(Open(b)))&&Records(Open(b)).Length==d.Operations.Length+1,label+"redo brings it back");
         // A failure in the last operation leaves nothing behind.
-        using var g=Project(version,setup);var before=Files(Open(g));string journal=HistorySha(Open(g));
+        using var g=Project(version,MixedSetup);var before=Files(Open(g));string journal=HistorySha(Open(g));
         var broken=d.Operations.Select((o,i)=>i==d.Operations.Length-1?o with {Config=Mutate(o.Config,c=>c["Removed"]![0]!["Move"]=999)}:o).ToArray();
         var failed=await Try(With(d,broken),g);
         check(failed.Code is "executor-incompatible" or "precondition-failed"&&Same(before,Files(Open(g)))&&journal==HistorySha(Open(g)),label+"a failure in the last operation writes nothing ["+failed.Code+": "+failed.Message+"]");

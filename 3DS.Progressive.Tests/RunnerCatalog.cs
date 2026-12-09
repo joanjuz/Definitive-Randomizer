@@ -80,6 +80,7 @@ internal static class RunnerCatalog
         new("--profile-editors-only","",RunnerCategory.Synthetic,true),
         new("--profile-manual-only","",RunnerCategory.Synthetic,true),
         new("--profile-templates-only","",RunnerCategory.Synthetic,true),
+        new("--profile-templates-review-only","",RunnerCategory.Synthetic,true),
         new("--profile-manual-review-only","",RunnerCategory.Synthetic,false),
         new("--history-capture-only","",RunnerCategory.Synthetic,true),
         new("--seed-only","",RunnerCategory.Synthetic,true),

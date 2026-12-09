@@ -232,10 +232,62 @@ internal static class ProfileV2FromHistory
             var all=parts.Append((Entry:entry,Op:op)).ToArray();
             var config=(JsonObject)op.Config.DeepClone();
             foreach(string key in new[]{"Block","Role","Parts"})config.Remove(key);
+            // P1.4-D2 R01: a part's precondition describes the file before THAT part ran. Only one over a file no earlier part wrote is
+            // the state the block starts from; one over a file an earlier part changed describes an intermediate state the profile can neither
+            // represent nor check, and two that claim the initial state with different fingerprints contradict each other. Never dropped quietly.
+            if(BlockPreconditionProblem(all) is {} blocked)
+            {
+                foreach(var p in all)Lose(p.Entry,p.Op,"block-precondition",blocked);
+                return;
+            }
             var omissions=new List<ProfileV2Omission>();
             _notes.Add("Template compuesto «"+Title(entry,op.Type)+"»: una operación con sus "+(all.Length-1).ToString(CultureInfo.InvariantCulture)+" partes.");
             Regular(entry,op,all.Select(p=>p.Entry).ToArray(),config,all.SelectMany(p=>p.Op.Dependencies).ToArray(),
                 all.SelectMany(p=>p.Op.Preconditions).DistinctBy(r=>(r.Kind,r.Ref)).ToArray(),omissions,all.Select(p=>p.Op.InstanceId));
+        }
+
+        private static string? BlockPreconditionProblem(IReadOnlyList<(HistoryEntry Entry,HistoryOperationRecord Op)> parts)
+        {
+            // What each part changed: the records its editor fingerprinted (only those that differ), or the whole file when it left none.
+            var written=new List<(string File,string? Ref)>();
+            var initial=new Dictionary<(string,string),string?>();
+            foreach(var (entry,op) in parts)
+            {
+                var own=op.Preconditions.Where(p=>p.Kind is "file" or "record").ToArray();
+                foreach(var p in own)
+                {
+                    if(written.Any(w=>w.File==File(p.Ref)&&(w.Ref is null||Overlap(w.Ref,p))))
+                        return "Una parte posterior del template compuesto exige el estado de «"+p.Ref+"» después de que una parte anterior lo modificó: esa condición intermedia no se puede representar ni comprobar en el perfil, y no se traslada el bloque.";
+                    if(initial.TryGetValue((p.Kind,p.Ref),out var known)&&!string.Equals(known,p.Sha256,StringComparison.OrdinalIgnoreCase))
+                        return "Dos partes del template compuesto exigen huellas distintas para «"+p.Ref+"» sobre el estado inicial: las condiciones se contradicen y no se traslada el bloque.";
+                    initial[(p.Kind,p.Ref)]=p.Sha256;
+                }
+                foreach(var f in entry.Files)
+                {
+                    string file=File(f.Path);
+                    var records=own.Where(p=>p.Kind=="record"&&File(p.Ref)==file).ToArray();
+                    if(own.Any(p=>p.Kind=="file"&&File(p.Ref)==file)||records.Length==0)written.Add((file,null));
+                    else foreach(var r in records)written.Add((file,r.Ref));
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Whether a precondition touches what an earlier part wrote: the same member or part, or an overlapping byte range.</summary>
+        private static bool Overlap(string written,HistoryReference p)
+        {
+            if(written==p.Ref)return true;
+            static bool Range(string r,out int start,out int length)
+            {
+                start=length=0;int at=r.LastIndexOf("@0x",StringComparison.Ordinal);
+                if(at<0)return false;
+                var n=r[(at+3)..].Split('+');
+                return n.Length==2&&int.TryParse(n[0],NumberStyles.HexNumber,CultureInfo.InvariantCulture,out start)&&int.TryParse(n[1],NumberStyles.None,CultureInfo.InvariantCulture,out length);
+            }
+            if(Range(written,out int s1,out int l1)&&Range(p.Ref,out int s2,out int l2))return s1<s2+l2&&s2<s1+l1;
+            // A member against a part of it (file#i against file#i/j), or an unreadable shape: assumed to overlap.
+            static string? Member(string r){int h=r.IndexOf('#');if(h<0)return null;string m=r[(h+1)..];int cut=m.IndexOf('/');return cut<0?m:m[..cut];}
+            return Member(written) is {} a&&Member(p.Ref) is {} b?a==b:true;
         }
 
         /// <summary>

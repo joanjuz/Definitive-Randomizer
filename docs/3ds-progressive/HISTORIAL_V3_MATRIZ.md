@@ -37,7 +37,7 @@ Semilla **dr-seed-1**: la acción directa del editor es una operación `dr-seed-
 | Disfraz, Sistema Alfa, Mega Ability Sync, O-Poderes, Caramelo, zonas de captura, recordador USUM, Mega desde el inicio, obediencia, clases de entrenadores | según juego | según juego | según juego | según juego | clasificación | C | no | bytes afectados | exact | payloads acreditados por sus propias suites |
 | Recetas CRO externas | según juego | según juego | según juego | según juego | clasificación | N | no | bytes afectados | none | contienen bytes del juego |
 | Templates CSV (movimientos, evoluciones) | sí | sí | evoluciones | sí | XY, USUM | C, también el CSV incluido | no | CSV incorporado | exact | ejecutor en Profile V2 (P1.4-D2); el balance incluido no existe en SM |
-| Templates del estudio | sí | sí | sí | sí | XY, USUM | C solo con su cierre y todas sus partes | propia | plantilla incorporada | seeded | ejecutor en Profile V2 (P1.4-D2); tiendas Gen7 y BattlePatch de código bloqueados (D4) |
+| Templates del estudio | sí | sí | sí | sí | XY, USUM | C solo con su cierre y todas sus partes; sin condiciones intermedias contradictorias (`block-precondition`) | propia | plantilla incorporada | seeded | ejecutor en Profile V2 (P1.4-D2); tiendas Gen7 y BattlePatch de código bloqueados (D4) |
 | Global Template | sí | sí | sí | sí | XY, USUM (motor: USUM) | C; P si el filtrado omite algo | global | receta filtrada | seeded | semántica heredada |
 | Textos y diálogos | sí | sí | sí | sí | USUM | L | textos aleatorios | ninguna con contenido | none | |
 | GARC Shuffler | sí | sí | — | — | ORAS | L | propia | ninguna | none | |

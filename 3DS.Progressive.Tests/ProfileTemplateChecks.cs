@@ -113,6 +113,8 @@ internal static class ProfileTemplateChecks
         await Steps(check,"Families",Families);
         await Steps(check,"Mixed",Mixed);
         await Steps(check,"Owned",Owned);
+        await Steps(check,"BuiltIn",BuiltIn);
+        await Steps(check,"Integrated",Integrated);
     }
     private static async Task Steps(Action<bool,string> check,string label,Func<Action<bool,string>,Task> run)
     {
@@ -343,18 +345,24 @@ internal static class ProfileTemplateChecks
     {
         var version=GameVersion.XY;string label=version+" blocks: ";
         void Part(GameProjectSession p,int id,int pp){var m=new GameMoveService(p);var v=m.Read(id);m.Save(id,v with{PP=pp});}
-        // A block of two saves over the same record: the profile asks of the first state, not of the second.
+        // A block of saves over different records: each condition is of the state the block starts from, and all of them travel.
         using var a=Project(version,Archives);var p=Open(a);var t=Studio(p,"Moves");
         var payload=AuthoredTemplate.Store(p,t);payload["Seed"]=31;
-        using(var block=HistoryBlock.Authored(t,31)){Part(p,9,21);Part(p,9,22);Part(p,11,23);p.History.RecordTemplateUse(payload);}
+        using(var block=HistoryBlock.Authored(t,31)){Part(p,9,21);Part(p,11,23);p.History.RecordTemplateUse(payload);}
         var d=FromHistory(Open(a));var op=d.Operations.Single(o=>o.Type=="template.authored");
         var records=Records(Open(a));var parts=records.Where(r=>r.Config["Block"] is not null&&r.Config["Role"]?.GetValue<string>()!="complete").ToArray();
-        check(parts.Length==3&&d.Operations.Count(o=>o.Type=="template.authored")==1,label+"three saves and a closing record become one operation");
-        var first=parts[0].Preconditions.Select(x=>(x.Kind,x.Ref,x.Sha256)).ToHashSet();
-        check(op.Preconditions.All(x=>first.Contains((x.Kind,x.Ref,x.Sha256))||parts.Skip(1).SelectMany(q=>q.Preconditions).Any(y=>(y.Kind,y.Ref)==(x.Kind,x.Ref))&&!parts.Take(1).SelectMany(q=>q.Preconditions).Any(y=>(y.Kind,y.Ref)==(x.Kind,x.Ref)))&&
-              op.Preconditions.GroupBy(x=>(x.Kind,x.Ref)).All(g=>g.Count()==1),label+"a record touched by several parts keeps the condition of the state before the first one");
+        check(parts.Length==2&&d.Operations.Count(o=>o.Type=="template.authored")==1,label+"two saves and a closing record become one operation");
+        // What the studio captures for its parts carries no record condition (HistoryBlock.AuthoredCapture has none): nothing to keep or lose, and the
+        // proof of the conditions themselves is in ProfileV2HistoryChecks (BlockPre_*, with parts that really carry them).
+        var expected=parts.SelectMany(q=>q.Preconditions).Select(x=>(x.Kind,x.Ref,x.Sha256)).ToHashSet();
+        check(op.Preconditions.Select(x=>(x.Kind,x.Ref,x.Sha256)).ToHashSet().SetEquals(expected)&&op.Preconditions.GroupBy(x=>(x.Kind,x.Ref)).All(g=>g.Count()==1),
+            label+"the conditions the parts captured (none for the studio) are the ones the operation has");
         using var b=Project(version,Archives);var plan=ProfileRunner.Plan(d,Open(b),new());
-        check(plan.Executable,label+"its conditions hold on the state before the whole block"+Why(plan));
+        check(plan.Executable,label+"it plans on the state before the whole block"+Why(plan));
+        // Two saves of the same record without conditions stay one portable operation: the profile re-runs the template, not the saves.
+        using var twice=Project(version,Archives);var pt=Open(twice);var tt=Studio(pt,"Moves");var payloadT=AuthoredTemplate.Store(pt,tt);payloadT["Seed"]=31;
+        using(var block=HistoryBlock.Authored(tt,31)){Part(pt,9,21);Part(pt,9,22);pt.History.RecordTemplateUse(payloadT);}
+        check(FromHistory(Open(twice)).Operations.Count(o=>o.Type=="template.authored")==1,label+"a block without conditions stays portable however its saves overlap");
         // Incomplete, undone or interleaved blocks never become an operation.
         using var open=Project(version,Archives);var po=Open(open);using(var block=HistoryBlock.Authored(t,31)){Part(po,9,21);}
         check(NoTemplate(Open(open)),label+"an unclosed block is not carried over");
@@ -434,6 +442,146 @@ internal static class ProfileTemplateChecks
             Clean(folder);
         }
         await Task.CompletedTask;
+    }
+
+    // ---- coordinator review: R01 blocks (Blocks), R02 built-in rules, R03 whole integration ----------------------------------------------
+
+    /// <summary>The balance CSV the application installs for a generation, replaced for the length of a test and put back after it.</summary>
+    private sealed class InstalledBalance:IDisposable
+    {
+        private readonly string _path;private readonly byte[]? _original;
+        internal InstalledBalance(int generation,string? content)
+        {
+            _path=OptionalTemplates.LegacyMoveTemplate(generation);_original=File.Exists(_path)?File.ReadAllBytes(_path):null;
+            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+            if(content is null)File.Delete(_path);else File.WriteAllText(_path,content);
+        }
+        public void Dispose(){if(_original is null)File.Delete(_path);else File.WriteAllBytes(_path,_original);}
+    }
+
+    private static async Task BuiltIn(Action<bool,string> check)
+    {
+        foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})
+        {
+            string label=version+" built-in rules: ";int generation=version==GameVersion.XY?6:7;string folder=Folder();
+            var rules=BuiltInMoveBalance.ForGeneration(generation);
+            check(rules.Length>1,label+"the engine has built-in rules for this generation ["+rules.Length+" rows]");
+            byte[] bytes=JsonSerializer.SerializeToUtf8Bytes(rules);string used=ProjectHistory.Hash(bytes);
+            // The installed CSV has no rows, so the editor itself falls back to the built-in rules: the same path the profile must reproduce.
+            using(new InstalledBalance(generation,"# controlled test: this installed balance has no rows\n"))
+            {
+                using var a=Project(version,Archives);ApplyShipped(Open(a));var edited=Files(Open(a));
+                var record=Records(Open(a))[^1];
+                check(record.Config["TemplateOrigin"]?.GetValue<string>()=="built-in"&&record.Config["ContentFormat"]?.GetValue<string>()=="rules-json"&&record.Config["ContentUsedSha256"]?.GetValue<string>()==used,
+                    label+"the editor recorded the built-in rules, their bytes and their fingerprint");
+                var d=FromHistory(Open(a));var op=d.Operations[0];
+                check(op.Type=="template.csv"&&op.Embedded.Contains(used)&&ProfileV2Legacy.Bytes(d.Embedded[used]).AsSpan().SequenceEqual(bytes)&&
+                      op.Config["RulesSha256"]?.GetValue<string>() is {Length:64}&&op.Config["RulesSha256"]!.GetValue<string>()==record.Config["RulesSha256"]?.GetValue<string>(),
+                    label+"the profile carries the same rules bytes and the same RulesSha256");
+                // Independence from the installed CSV: the same file with rows of another balance, and no file at all.
+                string other=MoveCsv(Open(a),folder,"installed.csv","77","9");string rows=File.ReadAllText(other);
+                foreach(var (name,content) in new[]{("another installed balance",rows),("no installed balance",(string?)null)})
+                {
+                    using(new InstalledBalance(generation,content))
+                    {
+                        using var b=Project(version,Archives);var (code,message)=await Try(d,b);
+                        check(code is null&&Same(edited,Files(Open(b))),label+"the bytes of the editor with "+name+" ["+(code??"ran")+": "+message+"]");
+                        if(code is not null)continue;
+                        var rebuilt=Records(Open(b))[^1];
+                        check(rebuilt.Config["TemplateOrigin"]?.GetValue<string>()=="built-in"&&rebuilt.Config["ContentUsedSha256"]?.GetValue<string>()==used&&
+                              rebuilt.Config["RulesSha256"]?.GetValue<string>()==record.Config["RulesSha256"]?.GetValue<string>()&&rebuilt.Config["ContentFormat"]?.GetValue<string>()=="rules-json"&&
+                              rebuilt.Config["ContentSha256"]?.GetValue<string>()==record.Config["ContentSha256"]?.GetValue<string>(),label+"the rebuilt configuration is the editor's ("+name+")");
+                    }
+                }
+                // Embedded rules that are not the ones the engine accredits for this generation never run, however they are fingerprinted.
+                var changed=rules.Skip(1).ToArray();byte[] fake=JsonSerializer.SerializeToUtf8Bytes(changed);string fakeSha=ProjectHistory.Hash(fake);
+                var config=(JsonObject)op.Config.DeepClone();config["ContentUsedSha256"]=fakeSha;config["ContentSha256"]=TemplateApplicationHistory.ContentHash(config);
+                var forged=Reseal(d with {Operations=[op with {Config=config,Embedded=[fakeSha]}],Embedded=new Dictionary<string,ProfileV2Content>{[fakeSha]=new("application/json",Encoding.UTF8.GetString(fake))}});
+                await Refused(forged,version,Archives,check,label+"different embedded built-in rules are refused","executor-incompatible","config-invalid");
+                await Refused(Configure(d,o=>o["RulesSha256"]=new string('C',64)),version,Archives,check,label+"a rules fingerprint the engine does not give is refused","executor-incompatible","config-mismatch");
+                var noRows=(JsonObject)op.Config.DeepClone();noRows["ContentFormat"]="csv";noRows["ContentSha256"]=TemplateApplicationHistory.ContentHash(noRows);
+                await Refused(Configure(d,o=>{o["ContentFormat"]="csv";o["ContentSha256"]=TemplateApplicationHistory.ContentHash(o);}),version,Archives,check,label+"built-in rules declared as a CSV are refused","executor-incompatible","config-invalid");
+            }
+            Clean(folder);
+        }
+    }
+
+    /// <summary>Runs the real executor of a type, then fails on one operation: a failure inside the run, after earlier units wrote the stage.</summary>
+    private sealed class FailAfter(ProfileOperationExecutor inner,string failOn):ProfileOperationExecutor
+    {
+        internal int Ran;
+        internal override IReadOnlyCollection<string> Types=>inner.Types;
+        internal override bool Grouped=>inner.Grouped;
+        internal override bool Supports(ProfileV2Operation op)=>inner.Supports(op);
+        internal override string? ConfigProblem(ProfileV2Operation op)=>inner.ConfigProblem(op);
+        internal override string? Compatibility(ProfileV2Document d,IReadOnlyList<ProfileV2Operation> unit,ProfileTarget target,GameProjectSession session)=>inner.Compatibility(d,unit,target,session);
+        internal override IReadOnlyCollection<string>? MayWrite(ProfileV2Operation op,GameProjectSession session)=>inner.MayWrite(op,session);
+        internal override bool IsolatesItself=>inner.IsolatesItself;
+        internal override bool? Precondition(IProfileFiles files,ProfileV2Operation op,HistoryReference p)=>inner.Precondition(files,op,p);
+        internal override ProfileUnitResult Execute(ProfileUnitContext c)
+        {
+            var result=inner.Execute(c);Ran++;
+            if(c.Operation.Id==failOn)throw new InvalidOperationException("Fallo sintético después de ejecutar el ejecutor real sobre el staging.");
+            return result;
+        }
+    }
+    private static ProfileExecutorRegistry Failing(string type,FailAfter wrapper)=>new(ProfileExecutorRegistry.Default.Types.Select(t=>ProfileExecutorRegistry.Default.Find(t)!).Distinct()
+        .Where(e=>!e.Types.Contains(type)).Append(wrapper));
+    private static int Workspaces()=>Directory.Exists(Path.GetTempPath())?Directory.EnumerateDirectories(Path.GetTempPath(),ProfileStage.Prefix+"*").Count():0;
+
+    /// <summary>The mixed fixture of D1 with D2 templates over the legacy block, C3, C4 and D1: one application, one undo, one redo, one failure.</summary>
+    private static async Task Integrated(Action<bool,string> check)
+    {
+        string label="Integrated: ";string folder=Folder();
+        using var a=Project(GameVersion.XY,ProfileManualChecks.MixedSetup);using var b=Project(GameVersion.XY,ProfileManualChecks.MixedSetup);using var g=Project(GameVersion.XY,ProfileManualChecks.MixedSetup);
+        using var h=Project(GameVersion.XY,ProfileManualChecks.MixedSetup);
+        var original=Files(Open(a));
+        var (full,carried)=await ProfileManualChecks.MixedEditors(a,s=>
+        {
+            ApplyEvo(s,EvoCsv(s,folder));
+            Use(s,Studio(s,"Stats"),31);
+            ApplyMoves(s,MoveCsv(s,folder));
+            Use(s,Studio(s,"Moves"),31);
+        });
+        var d=carried;string[] types=d.Operations.Select(o=>o.Type).ToArray();
+        check(new[]{ProfileOperationRegistry.LegacyBlock,"egg-moves.randomize","pickup.randomize","moves.randomize","record.edit","template.csv","template.authored"}.All(types.Contains)&&
+              types.Count(t=>t=="template.csv")==2&&types.Count(t=>t=="template.authored")==2&&types.Count(t=>t=="record.edit")>=2,label+"legacy block, C3, C4, D1 and D2 in one profile ["+string.Join(",",types)+"]");
+        var plan=ProfileRunner.Plan(d,Open(b),new());
+        check(plan.Executable,label+"it plans"+Why(plan));
+        if(!plan.Executable)return;
+        var report=await ProfileRunner.ExecuteAsync(plan,Open(b));
+        check(Same(Files(Open(a)),Files(Open(b))),label+"the same files as the editors"+Differs(Files(Open(a)),Files(Open(b))));
+        var recorded=Records(Open(b));
+        check(recorded.Length==d.Operations.Length+1&&d.Operations.Where(o=>o.Type!=ProfileOperationRegistry.LegacyBlock).GroupBy(o=>o.Type).All(grp=>recorded.Count(r=>r.Type==grp.Key)>=grp.Count()),label+"every operation is recorded once ["+recorded.Length+" records, "+d.Operations.Length+" operations: "+string.Join(",",recorded.Select(r=>r.Type))+"]");
+        check(recorded.Count(r=>r.Type=="template.csv")==2&&recorded.Count(r=>r.Type=="template.authored")==2&&recorded.All(r=>r.Config["Block"] is null),label+"each template is one record, without block parts");
+        var applied=Files(Open(b));
+        ProfileRunner.Undo(Open(b),report.ApplicationId);
+        check(Same(original,Files(Open(b)))&&Records(Open(b)).Length==1,label+"one undo restores the project (only the fixture's edit stays)");
+        ProfileRunner.Redo(Open(b),report.ApplicationId);
+        check(Same(applied,Files(Open(b)))&&Records(Open(b)).Length==d.Operations.Length+1,label+"one redo brings the whole application back");
+        // A failure inside a D2 executor, after the earlier units wrote the stage (the real executor runs, then fails): nothing persists.
+        foreach(var type in new[]{"template.authored","template.csv"})
+        {
+            using var f=Project(GameVersion.XY,ProfileManualChecks.MixedSetup);
+            var before=Files(Open(f));string journal=HistorySha(Open(f));int workspaces=Workspaces();
+            string failOn=(type=="template.csv"?d.Operations.First(o=>o.Type==type):d.Operations.Last(o=>o.Type==type)).Id;
+            var wrapper=new FailAfter(ProfileExecutorRegistry.Default.Find(type)!,failOn);
+            var (code,message)=await Try(d,f,Failing(type,wrapper));
+            int earlier=d.Operations.TakeWhile(o=>o.Id!=failOn).Count();
+            check(code=="execution-failed"&&wrapper.Ran>=1&&earlier>0&&Same(before,Files(Open(f)))&&journal==HistorySha(Open(f))&&Workspaces()==workspaces&&Records(Open(f)).Length==1,
+                label+"a failure of "+type+" after "+earlier+" earlier operations leaves no file, journal entry or stage ["+(code??"ran")+": "+message+"]");
+        }
+        Clean(folder);
+        await Task.CompletedTask;
+    }
+
+    /// <summary>The coordinator's review of D2 (R01 real blocks, R02 built-in rules, R03 integration) without the whole matrix.</summary>
+    internal static async Task RunReview(Action<bool,string> check)
+    {
+        using var state=new TestState();
+        await Steps(check,"Blocks",Blocks);
+        await Steps(check,"BuiltIn",BuiltIn);
+        await Steps(check,"Integrated",Integrated);
     }
 
     // ---- what the run leaves behind ----------------------------------------------------------------------------------------------------
