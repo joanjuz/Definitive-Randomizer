@@ -85,6 +85,8 @@ internal static class HistoryInventory
         Of("ManualEditTemplate",Capture.Infrastructure),
         Of("ManualOperations",Capture.Infrastructure),
         Of("ManualResourceReplay",Capture.Infrastructure),
+        // Its commit is always diverted to the stage of a Profile V2 run (P1.4-D1): the runner records the application once.
+        Of("ProfileExecutorsManual",Capture.Infrastructure),
         Of("RestorePoints",Capture.Infrastructure),
         Of("SelectedRestore",Capture.Local,"local.restore"),
         Of("TemplateStudioView",Capture.Complete,"template.authored"),

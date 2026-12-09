@@ -36,6 +36,7 @@ public sealed partial class ProjectHistory
     internal IReadOnlyList<HistoryStepResult> CommitSequence(IReadOnlyList<HistoryStep> steps,IReadOnlyList<FileChange> final,string expectedHistoryHash,string group)
     {
         if(steps.Count==0)throw new ArgumentException("Una aplicación sin pasos no se registra.",nameof(steps));
+        if(Diverted)throw new InvalidOperationException("Una aplicación no se registra sobre un staging desviado.");
         var results=new List<HistoryStepResult>();
         lock(_gate)
         {

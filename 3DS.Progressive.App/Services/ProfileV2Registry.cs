@@ -63,6 +63,8 @@ internal sealed class ProfileOperationRegistry
             ["map.catch-zone"]=["XY","ORAS","USUM"],["map.trainer-facing"]=["XY","ORAS","USUM"],["map.move-reminder"]=["XY","ORAS"],
             ["map.visible-grass"]=["USUM"],["map.restore"]=["USUM"],["patch.nature-mints-icons"]=["XY","USUM"],["patch.persistent-items"]=["XY","USUM"],
             ["patch.move-relearner"]=["USUM"],
+            // The editor offers it only in Gen7 (Gen7Adjustments.PreviewNoMegas).
+            ["records.without-megas"]=["SM","USUM"],
         };
         // Highest potential capacity per type (HISTORIAL_V3_MATRIZ.md). Random types are «seeded» unless the matrix says otherwise.
         var potential=new Dictionary<string,string>(StringComparer.Ordinal){["moves.randomize"]="exact"};
@@ -76,7 +78,7 @@ internal sealed class ProfileOperationRegistry
             ["patch.cro-recipes"]="Las recetas CRO externas contienen bytes del juego.",
             ["global-template.apply"]="Un Global Template se incorpora como legacy-engine-block.",
         };
-        // Types with an executor in production (P1.4-C3 and C4). Their configuration stays open to read: the executor validates it to run it.
+        // Types with an executor in production (P1.4-C3, C4 and D1). Their configuration stays open to read: the executor validates it to run it.
         var executable=Profile3dsExecutors.Every.ToHashSet(StringComparer.Ordinal);
         var all=OperationTypeRegistry.All.Select(t=>Contract(t,families.GetValueOrDefault(t.Id)??Families3ds,
             potential.GetValueOrDefault(t.Id)??(t.Kind==OperationTypeRegistry.Random?"seeded":"exact"),

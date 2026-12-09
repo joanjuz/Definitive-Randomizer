@@ -7,6 +7,7 @@ public sealed partial class ProjectHistory
 {
     internal void CommitGlobalTemplate(IReadOnlyList<FileChange> files,GlobalTemplateDocument template,int seed,string expectedHistoryHash)
     {
+        if(Diverted)throw new InvalidOperationException("Un Global Template no se registra sobre un staging desviado.");
         string? warning=null;
         lock(_gate)
         {

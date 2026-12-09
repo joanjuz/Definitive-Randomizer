@@ -76,7 +76,9 @@ Las ediciones de Pokémon, movimientos, evoluciones, Level Up, entrenadores, enc
 
 - En Level Up se registran las filas quitadas, las añadidas con su lugar dentro de su nivel y el cambio de orden de las que siguen (posiciones, no movimientos).
 - Las precondiciones son huellas de los miembros afectados (los movimientos empaquetados, uno a uno) o de los bytes que cambian en un archivo plano; nunca de la ROM completa.
-- La detección de `after-random` es por archivo: puede ser más estricta de lo necesario. Un resultado aleatorio no se convierte en valor fijo.
+- La detección de `after-random` es por archivo, salvo donde se demuestra por registro: una randomización de movimientos, evoluciones o movimientos huevo con un alcance explícito que no incluye el registro editado no lo escribe, y la edición no queda detrás de ella. En el resto puede ser más estricta de lo necesario. Un resultado aleatorio no se convierte en valor fijo.
+- Lo que una edición necesita lo decide su contrato, no su clasificación: las de valores (Pokémon, movimientos, campos simples, tabla de tipos, MT y tutores Gen7) llevan sus huellas como evidencia de reproducción; las estructurales (ranuras, filas, bits, Pickup y tiendas a mano) como precondiciones obligatorias. Al crear un perfil, las primeras pasan a `inputs` ([PROFILE_V2.md](../contracts/PROFILE_V2.md), «Ediciones manuales»).
+- Las MT Gen7 registran también `SynchronizeDescriptions`; una captura anterior sin él se lee como verdadero, que es lo que hacía el único editor que la registraba.
 - Tiendas SM/USUM: `Steps` conserva en orden los presets (cada uno con su semilla) y las ediciones manuales intercaladas (`manual`), ranura a ranura; cambiar un precio no fija el objeto.
 - Tiendas X/Y y ORAS: el borrador manual precede a las reglas (`ManualBeforeRules`).
 - Filas reordenadas o desplazadas, o un preset interrumpido: cobertura `partial` con `Diagnostic`; no se inventa el orden.

@@ -162,15 +162,26 @@ internal static class ProfileV2FromHistory
             foreach(var p in recorded)
                 if(p.Kind=="operation"&&_instances.TryGetValue(p.Ref,out var target)){if(!dependsOn.Contains(target))dependsOn.Add(target);}
                 else preconditions.Add(p);
-            if(preconditions.FirstOrDefault(p=>p.Kind is "record" or "file"&&!ProfileV2.PortableRef(p.Ref)) is {} local){Out("not-portable","Una precondición nombra un archivo fuera del proyecto: "+local.Ref+".");return;}
+            // P1.4-D1: a manual edit whose meaning does not depend on the structure of its record (the contract says so, never the declared
+            // classification) needs none of the records it was made over, also after a randomization: their fingerprints are evidence of
+            // the recorded state (inputs), not conditions.
+            HistoryReference[] fingerprints=[];
+            if(op.Type=="record.edit"&&!HistoryManualCapture.Structural(config))
+            {
+                fingerprints=preconditions.Where(p=>p.Kind is "record" or "file").ToArray();
+                preconditions.RemoveAll(p=>p.Kind is "record" or "file");
+            }
+            if(preconditions.Concat(fingerprints).FirstOrDefault(p=>p.Kind is "record" or "file"&&!ProfileV2.PortableRef(p.Ref)) is {} local){Out("not-portable","Una precondición nombra un archivo fuera del proyecto: "+local.Ref+".");return;}
             if(ProfileV2.ConfigProblem(c,config,refs) is {} problem){Out("not-portable",problem);return;}
-            var inputs=Inputs(dependencies,omissions);
-            var after=Order(dependencies.Concat(preconditions),dependsOn,omissions,ref cap);
-            // A manual edit made over a randomization that is still in force: the profile keeps that order.
+            var inputs=Inputs(dependencies.Concat(fingerprints),omissions);
+            var after=Order(dependencies.Concat(preconditions).Concat(fingerprints),dependsOn,omissions,ref cap);
+            // A manual edit made over a randomization that is still in force: the profile keeps that order. A profile application names
+            // a randomization of its own application by its OperationId, as DependsOn does (P1.4-D1).
             if(config["AfterRandom"] is JsonArray randoms)
                 foreach(var instance in randoms.Select(Text).OfType<string>())
                 {
-                    if(_instances.TryGetValue(instance,out var random)){if(!dependsOn.Contains(random)&&!after.Contains(random))after.Add(random);}
+                    if(_instances.TryGetValue(instance,out var random)||_applied.TryGetValue((op.ApplicationId,instance),out random))
+                    {if(!dependsOn.Contains(random)&&!after.Contains(random))after.Add(random);}
                     else if(_lostInstances.Contains(instance)){omissions.Add(new("precedente:"+instance,"La edición se hizo sobre una randomización que el perfil omite."));cap="rules";}
                 }
             if(op.Coverage=="partial")omissions.Add(new(op.Type,op.Reason??"Cobertura parcial registrada en el historial."));

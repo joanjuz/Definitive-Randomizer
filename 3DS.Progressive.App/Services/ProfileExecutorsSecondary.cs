@@ -273,6 +273,9 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
         if(c.Problem() is {} problem)return problem;
         var options=Integers(op.Config["Options"]);
         bool draws=GameMart6Service.DraftDraws(options,Has(op.Config,"Banned")?new HashSet<int>():null);
+        // P1.4-D1: a draft with hand edits and no rule is the manual edit «record.edit».
+        if(op.Type=="record.edit")return draws||options["Candies"]+options["EVItems"]>0?"Con reglas de tienda la operación no es una edición manual.":
+            Has(op.Config,"ManualBeforeRules")?null:"Una edición manual de tiendas necesita sus ediciones.";
         if(draws!=(op.Type=="shops.randomize"))return "La configuración "+(draws?"sortea y es shops.randomize":"no sortea y es shops.presets")+".";
         if(!draws&&options["Candies"]+options["EVItems"]==0)return "No hay ninguna regla que aplicar.";
         if(Objects(op.Config["ExactShops"]).Select(s=>Int(s["Id"])).GroupBy(id=>id).Any(g=>g.Count()>1))return "«ExactShops» repite una tienda.";
@@ -309,6 +312,8 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
             if(step.Problem() is {} invalid)return invalid;
         }
         var seeded=steps.Where(s=>Randoms.Contains(Action(s))).ToArray();
+        // P1.4-D1: only hand steps is the manual edit «record.edit».
+        if(op.Type=="record.edit")return steps.All(s=>Action(s)=="manual")?null:"Con pasos de reglas la operación no es una edición manual.";
         if(op.Type=="shops.presets")return seeded.Length>0?"Con pasos aleatorios la operación es shops.randomize.":
             steps.Any(s=>Presets.Contains(Action(s)))?null:"Solo hay ediciones manuales: eso es una edición, no un preset.";
         if(seeded.Length==0)return "Sin ningún paso aleatorio la operación es shops.presets.";

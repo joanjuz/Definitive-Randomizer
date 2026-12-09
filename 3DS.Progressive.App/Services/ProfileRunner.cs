@@ -122,6 +122,11 @@ internal sealed class ProfileUnitContext(ProfileV2Document document,ProfileUnit 
     internal string? Stream=>unit.Stream;
     internal GameProjectSession Session=>session;
     internal Action<string>? Report=>report;
+    /// <summary>
+    /// The operations this application already ran, in order, with the project files their unit changed (P1.4-D1: a manual edit names
+    /// the randomizations of its own application it was applied after).
+    /// </summary>
+    internal IReadOnlyList<(ProfileV2Operation Operation,string[] Files)> Earlier {get;init;}=[];
     /// <summary>An embedded content of the operation, verified against its key.</summary>
     internal byte[] Content(string sha)
     {
@@ -389,8 +394,10 @@ internal static class ProfileRunner
                     bool? same=true;
                     foreach(var input in recorded)
                     {
-                        if(input.Kind!="file"||input.Ref.StartsWith("external:",StringComparison.Ordinal)||!Untouched(Relative(input.Ref))){same=same==false?false:null;continue;}
-                        if(!string.Equals(project.Sha256(Relative(input.Ref)),input.Sha256,StringComparison.OrdinalIgnoreCase))same=false;
+                        if(input.Kind is not ("file" or "record")||input.Ref.StartsWith("external:",StringComparison.Ordinal)||!Untouched(Relative(input.Ref))){same=same==false?false:null;continue;}
+                        // A record fingerprint (P1.4-D1) is read as its executor reads a record precondition; never as a condition.
+                        bool? equal=input.Kind=="file"?string.Equals(project.Sha256(Relative(input.Ref)),input.Sha256,StringComparison.OrdinalIgnoreCase):unit.Executor.Precondition(project,op,input);
+                        if(equal==false)same=false;else if(equal is null&&same==true)same=null;
                     }
                     inputs[op.Id]=same;
                     if(same==false)notes.Add(op.Title+": sus huellas de entrada difieren de las registradas; se aplica con las mismas reglas y semilla, pero la reproducción exacta no se puede acreditar.");
@@ -482,7 +489,8 @@ internal static class ProfileRunner
                 if(Check(stage,unit.Executor,op,p.Reference) is not true)
                     throw new ProfileRunException("precondition-failed","La precondición "+p.Reference.Kind+" "+p.Reference.Ref+" de «"+op.Title+"» no se cumple en el estado que dejan las operaciones anteriores. No se ha escrito nada.");
             }
-            var context=new ProfileUnitContext(d,unit,stage,session,plan.Options.Report);
+            var context=new ProfileUnitContext(d,unit,stage,session,plan.Options.Report)
+                {Earlier=units.SelectMany(u=>u.Unit.Operations.Select(o=>(o,u.Files))).ToArray()};
             stage.BeginUnit();
             ProfileUnitResult result;
             try

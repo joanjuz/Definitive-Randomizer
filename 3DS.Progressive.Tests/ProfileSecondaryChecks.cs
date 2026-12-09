@@ -14,17 +14,17 @@ internal static class ProfileSecondaryChecks
 {
     private static readonly DateTime Now=new(2026,12,8,12,0,0,DateTimeKind.Utc);
 
-    private static Guid Id(int n)=>new(n,0x0C4C,0x4C04,[0x80,0x44,0,0,0,0,0,7]);
-    private static RngContext Seed(int n)=>SeedIntegrationChecks.Op(Id(n));
-    private static int[] All(IProjectEditor e)=>e.Entries.Select(x=>x.Id).ToArray();
-    private static Dictionary<string,int> Options(IProjectEditor editor,params (string Key,int Value)[] values)
+    internal static Guid Id(int n)=>new(n,0x0C4C,0x4C04,[0x80,0x44,0,0,0,0,0,7]);
+    internal static RngContext Seed(int n)=>SeedIntegrationChecks.Op(Id(n));
+    internal static int[] All(IProjectEditor e)=>e.Entries.Select(x=>x.Id).ToArray();
+    internal static Dictionary<string,int> Options(IProjectEditor editor,params (string Key,int Value)[] values)
     {
         var options=EditorValues.Flatten(editor.RandomOptions);foreach(var (k,v) in values)options[k]=v;return options;
     }
 
     private sealed record Case(string Type,string Label,GameVersion[] Games,Action<Fixture> Setup,Action<GameProjectSession> Apply);
 
-    private static void Learn(Fixture f,int species,params int[] moves)
+    internal static void Learn(Fixture f,int species,params int[] moves)
     {
         byte[] set=new byte[moves.Length*4+4];
         for(int i=0;i<moves.Length;i++){BitConverter.GetBytes((ushort)moves[i]).CopyTo(set,i*4);BitConverter.GetBytes((ushort)1).CopyTo(set,i*4+2);}
@@ -32,7 +32,7 @@ internal static class ProfileSecondaryChecks
         var sets=ModuleChecks.Read(f,"levelup").Select(r=>(byte[])r.Clone()).ToArray();sets[species]=set;
         f.WriteGarc(ModuleChecks.PathFor(f,"levelup"),sets,f.Game.GetGARCReference("levelup"));
     }
-    private static void ClearFlags(Fixture f,int offset,int length)
+    internal static void ClearFlags(Fixture f,int offset,int length)
     {
         var personal=new pk3DS.Core.CTR.GARC.MemGARC(File.ReadAllBytes(f.PersonalPath)).Files;
         foreach(var record in personal.Take(personal.Length-1))record.AsSpan(offset,length).Clear();
@@ -55,14 +55,14 @@ internal static class ProfileSecondaryChecks
         for(int i=0;i<5;i++)files[0].AsSpan(0,size).CopyTo(gifts.AsSpan(i*size));
         files[0]=gifts;f.WriteGarc(ModuleChecks.PathFor(f,"encounterstatic"),files,f.Game.GetGARCReference("encounterstatic"));
     }
-    private static void UsumShopSetup(Fixture f)
+    internal static void UsumShopSetup(Fixture f)
     {
         HistoryCaptureChecks.SetupMartsSm(f);
         File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),StablePolishChecks.UsumShop67());SyntheticCrr.Credit(f.Game.RomFS);
     }
 
     private static readonly GameVersion[] Gen6=[GameVersion.XY,GameVersion.ORAS];
-    private static readonly int[] Pool=Enumerable.Range(1,30).ToArray();
+    internal static readonly int[] Pool=Enumerable.Range(1,30).ToArray();
 
     private static IEnumerable<Case> Cases()
     {
@@ -170,7 +170,7 @@ internal static class ProfileSecondaryChecks
     /// <summary>
     /// A project. <paramref name="hidden"/>: its ExeFS code is stored as «.code.bin» only, as an extraction leaves it (never both names).
     /// </summary>
-    private static Fixture Project(GameVersion version,Action<Fixture> setup,bool hidden=false)
+    internal static Fixture Project(GameVersion version,Action<Fixture> setup,bool hidden=false)
     {
         var f=HistoryCaptureChecks.Create(version);GlobalApplicationChecks.PrepareOpenable(f);setup(f);
         if(f.Game.Generation==6)Openable6(f);
@@ -195,37 +195,37 @@ internal static class ProfileSecondaryChecks
         }
         File.WriteAllBytes(path,code);
     }
-    private static GameProjectSession Open(Fixture f)=>GameProjectSession.Open(f.Root,recoverInterruptedSave:false);
-    private static Dictionary<string,string> Files(GameProjectSession s)=>GlobalTemplateApplication.Snapshot(s);
-    private static bool Same(Dictionary<string,string> a,Dictionary<string,string> b)=>a.Count==b.Count&&a.All(p=>b.GetValueOrDefault(p.Key)==p.Value);
+    internal static GameProjectSession Open(Fixture f)=>GameProjectSession.Open(f.Root,recoverInterruptedSave:false);
+    internal static Dictionary<string,string> Files(GameProjectSession s)=>GlobalTemplateApplication.Snapshot(s);
+    internal static bool Same(Dictionary<string,string> a,Dictionary<string,string> b)=>a.Count==b.Count&&a.All(p=>b.GetValueOrDefault(p.Key)==p.Value);
     /// <summary>The same snapshot with the one resource identity of ExeFS code, to compare projects that name it differently.</summary>
-    private static Dictionary<string,string> Norm(Dictionary<string,string> files)=>files.ToDictionary(p=>ProjectFileNames.Identity(p.Key),p=>p.Value,StringComparer.OrdinalIgnoreCase);
-    private static int CodeFiles(GameProjectSession s)=>Files(s).Keys.Count(ProjectFileNames.IsCode);
-    private static string Differs(Dictionary<string,string> a,Dictionary<string,string> b)=>
+    internal static Dictionary<string,string> Norm(Dictionary<string,string> files)=>files.ToDictionary(p=>ProjectFileNames.Identity(p.Key),p=>p.Value,StringComparer.OrdinalIgnoreCase);
+    internal static int CodeFiles(GameProjectSession s)=>Files(s).Keys.Count(ProjectFileNames.IsCode);
+    internal static string Differs(Dictionary<string,string> a,Dictionary<string,string> b)=>
         Same(a,b)?"":" ["+string.Join(",",a.Keys.Union(b.Keys).Where(k=>a.GetValueOrDefault(k)!=b.GetValueOrDefault(k)).Take(6))+"]";
-    private static string HistorySha(GameProjectSession s)=>ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(s.History.Read()));
-    private static ProfileV2Document FromHistory(GameProjectSession s)=>
+    internal static string HistorySha(GameProjectSession s)=>ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(s.History.Read()));
+    internal static ProfileV2Document FromHistory(GameProjectSession s)=>
         ProfileV2FromHistory.FromProject(s.History,new(Now,"Desde el historial",ProfileId:Id(999),AppVersion:"1.1.0-preview.5")).Document;
-    private static ProfileV2Document Reseal(ProfileV2Document d)=>ProfileV2.Read(ProfileV2.Write(d with
+    internal static ProfileV2Document Reseal(ProfileV2Document d)=>ProfileV2.Read(ProfileV2.Write(d with
     {
         Compatibility=d.Compatibility with {},Reproduction=new(ProfileOperationRegistry.Min(d.Operations.Select(o=>o.Reproduction.Potential))),
         Coverage=new(d.Coverage.Omitted.Length==0&&d.Operations.All(o=>o.Coverage.Level=="complete")?"complete":"partial",d.Coverage.Omitted)
     }));
-    private static ProfileV2Document With(ProfileV2Document d,params ProfileV2Operation[] ops)
+    internal static ProfileV2Document With(ProfileV2Document d,params ProfileV2Operation[] ops)
     {
         var used=ops.SelectMany(o=>o.Embedded).ToHashSet(StringComparer.Ordinal);
         return Reseal(d with {Operations=ops,Embedded=d.Embedded.Where(e=>used.Contains(e.Key)).ToDictionary(e=>e.Key,e=>e.Value)});
     }
-    private static ProfileV2Document Configure(ProfileV2Document d,Action<JsonObject> edit)
+    internal static ProfileV2Document Configure(ProfileV2Document d,Action<JsonObject> edit)
     {
         var config=(JsonObject)d.Operations[0].Config.DeepClone();edit(config);
         return With(d,d.Operations[0] with {Config=config});
     }
-    private static string Why(ProfilePlan plan)=>plan.Executable?"":" ["+string.Join(" · ",plan.Problems.Select(p=>p.Code+": "+p.Message))+"]";
-    private static HistoryOperationRecord[] Records(GameProjectSession s)=>s.History.ReadExtended().Effective().Select(e=>e.Operation).ToArray();
+    internal static string Why(ProfilePlan plan)=>plan.Executable?"":" ["+string.Join(" · ",plan.Problems.Select(p=>p.Code+": "+p.Message))+"]";
+    internal static HistoryOperationRecord[] Records(GameProjectSession s)=>s.History.ReadExtended().Effective().Select(e=>e.Operation).ToArray();
 
     /// <summary>Plans and runs; the refusal code (null: it ran) with its message.</summary>
-    private static async Task<(string? Code,string Message)> Try(ProfileV2Document d,Fixture f,ProfileExecutorRegistry? executors=null)
+    internal static async Task<(string? Code,string Message)> Try(ProfileV2Document d,Fixture f,ProfileExecutorRegistry? executors=null)
     {
         var s=Open(f);
         try
@@ -237,7 +237,7 @@ internal static class ProfileSecondaryChecks
         catch(ProfileRunException e){return (e.Code,e.Message);}
     }
     /// <summary>Whether an edited profile is refused, with nothing written, and with which code.</summary>
-    private static async Task Refused(ProfileV2Document d,GameVersion version,Action<Fixture> setup,Action<bool,string> check,string label,params string[] codes)
+    internal static async Task Refused(ProfileV2Document d,GameVersion version,Action<Fixture> setup,Action<bool,string> check,string label,params string[] codes)
     {
         using var f=Project(version,setup);var s=Open(f);var before=Files(s);string journal=HistorySha(s);
         var (code,message)=await Try(d,f);
@@ -268,7 +268,7 @@ internal static class ProfileSecondaryChecks
         check(Profile3dsSecondary.Types.Length==15&&Profile3dsSecondary.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true})&&
               Profile3dsSecondary.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsSecondary.Types.Order(StringComparer.Ordinal))&&
               Profile3dsSecondary.Types.All(t=>Cases().Any(c=>c.Type==t)),"Registry_EveryC4TypeHasOneExecutorAndACase");
-        string[] later=["record.edit","trades.accept-any","records.without-megas","template.csv","template.authored","patch.player-level-caps"];
+        string[] later=["trades.accept-any","template.csv","template.authored","patch.player-level-caps"];
         check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_LaterPhasesStayWithoutExecutor");
         check(ProfileOperationRegistry.Default.Find("trades.randomize")!.Families.SetEquals(["XY","ORAS"])&&ProfileOperationRegistry.Default.Find("statics.totem-bst")!.Families.SetEquals(["USUM"])&&
               ProfileOperationRegistry.Default.Find("statics.gift-baseline")!.Families.SetEquals(["SM","USUM"])&&ProfileOperationRegistry.Default.Find("statics.randomize")!.CroModes.Count==2,

@@ -61,6 +61,18 @@ internal static class ManualOperations
         }
         return current;
     }
+    /// <summary>The Personal table with the recorded compatibility bits set: the shared step of the recipe replay and of Profile V2 (P1.4-D1).</summary>
+    internal static byte[] PersonalFlags(GameProjectSession project,byte[] raw,byte[][] records,JsonArray bits)
+    {
+        foreach(var bit in bits)
+        {
+            int entry=bit!["Id"]!.GetValue<int>(),size=bit["Size"]!.GetValue<int>(),offset=bit["Offset"]!.GetValue<int>(),mask=bit["Mask"]!.GetValue<int>(),value=bit["Bits"]!.GetValue<int>();
+            if(entry<1||entry>=records.Length-1||size!=records[entry].Length||offset<0||offset>=size||mask is <1 or >255||value<0||(value&~mask)!=0)throw new InvalidDataException("Compatibilidad manual fuera de límites.");
+            records[entry][offset]=(byte)((records[entry][offset]&~mask)|value);
+        }
+        GarcTransaction.RebuildPersonalMaster(records);
+        return GarcTransaction.Build(raw,project.GameConfiguration.GetGARCReference("personal"),records);
+    }
     internal static void Apply(GameProjectSession project,GlobalTemplateDocument doc,bool validateOnly)
     {
         using var replay=HistoryCapture.Suppress();
@@ -99,13 +111,7 @@ internal static class ManualOperations
                     case "learnset":if(!validateOnly)new GameLevelUpService(project).Save(p["Id"]!.GetValue<int>(),p["Rows"]!.Deserialize<LevelUpMoveEntry[]>()!);break;
                     case "personal-flags":
                         string personalPath=Path.Combine(project.GameConfiguration.RomFS,project.GameConfiguration.GetGARCFileName("personal"));byte[] raw=File.ReadAllBytes(personalPath);var records=new pk3DS.Core.CTR.GARC.MemGARC(raw).Files;
-                        foreach(var bit in p["Bits"]!.AsArray())
-                        {
-                            int entry=bit!["Id"]!.GetValue<int>(),size=bit["Size"]!.GetValue<int>(),offset=bit["Offset"]!.GetValue<int>(),mask=bit["Mask"]!.GetValue<int>(),value=bit["Bits"]!.GetValue<int>();
-                            if(entry<1||entry>=records.Length-1||size!=records[entry].Length||offset<0||offset>=size||mask is <1 or >255||value<0||(value&~mask)!=0)throw new InvalidDataException("Compatibilidad manual fuera de límites.");
-                            records[entry][offset]=(byte)((records[entry][offset]&~mask)|value);
-                        }
-                        GarcTransaction.RebuildPersonalMaster(records);var output=GarcTransaction.Build(raw,project.GameConfiguration.GetGARCReference("personal"),records);
+                        var output=PersonalFlags(project,raw,records,p["Bits"]!.AsArray());
                         if(!validateOnly){using var scope=ManualOperationScope.Begin(kind,op["Key"]!.GetValue<string>(),p);project.History.Commit([new FileChange(personalPath,raw,output)],"MT y tutores","Reproducir compatibilidades manuales",[]);project.RefreshPersonalAfterExternalEdit();}break;
                     case "resources":ManualResourceReplay.Apply(project,doc,p,validateOnly);break;
                     case "typechart":var chart=new GameTypeChartService(project);var chartPreview=chart.Preview(p["Values"]!.Deserialize<byte[]>()!,project.Generation==6);if(!validateOnly&&chartPreview.Changes.Count>0)chart.Apply(chartPreview.File,chartPreview.Changes);break;
