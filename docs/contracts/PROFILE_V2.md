@@ -192,7 +192,7 @@ Las opciones fijan la hora, el nombre, el autor, la descripción, la identidad d
 - Sin receta incorporada, sin semilla o con una receta que no se puede convertir, la aplicación se omite.
 
 **Bloques compuestos** (templates del estudio):
-- Un bloque completo (`BlockComplete`) cuyas partes son consecutivas es una sola operación, en la posición de su cierre. Se le quitan las identidades del bloque (`Block`, `Role`, `Parts`) y reúne las huellas y precondiciones de sus partes.
+- Un bloque completo (`BlockComplete`) cuyas partes son consecutivas es una sola operación, en la posición de su cierre. Se le quitan las identidades del bloque (`Block`, `Role`, `Parts`) y reúne las huellas y precondiciones de sus partes, con la procedencia de cada una (P1.4-D2, R01): la precondición de una parte describe el archivo o registro *antes de esa parte*. Solo viaja la que recae sobre algo que ninguna parte anterior modificó (es el estado inicial del bloque); repetida con la misma huella se conserva una vez. Si una parte posterior exige un registro, rango de bytes o archivo que una parte anterior cambió (estado intermedio que el perfil no puede representar ni comprobar), o dos partes dan huellas distintas a la misma referencia, el bloque completo se omite con el diagnóstico `block-precondition` en todas sus partes: ninguna condición obligatoria desaparece en silencio. Una precondición describe lo que una parte *leyó*, no todo lo que escribió, y el historial no acredita qué registros cambió cada parte: el alcance de escritura es el archivo entero de cada entrada de las partes anteriores (criterio conservador, R01.1), así que una condición posterior sobre cualquier registro o rango de ese archivo es intermedia. Los archivos se comparan con la identidad del proyecto (`ProjectFileNames`: `code.bin` y `.code.bin` son uno y no cuentan las mayúsculas), también al detectar huellas contradictorias. Los bloques sin precondiciones (el estudio no las captura) no cambian.
 - Si otro cambio se aplicó entre sus partes, el bloque no se traslada: se omite parte por parte (`block-interleaved`), porque su orden real no tiene representación.
 - Un bloque incompleto se omite, parte por parte; nunca se presenta como completo.
 
@@ -365,7 +365,7 @@ Los campos del motor de evoluciones que la variante registrada no lee se complet
 - La comparación con el editor se hace con tablas sintéticas: no acredita la reproducción exacta en una ROM real ni en el juego.
 - Los objetos equipados inteligentes y los movesets mejorados de entrenadores leen tablas instaladas con la aplicación, cuya huella el historial no registra.
 - Cada unidad abre el staging como proyecto, y la primera copia el proyecto completo.
-- No incluye ediciones manuales, templates independientes, `records.without-megas` ni mecánicas nativas.
+- No incluye ediciones manuales, templates independientes, `records.without-megas` ni mecánicas nativas (las manuales y los templates se ejecutan en «Ediciones manuales» y «Templates»).
 
 ## Editores secundarios (P1.4-C4)
 
@@ -474,6 +474,59 @@ Los archivos de `record` son los del ejecutor del mismo editor (estáticos, MT, 
 **Equivalencia.** En `record.edit` se ignoran la clasificación (`Classification`, `RequiresPreconditions`, `AfterRandom`) y los valores `Previous` de cada edición: son evidencia del contexto, no valores que escribir.
 
 **Límites.** Tablas sintéticas: no acredita la reproducción exacta en una ROM real ni en el juego. La aleatorización de evoluciones no termina sobre las tablas sintéticas de ORAS y USUM, así que la granularidad por registro de evoluciones se comprueba solo en XY. La tabla de tipos Gen6 se comprueba solo en XY: no hay fixture CRO propia de ORAS. Las compatibilidades (`personal-flags`) se comprueban con una captura construida desde su propio ámbito, porque ningún editor actual las registra con ese tipo. Pendiente: D2 (templates), D3 (mapas, NPC, enfermeras, recordatorios, restauraciones) y D4 (parches, compra única, `trades.accept-any`, reparador CRO independiente).
+
+## Templates (P1.4-D2)
+
+Sin motor nuevo. `template.csv` y `template.authored` ejecutan el servicio que usa el editor sobre el staging, con el contenido que lleva el perfil: nunca el archivo original, el template instalado, el predeterminado de la aplicación ni valores de la interfaz. Lo que el motor dice haber ejecutado debe ser lo que la operación declara (`ProfileEquivalence`); si no, `config-mismatch` y no se escribe nada. Ninguno añade identificadores de operación.
+
+### `template.csv`
+
+| Origen (`TemplateOrigin`) | Contenido incorporado | Cómo se ejecuta | Disponibilidad |
+| --- | --- | --- | --- |
+| `custom` (o ausente: CSV de evoluciones, registros anteriores) | el CSV elegido (`Source.Sha256`) | el servicio lee una copia privada del CSV (carpeta del staging) con su nombre registrado | las cuatro familias |
+| `bundled-file` | el CSV que incluía la aplicación que lo usó (`ContentUsedSha256`) | igual; el registro conserva el origen declarado, tras comprobar que ajustes, alcance y reglas coinciden | XY, ORAS, USUM (no SM) |
+| `built-in` | las reglas internas serializadas (`rules-json`) | `GameMoveService.PreviewBuiltInBalance`: el mismo motor con las reglas de esta versión, solo si su serialización es byte a byte la registrada | XY, ORAS, USUM (no SM) |
+
+Las reglas internas se prueban de forma controlada (`BuiltIn` en `--profile-templates-review-only`): el CSV instalado se sustituye durante la prueba por uno sin filas (el editor cae a las reglas internas), por otro con filas de otro balance y por ninguno; en todos los casos el perfil da los bytes del editor, `ContentUsedSha256`, `RulesSha256` y `ContentSha256` coinciden con los del editor, y unas reglas incorporadas distintas, una huella de reglas ajena o declararlas como CSV se rechazan.
+
+Configuración: `Format`, `Semantics` (`Deterministic`), `TemplateKind` (`Moves` o `Evolutions`), `Scope`, `Settings` (solo `Moves`: ajustes de `BatchSettings`, sin semilla ni ruta), `Source` (`FileName` sin ruta y `Sha256`), `RulesSha256`, `ContentSha256`, y en el balance integrado `LegacyDefault`, `ContentFormat` y `ContentUsedSha256`. Cualquier otro campo se rechaza.
+
+- **Distinción de huellas.** `Source.Sha256` es el CSV elegido; `ContentUsedSha256` es lo que usó el balance integrado; `ContentSha256` identifica lo que hace la operación (tipo, alcance, ajustes, contenido) y se recalcula con el CSV incorporado (`TemplateApplicationHistory.Validate`); `RulesSha256` es la huella de las filas que el analizador lee *en este proyecto* (mismos nombres y catálogo). Al planificar y al ejecutar, si el proyecto interpreta el contenido de otro modo se bloquea (`executor-incompatible`/`config-mismatch`). Un perfil sin `RulesSha256` se ejecuta pero no se acredita por encima de `rules`.
+- **`LegacyDefault` sin contenido** (registros anteriores a la incorporación del contenido) se bloquea: nunca se sustituye por el balance instalado.
+- **Archivos.** Evoluciones: tabla de evoluciones. Movimientos: tabla de movimientos y, con `MoveDescriptions`, el banco de textos en español (el que el servicio escribe siempre).
+- **Alcance, repeticiones y orden.** Cada aplicación es una operación, también repetida o sin cambios; el orden decide el resultado y se conserva.
+- **Mecánicas de combate nativas.** Si el balance escribe `Battle.cro` o `DllBattle.cro` (`BattlePatches` con un `BattlePatch` que cambia código, o `KingShield…`), se bloquea (`native-mechanic-unsupported` o `executor-incompatible`): queda para P1.4-D4. Las fichas «solo datos» (Capa Mágica de 3 turnos) se ejecutan.
+- **Sin RNG.** Las operaciones deterministas no registran semilla.
+
+### `template.authored`
+
+Los cinco tipos del estudio con sus modalidades: `Moves`, `Evolutions`, `Stats`, `FieldItems` y `Shops` (`Replace` y `AppendProgression`). El contenido incorporado (`TemplateSha256`) es el template completo; se lee de forma estricta (ningún campo que el template no tenga; tipo, generación y juego del proyecto; filas, columnas, identificadores, valores, opciones, catálogos) y se comprueba con `AuthoredTemplate.ValidateShape` y con la vista previa del propio editor sobre el proyecto (sin escribir) antes de ejecutar y otra vez sobre el staging.
+
+- **Semilla.** Se ejecuta con la semilla que resolvió el runner (`rng.seed`, `legacy-int32`); `Config.Seed` debe ser la misma (se sustituyen las dos o ninguna) y la grabación efectiva guarda la que se ejecutó. No se usa `DEFINITIVE_TEMPLATE_SEED` ni ninguna semilla de respaldo. La semántica RNG original no cambia: `FieldItems` y las tiendas `Replace` sortean con `new Random(seed)`/el editor; `Moves`, `Evolutions`, `Stats` y `AppendProgression` no sortean. El potencial máximo es `seeded`.
+- **Bloques.** El perfil lleva una operación por bloque completo (cierre vigente y todas las partes). Las partes se ejecutan en su orden original sobre el staging, con los guardados desviados (`ProjectHistory.Divert`); no se registran commits intermedios, puntos de restauración ni `Block`/`Role`/`Parts`. Las precondiciones de las partes se conservan con la primera huella de cada referencia (el estado anterior a todo el bloque); un bloque sin cierre, con una parte deshecha o intercalado con otras operaciones no se traslada.
+- **Archivos.** `Moves`: movimientos y texto en español. `Evolutions`: evoluciones. `Stats`: Personal. `FieldItems`: los de `field-items.randomize`. `Shops`: los de `shops.randomize`.
+- **Bloqueado.** `BattlePatch` que cambia código (D4). **Tiendas Gen7** (SM y USUM): escriben `Shop.cro` y `static.crr`, y el estudio no registró el modo de integridad CRO/CRR con el que se aplicó (el editor usa el preventivo; un registro sin marca es el heredado): reproducirlas elegiría uno por la fuerza (D4). El modo CRO de un template del estudio no es válido en el perfil.
+- **Límite de la prueba.** Las tiendas Gen6 `AppendProgression` amplían las tablas; las tablas sintéticas de Gen6 no admiten ampliar, así que no está en la matriz (las cubre `Mart6Checks`).
+
+### `template.stats`
+
+**Sin ejecutor.** Ningún registro del historial lo produce: el template de estadísticas viaja dentro de `personal.modify` (`Template`, ya ejecutado por `ProfilePersonalExecutor`) o como `template.authored` de tipo `Stats`. No se inventa un formato histórico ni se duplica un ejecutor.
+
+### Integración
+
+`Integrated` (`--profile-templates-review-only`) reutiliza la fixture mixta de D1 (`ProfileManualChecks.MixedEditors`) y añade dos `template.csv` y dos `template.authored` a un perfil con bloque heredado (C2), C3, C4 y D1: mismos archivos que los editores, cada operación registrada una vez (los templates sin partes de bloque), un deshacer y un rehacer de la aplicación completa, y un fallo dentro de un ejecutor D2 (el ejecutor real se ejecuta y falla después, con unidades anteriores ya escritas en el staging): no queda archivo, entrada del historial ni carpeta de staging.
+
+### Matriz de variantes
+
+| Tipo / variante | Familias | RNG | Potencial | Archivos | Prueba |
+| --- | --- | --- | --- | --- | --- |
+| `template.csv` evoluciones | XY, ORAS, SM, USUM | no | exact | evoluciones | editor ↔ perfil, byte a byte; ámbito parcial |
+| `template.csv` balance (custom) | XY, USUM | no | exact | movimientos (+ texto) | ídem; con y sin alcance |
+| `template.csv` balance incluido | XY, USUM | no | exact | movimientos | ídem (origen `bundled-file` o `built-in` según el entorno); `built-in` además controlado |
+| `template.authored` Moves / Evolutions / Stats | XY, USUM (Stats y Evolutions: las cuatro) | semilla registrada, no sortea | seeded | movimientos / evoluciones / Personal | ídem |
+| `template.authored` FieldItems | XY (Gen6), USUM | sí | seeded | scripts, código, objetos / encuentros | ídem; semilla sustituida |
+| `template.authored` Shops `Replace` | XY, ORAS (Gen6) | sí | seeded | código, objetos | ídem |
+| `template.authored` Shops Gen7 | SM, USUM | — | — | — | bloqueado (D4) |
 
 ## Canonicalización e integridad
 

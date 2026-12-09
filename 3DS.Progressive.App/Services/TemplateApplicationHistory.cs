@@ -44,6 +44,13 @@ internal static class TemplateApplicationHistory
         }
         catch(DecoderFallbackException){return null;}
     }
+    /// <summary>The payload a profile's configuration stands for: the configuration with its CSV put back (P1.4-D2).</summary>
+    internal static JsonObject WithContent(JsonObject config,byte[]? csv)
+    {
+        var payload=(JsonObject)config.DeepClone();
+        if(csv is not null){if(Text(csv) is {} text)payload["Csv"]=text;else payload["CsvBase64"]=Convert.ToBase64String(csv);}
+        return payload;
+    }
     internal static string Hash(string text)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
     internal static string RulesHash(object rules)=>Hash(JsonSerializer.Serialize(rules,Compact));
 

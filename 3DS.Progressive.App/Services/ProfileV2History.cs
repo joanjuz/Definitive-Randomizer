@@ -232,10 +232,41 @@ internal static class ProfileV2FromHistory
             var all=parts.Append((Entry:entry,Op:op)).ToArray();
             var config=(JsonObject)op.Config.DeepClone();
             foreach(string key in new[]{"Block","Role","Parts"})config.Remove(key);
+            // P1.4-D2 R01: a part's precondition describes the file before THAT part ran. Only one over a file no earlier part wrote is
+            // the state the block starts from; one over a file an earlier part changed describes an intermediate state the profile can neither
+            // represent nor check, and two that claim the initial state with different fingerprints contradict each other. Never dropped quietly.
+            if(BlockPreconditionProblem(all) is {} blocked)
+            {
+                foreach(var p in all)Lose(p.Entry,p.Op,"block-precondition",blocked);
+                return;
+            }
             var omissions=new List<ProfileV2Omission>();
             _notes.Add("Template compuesto «"+Title(entry,op.Type)+"»: una operación con sus "+(all.Length-1).ToString(CultureInfo.InvariantCulture)+" partes.");
             Regular(entry,op,all.Select(p=>p.Entry).ToArray(),config,all.SelectMany(p=>p.Op.Dependencies).ToArray(),
                 all.SelectMany(p=>p.Op.Preconditions).DistinctBy(r=>(r.Kind,r.Ref)).ToArray(),omissions,all.Select(p=>p.Op.InstanceId));
+        }
+
+        private static string? BlockPreconditionProblem(IReadOnlyList<(HistoryEntry Entry,HistoryOperationRecord Op)> parts)
+        {
+            // R01.1: a precondition describes what a part READ, not everything it wrote, and nothing in the history says which records of a file a
+            // part changed. So the write scope is the whole file of each entry the earlier parts committed, compared with the project's own file
+            // identity (code.bin and .code.bin are one file, case does not matter).
+            var written=new List<string>();
+            var initial=new Dictionary<(string,string),string?>();
+            foreach(var (entry,op) in parts)
+            {
+                foreach(var p in op.Preconditions.Where(p=>p.Kind is "file" or "record"))
+                {
+                    if(written.Any(w=>ProjectFileNames.Same(w,File(p.Ref))))
+                        return "Una parte posterior del template compuesto exige el estado de «"+p.Ref+"» después de que una parte anterior modificó ese archivo: esa condición intermedia no se puede representar ni comprobar en el perfil (el historial no acredita qué registros escribió cada parte), y no se traslada el bloque.";
+                    var key=(p.Kind,ProjectFileNames.Identity(p.Ref).ToUpperInvariant());
+                    if(initial.TryGetValue(key,out var known)&&!string.Equals(known,p.Sha256,StringComparison.OrdinalIgnoreCase))
+                        return "Dos partes del template compuesto exigen huellas distintas para «"+p.Ref+"» sobre el estado inicial: las condiciones se contradicen y no se traslada el bloque.";
+                    initial[key]=p.Sha256;
+                }
+                foreach(var f in entry.Files)written.Add(File(f.Path));
+            }
+            return null;
         }
 
         /// <summary>
