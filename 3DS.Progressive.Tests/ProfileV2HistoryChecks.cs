@@ -596,8 +596,14 @@ internal static class ProfileV2HistoryChecks
         var cases=new (string Label,JsonObject Config,bool Value)[]
         {
             ("complete move edit",With(Edits(("Field","Power"),("Value",60)),("Kind","move"),("Record",9)),true),
-            ("complete item record",With(Edits(("Field","BuyPrice"),("Value",60)),("Kind","record"),("Editor","GameItemService"),("Record",9)),true),
             ("complete Pokémon edit",With(Edits(("Record",9),("Field","HP"),("Value","60")),("Kind","pokemon")),true),
+            ("complete type chart edit",With(Edits(("Record",17),("Field","Effectiveness"),("Value",8)),("Kind","typechart")),true),
+            ("complete TM edit",With(Edits(("Record",3),("Field","MoveId"),("Value",5)),("Kind","machines7")),true),
+            ("Pokémon edit of an unknown field",With(Edits(("Record",9),("Field","Nothing"),("Value","60")),("Kind","pokemon")),false),
+            ("move edit of an unknown field",With(Edits(("Field","Nothing"),("Value",60)),("Kind","move"),("Record",9)),false),
+            // The fields of a record editor exist only in the project it reads: never accredited while rebuilding.
+            ("item record with its real field",With(Edits(("Field","Price"),("Value",60)),("Kind","record"),("Editor","GameItemService"),("Record",9)),false),
+            ("item record of an unknown field",With(Edits(("Field","Nothing"),("Value",60)),("Kind","record"),("Editor","GameItemService"),("Record",9)),false),
             ("move edit without its record",With(Edits(("Field","Power"),("Value",60)),("Kind","move")),false),
             ("record edit of an unknown editor",With(Edits(("Field","Level"),("Value",5)),("Kind","record"),("Editor","GameNothingService"),("Record",9)),false),
             ("record edit without its editor",With(Edits(("Field","Level"),("Value",5)),("Kind","record"),("Record",9)),false),

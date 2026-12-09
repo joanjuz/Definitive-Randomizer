@@ -36,7 +36,10 @@ internal sealed record ProfileRunOptions
     internal int? Rom {get;init;}
     internal Func<string,bool?>? Capabilities {get;init;}
     internal Action<string>? Report {get;init;}
-    /// <summary>Test seam: called with <c>"verified"</c> after the source check and before the final changes are taken.</summary>
+    /// <summary>
+    /// Test seam: called with <c>"replanned"</c>, <c>"staged"</c> (stage taken), <c>"unit"</c> (after each unit) and <c>"verified"</c> (after the
+    /// source check and before the final changes are taken).
+    /// </summary>
     internal Action<string>? Probe {get;init;}
 }
 
@@ -484,6 +487,7 @@ internal static class ProfileRunner
         var identity=ProfileV2.Application(d,d.Seed.Scheme==DrSeed.Scheme?plan.Master:null);
         var steps=new List<HistoryStep>();var units=new List<(ProfileUnit Unit,ProfileUnitResult Result,string[] Files,string Potential)>();
         using var stage=new ProfileStage(session,snapshot);
+        plan.Options.Probe?.Invoke("staged");
         // Static preconditions (file, record, patch) hold on the snapshot this run really starts from; the stage only reads bytes with its fingerprint.
         foreach(var unit in plan.Units)
             foreach(var p in unit.Preconditions.Where(p=>p.When==ProfilePreconditionTime.Plan))
@@ -530,11 +534,17 @@ internal static class ProfileRunner
             string potential=ProfileOperationRegistry.Min(unit.Operations.Select(o=>o.Reproduction.Potential).Append(result.Potential??"exact"));
             steps.Add(Step(d,unit,result,files,application,identity,potential,session));
             units.Add((unit,result,changes.Select(c=>c.Relative.Replace('\\','/')).ToArray(),potential));
+            plan.Options.Probe?.Invoke("unit");
         }
         token.ThrowIfCancellationRequested();
         // Verify: the project and its history are exactly as when the stage was taken, and the stage added or removed nothing.
         var now=await Task.Run(()=>GlobalTemplateApplication.Snapshot(session),token);
-        if(now.Count!=snapshot.Count||snapshot.Any(p=>now.GetValueOrDefault(p.Key)!=p.Value)||ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(history.Read()))!=historySha)
+        // Read without recovery: a save interrupted during the run is refused, never recovered by the application (P1.4-D1).
+        string verified;
+        try{verified=ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(history.ReadWithoutRecovery()));}
+        catch(Exception e)when(e is IOException or InvalidDataException or JsonException)
+        {throw new ProfileRunException("source-changed","El historial no se puede leer sin modificarlo: "+e.Message+" No se ha escrito nada.",e);}
+        if(now.Count!=snapshot.Count||snapshot.Any(p=>now.GetValueOrDefault(p.Key)!=p.Value)||verified!=historySha)
             throw new ProfileRunException("source-changed","El proyecto o su historial cambiaron durante la aplicación. No se ha escrito nada.");
         plan.Options.Probe?.Invoke("verified");
         // Bound to the verified snapshot: a file changed since then is refused here, and after this the transaction itself refuses any
@@ -542,7 +552,10 @@ internal static class ProfileRunner
         var final=stage.Final();
         token.ThrowIfCancellationRequested();
         // Commit: from here the transaction either completes or rolls back; it is not cancelled half way.
-        var recorded=history.CommitSequence(steps,final,historySha,application.ToString("N"));
+        IReadOnlyList<HistoryStepResult> recorded;
+        try{recorded=history.CommitSequence(steps,final,historySha,application.ToString("N"),recover:false);}
+        catch(InterruptedSaveException e)
+        {throw new ProfileRunException("source-changed","Apareció un guardado interrumpido antes del commit: no se recupera. "+e.Message+" No se ha escrito nada.",e);}
         // Restore points are best effort: the report says whether the application really can be undone as a whole.
         return Report(plan,application,units,recorded) with {Irreversible=Irreversible(session,application.ToString("D"))};
     }

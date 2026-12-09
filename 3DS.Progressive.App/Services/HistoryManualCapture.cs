@@ -34,7 +34,7 @@ internal static class HistoryManualCapture
         var config=Config(module,action,parameters,changes,evidence);
         if(config is null)return null;
         var (random,instances)=EarlierRandom(history,operationOf,files.Select(f=>HistoryCapture.Reference(root,f.Path)),recordOf,config);
-        Classify(config,random?AfterRandom:Structural(config)?Relative:Absolute,instances);
+        Classify(config,random?AfterRandom:ReadsStructure(config)?Relative:Absolute,instances);
         string classification=config["Classification"]!.GetValue<string>();
         return HistoryCapture.Describe(root,new CapturedOperation("record.edit",config)
         {
@@ -62,10 +62,25 @@ internal static class HistoryManualCapture
     /// kind, editor and fields, never from a declared <c>Classification</c>: such an edit needs the records it was made over (P1.4-D1).
     /// </summary>
     /// <summary>
-    /// Whether the edit depends on the structure of its records, so its record conditions are needed (P1.4-D1). Only a recognized value
-    /// edit, completely described, is not: an unknown kind or editor, or an incomplete configuration, keeps its conditions.
+    /// Whether the edit's meaning depends on the structure of its records (slots, rows, bits): its classification, as the editor
+    /// describes it with the project at hand. Used to classify a capture and the run of a profile.
     /// </summary>
-    internal static bool Structural(JsonObject config)=>!ValueEdit(config);
+    internal static bool ReadsStructure(JsonObject config)=>Text(config["Kind"]) switch
+    {
+        "record"=>SlotEditors.Contains(Text(config["Editor"]))||(config["Edits"] as JsonArray??[]).Any(e=>Text(e?["Field"])?.Contains('.')!=false),
+        "pokemon" or "move" or "typechart" or "machines7" or "tutors7"=>false,
+        _=>true,
+    };
+    /// <summary>
+    /// Whether the edit's record conditions are needed when it is rebuilt or run from a profile (P1.4-D1). Only a recognized value
+    /// edit, completely described with fields that can be accredited without the project, is not: Pokémon and move fields are those of
+    /// <see cref="PersonalValues"/> and <see cref="MoveValues"/> (as the editors name their changes), cells and rows those of their
+    /// tables. The fields of a record editor exist only in the project it reads, so a <c>record</c> edit keeps its conditions; so does
+    /// an unknown kind or an incomplete configuration.
+    /// </summary>
+    internal static bool Structural(JsonObject config)=>ReadsStructure(config)||!ValueEdit(config);
+    private static readonly HashSet<string> PersonalFields=typeof(PersonalValues).GetProperties().Where(p=>p.CanRead).Select(p=>p.Name).ToHashSet(StringComparer.Ordinal);
+    private static readonly HashSet<string> MoveFields=typeof(MoveValues).GetProperties().Where(p=>p.CanRead).Select(p=>p.Name).ToHashSet(StringComparer.Ordinal);
     private static bool ValueEdit(JsonObject config)
     {
         if(config["Edits"] is not JsonArray {Count:>0} edits||edits.Any(e=>e is not JsonObject row||row["Value"] is null))return false;
@@ -74,13 +89,11 @@ internal static class HistoryManualCapture
         bool Records()=>rows.All(r=>Number(r["Record"]));
         return Text(config["Kind"]) switch
         {
-            "pokemon"=>Records()&&Fields(f=>f.Length>0&&!f.Contains('.')),
-            "move"=>Number(config["Record"])&&Fields(f=>f.Length>0&&!f.Contains('.')),
+            "pokemon"=>Records()&&Fields(PersonalFields.Contains),
+            "move"=>Number(config["Record"])&&Fields(MoveFields.Contains),
             "typechart"=>Records()&&Fields(f=>f=="Effectiveness"),
             "machines7"=>Records()&&Fields(f=>f=="MoveId"),
             "tutors7"=>Records()&&Fields(f=>f is "MoveId" or "Price"),
-            "record"=>Text(config["Editor"]) is {} editor&&ManualOperations.RecordEditors.Contains(editor)&&!SlotEditors.Contains(editor)&&!Native.Contains(editor)&&
-                editor!="GameBattleFacilityService"&&Number(config["Record"])&&Fields(f=>f.Length>0&&!f.Contains('.')),
             _=>false,
         };
     }

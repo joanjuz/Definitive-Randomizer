@@ -241,7 +241,7 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
         if(made.Length==0)
         {
             // Nothing to write: every named value was already there (only absolute edits can say so; the rest need their records).
-            if(expected.Count>0||HistoryManualCapture.Structural(op.Config))
+            if(expected.Count>0||HistoryManualCapture.ReadsStructure(op.Config))
                 throw new ProfileRunException("execution-mismatch","«"+op.Title+"» no escribió nada y su edición no se cumple en el estado de partida. No se ha escrito nada.");
             effective=Strip((JsonObject)op.Config.DeepClone());
         }
@@ -260,7 +260,7 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
         // What ran must be what was asked. An absolute edit writes the named values that differ; a structural one, exactly the recorded rows.
         var declared=(JsonObject)op.Config.DeepClone();
         if(Kind(op)=="machines7"&&declared["SynchronizeDescriptions"] is null)declared["SynchronizeDescriptions"]=true;
-        if(!HistoryManualCapture.Structural(declared)&&made.Length>0)declared["Edits"]=expected.DeepClone();
+        if(!HistoryManualCapture.ReadsStructure(declared)&&made.Length>0)declared["Edits"]=expected.DeepClone();
         var effectiveForCompare=(JsonObject)effective.DeepClone();
         if(Kind(op)=="machines7"&&effectiveForCompare["SynchronizeDescriptions"] is null)effectiveForCompare["SynchronizeDescriptions"]=true;
         if(made.Length>0&&ProfileEquivalence.Difference("record.edit",declared,effectiveForCompare,new Dictionary<string,byte[]>(),new Dictionary<string,byte[]>(),CroDeclared(op)) is {} difference)
@@ -283,7 +283,7 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
     /// </summary>
     private static JsonNode EditsOf(JsonObject declared,JsonObject effective)
     {
-        if(declared["Edits"] is not JsonArray asked||effective["Edits"] is not JsonArray wrote||HistoryManualCapture.Structural(declared))return effective["Edits"]!.DeepClone();
+        if(declared["Edits"] is not JsonArray asked||effective["Edits"] is not JsonArray wrote||HistoryManualCapture.ReadsStructure(declared))return effective["Edits"]!.DeepClone();
         string Key(JsonObject e)=>(e["Record"]?.ToJsonString()??"")+"|"+(e["Field"]?.ToJsonString()??"")+"|"+(e["Id"]?.ToJsonString()??"")+"|"+(e["Offset"]?.ToJsonString()??"");
         var written=wrote.OfType<JsonObject>().ToDictionary(Key);
         return new JsonArray(asked.OfType<JsonObject>().Select(e=>(JsonNode)(written.TryGetValue(Key(e),out var w)?w.DeepClone():Strip((JsonObject)e.DeepClone(),previous:true))).ToArray());
@@ -471,7 +471,7 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
             if(earlier.Rng.Mode==ProfileOperationRegistry.RngNone||!written.Any(refs.Contains)||HistoryManualCapture.Independent(earlier.Type,earlier.Config,config))continue;
             any=true;if(!named.Contains(earlier.Id))named.Add(earlier.Id);
         }
-        bool structural=HistoryManualCapture.Structural(config);
+        bool structural=HistoryManualCapture.ReadsStructure(config);
         string classification=any?HistoryManualCapture.AfterRandom:structural?HistoryManualCapture.Relative:HistoryManualCapture.Absolute;
         void Mark(JsonObject target){target.Remove("AfterRandom");HistoryManualCapture.Classify(target,classification,named);}
         // Shop drafts keep the classification on each hand step, as their editors do.

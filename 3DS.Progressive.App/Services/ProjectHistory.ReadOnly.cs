@@ -24,6 +24,21 @@ public sealed partial class ProjectHistory
     }
 
     /// <summary>
+    /// The journal as <see cref="Read"/> gives it, but an interrupted save (of the journal or a standalone transaction) is refused, never
+    /// recovered: what a Profile V2 application reads up to its commit (P1.4-D1).
+    /// </summary>
+    internal HistoryDocument ReadWithoutRecovery()
+    {
+        lock (_gate)
+        {
+            RejectPending();
+            return File.Exists(_path)
+                ? Normalize(JsonSerializer.Deserialize<HistoryDocument>(File.ReadAllBytes(_path), Json) ?? throw new InvalidDataException("El historial no tiene un formato válido."))
+                : new(1, _game, Path.GetFileName(_root), []);
+        }
+    }
+
+    /// <summary>
     /// The journal with its verified extension and a reader of its embedded contents, for a document built from the history (P1.4-C1).
     /// Unlike <see cref="ReadExtended"/> it never recovers an interrupted save: it is refused, and nothing in the project or the state
     /// folder is written.

@@ -559,21 +559,32 @@ internal static class ProfileManualChecks
 
     private static async Task Pending(Action<bool,string> check)
     {
+        // A save interrupted at each point of the run, up to the transaction: refused, never recovered, nothing written.
         foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})
-        {
-            using var a=Project(version,Archives);using var b=Project(version,Archives);
-            var m=new GameMoveService(Open(a));var v=m.Read(9);m.Save(9,v with{Power=v.Power==44?45:44});
-            var d=FromHistory(Open(a));d=With(d,d.Operations[^1] with {After=[]});
-            var s=Open(b);string journal=s.History.ExtensionPath[..^".v3.json".Length]+".json",pending=journal+".pending";
-            var files=Files(s);byte[]? journalBytes=File.Exists(journal)?File.ReadAllBytes(journal):null;string extension=File.Exists(s.History.ExtensionPath)?HistorySha(s):"";
-            // The save is interrupted right after the run checked its plan: the executor must not read the project's history itself.
-            var plan=ProfileRunner.Plan(d,s,new(){Probe=step=>{if(step=="replanned")Directory.CreateDirectory(pending);}});
-            string? code=null;
-            try{await ProfileRunner.ExecuteAsync(plan,s);}catch(ProfileRunException e){code=e.Code;}
-            bool kept=Directory.Exists(pending)&&(journalBytes is null?!File.Exists(journal):File.ReadAllBytes(journal).SequenceEqual(journalBytes));
-            Directory.Delete(pending);
-            check(code=="plan-stale"&&kept&&Same(files,Files(Open(b))),version+" pending save: refused without recovering it or writing anything ["+(code??"ran")+"]");
-            check(Records(Open(b)).Length==0&&(extension==""||HistorySha(Open(b))==extension),version+" pending save: the history is as before");
-        }
+            foreach(string at in new[]{"replanned","staged","unit","verified","before-commit"})
+            {
+                using var a=Project(version,Archives);using var b=Project(version,Archives);
+                var m=new GameMoveService(Open(a));var v=m.Read(9);m.Save(9,v with{Power=v.Power==44?45:44});
+                var d=FromHistory(Open(a));d=With(d,d.Operations[^1] with {After=[]});
+                // XY starts without a history (the commit would create it); USUM with a journal and an extension already there.
+                if(version==GameVersion.USUM){var prior=new GameMoveService(Open(b));var pv=prior.Read(12);prior.Save(12,pv with{PP=pv.PP==15?20:15});}
+                int priorRecords=Records(Open(b)).Length;
+                var s=Open(b);string journal=s.History.ExtensionPath[..^".v3.json".Length]+".json",pending=journal+".pending";
+                var files=Files(s);string? journalSha=File.Exists(journal)?Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(journal))):null;
+                string? extensionSha=File.Exists(s.History.ExtensionPath)?Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(s.History.ExtensionPath))):null;
+                string marker=Path.Combine(pending,"marker.bin");
+                void Interrupt(){Directory.CreateDirectory(pending);File.WriteAllBytes(marker,[1,2,3]);}
+                var plan=ProfileRunner.Plan(d,s,new(){Probe=step=>{if(step==at)Interrupt();}});
+                if(at=="before-commit")s.History.BeforeCommit=Interrupt;
+                string? code=null;
+                try{await ProfileRunner.ExecuteAsync(plan,s);}catch(ProfileRunException e){code=e.Code;}
+                finally{s.History.BeforeCommit=null;}
+                string? Sha(string path)=>File.Exists(path)?Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))):null;
+                bool kept=Directory.Exists(pending)&&Directory.GetFileSystemEntries(pending).Length==1&&File.ReadAllBytes(marker).SequenceEqual(new byte[]{1,2,3})&&
+                    Sha(journal)==journalSha&&Sha(s.History.ExtensionPath)==extensionSha;
+                Directory.Delete(pending,true);
+                check(code is "plan-stale" or "source-changed"&&kept&&Same(files,Files(Open(b)))&&Records(Open(b)).Length==priorRecords&&(version!=GameVersion.USUM||journalSha is not null&&extensionSha is not null),
+                    version+" pending save at «"+at+"»: refused without recovering it; project, journal, extension and the pending save unchanged ["+(code??"ran")+"]");
+            }
     }
 }
