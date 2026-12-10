@@ -263,12 +263,12 @@ internal static class ProfileSecondaryChecks
         await Integration(check);
     }
 
-    private static void Registry(Action<bool,string> check)
+    internal static void Registry(Action<bool,string> check)
     {
         check(Profile3dsSecondary.Types.Length==15&&Profile3dsSecondary.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true})&&
               Profile3dsSecondary.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsSecondary.Types.Order(StringComparer.Ordinal))&&
               Profile3dsSecondary.Types.All(t=>Cases().Any(c=>c.Type==t)),"Registry_EveryC4TypeHasOneExecutorAndACase");
-        string[] later=["patch.catch-zones","template.stats","patch.player-level-caps"];
+        string[] later=["template.stats","patch.player-level-caps"];
         check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_LaterPhasesStayWithoutExecutor");
         check(ProfileOperationRegistry.Default.Find("trades.randomize")!.Families.SetEquals(["XY","ORAS"])&&ProfileOperationRegistry.Default.Find("statics.totem-bst")!.Families.SetEquals(["USUM"])&&
               ProfileOperationRegistry.Default.Find("statics.gift-baseline")!.Families.SetEquals(["SM","USUM"])&&ProfileOperationRegistry.Default.Find("statics.randomize")!.CroModes.Count==2,

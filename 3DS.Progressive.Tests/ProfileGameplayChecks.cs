@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -108,20 +109,32 @@ internal static class ProfileGameplayChecks
         internal string ManifestFor(GameVersion version)=>File(version==GameVersion.ORAS?"ORAS.json":"XY.json",Manifest(version==GameVersion.ORAS?"ORAS":"XY"));
         /// <summary>
         /// A stand-in for the original relearner engine (<c>--relearner-preview</c>). It copies the story text and ExeFS code of the project it is
-        /// given into its own copy, changes the last byte of each unless <paramref name="mode"/> says otherwise, and writes the report.
+        /// given into its own copy, changes the last byte of each unless <paramref name="mode"/> says otherwise, and writes the report. The modes
+        /// that misbehave on the project it is given: <c>touch</c> (appends a byte), <c>samehash</c> (changes a byte keeping size and write time),
+        /// <c>add</c> and <c>remove</c> (a file of its RomFS), and <c>hang</c> (writes <see cref="Started"/> with its process ids and waits until it is ended).
         /// </summary>
+        internal string Started=>Path.Combine(Folder,"engine-started.txt");
         internal string Runner(string mode,string story,string code)
         {
             string script=Path.Combine(Folder,"engine-"+mode+".ps1");
             System.IO.File.WriteAllText(script,$$"""
                 $ErrorActionPreference='Stop';$request=$args[$args.Count-1]
-                $mode='{{mode}}';$story='{{story}}';$code='{{code}}'
+                $mode='{{mode}}';$story='{{story}}';$code='{{code}}';$started='{{Started}}'
                 $r=Get-Content -Raw -LiteralPath $request|ConvertFrom-Json
                 if($mode -eq 'fail'){exit 3}
                 if($mode -eq 'noreport'){exit 0}
                 New-Item -ItemType Directory -Force -Path $r.StageRoot|Out-Null
                 function Source($rel){$p=Join-Path $r.ProjectRoot $rel;if(Test-Path -LiteralPath $p){return $rel};$alt=Join-Path (Split-Path $rel) ('.'+(Split-Path $rel -Leaf));if(Test-Path -LiteralPath (Join-Path $r.ProjectRoot $alt)){return $alt};return $rel}
                 if($mode -eq 'touch'){$p=Join-Path $r.ProjectRoot (Source $code);[IO.File]::AppendAllText($p,'x')}
+                if($mode -eq 'samehash'){$p=Join-Path $r.ProjectRoot $story;$t=[IO.File]::GetLastWriteTimeUtc($p);$b=[IO.File]::ReadAllBytes($p);$b[0]=$b[0] -bxor 0xFF;[IO.File]::WriteAllBytes($p,$b);[IO.File]::SetLastWriteTimeUtc($p,$t)}
+                $rom=Join-Path $r.ProjectRoot ($story.Split([char[]]'\/')[0])
+                if($mode -eq 'add'){[IO.File]::WriteAllBytes((Join-Path $rom 'dr-extra.bin'),[byte[]](1,2,3))}
+                if($mode -eq 'remove'){$keep=Join-Path $r.ProjectRoot $story;$v=Get-ChildItem -LiteralPath $rom -Recurse -File|Where-Object{$_.FullName -ne $keep}|Select-Object -First 1;Remove-Item -LiteralPath $v.FullName}
+                if($mode -eq 'hang'){
+                  $parent=(Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId
+                  Set-Content -LiteralPath ($started+'.tmp') -Value "$parent $PID";Move-Item -LiteralPath ($started+'.tmp') -Destination $started -Force
+                  while($true){Start-Sleep -Milliseconds 200}
+                }
                 if($mode -ne 'nofile'){
                   foreach($rel in @($story,(Source $code))){
                     $b=[IO.File]::ReadAllBytes((Join-Path $r.ProjectRoot $rel));if($mode -ne 'noop'){$b[$b.Length-1]=$b[$b.Length-1] -bxor 0x5A}
@@ -147,6 +160,80 @@ internal static class ProfileGameplayChecks
         var config=GameProjectSession.Open(f.Root,recoverInterruptedSave:false).GameConfiguration;
         return Path.GetRelativePath(f.Root,Path.Combine(config.RomFS,config.GetGARCFileName("storytext")));
     }
+    /// <summary>
+    /// The coordinator's review of D4-B (<c>--profile-gameplay-review-only</c>; also part of <c>--profile-native-gameplay-only</c>). R01: the
+    /// registry checks of the earlier phases no longer expect an executor-less type D4-B enabled, and D4-C, <c>template.stats</c> and the local
+    /// types still have none. R02: the relearner's stage is compared by SHA-256 and inventory. R03: cancellation while the engine runs.
+    /// R04: the gametext the trainer class names come from is context evidence (in the class scenarios).
+    /// </summary>
+    internal static async Task Review(Action<bool,string> check)
+    {
+        using var state=new TestState();using var seam=new Seam();
+        ProfileExecutorChecks.Registry(check);ProfileSecondaryChecks.Registry(check);ProfileManualChecks.Registry(check);ProfileTemplateChecks.Registry(check);
+        ProfileNativeChecks.Registry(check);
+        check(Profile3dsGameplay.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is ProfileGameplayExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true})&&
+              ProfileExecutorRegistry.Default.Find("map.restore") is null&&ProfileOperationRegistry.Default.Find("map.restore") is {Executable:false},
+            "R01: the seven D4-B types run; map.restore stays local without executor");
+        using var probe=Project(GameVersion.USUM,Relearner);
+        string story=Story(probe),code=CodeRelative(probe),ok=seam.Runner("ok",story,code);
+        await Steps(check,"R02 relearner stage",c=>RelearnerStage(c,seam,story,code,ok));
+        await Steps(check,"R03 relearner cancellation",c=>RelearnerCancel(c,seam,story,code,ok));
+        await Steps(check,"R04 classes",ClassScenarios);
+    }
+    private static ProfileV2Document RelearnerProfile(string ok)
+    {
+        using var a=Project(GameVersion.USUM,Relearner);ApplyRelearner(Open(a),ok);
+        var full=FromHistory(Open(a));return With(full,full.Operations[^1] with {After=[]});
+    }
+    private static int RelearnerTemps()=>Directory.GetDirectories(Path.GetTempPath(),"progressive-relearner-*").Length+Directory.GetFiles(Path.GetTempPath(),"progressive-relearner-job-*").Length;
+    private static async Task RelearnerStage(Action<bool,string> check,Seam seam,string story,string code,string ok)
+    {
+        var d=RelearnerProfile(ok);
+        using(var f=Project(GameVersion.USUM,Relearner))
+        {
+            var s=Open(f);var before=ProfileMoveRelearnerExecutor.Inventory(f.Root);
+            var preview=await new GameUsumRelearnerService(s,ok).PrepareAsync(_=>{});
+            var after=ProfileMoveRelearnerExecutor.Inventory(f.Root);
+            check(preview.Files.Count==2&&before.Count==after.Count&&before.All(p=>after.GetValueOrDefault(p.Key)==p.Value),
+                "R02: the legitimate engine leaves the project it is given intact (every byte, no file added or removed)");
+        }
+        using(ProfileGameplaySeam.Use(new(RelearnerRunner:ok)))
+        {
+            var (run,message)=await Try(d,Project(GameVersion.USUM,Relearner));
+            check(run is null,"R02: with the legitimate engine the profile runs ["+(run??"ran")+": "+message+"]");
+        }
+        foreach(var (mode,why) in new[]{("samehash","changes bytes of the stage keeping size and write time"),("add","adds a file to the stage"),
+            ("remove","removes a file of the stage"),("touch","writes the stage directly")})
+        {
+            using var scope=ProfileGameplaySeam.Use(new(RelearnerRunner:seam.Runner(mode,story,code)));
+            await Refused(d,GameVersion.USUM,Relearner,check,"R02: the engine "+why+": refused, nothing persists, no history","undeclared-write");
+        }
+    }
+    private static async Task RelearnerCancel(Action<bool,string> check,Seam seam,string story,string code,string ok)
+    {
+        var d=RelearnerProfile(ok);
+        using var scope=ProfileGameplaySeam.Use(new(RelearnerRunner:seam.Runner("hang",story,code)));
+        using var g=Project(GameVersion.USUM,Relearner);var s=Open(g);var before=Files(s);string journal=HistorySha(s);
+        int temps=RelearnerTemps();
+        if(File.Exists(seam.Started))File.Delete(seam.Started);
+        using var cancel=new CancellationTokenSource();
+        var plan=ProfileRunner.Plan(d,Open(g),new());
+        // Cancelled only once the engine has confirmed it is running (it then waits until it is ended).
+        var watcher=Task.Run(async()=>{var limit=DateTime.UtcNow.AddSeconds(90);while(!File.Exists(seam.Started)&&DateTime.UtcNow<limit)await Task.Delay(50);cancel.Cancel();});
+        bool cancelled=false;string other="";
+        var clock=Stopwatch.StartNew();
+        try{await ProfileRunner.ExecuteAsync(plan,Open(g),cancel.Token);}
+        catch(OperationCanceledException){cancelled=true;}
+        catch(Exception e){other=e.GetType().Name+": "+e.Message;}
+        await watcher;
+        bool started=File.Exists(seam.Started);
+        int[] ids=started?File.ReadAllText(seam.Started).Split(' ',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).Select(int.Parse).ToArray():[];
+        static bool Gone(int id){try{using var p=Process.GetProcessById(id);return p.HasExited;}catch(ArgumentException){return true;}}
+        check(started&&cancelled,"R03: cancelled while the engine runs, after it confirmed it started (OperationCanceledException) ["+other+"; "+clock.ElapsedMilliseconds+" ms]");
+        check(ids.Length==2&&ids.All(Gone),"R03: the engine and the process it started no longer exist when the cancellation returns ["+string.Join(",",ids)+"]");
+        check(RelearnerTemps()==temps,"R03: its temporary copy and request are removed");
+        check(Same(before,Files(Open(g)))&&journal==HistorySha(Open(g)),"R03: the project and its history are as they were");
+    }
     private static string CodeRelative(Fixture f)=>Path.GetRelativePath(f.Root,Path.Combine(f.Game.ExeFS,"code.bin"));
 
     internal static async Task Run(Action<bool,string> check)
@@ -170,6 +257,8 @@ internal static class ProfileGameplayChecks
         await Steps(check,"Classes",ClassScenarios);
         await Steps(check,"Multitype both",c=>MultitypeBoth(c));
         await Steps(check,"Relearner engine",c=>RelearnerEngine(c,seam,story,code,ok));
+        await Steps(check,"R02 relearner stage",c=>RelearnerStage(c,seam,story,code,ok));
+        await Steps(check,"R03 relearner cancellation",c=>RelearnerCancel(c,seam,story,code,ok));
         await Steps(check,"Rare Candy",RareCandy);
         await Steps(check,"Disguise",Disguise);
         await Steps(check,"Shared files",SharedFiles);
@@ -386,8 +475,14 @@ internal static class ProfileGameplayChecks
         var (code,message)=await Try(d,b);
         check(code is null&&Same(Files(Open(a)),Files(Open(b))),"Classes: the profile restores the same classes ["+(code??"ran")+": "+message+"]");
         var r=Records(Open(b))[^1];
-        check(r.Dependencies.Any(x=>x.Ref.EndsWith("HeaderNCCH0.bin",StringComparison.OrdinalIgnoreCase))&&r.Dependencies.All(x=>!x.Ref.Contains("gametext",StringComparison.OrdinalIgnoreCase)),
-            "Classes: the NCCH header that identifies the title is a read; the names that describe the change are not"+Deps(r));
+        // R04: the names come from the session's text cache, filled from the stage's gametext GARC when the unit opened it: a real read of
+        // a project file, kept as context evidence. Never a precondition, and no text in the profile.
+        string text=ProjectFileNames.Identity(Path.GetRelativePath(b.Root,ProfileTrainerClassesExecutor.GameText(Open(b))));
+        bool Text(string reference)=>string.Equals(ProjectFileNames.Identity(reference.Split('@','#')[0]),text,StringComparison.OrdinalIgnoreCase);
+        var rebuilt=FromHistory(Open(b)).Operations[^1];
+        check(r.Dependencies.Any(x=>x.Ref.EndsWith("HeaderNCCH0.bin",StringComparison.OrdinalIgnoreCase))&&r.Dependencies.Count(x=>Text(x.Ref))==1&&
+              !rebuilt.Preconditions.Any(x=>Text(x.Ref))&&!rebuilt.Config.ToJsonString().Contains("gametext",StringComparison.OrdinalIgnoreCase),
+            "Classes: the NCCH header and the gametext the names come from are reads; the text is never a condition nor in the profile ["+text+"]"+Deps(r));
         await Refused(Configure(d,o=>o["Parameters"]!["Count"]="0"),GameVersion.XY,Classes,check,"Classes: Count zero is not a restoration","config-invalid");
         await Refused(Configure(d,o=>o["Parameters"]!["Count"]="12"),GameVersion.XY,Classes,check,"Classes: another Count is not a choice: refused","config-mismatch");
         // Nothing left to restore: the recorded Count described changes that no longer happen, and is not invented.

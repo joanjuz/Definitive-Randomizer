@@ -169,15 +169,20 @@ internal sealed class ProfileMoveRelearnerExecutor:ProfileGameplayExecutor
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
         var op=context.Operation;var service=Service(staged);
-        // The engine reads the stage out of process: what the stage holds before is what it must hold after (the project's own files,
-        // and no new one in RomFS or ExeFS). Size and write time suffice to see a write; the bytes are checked again when committed.
-        var before=Stamp(context,staged);
+        // The engine reads the private stage out of process and must write only to its own temporary copy. What the stage really holds
+        // (the SHA-256 of every file, and which files there are) is taken before and after: a direct write, even one that keeps size and
+        // write time, and any file added or removed is refused. ProfileStage only follows its own writes, so its fingerprints are not used.
+        var before=Inventory(context.Stage.Root);
         RelearnerPreview preview;
-        try{preview=Task.Run(()=>service.PrepareAsync(m=>context.Report?.Invoke(m))).GetAwaiter().GetResult();}
+        // The application's cancellation reaches the engine while it runs (OperationCanceledException; nothing is committed).
+        try{preview=Task.Run(()=>service.PrepareAsync(m=>context.Report?.Invoke(m),context.Cancellation)).GetAwaiter().GetResult();}
         catch(Exception e)when(e is IOException or InvalidDataException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {throw new ProfileRunException("executor-incompatible","El motor original del recordador no se pudo completar: "+e.Message+" No se ha escrito nada.",e);}
-        if(Stamp(context,staged) is var after&&(after.Count!=before.Count||before.Any(p=>!after.TryGetValue(p.Key,out var a)||a!=p.Value)))
-            throw new ProfileRunException("undeclared-write","El motor original del recordador modificó el proyecto en preparación en lugar de su propia copia. No se ha escrito nada.");
+        var after=Inventory(context.Stage.Root);
+        if(before.Keys.Concat(after.Keys).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)
+           .FirstOrDefault(k=>before.GetValueOrDefault(k)!=after.GetValueOrDefault(k)) is {} touched)
+            throw new ProfileRunException("undeclared-write","El motor original del recordador "+(!after.ContainsKey(touched)?"eliminó":!before.ContainsKey(touched)?"añadió":"modificó")+
+                " «"+touched+"» en el proyecto en preparación en lugar de su propia copia. No se ha escrito nada.");
         if(preview.Files.Count==0)throw new ProfileRunException("executor-incompatible",Installed);
         var writes=Files(op,staged).Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if(preview.Files.FirstOrDefault(f=>!writes.Contains(Path.GetFullPath(f.Path))) is {} outside)
@@ -187,19 +192,22 @@ internal sealed class ProfileMoveRelearnerExecutor:ProfileGameplayExecutor
         var read=writes.Where(w=>!changed.Contains(w)&&File.Exists(w)).Select(ReadNow).ToList();
         return Diverted(context,staged,()=>{service.Apply(preview);return true;},()=>null,"",read);
     }
-    /// <summary>Size and write time of every project file on the stage, and any other file of its RomFS and ExeFS.</summary>
-    private static Dictionary<string,(long,DateTime)> Stamp(ProfileUnitContext context,GameProjectSession staged)
+    /// <summary>
+    /// The SHA-256 of every file under the stage, keyed by its relative path (the inventory). A link is listed, never followed. Reads the real
+    /// bytes, as the verified snapshot does (<see cref="GlobalTemplateApplication.HashFile"/>).
+    /// </summary>
+    internal static Dictionary<string,string> Inventory(string root)
     {
-        var stamp=new Dictionary<string,(long,DateTime)>(StringComparer.OrdinalIgnoreCase);
-        foreach(string relative in context.Stage.Files)
+        var result=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        void Scan(string directory)
         {
-            var file=new FileInfo(Path.Combine(context.Stage.Root,relative));
-            stamp[relative]=file.Exists?(file.Length,file.LastWriteTimeUtc):(-1,DateTime.MinValue);
+            foreach(string file in Directory.EnumerateFiles(directory))
+                result[Path.GetRelativePath(root,file)]=(File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0?"link":GlobalTemplateApplication.HashFile(file);
+            foreach(string child in Directory.EnumerateDirectories(directory))
+                if((File.GetAttributes(child)&FileAttributes.ReparsePoint)!=0)result[Path.GetRelativePath(root,child)+Path.DirectorySeparatorChar]="link";
+                else Scan(child);
         }
-        foreach(string folder in new[]{staged.GameConfiguration.RomFS,staged.GameConfiguration.ExeFS})
-            foreach(string file in Directory.EnumerateFiles(folder,"*",SearchOption.AllDirectories))
-                stamp.TryAdd(Path.GetRelativePath(context.Stage.Root,file),(new FileInfo(file).Length,File.GetLastWriteTimeUtc(file)));
-        return stamp;
+        Scan(root);return result;
     }
 }
 
@@ -255,6 +263,7 @@ internal sealed class ProfileTrainerClassesExecutor:ProfileGameplayExecutor
             System.Globalization.CultureInfo.InvariantCulture,out int count)&&count is >=1 and <=784&&count.ToString(System.Globalization.CultureInfo.InvariantCulture)==t),"debe ser el número de clases restauradas (1 a 784), como texto")),
     };
     private static string Trdata(GameProjectSession session)=>Path.GetFullPath(Path.Combine(session.GameConfiguration.RomFS,session.GameConfiguration.GetGARCReference("trdata").Reference));
+    internal static string GameText(GameProjectSession session)=>Path.GetFullPath(Path.Combine(session.GameConfiguration.RomFS,session.GameConfiguration.GetGARCFileName("gametext")));
     private static string Ncch(GameProjectSession session)=>Gen6MintRuntimeDependencies.Header(session.ProjectRoot,"ncchheader.bin","HeaderNCCH0.bin","HeaderNCCH.bin");
     protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>[Trdata(session)];
     protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
@@ -265,8 +274,10 @@ internal sealed class ProfileTrainerClassesExecutor:ProfileGameplayExecutor
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
         var op=context.Operation;var service=new GameXYTrainerClassService(staged);
-        // What decides the restoration: the trdata records and the NCCH header that identifies the title.
-        var read=new List<(string Path,byte[] Fingerprint)>{ReadNow(Trdata(staged)),ReadNow(Ncch(staged))};
+        // What decides the restoration: the trdata records and the NCCH header that identifies the title. Context: the trainer and class names the
+        // service shows come from the session's text cache, which GameProjectSession.Open has just filled from this stage's gametext GARC (the
+        // project's language); nothing writes it in between. Its fingerprint is evidence only: never a precondition, and no text enters the profile.
+        var read=new List<(string Path,byte[] Fingerprint)>{ReadNow(Trdata(staged)),ReadNow(Ncch(staged)),ReadNow(GameText(staged))};
         GameXYTrainerClassService.Proposal? proposal=null;
         return Diverted(context,staged,()=>
         {

@@ -31,7 +31,7 @@ internal sealed class GlobalTemplatePreview:IDisposable
 /// <summary>Preview is original Batch replay without assembly, applied once using frozen staged bytes.</summary>
 internal sealed class GlobalTemplateApplication(GameProjectSession project)
 {
-    private static string HashFile(string path)
+    internal static string HashFile(string path)
     {
         using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read,1024*1024,FileOptions.SequentialScan);
         return Convert.ToHexString(SHA256.HashData(stream));

@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -15,8 +17,14 @@ internal sealed class GameUsumRelearnerService(GameProjectSession project,string
     internal bool Supported=>project.GameConfiguration.USUM;
     /// <summary>The original engine; another runner only from the internal P1.4-D4-B test seam, never from a profile.</summary>
     internal string RunnerPath=>runner??BatchRomExecution.RunnerPath;
-    internal async Task<RelearnerPreview> PrepareAsync(Action<string> progress)
+    /// <summary>
+    /// Runs the original engine on a copy of the project. <paramref name="cancellation"/> stops it while it runs: only the engine this call
+    /// started and the processes it started are ended, and they are confirmed gone before the temporary files are removed
+    /// (<see cref="OperationCanceledException"/>). Without a token the behaviour is the one it always had.
+    /// </summary>
+    internal async Task<RelearnerPreview> PrepareAsync(Action<string> progress,CancellationToken cancellation=default)
     {
+        cancellation.ThrowIfCancellationRequested();
         if(!Supported)throw new NotSupportedException("USUM Relearner solo admite Ultra Sun y Ultra Moon.");
         if(!File.Exists(RunnerPath))
             throw new FileNotFoundException("Falta LegacyBatch/pk3DS.WinForms.exe.",RunnerPath);
@@ -33,7 +41,8 @@ internal sealed class GameUsumRelearnerService(GameProjectSession project,string
                 ArgumentList={"--relearner-preview",request}
             }};
             if(!process.Start())throw new InvalidOperationException("No se pudo ejecutar el parcheador original.");
-            await process.WaitForExitAsync();
+            try{await process.WaitForExitAsync(cancellation);}
+            catch(OperationCanceledException){EngineProcessTree.Stop(process);throw;}
             if(process.ExitCode!=0)
             {
                 string error=Path.Combine(stage,"relearner-preview-error.txt");
@@ -95,4 +104,67 @@ internal sealed class GameUsumRelearnerService(GameProjectSession project,string
                 ["OriginalEngine"]=OriginalEngine
             });
     }
+}
+
+/// <summary>Ends a process this application started and the processes it started, and waits until all of them are gone.</summary>
+internal static class EngineProcessTree
+{
+    internal static void Stop(Process root)
+    {
+        // Taken before ending the root: afterwards its children can no longer be told apart from other processes.
+        var tree=Descendants(root);
+        try
+        {
+            try{root.Kill(entireProcessTree:true);}catch(Exception e)when(e is InvalidOperationException or Win32Exception){}
+            root.WaitForExit();
+            foreach(var child in tree)
+            {
+                try{if(!child.HasExited)child.Kill();}catch(Exception e)when(e is InvalidOperationException or Win32Exception){}
+                try{child.WaitForExit();}catch(InvalidOperationException){}
+            }
+        }
+        finally{foreach(var child in tree)child.Dispose();}
+    }
+    /// <summary>The live descendants of <paramref name="root"/>: a process id reused by an unrelated process started earlier is excluded.</summary>
+    internal static List<Process> Descendants(Process root)
+    {
+        var result=new List<Process>();
+        if(!OperatingSystem.IsWindows())return result;
+        var parents=new Dictionary<int,int>();
+        IntPtr snapshot=CreateToolhelp32Snapshot(2,0);
+        if(snapshot==IntPtr.Zero||snapshot==new IntPtr(-1))return result;
+        try
+        {
+            var entry=new ProcessEntry{Size=(uint)Marshal.SizeOf<ProcessEntry>()};
+            for(bool more=Process32FirstW(snapshot,ref entry);more;more=Process32NextW(snapshot,ref entry))
+                parents[(int)entry.ProcessId]=(int)entry.ParentProcessId;
+        }
+        finally{CloseHandle(snapshot);}
+        var pending=new Queue<(int Id,DateTime Start)>();
+        try{pending.Enqueue((root.Id,root.StartTime));}catch(Exception e)when(e is InvalidOperationException or Win32Exception){return result;}
+        while(pending.Count>0)
+        {
+            var (parent,start)=pending.Dequeue();
+            foreach(int id in parents.Where(p=>p.Value==parent&&p.Key!=parent).Select(p=>p.Key))
+            {
+                Process child;
+                try{child=Process.GetProcessById(id);}catch(ArgumentException){continue;}
+                DateTime started;
+                try{started=child.StartTime;}catch(Exception e)when(e is InvalidOperationException or Win32Exception){child.Dispose();continue;}
+                if(started<start){child.Dispose();continue;}
+                result.Add(child);pending.Enqueue((id,started));
+            }
+        }
+        return result;
+    }
+    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+    private struct ProcessEntry
+    {
+        public uint Size,Usage,ProcessId;public IntPtr DefaultHeapId;public uint ModuleId,Threads,ParentProcessId;public int PriorityBase;public uint Flags;
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)]public string ExeFile;
+    }
+    [DllImport("kernel32.dll",SetLastError=true)]private static extern IntPtr CreateToolhelp32Snapshot(uint flags,uint processId);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true,ExactSpelling=true)]private static extern bool Process32FirstW(IntPtr snapshot,ref ProcessEntry entry);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true,ExactSpelling=true)]private static extern bool Process32NextW(IntPtr snapshot,ref ProcessEntry entry);
+    [DllImport("kernel32.dll",SetLastError=true)][return:MarshalAs(UnmanagedType.Bool)]private static extern bool CloseHandle(IntPtr handle);
 }

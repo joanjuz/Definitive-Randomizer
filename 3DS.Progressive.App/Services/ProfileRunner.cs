@@ -126,6 +126,11 @@ internal sealed class ProfileUnitContext(ProfileV2Document document,ProfileUnit 
     internal GameProjectSession Session=>session;
     internal Action<string>? Report=>report;
     /// <summary>
+    /// The application's cancellation, for a unit that waits on an external process (P1.4-D4-B: the USUM relearner engine). The runner still
+    /// checks it between units; a unit that uses it throws <see cref="OperationCanceledException"/> and nothing is committed.
+    /// </summary>
+    internal CancellationToken Cancellation {get;init;}
+    /// <summary>
     /// The operations this application already ran, in order, with the project files their unit changed (P1.4-D1: a manual edit names
     /// the randomizations of its own application it was applied after).
     /// </summary>
@@ -506,7 +511,7 @@ internal static class ProfileRunner
                     throw new ProfileRunException("precondition-failed","La precondición "+p.Reference.Kind+" "+p.Reference.Ref+" de «"+op.Title+"» no se cumple en el estado que dejan las operaciones anteriores. No se ha escrito nada.");
             }
             var context=new ProfileUnitContext(d,unit,stage,session,plan.Options.Report)
-                {Earlier=units.SelectMany(u=>u.Unit.Operations.Select(o=>(o,u.Files))).ToArray(),History=validated};
+                {Earlier=units.SelectMany(u=>u.Unit.Operations.Select(o=>(o,u.Files))).ToArray(),History=validated,Cancellation=token};
             stage.BeginUnit();
             ProfileUnitResult result;
             try

@@ -122,12 +122,12 @@ internal static class ProfileExecutorChecks
         finally{Directory.Delete(folder,true);}
     }
 
-    private static void Registry(Action<bool,string> check)
+    internal static void Registry(Action<bool,string> check)
     {
         check(Profile3dsExecutors.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true})&&
               Profile3dsExecutors.All().Where(e=>e is not ProfileSecondaryExecutor).SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsExecutors.Types.Order(StringComparer.Ordinal)),
               "Registry_EveryC3TypeHasOneExecutor");
-        string[] later=["patch.catch-zones","template.stats","patch.player-level-caps"];
+        string[] later=["template.stats","patch.player-level-caps"];
         check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_LaterPhasesStayWithoutExecutor");
     }
 

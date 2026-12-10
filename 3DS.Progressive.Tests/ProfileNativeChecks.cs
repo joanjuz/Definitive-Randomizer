@@ -128,7 +128,7 @@ internal static class ProfileNativeChecks
         try{await run(check);}catch(Exception e){check(false,label+": "+e.GetType().Name+" "+e.Message);}
     }
 
-    private static void Registry(Action<bool,string> check)
+    internal static void Registry(Action<bool,string> check)
     {
         check(Profile3dsNative.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true,Kind:OperationTypeRegistry.NativePatch})&&
               Profile3dsNative.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsNative.Types.Order(StringComparer.Ordinal)),"Registry_EveryD4ATypeHasOneExecutor");
