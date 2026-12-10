@@ -24,6 +24,8 @@ public sealed class GameMultitypeUnlockService:IProjectEditor
         var report=Inspect(File.ReadAllBytes(_codePath)).Report;
         if(!report.CanApply)throw new InvalidDataException("No se modificó ningún archivo. "+GamePlayerLevelCapService.Describe(report));
     }
+    /// <summary>What the installer consults (P1.4-D4-B): code.bin and the NCCH header.</summary>
+    internal IReadOnlyList<string> Consulted=>[_codePath,..new[]{_ncchPath}.OfType<string>()];
     private ulong? Title_()=>RareCandyMultiUsePatch.ReadTitleId(_ncchPath is null?null:File.ReadAllBytes(_ncchPath));
     private MultitypeUnlockInspection Inspect(byte[] code)=>MultitypeUnlockPatch.Inspect(Title_(),code,_profiles);
     public IReadOnlyList<EditorGroup> Read(int id)

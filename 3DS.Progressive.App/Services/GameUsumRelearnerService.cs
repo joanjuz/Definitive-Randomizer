@@ -9,10 +9,12 @@ namespace ThreeDS.Progressive.Services;
 /// copy and merge only the two validated binary changes into WPF ProjectHistory.</summary>
 internal sealed record RelearnerFileProposal(string Path,byte[] Before,byte[] After);
 internal sealed record RelearnerPreview(IReadOnlyList<RelearnerFileProposal> Files,string Report);
-internal sealed class GameUsumRelearnerService(GameProjectSession project)
+internal sealed class GameUsumRelearnerService(GameProjectSession project,string? runner=null)
 {
+    internal const string ActionId="usum.move-relearner",OriginalEngine="USUMMoveRelearnerPatcher";
     internal bool Supported=>project.GameConfiguration.USUM;
-    private static string RunnerPath=>BatchRomExecution.RunnerPath;
+    /// <summary>The original engine; another runner only from the internal P1.4-D4-B test seam, never from a profile.</summary>
+    internal string RunnerPath=>runner??BatchRomExecution.RunnerPath;
     internal async Task<RelearnerPreview> PrepareAsync(Action<string> progress)
     {
         if(!Supported)throw new NotSupportedException("USUM Relearner solo admite Ultra Sun y Ultra Moon.");
@@ -88,9 +90,9 @@ internal sealed class GameUsumRelearnerService(GameProjectSession project)
             "Mecánicas/CRO","Aplicar USUM Relearner",[],
             new Dictionary<string,string>
             {
-                ["ActionId"]="usum.move-relearner",
+                ["ActionId"]=ActionId,
                 ["ModifiedFiles"]=string.Join(",",preview.Files.Select(p=>Path.GetFileName(p.Path))),
-                ["OriginalEngine"]="USUMMoveRelearnerPatcher"
+                ["OriginalEngine"]=OriginalEngine
             });
     }
 }

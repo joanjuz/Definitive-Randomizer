@@ -15,8 +15,12 @@ internal sealed class GameCatchZoneService
     {
         if(project.Generation!=6)throw new InvalidDataException("Catch Zones requiere XY u ORAS.");
         _project=project;
-        _manifestPath=manifestPath??Path.Combine(Path.GetDirectoryName(typeof(GameCatchZoneService).Assembly.Location)!,"catch_zone_patches",project.GameConfiguration.ORAS?"ORAS.json":"XY.json");
+        _manifestPath=manifestPath??DefaultManifest(project);
     }
+    /// <summary>The manifest the application distributes for the project's family (P1.4-D4-B: the profile executor checks its identity).</summary>
+    internal static string DefaultManifest(GameProjectSession project)=>
+        Path.Combine(Path.GetDirectoryName(typeof(GameCatchZoneService).Assembly.Location)!,"catch_zone_patches",project.GameConfiguration.ORAS?"ORAS.json":"XY.json");
+    internal static void CheckManifestPath(string path)=>CheckPath(path);
     private static void CheckPath(string path)
     {
         for(string? current=Path.GetFullPath(path);current is not null;current=Path.GetDirectoryName(current))

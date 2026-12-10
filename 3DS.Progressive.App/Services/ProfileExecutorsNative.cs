@@ -102,7 +102,7 @@ internal abstract class ProfileNativeExecutor:ProfileSecondaryExecutor
         var parameters=new Dictionary<string,string>(commit.Parameters);
         if(commit.Manual is {} manual)parameters["ManualOperation"]=manual.ToJsonString();
         if(parameters.ContainsKey("IntegrityRepair"))
-            throw new ProfileRunException("executor-incompatible","«"+op.Title+"» incluiría una reparación asistida de integridad CRO/CRR, que no se integra en D4-A. No se ha escrito nada.");
+            throw new ProfileRunException("executor-incompatible","«"+op.Title+"» incluiría una reparación asistida de integridad CRO/CRR, que no se reproduce desde un perfil (pendiente de P1.4-D4-D). No se ha escrito nada.");
         var capture=HistoryRegistryCapture.Capture(staged.ProjectRoot,staged.GameName,commit.Module,commit.Action,parameters,commit.Changes,commit.Files);
         if(capture is null||capture.Type!=op.Type)throw new ProfileRunException("execution-mismatch","El instalador describió otra operación: "+capture?.Type+". No se ha escrito nada.");
         if(ProfileEquivalence.Difference(op.Type,op.Config,capture.Config,new Dictionary<string,byte[]>(),new Dictionary<string,byte[]>()) is {} difference)
