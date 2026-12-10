@@ -277,11 +277,14 @@ internal sealed class ProfileMapExecutor:ProfileSecondaryExecutor
     /// already checked through its original; one that changed since the editor read it fails (<c>source-changed</c>). They are evidence of
     /// what the run used, recorded as dependencies in Historial V3, never turned into preconditions. Only the reminder returns them today.
     /// </summary>
-    internal static IReadOnlyList<(string Path,byte[] Fingerprint)> VerifiedReads(string root,Func<string,byte[]> read,EditorProposal proposal)
+    internal static IReadOnlyList<(string Path,byte[] Fingerprint)> VerifiedReads(string root,Func<string,byte[]> read,EditorProposal proposal)=>
+        VerifiedReads(root,read,proposal.Dependencies,proposal.Files.Select(f=>f.Path));
+    /// <summary>The same check for any reads a service reports with the fingerprint it read them with (P1.4-D4-A R01); files in <paramref name="writes"/> are left out.</summary>
+    internal static IReadOnlyList<(string Path,byte[] Fingerprint)> VerifiedReads(string root,Func<string,byte[]> read,IEnumerable<(string Path,byte[] Fingerprint)> dependencies,IEnumerable<string> writes)
     {
-        var written=proposal.Files.Select(f=>Path.GetFullPath(f.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var written=writes.Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var reads=new List<(string Path,byte[] Fingerprint)>();
-        foreach(var (path,fingerprint) in proposal.Dependencies)
+        foreach(var (path,fingerprint) in dependencies)
         {
             string full=Path.GetFullPath(path),relative=Path.GetRelativePath(root,full);
             if(Path.IsPathRooted(relative)||relative.StartsWith("..",StringComparison.Ordinal))

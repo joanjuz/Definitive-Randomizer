@@ -152,10 +152,11 @@ internal sealed class GameShinyRateService
                 state.AlwaysShiny.ToString(),(next[index]==0xEA).ToString()));
         return(new FileChange(_codePath,raw,next),changes,restore?0:row.Count);
     }
-    internal void Apply(FileChange file,IReadOnlyList<BatchChange> changes,bool restore)
+    /// <summary><paramref name="recordManual"/> (Profile V2, P1.4-D4-A R02) records the mechanic whatever DEFINITIVE_BATCH_REPLAY says; the default keeps the legacy replay as it was.</summary>
+    internal void Apply(FileChange file,IReadOnlyList<BatchChange> changes,bool restore,bool recordManual=false)
     {
         var desired=Decode(file.Proposed()).State;
-        using var manual=Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1"?null:ManualOperationScope.Begin("shiny","shiny",new{desired.Rerolls,Everything=desired.AlwaysShiny,Restore=restore});
+        using var manual=!recordManual&&Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1"?null:ManualOperationScope.Begin("shiny","shiny",new{desired.Rerolls,Everything=desired.AlwaysShiny,Restore=restore});
         GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
         _project.History.Commit([file],"Mecánicas y CRO",restore?"Restaurar Shiny Rate":"Editar Shiny Rate",
             changes,new Dictionary<string,string>{{"ActionId",restore?"shiny-rate.restore":"shiny-rate.apply"}});

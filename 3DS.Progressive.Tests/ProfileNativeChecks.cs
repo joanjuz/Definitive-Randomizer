@@ -443,4 +443,160 @@ internal static class ProfileNativeChecks
               p.First.Reproduction.Potential==p.Second.Reproduction.Potential&&p.First.Preconditions.Length==p.Second.Preconditions.Length&&p.First.Id==p.Second.Id),
             "Mixed: the profile rebuilt after undo and redo keeps the mechanics, their identities, coverage, potential and conditions");
     }
+    // ---- P1.4-D4-A review: R01 (read dependencies) and R02 (shiny capture independent of the environment) ---------------------------
+
+    internal static async Task Review(Action<bool,string> check)
+    {
+        using var state=new TestState();
+        await Steps(check,"R01 unchanged",UnchangedReads);
+        await Steps(check,"R01 changed",ChangedReads);
+        await Steps(check,"R01 order",ReadOrder);
+        await Steps(check,"R02 shiny",ShinyEnvironment);
+    }
+
+    /// <summary>The record names exactly <paramref name="paths"/> as file dependencies, each with the fingerprint it has in <paramref name="files"/>.</summary>
+    private static bool ReadsExactly(HistoryOperationRecord r,Fixture f,IEnumerable<string> paths)
+    {
+        var want=paths.ToArray();
+        var deps=r.Dependencies.Where(x=>x.Kind=="file").ToArray();
+        return want.Length>0&&deps.Length==want.Length&&want.All(w=>deps.Any(x=>Names(x,f,w)));
+    }
+    /// <summary>The dependency names <paramref name="path"/> with the SHA-256 the file has now.</summary>
+    private static bool Names(HistoryReference x,Fixture f,string path)=>string.Equals(ProjectFileNames.Identity(x.Ref),ProjectFileNames.Identity(Path.GetRelativePath(f.Root,path)),StringComparison.OrdinalIgnoreCase)&&
+        string.Equals(x.Sha256,Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))),StringComparison.OrdinalIgnoreCase);
+    private static string Deps(HistoryOperationRecord r)=>" ["+string.Join(", ",r.Dependencies.Select(x=>x.Kind+" "+x.Ref))+"]";
+    private static string CodeOf(Fixture f)=>Path.Combine(f.Game.ExeFS,"code.bin");
+    private static IEnumerable<string> CrosOf(Fixture f)=>Directory.GetFiles(f.Game.RomFS,"*.cro");
+    private static IEnumerable<string> StoryOf(Fixture f)
+    {
+        var reference=f.Game.GetGARCReference("storytext");
+        return new[]{2,6}.Select(l=>Path.Combine(f.Game.RomFS,reference.GetRelativeGARC(l).Reference));
+    }
+
+    /// <summary>
+    /// The installer's state is already there: the operation, without the conditions of a state that is gone, writes nothing, and its record keeps
+    /// what the service read to confirm it (R01), with the fingerprint it has. Nothing else is written; the reads are not turned into conditions.
+    /// </summary>
+    private static async Task UnchangedReads(Action<bool,string> check)
+    {
+        var cases=new (string Label,GameVersion Version,Action<Fixture> Setup,Action<GameProjectSession> Install,Func<Fixture,IEnumerable<string>> Reads)[]
+        {
+            ("XY CRO repair",GameVersion.XY,Cros,s=>Repair(s,false),CrosOf),
+            ("USUM CRO/CRR repair",GameVersion.USUM,Cros,s=>Repair(s,true),f=>[..CrosOf(f),Path.Combine(f.Game.RomFS,".crr","static.crr")]),
+            ("XY accept-any",GameVersion.XY,f=>Trade6Checks.Setup(f),AcceptAny,f=>[CodeOf(f)]),
+            ("ORAS accept-any",GameVersion.ORAS,f=>Trade6Checks.Setup(f),AcceptAny,f=>[CodeOf(f)]),
+            ("XY O-Power",GameVersion.XY,f=>OPowerChecks.Setup(f),s=>EditOPower(s),f=>[CodeOf(f)]),
+            ("XY shiny apply",GameVersion.XY,Shiny,s=>ApplyShiny(s,300,true),f=>[CodeOf(f)]),
+            ("USUM shiny restore",GameVersion.USUM,f=>{Shiny(f);ApplyShiny(f.Session,300,false);},s=>ApplyShiny(s,125,false,true),f=>[CodeOf(f)]),
+            ("SM obedience",GameVersion.SM,Obedience,s=>Gen7Adjustments.ApplyObedience(s,Gen7Adjustments.PreviewObedience(s)!),f=>[CodeOf(f)]),
+            ("USUM Ultra Warp hint",GameVersion.USUM,StoryText,s=>{var (files,changes)=Gen7Adjustments.PreviewUltraWarpHint(s);Gen7Adjustments.ApplyUltraWarpHint(s,files,changes);},StoryOf),
+        };
+        foreach(var (label,version,setup,install,reads) in cases)
+        {
+            using var a=Project(version,setup);
+            install(Open(a));
+            var full=FromHistory(Open(a));var op=full.Operations[^1];
+            var d=With(full,op with {After=[],Preconditions=[]});
+            var before=Files(Open(a));int count=Records(Open(a)).Length;
+            var plan=ProfileRunner.Plan(d,Open(a),new());
+            var report=plan.Executable?await ProfileRunner.ExecuteAsync(plan,Open(a)):null;
+            var records=Records(Open(a));var r=records[^1];
+            check(report is not null&&Same(before,Files(Open(a)))&&records.Length==count+1&&report.Units[0].Files.Length==0&&report.Units[0].Warnings.Any(),
+                "R01 "+label+": over the installed state it writes nothing"+Why(plan));
+            check(r.Type==op.Type&&ReadsExactly(r,a,reads(a)),"R01 "+label+": the record keeps what the service read, with its fingerprint"+Deps(r));
+            check(r.Preconditions.Length==0,"R01 "+label+": the reads are not turned into conditions");
+        }
+    }
+
+    /// <summary>A save with changes keeps the files it read without changing (one CRO already correct) next to the ones it wrote.</summary>
+    private static async Task ChangedReads(Action<bool,string> check)
+    {
+        static void Partly(Fixture f){Cros(f);string path=Path.Combine(f.Game.RomFS,"B.cro");File.WriteAllBytes(path,CroIntegrity.Rebuild(File.ReadAllBytes(path)));}
+        using var a=Project(GameVersion.XY,Partly);using var b=Project(GameVersion.XY,Partly);
+        Repair(Open(a),false);
+        var full=FromHistory(Open(a));var d=With(full,full.Operations[^1] with {After=[]});
+        var before=Files(Open(b));
+        var (code,message)=await Try(d,b);
+        check(code is null&&!Same(before,Files(Open(b))),"R01 changed CRO repair: it repairs the stale CRO ["+(code??"ran")+": "+message+"]");
+        if(code is not null)return;
+        var r=Records(Open(b))[^1];string readPath=Path.Combine(b.Game.RomFS,"B.cro"),read=Path.GetRelativePath(b.Root,readPath);
+        check(r.Dependencies.Any(x=>Names(x,b,readPath))&&
+              r.Dependencies.Count(x=>x.Ref.EndsWith(".cro",StringComparison.OrdinalIgnoreCase))==2,"R01 changed CRO repair: the CRO it read without changing stays a dependency"+Deps(r));
+        check(r.Preconditions.All(p=>!string.Equals(ProjectFileNames.Identity(p.Ref.Split('@')[0]),ProjectFileNames.Identity(read),StringComparison.OrdinalIgnoreCase)),"R01 changed CRO repair: the CRO it only read is not a condition");
+    }
+
+    /// <summary>
+    /// An earlier operation changes code.bin and a later accept-any finds the trades already accepted: it confirms that on the state the earlier
+    /// one left, its record names that state, and the profile rebuilt from that history keeps the order. The earlier one keeps its conditions.
+    /// </summary>
+    private static async Task ReadOrder(Action<bool,string> check)
+    {
+        using var a=Project(GameVersion.XY,Combined);using var b=Project(GameVersion.XY,Combined);using var c=Project(GameVersion.XY,Combined);
+        EditOPower(Open(a));AcceptAny(Open(a));
+        var full=FromHistory(Open(a));var opower=full.Operations[^2];var accept=full.Operations[^1];
+        check(opower.Type=="patch.o-power"&&accept.Type=="trades.accept-any"&&opower.Preconditions.Length>0,"R01 order: the profile has the O-Power edit and accept-any, in that order");
+        AcceptAny(Open(b));
+        var d=With(full,opower with {After=[]},accept with {After=accept.After.Where(x=>x==opower.Id).ToArray()});
+        int count=Records(Open(b)).Length;
+        var plan=ProfileRunner.Plan(d,Open(b),new());
+        var report=plan.Executable?await ProfileRunner.ExecuteAsync(plan,Open(b)):null;
+        check(report is not null&&report.Units[0].Files.Length>0&&report.Units[1].Files.Length==0&&Same(Files(Open(a)),Files(Open(b)))&&Records(Open(b)).Length==count+2,
+            "R01 order: the O-Power edit writes, accept-any confirms without writing"+Why(plan));
+        if(report is null)return;
+        var records=Records(Open(b));var written=records[^2];var confirmed=records[^1];
+        check(confirmed.Dependencies.Any(x=>x.Kind=="file"&&Names(x,b,CodeOf(b))),
+            "R01 order: accept-any names the code.bin the O-Power edit left"+Deps(confirmed));
+        check(written.Preconditions.Length==opower.Preconditions.Length&&confirmed.Preconditions.Length==accept.Preconditions.Length,"R01 order: the declared conditions are kept, none is added");
+        var rebuilt=FromHistory(Open(b));
+        var again=rebuilt.Operations.Single(o=>o.Id==accept.Id);
+        check(again.After.Contains(opower.Id)&&again.Preconditions.Length==accept.Preconditions.Length,"R01 order: the rebuilt profile keeps accept-any after the O-Power edit ["+string.Join(",",again.After)+"]");
+        var (codeRun,message)=await Try(With(rebuilt,rebuilt.Operations.Select((o,i)=>i==0?o with {After=[]}:o).ToArray()),c);
+        check(codeRun is null&&Same(Files(Open(b)),Files(Open(c))),"R01 order: the rebuilt profile gives the same bytes ["+(codeRun??"ran")+": "+message+"]");
+        // The conditions stay mandatory: on the state it already changed the O-Power edit blocks.
+        var installed=Files(Open(b));
+        (codeRun,_)=await Try(d,b);
+        check(codeRun=="precondition-failed"&&Same(installed,Files(Open(b))),"R01 order: the original conditions are still mandatory ["+(codeRun??"ran")+"]");
+    }
+
+    /// <summary>
+    /// R02: the profile applies and restores Shiny Rate with the same result and the same capture whether DEFINITIVE_BATCH_REPLAY is set or not,
+    /// and leaves it as it was. The legacy replay keeps recording nothing.
+    /// </summary>
+    private static async Task ShinyEnvironment(Action<bool,string> check)
+    {
+        const string Replay="DEFINITIVE_BATCH_REPLAY";
+        string? prior=Environment.GetEnvironmentVariable(Replay);
+        try
+        {
+            foreach(bool restore in new[]{false,true})
+            {
+                string label="R02 shiny "+(restore?"restore":"apply")+": ";
+                Action<Fixture> setup=restore?ShinyApplied:Shiny;
+                Action<GameProjectSession> install=restore?s=>ApplyShiny(s,125,false,true):s=>ApplyShiny(s,300,true);
+                using var a=Project(GameVersion.XY,setup);using var plain=Project(GameVersion.XY,setup);using var replay=Project(GameVersion.XY,setup);
+                Environment.SetEnvironmentVariable(Replay,null);
+                install(Open(a));var reference=Records(Open(a))[^1];
+                var full=FromHistory(Open(a));var d=With(full,full.Operations[^1] with {After=[]});
+                var (c1,m1)=await Try(d,plain);bool clean=Environment.GetEnvironmentVariable(Replay) is null;
+                Environment.SetEnvironmentVariable(Replay,"1");
+                var (c2,m2)=await Try(d,replay);bool kept=Environment.GetEnvironmentVariable(Replay)=="1";
+                Environment.SetEnvironmentVariable(Replay,null);
+                check(c1 is null&&c2 is null&&Same(Files(Open(a)),Files(Open(plain)))&&Same(Files(Open(plain)),Files(Open(replay))),
+                    label+"the same bytes with and without the replay variable ["+(c1??"ran")+" "+m1+" / "+(c2??"ran")+" "+m2+"]");
+                if(c1 is not null||c2 is not null)continue;
+                var r1=Records(Open(plain))[^1];var r2=Records(Open(replay))[^1];
+                check(JsonNode.DeepEquals(r1.Config["Settings"],r2.Config["Settings"])&&JsonNode.DeepEquals(r1.Config["Settings"],reference.Config["Settings"]),
+                    label+"the same captured Settings, the installer's");
+                check(ProfileEquivalence.Difference(r1.Type,r1.Config,r2.Config,new Dictionary<string,byte[]>(),new Dictionary<string,byte[]>()) is null&&r1.Type==r2.Type,
+                    label+"the same effective configuration");
+                check(clean&&kept,label+"the outer environment is left as it was");
+                // The legacy replay is unchanged: the installer under DEFINITIVE_BATCH_REPLAY=1 writes and records no mechanic.
+                using var legacy=Project(GameVersion.XY,setup);int count=Records(Open(legacy)).Length;var before=Files(Open(legacy));
+                Environment.SetEnvironmentVariable(Replay,"1");
+                try{install(Open(legacy));}finally{Environment.SetEnvironmentVariable(Replay,null);}
+                check(!Same(before,Files(Open(legacy)))&&Records(Open(legacy)).Length==count,label+"the legacy replay keeps recording nothing");
+            }
+        }
+        finally{Environment.SetEnvironmentVariable(Replay,prior);}
+    }
 }

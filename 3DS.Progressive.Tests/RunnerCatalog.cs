@@ -84,6 +84,7 @@ internal static class RunnerCatalog
         new("--profile-maps-only","",RunnerCategory.Synthetic,true),
         new("--profile-maps-review-only","",RunnerCategory.Synthetic,true),
         new("--profile-native-integrity-only","",RunnerCategory.Synthetic,true),
+        new("--profile-native-review-only","",RunnerCategory.Synthetic,true),
         new("--profile-restore-review-only","",RunnerCategory.Synthetic,false),
         new("--profile-manual-review-only","",RunnerCategory.Synthetic,false),
         new("--history-capture-only","",RunnerCategory.Synthetic,true),

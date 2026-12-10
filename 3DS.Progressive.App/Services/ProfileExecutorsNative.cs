@@ -64,9 +64,11 @@ internal abstract class ProfileNativeExecutor:ProfileSecondaryExecutor
     /// Runs <paramref name="save"/> (the installer's own save) with its commit diverted to the stage, and checks it as the editor records it:
     /// one save, the same type and configuration, and every changed byte declared by the profile. <paramref name="save"/> returns false when
     /// the service said there is nothing to change; then <paramref name="unchanged"/> confirms the state already asked and gives the effective
-    /// configuration, or nothing is accepted.
+    /// configuration, or nothing is accepted. <paramref name="read"/> gathers, while <paramref name="save"/> runs, what the service read with the
+    /// fingerprint it read it with (its proposal's originals): they are the run's read dependencies, with changes or without (R01).
     /// </summary>
-    protected ProfileUnitResult Diverted(ProfileUnitContext context,GameProjectSession staged,Func<bool> save,Func<JsonObject?> unchanged,string already)
+    protected ProfileUnitResult Diverted(ProfileUnitContext context,GameProjectSession staged,Func<bool> save,Func<JsonObject?> unchanged,string already,
+        List<(string Path,byte[] Fingerprint)> read)
     {
         var op=context.Operation;var commits=new List<ProjectHistory.StagedCommit>();
         void Sink(ProjectHistory.StagedCommit commit)
@@ -94,7 +96,7 @@ internal abstract class ProfileNativeExecutor:ProfileSecondaryExecutor
         {
             if(saved)throw new ProfileRunException("execution-mismatch","«"+op.Title+"» propuso cambios y el instalador no los guardó. No se ha escrito nada.");
             var effective=unchanged()??throw new ProfileRunException("execution-mismatch","«"+op.Title+"» no escribió nada y el proyecto no está en el estado que declara. No se ha escrito nada.");
-            return Unchanged(context,effective,already);
+            return Unchanged(context,effective,already,Evidence(context,read,[]));
         }
         var commit=made[0];
         var parameters=new Dictionary<string,string>(commit.Parameters);
@@ -108,9 +110,10 @@ internal abstract class ProfileNativeExecutor:ProfileSecondaryExecutor
         // The bytes a mechanic changes are its conditions (HistoryRecords.Before): a profile that does not declare one cannot credit the run.
         if(capture.Preconditions.FirstOrDefault(p=>!op.Preconditions.Any(x=>ProfileRunner.SamePrecondition(x,p))) is {} absent)
             throw new ProfileRunException("precondition-missing","«"+op.Title+"» cambia bytes que el perfil no declara como precondición ("+absent.Kind+" "+absent.Ref+"). No se ha escrito nada.");
-        // What the save read without changing it (the rest of a CRO inventory) is evidence of the run.
-        var reads=commit.Files.Where(f=>!f.Changed).Select(f=>(Relative:context.Stage.NameOf(Path.GetRelativePath(context.Stage.Root,f.Path)),Sha256:Convert.ToHexString(f.Fingerprint)))
-            .Where(r=>!Path.IsPathRooted(r.Relative)&&!r.Relative.StartsWith("..",StringComparison.Ordinal)).ToArray();
+        // What the save read without changing it (the rest of a CRO inventory, a story text it left as it was) is evidence of the run. The
+        // fingerprints are the save's originals; what it wrote is already checked through its original and recorded as written.
+        var changed=commit.Files.Where(f=>f.Changed).Select(f=>f.Path).ToArray();
+        var reads=Evidence(context,commit.Files.Where(f=>!f.Changed).Select(f=>(f.Path,f.Fingerprint)).Concat(read),changed);
         return new ProfileUnitResult{Config=capture.Config,Potential=capture.Potential,Reason=capture.Reason,Coverage=capture.Coverage,Preconditions=capture.Preconditions,Reads=reads};
     }
 
@@ -118,13 +121,28 @@ internal abstract class ProfileNativeExecutor:ProfileSecondaryExecutor
     /// Nothing to write: the service found the state already asked. The run records what the engine was asked with, checked against the
     /// operation; it needs no condition because it changes no byte.
     /// </summary>
-    protected static ProfileUnitResult Unchanged(ProfileUnitContext context,JsonObject effective,string already)
+    internal static ProfileUnitResult Unchanged(ProfileUnitContext context,JsonObject effective,string already,IReadOnlyList<(string Relative,string Sha256)> reads)
     {
         var op=context.Operation;
         if(ProfileEquivalence.Difference(op.Type,op.Config,effective,new Dictionary<string,byte[]>(),new Dictionary<string,byte[]>()) is {} difference)
             throw new ProfileRunException("config-mismatch","«"+op.Title+"» no puede ejecutarse como está declarada: el estado del proyecto corresponde a otra "+difference+". No se ha escrito nada.");
-        return new ProfileUnitResult{Config=effective,Warnings=[already]};
+        // Nothing written, yet the confirmation read the state the earlier operations left: those reads are its dependencies (R01), never conditions.
+        return new ProfileUnitResult{Config=effective,Warnings=[already],Reads=reads};
     }
+    /// <summary>
+    /// The read dependencies of a run (R01): what the service read, with the fingerprint it read it with, checked on the stage with
+    /// <c>ProfileMapExecutor.VerifiedReads</c> (<c>source-changed</c> otherwise), leaving out what it writes. They are recorded as
+    /// dependencies in Historial V3 and never become conditions. Reusable by any executor that confirms a state without writing.
+    /// </summary>
+    internal static IReadOnlyList<(string Relative,string Sha256)> Evidence(ProfileUnitContext context,IEnumerable<(string Path,byte[] Fingerprint)> read,IEnumerable<string> writes)
+    {
+        // What the run wrote is checked through its original before the write and recorded as written: it is left out before checking the stage.
+        var written=writes.Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return ProfileMapExecutor.VerifiedReads(context.Stage.Root,context.Stage.Read,read.Where(r=>!written.Contains(Path.GetFullPath(r.Path))),written)
+            .Select(r=>(Relative:context.Stage.NameOf(Path.GetRelativePath(context.Stage.Root,r.Path)),Sha256:Convert.ToHexString(r.Fingerprint))).ToArray();
+    }
+    /// <summary>A file a service reads without returning its fingerprint (obedience, the hint), as it reads it: its current bytes on the stage.</summary>
+    internal static (string Path,byte[] Fingerprint) ReadNow(string path)=>(path,System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)));
     /// <summary>The recorded configuration, rebuilt from the state the service read (never a value the profile alone says).</summary>
     protected static JsonObject Envelope(ProfileV2Operation op,GameProjectSession session,string state,JsonObject parameters,JsonObject? settings=null)
     {
@@ -169,14 +187,16 @@ internal sealed class ProfileCroIntegrityExecutor:ProfileNativeExecutor
     {
         var op=context.Operation;bool crr=UpdateCrr(op);
         var service=new GameCroIntegrityService(staged);
-        int count=Inventory(staged).Length;
+        int count=Inventory(staged).Length;var read=new List<(string Path,byte[] Fingerprint)>();
         return Diverted(context,staged,()=>
         {
             var preview=service.Preview(crr);
+            // The whole inventory, and static.crr when the option rebuilds it: the files the repair hashed, with the fingerprints it read.
+            read.AddRange(preview.Dependencies);
             if(preview.Changes.Count==0)return false;
             service.Apply(preview);return true;
         },()=>Envelope(op,staged,"applied",new JsonObject{["UpdateCRR"]=crr.ToString(),["CROCount"]=count.ToString(System.Globalization.CultureInfo.InvariantCulture)},new JsonObject{["UpdateCRR"]=crr}),
-        "La integridad CRO"+(crr?"/CRR":"")+" ya era correcta: no se escribe nada.");
+        "La integridad CRO"+(crr?"/CRR":"")+" ya era correcta: no se escribe nada.",read);
     }
 }
 
@@ -206,9 +226,8 @@ internal sealed class ProfileAcceptAnyExecutor:ProfileSecondaryExecutor
         {
             // The editor records nothing then; the run keeps the options it was asked with, which are its whole configuration.
             var effective=new JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]="All"};
-            if(ProfileEquivalence.Difference(context.Operation.Type,context.Operation.Config,effective,new Dictionary<string,byte[]>(),new Dictionary<string,byte[]>()) is {} difference)
-                throw new ProfileRunException("config-mismatch","«"+context.Operation.Title+"» no puede ejecutarse como está declarada: "+difference+". No se ha escrito nada.");
-            return new ProfileUnitResult{Config=effective,Warnings=[Already]};
+            return ProfileNativeExecutor.Unchanged(context,effective,Already,
+                ProfileNativeExecutor.Evidence(context,proposal.Files.Select(f=>(f.Path,f.Fingerprint)).Concat(proposal.Dependencies),[]));
         }
         return Result(context,proposal);
     }
@@ -239,6 +258,7 @@ internal sealed class ProfileOPowerExecutor:ProfileNativeExecutor
     {
         var op=context.Operation;var settings=Settings(op);int id=Int(settings["Record"]);
         var service=new GameOPowerService(staged);
+        List<(string Path,byte[] Fingerprint)> read=[service.Code];
         var values=EditorValues.Flatten(service.Read(id));
         var asked=settings["Values"]!.AsObject().ToDictionary(p=>p.Key,p=>Int(p.Value),StringComparer.Ordinal);
         return Diverted(context,staged,()=>
@@ -246,7 +266,7 @@ internal sealed class ProfileOPowerExecutor:ProfileNativeExecutor
             if(asked.All(p=>values[p.Key]==p.Value))return false;
             foreach(var (field,value) in asked)values[field]=value;
             service.Save(id,values);return true;
-        },()=>Envelope(op,staged,"applied",new JsonObject(),new JsonObject{["Record"]=id,["Values"]=new JsonObject(asked.Keys.Select(k=>KeyValuePair.Create(k,(JsonNode?)JsonValue.Create(values[k]))))}),"El registro de O-Power ya tiene esos valores: no se escribe nada.");
+        },()=>Envelope(op,staged,"applied",new JsonObject(),new JsonObject{["Record"]=id,["Values"]=new JsonObject(asked.Keys.Select(k=>KeyValuePair.Create(k,(JsonNode?)JsonValue.Create(values[k]))))}),"El registro de O-Power ya tiene esos valores: no se escribe nada.",read);
     }
 }
 
@@ -277,19 +297,21 @@ internal sealed class ProfileShinyRateExecutor:ProfileNativeExecutor
     {
         var op=context.Operation;var settings=Settings(op);
         int rerolls=Int(settings["Rerolls"]);bool everything=Bool(settings["Everything"]),restore=Instruction(op)==Restore;
-        var service=new GameShinyRateService(staged);
+        var service=new GameShinyRateService(staged);var read=new List<(string Path,byte[] Fingerprint)>();
         return Diverted(context,staged,()=>
         {
             var preview=service.Preview(rerolls,everything,restore);
+            read.Add((preview.File.Path,preview.File.Fingerprint));
             if(preview.Changes.Count==0)return false;
-            service.Apply(preview.File,preview.Changes,restore);return true;
+            // R02: the profile records the mechanic as the editor does, whatever DEFINITIVE_BATCH_REPLAY says; the legacy replay keeps its behaviour.
+            service.Apply(preview.File,preview.Changes,restore,recordManual:true);return true;
         },()=>
         {
             // The state the service reads back is the one asked: the original instruction, or the recorded rerolls and option.
             var state=service.Read();
             bool same=restore?state.Vanilla&&!state.AlwaysShiny:!state.Vanilla&&state.Rerolls==rerolls&&state.AlwaysShiny==everything;
             return same?Envelope(op,staged,restore?"removed":"applied",new JsonObject(),new JsonObject{["Rerolls"]=state.Rerolls,["Everything"]=state.AlwaysShiny,["Restore"]=restore}):null;
-        },restore?"Shiny Rate ya tenía la instrucción original: no se escribe nada.":"Shiny Rate ya tenía esos rerolls: no se escribe nada.");
+        },restore?"Shiny Rate ya tenía la instrucción original: no se escribe nada.":"Shiny Rate ya tenía esos rerolls: no se escribe nada.",read);
     }
 }
 
@@ -325,6 +347,8 @@ internal sealed class ProfileGen7AdjustmentsExecutor:ProfileNativeExecutor
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
         var op=context.Operation;
+        // Both services read their files and return no fingerprint when nothing changes: the files they read, as they read them.
+        var read=Files(op,staged).Select(ReadNow).ToList();
         if(Hint(op))
             return Diverted(context,staged,()=>
             {
@@ -332,13 +356,13 @@ internal sealed class ProfileGen7AdjustmentsExecutor:ProfileNativeExecutor
                 if(changes.Count==0)return false;
                 Gen7Adjustments.ApplyUltraWarpHint(staged,files,changes);return true;
             },()=>Gen7Adjustments.PreviewUltraWarpHint(staged).Changes.Count==0?Envelope(op,staged,"applied",new JsonObject{["Bank"]="storytext",["Languages"]="2,6"}):null,
-            "El texto ya tenía la pista del Ultraviaje: no se escribe nada.");
+            "El texto ya tenía la pista del Ultraviaje: no se escribe nada.",read);
         return Diverted(context,staged,()=>
         {
             var file=Gen7Adjustments.PreviewObedience(staged);
             if(file is null)return false;
             Gen7Adjustments.ApplyObedience(staged,file);return true;
         },()=>Gen7Adjustments.PreviewObedience(staged) is null?Envelope(op,staged,"applied",new JsonObject{["Engine"]=Engine}):null,
-        "Los Pokémon intercambiados ya obedecían siempre: no se escribe nada.");
+        "Los Pokémon intercambiados ya obedecían siempre: no se escribe nada.",read);
     }
 }
