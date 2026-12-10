@@ -67,6 +67,9 @@ internal sealed class ProfileOperationRegistry
             ["records.without-megas"]=["SM","USUM"],
             // P1.4-D4-A: the O-Power editor exists only in Gen6 and the Gen7 adjustments only in Gen7 (their services refuse the other generation).
             ["patch.o-power"]=["XY","ORAS"],["patch.gen7-adjustments"]=["SM","USUM"],
+            // P1.4-D4-B: the families their installers accept (Rare Candy: Omega Ruby and USUM; Alpha Sapphire is refused by title).
+            ["patch.catch-zones"]=["XY","ORAS"],["patch.mega-unlock"]=["USUM"],["patch.trainer-classes"]=["XY"],["patch.rare-candy"]=["ORAS","USUM"],
+            ["patch.disguise"]=["USUM"],["patch.multitype"]=["USUM"],
         };
         // Highest potential capacity per type (HISTORIAL_V3_MATRIZ.md). Random types are «seeded» unless the matrix says otherwise.
         var potential=new Dictionary<string,string>(StringComparer.Ordinal){["moves.randomize"]="exact"};
@@ -80,7 +83,7 @@ internal sealed class ProfileOperationRegistry
             ["patch.cro-recipes"]="Las recetas CRO externas contienen bytes del juego.",
             ["global-template.apply"]="Un Global Template se incorpora como legacy-engine-block.",
         };
-        // Types with an executor in production (P1.4-C3, C4, D1, D2, D3 and D4-A). Their configuration stays open to read: the executor validates it to run it.
+        // Types with an executor in production (P1.4-C3, C4, D1, D2, D3, D4-A and D4-B). Their configuration stays open to read: the executor validates it to run it.
         var executable=Profile3dsExecutors.Every.ToHashSet(StringComparer.Ordinal);
         var all=OperationTypeRegistry.All.Select(t=>Contract(t,families.GetValueOrDefault(t.Id)??Families3ds,
             potential.GetValueOrDefault(t.Id)??(t.Kind==OperationTypeRegistry.Random?"seeded":"exact"),

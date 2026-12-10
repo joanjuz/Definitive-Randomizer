@@ -126,6 +126,11 @@ internal sealed class ProfileUnitContext(ProfileV2Document document,ProfileUnit 
     internal GameProjectSession Session=>session;
     internal Action<string>? Report=>report;
     /// <summary>
+    /// The application's cancellation, for a unit that waits on an external process (P1.4-D4-B: the USUM relearner engine). The runner still
+    /// checks it between units; a unit that uses it throws <see cref="OperationCanceledException"/> and nothing is committed.
+    /// </summary>
+    internal CancellationToken Cancellation {get;init;}
+    /// <summary>
     /// The operations this application already ran, in order, with the project files their unit changed (P1.4-D1: a manual edit names
     /// the randomizations of its own application it was applied after).
     /// </summary>
@@ -506,7 +511,7 @@ internal static class ProfileRunner
                     throw new ProfileRunException("precondition-failed","La precondición "+p.Reference.Kind+" "+p.Reference.Ref+" de «"+op.Title+"» no se cumple en el estado que dejan las operaciones anteriores. No se ha escrito nada.");
             }
             var context=new ProfileUnitContext(d,unit,stage,session,plan.Options.Report)
-                {Earlier=units.SelectMany(u=>u.Unit.Operations.Select(o=>(o,u.Files))).ToArray(),History=validated};
+                {Earlier=units.SelectMany(u=>u.Unit.Operations.Select(o=>(o,u.Files))).ToArray(),History=validated,Cancellation=token};
             stage.BeginUnit();
             ProfileUnitResult result;
             try
@@ -524,6 +529,12 @@ internal static class ProfileRunner
                 }
             }
             catch(OperationCanceledException){throw;}
+            // An external engine whose end could not be confirmed may still use the stage it was given: it is kept, and the message says where.
+            catch(ProfileRunException e)when(e.InnerException is EngineTerminationException)
+            {
+                var kept=stage.Retain();
+                throw new ProfileRunException(e.Code,e.Message+(kept.Count==0?"":" Se conserva también el proyecto en preparación que recibió: "+string.Join(", ",kept)+"."),e.InnerException);
+            }
             catch(ProfileRunException){throw;}
             catch(Exception e){throw new ProfileRunException("execution-failed","«"+unit.Operations[0].Title+"» falló: "+e.Message+" No se ha escrito nada.",e);}
             var changes=stage.EndUnit();
@@ -738,6 +749,7 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
     private readonly string[] _folders;
     private readonly Dictionary<string,string> _hashes;
     private readonly List<string> _owned=[];
+    private bool _retained;
     private bool _writable;
     private string? _unitRoot;
     private Dictionary<string,string>? _unitHashes;
@@ -862,8 +874,19 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
     /// <summary>Makes the stage a private, verified copy (before a unit that reads it out of process).</summary>
     internal void Materialize()=>EnsureWritable();
 
+    /// <summary>
+    /// Keeps the stage's own temporary folders on disk (never the project): an external process given the stage may still be using them
+    /// (P1.4-D4-B R03.2). Returns their paths for the diagnostic.
+    /// </summary>
+    internal IReadOnlyList<string> Retain()
+    {
+        _retained=true;
+        string temp=Path.Combine(Path.GetFullPath(Path.GetTempPath()),Prefix);
+        return _owned.Select(Path.GetFullPath).Where(f=>f.StartsWith(temp,StringComparison.OrdinalIgnoreCase)&&Directory.Exists(f)).ToArray();
+    }
     public void Dispose()
     {
+        if(_retained)return;
         string temp=Path.GetFullPath(Path.GetTempPath());
         foreach(string folder in _owned)
         {

@@ -56,6 +56,11 @@ public sealed class GameRareCandyMultiUseService:IProjectEditor
         if(!inspection.Report.CanApply)throw new InvalidDataException("No se modificó ningún archivo. "+GamePlayerLevelCapService.Describe(inspection.Report));
     }
 
+    /// <summary>
+    /// Every file the installer consults to decide (P1.4-D4-B): what it writes, the NCCH header and, read only, FieldBag.cro (USUM) or the
+    /// ExHeader (Omega Ruby). A proposal that reached the requested state returns none of them; they are still what it read.
+    /// </summary>
+    internal IReadOnlyList<string> Consulted=>[.._written,..new[]{_ncchPath,_fieldBagPath,_exheaderPath}.OfType<string>()];
     private void Remember(){foreach(var path in _written)_hashes[path]=SHA256.HashData(File.ReadAllBytes(path));}
     private byte[] ReadUnchanged(string path)=>GarcTransaction.ReadUnchanged(path,_hashes[path]);
     private static string? FirstExisting(string root,params string[] names)=>names.Select(name=>Path.Combine(root,name)).FirstOrDefault(File.Exists);

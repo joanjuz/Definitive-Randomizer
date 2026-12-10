@@ -8,7 +8,10 @@ namespace ThreeDS.Progressive.Services;
 /// <summary>Original USUM Battle.cro Mega event flag hook, including all CRO segment hashes.</summary>
 internal sealed class GameMegaUnlockService(GameProjectSession project)
 {
+    internal const string ActionId="mega-evolution.unlock-from-start",PatchOffset="0x9CE24",Engine="pk3DS Progressive · Gen7MegaEventFlagPatcher";
     private const int Offset=0x9CE24;
+    /// <summary>The Battle.cro the patch reads and writes (P1.4-D4-B: the profile executor declares it).</summary>
+    internal string BattlePath=>PathForCro();
     private static readonly byte[] Stock=[0x01,0x00,0x00,0x0A];
     private static readonly byte[] Patched=[0x00,0xF0,0x20,0xE3];
     private string PathForCro()=>new GameCroRecipeService(project).BattlePath
@@ -60,8 +63,8 @@ internal sealed class GameMegaUnlockService(GameProjectSession project)
         project.History.Commit([file],"Mega Evolutions","Habilitar Mega desde el inicio",
             changes,new Dictionary<string,string>
             {
-                ["ActionId"]="mega-evolution.unlock-from-start",
-                ["PatchOffset"]="0x9CE24",["Engine"]="pk3DS Progressive · Gen7MegaEventFlagPatcher"
+                ["ActionId"]=ActionId,
+                ["PatchOffset"]=PatchOffset,["Engine"]=Engine
             });
     }
 }

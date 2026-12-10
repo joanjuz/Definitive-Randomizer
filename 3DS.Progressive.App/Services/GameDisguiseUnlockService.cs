@@ -26,6 +26,8 @@ public sealed class GameDisguiseUnlockService:IProjectEditor
         var assessed=Assess(File.ReadAllBytes(_battlePath),File.ReadAllBytes(_crrPath));
         if(!assessed.Inspection.Report.CanApply)throw new InvalidDataException("No se modificó ningún archivo. "+Explain(assessed));
     }
+    /// <summary>What the installer consults when no repair is involved (P1.4-D4-B): Battle.cro, static.crr and the NCCH header.</summary>
+    internal IReadOnlyList<string> Consulted=>[_battlePath,_crrPath,..new[]{_ncchPath}.OfType<string>()];
     /// <summary>The CRO inventory other than Battle.cro, read for the integrity plan; their fingerprints become proposal dependencies.</summary>
     private string[] OtherCroPaths()=>Directory.GetFiles(Path.GetDirectoryName(_battlePath)!)
         .Where(p=>Path.GetExtension(p).Equals(".cro",StringComparison.OrdinalIgnoreCase)&&!Path.GetFullPath(p).Equals(Path.GetFullPath(_battlePath),StringComparison.OrdinalIgnoreCase))

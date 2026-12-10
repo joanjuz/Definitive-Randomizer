@@ -49,7 +49,8 @@ internal static class ProfileControls
 /// history it was captured on, not what it writes;</item>
 /// <item>a recorded draw reproduced under its own identity is <c>explicit</c> instead of <c>derived</c>: the same seeds;</item>
 /// <item>a CRO operation without the integrity marker ran with the historical behaviour (<c>legacy</c>); the mode may be declared
-/// in the operation (<c>cro</c>) instead of its configuration.</item>
+/// in the operation (<c>cro</c>) instead of its configuration;</item>
+/// <item>the files a USUM relearner changed name ExeFS code as «code.bin» or «.code.bin»: one resource (P1.4-D4-B).</item>
 /// </list>
 /// Returns what differs, or null.
 /// </summary>
@@ -69,6 +70,7 @@ internal static class ProfileEquivalence
         }
         Provenance(a);Provenance(b);
         if(type=="record.edit"){Manual(a);Manual(b);}
+        if(type=="patch.move-relearner"){CodeNames(a);CodeNames(b);}
         if(a["CroIntegrity"] is null&&b["CroIntegrity"] is JsonValue mode&&mode.GetValueKind()==JsonValueKind.String&&mode.GetValue<string>()==(cro??CroPreventiveIntegrity.Legacy))
             a["CroIntegrity"]=mode.DeepClone();
         if(type=="trainers.randomize"&&a["Controls"] is JsonObject controls&&b["Controls"] is JsonObject ran)
@@ -110,6 +112,15 @@ internal static class ProfileEquivalence
             else if(node is JsonArray a)foreach(var item in a)Strip(item);
         }
         Strip(config);
+    }
+    /// <summary>
+    /// P1.4-D4-B: the relearner records the files it changed by the name its project gives them; ExeFS code is one resource whether a project
+    /// names it «code.bin» or «.code.bin». Only that name is normalized; the list and its order still count.
+    /// </summary>
+    private static void CodeNames(JsonObject config)
+    {
+        if(config["Parameters"] is JsonObject p&&p["ModifiedFiles"] is JsonValue v&&v.TryGetValue(out string? list))
+            p["ModifiedFiles"]=string.Join(",",list.Split(',').Select(n=>ProjectFileNames.IsCode(n)?"code.bin":n));
     }
     private static void Set(JsonObject o,string key)
     {
