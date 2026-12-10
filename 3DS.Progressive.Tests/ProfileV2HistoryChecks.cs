@@ -204,7 +204,9 @@ internal static class ProfileV2HistoryChecks
         check(statics.Coverage.Omitted.Any(o=>o.What=="precedente:romfs/a/0/3/2")&&statics.Reproduction.Potential=="rules","Omitted_LocalPredecessorLimitsLater");
         check(d.Coverage.Omitted.Count(o=>o.What.Contains("text.edit"))==1&&d.Coverage.Omitted.Count(o=>o.What.Contains("map.restore"))==1,"Omitted_LocalAndRestoreDeclared");
         check(d.Coverage.Omitted.Any(o=>o.What.Contains("Editar Pokémon (anterior a V3)"))&&result.Diagnostics.Any(x=>x.Code=="entry-undescribed"),"Omitted_UndescribedEntryDeclared");
-        check(d.Operations.Single(o=>o.Type=="map.npc-move").Preconditions.Length==1&&!ProfileV2.Status(d.Operations.Single(o=>o.Type=="map.npc-move")).Executable,"Map_KeptWithoutExecutor");
+        // P1.4-D3: the type has an executor, which refuses an instruction no editor records instead of adapting it.
+        check(d.Operations.Single(o=>o.Type=="map.npc-move").Preconditions.Length==1&&ProfileExecutorRegistry.Default.Find("map.npc-move")!.ConfigProblem(d.Operations.Single(o=>o.Type=="map.npc-move")) is not null,
+            "Map_KeptAndAnUnrecordedInstructionIsRefused");
 
         // Global Template applications: one embedded stream each, never fused.
         check(d.Streams is {Length:2}&&d.Streams[0].Seed.Seed32==-77&&d.Streams[1].Seed.Seed32==99,"Stream_RecordedSeeds");

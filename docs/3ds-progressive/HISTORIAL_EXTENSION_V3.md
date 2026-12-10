@@ -62,7 +62,7 @@ La entrada del diario se escribe en su forma normalizada de siempre (sin `Seed` 
 | Hierba visible (USUM) | `map.visible-grass` | bloque destino y bloque plantilla |
 | Restauraciones (USUM) | `map.restore` | registros actuales; nombra la instancia que restaura |
 
-Cada registro guarda la instrucción, sus parámetros e identificadores. No incorpora contenido del juego; los respaldos para deshacer siguen siendo locales. Restaurar no es volver a ejecutar: su cobertura y su reproducción son `none`, lo contenido nunca resulta completo y una receta creada desde el historial la informa como omitida. No se simplifica con la operación que revierte. Los ejecutores de reproducción no existen todavía.
+Cada registro guarda la instrucción, sus parámetros e identificadores. No incorpora contenido del juego; los respaldos para deshacer siguen siendo locales. Restaurar no es volver a ejecutar: su cobertura y su reproducción son `none`, lo contenido nunca resulta completo y una receta creada desde el historial la informa como omitida. Al crear un perfil desde el historial, una edición y su restauración solo se omiten juntas si el diario acredita que el archivo volvió a sus bytes anteriores y nada más los usó; si no, la restauración se omite y la edición restaurada lo declara. Profile V2 ejecuta todas las ediciones de mapas salvo `map.restore` (P1.4-D3, ver PROFILE_V2.md, «Mapas»).
 
 ## Ediciones manuales
 

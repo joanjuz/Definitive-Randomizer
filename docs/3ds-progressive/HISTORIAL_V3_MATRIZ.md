@@ -1,6 +1,6 @@
 # Historial V3: matriz de captura (Nintendo 3DS)
 
-Estado de la captura en el historial. **Captura no significa reproducción**: ninguna operación está verificada. Desde P1.4-C3, Profile V2 ejecuta los batch de movimientos y Pokémon, evoluciones, movimientos huevo, Level Up, entrenadores y salvajes ([PROFILE_V2.md](../contracts/PROFILE_V2.md), «Ejecutores principales»). Desde P1.4-C4 ejecuta además MT/MO, tutores, tiendas, intercambios de Gen6, estáticos y Totem, objetos de campo y Pickup («Editores secundarios»). Desde P1.4-D1 ejecuta las ediciones manuales (`record.edit`, salvo instalaciones de combate, mecánicas nativas y aprendizajes sin orden registrado) y `records.without-megas` («Ediciones manuales»); el resto de la tabla (compra única, mapas, mentas e iconos, Player Level Caps) no tiene ejecutor. «Probada» indica comprobaciones sintéticas (`--history-capture-only`), sin ROM ni juego.
+Estado de la captura en el historial. **Captura no significa reproducción**: ninguna operación está verificada. Desde P1.4-C3, Profile V2 ejecuta los batch de movimientos y Pokémon, evoluciones, movimientos huevo, Level Up, entrenadores y salvajes ([PROFILE_V2.md](../contracts/PROFILE_V2.md), «Ejecutores principales»). Desde P1.4-C4 ejecuta además MT/MO, tutores, tiendas, intercambios de Gen6, estáticos y Totem, objetos de campo y Pickup («Editores secundarios»). Desde P1.4-D1 ejecuta las ediciones manuales (`record.edit`, salvo instalaciones de combate, mecánicas nativas y aprendizajes sin orden registrado) y `records.without-megas` («Ediciones manuales»). Desde P1.4-D2 ejecuta los templates («Templates») y desde P1.4-D3 las ediciones de mapas salvo las restauraciones («Mapas»); el resto de la tabla (compra única, mentas e iconos, Player Level Caps) no tiene ejecutor. «Probada» indica comprobaciones sintéticas (`--history-capture-only`), sin ROM ni juego.
 
 Cobertura: **C** completa · **P** parcial con diagnóstico · **L** local, no exportable · **N** no reproducible, con motivo. Capacidad: potencial máxima (`exact`, `seeded`, `rules`, `none`). — indica que el editor no existe en ese juego.
 
@@ -26,10 +26,10 @@ Semilla **dr-seed-1**: la acción directa del editor es una operación `dr-seed-
 | Objetos de campo | sí | sí | sí | sí | XY, ORAS, SM, USUM | C (template incorporado) | dr-seed-1 | scripts, código, mentas | seeded | |
 | Pickup | sí | sí | sí | sí | XY, ORAS, SM, USUM | C | dr-seed-1 | tabla, mentas | seeded | |
 | Ediciones manuales (Pokémon, movimientos, evoluciones, learnsets, entrenadores, encuentros, objetos, tipos) | sí | sí | sí | sí | XY, ORAS, SM, USUM (tipos: XY) | C | no | precondiciones por registro (relativas); huellas de lectura (absolutas) | exact (absolutas) / rules | `after-random` por registro en movimientos, evoluciones y movimientos huevo con alcance explícito; por archivo en el resto. Instalaciones de combate bloqueadas (sin título) |
-| Mapas: NPC, orientación, enfermera, zonas de captura | sí | sí | — | sí | XY, USUM (capturas también ORAS) | C | no; dr-seed-1 al generar hierba X/Y | registros afectados | exact | NPC Gen6: precondición de zona completa |
-| Recordador de movimientos | sí | sí | — | — | instrucción sintética | C | no | zona, modelos, plantilla | exact | aplicar requiere un título real |
-| Hierba visible | — | — | — | sí | USUM | C | no | bloques | exact | |
-| Restauraciones de mapas | — | — | — | sí | USUM | N | no | registros | none | respaldo local |
+| Mapas: NPC, orientación, enfermera, zonas de captura | sí | sí | — | sí | XY, USUM (capturas también ORAS) | C | no; dr-seed-1 al generar hierba X/Y | registros afectados | exact | NPC Gen6: precondición de zona completa; ejecutor en Profile V2 (P1.4-D3); capturas experimentales bloqueadas |
+| Recordador de movimientos | sí | sí | — | — | instrucción sintética | C | no | zona, modelos, plantilla | exact | aplicar requiere un título real; ejecutor en Profile V2 (P1.4-D3), bloqueado si el proyecto necesita reparar CRO/CRR (D4) |
+| Hierba visible | — | — | — | sí | USUM | C | no | bloques | exact | ejecutor en Profile V2 (P1.4-D3) |
+| Restauraciones de mapas | — | — | — | sí | USUM | N | no | registros | none | respaldo local; se omite con su edición si el diario lo acredita (P1.4-D3) |
 | Player Level Caps | sí | según juego | según juego | sí | clasificación | C | no | bytes afectados | exact | sin fixture de captura con servicio |
 | Mentas e iconos | sí | — | — | sí | clasificación | C | no | bytes afectados | exact | sin fixture de captura con servicio |
 | Persistent Items | sí | — | — | sí | XY (servicio), USUM (clasificación) | C | no | bytes afectados | exact | |
@@ -52,4 +52,4 @@ Semilla **dr-seed-1**: la acción directa del editor es una operación `dr-seed-
 ## Pendiente
 
 - Equivalencia entre tablas en memoria y en disco de las operaciones `dr-seed-1`.
-- Precondiciones de NPC más finas, `after-random` por registro, ejecutores de mapas, simplificación segura de restauraciones y conversión al perfil nuevo.
+- `after-random` por registro. Las precondiciones de NPC Gen6 siguen siendo de zona completa (decisión de P1.4-D3, ver PROFILE_V2.md, «Mapas»).
