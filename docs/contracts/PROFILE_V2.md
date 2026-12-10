@@ -528,6 +528,77 @@ Los cinco tipos del estudio con sus modalidades: `Moves`, `Evolutions`, `Stats`,
 | `template.authored` Shops `Replace` | XY, ORAS (Gen6) | sí | seeded | código, objetos | ídem |
 | `template.authored` Shops Gen7 | SM, USUM | — | — | — | bloqueado (D4) |
 
+## Mapas (P1.4-D3)
+
+`ProfileMapExecutor` ejecuta `map.npc-view`, `map.npc-move`, `map.nurse`, `map.catch-zone`, `map.trainer-facing`, `map.move-reminder` y `map.visible-grass` con los servicios del editor (`Map3ds*Service`) sobre el staging: el adaptador se lee de los archivos del staging (`Gen6MoveReminderProfile.CreateBackend` en X/Y y ORAS, `Gen7MapBackend.FromConfig` en USUM), el servicio prepara su propuesta (`Preview`, `PreviewView`, `PreviewAddNurse`, `PreviewAddReminder`) y el runner la escribe en el staging tras la comprobación de equivalencia. Nunca se llama a `Apply`: no se crean respaldos `map3ds-originales` ni entradas del editor. Sun y Moon no tienen ninguna variante.
+
+### Instrucción estricta
+
+`Config` es la grabación del historial: `Instruction` (el `ActionId` del editor), `Parameters` (texto) y los campos de detalle (`ResultKey`, `Cell`, `CellList`, `GrassSlots`). Cada variante tiene un conjunto exacto de parámetros y detalles: un campo desconocido, ausente o mal formado bloquea (`config-invalid`), y nada se completa por defecto. Los valores que el editor deriva (origen del movimiento, NPC, modelo, script, bloques, máscara, desplazamiento, tabla, `ResultKey`…) **se comprueban, no se imponen**: el servicio vuelve a preparar la edición con los datos de entrada y su grabación debe coincidir con la del perfil (`ProfileEquivalence`); si difiere, `config-mismatch`. Una instrucción de otro juego, otra generación u otro tipo bloquea antes de leer nada.
+
+| Variante (`Instruction`) | Tipo | Juegos | Parámetros de entrada | Derivados comprobados | Archivos |
+| --- | --- | --- | --- | --- | --- |
+| Mover NPC Gen6 | `map.npc-move` | XY, ORAS | `Zone`, `Npc`, `To` | `From` | zonas |
+| Orientación y visión Gen6 | `map.npc-view` | XY, ORAS | `Zone`, `Npc`, `Facing` (0–3), `Sight` (0–8) | — | zonas |
+| Enfermera Gen6 | `map.nurse` | XY, ORAS | `Zone`, `X`, `Y`, `Facing` | `Npc`, `Script`, `Model`, plantilla, `Area`, `AreaModelAdded` | zonas, lista de modelos |
+| Recordador Gen6 | `map.move-reminder` | X, Y | ídem | ídem | zonas, lista de modelos |
+| Zona de captura Gen6 | `map.catch-zone` | XY, ORAS | `Zone`, `CellList`, `TableSource`; hierba X/Y (`Grass`, `GrassHeader`, `GrassSeed`, `GrassLevels`, `GrassFilter`) | `Cells`, `Blocks`, `Value`, `GrassSlots` | bloques del mapa, zonas |
+| Mover NPC USUM | `map.npc-move` | USUM | `Area`, `LocalZone`, `Row`, `To` | `From`, `Cell`, `ResultKey` | eventos |
+| Orientación de entrenador USUM | `map.trainer-facing` | USUM | `Area`, `LocalZone`, `Row`, `To` | `From`, `ResultKey` | eventos |
+| Enfermera USUM | `map.nurse` | USUM | `Area`, `Cell`, `Facing` | `EventId`, `Model`, `Script`, `AddsModel`, `ResultKey` | eventos y personajes |
+| Zona de captura USUM | `map.catch-zone` | USUM | `Area`, `CellList`, `SourceArea`, `SourceTable` | `Cells`, `Table`, `Mask`, `Box`, `ResultKey`; `Experimental` = `no` | eventos |
+| Hierba visible USUM | `map.visible-grass` | USUM | `Area`, `Block`, `Template`, `Centre`, `Cells` | `Offset` | bloques del mapa (a/0/8/6) |
+
+- **Identidad.** En X/Y y ORAS un NPC es su zona y su índice; la precondición de la zona completa garantiza que el índice nombra al mismo NPC. En USUM el evento se busca por paquete, zona local y fila (`LocalZone`, `Row`): debe haber exactamente uno, así que una enfermera añadida antes en la misma área no cambia a quién mueve el perfil.
+- **`npc-view` y `trainer-facing`** no son intercambiables: Gen6 solo registra `npc-view` (orientación y visión de la zona) y USUM solo `trainer-facing` (ángulo del evento, conserva la posición).
+- **Redondeo de USUM.** `To` de la orientación y `Facing` de la enfermera se registran redondeados. Un original con más decimales da otro `ResultKey` y el perfil se bloquea (`config-mismatch`): falla con seguridad, nunca escribe otro ángulo.
+
+### Precondiciones
+
+Se reutilizan las del historial (`HistoryRecords.Map`). Se comprueban con la representación con la que el editor tomó la huella, por archivo y variante, sin aceptar nunca las dos (R01): las zonas, los bloques del mapa Gen6 y los mundos y fragmentos de mapa de USUM se leen como `GARC.LazyGARC` (un miembro que empieza por 0x11 y se descomprime como LZ11 se lee descomprimido); las listas de modelos Gen6 se leen tal como están guardadas (`GARC.MemGARC`), aunque empiecen por 0x11. Una referencia a otro archivo, a una parte empaquetada o a un rango no es legible para estas variantes. Las precondiciones de los demás ejecutores no cambian. El ejecutor exige que cada precondición que necesita la propuesta esté declarada en la operación (`precondition-missing` si el perfil la quitó) y comprueba que los originales de la propuesta coinciden con el staging (`source-changed`). Las precondiciones son condiciones del estado de partida, distintas de las entradas. Las de una operación sobre un archivo que una unidad anterior cambia se comprueban antes de su unidad, sobre el estado que esta deja.
+
+**Granularidad de los NPC Gen6.** Se mantiene la huella de la zona completa: el editor guarda la zona entera, el índice del NPC solo es estable con la misma zona y una condición más fina (un NPC) admitiría aplicar sobre una zona reordenada. El límite es que cualquier otro cambio en la zona (otra edición, un romhack) bloquea la operación aunque el NPC sea el mismo.
+
+### Semillas de las zonas de captura
+
+`map.catch-zone` es el único tipo de mapas con semilla (registro: `rng.mode` `none` o `explicit`, esquemas `dr-seed-1` y `legacy-int32`). La semántica RNG del editor no cambia:
+
+- Variantes deterministas (tabla copiada, hierba existente, USUM): `rng.mode: "none"`; una semilla bloquea (`config-invalid`).
+- Hierba generada de X/Y (`Grass: generated`): exige una semilla explícita, la registrada (incluida una negativa de `legacy-int32`) o una sustituida, y `GrassSeed` debe ser su `Seed32` (se sustituyen las dos o ninguna; si no, `config-invalid`). `GrassSlots` es el resultado: si el perfil lo trae debe coincidir con el generado (`config-mismatch`); si no lo trae, el ejecutor lo genera, lo registra en la grabación efectiva y lo advierte. Nunca es una instrucción libre.
+- Una variante sin sorteo declarado cuya propuesta genera hierba bloquea (`config-mismatch`).
+- Otros tipos de mapas no admiten semilla.
+
+### Bloqueados
+
+- **Zonas de captura experimentales** (suelo sin precedente): `Experimental` distinto de `no` bloquea.
+- **Recordador** que necesita reparar la integridad CRO/CRR del proyecto (`NeedsIntegrityRepair`): bloqueado (`native-mechanic-unsupported`), pasa a D4. El recordador solo existe en X/Y y exige la plantilla y el perfil nativo acreditados (`Gen6MoveReminderProfile.Inspect`); un proyecto sin ellos se bloquea (`executor-incompatible`). El nativo de USUM es `patch.move-relearner` (D4).
+- Cualquier propuesta que escriba `.cro` o `.crr`.
+
+**Dependencias de lectura (R03).** Lo que el editor leyó para acreditar la edición (`EditorProposal.Dependencies`: hoy solo el recordador: los archivos con los que acredita su perfil nativo) se comprueba en el staging con su huella (`source-changed` si cambió o está fuera del proyecto) y se registra como dependencia en Historial V3. No se convierte en precondición del perfil. Un archivo que la propuesta escribe ya se comprueba por su original.
+
+### `map.restore`
+
+Sigue sin ejecutor ni portabilidad: el respaldo es local. Al crear un perfil desde el historial, una edición y su restauración se omiten juntas, sin pérdida (diagnóstico informativo `map-restore-simplified`), solo si el diario lo acredita:
+- la restauración nombra la instancia y su `ResultKey`;
+- ambas cambiaron los mismos archivos (identidad de `ProjectFileNames`: separadores, mayúsculas, `code.bin`), y la huella posterior de la restauración es la anterior de la edición (y al revés);
+- toda entrada entre las dos tiene descripción de Historial V3 con cobertura `complete` (una sin ella, o con cobertura `partial` o `none`, no acredita todo lo que leyó: criterio conservador, sin excepciones), no escribe ni lee esos archivos (dependencias, precondiciones y condiciones obligatorias) y no nombra la edición ni la restauración;
+- ninguna operación posterior nombra la edición ni la restauración (precondición, dependencia u orden de operación, `AfterRandom`, `DependsOn`, o `RestoresInstance` de otra restauración). Solo se miran esos campos conocidos, nunca cualquier propiedad de la configuración. Leer después los archivos restaurados no impide simplificar: son los bytes anteriores a la edición. Si no, la restauración se omite como hasta ahora y la edición restaurada declara `restauracion-local:<instancia>` en su cobertura (potencial `rules`). No se borra ninguna entrada del historial.
+
+### Matriz de variantes
+
+| Familia / variante | Servicio | RNG | Potencial | Prueba |
+| --- | --- | --- | --- | --- |
+| Gen6 enfermera, mover, orientar | `Map3dsNpcMoveService` | no | exact | editor ↔ perfil (XY); visión de entrenador (ORAS) |
+| Gen6 recordador | `Map3dsNpcMoveService` | no | exact | solo el bloqueo y las dependencias de lectura (sin plantilla acreditada sintética); la ruta positiva queda para E |
+| Gen6 zona de captura | `Map3dsCatchZoneService` | no; X/Y hierba generada: `explicit` | exact / seeded | XY, ORAS (tablas compartidas), hierba con `legacy-int32` negativa y `dr-seed-1`, semilla sustituida |
+| USUM enfermera, mover, orientar entrenador | `Map3dsGen7NurseService`, `Map3dsGen7NpcMoveService` | no | exact | editor ↔ perfil; identidad por fila |
+| USUM zona de captura | `Map3dsGen7CatchZoneService` | no | exact | tabla copiada; experimental bloqueada |
+| USUM hierba visible | `Map3dsGen7VisibleGrassService` | no | exact | editor ↔ perfil |
+
+Comprobaciones: `--profile-maps-only` y `--profile-maps-review-only` (miembros comprimidos, restauraciones, dependencias de lectura); fixtures sintéticas, sin ROM ni juego.
+
+**Límites aceptados.** Recordador X/Y que necesita reparar CRO/CRR: D4. Recordador nativo de USUM (`patch.move-relearner`): D4. Recordador X/Y sin prueba positiva del perfil: E. Tabla de encuentros propia del área en USUM sin fixture adecuada: E. Precisión de los ángulos de USUM (redondeo, bloqueo seguro). Sin pruebas con ROM real ni en juego. Bytes iguales en fixtures sintéticas no acreditan que el resultado funcione en el juego.
+
 ## Canonicalización e integridad
 
 - La codificación `drc-json-1` es la de `HistoryCanonical`. No depende del orden de las propiedades, la sangría ni el escape de las cadenas. El orden de los arrays sí cuenta, y los números conservan su texto literal (`10` ≠ `10.0`). Se aplica al modelo, así que una propiedad opcional ausente y una explícitamente nula son el mismo documento.
@@ -563,7 +634,7 @@ Por encima de 4 MiB, la lectura se rechaza antes de interpretar el documento. La
 
 El perfil no transporta ROM, archivos extraídos, tablas resultantes, recursos, textos del juego, blobs de restauración ni rutas locales. La comprobación sigue el esquema, no busca texto:
 
-- **Tipos no portables:** se rechazan `text.*`, `garc.shuffle`, `resource.replace`, `local.restore`, `map.restore` y `patch.cro-recipes`. `global-template.apply` entra como `legacy-engine-block`.
+- **Tipos no portables:** se rechazan `text.*`, `garc.shuffle`, `resource.replace`, `local.restore`, `map.restore` y `patch.cro-recipes`. (`map.restore` con su edición puede simplificarse al crear el perfil desde el historial; ver «Mapas»). `global-template.apply` entra como `legacy-engine-block`.
 - **Contenidos incorporados:** solo `text/csv`, `text/plain` y `application/json`.
 - **Configuración**, en cualquier nivel:
   - las claves `contentBase64`, `bytes`, `blob`, `restoreBlob`, `originalBytes`, `projectRoot`, `romPath`, `outputPath` y `fullPath` se rechazan;

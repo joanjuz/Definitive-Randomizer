@@ -65,6 +65,10 @@ internal static class ProfileV2FromHistory
         private readonly HashSet<string> _interleaved=new(StringComparer.Ordinal);
         private readonly Dictionary<string,List<(HistoryEntry Entry,HistoryOperationRecord Op)>> _parts=new(StringComparer.Ordinal);
         private IReadOnlyList<HistoryEntry> _effective=[];
+        /// <summary>Entries of an edit and the local restoration that provably undid it (P1.4-D3): neither travels.</summary>
+        private readonly HashSet<Guid> _simplified=[];
+        /// <summary>Instances a later local restoration undid without proof that it is safe to leave both out: why.</summary>
+        private readonly Dictionary<string,string> _restoredLater=new(StringComparer.Ordinal);
         private string _family="";
 
         internal ProfileV2HistoryResult Run()
@@ -73,8 +77,10 @@ internal static class ProfileV2FromHistory
                 throw new ProfileV2Exception("target-unsupported","El historial es de "+h.Document.Game+": Profile V2 no lo admite en esta versión.");
             _effective=EffectiveHistory.Entries(h.Document.Entries);
             Interleaved();
+            Restorations();
             foreach(var entry in _effective)
             {
+                if(_simplified.Contains(entry.Id))continue;
                 // An undo or redo is not an operation: its effect is which entries are effective.
                 if(entry.Parameters.ContainsKey("UndoOf"))continue;
                 // The per-action rows of a Global Template belong to the application on its master entry.
@@ -186,6 +192,9 @@ internal static class ProfileV2FromHistory
                     else if(_lostInstances.Contains(instance)){omissions.Add(new("precedente:"+instance,"La edición se hizo sobre una randomización que el perfil omite."));cap="rules";}
                 }
             if(op.Coverage=="partial")omissions.Add(new(op.Type,op.Reason??"Cobertura parcial registrada en el historial."));
+            // Undone later by a local restoration that cannot be left out with it: kept, but its result is not the final state of the history.
+            if(_restoredLater.TryGetValue(op.InstanceId,out var restored))
+            {omissions.Add(new("restauracion-local:"+op.InstanceId,"Una restauración local posterior deshace esta edición ("+restored+"): el perfil la conserva, pero su resultado no es el estado final del historial."));cap="rules";}
             string id=Identity(op.OperationId,op.InstanceId);
             string potential=ProfileOperationRegistry.Min([h.Potential(entry),cap,c.MaxPotential]);
             // Only an operation that stays in the profile leaves its contents in it.
@@ -212,6 +221,75 @@ internal static class ProfileV2FromHistory
                 int first=Array.FindIndex(counted,e=>App(e)==app),last=Array.FindLastIndex(counted,e=>App(e)==app);
                 if(counted[first..(last+1)].Any(e=>App(e)!=app))_interleaved.Add(app);
             }
+        }
+
+        /// <summary>
+        /// A local map restoration (<c>map.restore</c>) puts back the bytes an edit replaced, from a backup the profile cannot carry. The pair
+        /// is left out of the profile only when the history proves that nothing of it remains or was used (P1.4-D3):
+        /// <list type="bullet">
+        /// <item>the restoration names the edit by its instance (<c>RestoresInstance</c>) and by the fingerprint the edit left (<c>RestoresKey</c>
+        /// equal to its <c>ResultKey</c>);</item>
+        /// <item>both changed exactly the same files, and each one went back to the bytes it had before the edit (whole-file fingerprints of the
+        /// journal), from the bytes the edit left;</item>
+        /// <item>no entry between them wrote, read or required those files or the edit, and no later operation requires the edit.</item>
+        /// </list>
+        /// Otherwise the restoration stays an omission, and the edit it undid travels with a declared limitation. Nothing is deleted.
+        /// </summary>
+        private void Restorations()
+        {
+            var list=_effective;
+            HistoryOperationRecord? Op(HistoryEntry e)=>h.Links.TryGetValue(e.Id,out var l)?l.Op:null;
+            for(int j=0;j<list.Count;j++)
+            {
+                if(Op(list[j]) is not {Type:"map.restore"} restore||Text(restore.Config["RestoresInstance"]) is not {} instance)continue;
+                int i=-1;
+                for(int k=j-1;k>=0&&i<0;k--)if(Op(list[k])?.InstanceId==instance)i=k;
+                if(i<0||Op(list[i]) is not {} edit||_simplified.Contains(list[i].Id))continue;
+                string? why=Proof(list,i,j,edit,restore);
+                if(why is not null){_restoredLater[edit.InstanceId]=why;continue;}
+                _simplified.Add(list[i].Id);_simplified.Add(list[j].Id);
+                string text="«"+Title(list[i],edit.Type)+"» y su restauración local se omiten juntas: el historial acredita que el archivo volvió a sus bytes anteriores y que nada usó la edición.";
+                _notes.Add(text);_diagnostics.Add(new("map-restore-simplified",list[j].Id,text,true));
+            }
+        }
+        private string? Proof(IReadOnlyList<HistoryEntry> list,int i,int j,HistoryOperationRecord edit,HistoryOperationRecord restore)
+        {
+            if(edit.Type=="map.restore"||!edit.Type.StartsWith("map.",StringComparison.Ordinal)||edit.Config["Block"] is not null)return "no restaura una edición de mapas";
+            if(Text(edit.Config["ResultKey"]) is not {} result||Text(restore.Config["RestoresKey"])!=result)return "la huella restaurada no es la que dejó la edición";
+            // File identities as the project compares them (separators, case, code.bin/.code.bin), never as plain strings.
+            static string Id(string reference)=>ProjectFileNames.Identity(File(reference));
+            var a=list[i].Files;var b=list[j].Files;
+            var files=a.Select(f=>Id(f.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if(a.Count==0||a.Count!=b.Count||!b.All(f=>files.Contains(Id(f.Path))))return "la restauración no cambió los mismos archivos";
+            foreach(var f in a)
+            {
+                var back=b.First(x=>Id(x.Path).Equals(Id(f.Path),StringComparison.OrdinalIgnoreCase));
+                if(!back.AfterSha256.Equals(f.BeforeSha256,StringComparison.OrdinalIgnoreCase)||!back.BeforeSha256.Equals(f.AfterSha256,StringComparison.OrdinalIgnoreCase))
+                    return "el archivo no volvió a sus bytes anteriores a la edición";
+            }
+            // The identities the pair would take away: a later operation may name either of them.
+            string[] instances=[edit.InstanceId,restore.InstanceId];
+            bool Names(HistoryOperationRecord op)=>op.Dependencies.Concat(op.Preconditions).Concat(op.Mandatory??[]).Any(r=>r.Kind=="operation"&&instances.Contains(r.Ref))||
+                (op.Config["AfterRandom"] is JsonArray randoms&&randoms.Any(x=>instances.Contains(Text(x))))||
+                // R02.1: a restoration names the instance it puts back; that known field, never a search through any JSON property.
+                (op.Type=="map.restore"&&instances.Contains(Text(op.Config["RestoresInstance"])))||
+                (op.DependsOn??[]).Any(d=>(op.ApplicationId==edit.ApplicationId&&d==edit.OperationId)||(op.ApplicationId==restore.ApplicationId&&d==restore.OperationId));
+            bool Reads(HistoryOperationRecord op)=>op.Dependencies.Concat(op.Preconditions).Concat(op.Mandatory??[]).Any(r=>r.Kind!="operation"&&files.Contains(Id(r.Ref)));
+            HistoryOperationRecord? Op(HistoryEntry e)=>h.Links.TryGetValue(e.Id,out var l)?l.Op:null;
+            for(int k=i+1;k<j;k++)
+            {
+                if(list[k].Files.Any(f=>files.Contains(Id(f.Path))))return "otra operación entre ambas escribió esos archivos";
+                // An entry without its Historial V3 description says nothing about what it read: it may have used the edited map.
+                if(Op(list[k]) is not {} between)return "una entrada entre ambas no tiene descripción de Historial V3 y no se puede acreditar que no leyera el mapa";
+                // R02.1: a partial or empty description does not list everything the operation read (conservative: no exception).
+                if(between.Coverage!="complete")return "una entrada entre ambas tiene una descripción de Historial V3 incompleta (cobertura "+between.Coverage+") y no acredita lo que leyó";
+                if(Reads(between))return "otra operación entre ambas leyó esos archivos";
+                if(Names(between))return "otra operación entre ambas depende de la edición o de la restauración";
+            }
+            // Afterwards the files are the ones before the edit, so reading them is harmless; naming either identity is not.
+            for(int k=j+1;k<list.Count;k++)
+                if(Op(list[k]) is {} later&&Names(later))return "una operación posterior depende de la edición o de la restauración";
+            return null;
         }
 
         private void Composed(HistoryEntry entry,HistoryOperationRecord op)

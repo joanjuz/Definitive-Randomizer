@@ -37,10 +37,12 @@ internal static class ProfileV2HistoryChecks
             return new(opId??Guid.NewGuid().ToString("D"),Guid.NewGuid().ToString("D"),app??Guid.NewGuid().ToString("D"),type,t.Algorithm,t.Kind,config,
                 HistoryCanonical.JsonSha256(config),rng,deps??[],pre??[],embedded??[],coverage,new(potential),reason);
         }
-        internal HistoryEntry Add(string action,HistoryOperationRecord? op=null,string[]? files=null,Dictionary<string,string>? parameters=null,string module="Editor",string source="editor")
+        internal HistoryEntry Add(string action,HistoryOperationRecord? op=null,string[]? files=null,Dictionary<string,string>? parameters=null,string module="Editor",string source="editor",
+            bool back=false)
         {
+            // «back»: the files go from B to A, the bytes they had before an entry that took them from A to B.
             var entry=new HistoryEntry(Guid.NewGuid(),new DateTimeOffset(2026,12,1,10,0,0,TimeSpan.Zero).AddMinutes(_clock++),module,action,[],
-                parameters??new Dictionary<string,string>(),(files??[]).Select(f=>new HistoryFile(f,H('A'),H('B'))).ToArray(),"Action");
+                parameters??new Dictionary<string,string>(),(files??[]).Select(f=>back?new HistoryFile(f,H('B'),H('A')):new HistoryFile(f,H('A'),H('B'))).ToArray(),"Action");
             Entries.Add(entry);
             if(op is not null)
             {
@@ -204,7 +206,9 @@ internal static class ProfileV2HistoryChecks
         check(statics.Coverage.Omitted.Any(o=>o.What=="precedente:romfs/a/0/3/2")&&statics.Reproduction.Potential=="rules","Omitted_LocalPredecessorLimitsLater");
         check(d.Coverage.Omitted.Count(o=>o.What.Contains("text.edit"))==1&&d.Coverage.Omitted.Count(o=>o.What.Contains("map.restore"))==1,"Omitted_LocalAndRestoreDeclared");
         check(d.Coverage.Omitted.Any(o=>o.What.Contains("Editar Pokémon (anterior a V3)"))&&result.Diagnostics.Any(x=>x.Code=="entry-undescribed"),"Omitted_UndescribedEntryDeclared");
-        check(d.Operations.Single(o=>o.Type=="map.npc-move").Preconditions.Length==1&&!ProfileV2.Status(d.Operations.Single(o=>o.Type=="map.npc-move")).Executable,"Map_KeptWithoutExecutor");
+        // P1.4-D3: the type has an executor, which refuses an instruction no editor records instead of adapting it.
+        check(d.Operations.Single(o=>o.Type=="map.npc-move").Preconditions.Length==1&&ProfileExecutorRegistry.Default.Find("map.npc-move")!.ConfigProblem(d.Operations.Single(o=>o.Type=="map.npc-move")) is not null,
+            "Map_KeptAndAnUnrecordedInstructionIsRefused");
 
         // Global Template applications: one embedded stream each, never fused.
         check(d.Streams is {Length:2}&&d.Streams[0].Seed.Seed32==-77&&d.Streams[1].Seed.Seed32==99,"Stream_RecordedSeeds");
@@ -712,5 +716,71 @@ internal static class ProfileV2HistoryChecks
             check(HistoryExtensionFile.Problem(good) is null&&HistoryExtensionFile.Problem(good with {Mandatory=[file]}) is not null&&HistoryExtensionFile.Problem(good with {Mandatory=[]}) is not null,
                 "Manual_MandatoryIsASubsetOfThePreconditions");
         }
+    }
+
+    /// <summary>
+    /// P1.4-D3 R02: a map edit and its local restoration are left out together only with complete evidence. Synthetic journals; read only.
+    /// </summary>
+    internal static void RestoreReview(Action<bool,string> check)
+    {
+        const string map="romfs/a/0/1/2",other="romfs/a/0/1/7";
+        string key=H('9');
+        // An edit, then whatever «between» adds, its restoration, then whatever «after» adds; «restorePath» spells the restored file.
+        (ProfileV2HistoryResult Result,HistoryOperationRecord Edit,HistoryOperationRecord Restore) Pair(Action<Fixture,HistoryOperationRecord>? between=null,
+            Action<Fixture,HistoryOperationRecord,HistoryOperationRecord>? after=null,string restorePath=map)
+        {
+            var f=new Fixture();
+            // An unrelated operation first: a profile with nothing to carry is not created at all.
+            f.Add("Randomizar movimientos",Fixture.Op("moves.randomize",new JsonObject{["Rate"]=1},RngContext.Legacy(3,RngContext.LocalRandom).Describe(),potential:"exact"),["romfs/a/0/1/1"]);
+            var edit=Fixture.Op("map.nurse",new JsonObject{["Instruction"]="map3ds.gen7.add-nurse",["Parameters"]=new JsonObject{["Area"]="1"},["ResultKey"]=key},
+                potential:"exact",pre:[new("record",map+"#11",H('2'))]);
+            f.Add("Añadir enfermera",edit,[map]);
+            between?.Invoke(f,edit);
+            var restore=Fixture.Op("map.restore",new JsonObject{["Instruction"]="map3ds.gen7.add-nurse.restore",["RestoresInstance"]=edit.InstanceId,["RestoresKey"]=key},
+                coverage:"none",potential:"none",pre:[new("record",map+"#11",H('3'))]);
+            f.Add("Restaurar enfermera",restore,[restorePath],back:true);
+            after?.Invoke(f,edit,restore);
+            return (f.Create(),edit,restore);
+        }
+        bool Simplified(ProfileV2HistoryResult r)=>r.Document.Operations.Length>0&&!r.Document.Operations.Any(o=>o.Type.StartsWith("map.",StringComparison.Ordinal))&&
+            r.Diagnostics.Any(x=>x.Code=="map-restore-simplified"&&x.Informational);
+        bool Kept(ProfileV2HistoryResult r,HistoryOperationRecord edit)=>r.Document.Operations.SingleOrDefault(o=>o.Type=="map.nurse") is {} nurse&&
+            nurse.Coverage.Omitted.Any(o=>o.What=="restauracion-local:"+edit.InstanceId)&&nurse.Reproduction.Potential=="rules"&&
+            r.Document.Coverage.Omitted.Any(o=>o.What.Contains("map.restore"))&&!r.Diagnostics.Any(x=>x.Code=="map-restore-simplified");
+        HistoryOperationRecord Reader(HistoryReference[] pre)=>Fixture.Op("moves.randomize",new JsonObject{["Rate"]=1},RngContext.Legacy(4,RngContext.LocalRandom).Describe(),potential:"exact",pre:pre);
+
+        check(Simplified(Pair().Result),"RestoreReview_ExactReturnWithoutConsumersIsSimplified");
+        check(Simplified(Pair(restorePath:"RomFS\\a\\0\\1\\2").Result),"RestoreReview_EquivalentPathSpellingsAreTheSameFile");
+        var p=Pair(between:(f,_)=>f.Add("Edición sin descripción",null,[other]));
+        check(Kept(p.Result,p.Edit),"RestoreReview_UndescribedEntryBetweenKeepsThePair");
+        p=Pair(between:(f,_)=>f.Add("Lee el mapa",Reader([new("record",map+"#4",H('4'))]),[other]));
+        check(Kept(p.Result,p.Edit),"RestoreReview_EntryBetweenThatReadsTheMapKeepsThePair");
+        p=Pair(between:(f,_)=>f.Add("Lee el mapa",Reader([new("record","RomFS\\A\\0\\1\\2#4",H('4'))]),[other]));
+        check(Kept(p.Result,p.Edit),"RestoreReview_ReadThroughAnEquivalentPathKeepsThePair");
+        p=Pair(between:(f,_)=>f.Add("Escribe el mapa",Reader([]),["ROMFS/A/0/1/2"]));
+        check(Kept(p.Result,p.Edit),"RestoreReview_WriteThroughAnEquivalentPathKeepsThePair");
+        p=Pair(between:(f,_)=>f.Add("Otro archivo",Reader([new("file",other,H('5'))]),[other]));
+        check(Simplified(p.Result),"RestoreReview_DescribedEntryOnOtherFilesDoesNotBlock");
+        p=Pair(after:(f,e,_)=>f.Add("Requiere la edición",Reader([new("operation",e.InstanceId,null)]),[other]));
+        check(Kept(p.Result,p.Edit),"RestoreReview_LaterConsumerOfTheEditKeepsThePair");
+        p=Pair(after:(f,_,r)=>f.Add("Requiere la restauración",Reader([new("operation",r.InstanceId,null)]),[other]));
+        check(Kept(p.Result,p.Edit),"RestoreReview_LaterConsumerOfTheRestorationKeepsThePair");
+        // R02.1: incomplete descriptions between, and a later restoration that names an instance of the pair.
+        // The entry under test is a valid description (the earlier rule for entries without one is not what keeps the pair).
+        static bool Valid(ProfileV2HistoryResult r)=>!r.Diagnostics.Any(x=>x.Code is "entry-invalid" or "entry-undescribed");
+        HistoryOperationRecord Partial(string coverage)=>Fixture.Op("moves.randomize",new JsonObject{["Rate"]=1},RngContext.Legacy(5,RngContext.LocalRandom).Describe(),
+            coverage:coverage,potential:coverage=="none"?"none":"rules",reason:"Lecturas no descritas.");
+        p=Pair(between:(f,_)=>f.Add("Cobertura parcial",Partial("partial"),[other]));
+        check(Kept(p.Result,p.Edit)&&Valid(p.Result),"RestoreReview_PartialCoverageBetweenKeepsThePair");
+        p=Pair(between:(f,_)=>f.Add("Cobertura vacía",Partial("none"),[other]));
+        check(Kept(p.Result,p.Edit)&&Valid(p.Result),"RestoreReview_NoCoverageBetweenKeepsThePair");
+        p=Pair(after:(f,_,r)=>f.Add("Otra restauración",Fixture.Op("map.restore",new JsonObject{["Instruction"]="map3ds.gen7.add-nurse.restore",["RestoresInstance"]=r.InstanceId,["RestoresKey"]=H('8')},
+            coverage:"none",potential:"none",pre:[new("record",map+"#11",H('6'))]),[other]));
+        check(Kept(p.Result,p.Edit)&&Valid(p.Result),"RestoreReview_LaterRestorationOfTheRestorationKeepsThePair");
+        p=Pair(after:(f,e,_)=>f.Add("Otra restauración",Fixture.Op("map.restore",new JsonObject{["Instruction"]="map3ds.gen7.add-nurse.restore",["RestoresInstance"]=e.InstanceId,["RestoresKey"]=H('8')},
+            coverage:"none",potential:"none",pre:[new("record",map+"#11",H('6'))]),[other]));
+        check(Kept(p.Result,p.Edit)&&Valid(p.Result),"RestoreReview_LaterRestorationOfTheEditKeepsThePair");
+        p=Pair(after:(f,_,_)=>f.Add("Después, sin descripción",null,[map]));
+        check(Simplified(p.Result),"RestoreReview_LaterUndescribedEntryCannotNameEitherIdentity");
     }
 }

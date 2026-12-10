@@ -17,8 +17,8 @@ internal static class Profile3dsExecutors
     internal static readonly string[] Types=["moves.randomize","moves.metronome","personal.randomize","personal.modify","personal.ban-traps",
         "evolutions.customize","evolutions.randomize","evolutions.every-level","evolutions.remove-trade","egg-moves.randomize",
         "level-up-moves.randomize","level-up-moves.metronome","trainers.randomize","encounters.randomize"];
-    internal static string[] Every=>[..Types,..Profile3dsSecondary.Types,..Profile3dsManual.Types,..Profile3dsTemplates.Types];
-    internal static ProfileOperationExecutor[] All()=>[..Main(),..Profile3dsSecondary.All(),..Profile3dsManual.All(),..Profile3dsTemplates.All()];
+    internal static string[] Every=>[..Types,..Profile3dsSecondary.Types,..Profile3dsManual.Types,..Profile3dsTemplates.Types,..Profile3dsMaps.Types];
+    internal static ProfileOperationExecutor[] All()=>[..Main(),..Profile3dsSecondary.All(),..Profile3dsManual.All(),..Profile3dsTemplates.All(),..Profile3dsMaps.All()];
     private static ProfileOperationExecutor[] Main()=>[new ProfileMovesExecutor(),new ProfilePersonalExecutor(),new ProfileEvolutionsExecutor(),
         new ProfileEggMovesExecutor(),new ProfileLevelUpExecutor(),new ProfileTrainersExecutor(),new ProfileEncountersExecutor()];
 }
@@ -199,14 +199,19 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
         JsonArray a=>a.Any(NeedsRecords),
         _=>false
     };
-    /// <summary>Writes the proposal on the stage and reports what it really ran with.</summary>
-    protected static ProfileUnitResult Result(ProfileUnitContext context,CapturedOperation? capture,IEnumerable<(string Path,byte[] Bytes)> files,IReadOnlyList<string>? warnings=null)
+    /// <summary>
+    /// Writes the proposal on the stage and reports what it really ran with. <paramref name="declared"/> replaces the operation's configuration
+    /// in the comparison only when an executor completes evidence the engine regenerated (P1.4-D3: generated grass the profile does not carry).
+    /// </summary>
+    protected static ProfileUnitResult Result(ProfileUnitContext context,CapturedOperation? capture,IEnumerable<(string Path,byte[] Bytes)> files,IReadOnlyList<string>? warnings=null,
+        JsonObject? declared=null)
     {
+        declared??=context.Operation.Config;
         if(capture is null||capture.Type!=context.Operation.Type)throw new ProfileRunException("execution-mismatch","El motor describió otra operación: "+capture?.Type+". No se ha escrito nada.");
         // What ran must be what was asked: only the accredited normalizations may differ.
         var contents=context.Operation.Embedded.ToDictionary(sha=>sha,context.Content,StringComparer.Ordinal);
         var effective=capture.Embedded.ToDictionary(ProjectHistory.Hash,b=>b,StringComparer.Ordinal);
-        if(ProfileEquivalence.Difference(context.Operation.Type,context.Operation.Config,capture.Config,contents,effective,context.Operation.Cro?.Mode) is {} difference)
+        if(ProfileEquivalence.Difference(context.Operation.Type,declared,capture.Config,contents,effective,context.Operation.Cro?.Mode) is {} difference)
             throw new ProfileRunException("config-mismatch","«"+context.Operation.Title+"» no puede ejecutarse como está declarada: el motor usaría otra "+difference+". No se ha escrito nada.");
         // A hand edit that depends on the content it was made over (a slot, a row, a flag) is only the same edit over the same records:
         // the profile must carry those conditions. The editor's own classification decides, never the profile's.
@@ -216,7 +221,7 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
                 absent.Kind+" "+absent.Ref+". No se ha escrito nada.");
         foreach(var (path,bytes) in files)Put(context,path,bytes);
         var notes=new List<string>(warnings??[]);
-        if(HistoryCanonical.JsonSha256(capture.Config)!=HistoryCanonical.JsonSha256(context.Operation.Config))
+        if(HistoryCanonical.JsonSha256(capture.Config)!=HistoryCanonical.JsonSha256(declared))
             notes.Add("La configuración efectiva normaliza la declarada sin cambiar sus reglas; el historial registra la efectiva.");
         // Files outside the stage (a CSV written for the run) are contents of the operation, already embedded.
         var reads=capture.Reads.Select(r=>(Relative:context.Stage.NameOf(Path.GetRelativePath(context.Stage.Root,r.Path)),Sha256:Convert.ToHexString(r.Fingerprint)))

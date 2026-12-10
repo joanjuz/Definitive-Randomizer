@@ -78,11 +78,14 @@ internal sealed class ProfileOperationRegistry
             ["patch.cro-recipes"]="Las recetas CRO externas contienen bytes del juego.",
             ["global-template.apply"]="Un Global Template se incorpora como legacy-engine-block.",
         };
-        // Types with an executor in production (P1.4-C3, C4 and D1). Their configuration stays open to read: the executor validates it to run it.
+        // Types with an executor in production (P1.4-C3, C4, D1, D2 and D3). Their configuration stays open to read: the executor validates it to run it.
         var executable=Profile3dsExecutors.Every.ToHashSet(StringComparer.Ordinal);
         var all=OperationTypeRegistry.All.Select(t=>Contract(t,families.GetValueOrDefault(t.Id)??Families3ds,
             potential.GetValueOrDefault(t.Id)??(t.Kind==OperationTypeRegistry.Random?"seeded":"exact"),
-            cro.Contains(t.Id),local.GetValueOrDefault(t.Id))).Select(c=>executable.Contains(c.Id)?c with {Executor=ExecutorAvailable}:c).ToList();
+            cro.Contains(t.Id),local.GetValueOrDefault(t.Id))).Select(c=>executable.Contains(c.Id)?c with {Executor=ExecutorAvailable}:c)
+            // P1.4-D3: an X/Y catch zone over a table without normal grass draws it with its recorded seed (dr-seed-1 from the editor,
+            // legacy-int32 from a replay). The other variants draw nothing and keep «none»; no other map edit draws.
+            .Select(c=>c.Id=="map.catch-zone"?c with {RngModes=Set(RngNone,RngExplicit),SeedSchemes=Set(RngContext.DerivedScheme,RngContext.LegacyScheme)}:c).ToList();
         // Schema 2 (P1.4-B): actions with their parameters, RandSettings as the array Global Template v1 stores, the rest of the recipe
         // («recipe») and its assets; «step» places the block in the shared stream of a converted recipe. Schema 1 (P1.4-A) was never written.
         all.Add(new(new OperationType(LegacyBlock,OperationTypeRegistry.Random),Set("3ds"),Set(Families3ds),new ProfileConfigSchema(2,false,
