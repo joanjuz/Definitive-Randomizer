@@ -53,19 +53,25 @@ internal sealed class GameUsumRelearnerService(GameProjectSession project,string
             }
             else
             {
-                using var job=EngineJob.Start(RunnerPath,["--relearner-preview",request]);
-                try{await job.WaitAsync(cancellation);}
-                catch(OperationCanceledException)
+                // Any doubt about whether a process of the engine still runs keeps the files it may be using, and says which.
+                EngineTerminationException Kept(EngineTerminationException e)
+                {keep=true;return new EngineTerminationException(e.Message+" Se conservan sus archivos temporales: "+stage+" y "+request+".");}
+                EngineJob job;
+                try{job=EngineJob.Start(RunnerPath,["--relearner-preview",request]);}
+                catch(EngineTerminationException e){throw Kept(e);}
+                using(job)
                 {
-                    try{job.Stop(EngineJob.StopWait);}
-                    catch(EngineTerminationException e)
+                    // Waits for the engine and every process it started (the job), not only for the engine.
+                    try{await job.WaitAsync(cancellation);}
+                    catch(OperationCanceledException)
                     {
-                        keep=true;
-                        throw new EngineTerminationException(e.Message+" Se conservan sus archivos temporales: "+stage+" y "+request+".");
+                        try{job.Stop(EngineJob.StopWait);}
+                        catch(EngineTerminationException e){throw Kept(e);}
+                        throw;
                     }
-                    throw;
+                    catch(EngineTerminationException e){throw Kept(e);}
+                    exitCode=job.ExitCode;
                 }
-                exitCode=job.ExitCode;
             }
             if(exitCode!=0)
             {
@@ -146,6 +152,9 @@ internal sealed class EngineJob:IDisposable
     internal static readonly TimeSpan StopWait=TimeSpan.FromSeconds(10);
     /// <summary>Test seam (P1.4-D4-B R03.1): makes <see cref="Stop"/> behave as if Windows refused to end the job. Never set by the application.</summary>
     internal static readonly AsyncLocal<bool> RefuseTermination=new();
+    /// <summary>Test seam (P1.4-D4-B R03.2): <c>assign</c> or <c>resume</c> make that step of <see cref="Start"/> fail. Never set by the application.</summary>
+    internal static readonly AsyncLocal<string?> FailStart=new();
+    internal static readonly TimeSpan StartWait=TimeSpan.FromSeconds(5);
     private readonly IntPtr _job,_process;
     private bool _disposed;
     internal int Id {get;}
@@ -164,18 +173,47 @@ internal sealed class EngineJob:IDisposable
             throw new Win32Exception(error,"No se pudo ejecutar el parcheador original.");
         }
         // Not resumed until it belongs to the job: it cannot start anything outside it.
-        if(!AssignProcessToJobObject(job,info.Process))
+        string? fail=FailStart.Value;
+        if(fail=="assign"||!AssignProcessToJobObject(job,info.Process))
         {
-            int error=Marshal.GetLastWin32Error();
-            TerminateProcess(info.Process,1);WaitForSingleObject(info.Process,unchecked((uint)-1));
+            int error=fail=="assign"?5:Marshal.GetLastWin32Error();
+            // Never resumed, never in the job: ended through its own handle, within a limit.
+            bool ended=TerminateProcess(info.Process,1)&&WaitForSingleObject(info.Process,(uint)StartWait.TotalMilliseconds)==0;
+            int endError=ended?0:Marshal.GetLastWin32Error();
             CloseHandle(info.Thread);CloseHandle(info.Process);CloseHandle(job);
+            if(!ended)throw new EngineTerminationException("No se pudo aislar el parcheador original en su propio grupo de procesos ("+new Win32Exception(error).Message+
+                ") ni confirmar que su proceso suspendido terminó ("+new Win32Exception(endError).Message+"); no se ha reanudado.");
             throw new Win32Exception(error,"No se pudo aislar el parcheador original en su propio grupo de procesos; no se ha ejecutado.");
         }
-        ResumeThread(info.Thread);CloseHandle(info.Thread);
+        if(fail=="resume"||ResumeThread(info.Thread)==uint.MaxValue)
+        {
+            int error=fail=="resume"?5:Marshal.GetLastWin32Error();
+            CloseHandle(info.Thread);
+            // It belongs to the job: the job ends it, and it must be confirmed gone before anything is released.
+            var engine=new EngineJob(job,info.Process,info.ProcessId);
+            try{engine.Stop(StartWait);}
+            catch(EngineTerminationException e){throw new EngineTerminationException("No se pudo reanudar el parcheador original ("+new Win32Exception(error).Message+"). "+e.Message);}
+            finally{engine.Dispose();}
+            throw new Win32Exception(error,"No se pudo reanudar el parcheador original en su grupo de procesos; no se ha ejecutado.");
+        }
+        CloseHandle(info.Thread);
         return new EngineJob(job,info.Process,info.ProcessId);
     }
-    /// <summary>Waits for the engine (the process started, by its handle) to end.</summary>
-    internal Task WaitAsync(CancellationToken cancellation)
+    /// <summary>
+    /// Waits until the engine has ended and no process of its job is left: a process it started that outlives it is waited for too, and
+    /// <paramref name="cancellation"/> still applies. Throws <see cref="EngineTerminationException"/> if Windows does not say how many are left.
+    /// </summary>
+    internal async Task WaitAsync(CancellationToken cancellation)
+    {
+        await Root(cancellation);
+        while(true)
+        {
+            int left=ActiveProcesses??throw new EngineTerminationException("No se puede confirmar que el parcheador original y los procesos que inició terminaron: Windows no informa de su grupo.");
+            if(left==0)return;
+            await Task.Delay(50,cancellation);
+        }
+    }
+    private Task Root(CancellationToken cancellation)
     {
         var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var handle=new ManualResetEvent(false){SafeWaitHandle=new Microsoft.Win32.SafeHandles.SafeWaitHandle(_process,ownsHandle:false)};

@@ -112,7 +112,8 @@ internal static class ProfileGameplayChecks
         /// given into its own copy, changes the last byte of each unless <paramref name="mode"/> says otherwise, and writes the report. The modes
         /// that misbehave on the project it is given: <c>touch</c> (appends a byte), <c>samehash</c> (changes a byte keeping size and write time),
         /// <c>add</c> and <c>remove</c> (a file of its RomFS), and <c>hang</c> (starts a child of its own, writes <see cref="Started"/> with the ids of
-        /// the three processes and waits until it is ended or <see cref="Stop"/> appears; the child waits for <see cref="Stop"/> too).
+        /// the three processes and waits until it is ended or <see cref="Stop"/> appears; the child waits for <see cref="Stop"/> too), and <c>orphan</c>
+        /// (works as <c>ok</c> but leaves that child running until <see cref="Stop"/> appears).
         /// </summary>
         internal string Started=>Path.Combine(Folder,"engine-started.txt");
         internal string Stop=>Path.Combine(Folder,"engine-stop.txt");
@@ -144,6 +145,11 @@ internal static class ProfileGameplayChecks
                 $rom=Join-Path $r.ProjectRoot ($story.Split([char[]]'\/')[0])
                 if($mode -eq 'add'){[IO.File]::WriteAllBytes((Join-Path $rom 'dr-extra.bin'),[byte[]](1,2,3))}
                 if($mode -eq 'remove'){$keep=Join-Path $r.ProjectRoot $story;$v=Get-ChildItem -LiteralPath $rom -Recurse -File|Where-Object{$_.FullName -ne $keep}|Select-Object -First 1;Remove-Item -LiteralPath $v.FullName}
+                if($mode -eq 'orphan'){
+                  $parent=(Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId
+                  $child=Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',('"'+$waiter+'"')) -WindowStyle Hidden -PassThru
+                  Set-Content -LiteralPath ($started+'.tmp') -Value "$parent $PID $($child.Id)";Move-Item -LiteralPath ($started+'.tmp') -Destination $started -Force
+                }
                 if($mode -eq 'hang'){
                   $parent=(Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId
                   $child=Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',('"'+$waiter+'"')) -WindowStyle Hidden -PassThru
@@ -263,6 +269,7 @@ internal static class ProfileGameplayChecks
             var s=Open(g);var before=Files(s);string journal=HistorySha(s);
             var dirs=Directory.GetDirectories(Path.GetTempPath(),"progressive-relearner-*").ToHashSet(StringComparer.OrdinalIgnoreCase);
             var jobs=Directory.GetFiles(Path.GetTempPath(),"progressive-relearner-job-*").ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var stages=Directory.GetDirectories(Path.GetTempPath(),ProfileStage.Prefix+"*").ToHashSet(StringComparer.OrdinalIgnoreCase);
             EngineJob.RefuseTermination.Value=true;
             (bool Cancelled,string? Code,string Message) run;
             try{run=await CancelWhileRunning(d,g,seam);}finally{EngineJob.RefuseTermination.Value=false;}
@@ -273,6 +280,10 @@ internal static class ProfileGameplayChecks
                 "R03.1: a termination that cannot be confirmed is an explicit failure, never hidden ["+run.Code+": "+run.Message+"]");
             check(ids.Length==3&&ids.All(id=>!Gone(id)),"R03.1: the engine still runs, so its temporary files ...");
             check(keptDirs.Length==1&&keptJobs.Length==1&&run.Message.Contains(keptDirs[0],StringComparison.OrdinalIgnoreCase),"R03.1: ... are kept while a process of it may use them, and the message names them");
+            var keptStages=Directory.GetDirectories(Path.GetTempPath(),ProfileStage.Prefix+"*").Where(x=>!stages.Contains(x)).ToArray();
+            check(keptStages.Length==1&&Directory.Exists(Path.Combine(keptStages[0],"stage"))&&run.Message.Contains(keptStages[0],StringComparison.OrdinalIgnoreCase)&&
+                  !run.Message.Contains(g.Root,StringComparison.OrdinalIgnoreCase),
+                "R03.2: the application's stage the engine was given is kept too and named; the project is not a temporary file ["+string.Join(",",keptStages)+"]");
             check(Same(before,Files(Open(g)))&&journal==HistorySha(Open(g)),"R03.1: nothing is committed and no history is written");
             // The test ends its own synthetic engine through its stop file, then removes what was kept.
             File.WriteAllText(seam.Stop,"");
@@ -280,6 +291,7 @@ internal static class ProfileGameplayChecks
             check(ids.All(Gone),"R03.1: the synthetic engine of the test ends through its own stop file");
             foreach(string dir in keptDirs)try{Directory.Delete(dir,true);}catch(IOException){}
             foreach(string file in keptJobs)try{File.Delete(file);}catch(IOException){}
+            foreach(string dir in keptStages)try{Directory.Delete(dir,true);}catch(IOException){}
         }
         // With a token that can be cancelled but is not, the engine runs in its job and the profile completes as without one.
         using(ProfileGameplaySeam.Use(new(RelearnerRunner:ok)))
@@ -290,6 +302,7 @@ internal static class ProfileGameplayChecks
             try{await ProfileRunner.ExecuteAsync(ProfileRunner.Plan(d,Open(g),new()),Open(g),live.Token);}catch(Exception e){failed=e.GetType().Name+": "+e.Message;}
             check(failed is null&&Records(Open(g)).Length>0,"R03.1: with a live token the engine runs in its job and the profile applies ["+failed+"]");
         }
+        await RelearnerJobLife(check,seam,story,code,d);
         // A job whose processes had already ended: stopping it is fine and ends nothing else.
         using(var done=EngineJob.Start(Path.Combine(Environment.SystemDirectory,"cmd.exe"),["/c","exit 7"]))
         {
@@ -299,6 +312,68 @@ internal static class ProfileGameplayChecks
         }
         check(EngineJob.Quote("a b")=="\"a b\""&&EngineJob.Quote(@"C:\x y\")=="\"C:\\x y\\\\\""&&EngineJob.Quote("--relearner-preview")=="--relearner-preview"&&EngineJob.Quote("")=="\"\"",
             "R03.1: arguments reach the engine as ProcessStartInfo.ArgumentList passes them");
+    }
+    /// <summary>R03.2: the engine's job is waited for as a whole, also when cancelled meanwhile, and a failed start never runs it.</summary>
+    private static async Task RelearnerJobLife(Action<bool,string> check,Seam seam,string story,string code,ProfileV2Document d)
+    {
+        using var scope=ProfileGameplaySeam.Use(new(RelearnerRunner:seam.Runner("orphan",story,code)));
+        async Task<int[]> EngineEnded()
+        {
+            var limit=DateTime.UtcNow.AddSeconds(90);
+            while(!File.Exists(seam.Started)&&DateTime.UtcNow<limit)await Task.Delay(50);
+            int[] ids=StartedIds(seam);
+            while(ids.Length==3&&!(Gone(ids[0])&&Gone(ids[1]))&&DateTime.UtcNow<limit)await Task.Delay(50);
+            return ids;
+        }
+        void Reset(){foreach(string marker in new[]{seam.Started,seam.Stop})if(File.Exists(marker))File.Delete(marker);}
+        // The engine ends normally but leaves a child running: the run waits for it, then completes with the engine's exit code.
+        using(var g=Project(GameVersion.USUM,Relearner))
+        using(var live=new CancellationTokenSource())
+        {
+            Reset();
+            var run=ProfileRunner.ExecuteAsync(ProfileRunner.Plan(d,Open(g),new()),Open(g),live.Token);
+            int[] ids=await EngineEnded();
+            await Task.WhenAny(run,Task.Delay(1500));
+            check(ids.Length==3&&Gone(ids[0])&&Gone(ids[1])&&!Gone(ids[2])&&!run.IsCompleted,
+                "R03.2: the engine has ended but the process it started still runs: the run is still waiting ["+string.Join(",",ids)+"]");
+            File.WriteAllText(seam.Stop,"");
+            string? failed=null;try{await run;}catch(Exception e){failed=e.GetType().Name+": "+e.Message;}
+            check(failed is null&&Records(Open(g)).Length>0&&ids.All(Gone),"R03.2: once that process ends the profile applies, with no process of the engine left ["+failed+"]");
+        }
+        // Cancelled while only that child is left: the job ends it.
+        using(var g=Project(GameVersion.USUM,Relearner))
+        {
+            var s=Open(g);var before=Files(s);string journal=HistorySha(s);int temps=RelearnerTemps();
+            Reset();
+            using var cancel=new CancellationTokenSource();
+            var watcher=Task.Run(async()=>{await EngineEnded();cancel.Cancel();});
+            bool cancelled=false;string other="";
+            try{await ProfileRunner.ExecuteAsync(ProfileRunner.Plan(d,Open(g),new()),Open(g),cancel.Token);}
+            catch(OperationCanceledException){cancelled=true;}
+            catch(Exception e){other=e.GetType().Name+": "+e.Message;}
+            await watcher;
+            int[] ids=StartedIds(seam);
+            check(cancelled&&ids.Length==3&&ids.All(Gone),"R03.2: cancelled while waiting for the process the engine left, it is ended (OperationCanceledException) ["+other+"]");
+            check(RelearnerTemps()==temps&&Same(before,Files(Open(g)))&&journal==HistorySha(Open(g)),"R03.2: its temporary files are removed; no change, no history");
+            File.WriteAllText(seam.Stop,"");
+        }
+        // A start whose assignment to the job or resumption fails: the engine never runs, nothing is written, nothing is left.
+        foreach(string step in new[]{"assign","resume"})
+        {
+            using var g=Project(GameVersion.USUM,Relearner);
+            var s=Open(g);var before=Files(s);string journal=HistorySha(s);int temps=RelearnerTemps();
+            Reset();
+            using var live=new CancellationTokenSource();
+            string? failed=null;string message="";
+            EngineJob.FailStart.Value=step;
+            try{await ProfileRunner.ExecuteAsync(ProfileRunner.Plan(d,Open(g),new()),Open(g),live.Token);}
+            catch(ProfileRunException e){failed=e.Code;message=e.Message;}
+            finally{EngineJob.FailStart.Value=null;}
+            await Task.Delay(1500);
+            check(failed=="executor-incompatible"&&message.Contains(step=="assign"?"aislar":"reanudar",StringComparison.OrdinalIgnoreCase)&&!File.Exists(seam.Started),
+                "R03.2: a failed "+step+" stops the start explicitly and the engine never runs ["+failed+": "+message+"]");
+            check(RelearnerTemps()==temps&&Same(before,Files(Open(g)))&&journal==HistorySha(Open(g)),"R03.2: after a failed "+step+": no temporary file, change or history left");
+        }
     }
     private static string CodeRelative(Fixture f)=>Path.GetRelativePath(f.Root,Path.Combine(f.Game.ExeFS,"code.bin"));
 
