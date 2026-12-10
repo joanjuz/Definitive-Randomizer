@@ -17,8 +17,8 @@ internal static class Profile3dsExecutors
     internal static readonly string[] Types=["moves.randomize","moves.metronome","personal.randomize","personal.modify","personal.ban-traps",
         "evolutions.customize","evolutions.randomize","evolutions.every-level","evolutions.remove-trade","egg-moves.randomize",
         "level-up-moves.randomize","level-up-moves.metronome","trainers.randomize","encounters.randomize"];
-    internal static string[] Every=>[..Types,..Profile3dsSecondary.Types,..Profile3dsManual.Types,..Profile3dsTemplates.Types,..Profile3dsMaps.Types];
-    internal static ProfileOperationExecutor[] All()=>[..Main(),..Profile3dsSecondary.All(),..Profile3dsManual.All(),..Profile3dsTemplates.All(),..Profile3dsMaps.All()];
+    internal static string[] Every=>[..Types,..Profile3dsSecondary.Types,..Profile3dsManual.Types,..Profile3dsTemplates.Types,..Profile3dsMaps.Types,..Profile3dsNative.Types];
+    internal static ProfileOperationExecutor[] All()=>[..Main(),..Profile3dsSecondary.All(),..Profile3dsManual.All(),..Profile3dsTemplates.All(),..Profile3dsMaps.All(),..Profile3dsNative.All()];
     private static ProfileOperationExecutor[] Main()=>[new ProfileMovesExecutor(),new ProfilePersonalExecutor(),new ProfileEvolutionsExecutor(),
         new ProfileEggMovesExecutor(),new ProfileLevelUpExecutor(),new ProfileTrainersExecutor(),new ProfileEncountersExecutor()];
 }

@@ -34,11 +34,21 @@ internal static class HistoryRegistryCapture
     internal static HistoryOperation? Describe(string root,string game,string module,string action,IReadOnlyDictionary<string,string> parameters,
         IReadOnlyList<BatchChange> changes,IReadOnlyList<FileChange> files)
     {
+        var capture=Capture(root,game,module,action,parameters,changes,files);
+        return capture is null?null:HistoryCapture.Describe(root,capture,files);
+    }
+
+    /// <summary>
+    /// What <see cref="Describe"/> records, before it becomes a history operation. P1.4-D4-A: a profile executor reads it from a diverted
+    /// commit (its run is recorded once, by the runner, so the description itself would be suppressed).
+    /// </summary>
+    internal static CapturedOperation? Capture(string root,string game,string module,string action,IReadOnlyDictionary<string,string> parameters,
+        IReadOnlyList<BatchChange> changes,IReadOnlyList<FileChange> files)
+    {
         if(!Games.Contains(game,StringComparer.OrdinalIgnoreCase)||files.Count==0||parameters.ContainsKey("UndoOf"))return null;
         var manual=parameters.TryGetValue("ManualOperation",out var raw)?JsonNode.Parse(raw)!.AsObject():null;
         string kind=manual?["Kind"]?.GetValue<string>()??"";
-        var capture=Mechanic(root,game,module,action,parameters,kind,manual,files)??Template(module,action,parameters)??Local(module,action,parameters,changes,kind);
-        return capture is null?null:HistoryCapture.Describe(root,capture,files);
+        return Mechanic(root,game,module,action,parameters,kind,manual,files)??Template(module,action,parameters)??Local(module,action,parameters,changes,kind);
     }
 
     private static CapturedOperation? Mechanic(string root,string game,string module,string action,IReadOnlyDictionary<string,string> parameters,string kind,JsonObject? manual,IReadOnlyList<FileChange> files)
