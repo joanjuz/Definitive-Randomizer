@@ -765,6 +765,21 @@ internal static class ProfileV2HistoryChecks
         check(Kept(p.Result,p.Edit),"RestoreReview_LaterConsumerOfTheEditKeepsThePair");
         p=Pair(after:(f,_,r)=>f.Add("Requiere la restauración",Reader([new("operation",r.InstanceId,null)]),[other]));
         check(Kept(p.Result,p.Edit),"RestoreReview_LaterConsumerOfTheRestorationKeepsThePair");
+        // R02.1: incomplete descriptions between, and a later restoration that names an instance of the pair.
+        // The entry under test is a valid description (the earlier rule for entries without one is not what keeps the pair).
+        static bool Valid(ProfileV2HistoryResult r)=>!r.Diagnostics.Any(x=>x.Code is "entry-invalid" or "entry-undescribed");
+        HistoryOperationRecord Partial(string coverage)=>Fixture.Op("moves.randomize",new JsonObject{["Rate"]=1},RngContext.Legacy(5,RngContext.LocalRandom).Describe(),
+            coverage:coverage,potential:coverage=="none"?"none":"rules",reason:"Lecturas no descritas.");
+        p=Pair(between:(f,_)=>f.Add("Cobertura parcial",Partial("partial"),[other]));
+        check(Kept(p.Result,p.Edit)&&Valid(p.Result),"RestoreReview_PartialCoverageBetweenKeepsThePair");
+        p=Pair(between:(f,_)=>f.Add("Cobertura vacía",Partial("none"),[other]));
+        check(Kept(p.Result,p.Edit)&&Valid(p.Result),"RestoreReview_NoCoverageBetweenKeepsThePair");
+        p=Pair(after:(f,_,r)=>f.Add("Otra restauración",Fixture.Op("map.restore",new JsonObject{["Instruction"]="map3ds.gen7.add-nurse.restore",["RestoresInstance"]=r.InstanceId,["RestoresKey"]=H('8')},
+            coverage:"none",potential:"none",pre:[new("record",map+"#11",H('6'))]),[other]));
+        check(Kept(p.Result,p.Edit)&&Valid(p.Result),"RestoreReview_LaterRestorationOfTheRestorationKeepsThePair");
+        p=Pair(after:(f,e,_)=>f.Add("Otra restauración",Fixture.Op("map.restore",new JsonObject{["Instruction"]="map3ds.gen7.add-nurse.restore",["RestoresInstance"]=e.InstanceId,["RestoresKey"]=H('8')},
+            coverage:"none",potential:"none",pre:[new("record",map+"#11",H('6'))]),[other]));
+        check(Kept(p.Result,p.Edit)&&Valid(p.Result),"RestoreReview_LaterRestorationOfTheEditKeepsThePair");
         p=Pair(after:(f,_,_)=>f.Add("Después, sin descripción",null,[map]));
         check(Simplified(p.Result),"RestoreReview_LaterUndescribedEntryCannotNameEitherIdentity");
     }

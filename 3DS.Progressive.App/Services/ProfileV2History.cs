@@ -271,6 +271,8 @@ internal static class ProfileV2FromHistory
             string[] instances=[edit.InstanceId,restore.InstanceId];
             bool Names(HistoryOperationRecord op)=>op.Dependencies.Concat(op.Preconditions).Concat(op.Mandatory??[]).Any(r=>r.Kind=="operation"&&instances.Contains(r.Ref))||
                 (op.Config["AfterRandom"] is JsonArray randoms&&randoms.Any(x=>instances.Contains(Text(x))))||
+                // R02.1: a restoration names the instance it puts back; that known field, never a search through any JSON property.
+                (op.Type=="map.restore"&&instances.Contains(Text(op.Config["RestoresInstance"])))||
                 (op.DependsOn??[]).Any(d=>(op.ApplicationId==edit.ApplicationId&&d==edit.OperationId)||(op.ApplicationId==restore.ApplicationId&&d==restore.OperationId));
             bool Reads(HistoryOperationRecord op)=>op.Dependencies.Concat(op.Preconditions).Concat(op.Mandatory??[]).Any(r=>r.Kind!="operation"&&files.Contains(Id(r.Ref)));
             HistoryOperationRecord? Op(HistoryEntry e)=>h.Links.TryGetValue(e.Id,out var l)?l.Op:null;
@@ -279,6 +281,8 @@ internal static class ProfileV2FromHistory
                 if(list[k].Files.Any(f=>files.Contains(Id(f.Path))))return "otra operación entre ambas escribió esos archivos";
                 // An entry without its Historial V3 description says nothing about what it read: it may have used the edited map.
                 if(Op(list[k]) is not {} between)return "una entrada entre ambas no tiene descripción de Historial V3 y no se puede acreditar que no leyera el mapa";
+                // R02.1: a partial or empty description does not list everything the operation read (conservative: no exception).
+                if(between.Coverage!="complete")return "una entrada entre ambas tiene una descripción de Historial V3 incompleta (cobertura "+between.Coverage+") y no acredita lo que leyó";
                 if(Reads(between))return "otra operación entre ambas leyó esos archivos";
                 if(Names(between))return "otra operación entre ambas depende de la edición o de la restauración";
             }

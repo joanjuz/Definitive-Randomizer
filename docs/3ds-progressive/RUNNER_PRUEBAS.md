@@ -173,7 +173,7 @@ No usa ROMs ni valida el juego.
 - Variantes de X/Y y USUM con miembros realmente comprimidos (LZ11), con la misma comprobación editor ↔ perfil, y una lista de modelos Gen6 cruda que empieza por 0x11.
 - Que el lector genérico rechazaría esas condiciones, y la representación única por archivo.
 - Las dependencias de lectura de una propuesta (`VerifiedReads`).
-- La simplificación de restauraciones con evidencia incompleta (`RestoreReview_*`: entrada intermedia sin descripción, que lee o escribe el mapa con otra grafía, consumidores posteriores de la edición o de la restauración).
+- La simplificación de restauraciones con evidencia incompleta (`RestoreReview_*`: entrada intermedia sin descripción, que lee o escribe el mapa con otra grafía, consumidores posteriores de la edición o de la restauración, entradas intermedias con cobertura `partial` o `none`, y restauraciones posteriores que nombran una instancia de la pareja). `--profile-restore-review-only` ejecuta solo estas últimas (`RestoreReview_*`).
 
 `--history-capture-only` verifica con tablas sintéticas de Ultra Sol/Ultra Luna y X/Y lo que registran en la extensión V3 los batch de Pokémon y movimientos, Metrónomo, evoluciones, movimientos huevo, Level Up, entrenadores y los editores secundarios (MT/MO, tutores, tiendas, intercambios, estáticos, salvajes, objetos de campo y Pickup en X/Y, ORAS, SM y USUM según disponibilidad), las ediciones de mapas sobre mapas sintéticos, las ediciones manuales, solas o intercaladas con presets, las mecánicas nativas, los templates, las aplicaciones de Global Template (también dos recetas por el motor original sobre un proyecto sintético), las operaciones locales, el inventario de puntos de escritura sobre el código fuente y los avisos: configuración aplicada, semilla usada, identidades, dependencias, templates incorporados, cancelación, fallo, ejecución sin cambios, deshacer/rehacer y que los replays no se capturan. Incluye una comprobación fuera de pantalla del editor de Level Up. No usa ROMs ni valida el juego.
 
@@ -274,6 +274,7 @@ dotnet .\3DS.Progressive.Tests\bin\Release\net10.0-windows\3DS.Progressive.Tests
 | `--profile-templates-review-only` | — | sí |
 | `--profile-maps-only` | — | sí |
 | `--profile-maps-review-only` | — | sí |
+| `--profile-restore-review-only` | — | no (incluida en `--profile-maps-review-only`) |
 | `--profile-manual-review-only` | — | no (incluida en `--profile-manual-only`) |
 | `--history-capture-only` | — | sí |
 | `--seed-only` | — | sí |
