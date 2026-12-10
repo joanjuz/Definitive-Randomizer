@@ -256,24 +256,35 @@ internal static class ProfileV2FromHistory
         {
             if(edit.Type=="map.restore"||!edit.Type.StartsWith("map.",StringComparison.Ordinal)||edit.Config["Block"] is not null)return "no restaura una edición de mapas";
             if(Text(edit.Config["ResultKey"]) is not {} result||Text(restore.Config["RestoresKey"])!=result)return "la huella restaurada no es la que dejó la edición";
+            // File identities as the project compares them (separators, case, code.bin/.code.bin), never as plain strings.
+            static string Id(string reference)=>ProjectFileNames.Identity(File(reference));
             var a=list[i].Files;var b=list[j].Files;
-            var files=a.Select(f=>File(f.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if(a.Count==0||a.Count!=b.Count||!b.All(f=>files.Contains(File(f.Path))))return "la restauración no cambió los mismos archivos";
+            var files=a.Select(f=>Id(f.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if(a.Count==0||a.Count!=b.Count||!b.All(f=>files.Contains(Id(f.Path))))return "la restauración no cambió los mismos archivos";
             foreach(var f in a)
             {
-                var back=b.First(x=>File(x.Path).Equals(File(f.Path),StringComparison.OrdinalIgnoreCase));
+                var back=b.First(x=>Id(x.Path).Equals(Id(f.Path),StringComparison.OrdinalIgnoreCase));
                 if(!back.AfterSha256.Equals(f.BeforeSha256,StringComparison.OrdinalIgnoreCase)||!back.BeforeSha256.Equals(f.AfterSha256,StringComparison.OrdinalIgnoreCase))
                     return "el archivo no volvió a sus bytes anteriores a la edición";
             }
-            bool Touches(HistoryOperationRecord? op)=>op is not null&&(op.Dependencies.Concat(op.Preconditions).Any(r=>r.Kind=="operation"?r.Ref==edit.InstanceId:files.Contains(File(r.Ref)))||
-                (op.Config["AfterRandom"] is JsonArray randoms&&randoms.Any(x=>Text(x)==edit.InstanceId))||
-                (op.ApplicationId==edit.ApplicationId&&(op.DependsOn??[]).Contains(edit.OperationId)));
+            // The identities the pair would take away: a later operation may name either of them.
+            string[] instances=[edit.InstanceId,restore.InstanceId];
+            bool Names(HistoryOperationRecord op)=>op.Dependencies.Concat(op.Preconditions).Concat(op.Mandatory??[]).Any(r=>r.Kind=="operation"&&instances.Contains(r.Ref))||
+                (op.Config["AfterRandom"] is JsonArray randoms&&randoms.Any(x=>instances.Contains(Text(x))))||
+                (op.DependsOn??[]).Any(d=>(op.ApplicationId==edit.ApplicationId&&d==edit.OperationId)||(op.ApplicationId==restore.ApplicationId&&d==restore.OperationId));
+            bool Reads(HistoryOperationRecord op)=>op.Dependencies.Concat(op.Preconditions).Concat(op.Mandatory??[]).Any(r=>r.Kind!="operation"&&files.Contains(Id(r.Ref)));
             HistoryOperationRecord? Op(HistoryEntry e)=>h.Links.TryGetValue(e.Id,out var l)?l.Op:null;
             for(int k=i+1;k<j;k++)
-                if(list[k].Files.Any(f=>files.Contains(File(f.Path)))||Touches(Op(list[k])))return "otra operación entre ambas usó esos archivos o la edición";
+            {
+                if(list[k].Files.Any(f=>files.Contains(Id(f.Path))))return "otra operación entre ambas escribió esos archivos";
+                // An entry without its Historial V3 description says nothing about what it read: it may have used the edited map.
+                if(Op(list[k]) is not {} between)return "una entrada entre ambas no tiene descripción de Historial V3 y no se puede acreditar que no leyera el mapa";
+                if(Reads(between))return "otra operación entre ambas leyó esos archivos";
+                if(Names(between))return "otra operación entre ambas depende de la edición o de la restauración";
+            }
+            // Afterwards the files are the ones before the edit, so reading them is harmless; naming either identity is not.
             for(int k=j+1;k<list.Count;k++)
-                if(Op(list[k]) is {} later&&(later.Preconditions.Any(r=>r.Kind=="operation"&&r.Ref==edit.InstanceId)||(later.Config["AfterRandom"] is JsonArray randoms&&randoms.Any(x=>Text(x)==edit.InstanceId))||
-                   (later.ApplicationId==edit.ApplicationId&&(later.DependsOn??[]).Contains(edit.OperationId))))return "una operación posterior depende de la edición";
+                if(Op(list[k]) is {} later&&Names(later))return "una operación posterior depende de la edición o de la restauración";
             return null;
         }
 

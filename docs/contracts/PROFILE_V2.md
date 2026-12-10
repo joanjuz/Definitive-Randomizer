@@ -555,7 +555,7 @@ Los cinco tipos del estudio con sus modalidades: `Moves`, `Evolutions`, `Stats`,
 
 ### Precondiciones
 
-Se reutilizan las del historial (`HistoryRecords.Map`: miembros GARC descomprimidos). El ejecutor exige que cada precondición que necesita la propuesta esté declarada en la operación (`precondition-missing` si el perfil la quitó) y comprueba que los originales de la propuesta coinciden con el staging (`source-changed`). Las precondiciones son condiciones del estado de partida, distintas de las entradas. Las de una operación sobre un archivo que una unidad anterior cambia se comprueban antes de su unidad, sobre el estado que esta deja.
+Se reutilizan las del historial (`HistoryRecords.Map`). Se comprueban con la representación con la que el editor tomó la huella, por archivo y variante, sin aceptar nunca las dos (R01): las zonas, los bloques del mapa Gen6 y los mundos y fragmentos de mapa de USUM se leen como `GARC.LazyGARC` (un miembro que empieza por 0x11 y se descomprime como LZ11 se lee descomprimido); las listas de modelos Gen6 se leen tal como están guardadas (`GARC.MemGARC`), aunque empiecen por 0x11. Una referencia a otro archivo, a una parte empaquetada o a un rango no es legible para estas variantes. Las precondiciones de los demás ejecutores no cambian. El ejecutor exige que cada precondición que necesita la propuesta esté declarada en la operación (`precondition-missing` si el perfil la quitó) y comprueba que los originales de la propuesta coinciden con el staging (`source-changed`). Las precondiciones son condiciones del estado de partida, distintas de las entradas. Las de una operación sobre un archivo que una unidad anterior cambia se comprueban antes de su unidad, sobre el estado que esta deja.
 
 **Granularidad de los NPC Gen6.** Se mantiene la huella de la zona completa: el editor guarda la zona entera, el índice del NPC solo es estable con la misma zona y una condición más fina (un NPC) admitiría aplicar sobre una zona reordenada. El límite es que cualquier otro cambio en la zona (otra edición, un romhack) bloquea la operación aunque el NPC sea el mismo.
 
@@ -574,22 +574,30 @@ Se reutilizan las del historial (`HistoryRecords.Map`: miembros GARC descomprimi
 - **Recordador** que necesita reparar la integridad CRO/CRR del proyecto (`NeedsIntegrityRepair`): bloqueado (`native-mechanic-unsupported`), pasa a D4. El recordador solo existe en X/Y y exige la plantilla y el perfil nativo acreditados (`Gen6MoveReminderProfile.Inspect`); un proyecto sin ellos se bloquea (`executor-incompatible`). El nativo de USUM es `patch.move-relearner` (D4).
 - Cualquier propuesta que escriba `.cro` o `.crr`.
 
+**Dependencias de lectura (R03).** Lo que el editor leyó para acreditar la edición (`EditorProposal.Dependencies`: hoy solo el recordador: los archivos con los que acredita su perfil nativo) se comprueba en el staging con su huella (`source-changed` si cambió o está fuera del proyecto) y se registra como dependencia en Historial V3. No se convierte en precondición del perfil. Un archivo que la propuesta escribe ya se comprueba por su original.
+
 ### `map.restore`
 
-Sigue sin ejecutor ni portabilidad: el respaldo es local. Al crear un perfil desde el historial, una edición y su restauración se omiten juntas, sin pérdida (diagnóstico informativo `map-restore-simplified`), solo si el diario lo acredita: la restauración nombra la instancia y su `ResultKey`, ambas cambiaron los mismos archivos, la huella posterior de la restauración es la anterior de la edición (y al revés), nada entre las dos toca esos archivos ni la edición, y ninguna operación posterior la requiere. Si no, la restauración se omite como hasta ahora y la edición restaurada declara `restauracion-local:<instancia>` en su cobertura (potencial `rules`). No se borra ninguna entrada del historial.
+Sigue sin ejecutor ni portabilidad: el respaldo es local. Al crear un perfil desde el historial, una edición y su restauración se omiten juntas, sin pérdida (diagnóstico informativo `map-restore-simplified`), solo si el diario lo acredita:
+- la restauración nombra la instancia y su `ResultKey`;
+- ambas cambiaron los mismos archivos (identidad de `ProjectFileNames`: separadores, mayúsculas, `code.bin`), y la huella posterior de la restauración es la anterior de la edición (y al revés);
+- toda entrada entre las dos tiene descripción de Historial V3 (una sin ella no acredita qué leyó), no escribe ni lee esos archivos (dependencias, precondiciones y condiciones obligatorias) y no nombra la edición ni la restauración;
+- ninguna operación posterior nombra la edición ni la restauración (precondición, dependencia u orden de operación, `AfterRandom`, `DependsOn`). Leer después los archivos restaurados no impide simplificar: son los bytes anteriores a la edición. Si no, la restauración se omite como hasta ahora y la edición restaurada declara `restauracion-local:<instancia>` en su cobertura (potencial `rules`). No se borra ninguna entrada del historial.
 
 ### Matriz de variantes
 
 | Familia / variante | Servicio | RNG | Potencial | Prueba |
 | --- | --- | --- | --- | --- |
 | Gen6 enfermera, mover, orientar | `Map3dsNpcMoveService` | no | exact | editor ↔ perfil (XY); visión de entrenador (ORAS) |
-| Gen6 recordador | `Map3dsNpcMoveService` | no | exact | solo el bloqueo (sin plantilla acreditada sintética) |
+| Gen6 recordador | `Map3dsNpcMoveService` | no | exact | solo el bloqueo y las dependencias de lectura (sin plantilla acreditada sintética); la ruta positiva queda para E |
 | Gen6 zona de captura | `Map3dsCatchZoneService` | no; X/Y hierba generada: `explicit` | exact / seeded | XY, ORAS (tablas compartidas), hierba con `legacy-int32` negativa y `dr-seed-1`, semilla sustituida |
 | USUM enfermera, mover, orientar entrenador | `Map3dsGen7NurseService`, `Map3dsGen7NpcMoveService` | no | exact | editor ↔ perfil; identidad por fila |
 | USUM zona de captura | `Map3dsGen7CatchZoneService` | no | exact | tabla copiada; experimental bloqueada |
 | USUM hierba visible | `Map3dsGen7VisibleGrassService` | no | exact | editor ↔ perfil |
 
-Comprobaciones: `--profile-maps-only` (fixtures sintéticas, sin ROM ni juego). Bytes iguales en fixtures sintéticas no acreditan que el resultado funcione en el juego.
+Comprobaciones: `--profile-maps-only` y `--profile-maps-review-only` (miembros comprimidos, restauraciones, dependencias de lectura); fixtures sintéticas, sin ROM ni juego.
+
+**Límites aceptados.** Recordador X/Y que necesita reparar CRO/CRR: D4. Recordador nativo de USUM (`patch.move-relearner`): D4. Recordador X/Y sin prueba positiva del perfil: E. Tabla de encuentros propia del área en USUM sin fixture adecuada: E. Precisión de los ángulos de USUM (redondeo, bloqueo seguro). Sin pruebas con ROM real ni en juego. Bytes iguales en fixtures sintéticas no acreditan que el resultado funcione en el juego.
 
 ## Canonicalización e integridad
 

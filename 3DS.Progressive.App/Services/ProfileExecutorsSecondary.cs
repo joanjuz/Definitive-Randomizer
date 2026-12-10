@@ -23,7 +23,8 @@ internal static class Profile3dsSecondary
 /// <summary>What the secondary editors share: record preconditions, recorded draws, CRO integrity modes and hand edits.</summary>
 internal abstract class ProfileSecondaryExecutor:Profile3dsExecutor
 {
-    internal sealed override bool? Precondition(IProfileFiles files,ProfileV2Operation op,HistoryReference precondition)=>HistoryRecords.Holds(files,precondition);
+    // Not sealed since P1.4-D3 R01: the map executor reads its members as the map editor does. Every other secondary executor keeps this one.
+    internal override bool? Precondition(IProfileFiles files,ProfileV2Operation op,HistoryReference precondition)=>HistoryRecords.Holds(files,precondition);
 
     protected static bool Has(JsonObject config,string key)=>config[key] is not null;
     protected static int Int(JsonNode? node)=>node!.GetValue<int>();

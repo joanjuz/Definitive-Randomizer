@@ -2,6 +2,8 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using pk3DS.Core;
+using pk3DS.Core.CTR;
 using pk3DS.Core.Maps;
 using pk3DS.Core.Maps.Gen6;
 using pk3DS.Core.Maps.Gen7;
@@ -132,6 +134,66 @@ internal sealed class ProfileMapExecutor:ProfileSecondaryExecutor
         return null;
     }
 
+    // ---- preconditions: the member as the map editor read it (P1.4-D3 R01) -------------------------------------------------------
+
+    /// <summary>
+    /// The archives a variant's editor fingerprints (RomFS paths) and how its adapter reads their members: <c>true</c> through
+    /// <see cref="GARC.LazyGARC"/> (a member that starts with 0x11 and decompresses as LZ11 is read decompressed: zones, map blocks,
+    /// USUM worlds and chunks), <c>false</c> as stored (<see cref="GARC.MemGARC"/>: the Gen6 model lists, which may start with 0x11).
+    /// Null for an operation that is not one of the variants.
+    /// </summary>
+    internal static IReadOnlyDictionary<string,bool>? MemberForms(ProfileV2Operation op)
+    {
+        if(Variant(op) is not {} variant||op.Config["Parameters"]?["Game"] is not JsonValue game||!game.TryGetValue(out string? name))return null;
+        // The game's own archive tables (a GameConfig only has them once opened on a RomFS). USUM has one encounter archive per revision
+        // (Ultra Sun and Ultra Moon); each is the zone archive of its own game and is read the same way.
+        static string Rel(GARCReference r)=>r.Reference.Replace('\\','/');
+        static GARCReference Named(GARCReference[] table,string garc)=>table.Single(r=>r.Name==garc);
+        var forms=new Dictionary<string,bool>(StringComparer.OrdinalIgnoreCase);
+        if(variant.Generation==6)
+        {
+            bool xy=name!="ORAS";var table=xy?GARCReference.GARCReference_XY:GARCReference.GARCReference_AO;
+            forms[Rel(Named(table,"encdata"))]=true;
+            forms[Rel(Named(table,"mapGR"))]=true;
+            forms[Gen6MapBackend.ModelListArchive(xy)]=false;
+        }
+        else
+        {
+            foreach(var table in new[]{GARCReference.GARCReference_US,GARCReference.GARCReference_UM})
+            {
+                var encdata=Named(table,"encdata");
+                forms[Rel(encdata)]=true;
+                forms[Rel(encdata.GetRelativeGARC(Map3dsGen7VisibleGrassService.MapArchive-encdata.FileNumber,"map"))]=true;
+            }
+        }
+        return forms;
+    }
+
+    /// <summary>
+    /// A record precondition of a map edit (<c>file#member</c>), read with the representation its variant's editor fingerprinted. Nothing
+    /// is accepted in both forms: an archive the variant does not read, a packed part or a byte range is not readable here (null).
+    /// </summary>
+    internal override bool? Precondition(IProfileFiles files,ProfileV2Operation op,HistoryReference p)
+    {
+        if(p.Kind!="record"||p.Sha256 is null)return null;
+        int hash=p.Ref.LastIndexOf('#');
+        if(hash<0||p.Ref.Contains("@0x",StringComparison.Ordinal)||!int.TryParse(p.Ref.AsSpan(hash+1),NumberStyles.None,Inv,out int member))return null;
+        string file=p.Ref[..hash],identity=ProjectFileNames.Identity(file);
+        if(MemberForms(op) is not {} forms)return null;
+        var form=forms.Where(f=>identity.EndsWith("/"+f.Key,StringComparison.OrdinalIgnoreCase)).Select(f=>(bool?)f.Value).SingleOrDefault();
+        if(form is not bool decompressed)return null;
+        string path=file.Replace('/',Path.DirectorySeparatorChar);
+        if(!files.Exists(path))return false;
+        byte[] bytes=files.Read(path),found;
+        try
+        {
+            if(decompressed){var lazy=new GARC.LazyGARC(bytes);if(member>=lazy.FileCount)return false;found=lazy[member];}
+            else{var stored=new GARC.MemGARC(bytes).Files;if(member>=stored.Length)return false;found=stored[member];}
+        }
+        catch(Exception e)when(e is InvalidDataException or ArgumentException or IndexOutOfRangeException or IOException){return null;}
+        return string.Equals(ProjectHistory.Hash(found),p.Sha256,StringComparison.OrdinalIgnoreCase);
+    }
+
     // ---- files and compatibility ---------------------------------------------------------------------------------------------
 
     private static string Zones(GameProjectSession s)=>TablePath(s,"encdata");
@@ -189,6 +251,8 @@ internal sealed class ProfileMapExecutor:ProfileSecondaryExecutor
             if(!context.Stage.Read(Path.GetRelativePath(context.Stage.Root,file.Path)).AsSpan().SequenceEqual(file.Original()))
                 throw new ProfileRunException("source-changed","El editor preparó el cambio sobre un estado que no es el del staging. No se ha escrito nada.");
         var capture=proposal.Capture??throw new ProfileRunException("execution-mismatch","El editor no describió la edición. No se ha escrito nada.");
+        // R03: what the editor read to accredit the edit (the reminder's evidence) is checked on the stage and recorded as read dependencies.
+        capture=capture with {Reads=[..capture.Reads,..VerifiedReads(context.Stage.Root,context.Stage.Read,proposal)]};
         // The seed that drew is the operation's: its parameter says the same, or the proposal is not this operation.
         if(generated&&(capture.Rng?.Seed32!=Rng(context).Seed32||capture.Config["Parameters"]?["GrassSeed"]?.GetValue<string>()!=Rng(context).Seed32.ToString(Inv)))
             throw new ProfileRunException("config-mismatch","La hierba se generó con otra semilla que la de la operación. No se ha escrito nada.");
@@ -206,6 +270,27 @@ internal sealed class ProfileMapExecutor:ProfileSecondaryExecutor
         }
         var result=Result(context,capture,proposal.Files.Where(f=>f.Changed).Select(f=>(f.Path,f.Proposed())),warnings,declared);
         return result with {Preconditions=capture.Preconditions.ToArray()};
+    }
+
+    /// <summary>
+    /// The read dependencies of a proposal (P1.4-D3 R03), each with the fingerprint it has on the stage: a file the proposal writes is
+    /// already checked through its original; one that changed since the editor read it fails (<c>source-changed</c>). They are evidence of
+    /// what the run used, recorded as dependencies in Historial V3, never turned into preconditions. Only the reminder returns them today.
+    /// </summary>
+    internal static IReadOnlyList<(string Path,byte[] Fingerprint)> VerifiedReads(string root,Func<string,byte[]> read,EditorProposal proposal)
+    {
+        var written=proposal.Files.Select(f=>Path.GetFullPath(f.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var reads=new List<(string Path,byte[] Fingerprint)>();
+        foreach(var (path,fingerprint) in proposal.Dependencies)
+        {
+            string full=Path.GetFullPath(path),relative=Path.GetRelativePath(root,full);
+            if(Path.IsPathRooted(relative)||relative.StartsWith("..",StringComparison.Ordinal))
+                throw new ProfileRunException("source-changed","El editor leyó «"+Path.GetFileName(path)+"» fuera del proyecto en preparación. No se ha escrito nada.");
+            if(!System.Security.Cryptography.SHA256.HashData(read(relative)).AsSpan().SequenceEqual(fingerprint))
+                throw new ProfileRunException("source-changed","«"+relative.Replace('\\','/')+"» no tiene en el staging la huella con la que el editor lo leyó. No se ha escrito nada.");
+            if(!written.Contains(full)&&reads.All(r=>!string.Equals(r.Path,full,StringComparison.OrdinalIgnoreCase)))reads.Add((full,fingerprint));
+        }
+        return reads;
     }
 
     private static EditorProposal Prepare(ProfileUnitContext context,GameProjectSession staged,ProfileV2Operation op,ProfileMapVariant variant,bool generated)

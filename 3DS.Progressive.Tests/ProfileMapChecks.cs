@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json.Nodes;
 using pk3DS.Core;
+using pk3DS.Core.CTR;
 using pk3DS.Core.Maps;
 using pk3DS.Core.Maps.Gen6;
 using pk3DS.Core.Maps.Gen7;
@@ -415,5 +416,107 @@ internal static class ProfileMapChecks
                 "Mixed: the profile rebuilt after undo and redo keeps the map edits, their coverage, potential and conditions");
         }
         finally{try{Directory.Delete(folder,true);}catch(IOException){}}
+    }
+
+    // ==== coordinator review: R01 compressed members, R02 restorations (ProfileV2HistoryChecks.RestoreReview), R03 read dependencies ====
+
+    internal static async Task RunReview(Action<bool,string> check)
+    {
+        using var state=new TestState();
+        foreach(var item in Compressed())
+        {
+            try{await Module(item,check);}
+            catch(Exception e){check(false,item.Version+" "+item.Label+": "+e.GetType().Name+" "+e.Message+" @ "+string.Join(" < ",(e.StackTrace??"").Split('\n').Take(4).Select(x=>x.Trim().Split(" in ")[0])));}
+        }
+        await Steps(check,"OldReader",OldReader);
+        await Steps(check,"Forms",Forms);
+        Reads(check);
+        ProfileV2HistoryChecks.RestoreReview(check);
+    }
+
+    /// <summary>A member as the game stores it when it is compressed: LZ11, through the application's own compressor.</summary>
+    private static byte[] Lz(byte[] data)=>data.Length==0?data:GameCatchZoneService.Compress(data);
+    private static byte[][] Lz(byte[][] members)=>members.Select(Lz).ToArray();
+    private static Dictionary<int,byte[]> Lz(Dictionary<int,byte[]> members)=>members.ToDictionary(m=>m.Key,m=>Lz(m.Value));
+    /// <summary>Area 1's model list starts with model 0x11: a raw list whose first byte is the LZ11 tag (read as stored by the editor).</summary>
+    private static byte[][] Models11=>[Map3dsNurseChecks.ModelEntry(7),[..Map3dsNurseChecks.ModelEntry(0x11),..Map3dsNurseChecks.ModelEntry(7),..Map3dsNurseChecks.ModelEntry(59)]]; // 59: the nurse model of the map suites
+    private static void Nurse6Lz(Fixture f)=>Gen6Maps(f,Lz(Map3dsNurseChecks.Zones()),NurseMatrices,Lz(NurseBlocks),Models11);
+    private static void Catch6Lz(Fixture f){var d=Map3dsCatchZoneChecks.Data();Gen6Maps(f,Lz(d.Zones),d.Matrices,Lz(d.Blocks));}
+    private static void Nurse7Lz(Fixture f)=>Gen7Maps(f,55,Lz(Map3dsGen7NurseChecks.Areas()),[Lz(Map3dsGen7GrassEditorChecks.MapBlock([],Map3dsGen7GrassEditorChecks.Ground()))]);
+    private static void Grass7Lz(Fixture f){var d=Map3dsGen7GrassEditorChecks.Data();Gen7Maps(f,44,Lz(d.Areas),Lz(d.Blocks));}
+
+    private static IEnumerable<Case> Compressed()
+    {
+        yield return new("map.nurse","compressed zones, raw model list starting with 0x11",GameVersion.XY,Nurse6Lz,AddNurse6);
+        yield return new("map.npc-move","compressed zones",GameVersion.XY,Nurse6Lz,s=>Move6(s));
+        yield return new("map.catch-zone","compressed zones and map blocks",GameVersion.XY,Catch6Lz,s=>Paint6(s));
+        yield return new("map.nurse","compressed worlds",GameVersion.USUM,Nurse7Lz,s=>AddNurse7(s));
+        yield return new("map.visible-grass","compressed worlds and map chunks",GameVersion.USUM,Grass7Lz,Grass7Add);
+    }
+
+    /// <summary>The fixtures really are compressed, and the generic reader of C3, C4 and D1 (stored members) would reject the edit's own conditions.</summary>
+    private static async Task OldReader(Action<bool,string> check)
+    {
+        foreach(var (version,setup,apply) in new (GameVersion,Action<Fixture>,Action<GameProjectSession>)[]{(GameVersion.XY,Nurse6Lz,AddNurse6),(GameVersion.USUM,Nurse7Lz,s=>AddNurse7(s))})
+        {
+            using var a=Project(version,setup);var root=Open(a).ProjectRoot;var files=new ProfileProjectFiles(root);
+            var zones=new GARC.MemGARC(File.ReadAllBytes(Path.Combine(a.Game.RomFS,a.Game.GetGARCFileName("encdata")))).Files;
+            check(zones.Count(m=>m.Length>0&&m[0]==0x11)>0,version+" compressed: the zone archive has LZ11 members");
+            apply(Open(a));var op=FromHistory(Open(a)).Operations[^1];
+            // Checked on the project as the edit left it would say nothing: rebuild the original project and read its conditions there.
+            using var b=Project(version,setup);var original=new ProfileProjectFiles(Open(b).ProjectRoot);
+            var executor=ProfileExecutorRegistry.Default.Find(op.Type)!;
+            var compressed=op.Preconditions.Where(p=>HistoryRecords.Holds(original,p)==false).ToArray();
+            check(compressed.Length>0&&compressed.All(p=>executor.Precondition(original,op,p)==true),
+                version+" compressed: conditions the stored-member reader rejects hold read as the editor read them ["+compressed.Length+"]");
+            check(op.Preconditions.All(p=>executor.Precondition(original,op,p)==true),version+" compressed: every condition of the edit holds on the original project");
+            await Task.CompletedTask;
+        }
+    }
+
+    /// <summary>One representation per archive and variant, never both; unknown archives and forms are not readable.</summary>
+    private static async Task Forms(Action<bool,string> check)
+    {
+        using var a=Project(GameVersion.XY,Nurse6);AddNurse6(Open(a));var op=FromHistory(Open(a)).Operations[^1];
+        string models=op.Preconditions.Single(p=>p.Ref.Contains("a/1/4/9",StringComparison.Ordinal)).Ref,zones=op.Preconditions.First(p=>p.Ref.Contains("a/0/1/2",StringComparison.Ordinal)).Ref;
+        models=models[..models.LastIndexOf('#')];zones=zones[..zones.LastIndexOf('#')];
+        // A raw model list that is itself a valid LZ11 stream: the map editor reads model lists as stored, so only the stored bytes count.
+        byte[] payload=[..Map3dsNurseChecks.ModelEntry(7),..Map3dsNurseChecks.ModelEntry(7),..Map3dsNurseChecks.ModelEntry(7)],raw=Lz(payload);
+        using var x=Project(GameVersion.XY,f=>Gen6Maps(f,Lz(Map3dsNurseChecks.Zones()),NurseMatrices,NurseBlocks,[Map3dsNurseChecks.ModelEntry(7),raw]));
+        var files=new ProfileProjectFiles(Open(x).ProjectRoot);var executor=ProfileExecutorRegistry.Default.Find("map.nurse")!;
+        bool? Holds(string reference,byte[] bytes)=>executor.Precondition(files,op,new("record",reference,ProjectHistory.Hash(bytes)));
+        check(raw[0]==0x11&&Holds(models+"#1",raw)==true&&Holds(models+"#1",payload)==false,"Forms: a model list is read as stored, even when it decompresses");
+        byte[] zone=Map3dsNurseChecks.Zones()[1];
+        check(Holds(zones+"#1",zone)==true&&Holds(zones+"#1",Lz(zone))==false,"Forms: a zone is read decompressed, never as stored");
+        check(Holds(zones+"#1",Map3dsNurseChecks.Zones()[0])==false,"Forms: a wrong fingerprint does not hold");
+        check(Holds(zones+"#99",zone)==false,"Forms: a member the archive does not have does not hold");
+        check(executor.Precondition(files,op,new("record",zones.Replace("a/0/1/2","a/0/4/2")+"#0",ProjectHistory.Hash(zone))) is null&&
+              executor.Precondition(files,op,new("record",zones+"#1/0",ProjectHistory.Hash(zone))) is null&&
+              executor.Precondition(files,op,new("record",zones+"@0x10+4",ProjectHistory.Hash(zone))) is null,"Forms: an archive the variant does not read, a packed part or a range is not readable");
+        // The other executors keep the generic reader (stored members).
+        check(new ProfileMachinesExecutor().Precondition(files,op,new("record",zones+"#1",ProjectHistory.Hash(Lz(zone))))==true,"Forms: the secondary executors keep their reader");
+        await Task.CompletedTask;
+    }
+
+    /// <summary>R03: the read dependencies of a proposal are checked on the stage and kept; written files are not reads.</summary>
+    private static void Reads(Action<bool,string> check)
+    {
+        string root=Path.Combine(Path.GetTempPath(),"dr-d3-reads-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(Path.Combine(root,"RomFS"));
+        try
+        {
+            string dep=Path.Combine(root,"exheader.bin"),written=Path.Combine(root,"RomFS","zones.bin");
+            File.WriteAllBytes(dep,[1,2,3]);File.WriteAllBytes(written,[4,5]);
+            byte[] Sha(string path)=>System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path));
+            byte[] Read(string relative)=>File.ReadAllBytes(Path.Combine(root,relative));
+            EditorProposal Proposal(params (string,byte[])[] deps)=>new(Guid.NewGuid(),"Prueba",0,[new FileChange(written,[4,5],[6,7])],[],new Dictionary<string,string>(),deps);
+            var reads=ProfileMapExecutor.VerifiedReads(root,Read,Proposal((dep,Sha(dep)),(written,Sha(written))));
+            check(reads.Count==1&&reads[0].Path==Path.GetFullPath(dep)&&reads[0].Fingerprint.AsSpan().SequenceEqual(Sha(dep)),"Reads: a dependency with its staged fingerprint is kept; a written file is not a read");
+            string? Code(EditorProposal p){try{ProfileMapExecutor.VerifiedReads(root,Read,p);return null;}catch(ProfileRunException e){return e.Code;}}
+            check(Code(Proposal((dep,new byte[32])))=="source-changed","Reads: a dependency that changed blocks");
+            check(Code(Proposal((written,new byte[32])))=="source-changed","Reads: a written file that changed since it was read blocks");
+            check(Code(Proposal((Path.Combine(Path.GetTempPath(),"outside.bin"),new byte[32])))=="source-changed","Reads: a dependency outside the project blocks");
+            check(ProfileMapExecutor.VerifiedReads(root,Read,Proposal()).Count==0,"Reads: no dependency, no read");
+        }
+        finally{Directory.Delete(root,true);}
     }
 }
