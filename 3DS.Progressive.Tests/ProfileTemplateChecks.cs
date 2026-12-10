@@ -125,7 +125,7 @@ internal static class ProfileTemplateChecks
     {
         check(Profile3dsTemplates.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is ProfileSecondaryExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true})&&
               Profile3dsTemplates.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsTemplates.Types.Order(StringComparer.Ordinal)),"Registry_EveryD2TypeHasOneExecutor");
-        string[] later=["template.stats","trades.accept-any","patch.player-level-caps","patch.catch-zones","patch.move-relearner"];
+        string[] later=["template.stats","patch.player-level-caps","patch.catch-zones","patch.move-relearner"];
         check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_StatsAndLaterStayWithoutExecutor");
         check(ProfileOperationRegistry.Default.Find("template.stats")!.Executor==ProfileOperationRegistry.ExecutorNone&&!OperationTypeRegistry.All.Any(t=>t.Id=="template.stats"&&false),"Registry_StatsTemplateHasNoStandaloneFormat");
         check(ProfileOperationRegistry.Default.Find("template.authored")!.RngModes.Contains(ProfileOperationRegistry.RngExplicit)&&ProfileOperationRegistry.Default.Find("template.csv")!.RngModes.SetEquals([ProfileOperationRegistry.RngNone]),

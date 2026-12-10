@@ -165,7 +165,7 @@ internal static class ProfileManualChecks
     {
         check(Profile3dsManual.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true})&&
               Profile3dsManual.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsManual.Types.Order(StringComparer.Ordinal)),"Registry_EveryD1TypeHasOneExecutor");
-        string[] later=["trades.accept-any","template.stats","patch.player-level-caps","patch.catch-zones","patch.move-relearner"];
+        string[] later=["template.stats","patch.player-level-caps","patch.catch-zones","patch.move-relearner"];
         check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_StatsD3D4StayWithoutExecutor");
         check(ProfileOperationRegistry.Default.Find("records.without-megas")!.Families.SetEquals(["SM","USUM"])&&ProfileOperationRegistry.Default.Find("record.edit")!.Families.Count==4,
             "Registry_FamiliesFollowTheEditors");

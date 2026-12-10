@@ -46,6 +46,8 @@ public sealed class GameOPowerService : IProjectEditor
             throw new InvalidDataException("Referencias de texto O-Powers fuera del catálogo.");
     }
     private byte[] Source()=>GarcTransaction.ReadUnchanged(_path,_hash);
+    /// <summary>The code.bin this service read and the fingerprint it read it with (Profile V2 read dependencies).</summary>
+    internal (string Path,byte[] Fingerprint) Code=>(_path,(byte[])_hash.Clone());
     private int At(int id){if(id<1||id>64)throw new ArgumentOutOfRangeException(nameof(id));return _offset+id*22;}
     public IReadOnlyList<EditorGroup> Read(int id)
     {
