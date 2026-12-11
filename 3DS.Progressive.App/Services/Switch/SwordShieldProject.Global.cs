@@ -26,7 +26,7 @@ internal sealed partial class SwordShieldProject
     }
     private SwitchRecipeAction CaptureGameplayAction(SwordShieldGameplayPreview preview)
     {
-        var o=preview.Options;if(o.Trainers||o.VisibleEncounters||o.HiddenEncounters||o.VisibleItems||o.HiddenItems)return RecipeAction("gameplay.random",o);
+        var o=preview.Options;if(o.Trainers||o.VisibleEncounters||o.HiddenEncounters||o.VisibleItems||o.HiddenItems||o.FieldTms)return RecipeAction("gameplay.random",o);
         bool items=preview.Result.Changes.All(c=>c.Resource==SwordShieldGameplay.PlacementPath);var rows=ReadWorld(items).ToDictionary(c=>(c.Resource,c.Region+" · "+c.Group,c.Field));var edits=preview.Result.Changes.Select(change=>{var row=rows[(change.Resource,change.Location,change.Field)];return new SwitchWorldEdit(row.Region,row.Group,row.Field,change.After);}).ToArray();return RecipeAction("world.manual",new SwitchWorldReplay(items,edits));
     }
     internal JsonObject CaptureGlobal()

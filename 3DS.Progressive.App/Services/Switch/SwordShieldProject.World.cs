@@ -7,6 +7,8 @@ internal sealed partial class SwordShieldProject
         RequireEditable();VerifySource();var paths=items?new[]{SwordShieldGameplay.PlacementPath,SwordShieldGameplay.ItemHashesPath}:new[]{SwordShieldGameplay.EncountersPath};return paths.ToDictionary(p=>p,p=>LoadGameplay(p));
     }
     internal IReadOnlyList<int> WorldItemIds()=>SwordShieldWorldData.AvailableItems(WorldFiles(true));
+    internal SwordShieldFieldTmInventory ReadFieldTms()
+    {var files=WorldFiles(true);var inventory=SwordShieldFieldTms.Inventory(files[SwordShieldGameplay.PlacementPath],files[SwordShieldGameplay.ItemHashesPath]);VerifySource();return inventory;}
     internal IReadOnlyList<SwordShieldWorldCell> ReadWorld(bool items)
     {var rows=SwordShieldWorldData.Read(WorldFiles(items),items,Identity.TitleId=="01008DB008C2C000");VerifySource();return rows;}
     internal SwordShieldGameplayPreview PreviewWorld(bool items,IReadOnlyList<SwordShieldDataEdit> edits)
