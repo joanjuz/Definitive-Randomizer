@@ -82,7 +82,7 @@ internal static class SwordShieldGameplayChecks
         }
         finally{Directory.Delete(temp,true);}
     }
-    private sealed class BufferFixture
+    internal sealed class BufferFixture
     {
         private readonly List<byte> _bytes=new(new byte[4]);
         private int Reserve(int count){int at=_bytes.Count;_bytes.AddRange(new byte[count]);return at;}
