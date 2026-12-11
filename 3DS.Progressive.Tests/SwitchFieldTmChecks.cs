@@ -101,6 +101,7 @@ internal static class SwitchFieldTmChecks
             }
         }
         finally{Directory.Delete(temp,true);}
+        SwitchFieldTmReviewChecks.Run(check,reject);
     }
     internal static void Probe(string root,string destination)
     {

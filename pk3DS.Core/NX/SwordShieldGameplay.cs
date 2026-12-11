@@ -203,7 +203,7 @@ public static class SwordShieldGameplay
         if(options.FieldTms)
         {
             byte[] placement=files.TryGetValue(PlacementPath,out var edited)?edited:Get(PlacementPath);
-            var tm=SwordShieldFieldTms.Generate(placement,Get(ItemHashesPath),options.Seed,options.WorldScope);
+            var tm=SwordShieldFieldTms.Generate(placement,Get(ItemHashesPath),options.Seed,options.WorldScope,options.Trainers||options.VisibleEncounters||options.HiddenEncounters||options.VisibleItems||options.HiddenItems);
             files[PlacementPath]=tm.Placement;changes.AddRange(tm.Changes);slots+=tm.Report.Eligible;skipped+=tm.Report.Protected;tmReport=tm.Report;
         }
         return new(files,changes,slots,skipped,warnings){FieldTms=tmReport};

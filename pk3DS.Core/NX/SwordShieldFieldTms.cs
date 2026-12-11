@@ -79,14 +79,16 @@ public static class SwordShieldFieldTms
         var protectedLocations=locations.Select(p=>aliases.Contains((p.Member,p.Offset))?p with{Protection="Ubicación comparte el primer hash"}:p).ToArray();
         return new(Array.AsReadOnly(protectedLocations),Array.AsReadOnly(map.Keys.ToArray()),new System.Collections.ObjectModel.ReadOnlyDictionary<int,ulong>(map));
     }
-    public static (byte[] Placement,IReadOnlyList<SwordShieldGameplayChange> Changes,SwordShieldFieldTmReport Report) Generate(byte[] placement,byte[] hashes,uint seed,IReadOnlyList<string>? scope)
+    public static (byte[] Placement,IReadOnlyList<SwordShieldGameplayChange> Changes,SwordShieldFieldTmReport Report) Generate(byte[] placement,byte[] hashes,uint seed,IReadOnlyList<string>? scope,bool allowEmpty=false)
     {
-        var inventory=Inventory(placement,hashes);var available=inventory.Locations.Where(p=>p.Eligible).Select(p=>p.Area).ToHashSet(StringComparer.Ordinal);
-        if(scope is not null&&(scope.Count==0||scope.Distinct(StringComparer.Ordinal).Count()!=scope.Count||scope.Any(a=>!available.Contains(a))))throw new InvalidDataException("Área MT no acreditada o sin ubicaciones elegibles. DLC no habilitado.");
-        if(inventory.Pool.Count<2)throw new InvalidDataException("Pool MT insuficiente: se requieren al menos dos MT resolubles sin ambigüedad.");
+        var inventory=Inventory(placement,hashes);var pack=new SwitchGfPack(placement);
+        var known=SwitchGfPack.AreaNames(pack.Read(pack.Find("AreaNameHashTable.tbl"))).Where(a=>pack.Find(a+".bin")>=0).ToHashSet(StringComparer.Ordinal);
+        if(scope is not null&&(scope.Count==0||scope.Distinct(StringComparer.Ordinal).Count()!=scope.Count||scope.Any(a=>!known.Contains(a))))throw new InvalidDataException("Área desconocida o recurso de área ausente en el alcance MT.");
+        if(scope is not null&&inventory.Locations.Any(p=>scope.Contains(p.Area)&&p.Item is int id&&IsTm(id)&&!ReviewedLocations.Any(key=>key.StartsWith(p.Area+"/",StringComparison.Ordinal))))throw new InvalidDataException("Área con MT no acreditadas en la selección. DLC no habilitado.");
         var selected=inventory.Locations.Where(p=>scope is null||scope.Contains(p.Area)).ToArray();var eligible=selected.Where(p=>p.Eligible).ToArray();
-        if(eligible.Length==0)throw new InvalidDataException("No hay ubicaciones MT acreditadas en el alcance.");
-        var pack=new SwitchGfPack(placement);var members=new Dictionary<int,byte[]>();var changes=new List<SwordShieldGameplayChange>();
+        if(eligible.Length==0&&!allowEmpty)throw new InvalidDataException("No hay ubicaciones MT acreditadas en el alcance. DLC no habilitado.");
+        if(eligible.Length>0&&inventory.Pool.Count<2)throw new InvalidDataException("Pool MT insuficiente: se requieren al menos dos MT resolubles sin ambigüedad.");
+        var members=new Dictionary<int,byte[]>();var changes=new List<SwordShieldGameplayChange>();
         foreach(var p in eligible)
         {
             int[] pool=inventory.Pool.Where(id=>id!=p.Item).ToArray();int after=pool[Pick(seed,p.Key,pool.Length)];
