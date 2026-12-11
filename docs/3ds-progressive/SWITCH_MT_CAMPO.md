@@ -4,7 +4,9 @@ SWSH-002-MT. Soporte acotado a ubicaciones inventariadas del juego base 1.3.2, c
 
 ## Uso
 
-En **Field Items → Randomizar**, activar **Randomizar MT del suelo**. La casilla está desactivada por defecto y funciona con **Randomizar visibles** y **Randomizar ocultos** desactivados. El alcance de la vista permite todas las áreas o las filtradas/seleccionadas; un área sin ubicaciones MT acreditadas se rechaza con diagnóstico.
+En **Field Items → Randomizar**, activar **Randomizar MT del suelo**. La casilla está desactivada por defecto y funciona con **Randomizar visibles** y **Randomizar ocultos** desactivados. El alcance de la vista permite todas las áreas o las filtradas/seleccionadas, conservando la selección explícita. Las áreas conocidas sin MT pueden acompañar otras áreas: cada categoría activa procesa sus propias ubicaciones elegibles. Una petición exclusivamente de MT sin ninguna ubicación elegible se rechaza. Las áreas desconocidas, los recursos de área ausentes y la selección de áreas con MT fuera de la cobertura acreditada (incluido DLC) se rechazan con diagnóstico.
+
+Si una estructura que solo necesita el lector MT resulta incompatible, la sección de opciones muestra **MT no disponibles** y el motivo. Las funciones ordinarias de Field Items siguen disponibles cuando su propia lectura es válida. Solicitar MT en ese estado se rechaza expresamente; los errores de integridad, identidad o cambios del origen continúan bloqueando el proyecto.
 
 La semilla del grupo MT admite enteros positivos; 0 solicita una nueva semilla. La propuesta muestra la semilla efectiva y las MT originales/resultantes como MT00–MT99, junto con ubicaciones elegibles, modificadas y protegidas. Si se combinan opciones, esa semilla es la de la operación combinada; los sorteos de MT tienen dominio independiente. Revisar la propuesta, aplicar al borrador y exportar un mod a una carpeta nueva. No se escriben las extracciones originales.
 
