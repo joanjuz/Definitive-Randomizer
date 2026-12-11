@@ -71,8 +71,9 @@ internal static class ProfileEquivalence
         Provenance(a);Provenance(b);
         if(type=="record.edit"){Manual(a);Manual(b);}
         if(type=="patch.move-relearner"){CodeNames(a);CodeNames(b);}
-        if(a["CroIntegrity"] is null&&b["CroIntegrity"] is JsonValue mode&&mode.GetValueKind()==JsonValueKind.String&&mode.GetValue<string>()==(cro??CroPreventiveIntegrity.Legacy))
-            a["CroIntegrity"]=mode.DeepClone();
+        LegacyMarker(a,b,cro);
+        // P1.4-D4-C: the native installers keep the marker in their parameters (and Player Level Caps also in its settings): no marker is legacy there too.
+        foreach(string key in new[]{"Parameters","Settings"})if(a[key] is JsonObject inner&&b[key] is JsonObject actual)LegacyMarker(inner,actual,cro);
         if(type=="trainers.randomize"&&a["Controls"] is JsonObject controls&&b["Controls"] is JsonObject ran)
             foreach(string key in ProfileTrainersExecutor.HistoricalControls)
                 if(controls[key] is null&&ran[key] is {} value)controls[key]=value.DeepClone();
@@ -86,6 +87,13 @@ internal static class ProfileEquivalence
         }
         if(effectiveContents.Count!=declaredContents.Count)return "lista de contenidos incorporados";
         return Compare(a,b,"") is {} path?"configuración («"+path+"»)":null;
+    }
+
+    /// <summary>INTEG-CRO-04: an operation recorded without the CRO marker ran with the legacy mode (or the declared one).</summary>
+    private static void LegacyMarker(JsonObject a,JsonObject b,string? cro)
+    {
+        if(a["CroIntegrity"] is null&&b["CroIntegrity"] is JsonValue mode&&mode.GetValueKind()==JsonValueKind.String&&mode.GetValue<string>()==(cro??CroPreventiveIntegrity.Legacy))
+            a["CroIntegrity"]=mode.DeepClone();
     }
 
     private static void Provenance(JsonObject config)

@@ -87,6 +87,7 @@ internal static class RunnerCatalog
         new("--profile-native-review-only","",RunnerCategory.Synthetic,true),
         new("--profile-native-gameplay-only","",RunnerCategory.Synthetic,true),
         new("--profile-gameplay-review-only","",RunnerCategory.Synthetic,false),
+        new("--profile-native-addons-only","",RunnerCategory.Synthetic,true),
         new("--profile-restore-review-only","",RunnerCategory.Synthetic,false),
         new("--profile-manual-review-only","",RunnerCategory.Synthetic,false),
         new("--history-capture-only","",RunnerCategory.Synthetic,true),

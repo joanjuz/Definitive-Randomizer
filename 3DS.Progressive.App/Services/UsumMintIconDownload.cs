@@ -7,6 +7,29 @@ namespace ThreeDS.Progressive.Services;
 /// <summary>Optional local acquisition. Copyrighted images are never application assets.</summary>
 internal static class UsumMintIconDownload
 {
+    /// <summary>
+    /// P1.4-D4-C: the 21 textures from the local cache only, never from the network. Each PNG must be a regular file (no link) with the pinned
+    /// SHA-256, and its conversion must give the pinned texture; anything missing or different is refused with its name, nothing is replaced.
+    /// </summary>
+    internal static IReadOnlyList<byte[]> LoadLocal(string cache,IReadOnlyList<UsumMintIconSource>? sources=null)
+    {
+        if(!Directory.Exists(cache))throw new FileNotFoundException("No hay iconos locales de mentas («"+UsumMintIconSources.Commit[..12]+"»). Descárgalos desde el editor de iconos: un perfil nunca los descarga.");
+        if((File.GetAttributes(cache)&FileAttributes.ReparsePoint)!=0)throw new IOException("La carpeta local de iconos de mentas no puede ser un enlace.");
+        var textures=new List<byte[]>();
+        foreach(var source in sources??UsumMintIconSources.All)
+        {
+            string path=Path.Combine(cache,source.Slug+".png");
+            if(!File.Exists(path))throw new FileNotFoundException("Falta el icono local «"+source.Slug+"». Descárgalo desde el editor de iconos: un perfil nunca lo descarga.");
+            if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new IOException("El icono local «"+source.Slug+"» no puede ser un enlace.");
+            if(new FileInfo(path).Length>262144)throw new InvalidDataException("El icono local «"+source.Slug+"» excede el tamaño permitido.");
+            byte[] png=File.ReadAllBytes(path);
+            if(Convert.ToHexString(SHA256.HashData(png))!=source.PngSha256)throw new InvalidDataException("El icono local «"+source.Slug+"» no es la fuente fijada: no se sustituye.");
+            byte[] texture=UsumMintIconGraphics.ConvertPng(png);
+            if(Convert.ToHexString(SHA256.HashData(texture))!=source.TextureSha256)throw new InvalidDataException("La conversión del icono local «"+source.Slug+"» no coincide con el perfil gráfico v1.");
+            textures.Add(texture);
+        }
+        return textures;
+    }
     internal static string DefaultCache => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "DefinitiveRandomizer","mint-icons",UsumMintIconSources.Commit);
     internal static async Task<IReadOnlyList<byte[]>> LoadAsync(string cache,HttpClient? client=null,CancellationToken cancellation=default,IReadOnlyList<UsumMintIconSource>? sources=null)

@@ -70,6 +70,8 @@ internal sealed class ProfileOperationRegistry
             // P1.4-D4-B: the families their installers accept (Rare Candy: Omega Ruby and USUM; Alpha Sapphire is refused by title).
             ["patch.catch-zones"]=["XY","ORAS"],["patch.mega-unlock"]=["USUM"],["patch.trainer-classes"]=["XY"],["patch.rare-candy"]=["ORAS","USUM"],
             ["patch.disguise"]=["USUM"],["patch.multitype"]=["USUM"],
+            // P1.4-D4-C: the families of the installers (Player Level Caps and the mints: X/Y and USUM; the icons and Persistent Items above).
+            ["patch.player-level-caps"]=["XY","USUM"],["patch.nature-mints"]=["XY","USUM"],["patch.alpha-system"]=["USUM"],["patch.mega-ability-sync"]=["USUM"],
         };
         // Highest potential capacity per type (HISTORIAL_V3_MATRIZ.md). Random types are «seeded» unless the matrix says otherwise.
         var potential=new Dictionary<string,string>(StringComparer.Ordinal){["moves.randomize"]="exact"};
@@ -83,7 +85,7 @@ internal sealed class ProfileOperationRegistry
             ["patch.cro-recipes"]="Las recetas CRO externas contienen bytes del juego.",
             ["global-template.apply"]="Un Global Template se incorpora como legacy-engine-block.",
         };
-        // Types with an executor in production (P1.4-C3, C4, D1, D2, D3, D4-A and D4-B). Their configuration stays open to read: the executor validates it to run it.
+        // Types with an executor in production (P1.4-C3, C4, D1, D2, D3, D4-A, D4-B and D4-C). Their configuration stays open to read: the executor validates it to run it.
         var executable=Profile3dsExecutors.Every.ToHashSet(StringComparer.Ordinal);
         var all=OperationTypeRegistry.All.Select(t=>Contract(t,families.GetValueOrDefault(t.Id)??Families3ds,
             potential.GetValueOrDefault(t.Id)??(t.Kind==OperationTypeRegistry.Random?"seeded":"exact"),
