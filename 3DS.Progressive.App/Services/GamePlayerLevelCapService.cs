@@ -102,9 +102,10 @@ internal sealed class GamePlayerLevelCapService
         return new(_owner,table,[..integrity.Files,new FileChange(_codePath,code,install.CodeBin)],report)
             {Integrity=integrity.Parameters,IntegrityChanges=integrity.Changes,Dependencies=integrity.Dependencies};
     }
-    internal void Apply(LevelCapInstallPreview proposal)
+    /// <summary><paramref name="recordManual"/> (Profile V2, P1.4-D4-C) records the table whatever DEFINITIVE_BATCH_REPLAY says; the default keeps the legacy replay as it was.</summary>
+    internal void Apply(LevelCapInstallPreview proposal,bool recordManual=false)
     {
-        using var manual=Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1"?null:ManualOperationScope.Begin("playercaps","playercaps",new{Table=proposal.Table});
+        using var manual=!recordManual&&Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1"?null:ManualOperationScope.Begin("playercaps","playercaps",new{Table=proposal.Table});
         CroPreventiveIntegrity.Mark(proposal.Integrity);
         if(proposal.Owner!=_owner)throw new InvalidOperationException("Vista previa de otro proyecto.");
         foreach(var (path,fingerprint) in proposal.Dependencies)GarcTransaction.ReadUnchanged(path,fingerprint);

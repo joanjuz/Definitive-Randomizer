@@ -133,10 +133,10 @@ internal static class ProfileNativeChecks
         check(Profile3dsNative.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true,Kind:OperationTypeRegistry.NativePatch})&&
               Profile3dsNative.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsNative.Types.Order(StringComparer.Ordinal)),"Registry_EveryD4ATypeHasOneExecutor");
         int executable=ProfileOperationRegistry.Default.All.Count(c=>c.Executable);
-        // 48 after D4-A; D4-B adds its seven (ProfileGameplayChecks).
-        check(executable==48+Profile3dsGameplay.Types.Length&&Profile3dsExecutors.Every.Distinct().Count()==Profile3dsExecutors.Every.Length,"Registry_48ExecutableTypesPlusD4B ["+executable+"]");
-        string[] later=["template.stats","patch.cro-recipes","patch.player-level-caps","patch.nature-mints","patch.nature-mints-icons","patch.persistent-items","patch.alpha-system","patch.mega-ability-sync"];
-        check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_D4CDStayWithoutExecutor");
+        // 48 after D4-A; D4-B adds its seven (ProfileGameplayChecks) and D4-C its six (ProfileAddonChecks).
+        check(executable==48+Profile3dsGameplay.Types.Length+Profile3dsAddons.Types.Length&&Profile3dsExecutors.Every.Distinct().Count()==Profile3dsExecutors.Every.Length,"Registry_48ExecutableTypesPlusD4BAndD4C ["+executable+"]");
+        string[] later=["template.stats","patch.cro-recipes"];
+        check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_StatsAndCroRecipesStayWithoutExecutor");
         check(ProfileOperationRegistry.Default.Find("patch.cro-recipes") is {Portable:false}&&ProfileOperationRegistry.Default.Find("patch.o-power")!.Families.SetEquals(["XY","ORAS"])&&
               ProfileOperationRegistry.Default.Find("patch.gen7-adjustments")!.Families.SetEquals(["SM","USUM"])&&ProfileOperationRegistry.Default.Find("patch.shiny-rate")!.Families.Count==4&&
               ProfileOperationRegistry.Default.Find("patch.cro-integrity")!.Families.Count==4&&ProfileOperationRegistry.Default.Find("trades.accept-any")!.Families.Count==4,"Registry_FamiliesFollowTheServices");

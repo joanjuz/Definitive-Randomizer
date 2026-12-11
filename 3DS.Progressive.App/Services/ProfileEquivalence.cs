@@ -71,8 +71,11 @@ internal static class ProfileEquivalence
         Provenance(a);Provenance(b);
         if(type=="record.edit"){Manual(a);Manual(b);}
         if(type=="patch.move-relearner"){CodeNames(a);CodeNames(b);}
-        if(a["CroIntegrity"] is null&&b["CroIntegrity"] is JsonValue mode&&mode.GetValueKind()==JsonValueKind.String&&mode.GetValue<string>()==(cro??CroPreventiveIntegrity.Legacy))
-            a["CroIntegrity"]=mode.DeepClone();
+        LegacyMarker(a,b,cro);
+        // P1.4-D4-C: the add-ons whose installer keeps the marker in its parameters (and Player Level Caps also in its settings): no marker is
+        // legacy there too, or the mode the operation declares. Only those types and members; every other executor keeps the top-level rule.
+        if(NestedMarkers.TryGetValue(type,out var members))
+            foreach(string key in members)if(a[key] is JsonObject inner&&b[key] is JsonObject actual)LegacyMarker(inner,actual,cro);
         if(type=="trainers.randomize"&&a["Controls"] is JsonObject controls&&b["Controls"] is JsonObject ran)
             foreach(string key in ProfileTrainersExecutor.HistoricalControls)
                 if(controls[key] is null&&ran[key] is {} value)controls[key]=value.DeepClone();
@@ -86,6 +89,18 @@ internal static class ProfileEquivalence
         }
         if(effectiveContents.Count!=declaredContents.Count)return "lista de contenidos incorporados";
         return Compare(a,b,"") is {} path?"configuración («"+path+"»)":null;
+    }
+
+    /// <summary>The members of a configuration where an accredited add-on records its CRO marker (P1.4-D4-C).</summary>
+    internal static readonly IReadOnlyDictionary<string,string[]> NestedMarkers=new Dictionary<string,string[]>(StringComparer.Ordinal)
+    {
+        ["patch.player-level-caps"]=["Parameters","Settings"],["patch.persistent-items"]=["Parameters"],["patch.mega-ability-sync"]=["Parameters"],
+    };
+    /// <summary>INTEG-CRO-04: an operation recorded without the CRO marker ran with the legacy mode (or the declared one).</summary>
+    private static void LegacyMarker(JsonObject a,JsonObject b,string? cro)
+    {
+        if(a["CroIntegrity"] is null&&b["CroIntegrity"] is JsonValue mode&&mode.GetValueKind()==JsonValueKind.String&&mode.GetValue<string>()==(cro??CroPreventiveIntegrity.Legacy))
+            a["CroIntegrity"]=mode.DeepClone();
     }
 
     private static void Provenance(JsonObject config)

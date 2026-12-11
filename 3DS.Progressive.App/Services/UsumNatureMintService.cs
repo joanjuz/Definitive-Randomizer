@@ -8,7 +8,9 @@ using ThreeDS.Progressive.Models;
 
 namespace ThreeDS.Progressive.Services;
 
-internal sealed record UsumMintPreview(UsumMintState State,string Report,EditorProposal? Proposal);
+/// <param name="Reads">When <see cref="State"/> is installed, what the inspection read with the fingerprint it read it with, in reading order
+/// (profiles record them as the dependencies of a confirmation; the editor ignores them).</param>
+internal sealed record UsumMintPreview(UsumMintState State,string Report,EditorProposal? Proposal,IReadOnlyList<(string Path,byte[] Fingerprint)>? Reads=null);
 
 /// <summary>Only prepares detached buffers; ProjectHistory owns every game-file write.</summary>
 internal sealed class UsumNatureMintService(GameProjectSession project,Func<byte[],UsumNatureMintProfile>? identifyCode=null)
@@ -124,7 +126,7 @@ internal sealed class UsumNatureMintService(GameProjectSession project,Func<byte
         if(installed){
             var verified=(identifyCode??UsumNatureMintCatalog.IdentifyCode)(code);
             if(verified.Moon!=moon)throw new InvalidDataException("El ejecutable no corresponde a la identidad NCCH.");
-            return new(UsumMintState.Installed,profile.Id+" · "+state.Detail+"\nLos precios son editables. Abre Tiendas y BP para añadirlas.",null);
+            return new(UsumMintState.Installed,profile.Id+" · "+state.Detail+"\nLos precios son editables. Abre Tiendas y BP para añadirlas.",null,dependencies.Select(d=>(d.Key,d.Value)).ToArray());
         }
         if(trialRoot is not null)throw new InvalidDataException("La copia temporal no reconoce las 21 mentas instaladas.");
         files.Add(new(crrPath,crr,updatedCrr));

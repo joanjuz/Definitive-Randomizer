@@ -105,7 +105,7 @@ internal abstract class ProfileNativeExecutor:ProfileSecondaryExecutor
             throw new ProfileRunException("executor-incompatible","«"+op.Title+"» incluiría una reparación asistida de integridad CRO/CRR, que no se reproduce desde un perfil (pendiente de P1.4-D4-D). No se ha escrito nada.");
         var capture=HistoryRegistryCapture.Capture(staged.ProjectRoot,staged.GameName,commit.Module,commit.Action,parameters,commit.Changes,commit.Files);
         if(capture is null||capture.Type!=op.Type)throw new ProfileRunException("execution-mismatch","El instalador describió otra operación: "+capture?.Type+". No se ha escrito nada.");
-        if(ProfileEquivalence.Difference(op.Type,op.Config,capture.Config,new Dictionary<string,byte[]>(),new Dictionary<string,byte[]>()) is {} difference)
+        if(ProfileEquivalence.Difference(op.Type,op.Config,capture.Config,new Dictionary<string,byte[]>(),new Dictionary<string,byte[]>(),op.Cro?.Mode) is {} difference)
             throw new ProfileRunException("config-mismatch","«"+op.Title+"» no puede ejecutarse como está declarada: el instalador registraría otra "+difference+". No se ha escrito nada.");
         // The bytes a mechanic changes are its conditions (HistoryRecords.Before): a profile that does not declare one cannot credit the run.
         if(capture.Preconditions.FirstOrDefault(p=>!op.Preconditions.Any(x=>ProfileRunner.SamePrecondition(x,p))) is {} absent)
@@ -124,7 +124,7 @@ internal abstract class ProfileNativeExecutor:ProfileSecondaryExecutor
     internal static ProfileUnitResult Unchanged(ProfileUnitContext context,JsonObject effective,string already,IReadOnlyList<(string Relative,string Sha256)> reads)
     {
         var op=context.Operation;
-        if(ProfileEquivalence.Difference(op.Type,op.Config,effective,new Dictionary<string,byte[]>(),new Dictionary<string,byte[]>()) is {} difference)
+        if(ProfileEquivalence.Difference(op.Type,op.Config,effective,new Dictionary<string,byte[]>(),new Dictionary<string,byte[]>(),op.Cro?.Mode) is {} difference)
             throw new ProfileRunException("config-mismatch","«"+op.Title+"» no puede ejecutarse como está declarada: el estado del proyecto corresponde a otra "+difference+". No se ha escrito nada.");
         // Nothing written, yet the confirmation read the state the earlier operations left: those reads are its dependencies (R01), never conditions.
         return new ProfileUnitResult{Config=effective,Warnings=[already],Reads=reads};

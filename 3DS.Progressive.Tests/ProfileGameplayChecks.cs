@@ -412,14 +412,14 @@ internal static class ProfileGameplayChecks
         try{await run(check);}catch(Exception e){check(false,label+": "+e.GetType().Name+" "+e.Message+" @ "+string.Join(" < ",(e.StackTrace??"").Split('\n').Take(3).Select(l=>l.Trim())));}
     }
 
-    private static void Registry(Action<bool,string> check)
+    internal static void Registry(Action<bool,string> check)
     {
         check(Profile3dsGameplay.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true,Kind:OperationTypeRegistry.NativePatch})&&
               Profile3dsGameplay.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsGameplay.Types.Order(StringComparer.Ordinal)),"Registry_EveryD4BTypeHasOneExecutor");
         int executable=ProfileOperationRegistry.Default.All.Count(c=>c.Executable);
-        check(executable==55&&Profile3dsExecutors.Every.Distinct().Count()==Profile3dsExecutors.Every.Length,"Registry_55ExecutableTypes ["+executable+"]");
-        string[] later=["template.stats","patch.cro-recipes","patch.player-level-caps","patch.nature-mints","patch.nature-mints-icons","patch.persistent-items","patch.alpha-system","patch.mega-ability-sync"];
-        check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_D4CDStayWithoutExecutor");
+        check(executable==55+Profile3dsAddons.Types.Length&&Profile3dsExecutors.Every.Distinct().Count()==Profile3dsExecutors.Every.Length,"Registry_55ExecutableTypesPlusD4C ["+executable+"]");
+        string[] later=["template.stats","patch.cro-recipes"];
+        check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_StatsAndCroRecipesStayWithoutExecutor");
         var families=new Dictionary<string,string[]>{["patch.catch-zones"]=["XY","ORAS"],["patch.move-relearner"]=["USUM"],["patch.mega-unlock"]=["USUM"],["patch.trainer-classes"]=["XY"],
             ["patch.rare-candy"]=["ORAS","USUM"],["patch.disguise"]=["USUM"],["patch.multitype"]=["USUM"]};
         check(families.All(p=>ProfileOperationRegistry.Default.Find(p.Key)!.Families.SetEquals(p.Value)),"Registry_FamiliesFollowTheInstallers");
