@@ -150,6 +150,8 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 
 ## Espada/Escudo (Switch)
 
+MT del suelo, SWSH-002-MT: [SWITCH_MT_CAMPO.md](SWITCH_MT_CAMPO.md).
+
 Orden cronológico aproximado, del más antiguo al más reciente:
 
 1. [VIABILIDAD_SWITCH.md](VIABILIDAD_SWITCH.md)

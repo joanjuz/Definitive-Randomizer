@@ -10,6 +10,7 @@ namespace pk3DS.Core.NX;
 
 public sealed record SwordShieldGameplayOptions(uint Seed, bool Trainers=false, bool VisibleEncounters=false, bool HiddenEncounters=false, bool VisibleItems=false, bool HiddenItems=false, bool SimilarBst=true)
 {
+    public bool FieldTms { get; init; }
     public IReadOnlyList<string>? WorldScope {get;init;}
     public IReadOnlyList<int>? TrainerScope { get; init; }
     public bool FillEmptyEncounters {get;init;}
@@ -26,6 +27,7 @@ public sealed class SwordShieldGameplayResult
     private readonly Dictionary<string,byte[]> _files;
     public IReadOnlyList<SwordShieldGameplayChange> Changes { get; }
     public IReadOnlyList<string> Warnings {get;}
+    public SwordShieldFieldTmReport? FieldTms { get; init; }
     public int EligibleSlots { get; }
     public int SkippedItems { get; }
     public SwordShieldGameplayResult(Dictionary<string,byte[]> files,List<SwordShieldGameplayChange> changes,int slots,int skipped,IReadOnlyList<string>? warnings=null)
@@ -197,7 +199,14 @@ public static class SwordShieldGameplay
             }
             var output=pack.Rewrite(members);if(!output.AsSpan().SequenceEqual(archive))files.Add(PlacementPath,output);
         }
-        return new(files,changes,slots,skipped,warnings);
+        SwordShieldFieldTmReport? tmReport=null;
+        if(options.FieldTms)
+        {
+            byte[] placement=files.TryGetValue(PlacementPath,out var edited)?edited:Get(PlacementPath);
+            var tm=SwordShieldFieldTms.Generate(placement,Get(ItemHashesPath),options.Seed,options.WorldScope,options.Trainers||options.VisibleEncounters||options.HiddenEncounters||options.VisibleItems||options.HiddenItems);
+            files[PlacementPath]=tm.Placement;changes.AddRange(tm.Changes);slots+=tm.Report.Eligible;skipped+=tm.Report.Protected;tmReport=tm.Report;
+        }
+        return new(files,changes,slots,skipped,warnings){FieldTms=tmReport};
     }
     // Trainer 32 is the first gym leader (Milo / Percy) in both Sword and Shield; its level is read from each game's own data.
     public const int FirstGymLeader=32;
