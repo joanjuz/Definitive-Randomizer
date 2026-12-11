@@ -50,11 +50,21 @@ internal abstract class ProfileAddonExecutor:ProfileGameplayExecutor
         .Value(CroPreventiveIntegrity.UpdateKey,n=>IsText(n,t=>t.Length>0),"debe describir la actualización registrada",optional:true)
         .Value(CroPreventiveIntegrity.InventoryKey,n=>IsText(n,t=>int.TryParse(t,NumberStyles.None,Invariant,out int c)&&c is >=1 and <=4096&&c.ToString(Invariant)==t),
             "debe ser el número de CRO, como texto",optional:true);
-    /// <summary>The recorded mode: the declared one or the marker; none means recorded before HOTFIX-03, which replays as legacy (INTEG-CRO-04).</summary>
+    /// <summary>
+    /// The CRO modes an operation states: the declared one (<c>cro</c>, only where the registry admits it) and the markers in the members where
+    /// its installer records them (<see cref="ProfileEquivalence.NestedMarkers"/>). They must agree (<see cref="CroConflict"/>).
+    /// </summary>
+    private static IEnumerable<string> Modes(ProfileV2Operation op)
+    {
+        if(op.Cro?.Mode is {} declared)yield return declared;
+        if(ProfileEquivalence.NestedMarkers.TryGetValue(op.Type,out var members))
+            foreach(string member in members)if(op.Config[member] is JsonObject inner&&Marker(inner[CroPreventiveIntegrity.Key]) is {} marker)yield return marker;
+    }
+    /// <summary>The recorded mode: the declared one or a marker; none means recorded before HOTFIX-03, which replays as legacy (INTEG-CRO-04).</summary>
     protected static CroIntegrityMode RecordedMode(ProfileV2Operation op)=>
-        (op.Cro?.Mode??Marker(Parameters(op)[CroPreventiveIntegrity.Key]))==CroPreventiveIntegrity.Preventive?CroIntegrityMode.Preventive:CroIntegrityMode.Legacy;
-    protected static string? CroConflict(ProfileV2Operation op)=>op.Cro?.Mode is {} declared&&Marker(Parameters(op)[CroPreventiveIntegrity.Key]) is {} marker&&declared!=marker?
-        "La operación declara el modo CRO «"+declared+"» y su instalador registró «"+marker+"».":null;
+        Modes(op).FirstOrDefault()==CroPreventiveIntegrity.Preventive?CroIntegrityMode.Preventive:CroIntegrityMode.Legacy;
+    protected static string? CroConflict(ProfileV2Operation op)=>Modes(op).Distinct(StringComparer.Ordinal).ToArray() is {Length:>1} modes?
+        "La operación declara modos CRO contradictorios («"+string.Join("», «",modes)+"»): no se elige uno.":null;
     /// <summary>The parameters as the capture records them (HistoryRegistryCapture): every one but the action identifier.</summary>
     protected static JsonObject Recorded(IReadOnlyDictionary<string,string> parameters)
     {
@@ -318,14 +328,11 @@ internal sealed class ProfileNatureMintIconsExecutor:ProfileAddonExecutor
         var read=new List<(string Path,byte[] Fingerprint)>();
         return Diverted(context,staged,()=>
         {
-            if(installed)
-            {
-                read.AddRange(InStage(context,Files(op,staged).Concat(ProfileNatureMintsExecutor.Written(staged)).Append(Ncch(staged)).OfType<string>()
-                    .Distinct(StringComparer.OrdinalIgnoreCase).Where(File.Exists).Select(ReadNow)));
-                return false;
-            }
+            // What the service read (R01), with the fingerprints it read them with: the icon resources and what the mints inspection read
+            // (ExHeader, the CRO inventory), when confirming as when installing. Never conditions.
+            if(installed){read.AddRange(InStage(context,service.Consulted));return false;}
             var preview=service.Prepare(textures);
-            read.AddRange(InStage(context,preview.Proposal!.Dependencies));
+            read.AddRange(InStage(context,service.Consulted));
             service.Apply(preview);return true;
         },()=>installed?Envelope(op,staged,"applied",new JsonObject{["Conversion"]=UsumConversion,["Phase"]="1.1",["Source"]="PokeAPI/sprites",["SourceCommit"]=UsumMintIconSources.Commit}):null,
         "Los iconos de mentas ya estaban instalados: no se escribe nada.",read);

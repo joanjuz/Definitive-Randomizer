@@ -16,6 +16,12 @@ internal sealed class UsumMintIconService(GameProjectSession project,
     private sealed record Snapshot(string CodePath,byte[] Code,string IconPath,byte[] Archive,
         IReadOnlyList<(string Path,byte[] Fingerprint)> Dependencies);
 
+    /// <summary>
+    /// What the last inspection or preparation read, with the fingerprint it read it with: the icon resources and, through
+    /// <see cref="UsumNatureMintService.Inspect"/>, what the mints read (ExHeader, the CRO inventory). Each path once, in reading order.
+    /// Profiles record them as dependencies; the installer does not use them.
+    /// </summary>
+    internal IReadOnlyList<(string Path,byte[] Fingerprint)> Consulted{get;private set;}=[];
     internal UsumMintIconPreview Inspect()
     {
         try
@@ -88,6 +94,7 @@ internal sealed class UsumMintIconService(GameProjectSession project,
             throw new InvalidDataException("Las referencias de iconos no coinciden con un estado reconocido.");
         var dependencies=contents.Select(pair=>(Path:pair.Key,Fingerprint:SHA256.HashData(pair.Value))).ToArray();
         foreach(var dependency in dependencies)GarcTransaction.ReadUnchanged(dependency.Path,dependency.Fingerprint);
+        Consulted=dependencies.Concat(phase1.Reads??[]).DistinctBy(d=>Path.GetFullPath(d.Path),StringComparer.OrdinalIgnoreCase).ToArray();
         return new(codes[0],code,icons,contents[icons],dependencies);
     }
     internal void Apply(UsumMintIconPreview preview)

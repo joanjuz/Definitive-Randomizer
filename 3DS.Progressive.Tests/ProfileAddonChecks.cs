@@ -63,6 +63,17 @@ internal static class ProfileAddonChecks
     /// <summary><see cref="Mints"/> with the mints installed by their installer (the icons need them).</summary>
     internal static void MintsInstalled(Fixture f){Mints(f);var e=new UsumNatureMintService(f.Session,MintIdentity);e.Apply(e.Inspect());}
 
+    /// <summary><see cref="Mints"/> with a second CRO in the inventory (opaque, credited by static.crr): what the mints inspection also reads.</summary>
+    internal static void MintsInventory(Fixture f)
+    {
+        Mints(f);
+        byte[] bag=File.ReadAllBytes(Path.Combine(f.Game.RomFS,"Bag.cro"));
+        byte[] shop=CroIntegrity.Rebuild(Review73Checks.Cro());File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),shop);
+        byte[] crr=new byte[0x400];BitConverter.GetBytes(0x380).CopyTo(crr,0x350);BitConverter.GetBytes(2).CopyTo(crr,0x354);
+        File.WriteAllBytes(Path.Combine(f.Game.RomFS,".crr","static.crr"),CroIntegrity.RebuildCrr(crr,[bag,shop]));
+    }
+    internal static void MintsInventoryInstalled(Fixture f){MintsInventory(f);var e=new UsumNatureMintService(f.Session,MintIdentity);e.Apply(e.Inspect());}
+
     private static byte[] Png(int index)
     {
         using var bitmap=new Bitmap(24,24);
@@ -111,6 +122,8 @@ internal static class ProfileAddonChecks
         await Steps(check,"Caps Gen7",c=>CapsGen7(c,seam));
         await Steps(check,"Icons resources",c=>IconResources(c,cache));
         await Steps(check,"Mints and icons",c=>MintsAndIcons(c,seam));
+        await Steps(check,"R01 icon reads",c=>IconReads(c,seam));
+        await Steps(check,"R02 CRO modes",c=>CroModes(c,seam));
         await Steps(check,"X/Y variants",XYVariants);
         await Steps(check,"Shared Battle.cro",c=>Composition(c,seam));
         check(ProfileAddonSeam.Current is null,"Seam_NoneOutsideItsScope");
@@ -383,6 +396,79 @@ internal static class ProfileAddonChecks
             (code,message)=await Try(d,g);
             check(code=="executor-incompatible"&&Same(before,Files(Open(g)))&&journal==HistorySha(Open(g)),"Mints and icons: missing icon images refuse the profile before the mints are written ["+(code??"ran")+"]");
         }
+    }
+
+    // ---- R01: what the icons read through the mints inspection -------------------------------------------------------------------
+
+    private static async Task IconReads(Action<bool,string> check,ProfileAddonSeam.Catalogs catalogs)
+    {
+        using var scope=ProfileAddonSeam.Use(catalogs);
+        using var a=Project(GameVersion.USUM,MintsInventoryInstalled);using var b=Project(GameVersion.USUM,MintsInventoryInstalled);using var c=Project(GameVersion.USUM,MintsInventoryInstalled);
+        ApplyIcons(Open(a));
+        var full=FromHistory(Open(a));var op=full.Operations[^1];
+        string[] Indirect(Fixture f)=>[Path.Combine(f.Root,"exheader.bin"),Path.Combine(f.Game.RomFS,"Shop.cro")];
+        bool Kept(HistoryReference[] refs,Fixture f)=>Indirect(f).All(p=>refs.Any(x=>Names(x,f,p)));
+        bool NotConditions(HistoryReference[] refs,Fixture f)=>!refs.Any(x=>Indirect(f).Any(p=>Names(x,f,p)));
+        var (code,message)=await Try(With(full,op with {After=[]}),b);
+        var rb=Records(Open(b))[^1];
+        check(code is null&&Kept(rb.Dependencies,b)&&NotConditions(rb.Preconditions,b),
+            "R01 Icons: installing keeps ExHeader and the CRO inventory the mints inspection read as dependencies, never as conditions ["+(code??"ran")+": "+message+"]"+Deps(rb));
+        var rebuilt=FromHistory(Open(b));var again=rebuilt.Operations[^1];var inputs=again.Inputs??[];
+        int[] order=inputs.Select(x=>Array.FindIndex(rb.Dependencies,y=>y.Ref==x.Ref)).ToArray();
+        check(Kept(inputs,b)&&order.All(i=>i>=0)&&order.SequenceEqual(order.Order())&&NotConditions(again.Preconditions,b),
+            "R01 Icons: the rebuilt profile carries them as inputs, in the recorded order, not as conditions ["+string.Join(", ",inputs.Select(x=>x.Ref))+"]");
+        (code,message)=await Try(With(rebuilt,again with {After=[]}),c);
+        var rc=Records(Open(c))[^1];
+        check(code is null&&rc.Dependencies.Select(x=>x.Kind+" "+x.Ref+" "+x.Sha256).SequenceEqual(rb.Dependencies.Select(x=>x.Kind+" "+x.Ref+" "+x.Sha256)),
+            "R01 Icons: the rebuilt profile records the same dependencies in the same order ["+(code??"ran")+": "+message+"]");
+        // Confirming the installed state: nothing written, the same indirect reads kept.
+        var confirm=With(full,op with {After=[],Preconditions=op.Preconditions.Where(p=>p.Kind=="operation").ToArray()});
+        var plan=ProfileRunner.Plan(confirm,Open(b),new());var report=plan.Executable?await ProfileRunner.ExecuteAsync(plan,Open(b)):null;
+        var rd=Records(Open(b))[^1];
+        check(report is not null&&report.Units[0].Files.Length==0&&Kept(rd.Dependencies,b)&&NotConditions(rd.Preconditions,b),
+            "R01 Icons: confirming the installed icons keeps ExHeader and the CRO inventory as dependencies"+Why(plan)+(report is null?"":Deps(rd)));
+    }
+
+    // ---- R02: the CRO mode, its markers and the equivalence ------------------------------------------------------------------------
+
+    private static async Task CroModes(Action<bool,string> check,ProfileAddonSeam.Catalogs catalogs)
+    {
+        const string K=CroPreventiveIntegrity.Key,L=CroPreventiveIntegrity.Legacy,P=CroPreventiveIntegrity.Preventive;
+        static JsonObject M(string? mode,string? update=null){var o=new JsonObject{["Game"]="USUM"};if(mode is not null)o[K]=mode;if(update is not null)o[CroPreventiveIntegrity.UpdateKey]=update;return o;}
+        static JsonObject C(JsonObject parameters,JsonObject? settings=null){var o=new JsonObject{["State"]="applied",["Parameters"]=parameters};if(settings is not null)o["Settings"]=settings;return o;}
+        static string? D(string type,JsonObject a,JsonObject b,string? cro=null)=>ProfileEquivalence.Difference(type,a,b,new Dictionary<string,byte[]>(),new Dictionary<string,byte[]>(),cro);
+        check(D("patch.mega-ability-sync",C(M(null)),C(M(L))) is null&&D("patch.persistent-items",C(M(null)),C(M(L))) is null&&D("patch.player-level-caps",C(M(null),M(null)),C(M(L),M(L))) is null,
+            "R02 Equivalence: an add-on recorded without the marker is legacy in its accredited members");
+        check(D("patch.mega-ability-sync",C(M(null)),C(M(P))) is not null&&D("patch.persistent-items",C(M(null)),C(M(P))) is not null&&D("patch.player-level-caps",C(M(null),M(null)),C(M(P),M(P))) is not null,
+            "R02 Equivalence: without a declared mode, a missing marker never stands for preventive");
+        check(D("patch.player-level-caps",C(M(null),M(null)),C(M(P),M(P)),P) is null&&D("patch.player-level-caps",C(M(null),M(null)),C(M(P),M(P)),L) is not null&&
+              D("patch.player-level-caps",C(M(L),M(L)),C(M(P),M(P)),P) is not null,"R02 Equivalence: the declared mode stands for the missing markers only, never for a written one");
+        check(D("patch.mega-ability-sync",C(M(P)),C(M(P,"CRO y CRR"))) is not null&&D("patch.mega-ability-sync",C(M(P,"CRO y CRR")),C(M(P))) is not null,
+            "R02 Equivalence: the derived integrity update is neither invented nor dropped");
+        check(new[]{"patch.disguise","patch.multitype","patch.mega-unlock","patch.rare-candy","patch.shiny-rate","patch.alpha-system","patch.nature-mints","patch.cro-integrity"}
+                  .All(t=>D(t,C(M(null)),C(M(L))) is not null&&D(t,C(M(null)),C(M(L)),L) is not null)&&
+              D("patch.mega-ability-sync",C(M(L),M(null)),C(M(L),M(L))) is not null&&D("patch.persistent-items",C(M(L),M(null)),C(M(L),M(L))) is not null,
+            "R02 Equivalence: other types, and members the installer does not mark, keep the strict comparison");
+        var top=new JsonObject{["State"]="applied"};JsonObject Top(string m)=>new(){["State"]="applied",[K]=m};
+        check(D("shops.randomize",top,Top(L)) is null&&D("shops.randomize",top,Top(P)) is not null&&D("shops.randomize",top,Top(P),P) is null,"R02 Equivalence: the top-level rule of the other CRO operations is unchanged");
+
+        // At run time: the explicit mode reaches the equivalence; contradictory markers are refused.
+        using var scope=ProfileAddonSeam.Use(catalogs);
+        using var a=Project(GameVersion.USUM,Combined);
+        ApplyCaps(Open(a));
+        var full=FromHistory(Open(a));var op=full.Operations[^1];var d=With(full,op with {After=[]});
+        check(op.Cro?.Mode==P&&Text(op.Config["Parameters"]![K])==P&&Text(op.Config["Settings"]![K])==P,"R02 Caps: the installer records the mode in cro, Parameters and Settings, all preventive");
+        var bare=Edit(d,o=>o with {Config=Mutate(o.Config,c=>{c["Parameters"]!.AsObject().Remove(K);c["Settings"]!.AsObject().Remove(K);})});
+        using(var b=Project(GameVersion.USUM,Combined))
+        {
+            var (code,message)=await Try(bare,b);
+            check(code is null&&Same(Files(Open(a)),Files(Open(b)))&&Text(Records(Open(b))[^1].Config["Parameters"]![K])==P,
+                "R02 Caps: with the mode only in cro, the run is preventive and equivalent ["+(code??"ran")+": "+message+"]");
+        }
+        await Refused(Edit(bare,o=>o with {Cro=new(ProfileV2.CroScheme,L)}),GameVersion.USUM,Combined,check,"R02 Caps: cro legacy over a preventive result is not equivalent","config-mismatch","precondition-failed");
+        await Refused(Configure(d,o=>o["Settings"]![K]=L),GameVersion.USUM,Combined,check,"R02 Caps: a Settings marker that contradicts cro and Parameters blocks (only preventive is written there)","config-invalid","executor-incompatible");
+        await Refused(Edit(d,o=>o with {Cro=null,Config=Mutate(o.Config,c=>c["Settings"]![K]=L)}),GameVersion.USUM,Combined,check,"R02 Caps: Parameters and Settings that disagree block without cro","config-invalid","executor-incompatible");
+        await Refused(Edit(d,o=>o with {Cro=null,Config=Mutate(o.Config,c=>c["Parameters"]![K]=L)}),GameVersion.USUM,Combined,check,"R02 Caps: Parameters legacy against Settings preventive blocks","executor-incompatible");
     }
 
     // ---- X/Y: experimental and accredited-only variants ------------------------------------------------------------------------
