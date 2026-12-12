@@ -1,6 +1,6 @@
 # SWSH — Aceptar cualquier Pokémon: investigación bloqueada
 
-SWSH-002-TRADE / TRADE-RE, sobre la candidata MT aprobada técnicamente. **La opción no está implementada ni habilitada en ninguna edición.** El predicado y sus comodines están localizados; falta acreditar la ruta de confirmación del intercambio NPC y la transformación de diálogos. No se ha aplicado ningún parche ni cambiado tablas, scripts, textos o ejecutables.
+SWSH-002-TRADE / TRADE-RE / TRADE-RE2, sobre la candidata MT aprobada técnicamente. **La opción no está implementada ni habilitada en ninguna edición.** La ruta habitual de confirmación y un prototipo binario de diálogos están acreditados dentro de los límites siguientes; falta cerrar la alcanzabilidad completa del selector. No se ha aplicado ningún parche ni cambiado archivos originales del juego.
 
 ## Hallazgos acreditados
 
@@ -54,6 +54,27 @@ Arquitectura preferida: `RequiredSpecies=0`, `RequiredForm=255`, requisitos adic
 Diálogos: la ruta de [TextFile de pkNX fijado](https://github.com/kwsch/pkNX/blob/d191cd0e5c05f2af81d9a41c1f1d82e6621b351a/pkNX.Structures/Text/TextFile.cs) permite trabajar con líneas binarias cifradas y flags. Reasignar `LineData` reconstruye offsets y longitudes, pero exige restaurar flags por separado. Una transformación específica deberá conservar líneas ajenas, tokens/variables, IDs e idiomas y comprobar reapertura. No se ha implementado ni acreditado esa transformación; `SwordShieldText.Read` continúa siendo solo lector.
 
 ## Validación disponible y límites
+
+### Continuación focalizada RE2
+
+El fragmento original de inicialización NPC fija **modo 2**. Al comparar la inicialización con requisitos originales y con comodines, solo cambian los bytes de especie/forma del filtro. `15B8190` es un acceso a **coordenadas de cuadrícula**, no un productor autónomo de decisiones de intercambio. `ABB6A0` despacha el modo 2/submodo de entrada 0 hacia `ABE660`; el menú habitual construido por `AC0E30` contiene acciones **26, 2, 6**. La acción 26 llega a `ACAD50` con argumento normal cero fijado por instrucciones originales en `AA39F8`. La acción 2 devuelve cancelación con estado 2. La acción 27/`AA3A18` pertenece al menú alternativo, ligado al modo 3.
+
+**RE2-A sigue incompleta:** el campo de submodo de entrada +`68C` puede desviar el despacho hacia `ABD6B0`. Falta cerrar las condiciones que permiten sus transiciones (`AC7000`/`AC710C`, llamada desde `A9DE24`), los atajos de selección ya completada y el retorno completo de almacenamiento hacia el evento y `CallFieldTradeDemo_`. No se ha demostrado una ruta insegura alcanzable desde NPC; tampoco se ha probado su ausencia. El experimento no fuerza modo normal en el guard como sustituto de este análisis. Las condiciones de huevo/corrupción/PS/formas ya acreditadas no se volvieron a probar como si fueran hallazgos nuevos.
+
+**RE2-B, prototipo binario:** diez idiomas por edición: English, French, German, Italian, JPN, JPN_KANJI, Korean, Simp_Chinese, Spanish y Trad_Chinese. Cada banco tiene 154 líneas y 155 etiquetas: `msg_field_trade_max` es un centinela, no una línea editable. Se identificaron las peticiones `_01`, confirmaciones `_02`, cancelación `_03`, finalización `_04` y conversación posterior `_05` de grupos base a–k. Cambiar solo `_01` dejaría referencias contradictorias a la especie original. Se mantienen `_06`, apodos, OT y todo el grupo DLC.
+
+El [probe RE2](../../tools/research/swsh_trade_re2_probe.py) transforma en memoria esas **55 líneas**, usando prosa genérica y dos ofertas finales controladas (especies 25/133, nombres del banco local). Preserva flags, átomos de control/variables, saltos, ceros terminales y las **99 líneas ajenas** como ciphertext idéntico; conserva `.tbl` completo. La reapertura y el round-trip sin cambios son exactos en los veinte bancos. Las cuarenta variantes de salida no se guardan ni exportan. El prototipo no está conectado a la captura del borrador final del randomizador de ofertas y no acredita todas sus formas/nombres ni el ajuste visual de las traducciones. Ruby y estructuras desconocidas se rechazan explícitamente.
+
+Se cotejaron los once grupos base de cada edición con los hashes de apodo/OT del inventario aceptado y con las seis claves contiguas de mensajes del volcado AMX existente (22 enlaces, sin volver a descompilar). Se conserva el requisito de confirmar la activación concreta de actores/variantes al habilitar una operación productiva.
+
+Validación nueva: **10 comprobaciones ARM64 por edición**, **8 pruebas sintéticas** de controles opacos/variables con parámetros cero, flags desconocidos, conservación de líneas, estructuras incompatibles y límites; **20 bancos reales / 40 transformaciones en memoria**. Los 128 casos ARM64 anteriores y los cinco rechazos de TRADE-RE se reutilizan como evidencia aceptada y no se repitieron. El runner focalizado anterior sigue dando **48 TRADE y 90 MT aprobadas**. No hay build C# nuevo, prueba del selector completo, round-trip accept-any ni validación jugable.
+
+```text
+python -m unittest discover -s tools/research -p test_swsh_trade_re2_probe.py -v
+python tools/research/swsh_trade_re2_probe.py --edition sword --nso <main> --text <text.bin> --rodata <rodata.bin> --romfs <romfs> --output <informe-nuevo.json>
+```
+
+**Decisión RE2:** conservar A (RomFS) como candidata, sin habilitar ninguna variante ni integrar una opción incompleta en preview/historial/Global/Batch. Se cumple el criterio de detención de la investigación focalizada. El siguiente relevo debe empezar por `ABD6B0`, las transiciones de +`68C` y el retorno indicado; reutilizar todos los hallazgos y probes existentes. No iniciar un hook global ni repetir inventarios o el predicado.
 
 `--swsh-trade-any-only` contiene comprobaciones sintéticas de separación petición/oferta, conservación de atributos y requisitos, determinismo del randomizador de ofertas existente, compatibilidad de ofertas + MT en overlay/Global/Batch, preview obsoleto, rechazo de `AcceptAny` no soportado y conservación de fuentes. **No es una prueba de aceptación de otra especie.**
 
