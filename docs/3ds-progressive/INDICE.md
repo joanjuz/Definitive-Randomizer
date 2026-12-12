@@ -152,6 +152,8 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 
 MT del suelo, SWSH-002-MT: [SWITCH_MT_CAMPO.md](SWITCH_MT_CAMPO.md).
 
+Intercambios accept-any, SWSH-002-TRADE (bloqueado): [SWITCH_TRADE_ANY_INVESTIGACION.md](SWITCH_TRADE_ANY_INVESTIGACION.md).
+
 Orden cronológico aproximado, del más antiguo al más reciente:
 
 1. [VIABILIDAD_SWITCH.md](VIABILIDAD_SWITCH.md)
