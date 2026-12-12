@@ -651,5 +651,7 @@ Estructuras DS, fase 5B: `--nds-map-props-only` valida el lector de la sección 
 
 ## MT de campo SWSH
 
+Intercambios SWSH en investigación: `--swsh-trade-any-only` comprueba inventario/semántica de campos, compatibilidad del randomizador de ofertas existente con MT, conservación de atributos y rechazo de configuración accept-any no soportada. No acredita aceptación de otra especie: la operación está bloqueada. `--swsh-trade-any-probe <extracción> <informe JSON nuevo>` realiza lectura real, contrasta el editor y captura su estado actual (PNG junto al JSON), sin modificar fuentes ni exportar un mod accept-any. Mantener informes fuera del repositorio público. Véase [investigación y bloqueo](SWITCH_TRADE_ANY_INVESTIGACION.md).
+
 - `--swsh-field-tms-only`: suite focalizada sintética del motor MT, protección, semillas e integración con overlay, Global y Batch. No usa juegos ni valida jugabilidad.
 - `--swsh-field-tms-probe <extracción> <salida nueva>`: inventario MT real por edición, preview determinista, diff de todos los miembros, exportación aislada y conservación del origen. No instala mods ni ejecuta el juego; no acredita DLC. La salida contiene datos extraídos: mantener fuera del repositorio.
