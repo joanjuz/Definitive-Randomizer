@@ -1,10 +1,10 @@
 # SWSH — Aceptar cualquier Pokémon: investigación bloqueada
 
-SWSH-002-TRADE, sobre la candidata MT aprobada técnicamente. **La opción no está implementada ni habilitada en ninguna edición.** La investigación no acredita todavía una transformación segura que acepte una especie distinta conservando todos los filtros legítimos. No se ha aplicado ningún parche ni cambiado tablas, scripts, textos o ejecutables.
+SWSH-002-TRADE / TRADE-RE, sobre la candidata MT aprobada técnicamente. **La opción no está implementada ni habilitada en ninguna edición.** El predicado y sus comodines están localizados; falta acreditar la ruta de confirmación del intercambio NPC y la transformación de diálogos. No se ha aplicado ningún parche ni cambiado tablas, scripts, textos o ejecutables.
 
 ## Hallazgos acreditados
 
-`bin/script_event_data/field_trade.bin` contiene 23 registros en cada extracción 1.3.2 examinada. La especie entregada por el NPC es `Species` (campo 8); la solicitada es `RequiredSpecies` (18), acompañada de `RequiredForm` (17), `RequiredNature` (19) y un requisito adicional de significado incompleto (20). Son dominios distintos. El editor `SwordShieldDataSection.Trades` actual modifica las ofertas, no permite aceptar cualquier especie.
+`bin/script_event_data/field_trade.bin` contiene 23 registros en cada extracción 1.3.2 examinada. La especie entregada por el NPC es `Species` (campo 8); la solicitada es `RequiredSpecies` (18), acompañada de `RequiredForm` (17), `RequiredNature` (19) y un requisito adicional de género (20; véase TRADE-RE). Son dominios distintos. El editor `SwordShieldDataSection.Trades` actual modifica las ofertas, no permite aceptar cualquier especie.
 
 El script RomFS `bin/script/amx/field_trade.amx` contiene llamadas a `PokePartyGetCount`, `CallFieldTradeBox_` y `CallFieldTradeDemo_`. El flujo inspeccionado consulta una marca de intercambio completado, comprueba el resultado de `PokePartyGetCount(2,0)` frente a 1, llama al selector y después a la ejecución nativa, y marca el intercambio completado. No se interpreta ese parámetro de conteo como garantía de «Pokémon utilizables» sin acreditar su semántica.
 
@@ -22,7 +22,36 @@ Los enlaces de script apuntan al banco `script/field_trade.dat`. Los diálogos d
 | Nieves de la Corona y otras revisiones | Cobertura no acreditada; no habilitada. |
 | Intercambios en línea | Fuera del alcance; no se modifican. |
 
-No está resuelto si bastará RomFS o si hará falta una modificación nativa. Una edición de la tabla podría bastar **si** se prueban los centinelas del filtro existente; en caso contrario habría que investigar script/selector o una modificación nativa específica. No se añade un parche especulativo ni se reutilizan los parches ARM de 3DS. Tampoco se declara compatibilidad de un hook nuevo con PokeFeur: no existe tal hook en esta entrega.
+La opción A (tabla RomFS) tiene ahora comodines demostrados. Su habilitación depende de cerrar la ruta de confirmación y los textos; no está justificado pasar a un parche nativo. No se reutilizan parches ARM de 3DS ni se declara compatibilidad de un hook nuevo con PokeFeur: no existe tal hook.
+
+## TRADE-RE: predicado y límite de seguridad
+
+En ambos ejecutables 1.3.2, `CallFieldTradeBox_` copia el filtro al evento; su actualización lo coloca en parámetros del selector +`0x144`. `0xA97360` enlaza esos parámetros y `0xAB6720` guarda el filtro en el selector +`0x5D0`. El consumidor es **VA relativa `0xAC8500`**, localizado separadamente en cada segmento. Son referencias de análisis, no offsets de parche.
+
+| Requisito | Flujo nativo demostrado |
+|---|---|
+| Especie | Filtro +0: cero salta la comparación; cualquier otro valor exige igualdad. |
+| Forma | Campo 17 = 255 deja el valor interno inicial 28; el predicado solo compara 0–27. Forma cero sí exige forma cero. |
+| Naturaleza | Filtro +`0x14`: 25 omite la comparación; 0–24 exigen igualdad. |
+| Campo 20 | Cero conserva el género interno 3 (sin comparación). Un valor no cero se copia: 1/2 exigen el género correspondiente, 3 omite la comparación. El acceso termina en los bits 2–3 del byte de género. |
+
+El predicado con especie/formas comodín **admite por sí solo huevos y datos corruptos**. Una segunda función, `0xACF510`, en su modo normal comprueba que quede otro miembro de equipo con PS y sin marca huevo/corrupción; rechaza el seleccionado huevo/corrupto y formas no cero de 646/800/898. La misma función tiene un modo alternativo que permite huevos. Se han encontrado llamadas con ambos modos (`0xAA39F8` y `0xAA3A18`), pero **no se ha demostrado aún qué rutas de UI quedan alcanzables desde el intercambio NPC al eliminar los requisitos**. No se debe confundir comprobar esa función aislada con acreditar el flujo completo.
+
+`PokePartyGetCount(2,0)` llega a `0x784850`: cuenta miembros no vacíos, no huevo y no corruptos; **incluye incapacitados**. La garantía de otro Pokémon con PS, cuando procede, pertenece a la confirmación, no a ese conteo del script.
+
+El [harness de investigación](../../tools/research/swsh_trade_native_harness.py) ejecuta los cuerpos ARM64 originales en Unicorn con accesores de Pokémon/almacenamiento controlados. Verifica Build ID y hashes de segmentos/cabecera antes de ejecutar, rechaza dependencias no modeladas y comprueba fuentes intactas al terminar. Requiere archivos legítimos locales; no incluye recursos comerciales ni instala dependencias automáticamente.
+
+Resultado: **64 casos Espada + 64 Escudo**, incluidos contraejemplos de huevos en el predicado y en el modo alternativo. No es ejecución del selector completo, intercambio del juego, mod, round-trip funcional ni validación jugable. No se cambian runner/CI ni los 48 casos sintéticos anteriores para presentar estos experimentos como pruebas ordinarias sin recursos.
+
+Reproducción optativa con Python/Unicorn ya disponibles, un NSO legítimo y sus segmentos descomprimidos verificados (directorio de salida existente, JSON nuevo). Repetir por edición con sus propios archivos; identidades desconocidas se rechazan:
+
+```text
+python tools/research/swsh_trade_native_harness.py --edition sword --nso <main> --text <text.bin> --rodata <rodata.bin> --output <informe-nuevo.json>
+```
+
+Arquitectura preferida: `RequiredSpecies=0`, `RequiredForm=255`, requisitos adicionales intactos, **solo después** de demostrar que la confirmación legítima no puede omitirse/usar el modo permisivo en este contexto y de cerrar diálogos. Base bloqueada por esas condiciones; DLC dinámicos continúan bloqueados por sus condiciones propias. No se necesita todavía evaluar una nueva interacción de parches con PokeFeur.
+
+Diálogos: la ruta de [TextFile de pkNX fijado](https://github.com/kwsch/pkNX/blob/d191cd0e5c05f2af81d9a41c1f1d82e6621b351a/pkNX.Structures/Text/TextFile.cs) permite trabajar con líneas binarias cifradas y flags. Reasignar `LineData` reconstruye offsets y longitudes, pero exige restaurar flags por separado. Una transformación específica deberá conservar líneas ajenas, tokens/variables, IDs e idiomas y comprobar reapertura. No se ha implementado ni acreditado esa transformación; `SwordShieldText.Read` continúa siendo solo lector.
 
 ## Validación disponible y límites
 
@@ -34,7 +63,7 @@ No hay round-trip funcional accept-any: falta una transformación admitida. Se c
 
 ## Condiciones para desbloquear
 
-1. Identificar y comprobar el predicado que consume el filtro del selector en cada Build ID, incluidos especie, forma, naturaleza, huevos y restricciones de equipo/seguridad. Probar una especie distinta; no sustituir esa prueba por editar la tabla.
+1. Cerrar el flujo entre el resultado de UI y las llamadas de confirmación normal/alternativa desde el contexto NPC. El predicado, los comodines y las dos modalidades ya están localizados: no repetir ese análisis ni los inventarios. El harness de accesores controlados no sustituye esta acreditación.
 2. Resolver los enlaces NPC/área/versión y el ciclo de disponibilidad/completado, especialmente en DLC. Mantener las marcas y los intercambios de un solo uso.
 3. Acreditar un escritor de diálogos que preserve IDs y controles o una alternativa RomFS igualmente comprobada. La petición debe ser genérica y la oferta reflejar el estado final del borrador.
 4. Elegir entonces RomFS/script o un parche nativo con firmas, huellas y compatibilidad de runtime verificadas. Solo después implementar preview/historial/Global/Batch como una operación determinista separada, sin consumir RNG de ofertas.
