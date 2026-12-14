@@ -125,7 +125,7 @@ internal static class ProfileV2FromHistory
         // ---- one effective operation --------------------------------------------------------------------------------
 
         private void Regular(HistoryEntry entry,HistoryOperationRecord op,IReadOnlyList<HistoryEntry> written,JsonObject config,
-            IReadOnlyList<HistoryReference> dependencies,IReadOnlyList<HistoryReference> recorded,List<ProfileV2Omission> omissions,IEnumerable<string>? instances=null)
+            IReadOnlyList<HistoryReference> dependencies,IReadOnlyList<HistoryReference> recorded,List<ProfileV2Omission> omissions,IEnumerable<string>? instances=null,string? croMarker=null)
         {
             void Out(string code,string reason){foreach(var e in written)Lose(e,op,code,reason);}
             if(_registry.Find(op.Type) is not {} c){Out("type-unknown","Tipo sin contrato de perfil: "+op.Type+".");return;}
@@ -151,7 +151,7 @@ internal static class ProfileV2FromHistory
             ProfileV2CroIntegrity? cro=null;
             if(c.CroModes.Count>0)
             {
-                string? marker=entry.Parameters.GetValueOrDefault(CroPreventiveIntegrity.Key)??Text(config["Parameters"]?[CroPreventiveIntegrity.Key])??Text(config["Settings"]?[CroPreventiveIntegrity.Key])??
+                string? marker=croMarker??entry.Parameters.GetValueOrDefault(CroPreventiveIntegrity.Key)??Text(config["Parameters"]?[CroPreventiveIntegrity.Key])??Text(config["Settings"]?[CroPreventiveIntegrity.Key])??
                     // The capture of an editor, and so the record of an applied profile, keeps the mode in the configuration (INTEG-CRO-04).
                     Text(config[CroPreventiveIntegrity.Key]);
                 if(marker is CroPreventiveIntegrity.Preventive or CroPreventiveIntegrity.Legacy)cro=new(ProfileV2.CroScheme,marker);
@@ -318,10 +318,19 @@ internal static class ProfileV2FromHistory
                 foreach(var p in all)Lose(p.Entry,p.Op,"block-precondition",blocked);
                 return;
             }
+            // P1.4-D4-D: the CRO/CRR mode of Gen7 studio shops is the one their parts recorded in the journal (INTEG-CRO-04). Never deduced:
+            // parts without it leave the operation without a mode (and blocked), and parts that disagree are not carried over.
+            var modes=all.Select(p=>p.Entry.Parameters.GetValueOrDefault(CroPreventiveIntegrity.Key)).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
+            if(modes.Length>1)
+            {
+                foreach(var p in all)Lose(p.Entry,p.Op,"cro-invalid","Las partes del template registran modos de integridad CRO/CRR distintos ("+string.Join(", ",modes)+"): no se elige uno.");
+                return;
+            }
+            string? croMarker=modes.Length==1&&op.Type=="template.authored"&&Text(config["TemplateKind"])=="Shops"&&_family is "SM" or "USUM"?modes[0]:null;
             var omissions=new List<ProfileV2Omission>();
             _notes.Add("Template compuesto «"+Title(entry,op.Type)+"»: una operación con sus "+(all.Length-1).ToString(CultureInfo.InvariantCulture)+" partes.");
             Regular(entry,op,all.Select(p=>p.Entry).ToArray(),config,all.SelectMany(p=>p.Op.Dependencies).ToArray(),
-                all.SelectMany(p=>p.Op.Preconditions).DistinctBy(r=>(r.Kind,r.Ref)).ToArray(),omissions,all.Select(p=>p.Op.InstanceId));
+                all.SelectMany(p=>p.Op.Preconditions).DistinctBy(r=>(r.Kind,r.Ref)).ToArray(),omissions,all.Select(p=>p.Op.InstanceId),croMarker);
         }
 
         private static string? BlockPreconditionProblem(IReadOnlyList<(HistoryEntry Entry,HistoryOperationRecord Op)> parts)

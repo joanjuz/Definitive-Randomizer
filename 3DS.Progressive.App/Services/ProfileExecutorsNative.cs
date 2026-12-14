@@ -101,8 +101,10 @@ internal abstract class ProfileNativeExecutor:ProfileSecondaryExecutor
         var commit=made[0];
         var parameters=new Dictionary<string,string>(commit.Parameters);
         if(commit.Manual is {} manual)parameters["ManualOperation"]=manual.ToJsonString();
-        if(parameters.ContainsKey("IntegrityRepair"))
-            throw new ProfileRunException("executor-incompatible","«"+op.Title+"» incluiría una reparación asistida de integridad CRO/CRR, que no se reproduce desde un perfil (pendiente de P1.4-D4-D). No se ha escrito nada.");
+        // P1.4-D4-D: the general refusal stays for every variant. Only an executor that accredits a repair the operation itself recorded (and only
+        // that operation's) lets it through; the recorded details are then compared like the rest of the configuration.
+        if(parameters.ContainsKey("IntegrityRepair")&&!RecordedRepair(op,parameters))
+            throw new ProfileRunException("executor-incompatible","«"+op.Title+"» incluiría una reparación asistida de integridad CRO/CRR que la operación no registró como autorizada: no se reproduce desde un perfil. No se ha escrito nada.");
         var capture=HistoryRegistryCapture.Capture(staged.ProjectRoot,staged.GameName,commit.Module,commit.Action,parameters,commit.Changes,commit.Files);
         if(capture is null||capture.Type!=op.Type)throw new ProfileRunException("execution-mismatch","El instalador describió otra operación: "+capture?.Type+". No se ha escrito nada.");
         if(ProfileEquivalence.Difference(op.Type,op.Config,capture.Config,new Dictionary<string,byte[]>(),new Dictionary<string,byte[]>(),op.Cro?.Mode) is {} difference)
@@ -116,6 +118,12 @@ internal abstract class ProfileNativeExecutor:ProfileSecondaryExecutor
         var reads=Evidence(context,commit.Files.Where(f=>!f.Changed).Select(f=>(f.Path,f.Fingerprint)).Concat(read),changed);
         return new ProfileUnitResult{Config=capture.Config,Potential=capture.Potential,Reason=capture.Reason,Coverage=capture.Coverage,Preconditions=capture.Preconditions,Reads=reads};
     }
+
+    /// <summary>
+    /// Whether the run's assisted CRO/CRR repair is the one the operation recorded as authorized. False for every executor but the one that
+    /// integrates such a variant (P1.4-D4-D): the presence of a stale integrity never authorizes anything.
+    /// </summary>
+    protected virtual bool RecordedRepair(ProfileV2Operation op,IReadOnlyDictionary<string,string> parameters)=>false;
 
     /// <summary>
     /// Nothing to write: the service found the state already asked. The run records what the engine was asked with, checked against the
@@ -201,24 +209,41 @@ internal sealed class ProfileCroIntegrityExecutor:ProfileNativeExecutor
 }
 
 /// <summary>
-/// <c>trades.accept-any</c> in XY and ORAS: <see cref="GameTrade6Service"/> with «randomizar ofertas» off. Clears the requests (and patches
-/// the ORAS PC selector) and keeps every offer; it draws nothing. The USUM variant (code hook and static encounters) is not integrated.
+/// <c>trades.accept-any</c>. XY and ORAS: <see cref="GameTrade6Service"/> with «randomizar ofertas» off; it clears the requests (and patches the
+/// ORAS PC selector) and keeps every offer. Ultra Sun and Ultra Moon (P1.4-D4-D): <see cref="GameStaticEncounterService.PreviewTradeAcceptAny"/>,
+/// the hook of code.bin and the cleared requests of the static encounters, with the service's own signature checks. Each family keeps the
+/// configuration its editor records (<c>Options.Offers</c> only in XY and ORAS); none draws.
 /// </summary>
 internal sealed class ProfileAcceptAnyExecutor:ProfileSecondaryExecutor
 {
-    internal const string Usum="La variante de Ultra Sol y Ultra Luna (hook de code.bin y encuentros estáticos) no se integra en P1.4-D4-A.";
+    internal const string Usum="Aceptar cualquier Pokémon solo existe en XY, ORAS, Ultra Sol y Ultra Luna.";
     internal const string Already="El proyecto ya acepta cualquier Pokémon: no se escribe nada.";
     internal override IReadOnlyCollection<string> Types=>["trades.accept-any"];
+    /// <summary>The Gen6 editor records its options; the USUM one records only the scope.</summary>
+    private static bool Gen6Shape(ProfileV2Operation op)=>Has(op.Config,"Options");
+    /// <summary>The family the operation requires (<c>game:…</c>, which ProfileV2 checks against the target); without one, the shape decides.</summary>
+    private static bool? Gen6Family(ProfileV2Operation op)=>
+        op.Requires.Contains("game:usum")?false:op.Requires.Any(r=>r is "game:xy" or "game:oras")?true:null;
     protected override string? Validate(ProfileV2Operation op)=>op.Rng.Mode!=ProfileOperationRegistry.RngNone?"aceptar cualquier Pokémon no sortea: no admite semilla.":
-        new ProfileConfigCheck(op.Config).Literal("Scope","All").Object("Options",o=>o.Number("Offers",0,0)).Problem();
-    protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>CodeFiles(session);
+        (Gen6Family(op)??Gen6Shape(op))?new ProfileConfigCheck(op.Config).Literal("Scope","All").Object("Options",o=>o.Number("Offers",0,0)).Problem():
+            new ProfileConfigCheck(op.Config).Literal("Scope","All").Problem();
+    protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>
+        session.GameConfiguration.USUM?[..CodeFiles(session),TablePath(session,"encounterstatic")]:CodeFiles(session);
     protected override string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
-        if(session.Generation!=6)return Usum;
-        _=new GameTrade6Service(session);return null;
+        if(session.Generation==6)
+        {
+            if(!Gen6Shape(op))return "La configuración es la de Ultra Sol y Ultra Luna (sin «Options») y el proyecto es "+target.Family+".";
+            _=new GameTrade6Service(session);return null;
+        }
+        if(!session.GameConfiguration.USUM)return Usum;
+        if(Gen6Shape(op))return "La configuración es la de XY u ORAS («Options») y el proyecto es "+target.Family+".";
+        // The service's own checks of the hook and the code cave (original or installed); anything else is refused before running.
+        _=new GameStaticEncounterService(session).PreviewTradeAcceptAny();return null;
     }
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
+        if(staged.GameConfiguration.USUM)return RunUsum(context,staged);
         var editor=new GameTrade6Service(staged);var options=Integers(context.Operation.Config["Options"]);
         EditorProposal proposal;
         using(var isolated=Isolate(context))proposal=editor.Preview(options,[1],Unused);
@@ -230,6 +255,23 @@ internal sealed class ProfileAcceptAnyExecutor:ProfileSecondaryExecutor
                 ProfileNativeExecutor.Evidence(context,proposal.Files.Select(f=>(f.Path,f.Fingerprint)).Concat(proposal.Dependencies),[]));
         }
         return Result(context,proposal);
+    }
+    private static ProfileUnitResult RunUsum(ProfileUnitContext context,GameProjectSession staged)
+    {
+        EditorProposal proposal;
+        using(var isolated=Isolate(context))
+        {
+            try{proposal=new GameStaticEncounterService(staged).PreviewTradeAcceptAny();}
+            catch(Exception e)when(e is InvalidDataException or NotSupportedException or IOException)
+            {throw new ProfileRunException("executor-incompatible","«"+context.Operation.Title+"» no se puede aplicar sobre el estado que dejan las operaciones anteriores: "+e.Message+" No se ha escrito nada.",e);}
+        }
+        if(proposal.Files.All(f=>!f.Changed))
+            return ProfileNativeExecutor.Unchanged(context,new JsonObject{["Scope"]="All"},Already,
+                ProfileNativeExecutor.Evidence(context,proposal.Files.Select(f=>(f.Path,f.Fingerprint)).Concat(proposal.Dependencies),[]));
+        // The hook and the static records it read without changing them are evidence of the run (R01 of D4-A).
+        var result=Result(context,proposal);
+        var unchanged=ProfileNativeExecutor.Evidence(context,proposal.Files.Where(f=>!f.Changed).Select(f=>(f.Path,f.Fingerprint)),proposal.Files.Where(f=>f.Changed).Select(f=>f.Path));
+        return result with {Reads=[..result.Reads,..unchanged.Where(u=>!result.Reads.Contains(u))]};
     }
 }
 

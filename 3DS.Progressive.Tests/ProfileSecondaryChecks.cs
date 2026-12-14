@@ -372,7 +372,7 @@ internal static class ProfileSecondaryChecks
         {
             var item=Get(GameVersion.USUM,"shops.randomize","shop steps");var d=Record(GameVersion.USUM,item);
             await Refused(Configure(d,o=>o["Steps"]![0]!["IncludeMints"]=true),GameVersion.USUM,item.Setup,check,"Gen7 shops: mints without their patch block","executor-incompatible");
-            await Refused(Configure(d,o=>o["SinglePurchase"]=true),GameVersion.USUM,item.Setup,check,"Gen7 shops: single purchase waits for P1.4-D","config-invalid");
+            await Refused(Configure(d,o=>o["SinglePurchase"]=true),GameVersion.USUM,item.Setup,check,"Gen7 shops: the limit declared without its step on a project without it does not run (P1.4-D4-D)","config-mismatch");
             await Refused(Configure(d,o=>o["Diagnostic"]="Se reordenaron ranuras"),GameVersion.USUM,item.Setup,check,"Gen7 shops: a draft that cannot be rebuilt blocks","config-invalid");
             await Refused(Configure(d,o=>o["Steps"]![0]!["Seed"]=999),GameVersion.USUM,item.Setup,check,"Gen7 shops: a step seed other than the operation's blocks","config-invalid");
             await Refused(With(d,d.Operations[0] with {Rng=new(ProfileOperationRegistry.RngDerived),Reproduction=new("rules")}),GameVersion.USUM,item.Setup,check,

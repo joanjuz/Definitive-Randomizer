@@ -817,7 +817,7 @@ internal static class ProfileGameplayChecks
         var t=await Template();
         var d=Declared(t,"patch.disguise",Toggle(ProfileDisguiseExecutor.ActionId,"USUM","patch.disguise",true));
         foreach(string key in new[]{"RepairIntegrity","IntegrityRepair","IntegrityOnly"})
-            await Refused(Configure(d,o=>o["Parameters"]![key]="1"),GameVersion.USUM,f=>{Battle(f);Header(f,UltraMoon);},check,"Disguise: «"+key+"» is not a reproducible instruction (assisted repair → D4-D)","config-invalid");
+            await Refused(Configure(d,o=>o["Parameters"]![key]="1"),GameVersion.USUM,f=>{Battle(f);Header(f,UltraMoon);},check,"Disguise: «"+key+"» alone is not a recorded repair authorization (P1.4-D4-D needs the complete record)","config-invalid");
         // The installer's own checks refuse a Battle.cro without the accredited code windows, before anything runs; no repair is attempted.
         using(var g=Project(GameVersion.USUM,f=>{Battle(f);Header(f,UltraMoon);}))
         {
@@ -826,10 +826,10 @@ internal static class ProfileGameplayChecks
         }
         await Refused(Configure(d,o=>o["State"]="disabled"),GameVersion.USUM,f=>{Battle(f);Header(f,UltraMoon);},check,"Disguise: the state and «Enable» must agree","config-invalid");
         using(var sm=Project(GameVersion.SM,Battle)){var run=await Try(Configure(d,o=>o["Requires"]!["Game"]="SM"),sm);check(Family(run.Code),"Disguise: Sun/Moon is refused ["+run.Code+"]");}
-        // The capture of an assisted repair never runs: it would be partial with potential none (HistoryRegistryCapture), and the run refuses it.
+        // The capture of an incomplete assisted repair record stays partial with potential none (HistoryRegistryCapture); the complete one is P1.4-D4-D.
         var capture=HistoryRegistryCapture.Capture("C:\\none","USUM","Habilidades especiales · Disfraz","x",new Dictionary<string,string>{["ActionId"]=ProfileDisguiseExecutor.ActionId,["Enable"]="1",["RepairIntegrity"]="1",["IntegrityRepair"]="Battle.cro"},
             [],[new FileChange("C:\\none\\romfs\\Battle.cro",[1],[2])]);
-        check(capture is {Coverage:"partial",Potential:"none"},"Disguise: a recorded assisted repair is partial and not reproducible");
+        check(capture is {Coverage:"partial",Potential:"none"},"Disguise: an incomplete recorded assisted repair is partial and not reproducible");
     }
 
     // ---- several patches on the same files, and the whole application -------------------------------------------------------------

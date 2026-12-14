@@ -12,6 +12,13 @@ public sealed class GameDisguiseUnlockService:IProjectEditor
     public string Title=>"Habilidades especiales · Disfraz";
     public IReadOnlyList<RecordEntry> Entries=>[new(1,Entry)];
     internal const string RepairKey="RepairIntegrity";
+    private static readonly AsyncLocal<bool> RecordedRepair=new();
+    /// <summary>
+    /// P1.4-D4-D: the run of a Profile V2 operation that recorded this installer's authorized repair (RepairIntegrity=1 with its details). Only
+    /// that executor opens it, after checking the record; recipes and Batch still never repair. The repair itself is unchanged.
+    /// </summary>
+    internal static IDisposable AuthorizeRecordedRepair(){bool previous=RecordedRepair.Value;RecordedRepair.Value=true;return new Release(previous);}
+    private sealed class Release(bool previous):IDisposable{public void Dispose()=>RecordedRepair.Value=previous;}
     public IReadOnlyList<EditorGroup> RandomOptions=>[new("Disfraz",[new("Enable","1 = permitir · 0 = solo Mimikyu. Un Pokémon con Disfraz anula el primer golpe una vez por combate, sin cambiar de forma; no asigna la habilidad a nadie",1,0,1)]),
         new("Integridad CRO/CRR",[new(RepairKey,"1 = si los hashes de Battle.cro o su entrada en static.crr están desactualizados, repararlos en esta misma operación (se muestra en la vista previa; no acredita código desconocido) · 0 = no reparar",0,0,1)])];
     public GameDisguiseUnlockService(GameProjectSession project)
@@ -66,7 +73,7 @@ public sealed class GameDisguiseUnlockService:IProjectEditor
         if(!scope.Contains(1)||scope.Any(i=>i!=1))throw new ArgumentException("Selecciona «"+Entry+"».");
         bool enable=values["Enable"]==1,repair=values[RepairKey]==1;
         // Recipes replay without dialogs: the assisted repair is not reproduced from them until profiles integrate it (P1.4).
-        if(repair&&HistoryCapture.IsSuppressed)throw new InvalidDataException("No se modificó ningún archivo. La reparación asistida de integridad CRO/CRR no se reproduce desde recetas ni Batch; aplícala desde el instalador.");
+        if(repair&&HistoryCapture.IsSuppressed&&!RecordedRepair.Value)throw new InvalidDataException("No se modificó ningún archivo. La reparación asistida de integridad CRO/CRR no se reproduce desde recetas ni Batch; aplícala desde el instalador.");
         byte[] battle=GarcTransaction.ReadUnchanged(_battlePath,_battleHash),crr=GarcTransaction.ReadUnchanged(_crrPath,_crrHash);
         var parameters=new Dictionary<string,string>{{"ActionId","usum.disguise-unlock"},{"Enable",enable?"1":"0"}};
         string action=enable?"Permitir Disfraz en otras especies":"Restaurar Disfraz solo para Mimikyu";

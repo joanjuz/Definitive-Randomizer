@@ -217,14 +217,22 @@ internal sealed class ProfileMoveRelearnerExecutor:ProfileGameplayExecutor
 /// <summary>
 /// <c>patch.mega-unlock</c>: Mega Evolution from the start in USUM, with <see cref="GameMegaUnlockService"/>. The service places the patch
 /// (<c>PatchOffset</c> is what it recorded, never an address the profile chooses) and rebuilds the CRO's own hashes; as it always did, it does not
-/// touch static.crr. No repair is added: the preventive variant stays in P1.4-D4-D. Not <c>records.without-megas</c> nor Mega Ability Sync.
+/// touch static.crr. No repair is added. P1.4-D4-D: the contract is the historical one; an operation without a CRO marker is it. A preventive
+/// variant (static.crr updated in the same operation) would be told apart by a declared marker (<c>Parameters.CroIntegrity</c> or <c>cro</c>), but no
+/// installer records it and the service has no such mode: a marker is refused with that reason, never promoted nor guessed. Not
+/// <c>records.without-megas</c> nor Mega Ability Sync.
 /// </summary>
 internal sealed class ProfileMegaUnlockExecutor:ProfileGameplayExecutor
 {
+    internal const string PreventiveUnrecorded="Mega desde el inicio solo tiene la variante histórica (Battle.cro con sus hashes, static.crr intacto): ningún instalador registra una variante preventiva, así que un modo CRO declarado no se reproduce.";
     internal override IReadOnlyCollection<string> Types=>["patch.mega-unlock"];
     protected override IReadOnlyDictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>> Instructions=>new Dictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>>
     {
-        [GameMegaUnlockService.ActionId]=(c,o)=>c.Literal("State","applied").Object("Parameters",Texts(("PatchOffset",GameMegaUnlockService.PatchOffset),("Engine",GameMegaUnlockService.Engine))),
+        [GameMegaUnlockService.ActionId]=(c,o)=>
+        {
+            if(o.Config["Parameters"] is JsonObject p&&p.ContainsKey(CroPreventiveIntegrity.Key)){c.Value("Parameters",_=>false,"declara «"+CroPreventiveIntegrity.Key+"»: "+PreventiveUnrecorded);return;}
+            c.Literal("State","applied").Object("Parameters",Texts(("PatchOffset",GameMegaUnlockService.PatchOffset),("Engine",GameMegaUnlockService.Engine)));
+        },
     };
     protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)
     {
@@ -335,25 +343,42 @@ internal sealed class ProfileRareCandyExecutor:ProfileGameplayExecutor
 }
 
 /// <summary>
-/// <c>patch.disguise</c>: «Disfraz en otras especies» in USUM with <see cref="GameDisguiseUnlockService"/>, installed or removed. The assisted CRO/CRR
-/// repair is never part of it: the installer runs with <c>RepairIntegrity=0</c>, a state that needs the repair is refused, and no repair parameter is
-/// accepted as an instruction (P1.4-D4-D). <c>patch.cro-integrity</c> is never called on its behalf.
+/// <c>patch.disguise</c>: «Disfraz en otras especies» in USUM with <see cref="GameDisguiseUnlockService"/>, installed or removed. Without repair
+/// parameters the installer runs with <c>RepairIntegrity=0</c> and a state that needs the repair is refused. P1.4-D4-D: an operation that recorded
+/// the installer's authorized repair (<c>RepairIntegrity=1</c> with every detail the installer writes: <c>IntegrityRepair</c>,
+/// <c>IntegrityBattleHeader</c>, <c>IntegrityInventory</c> and, for a repair alone, <c>IntegrityOnly</c>) runs it again with that authorization only;
+/// the details are results the run must reproduce, never values copied from the profile. Absent, partial or contradictory markers are refused.
+/// <c>patch.cro-integrity</c> is never called on its behalf and <see cref="CroIntegrityAssist"/> is not changed.
 /// </summary>
 internal sealed class ProfileDisguiseExecutor:ProfileGameplayExecutor
 {
     internal const string ActionId="usum.disguise-unlock";
-    internal const string RepairPending="La reparación asistida de integridad CRO/CRR no se reproduce desde un perfil (pendiente de P1.4-D4-D).";
+    internal const string RepairIncomplete="Una reparación asistida solo se reproduce si la operación registró su autorización (RepairIntegrity=1) con todos sus detalles (IntegrityRepair, IntegrityBattleHeader, IntegrityInventory).";
     private static readonly string[] RepairKeys=[GameDisguiseUnlockService.RepairKey,"IntegrityRepair","IntegrityOnly","IntegrityBattleHeader","IntegrityInventory"];
+    private static bool Hex64(string t)=>t.Length==64&&t.All(ch=>ch is >='0' and <='9' or >='A' and <='F');
     internal override IReadOnlyCollection<string> Types=>["patch.disguise"];
     protected override IReadOnlyDictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>> Instructions=>new Dictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>>
     {
         [ActionId]=(c,o)=>
         {
-            if(o.Config["Parameters"] is JsonObject p&&RepairKeys.FirstOrDefault(p.ContainsKey) is {} repair)
-                c.Value("Parameters",_=>false,"no admite «"+repair+"»: "+RepairPending);
-            else Toggle()(c,o);
+            if(o.Config["Parameters"] is not JsonObject p||!RepairKeys.Any(p.ContainsKey)){Toggle()(c,o);return;}
+            // Every marker the installer writes with an authorized repair, and only those: a partial set is not a recorded authorization.
+            if(new[]{GameDisguiseUnlockService.RepairKey,"IntegrityRepair","IntegrityBattleHeader","IntegrityInventory"}.FirstOrDefault(k=>!p.ContainsKey(k)) is {} missing)
+            {c.Value("Parameters",_=>false,"no registra «"+missing+"»: "+RepairIncomplete);return;}
+            string? state=o.Config["State"] is JsonValue v&&v.TryGetValue(out string? s)?s:null;
+            c.Value("State",n=>IsText(n,t=>t is "enabled" or "disabled"),"debe ser «enabled» (instalar) o «disabled» (retirar)")
+                .Object("Parameters",q=>q.Literal("Enable",state=="disabled"?"0":"1").Value(GameDisguiseUnlockService.RepairKey,n=>IsText(n,t=>t=="1"),"debe ser «1»: "+RepairIncomplete)
+                    .Value("IntegrityRepair",n=>IsText(n,t=>t.Trim().Length>0),"debe nombrar lo que reparó el instalador")
+                    .Value("IntegrityBattleHeader",n=>IsText(n,t=>t.Split(" -> ") is [var a,var b]&&Hex64(a)&&Hex64(b)&&a!=b),"debe ser la cabecera de Battle.cro antes y después de la reparación")
+                    .Value("IntegrityInventory",n=>IsText(n,t=>int.TryParse(t,System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out int count)&&
+                        count is >=1 and <=4096&&count.ToString(System.Globalization.CultureInfo.InvariantCulture)==t),"debe ser el número de CRO del inventario, como texto")
+                    .Value("IntegrityOnly",n=>IsText(n,t=>t=="1"),"debe ser «1» (solo la reparación)",optional:true));
         },
     };
+    private static bool Repair(ProfileV2Operation op)=>Parameters(op).ContainsKey(GameDisguiseUnlockService.RepairKey);
+    /// <summary>The repair the run made is the one this operation recorded as authorized; its details are compared with the rest of the configuration.</summary>
+    protected override bool RecordedRepair(ProfileV2Operation op,IReadOnlyDictionary<string,string> parameters)=>
+        Repair(op)&&Str(Parameters(op)[GameDisguiseUnlockService.RepairKey])=="1"&&parameters.GetValueOrDefault(GameDisguiseUnlockService.RepairKey)=="1";
     protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>
         [GamePlayerLevelCapService.Find(session.GameConfiguration.RomFS,"Battle.cro",true),Crr(session)];
     protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
@@ -363,8 +388,11 @@ internal sealed class ProfileDisguiseExecutor:ProfileGameplayExecutor
     }
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
-        var op=context.Operation;var service=new GameDisguiseUnlockService(staged);
-        var options=new Dictionary<string,int>(Options(op)){[GameDisguiseUnlockService.RepairKey]=0};
+        var op=context.Operation;var service=new GameDisguiseUnlockService(staged);bool repair=Repair(op);
+        var options=new Dictionary<string,int>(Options(op)){[GameDisguiseUnlockService.RepairKey]=repair?1:0};
+        // The installer's own repair, authorized for this run only because the operation recorded it; it stays inside the stage and the profile's transaction.
+        using var authorized=repair?GameDisguiseUnlockService.AuthorizeRecordedRepair():null;
+        // A recorded repair the project no longer needs is not reproduced: the state without it does not match the operation (config-mismatch).
         return Installer(context,staged,service,options,()=>service.Consulted,_=>Toggled(op),
             Enabled(op)?"Disfraz ya estaba permitido en otras especies: no se escribe nada.":"Disfraz ya era solo de Mimikyu: no se escribe nada.");
     }
