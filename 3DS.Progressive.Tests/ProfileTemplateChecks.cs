@@ -38,7 +38,7 @@ internal static class ProfileTemplateChecks
     }
     private static void ApplyEvo(GameProjectSession p,string csv,int[]? scope=null)
     {var s=new GameEvolutionService(p);s.Apply(s.PreviewTemplate(csv,scope??s.Entries.Select(e=>e.Id).ToArray()));}
-    private static void ApplyMoves(GameProjectSession p,string csv,BatchSettings? settings=null,int[]? scope=null)
+    internal static void ApplyMoves(GameProjectSession p,string csv,BatchSettings? settings=null,int[]? scope=null)
     {var s=new GameMoveService(p);s.ApplyMovePreview(s.PreviewMoves(BatchAction.MoveBalance,(settings??new BatchSettings()) with {Seed=5,TemplatePath=csv},scope??s.Entries.Select(e=>e.Id).ToArray()));}
     private static void ApplyShipped(GameProjectSession p)
     {
@@ -46,7 +46,7 @@ internal static class ProfileTemplateChecks
         s.ApplyMovePreview(s.PreviewMoves(BatchAction.MoveBalance,new BatchSettings{MoveDescriptions=false,BattlePatches=false,ExplicitBattlePatchSelection=true},s.Entries.Select(e=>e.Id).ToArray()));
     }
     /// <summary>A studio template used the way the studio does: its saves are parts and the record of the use closes the block.</summary>
-    private static void Use(GameProjectSession p,AuthoredTemplate t,int seed)
+    internal static void Use(GameProjectSession p,AuthoredTemplate t,int seed)
     {
         var payload=AuthoredTemplate.Store(p,t);payload["Seed"]=seed;
         using var block=HistoryBlock.Authored(t,seed);t.Run(p,seed,false,payload);p.History.RecordTemplateUse(payload);
@@ -63,7 +63,7 @@ internal static class ProfileTemplateChecks
         }
         return t;
     }
-    private static AuthoredTemplate Shops(GameProjectSession p,bool append)
+    internal static AuthoredTemplate Shops(GameProjectSession p,bool append)
     {
         var t=AuthoredTemplate.Create(p,"Shops");
         if(append){t.ShopMode="AppendProgression";t.Rows.Add(new(){["Stage"]="0",["Item"]="22"});t.Rows.Add(new(){["Stage"]="2",["Item"]="23"});return t;}
@@ -294,11 +294,10 @@ internal static class ProfileTemplateChecks
             label+"a replaced seed runs as the editor does with it, and the record says which ran ["+(code??"ran")+": "+message+"]");
         // Two seeds in one operation are never accepted.
         await Refused(Configure(d,o=>o["Seed"]=99),version,setup,check,label+"a configuration seed that is not the operation's blocks","config-invalid");
-        // Studio templates admit no preventive CRO mode they never recorded.
-        bool cro=false;
-        try{_=With(d,op with {Cro=new ProfileV2CroIntegrity("cro-integrity-1",CroPreventiveIntegrity.Preventive)});}
-        catch(ProfileV2Exception){cro=true;}
-        check(cro,label+"a CRO mode the template never recorded is not a valid profile");
+        // Studio templates admit no preventive CRO mode they never recorded. Since P1.4-D4-D the registry admits «cro» on template.authored for
+        // Gen7 shops only (the mode their part recorded); on any other template the executor refuses it before writing.
+        await Refused(With(d,op with {Cro=new ProfileV2CroIntegrity("cro-integrity-1",CroPreventiveIntegrity.Preventive)}),version,setup,check,
+            label+"a CRO mode the template never recorded is refused","config-invalid");
     }
 
     // ---- strict content -----------------------------------------------------------------------------------------------------------
@@ -387,12 +386,14 @@ internal static class ProfileTemplateChecks
         // Data-only tokens stay in the move table: they run.
         using var ok=Project(version,Archives);var (code,message)=await Try(Swap(d,n=>{n["Rows"]!.AsArray()[0]!.AsObject()["BattlePatch"]="MagicCoatThreeTurns";return n;}),ok);
         check(code is null||code=="executor-incompatible",label+"a data-only token is not mistaken for native code ["+(code??"ran")+": "+message+"]");
-        // Gen7 shops of the studio: the CRO/CRR mode they ran with is not recorded, so they are not reproduced.
+        // Gen7 shops of the studio (D4-D): they run with the CRO/CRR mode their entry recorded; without one they stay blocked.
         foreach(var (v,setup) in new[]{(GameVersion.SM,(Action<Fixture>)(f=>HistoryCaptureChecks.SetupMartsSm(f))),(GameVersion.USUM,(Action<Fixture>)UsumShopSetup)})
         {
             using var shop=Project(v,setup);Use(Open(shop),Shops(Open(shop),false),7);var sd=FromHistory(Open(shop));
             using var tgt=Project(v,setup);var plan=ProfileRunner.Plan(sd,Open(tgt),new());
-            check(!plan.Executable&&plan.Problems.Any(p=>p.Message.Contains("modo de integridad CRO/CRR",StringComparison.Ordinal)),v+" native: Gen7 studio shops are blocked for their unrecorded CRO/CRR mode"+Why(plan));
+            check(plan.Executable&&sd.Operations[^1].Cro?.Mode is not null,v+" native: Gen7 studio shops run with their recorded CRO/CRR mode"+Why(plan));
+            plan=ProfileRunner.Plan(ProfileSecondaryChecks.With(sd,[..sd.Operations[..^1],sd.Operations[^1] with {Cro=null}]),Open(tgt),new());
+            check(!plan.Executable&&plan.Problems.Any(p=>p.Message.Contains("modo de integridad CRO/CRR",StringComparison.Ordinal)),v+" native: without a recorded mode Gen7 studio shops stay blocked"+Why(plan));
         }
         // The Progressive balance shipped with the application does not exist in Sun and Moon.
         string folder=Folder();using var sm=Project(GameVersion.SM,Archives);ApplyMoves(Open(sm),MoveCsv(Open(sm),folder));var md=FromHistory(Open(sm));var mo=md.Operations[0];

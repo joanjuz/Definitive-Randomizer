@@ -575,6 +575,10 @@ internal static class ProfileRunner
         string potential,GameProjectSession session)
     {
         var parameters=new Dictionary<string,string>{{ProjectHistory.ProfileApplicationKey,application.ToString("D")},{"ProfileId",d.Id},{"ProfileOperation",unit.Operations[0].Id}};
+        // P1.4-D4-D: a declared CRO/CRR mode the run's own configuration does not carry (studio templates) is kept in the journal, as the
+        // editors record it (INTEG-CRO-04), so a profile made from this history declares the same one. Never deduced.
+        if(!unit.Executor.Grouped&&unit.Operations[0].Cro?.Mode is {} croMode&&(result.Config??unit.Operations[0].Config)[CroPreventiveIntegrity.Key] is null)
+            parameters[CroPreventiveIntegrity.Key]=croMode;
         var reads=result.Reads.Select(r=>new HistoryReference("file",r.Relative.Replace('\\','/'),r.Sha256.ToUpperInvariant()));
         if(unit.Executor.Grouped)
         {

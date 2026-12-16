@@ -232,11 +232,11 @@ internal sealed class ProfileTutorsExecutor:ProfileSecondaryExecutor
 
 internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
 {
-    internal const string SinglePurchase="La compra única es un parche nativo (código en Shop.cro y texto en todos los idiomas): queda para P1.4-D.";
+    internal const string SinglePurchase="La compra única (código en Shop.cro y texto en todos los idiomas) solo existe en Ultra Sol y Ultra Luna.";
     private const string Unfaithful="El borrador registrado no se puede reconstruir: ";
     private static readonly string[] Randoms=["marts.randomize","marts.randomize:special-only","marts.randomize-bp","marts.ban-ability-capsule"];
     private static readonly string[] Presets=["marts.add-rare-candies:expanded","marts.add-rare-candies:SM-fixed-slots","marts.add-ev-items:vitamins-252",
-        "marts.add-ev-items:SM-fixed-slots","marts.free-mega-stones",UsumMintItemPolicy.AddGeneralAction];
+        "marts.add-ev-items:SM-fixed-slots","marts.free-mega-stones",UsumMintItemPolicy.AddGeneralAction,GameMartService.SinglePurchaseAction];
     internal override IReadOnlyCollection<string> Types=>["shops.randomize","shops.presets"];
     private static string? Kind(JsonObject config)=>config["Kind"] is JsonValue v&&v.TryGetValue(out string? kind)?kind:null;
     private static string Action(JsonObject step)=>step["Action"] is JsonValue v&&v.TryGetValue(out string? action)?action:"";
@@ -286,11 +286,17 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
     private static string? Gen7(ProfileV2Operation op)
     {
         var config=op.Config;
+        // P1.4-D4-D: the white list alone (no step) is what the editor records when only the list changed; it needs the purchase limit.
+        bool whiteListOnly=op.Type=="shops.presets"&&config["Steps"] is JsonArray {Count:0}&&config["SinglePurchase"] is JsonValue sp&&sp.GetValueKind()==JsonValueKind.True;
         var c=CroMarker(new ProfileConfigCheck(config).Literal("Kind","shops7").Flag("SinglePurchase").List("SinglePurchaseExempt",1,ushort.MaxValue))
-            .Value("Steps",n=>n is JsonArray {Count:>0 and <=64} a&&a.All(s=>s is JsonObject),"debe ser una lista de 1 a 64 pasos");
+            .Value("Steps",n=>n is JsonArray {Count:<=64} a&&(a.Count>0||whiteListOnly)&&a.All(s=>s is JsonObject),"debe ser una lista de 1 a 64 pasos");
         if(c.Problem() is {} problem)return problem;
         var steps=Objects(config["Steps"]).ToArray();
-        if(Bool(config["SinglePurchase"])||config["SinglePurchaseExempt"]!.AsArray().Count>0||steps.Any(s=>Action(s)==GameMartService.SinglePurchaseAction))return SinglePurchase;
+        // The list is the effective one the editor recorded: it only exists with the purchase limit, and the limit is enabled once.
+        if(!Bool(config["SinglePurchase"])&&(config["SinglePurchaseExempt"]!.AsArray().Count>0||steps.Any(s=>Action(s)==GameMartService.SinglePurchaseAction)))
+            return "La lista blanca y el paso de compra única solo existen con «SinglePurchase» activado.";
+        if(steps.Count(s=>Action(s)==GameMartService.SinglePurchaseAction)>1)return "La compra única se activa una sola vez por operación.";
+        if(whiteListOnly)return null;
         for(int i=0;i<steps.Length;i++)
         {
             string action=Action(steps[i]);var step=new ProfileConfigCheck(steps[i],"Steps["+i+"].");
@@ -331,15 +337,19 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
     private static bool Mints(JsonObject config)=>Kind(config)=="shops7"?Objects(config["Steps"]).Any(s=>s["IncludeMints"] is {} m&&Bool(m)):Bool(config["IncludeMints"]);
 
     protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>
-        session.Generation==7?[RomFile(session,"Shop.cro"),TablePath(session,"item"),Crr(session)]:[..CodeFiles(session),TablePath(session,"item")];
+        session.Generation!=7?[..CodeFiles(session),TablePath(session,"item")]:
+        // P1.4-D4-D: with the purchase limit, the message of an exhausted item is added once in every language of the shop text bank.
+        session.GameConfiguration.USUM&&Kind(op.Config)=="shops7"&&Bool(op.Config["SinglePurchase"])?[RomFile(session,"Shop.cro"),TablePath(session,"item"),Crr(session),..SinglePurchaseShopText.Paths(session)]:
+        [RomFile(session,"Shop.cro"),TablePath(session,"item"),Crr(session)];
     protected override string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
         bool gen7=session.Generation==7;
         if((Kind(op.Config)=="shops7")!=gen7)return gen7?"La configuración es de tiendas de XY u ORAS.":"La configuración es de tiendas de Gen7.";
         if(gen7)
         {
-            var editor=new GameMartService(session);
-            if(editor.HasSinglePurchase)return "El proyecto ya tiene la compra única instalada. "+SinglePurchase;
+            _=new GameMartService(session);
+            // The purchase limit (and the white list) exist in Ultra Sun and Ultra Moon only; the editor refuses them elsewhere.
+            if(Bool(op.Config["SinglePurchase"])&&!session.GameConfiguration.USUM)return SinglePurchase;
         }
         else
         {
@@ -405,6 +415,7 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
                 case "marts.randomize-bp":editor.RandomizeShops(true,seed:Int(step["Seed"]),customPool:pool,banned:banned);break;
                 case "marts.ban-ability-capsule":editor.BanAbilityCapsule(Int(step["Seed"]),pool,banned);break;
                 case "marts.free-mega-stones":editor.FreeMegaStoneBP();break;
+                case GameMartService.SinglePurchaseAction:Installer(context,editor.SinglePurchaseSpecials);break;
                 case UsumMintItemPolicy.AddGeneralAction:editor.AddNatureMints();break;
                 // The two variants of each preset follow the game; the capture says which ran, and it must be the declared one.
                 case "marts.add-rare-candies:expanded":
@@ -412,12 +423,43 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
                 default:editor.AddVitamins252();break;
             }
         }
+        WhiteList(editor,op);
         using var mode=CroPreventiveIntegrity.Use(CroMode(op));
-        var preview=editor.Prepare();
+        // With the purchase limit, Prepare runs its installer (Shop.cro code and the text banks): its own checks refuse a project it cannot patch.
+        var preview=Bool(op.Config["SinglePurchase"])?Installer(context,editor.Prepare):editor.Prepare();
         var files=new List<(string,byte[])>{(editor.ShopPath,preview.Output)};
         if(preview.ItemOutput is not null)files.Add((TablePath(staged,"item"),preview.ItemOutput));
         files.AddRange(preview.ExtraFiles.Select(f=>(f.Path,f.Proposed())));
-        return Result(context,preview.Capture,files);
+        var result=Result(context,preview.Capture,files);
+        // What the purchase limit read without changing it (the text banks that already had the message; in legacy mode, the CRO inventory that
+        // rebuilds static.crr) is evidence of the run, with the fingerprints it read.
+        var kept=preview.ExtraFiles.Where(f=>!f.Changed).Select(f=>(f.Path,f.Fingerprint)).ToArray();
+        if(kept.Length==0)return result;
+        var evidence=ProfileNativeExecutor.Evidence(context,kept,preview.ExtraFiles.Where(f=>f.Changed).Select(f=>f.Path).Append(editor.ShopPath));
+        return result with {Reads=[..result.Reads,..evidence.Where(e=>!result.Reads.Contains(e))]};
+    }
+    /// <summary>P1.4-D4-D: the single purchase installer's own refusals (unverified Shop.cro, missing text bank) are an incompatible project, before writing.</summary>
+    private static T Installer<T>(ProfileUnitContext context,Func<T> run)
+    {
+        try{return run();}
+        catch(Exception e)when(e is InvalidDataException or NotSupportedException)
+        {throw new ProfileRunException("executor-incompatible","«"+context.Operation.Title+"» no se puede aplicar sobre este proyecto: "+e.Message+" No se ha escrito nada.",e);}
+    }
+    private static void Installer(ProfileUnitContext context,Action run)=>Installer(context,()=>{run();return 0;});
+    /// <summary>
+    /// The white list the editor recorded is the effective one after the operation: the pending list, or the one Shop.cro already had. It is set
+    /// only when it differs from the one the stage holds (or the operation is the list alone): then the original operation set it, because without
+    /// that the editor records the installed list. A hand edit alone (record.edit) never set it. The list is never recalculated from current values.
+    /// </summary>
+    private static void WhiteList(GameMartService editor,ProfileV2Operation op)
+    {
+        if(op.Type=="record.edit"||!Bool(op.Config["SinglePurchase"]))return;
+        var recorded=Ints(op.Config["SinglePurchaseExempt"]).Select(i=>(ushort)i).ToArray();
+        if(op.Config["Steps"] is JsonArray {Count:0}||!recorded.SequenceEqual(editor.SinglePurchaseExempt))
+        {
+            try{editor.SetSinglePurchaseExempt(recorded);}
+            catch(ArgumentException e){throw new ProfileRunException("executor-incompatible","La lista blanca registrada no es válida en este proyecto: "+e.Message+" No se ha escrito nada.",e);}
+        }
     }
     /// <summary>The values a hand step wrote, in the order the editor records them: removed slots first, then each row as it was left.</summary>
     private static void Hand(GameMartService editor,JsonObject step)

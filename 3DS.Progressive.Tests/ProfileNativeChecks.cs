@@ -400,13 +400,13 @@ internal static class ProfileNativeChecks
             await Refused(Configure(d,o=>o["Instruction"]=Gen7Adjustments.NoMegasActionId),GameVersion.USUM,Obedience,check,"Variants: «quitar Megas» is records.without-megas, not a Gen7 adjustment","config-invalid");
             await Refused(Configure(d,o=>o["Parameters"]!["Engine"]="otro"),GameVersion.USUM,Obedience,check,"Variants: another engine blocks","config-invalid");
         }
-        // trades.accept-any recorded by the USUM statics editor: known, valid, not executable in D4-A.
+        // trades.accept-any: the USUM variant runs since P1.4-D4-D (--profile-native-transversal-only); the Gen6 shape on a USUM project is refused with its reason.
         var usum=new ProfileAcceptAnyExecutor();
         using(var f=Project(GameVersion.USUM,_=>{}))
         {
             var reason=usum.Compatibility(null!,[new ProfileV2Operation(Guid.NewGuid().ToString("D"),"trades.accept-any","trades.accept-any@1","x",new JsonObject{["Scope"]="All",["Options"]=new JsonObject{["Offers"]=0}},
                 new(ProfileOperationRegistry.RngNone,null,null),[],[],[],[],[],new("complete",[]),new("exact"),"",null,null,null,null)],ProfileTarget.Of(Open(f)),Open(f));
-            check(reason==ProfileAcceptAnyExecutor.Usum,"Variants: the USUM trade hook is blocked with its reason ["+reason+"]");
+            check(reason is not null&&reason.Contains("XY u ORAS",StringComparison.Ordinal),"Variants: the X/Y-ORAS shape on a USUM project is refused with its reason ["+reason+"]");
         }
     }
 

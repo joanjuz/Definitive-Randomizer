@@ -37,7 +37,7 @@ internal sealed record ProfileMapVariant(string Type,string Instruction,int Gene
 /// </summary>
 internal sealed class ProfileMapExecutor:ProfileSecondaryExecutor
 {
-    internal const string ReminderIntegrity="El recordador de este proyecto necesita regenerar la integridad nativa CRO/CRR (code.bin o DllField.cro con un complemento instalado): se integra en P1.4-D4. No se ha escrito nada.";
+    internal const string ReminderIntegrity="El recordador de este proyecto necesita regenerar la integridad nativa CRO/CRR (code.bin o DllField.cro con un complemento instalado). El editor la regenera sin una autorización que el historial registre, así que no se reproduce desde un perfil (P1.4-D4-D): no se deduce de una integridad desactualizada. No se ha escrito nada.";
     internal const string Experimental="La zona de captura se registró en modo experimental (suelo sin precedente acreditado): no se reproduce.";
     internal const string WithoutSlots="El perfil no lleva la hierba que registró el editor: se genera con la semilla declarada y el historial registra la efectiva.";
     private static readonly CultureInfo Inv=CultureInfo.InvariantCulture;

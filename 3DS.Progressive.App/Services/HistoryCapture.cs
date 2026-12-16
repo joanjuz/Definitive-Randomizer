@@ -41,12 +41,21 @@ internal static class HistoryCapture
     internal static IDisposable Suppress(){Suppressed.Value++;return new Release();}
     internal static bool IsSuppressed=>Suppressed.Value>0||Environment.GetEnvironmentVariable("DEFINITIVE_BATCH_REPLAY")=="1";
     private sealed class Release:IDisposable{private bool _done;public void Dispose(){if(!_done){_done=true;Suppressed.Value--;}}}
+    private static readonly AsyncLocal<bool> Diverted=new();
+    /// <summary>
+    /// P1.4-D4-D R03: while a profile diverts an editor's commits to its stage (<see cref="ProjectHistory.Divert"/>), the editor's own description
+    /// of each commit, with the files it read and their fingerprints, still reaches the stage's sink. Nothing else of the suppression changes (the
+    /// replay's seeds, inputs and modes stay those of a replay) and nothing is recorded: the sink is the only reader, and it checks every read on
+    /// the stage itself.
+    /// </summary>
+    internal static IDisposable DescribeDiverted(){bool previous=Diverted.Value;Diverted.Value=true;return new Restore(previous);}
+    private sealed class Restore(bool previous):IDisposable{public void Dispose()=>Diverted.Value=previous;}
 
     /// <summary>The description that joins the commit of <paramref name="targets"/>; each applied proposal is a new application.</summary>
     internal static HistoryOperation? Describe(string root,CapturedOperation? capture,IReadOnlyList<FileChange> targets)
     {
-        if(capture is null||IsSuppressed)return null;
-        foreach(var inputs in capture.Inputs)inputs.EnsureIntact();
+        if(capture is null||IsSuppressed&&!Diverted.Value)return null;
+        if(!IsSuppressed)foreach(var inputs in capture.Inputs)inputs.EnsureIntact();
         // Previous fingerprints: of every file the commit may write, and of the other files that were read.
         var files=targets.Select(f=>(f.Path,f.Fingerprint)).Concat(capture.Reads)
             .Select(f=>new HistoryReference("file",Reference(root,f.Path),Convert.ToHexString(f.Fingerprint)))

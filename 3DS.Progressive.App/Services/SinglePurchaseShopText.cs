@@ -8,6 +8,12 @@ internal static class SinglePurchaseShopText
 {
     internal const int Bank=95;
     private static readonly string[] Messages=["この道具はもう買いました。","このどうぐはもうかいました。","You already bought this item.","Vous avez déjà acheté cet objet.","Hai già comprato questo strumento.","Du hast dieses Item bereits gekauft.","Ya compraste este objeto.","이미 구입한 도구입니다.","你已经购买过这个道具了。","你已經購買過這個道具了。"];
+    /// <summary>The text archives <see cref="Prepare"/> reads and may write: the shop bank of every language (P1.4-D4-D: what a profile may write).</summary>
+    internal static IEnumerable<string> Paths(GameProjectSession project)
+    {
+        var config=project.GameConfiguration;var reference=config.GetGARCReference("gametext");
+        return Enumerable.Range(0,Messages.Length).Select(language=>Path.Combine(config.RomFS,reference.GetRelativeGARC(language).Reference)).Distinct(StringComparer.OrdinalIgnoreCase);
+    }
     internal static (ushort Id,IReadOnlyList<FileChange> Files) Prepare(GameProjectSession project,ushort? existing)
     {
         if(!project.GameConfiguration.USUM)throw new NotSupportedException("Las compras únicas de tiendas especiales requieren USUM.");

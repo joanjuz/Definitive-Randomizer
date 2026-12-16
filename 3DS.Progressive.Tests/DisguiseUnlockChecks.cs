@@ -26,7 +26,7 @@ internal static class DisguiseUnlockChecks
     }
 
     /// <summary>A minimal CRO: header at 0x80, code 0x180–0x200, read-only 0x200–0x280, data 0x280–0x300; inline hashes rebuilt.</summary>
-    private static byte[] SyntheticCro(byte seed)
+    internal static byte[] SyntheticCro(byte seed)
     {
         byte[] c = new byte[0x300]; "CRO0"u8.CopyTo(c.AsSpan(0x80));
         foreach (var (o, v) in new[] { (0xB0, 0x180), (0xB4, 0x80), (0xB8, 0x280), (0xBC, 0x80), (0xC0, 0x200) }) BitConverter.GetBytes(v).CopyTo(c, o);

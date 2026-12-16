@@ -125,7 +125,7 @@ internal static class ProfileV2FromHistory
         // ---- one effective operation --------------------------------------------------------------------------------
 
         private void Regular(HistoryEntry entry,HistoryOperationRecord op,IReadOnlyList<HistoryEntry> written,JsonObject config,
-            IReadOnlyList<HistoryReference> dependencies,IReadOnlyList<HistoryReference> recorded,List<ProfileV2Omission> omissions,IEnumerable<string>? instances=null)
+            IReadOnlyList<HistoryReference> dependencies,IReadOnlyList<HistoryReference> recorded,List<ProfileV2Omission> omissions,IEnumerable<string>? instances=null,string? croMarker=null)
         {
             void Out(string code,string reason){foreach(var e in written)Lose(e,op,code,reason);}
             if(_registry.Find(op.Type) is not {} c){Out("type-unknown","Tipo sin contrato de perfil: "+op.Type+".");return;}
@@ -151,7 +151,7 @@ internal static class ProfileV2FromHistory
             ProfileV2CroIntegrity? cro=null;
             if(c.CroModes.Count>0)
             {
-                string? marker=entry.Parameters.GetValueOrDefault(CroPreventiveIntegrity.Key)??Text(config["Parameters"]?[CroPreventiveIntegrity.Key])??Text(config["Settings"]?[CroPreventiveIntegrity.Key])??
+                string? marker=croMarker??entry.Parameters.GetValueOrDefault(CroPreventiveIntegrity.Key)??Text(config["Parameters"]?[CroPreventiveIntegrity.Key])??Text(config["Settings"]?[CroPreventiveIntegrity.Key])??
                     // The capture of an editor, and so the record of an applied profile, keeps the mode in the configuration (INTEG-CRO-04).
                     Text(config[CroPreventiveIntegrity.Key]);
                 if(marker is CroPreventiveIntegrity.Preventive or CroPreventiveIntegrity.Legacy)cro=new(ProfileV2.CroScheme,marker);
@@ -318,10 +318,45 @@ internal static class ProfileV2FromHistory
                 foreach(var p in all)Lose(p.Entry,p.Op,"block-precondition",blocked);
                 return;
             }
+            // P1.4-D4-D: the CRO/CRR mode of Gen7 studio shops is the one recorded in the journal (INTEG-CRO-04) by the parts that wrote a CRO or
+            // static.crr, and only by them: a part that wrote neither accredits no mode. Never deduced: when those parts carry none, the operation
+            // has no mode (and stays blocked); when they disagree, or only some of them carry one, the block is not carried over.
+            var native=all.Where(p=>p.Entry.Files.Any(f=>NativeCro(f.Path))).ToArray();
+            var marks=native.Select(p=>p.Entry.Parameters.GetValueOrDefault(CroPreventiveIntegrity.Key)).ToArray();
+            var modes=marks.OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
+            if(modes.Length>1||modes.Length==1&&marks.Any(m=>m is null))
+            {
+                string why=modes.Length>1?"registran modos de integridad CRO/CRR distintos ("+string.Join(", ",modes)+")":"no registran todas el modo de integridad CRO/CRR («"+modes[0]+"» en unas, ninguno en otras)";
+                foreach(var p in all)Lose(p.Entry,p.Op,"cro-invalid","Las partes del template que escribieron un CRO "+why+": no se elige uno.");
+                return;
+            }
+            string? croMarker=modes.Length==1&&op.Type=="template.authored"&&Text(config["TemplateKind"])=="Shops"&&_family is "SM" or "USUM"?modes[0]:null;
             var omissions=new List<ProfileV2Omission>();
             _notes.Add("Template compuesto «"+Title(entry,op.Type)+"»: una operación con sus "+(all.Length-1).ToString(CultureInfo.InvariantCulture)+" partes.");
-            Regular(entry,op,all.Select(p=>p.Entry).ToArray(),config,all.SelectMany(p=>p.Op.Dependencies).ToArray(),
-                all.SelectMany(p=>p.Op.Preconditions).DistinctBy(r=>(r.Kind,r.Ref)).ToArray(),omissions,all.Select(p=>p.Op.InstanceId));
+            Regular(entry,op,all.Select(p=>p.Entry).ToArray(),config,BlockReads(all),
+                all.SelectMany(p=>p.Op.Preconditions).DistinctBy(r=>(r.Kind,r.Ref)).ToArray(),omissions,all.Select(p=>p.Op.InstanceId),croMarker);
+        }
+
+        private static bool NativeCro(string path)=>System.IO.Path.GetExtension(path).Equals(".cro",StringComparison.OrdinalIgnoreCase)||
+            System.IO.Path.GetFileName(path).Equals("static.crr",StringComparison.OrdinalIgnoreCase);
+        /// <summary>
+        /// P1.4-D4-D R03: the inputs of a composed block are what each part read of the state the block starts from. A part's read of a file an
+        /// earlier part wrote is an intermediate state (it was checked when that part ran) and never an initial condition; the first part to read
+        /// a file of the initial state gives its fingerprint.
+        /// </summary>
+        private static HistoryReference[] BlockReads(IReadOnlyList<(HistoryEntry Entry,HistoryOperationRecord Op)> parts)
+        {
+            var written=new List<string>();var reads=new List<HistoryReference>();
+            foreach(var (entry,op) in parts)
+            {
+                foreach(var r in op.Dependencies)
+                {
+                    if(r.Kind is "file" or "record"&&written.Any(w=>ProjectFileNames.Same(w,File(r.Ref))))continue;
+                    if(reads.All(x=>x.Kind!=r.Kind||!string.Equals(x.Ref,r.Ref,StringComparison.OrdinalIgnoreCase)))reads.Add(r);
+                }
+                foreach(var f in entry.Files)written.Add(File(f.Path));
+            }
+            return reads.ToArray();
         }
 
         private static string? BlockPreconditionProblem(IReadOnlyList<(HistoryEntry Entry,HistoryOperationRecord Op)> parts)

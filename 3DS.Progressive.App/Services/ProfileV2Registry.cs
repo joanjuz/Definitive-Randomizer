@@ -76,7 +76,8 @@ internal sealed class ProfileOperationRegistry
         // Highest potential capacity per type (HISTORIAL_V3_MATRIZ.md). Random types are «seeded» unless the matrix says otherwise.
         var potential=new Dictionary<string,string>(StringComparer.Ordinal){["moves.randomize"]="exact"};
         // Reserved CRO/CRR integrity modes (INTEG-CRO-04, HOTFIX-03): the operations whose recipes carry the marker today, and the block.
-        string[] cro=["record.edit","shops.randomize","shops.presets","tutors.randomize","tutors.presets","statics.randomize","patch.player-level-caps",LegacyBlock];
+        // P1.4-D4-D: studio templates, for their Gen7 shops only (the mode their part recorded; the executor refuses it anywhere else).
+        string[] cro=["record.edit","shops.randomize","shops.presets","tutors.randomize","tutors.presets","statics.randomize","patch.player-level-caps",LegacyBlock,"template.authored"];
         // Never in a profile: they carry or restore game content, or are local by contract (HISTORIAL_EXTENSION_V3.md).
         var local=new Dictionary<string,string>(StringComparer.Ordinal)
         {

@@ -123,7 +123,7 @@ public sealed partial class ProjectHistory
             if(block is not null)
             {
                 // An application made of several commits is described once; its inner operations are not.
-                operation=block.Describe(_root,actual,options.ContainsKey("RecordTemplateUse"));
+                operation=block.Describe(_root,actual,options.ContainsKey("RecordTemplateUse"),operation?.Dependencies);
                 described=operation is null?null:Describe(operation);
             }
             // Everything that is not a data editor with its own description is described here, from the same data the journal records.

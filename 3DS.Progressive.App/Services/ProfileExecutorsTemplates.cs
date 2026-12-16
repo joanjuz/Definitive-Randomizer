@@ -22,6 +22,8 @@ internal static class Profile3dsTemplates
     /// <summary>The path the move balance writes its descriptions to: always the Spanish text bank, as the service does.</summary>
     internal static string DescriptionBank(GameProjectSession session)=>
         Path.Combine(session.GameConfiguration.RomFS,session.GameConfiguration.GetGARCReference("gametext").GetRelativeGARC(6).Reference);
+    /// <summary>The battle CRO a BattlePatch that changes code rewrites (P1.4-D4-D): Battle.cro in Gen7, DllBattle.cro in Gen6, as the move service does.</summary>
+    internal static string BattleCro(GameProjectSession session)=>Path.Combine(session.GameConfiguration.RomFS,session.Generation==7?"Battle.cro":"DllBattle.cro");
 }
 
 /// <summary>
@@ -32,7 +34,9 @@ internal static class Profile3dsTemplates
 /// </summary>
 internal sealed class ProfileTemplateCsvExecutor:ProfileSecondaryExecutor
 {
-    internal const string Native="Este balance necesita mecánicas de combate nativas (Battle.cro o DllBattle.cro): se integran en P1.4-D4. No se ha escrito nada.";
+    internal const string Native="Este balance necesita mecánicas de combate nativas y el proyecto no tiene su archivo de combate (Battle.cro o DllBattle.cro).";
+    /// <summary>The settings ask the battle code the CSV names (BattlePatches): the battle CRO may be written.</summary>
+    internal static bool BattleCode(JsonObject config)=>config["Settings"]?["BattlePatches"] is JsonValue v&&v.GetValueKind()==JsonValueKind.True;
     internal const string NoContent="El registro usa el balance predeterminado de la aplicación sin su contenido (registro anterior a su incorporación): no se acredita ni se sustituye por el instalado.";
     private static readonly string[] Origins=["custom","bundled-file","built-in"];
     private static readonly HashSet<string> SettingNames=typeof(BatchSettings).GetProperties().Select(p=>p.Name).ToHashSet(StringComparer.Ordinal);
@@ -83,6 +87,8 @@ internal sealed class ProfileTemplateCsvExecutor:ProfileSecondaryExecutor
         if(Kind(op.Config)==TemplateApplicationHistory.Evolutions)return [TablePath(session,"evolution")];
         var files=new List<string>{TablePath(session,"move")};
         if(op.Config["Settings"]?["MoveDescriptions"] is JsonValue v&&v.GetValueKind()==JsonValueKind.True)files.Add(Profile3dsTemplates.DescriptionBank(session));
+        // P1.4-D4-D: the native battle mechanics write the battle CRO, with the move service's own checks (signatures, versions, inline hashes in XY).
+        if(BattleCode(op.Config)&&File.Exists(Profile3dsTemplates.BattleCro(session)))files.Add(Profile3dsTemplates.BattleCro(session));
         return files;
     }
 
@@ -124,7 +130,8 @@ internal sealed class ProfileTemplateCsvExecutor:ProfileSecondaryExecutor
         {
             var service=new GameMoveService(session);
             var wanted=config["Scope"] is JsonArray ids?ids.Select(Int).ToHashSet():null;
-            if(patches.Where(p=>wanted is null||wanted.Contains(p.Move)).Any(p=>service.NeedsExternalBattle(p,settings.ExplicitBattlePatchSelection)))return Native;
+            // P1.4-D4-D: the battle code runs with the move service, as the editor runs it; a project without the battle CRO cannot.
+            if(patches.Where(p=>wanted is null||wanted.Contains(p.Move)).Any(p=>service.NeedsExternalBattle(p,settings.ExplicitBattlePatchSelection))&&!File.Exists(Profile3dsTemplates.BattleCro(session)))return Native;
         }
         return null;
     }
@@ -142,14 +149,23 @@ internal sealed class ProfileTemplateCsvExecutor:ProfileSecondaryExecutor
             var settings=config["Settings"]!.Deserialize<BatchSettings>()!;
             var service=new GameMoveService(staged);var ids=Scope(config,service.Entries.Select(e=>e.Id));
             BatchPreview preview;
-            if(builtIn)preview=service.PreviewBuiltInBalance(settings with {Seed=0,TemplatePath=null},ids);
-            else
+            try
             {
-                string name=Custom(config)?Str(config["Source"]!["FileName"]):"moves.csv";
-                string path=Path.Combine(context.Stage.NewWorkspace(),name);File.WriteAllBytes(path,used);
-                preview=service.PreviewMoves(BatchAction.MoveBalance,settings with {Seed=0,TemplatePath=path},ids);
+                if(builtIn)preview=service.PreviewBuiltInBalance(settings with {Seed=0,TemplatePath=null},ids);
+                else
+                {
+                    string name=Custom(config)?Str(config["Source"]!["FileName"]):"moves.csv";
+                    string path=Path.Combine(context.Stage.NewWorkspace(),name);File.WriteAllBytes(path,used);
+                    preview=service.PreviewMoves(BatchAction.MoveBalance,settings with {Seed=0,TemplatePath=path},ids);
+                }
             }
-            if(preview.AdditionalFiles.Any(f=>Path.GetExtension(f.Path) is ".cro" or ".crr"))throw new ProfileRunException("native-mechanic-unsupported",Native);
+            // P1.4-D4-D: the move service's own checks of the battle CRO (signatures, versions) refuse a project it cannot patch, before writing.
+            catch(Exception e)when(BattleCode(config)&&e is InvalidDataException or NotSupportedException)
+            {throw new ProfileRunException("executor-incompatible","«"+op.Title+"» no se puede aplicar sobre este archivo de combate: "+e.Message+" No se ha escrito nada.",e);}
+            // The battle CRO is the only native file the balance writes; static.crr is never touched by it (it has no CRO/CRR mode).
+            if(preview.AdditionalFiles.Any(f=>f.Changed&&(Path.GetExtension(f.Path).Equals(".crr",StringComparison.OrdinalIgnoreCase)||Path.GetExtension(f.Path).Equals(".cro",StringComparison.OrdinalIgnoreCase)&&
+                !Path.GetFullPath(f.Path).Equals(Path.GetFullPath(Profile3dsTemplates.BattleCro(staged)),StringComparison.OrdinalIgnoreCase))))
+                throw new ProfileRunException("undeclared-write","El balance escribiría un archivo nativo distinto de su archivo de combate. No se ha escrito nada.");
             string table=TablePath(staged,"move");var game=staged.GameConfiguration;
             files=[(table,GarcTransaction.Build(File.ReadAllBytes(table),game.GetGARCReference("move"),preview.CopyRecords(),!game.XY)),..preview.AdditionalFiles.Select(f=>(f.Path,f.Proposed()))];
             capture=preview.Capture;
@@ -194,8 +210,14 @@ internal sealed class ProfileTemplateCsvExecutor:ProfileSecondaryExecutor
 /// </summary>
 internal sealed class ProfileAuthoredTemplateExecutor:ProfileSecondaryExecutor
 {
-    internal const string ShopCro="Las tiendas de Gen7 escriben Shop.cro y static.crr, y el estudio no registró el modo de integridad CRO/CRR con el que se aplicó (el editor usa el preventivo; un registro sin marca es el heredado): no se reproducen sin elegir uno por la fuerza (P1.4-D4).";
-    internal const string Native="Este template pide mecánicas de combate nativas (BattlePatch con cambios de código): se integran en P1.4-D4. No se ha escrito nada.";
+    internal const string ShopCro="Las tiendas de Gen7 escriben Shop.cro y static.crr, y este template del estudio no registró el modo de integridad CRO/CRR con el que se aplicó (las partes anteriores a INTEG-CRO-04 no lo llevan): no se reproduce eligiendo uno por la fuerza.";
+    internal const string Native="Este template pide mecánicas de combate nativas (BattlePatch con cambios de código) y el proyecto no tiene su archivo de combate (Battle.cro o DllBattle.cro). No se ha escrito nada.";
+    /// <summary>
+    /// P1.4-D4-D: Gen7 shops of the studio run with the CRO/CRR mode their part recorded (the journal of the commit that wrote Shop.cro carries
+    /// <c>CroIntegrity</c> since INTEG-CRO-04), declared by the operation in <c>cro</c>. Without it they stay blocked; no other template writes a CRO
+    /// with a mode, so none declares one.
+    /// </summary>
+    private static bool Gen7Shops(ProfileV2Operation op,GameProjectSession session)=>Str(op.Config["TemplateKind"])=="Shops"&&session.Generation==7;
     private static readonly HashSet<string> Properties=typeof(AuthoredTemplate).GetProperties().Where(p=>p.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute),false).Length==0)
         .Select(p=>p.Name).ToHashSet(StringComparer.Ordinal);
     internal override IReadOnlyCollection<string> Types=>["template.authored"];
@@ -209,7 +231,7 @@ internal sealed class ProfileAuthoredTemplateExecutor:ProfileSecondaryExecutor
         // The seed that runs is the one of the operation; the configuration keeps the same one, so a record never says two.
         if(op.Rng.Seed is not {Scheme:RngContext.LegacyScheme} seed)return "El template del estudio se reproduce con su semilla legacy-int32.";
         if(seed.Seed32!=Int(op.Config["Seed"]))return "«Seed» no corresponde a la semilla de la operación: se sustituyen las dos o ninguna.";
-        return op.Cro?.Mode==CroPreventiveIntegrity.Preventive?"Los templates del estudio se grabaron con el comportamiento CRO histórico: no admiten el modo preventivo.":null;
+        return op.Cro is not null&&Str(op.Config["TemplateKind"])!="Shops"?"Solo las tiendas del estudio escriben un CRO con modo de integridad: este template no admite «cro».":null;
     }
 
     /// <summary>The template the profile embeds, read strictly: no field the template does not have, and its own checks on this project.</summary>
@@ -233,7 +255,7 @@ internal sealed class ProfileAuthoredTemplateExecutor:ProfileSecondaryExecutor
     {
         switch(Str(op.Config["TemplateKind"]))
         {
-            case "Moves":return [TablePath(session,"move"),Profile3dsTemplates.DescriptionBank(session)];
+            case "Moves":return [TablePath(session,"move"),Profile3dsTemplates.DescriptionBank(session),..new[]{Profile3dsTemplates.BattleCro(session)}.Where(File.Exists)];
             case "Evolutions":return [TablePath(session,"evolution")];
             case "Stats":return [TablePath(session,"personal")];
             case "FieldItems":return new ProfileFieldItemsExecutor().MayWrite(op with {Type="field-items.randomize",Config=new JsonObject()},session)!.Select(r=>Path.Combine(session.ProjectRoot,r));
@@ -245,24 +267,51 @@ internal sealed class ProfileAuthoredTemplateExecutor:ProfileSecondaryExecutor
     {
         var (t,problem)=Parse(ProfileV2Legacy.Bytes(d.Embedded[op.Embedded[0]]),op.Config,session);
         if(t is null)return problem;
-        if(ExternalBattle(t))return Native;
-        if(t.Kind=="Shops"&&session.Generation==7)return ShopCro;
-        // The editor's own preview on this project: nothing is written.
+        if(ExternalBattle(t)&&!File.Exists(Profile3dsTemplates.BattleCro(session)))return Native;
+        if(Gen7Shops(op,session)&&op.Cro is null)return ShopCro;
+        if(op.Cro is not null&&!Gen7Shops(op,session))return "Las tiendas del estudio solo escriben un CRO en Sol, Luna, Ultra Sol y Ultra Luna: el modo CRO declarado no se aplicaría.";
+        // The editor's own preview on this project, with the same CRO/CRR mode as the run (R01): never the ambient one. Nothing is written.
         using var isolated=pk3DS.Core.Randomizers.RngScope.Enter(Int(op.Config["Seed"]));
-        t.Run(session,Int(op.Config["Seed"]),true);
+        using(Mode(op,session))t.Run(session,Int(op.Config["Seed"]),true);
         return null;
     }
+
+    /// <summary>
+    /// P1.4-D4-D R01: the CRO/CRR mode a template runs with, the same in the plan's preview and in the run: the recorded one for Gen7 shops,
+    /// legacy (the historical behaviour) for every other template. Never the ambient mode, never the editor's default.
+    /// </summary>
+    internal static string Effective(ProfileV2Operation op,GameProjectSession session)=>Gen7Shops(op,session)&&op.Cro is {} cro?cro.Mode:CroPreventiveIntegrity.Legacy;
+    /// <summary>The scope of <see cref="Effective"/>: it restores the previous mode when disposed, also after an exception.</summary>
+    private static IDisposable Mode(ProfileV2Operation op,GameProjectSession session)=>
+        CroPreventiveIntegrity.Use(Effective(op,session)==CroPreventiveIntegrity.Preventive?CroIntegrityMode.Preventive:CroIntegrityMode.Legacy);
 
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
         var op=context.Operation;
         var (t,problem)=Parse(context.Content(op.Embedded[0]),op.Config,staged);
         if(t is null)throw new ProfileRunException("executor-incompatible",problem+" No se ha escrito nada.");
-        if(ExternalBattle(t))throw new ProfileRunException("native-mechanic-unsupported",Native);
+        bool shops7=Gen7Shops(op,staged);
+        if(shops7&&op.Cro is null)throw new ProfileRunException("executor-incompatible",ShopCro+" No se ha escrito nada.");
+        string mode=Effective(op,staged);
         int seed=Rng(context).Seed32;
         var commits=new List<ProjectHistory.StagedCommit>();
+        // R03: what the inner editors read without writing it, with the fingerprint they read it with, checked on the stage as it was for that part.
+        // A read of a file an earlier part of this run wrote is an intermediate state: checked, never recorded as an input of the operation.
+        var reads=new List<(string Path,byte[] Fingerprint)>();var written=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         void Sink(ProjectHistory.StagedCommit commit)
         {
+            // A part that wrote a CRO with a mode must have run with the declared one (never the editor's default); Gen7 shops that wrote one record it.
+            bool cro=commit.Files.Any(f=>f.Changed&&(Path.GetExtension(f.Path).Equals(".cro",StringComparison.OrdinalIgnoreCase)||Path.GetFileName(f.Path).Equals("static.crr",StringComparison.OrdinalIgnoreCase)));
+            if(commit.Parameters.TryGetValue(CroPreventiveIntegrity.Key,out var ran)&&ran!=mode)
+                throw new ProfileRunException("execution-mismatch","El template escribió un CRO con el modo «"+ran+"» y la operación declara «"+mode+"». No se ha escrito nada.");
+            if(shops7&&cro&&ran is null)
+                throw new ProfileRunException("execution-mismatch","Las tiendas escribieron un CRO sin registrar el modo de integridad CRO/CRR con el que se aplicaron. No se ha escrito nada.");
+            var changed=commit.Files.Where(f=>f.Changed).Select(f=>f.Path).ToArray();
+            var described=(commit.Operation?.Dependencies??[]).Where(r=>r.Kind=="file"&&r.Sha256 is {Length:64}&&!r.Ref.StartsWith("external:",StringComparison.Ordinal))
+                .Select(r=>(Path:Path.GetFullPath(Path.Combine(staged.ProjectRoot,r.Ref)),Fingerprint:Convert.FromHexString(r.Sha256!)));
+            foreach(var read in ProfileMapExecutor.VerifiedReads(context.Stage.Root,context.Stage.Read,described,changed))
+                if(!written.Contains(read.Path)&&reads.All(r=>!string.Equals(r.Path,read.Path,StringComparison.OrdinalIgnoreCase)))reads.Add(read);
+            foreach(string path in changed)written.Add(Path.GetFullPath(path));
             foreach(var file in commit.Files.Where(f=>f.Changed))
             {
                 string relative=Path.GetRelativePath(context.Stage.Root,file.Path);
@@ -274,14 +323,15 @@ internal sealed class ProfileAuthoredTemplateExecutor:ProfileSecondaryExecutor
         }
         using(var isolated=Isolate(context))
         using(ProjectHistory.Divert(staged.ProjectRoot,Sink))
-        using(CroPreventiveIntegrity.Use(CroIntegrityMode.Legacy))
+        using(HistoryCapture.DescribeDiverted())
+        using(Mode(op,staged))
         {
             try{t.Run(staged,seed,false);}
             catch(Exception e)when(e is ArgumentException or InvalidDataException or InvalidOperationException or NotSupportedException or IOException)
             {throw new ProfileRunException("executor-incompatible","El template no se puede aplicar sobre el estado que dejan las operaciones anteriores: "+e.Message+" No se ha escrito nada.",e);}
         }
         // The same description as the studio records at its closing record: what ran, with the seed that ran.
-        var capture=HistoryBlock.AuthoredCapture(t,seed) with {Coverage="complete",Potential="seeded",Reason=HistoryCapture.SessionTables};
+        var capture=HistoryBlock.AuthoredCapture(t,seed) with {Coverage="complete",Potential="seeded",Reason=HistoryCapture.SessionTables,Reads=reads.Where(r=>!written.Contains(r.Path)).ToArray()};
         return Result(context,capture,[]);
     }
 }

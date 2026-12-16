@@ -75,6 +75,14 @@ internal static class HistoryRegistryCapture
         bool recipes=type=="patch.cro-recipes";
         // HOTFIX-02: the authorized integrity repair is recorded (RepairIntegrity and its details are in Parameters), but recipes do not
         // replay it until profiles integrate it (P1.4), so the entry does not claim exact reproduction.
+        // P1.4-D4-D: Profile V2 reproduces the Disguise installer's repair when it recorded its authorization (RepairIntegrity=1) and its details;
+        // recipes and Batch still do not. Only the complete record the installer writes counts; entries recorded before keep what they said.
+        if(type=="patch.disguise"&&parameters.GetValueOrDefault(GameDisguiseUnlockService.RepairKey)=="1"&&
+            new[]{"IntegrityRepair","IntegrityBattleHeader","IntegrityInventory"}.All(parameters.ContainsKey))return new(type,config)
+        {
+            Preconditions=HistoryRecords.Before(root,files),Coverage="complete",Potential="exact",
+            Reason="Incluye la reparación asistida de integridad CRO/CRR autorizada en el instalador: la reproduce un perfil (P1.4-D4-D), no las recetas ni Batch."
+        };
         if(parameters.ContainsKey("IntegrityRepair"))return new(type,config)
         {
             Preconditions=HistoryRecords.Before(root,files),Coverage="partial",Potential="none",
