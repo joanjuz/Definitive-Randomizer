@@ -26,7 +26,7 @@ internal sealed class TrainerLogicHost
         string templates=Path.Combine(_work,"Templates");Directory.CreateDirectory(templates);
         foreach(string name in new[]{"trainer_held_items.txt","trainer_better_movesets.txt"})
         {
-            string source=Path.Combine(AppContext.BaseDirectory,"Templates",name),target=Path.Combine(templates,name);
+            string source=Path.Combine(InstalledTablesFolder,name),target=Path.Combine(templates,name);
             if(File.Exists(source)&&!File.Exists(target))File.Copy(source,target);
         }
         return Main.Enter(_work,_config);
@@ -214,7 +214,20 @@ internal sealed class TrainerLogicHost
     internal string? LastMovePowerReport {get;private set;}
     /// <summary>The tables installed with the application that the last run read (Gen6 only: Gen7 has none), with the hash of what it read.</summary>
     internal IReadOnlyList<(string Name,string Sha256)> LastInstalledTables {get;private set;}=[];
+    /// <summary>Where the tables installed with the application are (a test seam may point elsewhere).</summary>
+    internal static string InstalledTablesFolder {get;set;}=Path.Combine(AppContext.BaseDirectory,"Templates");
     internal const string HeldItemsTable="trainer_held_items.txt",BetterMovesetsTable="trainer_better_movesets.txt";
+    /// <summary>
+    /// The SHA-256 of what the Gen6 engine would read now as <paramref name="name"/>: the table installed with the application, or the
+    /// default one the engine writes (UTF-8 without BOM) when it is not installed. Null for any other name.
+    /// </summary>
+    internal static string? InstalledTableSha256(string name)
+    {
+        if(name is not (HeldItemsTable or BetterMovesetsTable))return null;
+        string path=Path.Combine(InstalledTablesFolder,name);
+        byte[] bytes=File.Exists(path)?File.ReadAllBytes(path):new System.Text.UTF8Encoding(false).GetBytes(name==HeldItemsTable?TrainerHeldItemTemplate.DefaultText:TrainerBetterMovesetTemplate.DefaultText);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+    }
     internal IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> MovePowerRanges()
     {
         if(_template is null)_=Options();

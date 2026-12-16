@@ -345,7 +345,7 @@ Todos en XY, ORAS, SM y USUM. Entrenadores requiere Windows.
 
 **Templates incorporados.** Se comprueban antes de usar sus reglas, con la versión, el juego y los rangos que exige el editor.
 - Entrenadores: además, lectura estricta (un miembro desconocido bloquea) y ninguna regla de un entrenador inexistente.
-- Wild: las propiedades que el formato v1 no define se admiten, porque el editor las conserva por contrato y el motor no las lee. Desde P1.4-E también las de cada rango (`WildRangeV1`): al reconstruir los rangos desde las opciones, una fila conserva las suyas por posición (en orden de nivel) si no se añadieron ni quitaron filas. Si cambió el número de filas, solo las conserva una fila que quedó exactamente igual; las de una fila dividida, fusionada o quitada se van con esa edición.
+- Wild: las propiedades que el formato v1 no define se admiten, porque el editor las conserva por contrato y el motor no las lee. Desde P1.4-E también las de cada rango (`WildRangeV1`), nunca por posición. Una fila reconstruida desde las opciones es la misma fila cargada si tiene los mismos cinco valores (únicos a ambos lados) o, si no, el mismo intervalo de niveles (único entre las filas aún sin pareja): así se acreditan una fila editada y una reordenada. Una fila nueva no recibe ninguna. Las propiedades de una fila sin pareja acreditable (eliminada, dividida, combinada, con otros niveles o indistinguible de otra) no pasan a ninguna: la captura queda `partial` y su motivo las enumera. El perfil conserva la limitación y se ejecuta como se registró.
 
 **Compatibilidad en el staging.** Todo lo que depende del proyecto se comprueba al planificar y otra vez sobre el estado que dejan las operaciones anteriores.
 
@@ -371,8 +371,14 @@ Los campos del motor de evoluciones que la variante registrada no lee se complet
 
 **Tablas instaladas de entrenadores (P1.4-E).**
 - Solo las lee el motor Gen6: `trainer_held_items.txt` con objetos aleatorios y `trainer_better_movesets.txt` con movesets mejorados sin probabilidad global. El motor Gen7 no lee ninguna.
-- El historial registra la huella de lo que el motor leyó (la tabla instalada o, si falta, la predeterminada que crea) como dependencia `external:<nombre>`. Es evidencia contextual, nunca precondición: el commit no la comprueba y `InputsMatch` no la cuenta.
-- El runner la conserva en el perfil reconstruido y la compara con la del perfil: con la misma huella no avisa; con otra, avisa de que los objetos o movesets pueden diferir, sin bloquear; un perfil anterior sin ella conserva el aviso general.
+- La tabla se lee una sola vez: las reglas y la huella salen de los mismos bytes, decodificados como `File.ReadAllLines`.
+- El historial registra la huella de lo que el motor leyó (la tabla instalada o, si falta, la predeterminada que crea) como dependencia `external:<nombre>`. Es evidencia contextual, nunca precondición: el commit no la comprueba y nunca bloquea una ejecución.
+- Al planificar, el ejecutor calcula la huella de lo que leería ahora y `InputsMatch` la cuenta: igual, `true` si lo demás coincide; distinta, `false` con la nota de que la reproducción exacta no se puede acreditar. Un perfil Gen6 que no registra ninguna tabla nunca pasa de `null`. El potencial no cambia y nada queda verificado.
+- Al ejecutar, el runner conserva en el perfil reconstruido lo que se leyó y avisa:
+  - con otra huella, de que los objetos o movesets pueden diferir, y de que la tabla no está instalada si el motor usó la predeterminada;
+  - con una tabla registrada que no se leyó, de que el contexto original no se reproduce;
+  - con un perfil anterior sin huella, con el aviso general.
+- Gen7 no registra ni avisa nada.
 
 ## Editores secundarios (P1.4-C4)
 

@@ -18,6 +18,8 @@ public sealed class TrainerBetterMovesetTemplate
     public IReadOnlyList<string> Warnings { get; }
     /// <summary>SHA-256 of the table file this template was read from; null for the chance chosen in the interface.</summary>
     internal string SourceSha256 { get; private set; }
+    internal int RuleCount => Rules.Length;
+    internal static string DefaultText => GetDefaultTemplate();
 
     private TrainerBetterMovesetTemplate(IEnumerable<TrainerBetterMovesetRule> rules, IReadOnlyList<string> warnings)
     {
@@ -74,7 +76,7 @@ public sealed class TrainerBetterMovesetTemplate
         return Load(path, warnings);
     }
 
-    private static TrainerBetterMovesetTemplate Load(string path, List<string> warnings)
+    internal static TrainerBetterMovesetTemplate Load(string path, List<string> warnings)
     {
         var rules = new List<TrainerBetterMovesetRule>();
 
@@ -82,8 +84,8 @@ public sealed class TrainerBetterMovesetTemplate
         string sha;
         try
         {
-            lines = File.ReadAllLines(path);
-            sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)));
+            // One snapshot: the rules are read from exactly the bytes whose hash is recorded.
+            (lines, sha) = TrainerTableSnapshot.Read(path);
         }
         catch (Exception ex)
         {

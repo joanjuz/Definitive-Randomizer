@@ -87,7 +87,7 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
     /// read, recorded as <c>external:&lt;name&gt;</c>. The commit does not check them (they are not project files).
     /// </summary>
     internal static IEnumerable<(string Path,byte[] Fingerprint)> InstalledTableReads(IEnumerable<(string Name,string Sha256)> tables)=>
-        tables.Select(t=>(System.IO.Path.Combine(AppContext.BaseDirectory,"Templates",t.Name),Convert.FromHexString(t.Sha256)));
+        tables.Select(t=>(System.IO.Path.Combine(ProgressiveLegacy.TrainerLogicHost.InstalledTablesFolder,t.Name),Convert.FromHexString(t.Sha256)));
     protected override IReadOnlyList<EditorGroup> ReadRecord(int id,Dictionary<string,byte[][]> records)
     {
         byte[] header=records["trdata"][id],team=records["trpoke"][id];int o=Config.ORAS?4:0;

@@ -177,6 +177,13 @@ internal abstract class ProfileOperationExecutor
     internal virtual bool IsolatesItself=>false;
     /// <summary>A <c>record</c> or <c>patch</c> precondition over <paramref name="files"/>: true, false, or null when this executor cannot check it.</summary>
     internal virtual bool? Precondition(IProfileFiles files,ProfileV2Operation op,HistoryReference precondition)=>null;
+    /// <summary>
+    /// An input read from outside the project (<c>external:&lt;name&gt;</c>, P1.4-E): true or false when this executor can tell what it
+    /// would read now, null otherwise. Evidence only, never a condition.
+    /// </summary>
+    internal virtual bool? External(ProfileV2Operation op,HistoryReference input)=>null;
+    /// <summary>False when the operation reads contextual inputs its profile does not record (made before they were): its inputs can then never be credited as the same.</summary>
+    internal virtual bool InputsComplete(ProfileV2Operation op,GameProjectSession session)=>true;
     internal virtual ProfileUnitResult Execute(ProfileUnitContext context)=>throw new NotSupportedException("Este ejecutor no tiene una ejecución síncrona.");
     internal virtual Task<ProfileUnitResult> ExecuteAsync(ProfileUnitContext context,CancellationToken token)=>Task.FromResult(Execute(context));
 }
@@ -407,11 +414,18 @@ internal static class ProfileRunner
                     bool? same=true;
                     foreach(var input in recorded)
                     {
-                        if(input.Kind is not ("file" or "record")||input.Ref.StartsWith("external:",StringComparison.Ordinal)||!Untouched(Relative(input.Ref))){same=same==false?false:null;continue;}
+                        if(input.Kind=="file"&&input.Ref.StartsWith("external:",StringComparison.Ordinal))
+                        {
+                            bool? outside=unit.Executor.External(op,input);
+                            if(outside==false)same=false;else if(outside is null&&same==true)same=null;
+                            continue;
+                        }
+                        if(input.Kind is not ("file" or "record")||!Untouched(Relative(input.Ref))){same=same==false?false:null;continue;}
                         // A record fingerprint (P1.4-D1) is read as its executor reads a record precondition; never as a condition.
                         bool? equal=input.Kind=="file"?string.Equals(project.Sha256(Relative(input.Ref)),input.Sha256,StringComparison.OrdinalIgnoreCase):unit.Executor.Precondition(project,op,input);
                         if(equal==false)same=false;else if(equal is null&&same==true)same=null;
                     }
+                    if(same==true&&!unit.Executor.InputsComplete(op,session))same=null;
                     inputs[op.Id]=same;
                     if(same==false)notes.Add(op.Title+": sus huellas de entrada difieren de las registradas; se aplica con las mismas reglas y semilla, pero la reproducción exacta no se puede acreditar.");
                 }

@@ -19,6 +19,8 @@ public sealed class TrainerHeldItemTemplate
     public IReadOnlyList<string> Warnings { get; }
     /// <summary>SHA-256 of the table file this template was read from.</summary>
     internal string SourceSha256 { get; private set; }
+    internal int RuleCount => Rules.Length;
+    internal static string DefaultText => GetDefaultTemplate();
 
     private TrainerHeldItemTemplate(IEnumerable<TrainerHeldItemRule> rules, IEnumerable<int> fallbackPool, IReadOnlyList<string> warnings)
     {
@@ -73,7 +75,7 @@ public sealed class TrainerHeldItemTemplate
         return Load(path, itemNames, fallbackPool, warnings);
     }
 
-    private static TrainerHeldItemTemplate Load(string path, string[] itemNames, IEnumerable<int> fallbackPool, List<string> warnings)
+    internal static TrainerHeldItemTemplate Load(string path, string[] itemNames, IEnumerable<int> fallbackPool, List<string> warnings)
     {
         var lookup = BuildItemLookup(itemNames);
         var rules = new List<TrainerHeldItemRule>();
@@ -83,8 +85,8 @@ public sealed class TrainerHeldItemTemplate
         string sha;
         try
         {
-            lines = File.ReadAllLines(path);
-            sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)));
+            // One snapshot: the rules are read from exactly the bytes whose hash is recorded.
+            (lines, sha) = TrainerTableSnapshot.Read(path);
         }
         catch (Exception ex)
         {
