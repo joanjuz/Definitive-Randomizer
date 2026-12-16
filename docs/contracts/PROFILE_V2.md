@@ -186,6 +186,7 @@ Las opciones fijan la hora, el nombre, el autor, la descripción, la identidad d
   - Acredita el orden registrado en el diario, no la reproducción del resultado.
   - Convertir a Global Template v1 un perfil sin bloque del motor no la restituye.
 - Sin una marca válida y con operaciones manuales de varios tipos en su fase base, el orden original no se puede comprobar: el bloque declara la omisión `orden-manual` y el flujo baja a `rules`. Las operaciones que nombra un paso de la secuencia conservan su orden por clave.
+- La conversión directa de un Global Template o un Profile V1 hace lo mismo desde P1.4-E (omisión `orden-manual` del documento y `rules`). El perfil reproduce la receta almacenada en el orden que guarda, que es lo que hace la receta. No acredita el orden del historial original ni lo reconstruye. El generador y la fecha de origen se conservan como procedencia, nunca como prueba de orden.
 - La receta incorporada se convierte con las reglas de «Formatos anteriores». Nunca se reconstruye desde los nombres de las acciones.
 - Sus filas por acción no son operaciones.
 - Lo que su captura omitió se declara como omisión de su bloque.
@@ -344,7 +345,7 @@ Todos en XY, ORAS, SM y USUM. Entrenadores requiere Windows.
 
 **Templates incorporados.** Se comprueban antes de usar sus reglas, con la versión, el juego y los rangos que exige el editor.
 - Entrenadores: además, lectura estricta (un miembro desconocido bloquea) y ninguna regla de un entrenador inexistente.
-- Wild: las propiedades que el formato v1 no define se admiten, porque el editor las conserva por contrato y el motor no las lee.
+- Wild: las propiedades que el formato v1 no define se admiten, porque el editor las conserva por contrato y el motor no las lee. Desde P1.4-E también las de cada rango (`WildRangeV1`): al reconstruir los rangos desde las opciones, una fila conserva las suyas por posición (en orden de nivel) si no se añadieron ni quitaron filas. Si cambió el número de filas, solo las conserva una fila que quedó exactamente igual; las de una fila dividida, fusionada o quitada se van con esa edición.
 
 **Compatibilidad en el staging.** Todo lo que depende del proyecto se comprueba al planificar y otra vez sobre el estado que dejan las operaciones anteriores.
 
@@ -364,9 +365,14 @@ Los campos del motor de evoluciones que la variante registrada no lee se complet
 
 **Límites.**
 - La comparación con el editor se hace con tablas sintéticas: no acredita la reproducción exacta en una ROM real ni en el juego.
-- Los objetos equipados inteligentes y los movesets mejorados de entrenadores leen tablas instaladas con la aplicación, cuya huella el historial no registra.
+- Los objetos equipados inteligentes y los movesets mejorados de entrenadores leen tablas instaladas con la aplicación. Desde P1.4-E, ver «Tablas instaladas de entrenadores».
 - Cada unidad abre el staging como proyecto, y la primera copia el proyecto completo.
 - No incluye ediciones manuales, templates independientes, `records.without-megas` ni mecánicas nativas (las manuales y los templates se ejecutan en «Ediciones manuales» y «Templates»).
+
+**Tablas instaladas de entrenadores (P1.4-E).**
+- Solo las lee el motor Gen6: `trainer_held_items.txt` con objetos aleatorios y `trainer_better_movesets.txt` con movesets mejorados sin probabilidad global. El motor Gen7 no lee ninguna.
+- El historial registra la huella de lo que el motor leyó (la tabla instalada o, si falta, la predeterminada que crea) como dependencia `external:<nombre>`. Es evidencia contextual, nunca precondición: el commit no la comprueba y `InputsMatch` no la cuenta.
+- El runner la conserva en el perfil reconstruido y la compara con la del perfil: con la misma huella no avisa; con otra, avisa de que los objetos o movesets pueden diferir, sin bloquear; un perfil anterior sin ella conserva el aviso general.
 
 ## Editores secundarios (P1.4-C4)
 

@@ -16,6 +16,8 @@ public sealed class TrainerBetterMovesetTemplate
 
     private readonly TrainerBetterMovesetRule[] Rules;
     public IReadOnlyList<string> Warnings { get; }
+    /// <summary>SHA-256 of the table file this template was read from; null for the chance chosen in the interface.</summary>
+    internal string SourceSha256 { get; private set; }
 
     private TrainerBetterMovesetTemplate(IEnumerable<TrainerBetterMovesetRule> rules, IReadOnlyList<string> warnings)
     {
@@ -77,9 +79,11 @@ public sealed class TrainerBetterMovesetTemplate
         var rules = new List<TrainerBetterMovesetRule>();
 
         string[] lines;
+        string sha;
         try
         {
             lines = File.ReadAllLines(path);
+            sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)));
         }
         catch (Exception ex)
         {
@@ -133,7 +137,7 @@ public sealed class TrainerBetterMovesetTemplate
             ));
         }
 
-        return new TrainerBetterMovesetTemplate(rules, warnings);
+        return new TrainerBetterMovesetTemplate(rules, warnings) { SourceSha256 = sha };
     }
 
     public bool ShouldApply(int trainerID, bool isImportantTrainer, string trainerGroup, int level, bool applyWhenEmpty = false)

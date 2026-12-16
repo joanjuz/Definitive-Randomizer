@@ -170,7 +170,7 @@ public sealed partial class GameEncounterService
             .Distinct().Order().ToArray();
         if(indexes.Length>0)
         {
-            template.ProgressiveBST.Ranges=indexes.Select(index=>
+            var ranges=indexes.Select(index=>
             {
                 string k=$"BST.{index}.";
                 return new WildRangeV1
@@ -180,9 +180,38 @@ public sealed partial class GameEncounterService
                     FullRandom=On(k+"FullRandom")
                 };
             }).ToList();
+            KeepRangeExtras(template.ProgressiveBST.Ranges,ranges);
+            template.ProgressiveBST.Ranges=ranges;
         }
         ValidateWildTemplate(template,WildGame);
         return JsonSerializer.Serialize(template,WildJson);
+    }
+
+    /// <summary>
+    /// The rows rebuilt from the options keep the properties this version does not edit:
+    /// by position when no row was added or removed (rows are shown sorted by level), otherwise
+    /// only on a row left exactly as it was. A row the user split, merged or removed takes its
+    /// own properties with it, as the edit asked.
+    /// </summary>
+    internal static void KeepRangeExtras(IReadOnlyList<WildRangeV1>? loaded,IReadOnlyList<WildRangeV1> rebuilt)
+    {
+        if(loaded is null||loaded.All(r=>r.Extra is not {Count:>0}))return;
+        var source=loaded.OrderBy(r=>r.MinLevel).ToList();
+        if(source.Count==rebuilt.Count)
+        {
+            for(int i=0;i<source.Count;i++)rebuilt[i].Extra=Copy(source[i].Extra);
+            return;
+        }
+        var free=source.ToList();
+        foreach(var row in rebuilt)
+        {
+            var same=free.FirstOrDefault(r=>r.MinLevel==row.MinLevel&&r.MaxLevel==row.MaxLevel&&
+                r.MinBST==row.MinBST&&r.MaxBST==row.MaxBST&&r.FullRandom==row.FullRandom);
+            if(same is null)continue;
+            row.Extra=Copy(same.Extra);free.Remove(same);
+        }
+        static Dictionary<string,JsonElement>? Copy(Dictionary<string,JsonElement>? extra)=>
+            extra is {Count:>0}?extra.ToDictionary(p=>p.Key,p=>p.Value.Clone()):null;
     }
 
     // Preserves the level-BST editor's normal row rendering while loading v1.

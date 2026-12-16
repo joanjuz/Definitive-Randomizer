@@ -563,17 +563,17 @@ internal static class ProfileV2HistoryChecks
 
     // ---- PV1-STRIP-ORDER: preserved order and its evidence ----------------------------------------------------------
 
-    private static JsonObject Manual(string kind,string key)=>new(){["Kind"]=kind,["Key"]=key,
+    internal static JsonObject Manual(string kind,string key)=>new(){["Kind"]=kind,["Key"]=key,
         ["Payload"]=kind=="resources"?new JsonObject{["Files"]=new JsonArray()}:new JsonObject()};
-    private static HistoryDocument Edits(params string[] keys)=>new(2,"USUM","p",keys.Select((key,i)=>new HistoryEntry(Guid.NewGuid(),
+    internal static HistoryDocument Edits(params string[] keys)=>new(2,"USUM","p",keys.Select((key,i)=>new HistoryEntry(Guid.NewGuid(),
         new DateTimeOffset(2026,12,1,10,i,0,TimeSpan.Zero),"Editor","Editar",[],new Dictionary<string,string>{["ManualOperation"]=Manual(key.Split(':')[0],key).ToJsonString()},[],"Edit")).ToArray());
     /// <summary>The journal capture suffixes each key with its entry: the target names the operation.</summary>
     private static string Name(JsonObject op)=>(op["Target"]??op["Key"])!.GetValue<string>();
-    private static IEnumerable<string> Names(ProfileV2Document d)=>d.Operations.Select(o=>o.Config["operation"] as JsonObject).OfType<JsonObject>().Select(Name);
+    internal static IEnumerable<string> Names(ProfileV2Document d)=>d.Operations.Select(o=>o.Config["operation"] as JsonObject).OfType<JsonObject>().Select(Name);
     private static string Order(GlobalTemplateDocument doc)=>string.Join(" ",ManualOperations.Read(doc).Select(Name));
     private static JsonObject? ManualNode(GlobalTemplateDocument doc)=>doc.Section("ProgressiveApp")?["ManualEdits"] as JsonObject;
     /// <summary>A recipe as a file of an earlier version carries it: the same operations, no evidence of their order.</summary>
-    private static GlobalTemplateDocument Unmarked(GlobalTemplateDocument doc)
+    internal static GlobalTemplateDocument Unmarked(GlobalTemplateDocument doc)
     {
         var copy=doc.Clone();var app=copy.Section("ProgressiveApp")!.AsObject();app["ManualEdits"]!.AsObject().Remove(ManualOrder.Node);
         copy.SetSection("ProgressiveApp",app);return copy;

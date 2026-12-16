@@ -17,6 +17,8 @@ public sealed class TrainerHeldItemTemplate
     private readonly TrainerHeldItemRule[] Rules;
     private readonly int[] FallbackPool;
     public IReadOnlyList<string> Warnings { get; }
+    /// <summary>SHA-256 of the table file this template was read from.</summary>
+    internal string SourceSha256 { get; private set; }
 
     private TrainerHeldItemTemplate(IEnumerable<TrainerHeldItemRule> rules, IEnumerable<int> fallbackPool, IReadOnlyList<string> warnings)
     {
@@ -78,9 +80,11 @@ public sealed class TrainerHeldItemTemplate
         int[] fallback = fallbackPool.Where(i => i > 0).Distinct().ToArray();
 
         string[] lines;
+        string sha;
         try
         {
             lines = File.ReadAllLines(path);
+            sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)));
         }
         catch (Exception ex)
         {
@@ -168,7 +172,7 @@ public sealed class TrainerHeldItemTemplate
             ));
         }
 
-        return new TrainerHeldItemTemplate(rules, fallback, warnings);
+        return new TrainerHeldItemTemplate(rules, fallback, warnings) { SourceSha256 = sha };
     }
 
     public int PickItem(

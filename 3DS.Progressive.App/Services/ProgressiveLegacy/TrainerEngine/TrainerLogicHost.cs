@@ -212,6 +212,9 @@ internal sealed class TrainerLogicHost
     internal const string MovePowerGuaranteeKey="GlobalMoves.MovePowerGuarantee";
     /// <summary>Summary of Progressive Move Power in the last run, or null when the option was off.</summary>
     internal string? LastMovePowerReport {get;private set;}
+    /// <summary>The tables installed with the application that the last run read (Gen6 only: Gen7 has none), with the hash of what it read.</summary>
+    internal IReadOnlyList<(string Name,string Sha256)> LastInstalledTables {get;private set;}=[];
+    internal const string HeldItemsTable="trainer_held_items.txt",BetterMovesetsTable="trainer_better_movesets.txt";
     internal IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> MovePowerRanges()
     {
         if(_template is null)_=Options();
@@ -288,6 +291,7 @@ internal sealed class TrainerLogicHost
             if(scope is null)Util.ReseedRand(seed);
             ClearMoveCaches();
             LastMovePowerReport=null;SMTE.LastMovePowerDiagnostics=null;RSTE.LastMovePowerDiagnostics=null;
+            LastInstalledTables=[];RSTE.rTrainerHeldItemTemplate=null;RSTE.rTrainerBetterMovesetTemplate=null;
             try
             {
             if(_config.Generation==7)
@@ -302,7 +306,13 @@ internal sealed class TrainerLogicHost
                 finally {TrainerEngineHooks.Configure=_=>{};}
             }
             }
-            finally {LastMovePowerReport=(_config.Generation==7?SMTE.LastMovePowerDiagnostics:RSTE.LastMovePowerDiagnostics)?.Summary();}
+            finally
+            {
+                LastMovePowerReport=(_config.Generation==7?SMTE.LastMovePowerDiagnostics:RSTE.LastMovePowerDiagnostics)?.Summary();
+                if(_config.Generation!=7)
+                    LastInstalledTables=new[]{(HeldItemsTable,RSTE.rTrainerHeldItemTemplate?.SourceSha256),(BetterMovesetsTable,RSTE.rTrainerBetterMovesetTemplate?.SourceSha256)}
+                        .Where(t=>t.Item2 is not null).Select(t=>(t.Item1,t.Item2!)).ToArray();
+            }
             return(headers,teams);
         }
     }

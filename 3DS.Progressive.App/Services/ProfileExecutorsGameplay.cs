@@ -176,9 +176,10 @@ internal sealed class ProfileMoveRelearnerExecutor:ProfileGameplayExecutor
         RelearnerPreview preview;
         // The application's cancellation reaches the engine while it runs (OperationCanceledException; nothing is committed).
         try{preview=Task.Run(()=>service.PrepareAsync(m=>context.Report?.Invoke(m),context.Cancellation)).GetAwaiter().GetResult();}
-        // A cancellation whose end could not be confirmed is not a cancellation: it fails with its reason and nothing is committed.
+        // An end of the engine that could not be confirmed (after a cancellation or any other stop) is not a cancellation: it fails with
+        // its reason, the temporary files and the stage are kept, and nothing is committed.
         catch(EngineTerminationException e)
-        {throw new ProfileRunException("execution-failed","La cancelación no pudo confirmar que el motor del recordador terminó. "+e.Message+" No se ha escrito nada.",e);}
+        {throw new ProfileRunException("execution-failed","No pudo confirmarse que el motor del recordador terminara de forma segura. "+e.Message+" No se ha escrito nada.",e);}
         catch(Exception e)when(e is IOException or InvalidDataException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {throw new ProfileRunException("executor-incompatible","El motor original del recordador no se pudo completar: "+e.Message+" No se ha escrito nada.",e);}
         var after=Inventory(context.Stage.Root);

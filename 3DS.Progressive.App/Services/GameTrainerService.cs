@@ -80,8 +80,14 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
             ["TemplateSha256"]=ProjectHistory.Hash(template)};
         return new(ProposalOwner,"Randomizar Entrenadores",seed,Build(records),changes,parameters,dependencies)
         {Capture=inputs.Credit(new("trainers.randomize",captured){Rng=rng??RngContext.Legacy(seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=rng is null?HistoryCapture.SharedGenerator:HistoryCapture.SessionTables,
-            Reads=dependencies,Embedded=[template]})};
+            Reads=[..dependencies,..InstalledTableReads(engine.LastInstalledTables)],Embedded=[template]})};
     }
+    /// <summary>
+    /// Contextual evidence, never a condition: the tables installed with the application that the engine read, by the hash of what it
+    /// read, recorded as <c>external:&lt;name&gt;</c>. The commit does not check them (they are not project files).
+    /// </summary>
+    internal static IEnumerable<(string Path,byte[] Fingerprint)> InstalledTableReads(IEnumerable<(string Name,string Sha256)> tables)=>
+        tables.Select(t=>(System.IO.Path.Combine(AppContext.BaseDirectory,"Templates",t.Name),Convert.FromHexString(t.Sha256)));
     protected override IReadOnlyList<EditorGroup> ReadRecord(int id,Dictionary<string,byte[][]> records)
     {
         byte[] header=records["trdata"][id],team=records["trpoke"][id];int o=Config.ORAS?4:0;

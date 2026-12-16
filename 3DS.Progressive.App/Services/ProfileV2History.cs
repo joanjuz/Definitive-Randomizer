@@ -480,15 +480,7 @@ internal static class ProfileV2FromHistory
         /// The kinds of the base-phase manual operations when there are several: earlier versions of Strip left them grouped, so an interleaved
         /// original order cannot be told from the capture. Operations a sequence step names keep their order by key.
         /// </summary>
-        private static string? StripOrderRisk(JsonObject recipe)
-        {
-            if(recipe["Actions"] is not JsonArray actions||!actions.Any(a=>Text(a?["Id"])?.Equals(ManualEditTemplate.ActionId,StringComparison.OrdinalIgnoreCase)==true))return null;
-            var app=recipe["ProgressiveApp"] as JsonObject;
-            var listed=(app?[RecipeSequence.Node]?["Steps"] as JsonArray??[]).OfType<JsonObject>().SelectMany(st=>st["Keys"] as JsonArray??[]).Select(Text).OfType<string>().ToHashSet(StringComparer.Ordinal);
-            var kinds=(app?["ManualEdits"]?["Operations"] as JsonArray??[]).OfType<JsonObject>().Where(o=>Text(o["Key"]) is not {} k||!listed.Contains(k))
-                .Select(o=>Text(o["Kind"])??"").Distinct(StringComparer.Ordinal).ToArray();
-            return kinds.Length>1?string.Join(", ",kinds):null;
-        }
+        private static string? StripOrderRisk(JsonObject recipe)=>ManualOrder.RecipeRisk(recipe);
 
         // ---- helpers ------------------------------------------------------------------------------------------------
 

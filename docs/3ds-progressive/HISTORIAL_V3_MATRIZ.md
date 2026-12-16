@@ -14,7 +14,7 @@ Semilla **dr-seed-1**: la acción directa del editor es una operación `dr-seed-
 | Evoluciones | sí | sí | sí | sí | XY, USUM | C | dr-seed-1 / ninguna al quitar intercambios | evoluciones, Personal | seeded / exact al quitar intercambios | |
 | Movimientos huevo | sí | sí | sí | sí | XY, USUM | C | dr-seed-1 | huevo, Personal, movimientos | seeded | |
 | Level Up | sí | sí | sí | sí | XY, USUM | C | dr-seed-1 / ninguna (Metrónomo) | learnsets, Personal, movimientos | seeded / exact | |
-| Entrenadores | sí | sí | sí | sí | XY, USUM | C (template incorporado) | dr-seed-1 | equipos, tablas leídas, código | seeded | |
+| Entrenadores | sí | sí | sí | sí | XY, USUM | C (template incorporado) | dr-seed-1 | equipos, tablas leídas, código; en Gen6, tablas instaladas leídas como `external:` (evidencia, P1.4-E) | seeded | |
 | MT/MO | sí | sí | sí | sí | XY, ORAS, USUM | C; SM/USUM parcial si solo sincroniza texto (avisado) | dr-seed-1 / ninguna (presets) | código, movimientos | seeded | SM sin fixture propia |
 | Tutores | — | sí | — | sí | ORAS, USUM | C | dr-seed-1 / ninguna (precios) | código, tienda | seeded | |
 | Compatibilidad MT y tutores | sí (MT) | sí | sí (MT) | sí | XY, ORAS, USUM | C | ninguna | Personal, learnsets, evoluciones | exact | |

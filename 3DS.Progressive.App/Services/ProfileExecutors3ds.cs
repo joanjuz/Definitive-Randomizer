@@ -223,11 +223,19 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
         var notes=new List<string>(warnings??[]);
         if(HistoryCanonical.JsonSha256(capture.Config)!=HistoryCanonical.JsonSha256(declared))
             notes.Add("La configuración efectiva normaliza la declarada sin cambiar sus reglas; el historial registra la efectiva.");
-        // Files outside the stage (a CSV written for the run) are contents of the operation, already embedded.
-        var reads=capture.Reads.Select(r=>(Relative:context.Stage.NameOf(Path.GetRelativePath(context.Stage.Root,r.Path)),Sha256:Convert.ToHexString(r.Fingerprint)))
-            .Where(r=>!Path.IsPathRooted(r.Relative)&&!r.Relative.StartsWith("..",StringComparison.Ordinal)).ToArray();
+        // Files outside the stage (a CSV written for the run) are contents of the operation, already embedded. A table installed with
+        // the application keeps its contextual evidence, as the editor records it: external:<name> and the hash of what was read.
+        var reads=capture.Reads.Select(r=>(Relative:InstalledTable(r.Path) is {} name?"external:"+name:context.Stage.NameOf(Path.GetRelativePath(context.Stage.Root,r.Path)),
+                Sha256:Convert.ToHexString(r.Fingerprint)))
+            .Where(r=>r.Relative.StartsWith("external:",StringComparison.Ordinal)||!Path.IsPathRooted(r.Relative)&&!r.Relative.StartsWith("..",StringComparison.Ordinal)).ToArray();
         return new(){Potential=capture.Potential,Reason=capture.Reason,Reads=reads,Config=capture.Config,Embedded=capture.Embedded,Warnings=notes,
             Coverage=capture.Coverage,Preconditions=needed};
+    }
+    /// <summary>The name of a table installed with the application (its Templates folder), or null.</summary>
+    protected static string? InstalledTable(string path)
+    {
+        string folder=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"Templates"))+Path.DirectorySeparatorChar;
+        return Path.GetFullPath(path).StartsWith(folder,StringComparison.OrdinalIgnoreCase)?Path.GetFileName(path):null;
     }
     protected static ProfileUnitResult Result(ProfileUnitContext context,EditorProposal proposal,IReadOnlyList<string>? warnings=null)=>
         Result(context,proposal.Capture,proposal.Files.Select(f=>(f.Path,f.Proposed())),warnings);
@@ -390,8 +398,27 @@ internal sealed class ProfileLevelUpExecutor:Profile3dsExecutor
 
 internal sealed class ProfileTrainersExecutor:Profile3dsExecutor
 {
-    /// <summary>What the history does not carry: the engine reads these tables from the installation.</summary>
+    /// <summary>What a history recorded before P1.4-E does not carry: the engine reads these tables from the installation.</summary>
     internal const string InstalledTables="Los objetos equipados inteligentes y los movesets mejorados leen las tablas instaladas con la aplicación; el historial no registra su huella.";
+    /// <summary>
+    /// Contextual evidence only, never a condition: compares the installed tables this run read with the ones the profile recorded.
+    /// Gen7 reads none. A table read now that the profile does not record keeps the general notice; one recorded with another hash
+    /// says that its items or movesets may differ from the original run.
+    /// </summary>
+    internal static IReadOnlyList<string> TableNotes(HistoryReference[]? recorded,IEnumerable<(string Name,string Sha256)> read)
+    {
+        var notes=new List<string>();bool unrecorded=false;
+        foreach(var (name,sha) in read)
+        {
+            var before=(recorded??[]).FirstOrDefault(r=>r.Kind=="file"&&r.Ref=="external:"+name);
+            if(before is null){unrecorded=true;continue;}
+            if(!string.Equals(before.Sha256,sha,StringComparison.OrdinalIgnoreCase))
+                notes.Add("La tabla instalada «"+name+"» no es la que registró el perfil (huella "+sha[..12]+" frente a "+(before.Sha256??"?")[..Math.Min(12,(before.Sha256??"?").Length)]+
+                    "): los objetos o movesets que dependen de ella pueden diferir del original.");
+        }
+        if(unrecorded)notes.Insert(0,InstalledTables);
+        return notes;
+    }
     internal override IReadOnlyCollection<string> Types=>["trainers.randomize"];
     protected override IReadOnlyList<string> Writes=>["trdata","trpoke"];
     /// <summary>Controls a run recorded before Progressive Move Power existed does not have: the restored template decides them.</summary>
@@ -461,7 +488,9 @@ internal sealed class ProfileTrainersExecutor:Profile3dsExecutor
             rng.Scope();
             return outer;
         }
-        return Result(context,editor.Preview(Integers(config["Controls"]),Scope(config,editor.Entries.Select(e=>e.Id)),rng,Open),[InstalledTables]);
+        var proposal=editor.Preview(Integers(config["Controls"]),Scope(config,editor.Entries.Select(e=>e.Id)),rng,Open);
+        var tables=(proposal.Capture?.Reads??[]).Where(r=>InstalledTable(r.Path) is not null).Select(r=>(Path.GetFileName(r.Path),Convert.ToHexString(r.Fingerprint)));
+        return Result(context,proposal,TableNotes(context.Operation.Inputs,tables));
     }
 }
 

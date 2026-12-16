@@ -255,7 +255,9 @@ internal static partial class HistoryCaptureChecks
         var edit=steps.Single()!["Edits"]!.AsArray().Single()!;
         check(op.Type=="record.edit"&&edit["Field"]!.GetValue<string>()=="Price"&&edit["Bp"]!.GetValue<bool>()&&!op.Config.ToJsonString().Contains("\"Items\""),"Shop timeline: a price change never fixes the randomized item");
         var swap=new GameMartService(f.Session);var rows=swap.RegularShops[0].Rows;rows.Move(0,1);var moved=swap.Prepare();
-        if(moved.Changes.Count>0){swap.Apply(moved);op=Last(f).Operation;check(op.Coverage=="partial"&&op.Config["Diagnostic"] is not null&&op.Reason is not null,"Shop timeline: rows moved by hand are declared partial");}
+        // Always checked (P1.4-E): a move that changed nothing would have skipped it and changed the count of the suite.
+        check(moved.Changes.Count>0,"Shop timeline: the rows moved by hand change the shop");
+        swap.Apply(moved);op=Last(f).Operation;check(op.Coverage=="partial"&&op.Config["Diagnostic"] is not null&&op.Reason is not null,"Shop timeline: rows moved by hand are declared partial");
     }
 
     private static void ShopDraft(Fixture f,Action<bool,string> check)
