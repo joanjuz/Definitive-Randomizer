@@ -191,6 +191,9 @@ internal abstract class ProfileOperationExecutor
     internal virtual bool? External(ProfileV2Operation op,HistoryReference input)=>null;
     /// <summary>False when the operation reads contextual inputs its profile does not record (made before they were): its inputs can then never be credited as the same.</summary>
     internal virtual bool InputsComplete(ProfileV2Operation op,GameProjectSession session)=>true;
+    /// <summary>The <c>external:</c> inputs this executor reports in <see cref="ProfileUnitResult.ExternalReads"/> when its engine reads them (by name only).</summary>
+    internal virtual IReadOnlySet<string> ManagedExternals=>EmptyExternals;
+    private static readonly IReadOnlySet<string> EmptyExternals=new HashSet<string>();
     internal virtual ProfileUnitResult Execute(ProfileUnitContext context)=>throw new NotSupportedException("Este ejecutor no tiene una ejecución síncrona.");
     internal virtual Task<ProfileUnitResult> ExecuteAsync(ProfileUnitContext context,CancellationToken token)=>Task.FromResult(Execute(context));
 }
@@ -435,11 +438,13 @@ internal static class ProfileRunner
                         bool? equal=input.Kind=="file"?string.Equals(project.Sha256(Relative(input.Ref)),input.Sha256,StringComparison.OrdinalIgnoreCase):unit.Executor.Precondition(project,op,input);
                         if(equal==false)same=false;else if(equal is null&&same==true)same=null;
                     }
+                    // A profile without the evidence its executor needs (a Gen6 trainer profile without table fingerprints) is never credited,
+                    // here nor in the report, whatever the engine reads.
+                    if(same==true&&!unit.Executor.InputsComplete(op,session))same=null;
                     projectInputs[op.Id]=same;
                     same=Combine(same,outside);
-                    if(same==true&&!unit.Executor.InputsComplete(op,session))same=null;
                     inputs[op.Id]=same;
-                    if(same==false)notes.Add(op.Title+": sus huellas de entrada difieren de las registradas; se aplica con las mismas reglas y semilla, pero la reproducción exacta no se puede acreditar.");
+                    if(same==false)notes.Add(InputsDifferNote(op.Title));
                 }
             }
             units[u]=unit with {Preconditions=planned};
@@ -461,6 +466,7 @@ internal static class ProfileRunner
     };
 
     /// <summary>The hash of everything a plan decided (see <see cref="ProfilePlan.Fingerprint"/>).</summary>
+    internal static string InputsDifferNote(string title)=>title+": sus huellas de entrada difieren de las registradas; se aplica con las mismas reglas y semilla, pero la reproducción exacta no se puede acreditar.";
     /// <summary>Evidence: false wins over unknown, unknown over the same.</summary>
     internal static bool? Combine(bool? a,bool? b)=>a==false||b==false?false:a is null||b is null?null:true;
     /// <summary>
@@ -474,7 +480,8 @@ internal static class ProfileRunner
         foreach(var input in recorded)
         {
             int at=reads.ToList().FindIndex(r=>r.Ref==input.Ref);
-            if(at<0){same=Combine(same,executor.External(op,input) is null?null:false);continue;}
+            // Not read: a table the executor manages was simply not used (false); one it does not know is unknown. No file is read here.
+            if(at<0){same=Combine(same,executor.ManagedExternals.Contains(input.Ref)?false:null);continue;}
             var sha=reads[at].Sha256;
             same=Combine(same,sha is null?null:string.Equals(sha,input.Sha256,StringComparison.OrdinalIgnoreCase));
         }
@@ -695,8 +702,14 @@ internal static class ProfileRunner
             if(!plan.InputsMatch.TryGetValue(op.Id,out bool? planned))continue;
             bool? now=Combine(plan.ProjectInputsMatch.TryGetValue(op.Id,out var inProject)?inProject:null,EffectiveExternal(u.Unit.Executor,op,reads));
             inputsMatch[op.Id]=now;
-            if(now!=true&&planned!=false)
-                notesOut.Add(op.Title+": las entradas externas que leyó el motor no coinciden con las registradas o no se pudieron acreditar; se aplicó con las mismas reglas y semilla, pero la reproducción exacta no se puede acreditar.");
+            if(now==planned)continue;
+            // The plan's look at them stays, as what it was: the report's conclusion is the effective one.
+            if(planned==false&&notesOut.IndexOf(InputsDifferNote(op.Title)) is int at and >=0)
+                notesOut[at]="Al planificar — "+InputsDifferNote(op.Title)+" Las lecturas efectivas del motor prevalecen en este informe.";
+            if(now==false)
+                notesOut.Add(op.Title+": según las lecturas efectivas del motor, sus entradas externas difieren de las registradas; se aplicó con las mismas reglas y semilla, pero la reproducción exacta no se puede acreditar.");
+            else if(now is null)
+                notesOut.Add(op.Title+": según las lecturas efectivas del motor, sus entradas externas no se pudieron acreditar; se aplicó con las mismas reglas y semilla, pero la reproducción exacta no se puede acreditar.");
         }
         var reports=units.Select((u,i)=>new ProfileUnitReport(u.Unit.Operations.Select(o=>o.Id).ToArray(),u.Unit.Executor.Grouped?ProfileOperationRegistry.LegacyBlock:u.Unit.Operations[0].Type,
             u.Unit.Stream,recorded[i].Entry.Id.ToString("D"),recorded[i].Record?.InstanceId,recorded[i].Record?.Rng,u.Potential,u.Files,u.Result.Warnings)).ToArray();

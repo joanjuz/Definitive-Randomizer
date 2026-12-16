@@ -431,6 +431,8 @@ internal sealed class ProfileTrainersExecutor:Profile3dsExecutor
     internal override bool? External(ProfileV2Operation op,HistoryReference input)=>
         ProgressiveLegacy.TrainerLogicHost.InstalledTableSha256(input.Ref[9..]) is {} now?string.Equals(now,input.Sha256,StringComparison.OrdinalIgnoreCase):null;
     /// <summary>A Gen6 trainer run may read the installed tables; a profile that records none of them cannot be credited with the same inputs.</summary>
+    internal override IReadOnlySet<string> ManagedExternals {get;}=new HashSet<string>(StringComparer.Ordinal)
+        {"external:"+ProgressiveLegacy.TrainerLogicHost.HeldItemsTable,"external:"+ProgressiveLegacy.TrainerLogicHost.BetterMovesetsTable};
     internal override bool InputsComplete(ProfileV2Operation op,GameProjectSession session)=>
         session.Generation!=6||(op.Inputs??[]).Any(i=>i.Ref.StartsWith("external:trainer_",StringComparison.Ordinal));
     /// <summary>Controls a run recorded before Progressive Move Power existed does not have: the restored template decides them.</summary>
