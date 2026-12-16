@@ -368,13 +368,41 @@ internal sealed class ProfileDisguiseExecutor:ProfileGameplayExecutor
             string? state=o.Config["State"] is JsonValue v&&v.TryGetValue(out string? s)?s:null;
             c.Value("State",n=>IsText(n,t=>t is "enabled" or "disabled"),"debe ser «enabled» (instalar) o «disabled» (retirar)")
                 .Object("Parameters",q=>q.Literal("Enable",state=="disabled"?"0":"1").Value(GameDisguiseUnlockService.RepairKey,n=>IsText(n,t=>t=="1"),"debe ser «1»: "+RepairIncomplete)
-                    .Value("IntegrityRepair",n=>IsText(n,t=>t.Trim().Length>0),"debe nombrar lo que reparó el instalador")
-                    .Value("IntegrityBattleHeader",n=>IsText(n,t=>t.Split(" -> ") is [var a,var b]&&Hex64(a)&&Hex64(b)&&a!=b),"debe ser la cabecera de Battle.cro antes y después de la reparación")
+                    .Value("IntegrityRepair",n=>IsText(n,t=>Repaired(t) is not null),"debe nombrar lo que reparó el instalador: los hashes de Battle.cro, su entrada de static.crr o ambos, una vez cada uno")
+                    .Value("IntegrityBattleHeader",n=>IsText(n,t=>t.Split(" -> ") is [var a,var b]&&Hex64(a)&&Hex64(b)),"debe ser la cabecera de Battle.cro antes y después de la reparación")
                     .Value("IntegrityInventory",n=>IsText(n,t=>int.TryParse(t,System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out int count)&&
                         count is >=1 and <=4096&&count.ToString(System.Globalization.CultureInfo.InvariantCulture)==t),"debe ser el número de CRO del inventario, como texto")
                     .Value("IntegrityOnly",n=>IsText(n,t=>t=="1"),"debe ser «1» (solo la reparación)",optional:true));
+            if(RepairContradiction(p) is {} why)c.Value("Parameters",_=>false,why);
         },
     };
+    /// <summary>
+    /// P1.4-D4-D R02: what <see cref="CroIntegrityAssist.Plan"/> can repair, as the installer names it: Battle.cro's inline hashes, its static.crr
+    /// entry, or both. Null when the record names anything else, nothing, or the same resource twice.
+    /// </summary>
+    private static (bool Cro,bool Crr)? Repaired(string text)
+    {
+        var items=text.Split(" | ");bool cro=false,crr=false;
+        foreach(string item in items)
+        {
+            if(item.StartsWith("Battle.cro · ",StringComparison.Ordinal)&&item.Length>13&&!cro)cro=true;
+            else if(item.StartsWith("static.crr · ",StringComparison.Ordinal)&&item.Length>13&&!crr)crr=true;
+            else return null;
+        }
+        return cro||crr?(cro,crr):null;
+    }
+    /// <summary>
+    /// The header of Battle.cro changes exactly when its inline hashes were repaired: a repair of static.crr alone keeps it (both hashes equal), and
+    /// any repair of the CRO changes it. A record that says otherwise contradicts itself.
+    /// </summary>
+    private static string? RepairContradiction(JsonObject p)
+    {
+        if(p["IntegrityRepair"] is not JsonValue r||!r.TryGetValue(out string? repair)||Repaired(repair) is not {} what)return null;
+        if(p["IntegrityBattleHeader"] is not JsonValue h||!h.TryGetValue(out string? header)||header.Split(" -> ") is not [var before,var after])return null;
+        if(what.Cro&&before==after)return "registra una reparación de los hashes de Battle.cro sin cambio de cabecera: el registro se contradice.";
+        if(!what.Cro&&before!=after)return "registra solo la reparación de static.crr con otra cabecera de Battle.cro: el registro se contradice.";
+        return null;
+    }
     private static bool Repair(ProfileV2Operation op)=>Parameters(op).ContainsKey(GameDisguiseUnlockService.RepairKey);
     /// <summary>The repair the run made is the one this operation recorded as authorized; its details are compared with the rest of the configuration.</summary>
     protected override bool RecordedRepair(ProfileV2Operation op,IReadOnlyDictionary<string,string> parameters)=>

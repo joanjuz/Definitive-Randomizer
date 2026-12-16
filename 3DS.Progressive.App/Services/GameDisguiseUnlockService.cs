@@ -96,16 +96,26 @@ public sealed class GameDisguiseUnlockService:IProjectEditor
         {
             // The repair is valid only for this exact CRO inventory: any change to another CRO voids the proposal.
             foreach(var (path,data) in assessed.Others)dependencies.Add((path,SHA256.HashData(data)));
-            parameters[RepairKey]="1";parameters["IntegrityRepair"]=string.Join(" | ",plan.Repairs);
-            parameters["IntegrityBattleHeader"]=CroIntegrityAssist.Header(battle)+" -> "+CroIntegrityAssist.Header(plan.Cro);
-            parameters["IntegrityInventory"]=(assessed.Others.Length+1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if(reached)parameters["IntegrityOnly"]="1";
+            foreach(var (key,value) in RepairParameters(battle,plan,assessed.Others.Length+1,reached))parameters[key]=value;
             int id=3;
             foreach(string resource in plan.Repairs)changes.Add(new(id++,"Integridad CRO/CRR · "+resource,"Reparación previa en la misma operación","Desactualizado","Recalculado"));
             changes.Add(new(id,"Integridad CRO/CRR · alcance","Inventario comprobado",assessed.Others.Length+1+" CRO; todos acreditados salvo Battle.cro",
                 "Solo hashes; Disfraz se volvió a comprobar sobre los bytes reparados (título, huellas de código, enlaces, conflictos)"));
         }
         return new(_owner,action,0,[new FileChange(_battlePath,battle,output.Battle),new FileChange(_crrPath,crr,output.Crr)],changes,parameters,dependencies);
+    }
+    /// <summary>
+    /// The authorization record of an assisted repair, as the installer writes it: what <see cref="CroIntegrityAssist.Plan"/> repaired (Battle.cro's
+    /// inline hashes, its static.crr entry or both), Battle.cro's header before and after (the same when only static.crr was stale), the CRO
+    /// inventory and whether the repair was the whole proposal.
+    /// </summary>
+    internal static IReadOnlyList<(string Key,string Value)> RepairParameters(byte[] battle,CroIntegrityPlan plan,int inventory,bool alone)
+    {
+        var values=new List<(string,string)>{(RepairKey,"1"),("IntegrityRepair",string.Join(" | ",plan.Repairs)),
+            ("IntegrityBattleHeader",CroIntegrityAssist.Header(battle)+" -> "+CroIntegrityAssist.Header(plan.Cro)),
+            ("IntegrityInventory",inventory.ToString(System.Globalization.CultureInfo.InvariantCulture))};
+        if(alone)values.Add(("IntegrityOnly","1"));
+        return values;
     }
     /// <summary>Record saves and their recipes never repair: the integrity option is cleared whatever the caller sends.</summary>
     public void Save(int id,IReadOnlyDictionary<string,int> values)

@@ -24,6 +24,8 @@ internal static class ProfileTransversalChecks
         await Steps(check,"BattlePatch CSV",BattleCsv);
         await Steps(check,"BattlePatch studio",BattleStudio);
         await Steps(check,"Studio shops Gen7",StudioShops);
+        await Steps(check,"Studio shops: one CRO mode (R01)",StudioMode);
+        await Steps(check,"Studio shops: reads (R03)",StudioReads);
         await Steps(check,"Single purchase",SinglePurchase);
         await Steps(check,"Disguise repair",DisguiseRepair);
         await Steps(check,"General repair refusal",GeneralRefusal);
@@ -196,6 +198,90 @@ internal static class ProfileTransversalChecks
         }
     }
 
+    private static readonly (GameVersion Version,Action<Fixture> Setup)[] Gen7Shops=[(GameVersion.USUM,UsumShopSetup),(GameVersion.SM,f=>HistoryCaptureChecks.SetupMartsSm(f))];
+    private static void StaleCrr(Fixture f){string p=Path.Combine(f.Game.RomFS,".crr","static.crr");byte[] bytes=File.ReadAllBytes(p);bytes[^1]^=0xFF;File.WriteAllBytes(p,bytes);}
+    private static string Sha(string path)=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)));
+
+    /// <summary>
+    /// R01: the plan's preview and the run use the same CRO/CRR mode, the one the operation declares, whatever the ambient mode is. A legacy template
+    /// recorded over a stale static.crr (the legacy installer accepts it, preventive does not) plans and runs; preventive over it is still refused.
+    /// </summary>
+    private static async Task StudioMode(Action<bool,string> check)
+    {
+        foreach(var (version,setup) in Gen7Shops)
+        {
+            string label=version+" studio shops (R01): ";
+            Action<Fixture> stale=f=>{setup(f);StaleCrr(f);};
+            using var a=Project(version,stale);
+            using(CroPreventiveIntegrity.Use(CroIntegrityMode.Legacy))ProfileTemplateChecks.Use(Open(a),ProfileTemplateChecks.Shops(Open(a),false),7);
+            var edited=Files(Open(a));
+            var full=FromHistory(Open(a));var legacy=With(full,full.Operations[^1] with {After=[]});
+            check(legacy.Operations[0].Cro?.Mode==CroPreventiveIntegrity.Legacy,label+"the editor applied it in legacy over a stale static.crr");
+            var preventive=With(legacy,legacy.Operations[0] with {Cro=new(ProfileV2.CroScheme,CroPreventiveIntegrity.Preventive)});
+            foreach(var ambient in new CroIntegrityMode?[]{null,CroIntegrityMode.Preventive,CroIntegrityMode.Legacy})
+            {
+                string at=label+"ambient "+(ambient?.ToString()??"default")+": ";
+                using var scope=ambient is {} m?CroPreventiveIntegrity.Use(m):null;
+                using(var g=Project(version,stale))
+                {
+                    var plan=ProfileRunner.Plan(legacy,Open(g),new());
+                    check(plan.Executable,at+"the plan accepts the legacy template the legacy installer accepts"+Why(plan));
+                }
+                using(var b=Project(version,stale))
+                {
+                    var (code,message)=await Try(legacy,b);
+                    check(code is null&&Same(edited,Files(Open(b))),at+"the run agrees with the plan and writes the editor's bytes ["+(code??"ran")+": "+message+"]"+Differs(edited,Files(Open(b))));
+                }
+                await Refused(preventive,version,stale,check,at+"preventive over the stale static.crr is still refused, nothing repaired","executor-incompatible","precondition-failed");
+            }
+            // The scope of the mode is restored when the preview throws (the refused preventive preview), and the default stays the default.
+            using(CroPreventiveIntegrity.Use(CroIntegrityMode.Legacy))
+            using(var g=Project(version,stale))
+            {
+                var plan=ProfileRunner.Plan(preventive,Open(g),new());
+                check(!plan.Executable&&CroPreventiveIntegrity.Mode==CroIntegrityMode.Legacy,label+"a refused preview restores the previous mode"+Why(plan));
+            }
+            check(CroPreventiveIntegrity.Mode==CroIntegrityMode.Preventive,label+"and the default mode is untouched");
+        }
+    }
+
+    /// <summary>
+    /// R03: what the shops' preventive integrity read without writing it (the rest of the CRO inventory) travels as evidence, never as a condition:
+    /// Editor → Historial V3 → Profile V2 → runner → Historial V3 → Profile V2, with the fingerprint of the initial state.
+    /// </summary>
+    private static async Task StudioReads(Action<bool,string> check)
+    {
+        foreach(var (version,setup) in Gen7Shops)
+        {
+            string label=version+" studio shops (R03): ";
+            Action<Fixture> inventory=f=>{setup(f);File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Other.cro"),DisguiseUnlockChecks.SyntheticCro(9));SyntheticCrr.Credit(f.Game.RomFS);};
+            using var a=Project(version,inventory);using var b=Project(version,inventory);using var c=Project(version,inventory);
+            string other=Sha(Path.Combine(a.Game.RomFS,"Other.cro"));
+            using(CroPreventiveIntegrity.Use(CroIntegrityMode.Preventive))ProfileTemplateChecks.Use(Open(a),ProfileTemplateChecks.Shops(Open(a),false),7);
+            var edited=Files(Open(a));
+            bool Read(ProfileV2Operation o)=>o.Inputs?.Any(i=>i.Ref.EndsWith("Other.cro",StringComparison.OrdinalIgnoreCase)&&string.Equals(i.Sha256,other,StringComparison.OrdinalIgnoreCase))==true;
+            bool Condition(ProfileV2Operation o)=>o.Preconditions.Any(p=>p.Ref.Contains("Other.cro",StringComparison.OrdinalIgnoreCase));
+            var full=FromHistory(Open(a));var d=With(full,full.Operations[^1] with {After=[]});var op=d.Operations[0];
+            check(Read(op)&&!Condition(op),label+"Editor → Historial V3 → Profile V2: the inventory the integrity read is an input with its fingerprint, not a precondition ["+
+                string.Join(", ",op.Inputs?.Select(i=>i.Ref)??[])+"]");
+            var plan=ProfileRunner.Plan(d,Open(b),new());
+            check(plan.Executable&&plan.InputsMatch.GetValueOrDefault(op.Id)==true,label+"on the same initial state the inputs match"+Why(plan));
+            var (code,message)=await Try(d,b);
+            check(code is null&&Same(edited,Files(Open(b))),label+"the profile runs ["+(code??"ran")+": "+message+"]");
+            var rebuilt=FromHistory(Open(b));var again=rebuilt.Operations[^1];
+            check(Read(again)&&!Condition(again)&&again.Cro?.Mode==CroPreventiveIntegrity.Preventive,label+"runner → Historial V3 → Profile V2 keeps the read and its fingerprint ["+
+                string.Join(", ",again.Inputs?.Select(i=>i.Ref+"="+(i.Sha256??"")[..Math.Min(8,(i.Sha256??"").Length)])??[])+"]");
+            (code,message)=await Try(With(rebuilt,again with {After=[]}),c);
+            check(code is null&&Same(edited,Files(Open(c))),label+"the rebuilt profile gives the same bytes ["+(code??"ran")+": "+message+"]");
+            // Another inventory: the rules still apply (preventive accepts a credited inventory), but the exact reproduction is not credited.
+            using(var g=Project(version,f=>{setup(f);File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Other.cro"),DisguiseUnlockChecks.SyntheticCro(10));SyntheticCrr.Credit(f.Game.RomFS);}))
+            {
+                var differs=ProfileRunner.Plan(d,Open(g),new());
+                check(differs.Executable&&differs.InputsMatch.GetValueOrDefault(op.Id)==false,label+"another CRO inventory is not credited as the recorded input"+Why(differs));
+            }
+        }
+    }
+
     // ---- single purchase and white list (USUM) -------------------------------------------------------------------------------------
 
     private static async Task SinglePurchase(Action<bool,string> check)
@@ -248,7 +334,8 @@ internal static class ProfileTransversalChecks
     }
     private static readonly string HeaderA=new('A',64),HeaderB=new('B',64);
     private static (string,string)[] Repair(params (string,string)[] extra)=>
-        [("RepairIntegrity","1"),("IntegrityRepair","Battle.cro (hashes) | static.crr (entrada)"),("IntegrityBattleHeader",HeaderA+" -> "+HeaderB),("IntegrityInventory","3"),..extra];
+        [("RepairIntegrity","1"),("IntegrityRepair",CroRepair+" | "+CrrRepair),("IntegrityBattleHeader",HeaderA+" -> "+HeaderB),("IntegrityInventory","3"),..extra];
+    private const string CroRepair="Battle.cro · hashes internos SHA-256 (cabecera 0x00–0x7F)",CrrRepair="static.crr · entrada de Battle.cro (tabla 0x358, 3 entradas)";
 
     private static async Task<ProfileV2Document> UsumTemplate()
     {
@@ -267,13 +354,14 @@ internal static class ProfileTransversalChecks
         // Absent, partial, contradictory or altered markers: never a recorded authorization.
         foreach(string missing in new[]{"RepairIntegrity","IntegrityRepair","IntegrityBattleHeader","IntegrityInventory"})
             await Refused(Declared(template,"patch.disguise",Disguise(Repair().Where(p=>p.Item1!=missing).ToArray())),GameVersion.USUM,battle,check,label+"without «"+missing+"» it is refused","config-invalid");
-        foreach(var (key,value,why) in new[]{("RepairIntegrity","0","authorization denied"),("RepairIntegrity","2","unknown authorization"),("IntegrityBattleHeader",HeaderA+" -> "+HeaderA,"same header"),
+        foreach(var (key,value,why) in new[]{("RepairIntegrity","0","authorization denied"),("RepairIntegrity","2","unknown authorization"),("IntegrityBattleHeader",HeaderA+" -> "+HeaderA,"a CRO repair with the same header"),
             ("IntegrityBattleHeader","abc -> def","malformed header"),("IntegrityInventory","0","empty inventory"),("IntegrityInventory","03","padded inventory"),("IntegrityRepair"," ","empty repair")})
             await Refused(Declared(template,"patch.disguise",Disguise(Repair().Select(p=>p.Item1==key?(key,value):p).ToArray())),GameVersion.USUM,battle,check,label+why+" is refused","config-invalid");
         await Refused(Declared(template,"patch.disguise",Disguise(Repair(("IntegrityOnly","0")))),GameVersion.USUM,battle,check,label+"«IntegrityOnly» other than 1 is refused","config-invalid");
         await Refused(Declared(template,"patch.disguise",Disguise(Repair(("Surprise","1")))),GameVersion.USUM,battle,check,label+"an unknown parameter is refused","config-invalid");
         var contradicted=Disguise(Repair());contradicted["State"]="disabled";
         await Refused(Declared(template,"patch.disguise",contradicted),GameVersion.USUM,battle,check,label+"«Enable» that contradicts the state is refused","config-invalid");
+        await RepairKinds(template,battle,check);
         // The exception is specific to the operation that recorded it: the executor's own predicate.
         var method=typeof(ProfileDisguiseExecutor).GetMethod("RecordedRepair",BindingFlags.Instance|BindingFlags.NonPublic)!;
         var executor=new ProfileDisguiseExecutor();var withRepair=full.Operations[0];var plain=Declared(template,"patch.disguise",Disguise()).Operations[0];
@@ -292,6 +380,46 @@ internal static class ProfileTransversalChecks
             ["IntegrityRepair"]="Battle.cro"},[],files);
         check(authorized is {Coverage:"complete",Potential:"exact"}&&bare is {Coverage:"partial",Potential:"none"}&&other is {Coverage:"partial",Potential:"none"}&&incomplete is {Coverage:"partial",Potential:"none"},
             label+"Historial V3: only the Disguise repair with its complete authorization record is reproducible ["+authorized?.Coverage+"/"+bare?.Coverage+"/"+other?.Coverage+"/"+incomplete?.Coverage+"]");
+    }
+
+    /// <summary>
+    /// R02: every result the installer can record. The plans are <see cref="CroIntegrityAssist.Plan"/>'s own over synthetic CROs (controlled
+    /// evidence: no accredited Battle.cro, so the installer still refuses to run them here) and the records come from the installer's own
+    /// <see cref="GameDisguiseUnlockService.RepairParameters"/>: static.crr alone (same header), the CRO's hashes alone and both, with and without
+    /// <c>IntegrityOnly</c>. All of them are valid configurations; records that contradict themselves are not.
+    /// </summary>
+    private static async Task RepairKinds(ProfileV2Document template,Action<Fixture> battle,Action<bool,string> check)
+    {
+        const string label="Disguise repair (R02): ";
+        byte[] target=DisguiseUnlockChecks.SyntheticCro(1),a=DisguiseUnlockChecks.SyntheticCro(2),b=DisguiseUnlockChecks.SyntheticCro(3);
+        byte[] table=new byte[0x358+32*3];BitConverter.GetBytes(0x358).CopyTo(table,0x350);BitConverter.GetBytes(3).CopyTo(table,0x354);
+        byte[] crr=CroIntegrity.RebuildCrr(table,[a,b,target]);
+        byte[] edited=(byte[])target.Clone();edited[0x190]^=0xFF;byte[] stale=CroIntegrity.Rebuild(edited);
+        byte[] raw=(byte[])target.Clone();raw[0x190]^=0xFF;
+        var cases=new (string Name,byte[] Battle,CroIntegrityPlan Plan,bool Cro,bool Crr)[]
+        {
+            ("static.crr alone",stale,CroIntegrityAssist.Plan("Battle.cro",stale,[a,b],crr),false,true),
+            ("the CRO's hashes alone",raw,CroIntegrityAssist.Plan("Battle.cro",raw,[a,b],CroIntegrity.RebuildCrr(crr,[a,b,CroIntegrity.Rebuild(raw)])),true,false),
+            ("both",raw,CroIntegrityAssist.Plan("Battle.cro",raw,[a,b],crr),true,true),
+        };
+        foreach(var (name,bytes,plan,cro,crrRepaired) in cases)
+        {
+            bool shape=plan.Status==CroIntegrityStatus.Repairable&&plan.Repairs.Count==(cro?1:0)+(crrRepaired?1:0)&&
+                (CroIntegrityAssist.Header(bytes)==CroIntegrityAssist.Header(plan.Cro))==!cro;
+            check(shape,label+name+": the assistant's plan ["+string.Join(" | ",plan.Repairs)+"]");
+            foreach(bool alone in new[]{false,true})
+            {
+                var record=GameDisguiseUnlockService.RepairParameters(bytes,plan,3,alone).Select(p=>(p.Key,p.Value)).ToArray();
+                await Refused(Declared(template,"patch.disguise",Disguise(record)),GameVersion.USUM,battle,check,
+                    label+name+(alone?" with IntegrityOnly":"")+": a valid record, refused only by the unaccredited Battle.cro","executor-incompatible");
+            }
+        }
+        // Contradictions: the header says the CRO did not change while the record repairs it, or the other way round; names the installer never writes.
+        foreach(var (repair,header,why) in new[]{(CrrRepair,HeaderA+" -> "+HeaderB,"static.crr alone with another header"),(CroRepair,HeaderA+" -> "+HeaderA,"the CRO's hashes with the same header"),
+            (CroRepair+" | "+CroRepair,HeaderA+" -> "+HeaderB,"the same repair twice"),("Shop.cro · hashes",HeaderA+" -> "+HeaderB,"a repair of another CRO"),
+            (CroRepair+" | static.crr",HeaderA+" -> "+HeaderB,"an unnamed repair"),(CroRepair+" | "+CrrRepair+" | "+CrrRepair,HeaderA+" -> "+HeaderB,"an extra repair")})
+            await Refused(Declared(template,"patch.disguise",Disguise(Repair().Select(p=>p.Item1=="IntegrityRepair"?(p.Item1,repair):p.Item1=="IntegrityBattleHeader"?(p.Item1,header):p).ToArray())),
+                GameVersion.USUM,battle,check,label+why+" is refused","config-invalid");
     }
 
     // ---- the general refusal of ProfileNativeExecutor.Diverted -------------------------------------------------------------------

@@ -23,8 +23,12 @@ internal sealed class HistoryBlock:IDisposable
     internal static HistoryBlock? Current=>Slot.Value;
     public void Dispose()=>Slot.Value=_previous;
 
-    /// <summary>The description of this commit: a part when it writes, the closing record when it records the use.</summary>
-    internal HistoryOperation? Describe(string root,IReadOnlyList<FileChange> targets,bool closing)
+    /// <summary>
+    /// The description of this commit: a part when it writes, the closing record when it records the use. <paramref name="read"/> are the
+    /// dependencies the editor itself described for this commit (P1.4-D4-D R03): the files its installer read without writing them (the CRO
+    /// inventory and static.crr of preventive integrity, text banks) stay with the part, with the fingerprints they were read with.
+    /// </summary>
+    internal HistoryOperation? Describe(string root,IReadOnlyList<FileChange> targets,bool closing,IReadOnlyList<HistoryReference>? read=null)
     {
         _pendingPart=!closing;
         if(!closing&&targets.Count==0)return null;
@@ -36,7 +40,10 @@ internal sealed class HistoryBlock:IDisposable
             Config=config,Coverage=closing?"complete":"partial",Potential=closing?"seeded":"rules",
             Reason=closing?HistoryCapture.SessionTables:"Parte de un template compuesto: la aplicación solo está completa con su registro de cierre."
         };
-        return HistoryCapture.Describe(root,capture,targets) is {} operation?operation with {ApplicationId=_application,Application=_identity}:null;
+        if(HistoryCapture.Describe(root,capture,targets) is not {} operation)return null;
+        var extra=closing?[]:(read??[]).Where(r=>r.Kind=="file"&&r.Sha256 is not null&&operation.Dependencies.All(d=>!string.Equals(d.Ref,r.Ref,StringComparison.OrdinalIgnoreCase))).ToArray();
+        var dependencies=operation.Dependencies.Concat(extra).DistinctBy(r=>r.Ref,StringComparer.OrdinalIgnoreCase).OrderBy(r=>r.Ref,StringComparer.Ordinal).ToArray();
+        return operation with {ApplicationId=_application,Application=_identity,Dependencies=dependencies};
     }
     /// <summary>Called after the verified commit that carried the last description.</summary>
     internal void Recorded(Guid entry){if(_pendingPart)_parts.Add(entry);}

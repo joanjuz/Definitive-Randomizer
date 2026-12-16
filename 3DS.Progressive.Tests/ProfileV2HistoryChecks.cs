@@ -110,6 +110,7 @@ internal static class ProfileV2HistoryChecks
         Mixed(check,reject);
         Blocks(check);
         BlockPreconditions(check);
+        BlockCroAndReads(check);
         Sources(check,Code);
         Contract(check,Code);
         Size(Code);
@@ -309,6 +310,57 @@ internal static class ProfileV2HistoryChecks
         check(Authored(sameCode.Doc).Length==1&&Authored(otherCode.Doc).Length==0&&otherCode.Diagnostics.Any(x=>x.Code=="block-precondition"),"BlockPre_EquivalentNamesCompareAsOne");
         // A block without conditions is untouched.
         check(Authored(Build([([A],[]),([B],[])]).Doc).Length==1,"BlockPre_OrdinaryBlockUnchanged");
+    }
+
+    /// <summary>
+    /// P1.4-D4-D R03: in a composed Gen7 shops template only the parts that wrote a CRO or static.crr accredit its CRO/CRR mode (never a part
+    /// that wrote neither, never a mix of marked and unmarked writers), and a part's read of a file an earlier part wrote is an intermediate state,
+    /// never an input of the operation.
+    /// </summary>
+    private static void BlockCroAndReads(Action<bool,string> check)
+    {
+        const string Shop="romfs/Shop.cro",Crr="romfs/.crr/static.crr",Item="romfs/a/0/1/9",Other="romfs/Other.cro";
+        string K=CroPreventiveIntegrity.Key,P=CroPreventiveIntegrity.Preventive,L=CroPreventiveIntegrity.Legacy;
+        ProfileV2HistoryResult Build(params (string[] Files,string? Mode,HistoryReference[] Deps)[] parts)
+        {
+            var f=new Fixture();string content=f.Blob(Encoding.UTF8.GetBytes("{\"Kind\":\"Shops\"}"));
+            var rng=RngContext.Legacy(-9,RngContext.LocalRandom).Describe();string app=Guid.NewGuid().ToString("D"),opId=Guid.NewGuid().ToString("D");
+            HistoryOperationRecord Op(string role,HistoryReference[] deps,JsonArray? ids=null)
+            {
+                var config=new JsonObject{["TemplateKind"]="Shops",["Seed"]=-9,["Block"]=app,["Role"]=role};if(ids is not null)config["Parts"]=ids;
+                bool closing=ids is not null;
+                return Fixture.Op("template.authored",config,rng,opId,app,closing?"complete":"partial",closing?"seeded":"rules",[content],deps) with {OperationId=Guid.NewGuid().ToString("D")};
+            }
+            var ids=new JsonArray();
+            for(int i=0;i<parts.Length;i++)
+            {
+                var (files,mode,deps)=parts[i];
+                var e=f.Add("Tiendas",Op(i==0?HistoryBlock.Start:HistoryBlock.Part,deps),files,mode is null?null:new Dictionary<string,string>{[K]=mode});
+                ids.Add(e.Id.ToString("D"));
+            }
+            f.Add("Template",Op(HistoryBlock.Complete,[],ids));
+            // An independent operation, so a refused block still leaves a profile to inspect.
+            f.Add("Randomizar MT",Fixture.Op("machines.randomize",new JsonObject{["Seeds"]=new JsonArray(3)},RngContext.Legacy(3,RngContext.LocalRandom).Describe(),potential:"seeded"),["exefs/code.bin"]);
+            return f.Create();
+        }
+        ProfileV2Operation? Authored(ProfileV2HistoryResult r)=>r.Document.Operations.SingleOrDefault(o=>o.Type=="template.authored");
+        // The part that wrote Shop.cro gives the mode; another part (the item table) that carries an unrelated marker does not contradict it.
+        var writer=Build(([Shop,Crr],P,[File(Shop,'A')]),([Item],L,[File(Item,'A')]));
+        check(Authored(writer)?.Cro?.Mode==P,"BlockCro_OnlyThePartsThatWroteACroGiveTheMode ["+Authored(writer)?.Cro?.Mode+"]");
+        var none=Build(([Item],P,[File(Item,'A')]),([Shop],null,[File(Shop,'A')]));
+        check(Authored(none) is {} n&&n.Cro is null,"BlockCro_AModeFromAPartThatWroteNoCroIsNotCarried");
+        var mixed=Build(([Shop],P,[File(Shop,'A')]),([Crr],null,[File(Crr,'A')]));
+        check(Authored(mixed) is null&&mixed.Diagnostics.Any(x=>x.Code=="cro-invalid"),"BlockCro_MarkedAndUnmarkedWritersAreRefused");
+        var disagree=Build(([Shop],P,[File(Shop,'A')]),([Crr],L,[File(Crr,'A')]));
+        check(Authored(disagree) is null&&disagree.Diagnostics.Any(x=>x.Code=="cro-invalid"),"BlockCro_WritersThatDisagreeAreRefused");
+        // Reads: the inventory read by the first part is an input; the second part's read of Shop.cro after the first wrote it is not.
+        var reads=Build(([Shop,Crr],P,[File(Other,'D')]),([Item],P,[File(Item,'A'),File(Shop,'E')]));
+        var op=Authored(reads);
+        check(op?.Inputs is {} inputs&&inputs.Any(i=>i.Ref==Other&&i.Sha256==H('D'))&&inputs.Any(i=>i.Ref==Item&&i.Sha256==H('A'))&&inputs.All(i=>i.Ref!=Shop)&&
+              op.Preconditions.All(p=>p.Ref!=Other),"BlockReads_InitialReadsKeptIntermediateReadsDropped ["+string.Join(", ",op?.Inputs?.Select(i=>i.Ref+"="+i.Sha256![..1])??[])+"]");
+        // The first reader of a file of the initial state gives its fingerprint, also when a later part reads it again (unchanged by the block).
+        var twice=Build(([Shop],P,[File(Other,'D')]),([Crr],P,[File(Other,'D')]));
+        check(Authored(twice)?.Inputs?.Count(i=>i.Ref==Other)==1,"BlockReads_OneInputPerFile");
     }
 
     private static void Blocks(Action<bool,string> check)

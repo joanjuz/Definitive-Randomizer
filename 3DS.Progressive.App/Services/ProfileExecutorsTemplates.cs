@@ -270,11 +270,20 @@ internal sealed class ProfileAuthoredTemplateExecutor:ProfileSecondaryExecutor
         if(ExternalBattle(t)&&!File.Exists(Profile3dsTemplates.BattleCro(session)))return Native;
         if(Gen7Shops(op,session)&&op.Cro is null)return ShopCro;
         if(op.Cro is not null&&!Gen7Shops(op,session))return "Las tiendas del estudio solo escriben un CRO en Sol, Luna, Ultra Sol y Ultra Luna: el modo CRO declarado no se aplicaría.";
-        // The editor's own preview on this project: nothing is written.
+        // The editor's own preview on this project, with the same CRO/CRR mode as the run (R01): never the ambient one. Nothing is written.
         using var isolated=pk3DS.Core.Randomizers.RngScope.Enter(Int(op.Config["Seed"]));
-        t.Run(session,Int(op.Config["Seed"]),true);
+        using(Mode(op,session))t.Run(session,Int(op.Config["Seed"]),true);
         return null;
     }
+
+    /// <summary>
+    /// P1.4-D4-D R01: the CRO/CRR mode a template runs with, the same in the plan's preview and in the run: the recorded one for Gen7 shops,
+    /// legacy (the historical behaviour) for every other template. Never the ambient mode, never the editor's default.
+    /// </summary>
+    internal static string Effective(ProfileV2Operation op,GameProjectSession session)=>Gen7Shops(op,session)&&op.Cro is {} cro?cro.Mode:CroPreventiveIntegrity.Legacy;
+    /// <summary>The scope of <see cref="Effective"/>: it restores the previous mode when disposed, also after an exception.</summary>
+    private static IDisposable Mode(ProfileV2Operation op,GameProjectSession session)=>
+        CroPreventiveIntegrity.Use(Effective(op,session)==CroPreventiveIntegrity.Preventive?CroIntegrityMode.Preventive:CroIntegrityMode.Legacy);
 
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
@@ -283,15 +292,26 @@ internal sealed class ProfileAuthoredTemplateExecutor:ProfileSecondaryExecutor
         if(t is null)throw new ProfileRunException("executor-incompatible",problem+" No se ha escrito nada.");
         bool shops7=Gen7Shops(op,staged);
         if(shops7&&op.Cro is null)throw new ProfileRunException("executor-incompatible",ShopCro+" No se ha escrito nada.");
-        // The recorded mode for Gen7 shops; every other template keeps the historical behaviour it was recorded with.
-        string mode=shops7?op.Cro!.Mode:CroPreventiveIntegrity.Legacy;
+        string mode=Effective(op,staged);
         int seed=Rng(context).Seed32;
         var commits=new List<ProjectHistory.StagedCommit>();
+        // R03: what the inner editors read without writing it, with the fingerprint they read it with, checked on the stage as it was for that part.
+        // A read of a file an earlier part of this run wrote is an intermediate state: checked, never recorded as an input of the operation.
+        var reads=new List<(string Path,byte[] Fingerprint)>();var written=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         void Sink(ProjectHistory.StagedCommit commit)
         {
-            // A part that wrote a CRO with a mode must have run with the declared one (never the editor's default).
+            // A part that wrote a CRO with a mode must have run with the declared one (never the editor's default); Gen7 shops that wrote one record it.
+            bool cro=commit.Files.Any(f=>f.Changed&&(Path.GetExtension(f.Path).Equals(".cro",StringComparison.OrdinalIgnoreCase)||Path.GetFileName(f.Path).Equals("static.crr",StringComparison.OrdinalIgnoreCase)));
             if(commit.Parameters.TryGetValue(CroPreventiveIntegrity.Key,out var ran)&&ran!=mode)
                 throw new ProfileRunException("execution-mismatch","El template escribió un CRO con el modo «"+ran+"» y la operación declara «"+mode+"». No se ha escrito nada.");
+            if(shops7&&cro&&ran is null)
+                throw new ProfileRunException("execution-mismatch","Las tiendas escribieron un CRO sin registrar el modo de integridad CRO/CRR con el que se aplicaron. No se ha escrito nada.");
+            var changed=commit.Files.Where(f=>f.Changed).Select(f=>f.Path).ToArray();
+            var described=(commit.Operation?.Dependencies??[]).Where(r=>r.Kind=="file"&&r.Sha256 is {Length:64}&&!r.Ref.StartsWith("external:",StringComparison.Ordinal))
+                .Select(r=>(Path:Path.GetFullPath(Path.Combine(staged.ProjectRoot,r.Ref)),Fingerprint:Convert.FromHexString(r.Sha256!)));
+            foreach(var read in ProfileMapExecutor.VerifiedReads(context.Stage.Root,context.Stage.Read,described,changed))
+                if(!written.Contains(read.Path)&&reads.All(r=>!string.Equals(r.Path,read.Path,StringComparison.OrdinalIgnoreCase)))reads.Add(read);
+            foreach(string path in changed)written.Add(Path.GetFullPath(path));
             foreach(var file in commit.Files.Where(f=>f.Changed))
             {
                 string relative=Path.GetRelativePath(context.Stage.Root,file.Path);
@@ -303,14 +323,15 @@ internal sealed class ProfileAuthoredTemplateExecutor:ProfileSecondaryExecutor
         }
         using(var isolated=Isolate(context))
         using(ProjectHistory.Divert(staged.ProjectRoot,Sink))
-        using(CroPreventiveIntegrity.Use(mode==CroPreventiveIntegrity.Preventive?CroIntegrityMode.Preventive:CroIntegrityMode.Legacy))
+        using(HistoryCapture.DescribeDiverted())
+        using(Mode(op,staged))
         {
             try{t.Run(staged,seed,false);}
             catch(Exception e)when(e is ArgumentException or InvalidDataException or InvalidOperationException or NotSupportedException or IOException)
             {throw new ProfileRunException("executor-incompatible","El template no se puede aplicar sobre el estado que dejan las operaciones anteriores: "+e.Message+" No se ha escrito nada.",e);}
         }
         // The same description as the studio records at its closing record: what ran, with the seed that ran.
-        var capture=HistoryBlock.AuthoredCapture(t,seed) with {Coverage="complete",Potential="seeded",Reason=HistoryCapture.SessionTables};
+        var capture=HistoryBlock.AuthoredCapture(t,seed) with {Coverage="complete",Potential="seeded",Reason=HistoryCapture.SessionTables,Reads=reads.Where(r=>!written.Contains(r.Path)).ToArray()};
         return Result(context,capture,[]);
     }
 }
