@@ -374,10 +374,12 @@ Los campos del motor de evoluciones que la variante registrada no lee se complet
 - La tabla se lee una sola vez: las reglas y la huella salen de los mismos bytes, decodificados como `File.ReadAllLines`.
 - El historial registra la huella de lo que el motor leyó (la tabla instalada o, si falta, la predeterminada que crea) como dependencia `external:<nombre>`. Es evidencia contextual, nunca precondición: el commit no la comprueba y nunca bloquea una ejecución.
 - Al planificar, el ejecutor calcula la huella de lo que leería ahora y `InputsMatch` la cuenta: igual, `true` si lo demás coincide; distinta, `false` con la nota de que la reproducción exacta no se puede acreditar. Un perfil Gen6 que no registra ninguna tabla nunca pasa de `null`. El potencial no cambia y nada queda verificado.
+- El informe no se queda con la evidencia del plan: acredita lo que el motor leyó de verdad (R03.1). Misma huella leída, `true`; otra huella, o una tabla registrada que no se leyó, `false`; una tabla leída que el perfil no registra, o una lectura que no pudo acreditarse, `null`. Si el resultado no es `true`, el informe añade una nota. Una tabla que no se puede leer al planificar deja la evidencia en `null` y nunca bloquea.
 - Al ejecutar, el runner conserva en el perfil reconstruido lo que se leyó y avisa:
   - con otra huella, de que los objetos o movesets pueden diferir, y de que la tabla no está instalada si el motor usó la predeterminada;
   - con una tabla registrada que no se leyó, de que el contexto original no se reproduce;
   - con un perfil anterior sin huella, con el aviso general.
+  - con una lectura que no pudo acreditarse, de que no se compara con el original.
 - Gen7 no registra ni avisa nada.
 
 ## Editores secundarios (P1.4-C4)

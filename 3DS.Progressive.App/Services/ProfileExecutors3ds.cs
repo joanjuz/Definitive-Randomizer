@@ -405,7 +405,7 @@ internal sealed class ProfileTrainersExecutor:Profile3dsExecutor
     /// Gen7 reads none. A table read now that the profile does not record keeps the general notice; one recorded with another hash
     /// says that its items or movesets may differ from the original run.
     /// </summary>
-    internal static IReadOnlyList<string> TableNotes(HistoryReference[]? recorded,IEnumerable<(string Name,string Sha256)> read)
+    internal static IReadOnlyList<string> TableNotes(HistoryReference[]? recorded,IEnumerable<(string Name,string? Sha256)> read)
     {
         var notes=new List<string>();bool unrecorded=false;
         var tables=read.ToArray();
@@ -414,6 +414,7 @@ internal sealed class ProfileTrainersExecutor:Profile3dsExecutor
             notes.Add("La tabla instalada «"+missing.Ref[9..]+"» que registró el perfil no se ha leído en esta ejecución: el contexto original no se reproduce.");
         foreach(var (name,sha) in tables)
         {
+            if(sha is null){notes.Add("La lectura de la tabla instalada «"+name+"» no pudo acreditarse: sus objetos o movesets no se comparan con los del original.");continue;}
             var before=(recorded??[]).FirstOrDefault(r=>r.Kind=="file"&&r.Ref=="external:"+name);
             if(before is null){unrecorded=true;continue;}
             if(!string.Equals(before.Sha256,sha,StringComparison.OrdinalIgnoreCase))
@@ -500,8 +501,10 @@ internal sealed class ProfileTrainersExecutor:Profile3dsExecutor
             return outer;
         }
         var proposal=editor.Preview(Integers(config["Controls"]),Scope(config,editor.Entries.Select(e=>e.Id)),rng,Open);
-        var tables=(proposal.Capture?.Reads??[]).Where(r=>InstalledTable(r.Path) is not null).Select(r=>(Path.GetFileName(r.Path),Convert.ToHexString(r.Fingerprint)));
-        return Result(context,proposal,TableNotes(context.Operation.Inputs,tables));
+        // What the engine really read (P1.4-E R03.1): the notes, and the effective evidence the report credits instead of the plan's.
+        var tables=editor.LastInstalledTables;
+        return Result(context,proposal,TableNotes(context.Operation.Inputs,tables)) with
+            {ExternalReads=tables.Select(t=>("external:"+t.Name,t.Sha256)).ToArray()};
     }
 }
 

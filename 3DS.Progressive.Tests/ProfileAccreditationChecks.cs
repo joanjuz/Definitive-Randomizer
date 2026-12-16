@@ -202,12 +202,13 @@ internal static class ProfileAccreditationChecks
     private static string Held=>"external:"+TrainerLogicHost.HeldItemsTable;
 
     /// <summary>A trainer run in X/Y with random items, so the engine reads the held item table.</summary>
-    private static (ProfileV2Document Profile,Dictionary<string,string> Files,HistoryOperationRecord Op) RecordTrainers(GameVersion version)
+    private static (ProfileV2Document Profile,Dictionary<string,string> Files,HistoryOperationRecord Op) RecordTrainers(GameVersion version,bool better=false)
     {
         using var f=ProfileExecutorChecks.Project(version,true);
         var s=ProfileExecutorChecks.Open(f);var t=new GameTrainerService(s);var o=ProfileExecutorChecks.Options(t);
         if(s.Generation==6)o["CHK_StoryMEvos"]=0;
         if(o.ContainsKey("CHK_RandomItems"))o["CHK_RandomItems"]=1;
+        if(better)o["CHK_BetterMovesets"]=1;
         t.Apply(t.Preview(o,[1,2],ProfileExecutorChecks.Seed(42)));
         var op=ProfileExecutorChecks.Open(f).History.ReadExtended().Effective().Last().Operation;
         return (ProfileExecutorChecks.FromHistory(ProfileExecutorChecks.Open(f)),ProfileExecutorChecks.Files(ProfileExecutorChecks.Open(f)),op);
@@ -215,15 +216,17 @@ internal static class ProfileAccreditationChecks
     private sealed record TrainerRun(ProfilePlan Plan,ProfileRunReport Report,Dictionary<string,string> Files,ProfileV2Document Rebuilt)
     {
         internal bool? Inputs=>Report.InputsMatch.Values.SingleOrDefault();
+        internal bool? Planned=>Plan.InputsMatch.Values.SingleOrDefault();
+        internal bool Unaccredited=>Report.Notes.Any(n=>n.Contains("no se pudieron acreditar",StringComparison.Ordinal));
         internal IReadOnlyList<string> Warnings=>Report.Units.Single().Warnings;
         internal bool General=>Warnings.Contains(ProfileTrainersExecutor.InstalledTables);
         internal bool Other=>Warnings.Any(w=>w.Contains("no es la que registró",StringComparison.Ordinal));
         internal string? Recorded=>Rebuilt.Operations.Single().Inputs?.FirstOrDefault(i=>i.Ref==Held)?.Sha256;
     }
-    private static async Task<TrainerRun> RunTrainers(GameVersion version,ProfileV2Document d)
+    private static async Task<TrainerRun> RunTrainers(GameVersion version,ProfileV2Document d,Action<string>? probe=null)
     {
         using var f=ProfileExecutorChecks.Project(version,true);var s=ProfileExecutorChecks.Open(f);
-        var plan=ProfileRunner.Plan(d,s,new());
+        var plan=ProfileRunner.Plan(d,s,new(){Probe=probe});
         if(!plan.Executable)throw new Exception("FAIL: "+version+" the trainer profile does not plan: "+string.Join(" · ",plan.Problems.Select(p=>p.Code+": "+p.Message)));
         var report=await ProfileRunner.ExecuteAsync(plan,s);
         return new(plan,report,ProfileExecutorChecks.Files(ProfileExecutorChecks.Open(f)),ProfileExecutorChecks.FromHistory(ProfileExecutorChecks.Open(f)));
@@ -282,6 +285,34 @@ internal static class ProfileAccreditationChecks
             var unused=WithInputs(recorded.Profile,i=>[..i,new("file","external:"+TrainerLogicHost.BetterMovesetsTable,TrainerLogicHost.InstalledTableSha256(TrainerLogicHost.BetterMovesetsTable))]);
             var notRead=await RunTrainers(version,unused);
             check(ProfileExecutorChecks.Same(recorded.Files,notRead.Files)&&notRead.Warnings.Any(w=>w.Contains("no se ha leído",StringComparison.Ordinal)),v+" Tables_RecordedTableNotReadIsStated");
+            // R03.1: the report credits what was read, not what the plan saw: the same hash but not read is not the recorded context.
+            check(notRead.Planned==true&&notRead.Inputs==false&&notRead.Unaccredited&&!notRead.Report.Verified&&notRead.Report.Potential==same.Report.Potential,
+                v+" Tables_RecordedSameHashNotReadIsNotCredited ["+notRead.Planned+"→"+notRead.Inputs+"]");
+            check(same.Planned==true&&same.Inputs==true&&!same.Unaccredited,v+" Tables_RecordedSameHashReadIsCredited");
+
+            // R03.1: a table read that the profile does not record, though it records another: insufficient evidence, never the same.
+            var both=RecordTrainers(version,true);
+            check(both.Profile.Operations.Single().Inputs?.Count(i=>i.Ref.StartsWith("external:trainer_",StringComparison.Ordinal))==2,v+" Tables_BothTablesRecorded");
+            var partly=await RunTrainers(version,WithInputs(both.Profile,i=>i.Where(x=>x.Ref!="external:"+TrainerLogicHost.BetterMovesetsTable).ToArray()));
+            check(ProfileExecutorChecks.Same(both.Files,partly.Files)&&partly.Inputs is null&&partly.Unaccredited&&!partly.Report.Verified,
+                v+" Tables_UnrecordedTableReadIsInsufficient ["+partly.Planned+"→"+partly.Inputs+"]");
+
+            // R03.1: the table changes after the (re)planning and before the engine reads it: the report follows the read, the run goes on.
+            File.Copy(Path.Combine(previous,TrainerLogicHost.HeldItemsTable),Path.Combine(modified,TrainerLogicHost.HeldItemsTable),true);
+            TrainerLogicHost.InstalledTablesFolder=modified;
+            var late=await RunTrainers(version,recorded.Profile,step=>{if(step=="replanned")File.AppendAllText(Path.Combine(modified,TrainerLogicHost.HeldItemsTable),"# tarde"+Environment.NewLine);});
+            check(late.Planned==true&&late.Inputs==false&&late.Other&&late.Unaccredited&&!late.Report.Verified&&late.Report.Potential==same.Report.Potential&&
+                  late.Recorded==TrainerLogicHost.InstalledTableSha256(TrainerLogicHost.HeldItemsTable),v+" Tables_ChangedBeforeTheReadIsNotCredited ["+late.Planned+"→"+late.Inputs+"]");
+            TrainerLogicHost.InstalledTablesFolder=previous;
+
+            // R03.1: a read that cannot be accredited (here, every table read fails): the plan is not blocked, nothing is credited.
+            var reader=TrainerTableSnapshot.ReadBytes;
+            TrainerTableSnapshot.ReadBytes=_=>throw new IOException("P1.4-E prueba");
+            TrainerRun failed;
+            try{failed=await RunTrainers(version,recorded.Profile);}
+            finally{TrainerTableSnapshot.ReadBytes=reader;}
+            check(failed.Plan.Executable&&failed.Planned is null&&failed.Inputs is null&&failed.Warnings.Any(w=>w.Contains("no pudo acreditarse",StringComparison.Ordinal))&&
+                  !failed.Report.Verified,v+" Tables_UnaccreditedReadIsInsufficientAndDoesNotBlock ["+failed.Planned+"→"+failed.Inputs+"]");
 
             // 3. A profile from before P1.4-E: the general notice, and its inputs are never credited as the same.
             var earlier=await RunTrainers(version,WithInputs(recorded.Profile,i=>i.Where(x=>x.Ref!=Held).ToArray()));

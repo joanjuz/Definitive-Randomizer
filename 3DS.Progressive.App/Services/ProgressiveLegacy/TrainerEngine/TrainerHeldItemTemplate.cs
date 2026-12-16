@@ -20,6 +20,8 @@ public sealed class TrainerHeldItemTemplate
     /// <summary>SHA-256 of the table file this template was read from.</summary>
     internal string SourceSha256 { get; private set; }
     internal int RuleCount => Rules.Length;
+    /// <summary>Read, or meant to be read, from the installed table (not the chance chosen in the interface); <see cref="SourceSha256"/> null then means the read could not be accredited.</summary>
+    internal bool FromTable { get; private set; }
     internal static string DefaultText => GetDefaultTemplate();
 
     private TrainerHeldItemTemplate(IEnumerable<TrainerHeldItemRule> rules, IEnumerable<int> fallbackPool, IReadOnlyList<string> warnings)
@@ -70,7 +72,7 @@ public sealed class TrainerHeldItemTemplate
         }
 
         if (!File.Exists(path))
-            return new TrainerHeldItemTemplate([], fallbackPool, warnings);
+            return new TrainerHeldItemTemplate([], fallbackPool, warnings) { FromTable = true };
 
         return Load(path, itemNames, fallbackPool, warnings);
     }
@@ -91,7 +93,7 @@ public sealed class TrainerHeldItemTemplate
         catch (Exception ex)
         {
             warnings.Add($"Could not read held item template '{path}': {ex.Message}");
-            return new TrainerHeldItemTemplate([], fallback, warnings);
+            return new TrainerHeldItemTemplate([], fallback, warnings) { FromTable = true };
         }
 
         for (int lineNumber = 0; lineNumber < lines.Length; lineNumber++)
@@ -174,7 +176,7 @@ public sealed class TrainerHeldItemTemplate
             ));
         }
 
-        return new TrainerHeldItemTemplate(rules, fallback, warnings) { SourceSha256 = sha };
+        return new TrainerHeldItemTemplate(rules, fallback, warnings) { SourceSha256 = sha, FromTable = true };
     }
 
     public int PickItem(
