@@ -54,6 +54,7 @@ public partial class MainWindow : Window
     private RomExtractionView? _romExtractionView;
     private TemplateStudioView? _templateStudioView;
     private GlobalTemplateView? _globalTemplateView;
+    private ProfileManagerView? _profileManagerView;
     private BatchRomBuilderView? _batchRomView;
     private GameTextView? _gameTextView;
     private GameTextView? _storyTextView;
@@ -244,7 +245,7 @@ public partial class MainWindow : Window
         SectionHost.Content=_romExtractionView;
         _recordView=null;_machineTutorView=null;_martView=null;_mart6View=null;_levelUpView=null;_gameTextView=null;_storyTextView=null;
         _playerCapsView=null;_croRecipesView=null;_relearnerView=null;_typeChartView=null;_shinyRateView=null;
-        _romRebuildView=null;_croIntegrityView=null;_catchZonesView=null;_pickupView=null;_globalTemplateView=null;_templateStudioView=null;_batchRomView=null;
+        _romRebuildView=null;_croIntegrityView=null;_catchZonesView=null;_pickupView=null;_globalTemplateView=null;_profileManagerView=null;_templateStudioView=null;_batchRomView=null;
         PokemonListPanel.Visibility=PokemonEditorPanel.Visibility=PersonalToolsPanel.Visibility=
             PokemonInspectorPanel.Visibility=MovesHost.Visibility=Visibility.Collapsed;
         SectionHost.Visibility=Visibility.Visible;_showingMoves=false;
@@ -294,6 +295,7 @@ public partial class MainWindow : Window
     private bool ConfirmAuxiliaryLeave()
     {
         if(_guidedWindow is not null&&!_guidedWindow.ConfirmLeave())return false;
+        if(_profileManagerView is not null&&!_profileManagerView.ConfirmLeave())return false;
         if(_globalTemplateView is not null&&!_globalTemplateView.ConfirmLeave())return false;
         if(SectionHost.Content is TitleScreenView titleScreen&&!titleScreen.ConfirmLeave())return false;
         if(SectionHost.Content is TitleResourcesView titleResources&&!titleResources.ConfirmLeave())return false;
@@ -420,7 +422,7 @@ public partial class MainWindow : Window
                 "UsumNatureMints"=>new UsumNatureMintView(_session,()=>NavigateSystem("Marts")),
                 "Gen6NatureMints"=>new Gen6NatureMintView(_session,NavigateSystem),
                 "TemplateStudio"=>_templateStudioView??=new TemplateStudioView(_session),
-                "GlobalTemplate"=>_globalTemplateView??=new GlobalTemplateView(_session,RestoreGlobalOptions,CaptureGlobalOptions,RestoreGlobalOptionsAsync,ReloadAfterGlobalTemplateAsync),
+                "GlobalTemplate"=>_profileManagerView??=new ProfileManagerView(_session,_globalTemplateView=new GlobalTemplateView(_session,RestoreGlobalOptions,CaptureGlobalOptions,RestoreGlobalOptionsAsync,ReloadAfterGlobalTemplateAsync),ReloadAfterProfileAsync),
                 "BatchRom"=>_batchRomView??=new BatchRomBuilderView(_session,
                     _globalTemplateView?.LoadedSourcePath),
 
@@ -702,6 +704,25 @@ public partial class MainWindow : Window
         finally{_backupRunning=false;IsEnabled=true;UiProgress.End();}
     }
 
+    /// <summary>After a profile is applied, undone or redone: reloads the project and reopens the manager with what it showed.</summary>
+    private async Task ReloadAfterProfileAsync()
+    {
+        if(_session is null||_closed)return;
+        var state=_profileManagerView?.Snapshot();string root=_session.ProjectRoot;
+        using(UiProgress.BlockInteraction())
+        {
+            UiProgress.Begin("Recargando proyecto actualizado…");
+            try
+            {
+                var updated=await Task.Run(()=>GameProjectSession.Open(root,recoverInterruptedSave:false));
+                if(_closed)return;LoadProject(updated,keepWorkspace:true);
+            }
+            finally{UiProgress.End();}
+        }
+        await OpenSectionAsync("GlobalTemplate");
+        if(state is not null)_profileManagerView?.Restore(state);
+        KeepStatus("Perfil aplicado o restaurado. Consulta el historial o utiliza Rebuild para construir la ROM.");
+    }
     private async Task ReloadAfterGlobalTemplateAsync()
     {
         if(_session is null||_closed)return;
@@ -725,7 +746,7 @@ public partial class MainWindow : Window
         _sectionLoadCancellation?.Cancel();++_sectionLoadVersion;
         _session = candidate;
         _sectionOptions.Clear();
-        _recordView=null;_machineTutorView=null;_martView=null;_mart6View=null;_levelUpView=null;_gameTextView=null;_playerCapsView=null;_croRecipesView=null;_relearnerView=null;_typeChartView=null;_shinyRateView=null;_romRebuildView=null;_croIntegrityView=null;_catchZonesView=null;_pickupView=null;_romExtractionView=null;_globalTemplateView=null;_templateStudioView=null;_batchRomView=null;_gen7MartState=null;_gen7MachineState=null;_gen6CompatibilityState=null;_gen6TutorCompatibilityState=null;_shinyOptions=null;SectionHost.Content=null;
+        _recordView=null;_machineTutorView=null;_martView=null;_mart6View=null;_levelUpView=null;_gameTextView=null;_playerCapsView=null;_croRecipesView=null;_relearnerView=null;_typeChartView=null;_shinyRateView=null;_romRebuildView=null;_croIntegrityView=null;_catchZonesView=null;_pickupView=null;_romExtractionView=null;_globalTemplateView=null;_profileManagerView=null;_templateStudioView=null;_batchRomView=null;_gen7MartState=null;_gen7MachineState=null;_gen6CompatibilityState=null;_gen6TutorCompatibilityState=null;_shinyOptions=null;SectionHost.Content=null;
         _movesView = null;
         MovesHost.Content = null;
         DisplayPokemon();

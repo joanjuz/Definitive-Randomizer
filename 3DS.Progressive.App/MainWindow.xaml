@@ -191,7 +191,7 @@
                         <ToggleButton x:Name="NavHeaderRecipes" Style="{StaticResource NavGroupHeader}" Content="Recetas y lotes" IsChecked="True"/>
                         <StackPanel x:Name="NavGroupRecipes" Visibility="{Binding IsChecked, ElementName=NavHeaderRecipes, Converter={StaticResource VisibleWhenTrue}}">
                             <Button x:Name="TemplateStudioButton" Content="▦  Templates" Style="{StaticResource SidebarButton}" IsEnabled="False" Tag="TemplateStudio" Click="Section_Click"/>
-                            <Button x:Name="GlobalTemplateButton" Content="▣  Global Template"
+                            <Button x:Name="GlobalTemplateButton" Content="▣  Perfiles"
                                     Style="{StaticResource SidebarButton}" IsEnabled="False" Tag="GlobalTemplate" Click="Section_Click"/>
                             <Button x:Name="BatchRomButton" Content="▣  Batch ROM Builder"
                                     Style="{StaticResource SidebarButton}" IsEnabled="False" Tag="BatchRom" Click="Section_Click"/>

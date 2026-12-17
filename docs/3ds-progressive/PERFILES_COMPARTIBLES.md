@@ -14,7 +14,7 @@ Lo nuevo es la capa de intercambio: identidad y versión del formato, juego de d
 
 ## Uso
 
-En **Global Template**:
+El [gestor de perfiles](GESTOR_PERFILES.md) importa los perfiles de este formato y los convierte a Profile V2. Los dos botones siguientes siguen en la pestaña **Receta clásica (Global Template)** de la sección Perfiles:
 
 1. **Exportar perfil compartible…** Muestra las secciones que llevará y lo que queda fuera. Pide nombre, autor y descripción, y guarda un `*.drprofile.json`. El proyecto no cambia.
 2. **Importar perfil compartible…** Lee el archivo, comprueba el formato y muestra quién lo declara, si sirve para el proyecto abierto y el estado de cada sección. Las compatibles vienen marcadas; los conflictos se ofrecen sin marcar; lo no compatible no se puede marcar y explica por qué.
@@ -33,7 +33,7 @@ En **Global Template**:
 
 - `3DS.Progressive.App/Services/ShareableProfile.cs`: formato, exportación, lectura estricta, compatibilidad y selección.
 - `3DS.Progressive.App/ProfileWindows.cs`: diálogos de exportación e importación.
-- `3DS.Progressive.App/GlobalTemplateView.cs`: los dos botones y la carga de las secciones elegidas.
+- `3DS.Progressive.App/GlobalTemplateView.cs`: los dos botones y la carga de las secciones elegidas (pestaña de la receta clásica del gestor de perfiles).
 - `3DS.Progressive.Tests/ShareableProfileChecks.cs`: suite `--profiles-only`.
 
 ## Validación

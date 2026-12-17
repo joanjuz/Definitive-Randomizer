@@ -276,7 +276,7 @@ internal static class SectionProgress
         // Entries committed since 0.13 keep the section decided when they were saved.
         if(!string.IsNullOrEmpty(entry.Section))return entry.Section;
         if(ActionIdOf(entry) is string id&&Actions.TryGetValue(id,out var known))return known.Route;
-        if(entry.Module==GlobalModule)return "GlobalTemplate";
+        if(entry.Module==GlobalModule||entry.Module==ProfileRunner.Module)return "GlobalTemplate";
         return RouteFor(entry.Module,entry.Action);
     }
     internal static string? RouteFor(string module,string action)
