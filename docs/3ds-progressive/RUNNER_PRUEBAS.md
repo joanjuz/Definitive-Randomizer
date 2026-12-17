@@ -228,6 +228,12 @@ No usa ROMs ni valida el juego.
   - En B deshace los dos últimos sorteos con punto de restauración, rehace el último deshaciendo su deshacer y los vuelve a ejecutar desde el registro; el manifiesto debe volver a ser el de A.
   - Escribe `matrix.txt` con la tabla por paso. No ejecuta el juego.
 
+`--profile-v2-real <extracción verificada> <carpeta nueva>` (cierre de P1.4; datos reales, no CI) acredita Profile V2 sobre copias privadas de una extracción:
+  - A: cada caso de editor de las suites sintéticas que aplica a ese juego, uno tras otro, como lo registra el editor (más los instaladores D4-B y D4-C con sus servicios de producción). Los que necesitan los datos originales van primero; la integridad CRO/CRR, al final.
+  - B: el perfil construido desde el historial de A, planificado y ejecutado en una sola aplicación.
+  - Por operación (por identidad): tipo, configuración (sin la contabilidad de los templates compuestos ni la procedencia de las semillas, e `AfterRandom` escrito como operación), semilla, contenidos y archivos escritos. Al final, los archivos del juego de A y B, y el perfil reconstruido desde B.
+  - Escribe `MATRIZ-<familia>.md` y el manifiesto de A, que queda como candidata. No ejecuta el juego.
+
 `--seed-matrix-rebuild <copia A> <imagen nueva> <reextracción nueva>` reconstruye una vez la copia como Full3DS, la reextrae y aplica `--seed-matrix-verify`. No compara contenedores `.3ds`.
 
 `--seed-matrix-verify <copia A> <imagen existente> <reextracción existente>` comprueba una reconstrucción existente sin reconstruir:

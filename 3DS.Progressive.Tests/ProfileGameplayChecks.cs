@@ -791,7 +791,8 @@ internal static class ProfileGameplayChecks
         await Refused(Configure(usum,o=>o["Parameters"]!["Profile"]="otro"),GameVersion.USUM,Bag,check,"Rare Candy: the installer profile is not a choice","config-invalid");
         await Refused(Configure(usum,o=>o["Parameters"]!["Enable"]="0"),GameVersion.USUM,Bag,check,"Rare Candy: «Enable» that contradicts the state blocks","config-invalid");
         await Refused(Configure(usum,o=>o["Parameters"]!["RepairIntegrity"]="1"),GameVersion.USUM,Bag,check,"Rare Candy: no repair parameter is accepted","config-invalid");
-        // Alpha Sapphire never; Omega Ruby is identified by an NCCH header the ORAS stage does not hold: refused with that reason.
+        // Alpha Sapphire never; Omega Ruby is identified by its NCCH header, which the stage holds as read-only context (P1.4 closure): a synthetic
+        // Omega Ruby is refused by the installer's own checks, never by a pending reason (the positive run is on real data, --profile-v2-real).
         using(var s=Project(GameVersion.ORAS,f=>Oras(f,AlphaSapphire)))
         {
             var before=Files(Open(s));var run=await Try(oras,s);
@@ -800,8 +801,10 @@ internal static class ProfileGameplayChecks
         using(var o=Project(GameVersion.ORAS,f=>Oras(f,OmegaRuby)))
         {
             var before=Files(Open(o));var run=await Try(oras,o);
-            check(run.Code=="executor-incompatible"&&run.Message.Contains("P1.4-E",StringComparison.Ordinal)&&Same(before,Files(Open(o))),"Rare Candy: Omega Ruby is refused with its pending reason ["+run.Code+": "+run.Message+"]");
-            check(!GlobalTemplateApplication.Snapshot(Open(o)).Keys.Any(k=>k.Contains("NCCH",StringComparison.OrdinalIgnoreCase)),"Rare Candy: the ORAS stage does not hold the NCCH header (why Omega Ruby is pending)");
+            check(run.Code=="executor-incompatible"&&!run.Message.Contains("P1.4-E",StringComparison.Ordinal)&&!run.Message.Contains("staging",StringComparison.Ordinal)&&Same(before,Files(Open(o))),
+                "Rare Candy: a synthetic Omega Ruby reaches the installer's own checks ["+run.Code+": "+run.Message+"]");
+            check(!GlobalTemplateApplication.Snapshot(Open(o)).Keys.Any(k=>k.Contains("NCCH",StringComparison.OrdinalIgnoreCase))&&ProfileStage.ContextFiles.Contains("HeaderNCCH0.bin"),
+                "Rare Candy: the NCCH header is read-only context of the stage, never a project file it writes");
         }
         var crossed=Declared(await Template(GameVersion.ORAS),"patch.rare-candy",Toggle(ProfileRareCandyExecutor.Usum,"ORAS","patch.rare-candy",true,("Profile",RareCandyUsumPatch.ProfileId)));
         using(var o=Project(GameVersion.ORAS,f=>Oras(f,OmegaRuby))){var run=await Try(crossed,o);check(run.Code=="executor-incompatible","Rare Candy: the USUM instruction on ORAS is refused ["+run.Code+": "+run.Message+"]");}

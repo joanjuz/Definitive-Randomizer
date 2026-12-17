@@ -30,6 +30,8 @@ internal static class ProfileExecutorChecks
     /// <summary>One editor action. <see cref="Trainers"/> selects the fixture with learnsets and teams.</summary>
     private sealed record Case(string Type,string Label,Action<GameProjectSession,int> Apply,bool Trainers=false);
 
+    /// <summary>The cases as real ones (<c>--profile-v2-real</c>): the editor's own calls, on any project of that version.</summary>
+    internal static IEnumerable<RealCase> Real(GameVersion version,string csv)=>Cases(version,csv).Select((c,i)=>new RealCase("C3",c.Type,c.Label,[version],s=>c.Apply(s,100+i)));
     private static IEnumerable<Case> Cases(GameVersion version,string csv)
     {
         yield return new("moves.randomize","moves",(s,n)=>{var m=new GameMoveService(s);

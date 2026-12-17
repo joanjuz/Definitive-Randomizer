@@ -74,6 +74,7 @@ internal static class ProfileManualChecks
         Put(new GameEncounterService(s));Put(new GameStaticEncounterService(s));Put(new GameEvolutionService(s));
     }
 
+    internal static IEnumerable<RealCase> Real()=>Cases().Select(c=>new RealCase("D1",c.Type,c.Label,c.Games,c.Apply));
     private static IEnumerable<Case> Cases()
     {
         yield return new("pokemon","Pokémon stat",Every,_=>{},s=>{int i=s.Entries.First().Index;var v=s.ReadPersonal(i);s.SavePersonal(i,v with{HP=v.HP==100?101:100,Speed=v.Speed==50?51:50});});

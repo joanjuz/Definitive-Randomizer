@@ -64,6 +64,7 @@ internal static class ProfileSecondaryChecks
     private static readonly GameVersion[] Gen6=[GameVersion.XY,GameVersion.ORAS];
     internal static readonly int[] Pool=Enumerable.Range(1,30).ToArray();
 
+    internal static IEnumerable<RealCase> Real()=>Cases().Select(c=>new RealCase("C4",c.Type,c.Label,c.Games,c.Apply));
     private static IEnumerable<Case> Cases()
     {
         Action<Fixture> machines6=f=>{ModuleChecks.CreateArchives(f);Machine6Checks.Setup(f);};

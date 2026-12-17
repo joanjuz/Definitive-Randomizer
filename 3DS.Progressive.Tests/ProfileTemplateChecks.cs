@@ -75,6 +75,7 @@ internal static class ProfileTemplateChecks
         return t;
     }
 
+    internal static IEnumerable<RealCase> Real(string folder)=>Cases().Select(c=>new RealCase("D2",c.Type,c.Label,c.Games,s=>c.Apply(s,folder)));
     private static IEnumerable<Case> Cases()
     {
         yield return new("template.csv","evolution CSV",All4,Archives,(s,d)=>ApplyEvo(s,EvoCsv(s,d)));

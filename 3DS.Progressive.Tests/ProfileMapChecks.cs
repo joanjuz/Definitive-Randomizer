@@ -113,6 +113,7 @@ internal static class ProfileMapChecks
     }
     private static void Grass7Add(GameProjectSession s){var v=new Map3dsGen7VisibleGrassService(s);v.Apply(v.Preview(B7(s),0,(10,5),2));}
 
+    internal static IEnumerable<RealCase> Real()=>Cases().Select(c=>new RealCase("D3",c.Type,c.Label,[c.Version],c.Apply));
     private static IEnumerable<Case> Cases()
     {
         yield return new("map.nurse","nurse",GameVersion.XY,Nurse6,AddNurse6);

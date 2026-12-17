@@ -890,6 +890,7 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
                 throw new ProfileRunException("source-changed","El archivo "+relative+" cambió durante la aplicación. No se ha escrito nada.");
             File.WriteAllBytes(target,bytes);
         }
+        Context(root);
         // A unit that began on the project takes its "before" bytes from this verified copy, never from the live project.
         if(_unitRoot is not null&&string.Equals(_unitRoot,_project,StringComparison.OrdinalIgnoreCase))_unitRoot=root;
         Root=root;_writable=true;
@@ -914,8 +915,23 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
             foreach(string file in Directory.EnumerateFiles(copy,"*",SearchOption.AllDirectories))
                 if(!known.Contains(Path.GetFullPath(file)))throw new InvalidDataException("La receta añadió un recurso que necesita un instalador específico: "+Path.GetRelativePath(full,file));
         }
+        Context(full);
         Root=full;_writable=true;
         foreach(string relative in _original.Keys)_hashes[relative]=ProjectHistory.Hash(File.ReadAllBytes(Physical(Root,relative)));
+    }
+    /// <summary>
+    /// The title's headers at the project root (NCCH header and ExHeader), copied to the stage as read-only context: an installer that
+    /// identifies the title by them (Omega Ruby, which shares its code with Alpha Sapphire) reads the same bytes as on the project. They are
+    /// not project files of the snapshot, so <see cref="Write"/> refuses them and they are never part of the result.
+    /// </summary>
+    internal static readonly string[] ContextFiles=["ncchheader.bin","HeaderNCCH0.bin","HeaderNCCH.bin","exheader.bin","DecryptedExHeader.bin"];
+    private void Context(string root)
+    {
+        foreach(string name in ContextFiles)
+        {
+            string source=Path.Combine(_project,name),target=Path.Combine(root,name);
+            if(File.Exists(source)&&!File.Exists(target))File.Copy(source,target);
+        }
     }
     internal void BeginUnit(){_unitRoot=Root;_unitHashes=new(_hashes,StringComparer.OrdinalIgnoreCase);_unitBefore=new(StringComparer.OrdinalIgnoreCase);}
     /// <summary>The files this unit changed, with their bytes before and after it.</summary>

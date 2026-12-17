@@ -146,8 +146,17 @@ internal abstract class ProfileNativeExecutor:ProfileSecondaryExecutor
     {
         // What the run wrote is checked through its original before the write and recorded as written: it is left out before checking the stage.
         var written=writes.Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return ProfileMapExecutor.VerifiedReads(context.Stage.Root,context.Stage.Read,read.Where(r=>!written.Contains(Path.GetFullPath(r.Path))),written)
-            .Select(r=>(Relative:context.Stage.NameOf(Path.GetRelativePath(context.Stage.Root,r.Path)),Sha256:Convert.ToHexString(r.Fingerprint))).ToArray();
+        // The title's headers are read-only context of the stage (ProfileStage.ContextFiles), not project files: checked by their own bytes.
+        bool Header(string path)=>ProfileStage.ContextFiles.Contains(Path.GetFileName(path),StringComparer.OrdinalIgnoreCase)&&
+            string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)),Path.GetFullPath(context.Stage.Root).TrimEnd(Path.DirectorySeparatorChar),StringComparison.OrdinalIgnoreCase);
+        var headers=read.Where(r=>Header(r.Path)).Select(r=>
+        {
+            if(!System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(r.Path)).AsSpan().SequenceEqual(r.Fingerprint))
+                throw new ProfileRunException("source-changed","La cabecera "+Path.GetFileName(r.Path)+" cambió durante la aplicación. No se ha escrito nada.");
+            return (Relative:Path.GetFileName(r.Path),Sha256:Convert.ToHexString(r.Fingerprint));
+        }).ToArray();
+        return [..ProfileMapExecutor.VerifiedReads(context.Stage.Root,context.Stage.Read,read.Where(r=>!Header(r.Path)&&!written.Contains(Path.GetFullPath(r.Path))),written)
+            .Select(r=>(Relative:context.Stage.NameOf(Path.GetRelativePath(context.Stage.Root,r.Path)),Sha256:Convert.ToHexString(r.Fingerprint))),..headers];
     }
     /// <summary>A file a service reads without returning its fingerprint (obedience, the hint), as it reads it: its current bytes on the stage.</summary>
     internal static (string Path,byte[] Fingerprint) ReadNow(string path)=>(path,System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)));

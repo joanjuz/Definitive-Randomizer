@@ -390,8 +390,29 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
         int[]? List(string key)=>config[key] is {} n?Ints(n):null;
         var exact=config["ExactShops"] is {} rows?Objects(rows).ToDictionary(s=>Int(s["Id"]),s=>Ints(s["Items"])):null;
         if(exact?.Keys.Any(id=>id>shops.Length)==true)throw Missing();
-        return Result(context,editor.PrepareDraft(shops.Select(r=>r.ToArray()).ToArray(),Integers(config["Options"]),ids,rng,
-            List("FixedPrices"),List("CustomPool"),List("Banned")?.ToHashSet(),exact));
+        var draft=editor.PrepareDraft(shops.Select(r=>r.ToArray()).ToArray(),Integers(config["Options"]),ids,rng,
+            List("FixedPrices"),List("CustomPool"),List("Banned")?.ToHashSet(),exact);
+        if(draft.Capture?.Config["ManualBeforeRules"] is JsonObject step)
+            AfterEarlier(context,step,MayWrite(op,staged)!.Select(r=>context.Stage.NameOf(r).Replace('\\','/')));
+        return Result(context,draft);
+    }
+    /// <summary>
+    /// A hand step of a shop draft after a randomization run earlier by this same application (P1.4 closure): the editor only sees the
+    /// history validated before the run, so it is classified here, named by OperationId as <c>record.edit</c> does. Provenance only: the
+    /// potential, the reason and what is written stay the editor's.
+    /// </summary>
+    private static void AfterEarlier(ProfileUnitContext context,JsonObject step,IEnumerable<string> files)
+    {
+        var refs=files.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var named=(step["AfterRandom"] as JsonArray??[]).Select(n=>n!.GetValue<string>()).ToList();
+        bool any=false;
+        foreach(var (earlier,written) in context.Earlier)
+        {
+            if(earlier.Rng.Mode==ProfileOperationRegistry.RngNone||!written.Any(refs.Contains))continue;
+            any=true;if(!named.Contains(earlier.Id))named.Add(earlier.Id);
+        }
+        if(!any)return;
+        step.Remove("AfterRandom");HistoryManualCapture.Classify(step,HistoryManualCapture.AfterRandom,named);
     }
     private ProfileUnitResult Run7(ProfileUnitContext context,GameProjectSession staged)
     {
@@ -430,6 +451,9 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
         var files=new List<(string,byte[])>{(editor.ShopPath,preview.Output)};
         if(preview.ItemOutput is not null)files.Add((TablePath(staged,"item"),preview.ItemOutput));
         files.AddRange(preview.ExtraFiles.Select(f=>(f.Path,f.Proposed())));
+        if(preview.Capture?.Config["Steps"] is JsonArray handSteps)
+            foreach(var hand in handSteps.OfType<JsonObject>().Where(h=>h["Action"]?.GetValue<string>()=="manual"))
+                AfterEarlier(context,hand,[context.Stage.NameOf(Path.GetRelativePath(staged.ProjectRoot,editor.ShopPath)).Replace('\\','/')]);
         var result=Result(context,preview.Capture,files);
         // What the purchase limit read without changing it (the text banks that already had the message; in legacy mode, the CRO inventory that
         // rebuilds static.crr) is evidence of the run, with the fingerprints it read.
