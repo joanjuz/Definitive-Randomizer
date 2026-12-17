@@ -112,7 +112,9 @@ internal sealed class ProfileManagerView : UserControl
         var classic=new DockPanel();
         var classicNote=Soft("Receta clásica: recupera y guarda las opciones de los editores en el formato Global Template de versiones anteriores. Para compartir y repetir una randomización usa «Mis perfiles»; los Global Template se importan allí como perfiles.",0,0);
         classicNote.Margin=new Thickness(20,12,20,0);DockPanel.SetDock(classicNote,Dock.Top);classic.Children.Add(classicNote);classic.Children.Add(recipes);
-        Tabs.Items.Add(new TabItem{Header="Receta clásica (Global Template)",Style=(Style)FindResource("UnderlineTabItem"),Content=classic});
+        // The classic view keeps its own layout; under the manager's header it may need more height than the tab offers, so it scrolls.
+        Tabs.Items.Add(new TabItem{Header="Receta clásica (Global Template)",Style=(Style)FindResource("UnderlineTabItem"),
+            Content=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Content=classic}});
         Refresh();ShowDetail();
         Unloaded+=(_,_)=>{if(_run is null)_plan=null;};
     }
