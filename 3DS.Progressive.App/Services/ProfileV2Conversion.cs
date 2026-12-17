@@ -332,6 +332,15 @@ internal static class ProfileV2Converter
         var (template,notes,ops,embedded,seed)=(built.Template,built.Notes,built.Operations,built.Embedded,built.Seed);
         root=built.Root;
         var omitted=built.Omitted;
+        // PV1-STRIP-ORDER (P1.4-E): a stored recipe converted directly runs its manual phase in the order it stores, which is what the
+        // recipe does. The order of the original history is another thing: without the mark, it may have been grouped by kind before,
+        // and it is stated, never rebuilt by guessing.
+        if(ManualOrder.RecipeRisk(root) is {} kinds)
+        {
+            omitted.Add(new("orden-manual","Reproduce la receta almacenada con su fase manual en el orden que guarda; no acredita el orden del historial original de sus operaciones manuales de varios tipos ("+
+                kinds+"): pudo agruparse por tipo al exportarse o capturarse con una versión anterior, y no se reconstruye."));
+            for(int i=0;i<ops.Count;i++)ops[i]=ops[i] with {Reproduction=new(ProfileOperationRegistry.Min([ops[i].Reproduction.Potential,"rules"]))};
+        }
         string now=ProfileV2.Utc(options.UtcNow),name=(options.Name??template.Name).Trim();
         if(name.Length is 0 or >120||name.Any(char.IsControl))throw Fail("name-invalid","El nombre de la receta no es válido para un perfil (1–120 caracteres): indica otro.");
         string? saved=root["SavedUtc"] is JsonValue sv&&sv.GetValueKind()==JsonValueKind.String?sv.GetValue<string>():null;
@@ -643,8 +652,13 @@ internal static class ProfileV2Converter
             throw Fail("export-not-representable","Global Template v1 no distingue juegos dentro de "+family+": el perfil se limita a "+string.Join(", ",d.Target.Games)+".");
         // Coverage travels only where the recipe itself states it: notes of the history (HistoryCoverage) and assets without content.
         var notes=block?.Config["recipe"]?["ProgressiveApp"]?["HistoryCoverage"]?["Notes"] as JsonArray;
+        // P1.4-E: the unaccredited manual order of a directly converted recipe is stated by the recipe itself (no mark, several kinds):
+        // its export states it again when converted, so it is representable only while the exported recipe still shows it.
+        bool? unordered=null;
+        bool StillUnordered()=>unordered??=ManualOrder.RecipeRisk(JsonNode.Parse(Recipe(d,d.Operations).Json)!.AsObject()) is not null;
         foreach(var o in d.Coverage.Omitted)
-            if(!(o.What=="historial ("+(notes?.Count??0).ToString(CultureInfo.InvariantCulture)+")"&&notes is {Count:>0})&&!d.Operations.Any(op=>op.Coverage.Omitted.Contains(o)))
+            if(!(o.What=="orden-manual"&&StillUnordered())&&
+               !(o.What=="historial ("+(notes?.Count??0).ToString(CultureInfo.InvariantCulture)+")"&&notes is {Count:>0})&&!d.Operations.Any(op=>op.Coverage.Omitted.Contains(o)))
                 throw Fail("export-not-representable","Global Template v1 no puede declarar la omisión «"+o.What+"»: la receta parecería completa.");
         foreach(var op in d.Operations)
             foreach(var o in op.Coverage.Omitted)

@@ -164,13 +164,14 @@ public sealed partial class GameEncounterService
         template.LevelAmplifier=template.AdvancedLevelMultiplier/100m;
         template.ProgressiveBST??=new();
         template.ProgressiveBST.Enabled=On("Progressive");
+        IReadOnlyList<string> lost=[];
         var indexes=options.Keys.Where(k=>k.StartsWith("BST.",StringComparison.Ordinal))
             .Select(k=>k.Split('.')).Where(p=>p.Length==3&&int.TryParse(p[1],out _))
             .Select(p=>int.Parse(p[1],CultureInfo.InvariantCulture))
             .Distinct().Order().ToArray();
         if(indexes.Length>0)
         {
-            template.ProgressiveBST.Ranges=indexes.Select(index=>
+            var ranges=indexes.Select(index=>
             {
                 string k=$"BST.{index}.";
                 return new WildRangeV1
@@ -180,10 +181,48 @@ public sealed partial class GameEncounterService
                     FullRandom=On(k+"FullRandom")
                 };
             }).ToList();
+            lost=KeepRangeExtras(template.ProgressiveBST.Ranges,ranges);
+            template.ProgressiveBST.Ranges=ranges;
         }
         ValidateWildTemplate(template,WildGame);
+        LostRangeProperties=lost;
         return JsonSerializer.Serialize(template,WildJson);
     }
+
+    /// <summary>
+    /// The rows rebuilt from the options keep the properties this version does not edit only where the row's identity can be accredited
+    /// (P1.4-E R02), never by position:
+    /// <list type="number">
+    /// <item>the same five values, unique on both sides (an untouched row, wherever the editor lists it now);</item>
+    /// <item>otherwise the same level interval, unique among the rows still unmatched on both sides (its BST limits or FullRandom edited).</item>
+    /// </list>
+    /// A row added gets none. The properties of a loaded row that matches nothing (removed, split, merged, its levels changed, or a
+    /// duplicate that cannot be told apart) are not given to another row: they are returned, one description per row, so the caller
+    /// states the loss instead of dropping it in silence.
+    /// </summary>
+    internal static IReadOnlyList<string> KeepRangeExtras(IReadOnlyList<WildRangeV1>? loaded,IReadOnlyList<WildRangeV1> rebuilt)
+    {
+        if(loaded is null||loaded.All(r=>r.Extra is not {Count:>0}))return [];
+        var match=new Dictionary<WildRangeV1,WildRangeV1>(ReferenceEqualityComparer.Instance);
+        void Pair<TKey>(Func<WildRangeV1,TKey> key) where TKey:notnull
+        {
+            var from=loaded.Where(r=>!match.ContainsKey(r)).GroupBy(key).Where(g=>g.Count()==1).ToDictionary(g=>g.Key,g=>g.Single());
+            var taken=match.Values.ToHashSet(ReferenceEqualityComparer.Instance);
+            foreach(var g in rebuilt.Where(r=>!taken.Contains(r)).GroupBy(key).Where(g=>g.Count()==1))
+                if(from.TryGetValue(g.Key,out var source))match[source]=g.Single();
+        }
+        Pair(r=>(r.MinLevel,r.MaxLevel,r.MinBST,r.MaxBST,r.FullRandom));
+        Pair(r=>(r.MinLevel,r.MaxLevel));
+        var lost=new List<string>();
+        foreach(var source in loaded.Where(r=>r.Extra is {Count:>0}).OrderBy(r=>r.MinLevel))
+        {
+            if(match.TryGetValue(source,out var row))row.Extra=source.Extra!.ToDictionary(p=>p.Key,p=>p.Value.Clone());
+            else lost.Add($"niveles {source.MinLevel}–{source.MaxLevel} ({string.Join(", ",source.Extra!.Keys.Order(StringComparer.Ordinal))})");
+        }
+        return lost;
+    }
+    /// <summary>What the last <see cref="CaptureOptions"/> could not keep (see <see cref="KeepRangeExtras"/>); empty when nothing was lost.</summary>
+    internal IReadOnlyList<string> LostRangeProperties {get;private set;}=[];
 
     // Preserves the level-BST editor's normal row rendering while loading v1.
     private int WildDefault(string key,int fallback) =>

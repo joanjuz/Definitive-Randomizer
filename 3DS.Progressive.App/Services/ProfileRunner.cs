@@ -80,6 +80,8 @@ internal sealed record ProfilePlan(ProfileV2Document Document,ProfileRunOptions 
     IReadOnlyDictionary<string,bool?> InputsMatch)
 {
     internal bool Executable=>Problems.Count==0&&Units.Count>0;
+    /// <summary>The project part of <see cref="InputsMatch"/> (files and records, without the external inputs): what the report keeps when it credits the effective external reads instead.</summary>
+    internal IReadOnlyDictionary<string,bool?> ProjectInputsMatch {get;init;}=new Dictionary<string,bool?>();
     internal IEnumerable<ProfileV2Operation> Operations=>Units.SelectMany(u=>u.Operations);
     /// <summary>The project the plan was made for, and the registries it used; execution plans again with them.</summary>
     internal string ProjectRoot {get;init;}="";
@@ -110,6 +112,11 @@ internal sealed record ProfileUnitResult
     internal IReadOnlyList<HistoryReference> Preconditions {get;init;}=[];
     /// <summary>The configuration and contents the engine really ran with; null keeps the operation's.</summary>
     internal JsonObject? Config {get;init;}
+    /// <summary>
+    /// The inputs from outside the project the engine really read (<c>external:&lt;name&gt;</c>, P1.4-E R03.1), with their hash or null when
+    /// the read could not be accredited. Null: the executor does not report them, and the plan's evidence stands.
+    /// </summary>
+    internal IReadOnlyList<(string Ref,string? Sha256)>? ExternalReads {get;init;}
     internal IReadOnlyList<byte[]>? Embedded {get;init;}
 }
 
@@ -177,6 +184,16 @@ internal abstract class ProfileOperationExecutor
     internal virtual bool IsolatesItself=>false;
     /// <summary>A <c>record</c> or <c>patch</c> precondition over <paramref name="files"/>: true, false, or null when this executor cannot check it.</summary>
     internal virtual bool? Precondition(IProfileFiles files,ProfileV2Operation op,HistoryReference precondition)=>null;
+    /// <summary>
+    /// An input read from outside the project (<c>external:&lt;name&gt;</c>, P1.4-E): true or false when this executor can tell what it
+    /// would read now, null otherwise. Evidence only, never a condition.
+    /// </summary>
+    internal virtual bool? External(ProfileV2Operation op,HistoryReference input)=>null;
+    /// <summary>False when the operation reads contextual inputs its profile does not record (made before they were): its inputs can then never be credited as the same.</summary>
+    internal virtual bool InputsComplete(ProfileV2Operation op,GameProjectSession session)=>true;
+    /// <summary>The <c>external:</c> inputs this executor reports in <see cref="ProfileUnitResult.ExternalReads"/> when its engine reads them (by name only).</summary>
+    internal virtual IReadOnlySet<string> ManagedExternals=>EmptyExternals;
+    private static readonly IReadOnlySet<string> EmptyExternals=new HashSet<string>();
     internal virtual ProfileUnitResult Execute(ProfileUnitContext context)=>throw new NotSupportedException("Este ejecutor no tiene una ejecución síncrona.");
     internal virtual Task<ProfileUnitResult> ExecuteAsync(ProfileUnitContext context,CancellationToken token)=>Task.FromResult(Execute(context));
 }
@@ -240,10 +257,10 @@ internal static class ProfileRunner
         try{history=session.History.ReadExtendedWithoutRecovery().Snapshot;historySha=ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(history.Document));}
         catch(Exception e)when(e is IOException or InvalidDataException or JsonException)
         {Problem("history-unavailable",null,"No se puede leer el historial sin modificarlo: "+e.Message);}
-        ProfilePlan Result(IReadOnlyList<ProfileUnit> units,ulong? master,Dictionary<string,string>? files=null,Dictionary<string,bool?>? inputs=null)
+        ProfilePlan Result(IReadOnlyList<ProfileUnit> units,ulong? master,Dictionary<string,string>? files=null,Dictionary<string,bool?>? inputs=null,Dictionary<string,bool?>? projectInputs=null)
         {
             var plan=new ProfilePlan(d,options,target,units,problems,notes,master,historySha,files??[],inputs??[])
-                {ProjectRoot=Path.GetFullPath(session.ProjectRoot),Executors=executors,Types=types};
+                {ProjectRoot=Path.GetFullPath(session.ProjectRoot),Executors=executors,Types=types,ProjectInputsMatch=projectInputs??[]};
             return plan with {Fingerprint=Fingerprint(plan)};
         }
         if(history is null)return Result([],null);
@@ -377,7 +394,7 @@ internal static class ProfileRunner
         // Preconditions: checked now when nothing selected before can change them; otherwise right before their unit.
         var project=new ProfileProjectFiles(session.ProjectRoot);
         var checkedFiles=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-        var inputs=new Dictionary<string,bool?>(StringComparer.Ordinal);
+        var inputs=new Dictionary<string,bool?>(StringComparer.Ordinal);var projectInputs=new Dictionary<string,bool?>(StringComparer.Ordinal);
         var effective=new HashSet<string>(history.Effective().Select(e=>e.Operation.InstanceId),StringComparer.Ordinal);
         for(int u=0;u<units.Count;u++)
         {
@@ -404,21 +421,35 @@ internal static class ProfileRunner
                 // Inputs are evidence of the recorded run, never a requirement: they only say whether an exact reproduction is possible.
                 if(op.Inputs is {Length:>0} recorded)
                 {
-                    bool? same=true;
+                    bool? same=true,outside=true;
                     foreach(var input in recorded)
                     {
-                        if(input.Kind is not ("file" or "record")||input.Ref.StartsWith("external:",StringComparison.Ordinal)||!Untouched(Relative(input.Ref))){same=same==false?false:null;continue;}
+                        if(input.Kind=="file"&&input.Ref.StartsWith("external:",StringComparison.Ordinal))
+                        {
+                            // Evidence of the plan only: the report credits what the engine really reads when its executor says so.
+                            bool? now;
+                            try{now=unit.Executor.External(op,input);}
+                            catch(Exception e)when(e is IOException or UnauthorizedAccessException){now=null;}
+                            outside=Combine(outside,now);
+                            continue;
+                        }
+                        if(input.Kind is not ("file" or "record")||!Untouched(Relative(input.Ref))){same=same==false?false:null;continue;}
                         // A record fingerprint (P1.4-D1) is read as its executor reads a record precondition; never as a condition.
                         bool? equal=input.Kind=="file"?string.Equals(project.Sha256(Relative(input.Ref)),input.Sha256,StringComparison.OrdinalIgnoreCase):unit.Executor.Precondition(project,op,input);
                         if(equal==false)same=false;else if(equal is null&&same==true)same=null;
                     }
+                    // A profile without the evidence its executor needs (a Gen6 trainer profile without table fingerprints) is never credited,
+                    // here nor in the report, whatever the engine reads.
+                    if(same==true&&!unit.Executor.InputsComplete(op,session))same=null;
+                    projectInputs[op.Id]=same;
+                    same=Combine(same,outside);
                     inputs[op.Id]=same;
-                    if(same==false)notes.Add(op.Title+": sus huellas de entrada difieren de las registradas; se aplica con las mismas reglas y semilla, pero la reproducción exacta no se puede acreditar.");
+                    if(same==false)notes.Add(InputsDifferNote(op.Title));
                 }
             }
             units[u]=unit with {Preconditions=planned};
         }
-        return Result(units,master,checkedFiles,inputs);
+        return Result(units,master,checkedFiles,inputs,projectInputs);
     }
 
     private static string Relative(string reference)
@@ -435,6 +466,28 @@ internal static class ProfileRunner
     };
 
     /// <summary>The hash of everything a plan decided (see <see cref="ProfilePlan.Fingerprint"/>).</summary>
+    internal static string InputsDifferNote(string title)=>title+": sus huellas de entrada difieren de las registradas; se aplica con las mismas reglas y semilla, pero la reproducción exacta no se puede acreditar.";
+    /// <summary>Evidence: false wins over unknown, unknown over the same.</summary>
+    internal static bool? Combine(bool? a,bool? b)=>a==false||b==false?false:a is null||b is null?null:true;
+    /// <summary>
+    /// The recorded external inputs of <paramref name="op"/> against what its engine really read: the same hash, true; another hash, or one
+    /// the executor manages that was not read, false; a read without an accredited hash, or one the profile does not record, unknown.
+    /// </summary>
+    internal static bool? EffectiveExternal(ProfileOperationExecutor executor,ProfileV2Operation op,IReadOnlyList<(string Ref,string? Sha256)> reads)
+    {
+        bool? same=true;
+        var recorded=(op.Inputs??[]).Where(r=>r.Kind=="file"&&r.Ref.StartsWith("external:",StringComparison.Ordinal)).ToArray();
+        foreach(var input in recorded)
+        {
+            int at=reads.ToList().FindIndex(r=>r.Ref==input.Ref);
+            // Not read: a table the executor manages was simply not used (false); one it does not know is unknown. No file is read here.
+            if(at<0){same=Combine(same,executor.ManagedExternals.Contains(input.Ref)?false:null);continue;}
+            var sha=reads[at].Sha256;
+            same=Combine(same,sha is null?null:string.Equals(sha,input.Sha256,StringComparison.OrdinalIgnoreCase));
+        }
+        if(reads.Any(r=>recorded.All(x=>x.Ref!=r.Ref)))same=Combine(same,null);
+        return same;
+    }
     internal static string Fingerprint(ProfilePlan p)
     {
         var text=new System.Text.StringBuilder();
@@ -639,6 +692,25 @@ internal static class ProfileRunner
         IReadOnlyList<HistoryStepResult> recorded)
     {
         var d=plan.Document;
+        // P1.4-E R03.1: the external inputs are credited by what the engine really read, never by the plan's look at them. Evidence only:
+        // nothing here blocks, changes a potential or verifies.
+        var inputsMatch=new Dictionary<string,bool?>(plan.InputsMatch,StringComparer.Ordinal);var notesOut=new List<string>(plan.Notes);
+        foreach(var u in units)
+        {
+            if(u.Result.ExternalReads is not {} reads||u.Unit.Operations.Length!=1)continue;
+            var op=u.Unit.Operations[0];
+            if(!plan.InputsMatch.TryGetValue(op.Id,out bool? planned))continue;
+            bool? now=Combine(plan.ProjectInputsMatch.TryGetValue(op.Id,out var inProject)?inProject:null,EffectiveExternal(u.Unit.Executor,op,reads));
+            inputsMatch[op.Id]=now;
+            if(now==planned)continue;
+            // The plan's look at them stays, as what it was: the report's conclusion is the effective one.
+            if(planned==false&&notesOut.IndexOf(InputsDifferNote(op.Title)) is int at and >=0)
+                notesOut[at]="Al planificar — "+InputsDifferNote(op.Title)+" Las lecturas efectivas del motor prevalecen en este informe.";
+            if(now==false)
+                notesOut.Add(op.Title+": según las lecturas efectivas del motor, sus entradas externas difieren de las registradas; se aplicó con las mismas reglas y semilla, pero la reproducción exacta no se puede acreditar.");
+            else if(now is null)
+                notesOut.Add(op.Title+": según las lecturas efectivas del motor, sus entradas externas no se pudieron acreditar; se aplicó con las mismas reglas y semilla, pero la reproducción exacta no se puede acreditar.");
+        }
         var reports=units.Select((u,i)=>new ProfileUnitReport(u.Unit.Operations.Select(o=>o.Id).ToArray(),u.Unit.Executor.Grouped?ProfileOperationRegistry.LegacyBlock:u.Unit.Operations[0].Type,
             u.Unit.Stream,recorded[i].Entry.Id.ToString("D"),recorded[i].Record?.InstanceId,recorded[i].Record?.Rng,u.Potential,u.Files,u.Result.Warnings)).ToArray();
         var reasons=new List<string>();
@@ -661,7 +733,7 @@ internal static class ProfileRunner
         reasons=reasons.Distinct().ToList();
         string[] distinct=limitations.Distinct().ToArray();
         return new(application.ToString("D"),d.Id,d.Integrity.OperationsSha256,plan.Master is {} m&&d.Seed.Scheme==DrSeed.Scheme?DrSeed.Format(m):null,plan.Options.Rom,
-            reports,reasons.Count==0?"complete":"partial",reasons,ProfileOperationRegistry.Min(units.Select(u=>u.Potential)),false,distinct,plan.InputsMatch,plan.Notes);
+            reports,reasons.Count==0?"complete":"partial",reasons,ProfileOperationRegistry.Min(units.Select(u=>u.Potential)),false,distinct,inputsMatch,notesOut);
     }
 
     // ---- undo and redo of an application --------------------------------------------------------------------------------

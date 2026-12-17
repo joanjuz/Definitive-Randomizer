@@ -20,9 +20,9 @@ internal static class ProfileExecutorChecks
     private static readonly LevelUpRandomSettings LevelUp=new(false,true,60,true,12,true,true,40,true,true);
 
     private static Guid Id(int n)=>new(n,0x0C3C,0x4C03,[0x80,0x33,0,0,0,0,0,7]);
-    private static RngContext Seed(int n)=>SeedIntegrationChecks.Op(Id(n));
-    private static int[] All(IProjectEditor e)=>e.Entries.Select(x=>x.Id).ToArray();
-    private static Dictionary<string,int> Options(IProjectEditor editor,params (string Key,int Value)[] values)
+    internal static RngContext Seed(int n)=>SeedIntegrationChecks.Op(Id(n));
+    internal static int[] All(IProjectEditor e)=>e.Entries.Select(x=>x.Id).ToArray();
+    internal static Dictionary<string,int> Options(IProjectEditor editor,params (string Key,int Value)[] values)
     {
         var options=EditorValues.Flatten(editor.RandomOptions);foreach(var (k,v) in values)options[k]=v;return options;
     }
@@ -60,7 +60,7 @@ internal static class ProfileExecutorChecks
                 t.Apply(t.Preview(o,[1,2],Seed(n)));},Trainers:true);
     }
 
-    private static Fixture Project(GameVersion version,bool trainers=false)
+    internal static Fixture Project(GameVersion version,bool trainers=false)
     {
         var f=trainers?TrainerMovePowerScenario.Create(version):HistoryCaptureChecks.Create(version);
         GlobalApplicationChecks.PrepareOpenable(f);
@@ -70,13 +70,13 @@ internal static class ProfileExecutorChecks
         f.WriteGarc(ModuleChecks.PathFor(f,"evolution"),records,f.Game.GetGARCReference("evolution"));
         return f;
     }
-    private static GameProjectSession Open(Fixture f)=>GameProjectSession.Open(f.Root,recoverInterruptedSave:false);
-    private static Dictionary<string,string> Files(GameProjectSession s)=>GlobalTemplateApplication.Snapshot(s);
-    private static bool Same(Dictionary<string,string> a,Dictionary<string,string> b)=>a.Count==b.Count&&a.All(p=>b.GetValueOrDefault(p.Key)==p.Value);
+    internal static GameProjectSession Open(Fixture f)=>GameProjectSession.Open(f.Root,recoverInterruptedSave:false);
+    internal static Dictionary<string,string> Files(GameProjectSession s)=>GlobalTemplateApplication.Snapshot(s);
+    internal static bool Same(Dictionary<string,string> a,Dictionary<string,string> b)=>a.Count==b.Count&&a.All(p=>b.GetValueOrDefault(p.Key)==p.Value);
     private static string HistorySha(GameProjectSession s)=>ProjectHistory.Hash(JsonSerializer.SerializeToUtf8Bytes(s.History.Read()));
-    private static ProfileV2Document FromHistory(GameProjectSession s)=>
+    internal static ProfileV2Document FromHistory(GameProjectSession s)=>
         ProfileV2FromHistory.FromProject(s.History,new(Now,"Desde el historial",ProfileId:Id(999),AppVersion:"1.1.0-preview.5")).Document;
-    private static ProfileV2Document Reseal(ProfileV2Document d)=>ProfileV2.Read(ProfileV2.Write(d with
+    internal static ProfileV2Document Reseal(ProfileV2Document d)=>ProfileV2.Read(ProfileV2.Write(d with
     {
         Compatibility=d.Compatibility with {},Reproduction=new(ProfileOperationRegistry.Min(d.Operations.Select(o=>o.Reproduction.Potential))),
         Coverage=new(d.Coverage.Omitted.Length==0&&d.Operations.All(o=>o.Coverage.Level=="complete")?"complete":"partial",d.Coverage.Omitted)

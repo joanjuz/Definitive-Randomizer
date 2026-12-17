@@ -78,10 +78,19 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
         byte[] template=HistoryCapture.Text(parameters["TrainerTemplate"]);
         var captured=new System.Text.Json.Nodes.JsonObject{["Controls"]=HistoryCapture.Options(input),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
             ["TemplateSha256"]=ProjectHistory.Hash(template)};
+        LastInstalledTables=engine.LastInstalledTables;
         return new(ProposalOwner,"Randomizar Entrenadores",seed,Build(records),changes,parameters,dependencies)
         {Capture=inputs.Credit(new("trainers.randomize",captured){Rng=rng??RngContext.Legacy(seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=rng is null?HistoryCapture.SharedGenerator:HistoryCapture.SessionTables,
-            Reads=dependencies,Embedded=[template]})};
+            Reads=[..dependencies,..InstalledTableReads(engine.LastInstalledTables.Where(t=>t.Sha256 is not null).Select(t=>(t.Name,t.Sha256!)))],Embedded=[template]})};
     }
+    /// <summary>
+    /// Contextual evidence, never a condition: the tables installed with the application that the engine read, by the hash of what it
+    /// read, recorded as <c>external:&lt;name&gt;</c>. The commit does not check them (they are not project files).
+    /// </summary>
+    /// <summary>The installed tables the last <c>Preview</c> read (see <c>TrainerLogicHost.LastInstalledTables</c>).</summary>
+    internal IReadOnlyList<(string Name,string? Sha256)> LastInstalledTables {get;private set;}=[];
+    internal static IEnumerable<(string Path,byte[] Fingerprint)> InstalledTableReads(IEnumerable<(string Name,string Sha256)> tables)=>
+        tables.Select(t=>(System.IO.Path.Combine(ProgressiveLegacy.TrainerLogicHost.InstalledTablesFolder,t.Name),Convert.FromHexString(t.Sha256)));
     protected override IReadOnlyList<EditorGroup> ReadRecord(int id,Dictionary<string,byte[][]> records)
     {
         byte[] header=records["trdata"][id],team=records["trpoke"][id];int o=Config.ORAS?4:0;

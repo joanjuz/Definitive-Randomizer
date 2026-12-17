@@ -223,11 +223,19 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
         var notes=new List<string>(warnings??[]);
         if(HistoryCanonical.JsonSha256(capture.Config)!=HistoryCanonical.JsonSha256(declared))
             notes.Add("La configuración efectiva normaliza la declarada sin cambiar sus reglas; el historial registra la efectiva.");
-        // Files outside the stage (a CSV written for the run) are contents of the operation, already embedded.
-        var reads=capture.Reads.Select(r=>(Relative:context.Stage.NameOf(Path.GetRelativePath(context.Stage.Root,r.Path)),Sha256:Convert.ToHexString(r.Fingerprint)))
-            .Where(r=>!Path.IsPathRooted(r.Relative)&&!r.Relative.StartsWith("..",StringComparison.Ordinal)).ToArray();
+        // Files outside the stage (a CSV written for the run) are contents of the operation, already embedded. A table installed with
+        // the application keeps its contextual evidence, as the editor records it: external:<name> and the hash of what was read.
+        var reads=capture.Reads.Select(r=>(Relative:InstalledTable(r.Path) is {} name?"external:"+name:context.Stage.NameOf(Path.GetRelativePath(context.Stage.Root,r.Path)),
+                Sha256:Convert.ToHexString(r.Fingerprint)))
+            .Where(r=>r.Relative.StartsWith("external:",StringComparison.Ordinal)||!Path.IsPathRooted(r.Relative)&&!r.Relative.StartsWith("..",StringComparison.Ordinal)).ToArray();
         return new(){Potential=capture.Potential,Reason=capture.Reason,Reads=reads,Config=capture.Config,Embedded=capture.Embedded,Warnings=notes,
             Coverage=capture.Coverage,Preconditions=needed};
+    }
+    /// <summary>The name of a table installed with the application (its Templates folder), or null.</summary>
+    protected static string? InstalledTable(string path)
+    {
+        string folder=Path.GetFullPath(ProgressiveLegacy.TrainerLogicHost.InstalledTablesFolder)+Path.DirectorySeparatorChar;
+        return Path.GetFullPath(path).StartsWith(folder,StringComparison.OrdinalIgnoreCase)?Path.GetFileName(path):null;
     }
     protected static ProfileUnitResult Result(ProfileUnitContext context,EditorProposal proposal,IReadOnlyList<string>? warnings=null)=>
         Result(context,proposal.Capture,proposal.Files.Select(f=>(f.Path,f.Proposed())),warnings);
@@ -390,10 +398,43 @@ internal sealed class ProfileLevelUpExecutor:Profile3dsExecutor
 
 internal sealed class ProfileTrainersExecutor:Profile3dsExecutor
 {
-    /// <summary>What the history does not carry: the engine reads these tables from the installation.</summary>
+    /// <summary>What a history recorded before P1.4-E does not carry: the engine reads these tables from the installation.</summary>
     internal const string InstalledTables="Los objetos equipados inteligentes y los movesets mejorados leen las tablas instaladas con la aplicación; el historial no registra su huella.";
+    /// <summary>
+    /// Contextual evidence only, never a condition: compares the installed tables this run read with the ones the profile recorded.
+    /// Gen7 reads none. A table read now that the profile does not record keeps the general notice; one recorded with another hash
+    /// says that its items or movesets may differ from the original run.
+    /// </summary>
+    internal static IReadOnlyList<string> TableNotes(HistoryReference[]? recorded,IEnumerable<(string Name,string? Sha256)> read)
+    {
+        var notes=new List<string>();bool unrecorded=false;
+        var tables=read.ToArray();
+        // A table the profile recorded that this run did not read: what it gave the original run is not part of this one.
+        foreach(var missing in (recorded??[]).Where(r=>r.Kind=="file"&&r.Ref.StartsWith("external:trainer_",StringComparison.Ordinal)&&tables.All(t=>"external:"+t.Name!=r.Ref)))
+            notes.Add("La tabla instalada «"+missing.Ref[9..]+"» que registró el perfil no se ha leído en esta ejecución: el contexto original no se reproduce.");
+        foreach(var (name,sha) in tables)
+        {
+            if(sha is null){notes.Add("La lectura de la tabla instalada «"+name+"» no pudo acreditarse: sus objetos o movesets no se comparan con los del original.");continue;}
+            var before=(recorded??[]).FirstOrDefault(r=>r.Kind=="file"&&r.Ref=="external:"+name);
+            if(before is null){unrecorded=true;continue;}
+            if(!string.Equals(before.Sha256,sha,StringComparison.OrdinalIgnoreCase))
+                notes.Add("La tabla instalada «"+name+"» no es la que registró el perfil (huella "+sha[..12]+" frente a "+(before.Sha256??"?")[..Math.Min(12,(before.Sha256??"?").Length)]+
+                    ")"+(File.Exists(Path.Combine(ProgressiveLegacy.TrainerLogicHost.InstalledTablesFolder,name))?"":", porque no está instalada y el motor usó la predeterminada")+
+                    ": los objetos o movesets que dependen de ella pueden diferir del original.");
+        }
+        if(unrecorded)notes.Insert(0,InstalledTables);
+        return notes;
+    }
     internal override IReadOnlyCollection<string> Types=>["trainers.randomize"];
     protected override IReadOnlyList<string> Writes=>["trdata","trpoke"];
+    /// <summary>The installed table the Gen6 engine would read now, against the recorded one (evidence, P1.4-E R03).</summary>
+    internal override bool? External(ProfileV2Operation op,HistoryReference input)=>
+        ProgressiveLegacy.TrainerLogicHost.InstalledTableSha256(input.Ref[9..]) is {} now?string.Equals(now,input.Sha256,StringComparison.OrdinalIgnoreCase):null;
+    /// <summary>A Gen6 trainer run may read the installed tables; a profile that records none of them cannot be credited with the same inputs.</summary>
+    internal override IReadOnlySet<string> ManagedExternals {get;}=new HashSet<string>(StringComparer.Ordinal)
+        {"external:"+ProgressiveLegacy.TrainerLogicHost.HeldItemsTable,"external:"+ProgressiveLegacy.TrainerLogicHost.BetterMovesetsTable};
+    internal override bool InputsComplete(ProfileV2Operation op,GameProjectSession session)=>
+        session.Generation!=6||(op.Inputs??[]).Any(i=>i.Ref.StartsWith("external:trainer_",StringComparison.Ordinal));
     /// <summary>Controls a run recorded before Progressive Move Power existed does not have: the restored template decides them.</summary>
     internal static readonly string[] HistoricalControls=[ProgressiveLegacy.TrainerLogicHost.MovePowerKey,ProgressiveLegacy.TrainerLogicHost.MovePowerGuaranteeKey];
     private static readonly System.Text.RegularExpressions.Regex RuleKey=new(@"^Rule\.([1-9][0-9]{0,5})\.[A-Za-z]+$");
@@ -461,7 +502,11 @@ internal sealed class ProfileTrainersExecutor:Profile3dsExecutor
             rng.Scope();
             return outer;
         }
-        return Result(context,editor.Preview(Integers(config["Controls"]),Scope(config,editor.Entries.Select(e=>e.Id)),rng,Open),[InstalledTables]);
+        var proposal=editor.Preview(Integers(config["Controls"]),Scope(config,editor.Entries.Select(e=>e.Id)),rng,Open);
+        // What the engine really read (P1.4-E R03.1): the notes, and the effective evidence the report credits instead of the plan's.
+        var tables=editor.LastInstalledTables;
+        return Result(context,proposal,TableNotes(context.Operation.Inputs,tables)) with
+            {ExternalReads=tables.Select(t=>("external:"+t.Name,t.Sha256)).ToArray()};
     }
 }
 

@@ -16,6 +16,12 @@ public sealed class TrainerBetterMovesetTemplate
 
     private readonly TrainerBetterMovesetRule[] Rules;
     public IReadOnlyList<string> Warnings { get; }
+    /// <summary>SHA-256 of the table file this template was read from; null for the chance chosen in the interface.</summary>
+    internal string SourceSha256 { get; private set; }
+    internal int RuleCount => Rules.Length;
+    /// <summary>Read, or meant to be read, from the installed table (not the chance chosen in the interface); <see cref="SourceSha256"/> null then means the read could not be accredited.</summary>
+    internal bool FromTable { get; private set; }
+    internal static string DefaultText => GetDefaultTemplate();
 
     private TrainerBetterMovesetTemplate(IEnumerable<TrainerBetterMovesetRule> rules, IReadOnlyList<string> warnings)
     {
@@ -67,24 +73,26 @@ public sealed class TrainerBetterMovesetTemplate
         }
 
         if (!File.Exists(path))
-            return new TrainerBetterMovesetTemplate([], warnings);
+            return new TrainerBetterMovesetTemplate([], warnings) { FromTable = true };
 
         return Load(path, warnings);
     }
 
-    private static TrainerBetterMovesetTemplate Load(string path, List<string> warnings)
+    internal static TrainerBetterMovesetTemplate Load(string path, List<string> warnings)
     {
         var rules = new List<TrainerBetterMovesetRule>();
 
         string[] lines;
+        string sha;
         try
         {
-            lines = File.ReadAllLines(path);
+            // One snapshot: the rules are read from exactly the bytes whose hash is recorded.
+            (lines, sha) = TrainerTableSnapshot.Read(path);
         }
         catch (Exception ex)
         {
             warnings.Add($"Could not read better moveset template '{path}': {ex.Message}");
-            return new TrainerBetterMovesetTemplate([], warnings);
+            return new TrainerBetterMovesetTemplate([], warnings) { FromTable = true };
         }
 
         for (int lineNumber = 0; lineNumber < lines.Length; lineNumber++)
@@ -133,7 +141,7 @@ public sealed class TrainerBetterMovesetTemplate
             ));
         }
 
-        return new TrainerBetterMovesetTemplate(rules, warnings);
+        return new TrainerBetterMovesetTemplate(rules, warnings) { SourceSha256 = sha, FromTable = true };
     }
 
     public bool ShouldApply(int trainerID, bool isImportantTrainer, string trainerGroup, int level, bool applyWhenEmpty = false)

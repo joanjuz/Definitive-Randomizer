@@ -186,6 +186,7 @@ Las opciones fijan la hora, el nombre, el autor, la descripción, la identidad d
   - Acredita el orden registrado en el diario, no la reproducción del resultado.
   - Convertir a Global Template v1 un perfil sin bloque del motor no la restituye.
 - Sin una marca válida y con operaciones manuales de varios tipos en su fase base, el orden original no se puede comprobar: el bloque declara la omisión `orden-manual` y el flujo baja a `rules`. Las operaciones que nombra un paso de la secuencia conservan su orden por clave.
+- La conversión directa de un Global Template o un Profile V1 hace lo mismo desde P1.4-E (omisión `orden-manual` del documento y `rules`). El perfil reproduce la receta almacenada en el orden que guarda, que es lo que hace la receta. No acredita el orden del historial original ni lo reconstruye. El generador y la fecha de origen se conservan como procedencia, nunca como prueba de orden.
 - La receta incorporada se convierte con las reglas de «Formatos anteriores». Nunca se reconstruye desde los nombres de las acciones.
 - Sus filas por acción no son operaciones.
 - Lo que su captura omitió se declara como omisión de su bloque.
@@ -344,7 +345,7 @@ Todos en XY, ORAS, SM y USUM. Entrenadores requiere Windows.
 
 **Templates incorporados.** Se comprueban antes de usar sus reglas, con la versión, el juego y los rangos que exige el editor.
 - Entrenadores: además, lectura estricta (un miembro desconocido bloquea) y ninguna regla de un entrenador inexistente.
-- Wild: las propiedades que el formato v1 no define se admiten, porque el editor las conserva por contrato y el motor no las lee.
+- Wild: las propiedades que el formato v1 no define se admiten, porque el editor las conserva por contrato y el motor no las lee. Desde P1.4-E también las de cada rango (`WildRangeV1`), nunca por posición. Una fila reconstruida desde las opciones es la misma fila cargada si tiene los mismos cinco valores (únicos a ambos lados) o, si no, el mismo intervalo de niveles (único entre las filas aún sin pareja): así se acreditan una fila editada y una reordenada. Una fila nueva no recibe ninguna. Las propiedades de una fila sin pareja acreditable (eliminada, dividida, combinada, con otros niveles o indistinguible de otra) no pasan a ninguna: la captura queda `partial` y su motivo las enumera. El perfil conserva la limitación y se ejecuta como se registró.
 
 **Compatibilidad en el staging.** Todo lo que depende del proyecto se comprueba al planificar y otra vez sobre el estado que dejan las operaciones anteriores.
 
@@ -364,9 +365,22 @@ Los campos del motor de evoluciones que la variante registrada no lee se complet
 
 **Límites.**
 - La comparación con el editor se hace con tablas sintéticas: no acredita la reproducción exacta en una ROM real ni en el juego.
-- Los objetos equipados inteligentes y los movesets mejorados de entrenadores leen tablas instaladas con la aplicación, cuya huella el historial no registra.
+- Los objetos equipados inteligentes y los movesets mejorados de entrenadores leen tablas instaladas con la aplicación. Desde P1.4-E, ver «Tablas instaladas de entrenadores».
 - Cada unidad abre el staging como proyecto, y la primera copia el proyecto completo.
 - No incluye ediciones manuales, templates independientes, `records.without-megas` ni mecánicas nativas (las manuales y los templates se ejecutan en «Ediciones manuales» y «Templates»).
+
+**Tablas instaladas de entrenadores (P1.4-E).**
+- Solo las lee el motor Gen6: `trainer_held_items.txt` con objetos aleatorios y `trainer_better_movesets.txt` con movesets mejorados sin probabilidad global. El motor Gen7 no lee ninguna.
+- La tabla se lee una sola vez: las reglas y la huella salen de los mismos bytes, decodificados como `File.ReadAllLines`.
+- El historial registra la huella de lo que el motor leyó (la tabla instalada o, si falta, la predeterminada que crea) como dependencia `external:<nombre>`. Es evidencia contextual, nunca precondición: el commit no la comprueba y nunca bloquea una ejecución.
+- Al planificar, el ejecutor calcula la huella de lo que leería ahora y `InputsMatch` la cuenta: igual, `true` si lo demás coincide; distinta, `false` con la nota de que la reproducción exacta no se puede acreditar. Un perfil Gen6 que no registra ninguna tabla nunca pasa de `null`. El potencial no cambia y nada queda verificado.
+- El informe no se queda con la evidencia del plan: acredita lo que el motor leyó de verdad (R03.1). Misma huella leída, `true`; otra huella, o una tabla registrada que no se leyó, `false`; una tabla leída que el perfil no registra, o una lectura que no pudo acreditarse, `null`. El informe no vuelve a leer ningún archivo: si una tabla gestionada por el ejecutor no aparece entre las lecturas efectivas, no se usó. Si el resultado no es `true`, el informe añade una nota «según las lecturas efectivas del motor». Si el plan había concluido otra cosa, su nota se conserva marcada como «Al planificar —». Un perfil Gen6 sin huellas de tablas sigue en `null` aunque no se lea ninguna. Una tabla que no se puede leer al planificar deja la evidencia en `null` y nunca bloquea.
+- Al ejecutar, el runner conserva en el perfil reconstruido lo que se leyó y avisa:
+  - con otra huella, de que los objetos o movesets pueden diferir, y de que la tabla no está instalada si el motor usó la predeterminada;
+  - con una tabla registrada que no se leyó, de que el contexto original no se reproduce;
+  - con un perfil anterior sin huella, con el aviso general.
+  - con una lectura que no pudo acreditarse, de que no se compara con el original.
+- Gen7 no registra ni avisa nada.
 
 ## Editores secundarios (P1.4-C4)
 

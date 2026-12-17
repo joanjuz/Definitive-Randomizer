@@ -253,7 +253,12 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
         if(SupportsWildTemplate){byte[] template=HistoryCapture.Text(CaptureOptions(options));embedded.Add(template);config["TemplateSha256"]=ProjectHistory.Hash(template);}
         // Before anything is drawn: the species pools read Personal from the session.
         var inputs=SessionInputs.Prepare(Config,rng,Config.Generation==7?["personal","zonedata","worlddata"]:["personal"]);
-        return inputs.Credit(HistoryCapture.Seeded("encounters.randomize",config,rng,null,embedded));
+        var captured=HistoryCapture.Seeded("encounters.randomize",config,rng,null,embedded);
+        // P1.4-E R02: properties of ranges whose identity could not be accredited are stated, never moved to another row nor dropped in silence.
+        if(SupportsWildTemplate&&LostRangeProperties.Count>0)
+            captured=captured with {Coverage="partial",Reason="El template Wild no conserva propiedades desconocidas de rangos que se eliminaron, dividieron, combinaron o cambiaron de niveles: "+
+                string.Join("; ",LostRangeProperties)+"."};
+        return inputs.Credit(captured);
     }
     protected override Dictionary<string,int> Randomize(int id,IReadOnlyDictionary<string,int> options,Dictionary<string,byte[][]> records,Random random)
     {
