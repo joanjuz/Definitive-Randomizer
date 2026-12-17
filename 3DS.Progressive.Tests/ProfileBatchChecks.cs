@@ -29,7 +29,7 @@ internal static class ProfileBatchChecks
     private sealed class Synthetic:ProfileOperationExecutor
     {
         internal int Calls;
-        internal int? FailOnCall;
+        internal int? FailOnCall,EngineStuckOnCall;
         internal Action<int>? OnCall;
         internal override IReadOnlyCollection<string> Types=>["moves.randomize","personal.modify","trainers.randomize"];
         internal override string? ConfigProblem(ProfileV2Operation op)=>op.Config["target"] is JsonValue?null:"Falta target.";
@@ -39,6 +39,8 @@ internal static class ProfileBatchChecks
         {
             int call=++Calls;OnCall?.Invoke(call);
             if(call==FailOnCall)throw new InvalidDataException("fallo sintético");
+            // An external engine whose end could not be confirmed, as the relearner reports it (P1.4).
+            if(call==EngineStuckOnCall)throw new ProfileRunException("execution-failed","motor sintético sin cierre confirmado.",new EngineTerminationException("sin confirmar"));
             c.Cancellation.ThrowIfCancellationRequested();
             var op=c.Operation;
             byte[] bytes=c.Stage.Read(Target(op));
@@ -48,12 +50,13 @@ internal static class ProfileBatchChecks
         }
     }
 
-    private static ProfileV2Operation Op(int n,string type,string mode,string target,int value=0,HistoryRngRecord? seed=null,string[]? dependsOn=null)=>
-        new(G(n),type,OperationTypeRegistry.Get(type).Algorithm,"Operación "+n,new JsonObject{["target"]=target,["value"]=value},new(mode,seed),[],["game:usum"],[],[],[],
+    private static ProfileV2Operation Op(int n,string type,string mode,string target,int value=0,HistoryRngRecord? seed=null,string[]? dependsOn=null,string game="usum")=>
+        new(G(n),type,OperationTypeRegistry.Get(type).Algorithm,"Operación "+n,new JsonObject{["target"]=target,["value"]=value},new(mode,seed),[],["game:"+game],[],[],[],
             new("complete",[]),new(mode=="none"?"exact":"seeded"),"",DependsOn:dependsOn);
-    private static ProfileV2Document Doc(ProfileV2Seed seed,params ProfileV2Operation[] ops)=>
+    private static ProfileV2Document Doc(ProfileV2Seed seed,params ProfileV2Operation[] ops)=>DocFor(seed,new("3ds","USUM",7,["US","UM"]),ops);
+    private static ProfileV2Document DocFor(ProfileV2Seed seed,ProfileV2Target target,params ProfileV2Operation[] ops)=>
         ProfileV2.Read(ProfileV2.Write(new ProfileV2Document(ProfileV2.Format,ProfileV2.Version,G(1000),"Perfil de lote","","","2026-12-17T12:00:00Z","2026-12-17T12:00:00Z",
-            new("Definitive Randomizer","1.1.0-preview.5"),new("3ds","USUM",7,["US","UM"]),new("1.1.0-preview.5",[]),seed,ops,new(),
+            new("Definitive Randomizer","1.1.0-preview.5"),target,new("1.1.0-preview.5",[]),seed,ops,new(),
             new("complete",[]),new("none"),new("profile-v2"),[],new("","",""))));
     private static readonly ProfileV2Seed PerRun=new(DrSeed.Scheme,ProfileV2.PerRun);
 
@@ -94,6 +97,9 @@ internal static class ProfileBatchChecks
             Selection(check);
             Failures(check);
             Copies(check);
+            Retention(check);
+            Identity(check);
+            Coherence(check);
             Ui(check);
         }
         finally{Environment.SetEnvironmentVariable(ProfileLibrary.RootVariable,previous);Directory.Delete(isolated,true);}
@@ -189,7 +195,7 @@ internal static class ProfileBatchChecks
             foreach(var (rom,label) in new[]{(1,"Rom1"),(3,"Rom3")})
             {
                 string copy=Path.Combine(root,"individual-"+rom);
-                ProfileBatch.CopyProject(f.Session,copy,before);
+                ProfileBatch.CopyProject(f.Session,copy,ProfileBatch.Origin(f.Session));
                 var session=ProfileBatch.OpenCopy(f.Session,copy);
                 var individual=ProfileRunner.Plan(d,session,new(){Master=123456789,Rom=rom==1?null:rom-1},executors);
                 Run(ProfileRunner.ExecuteAsync(individual,session));
@@ -330,8 +336,9 @@ internal static class ProfileBatchChecks
             var applied=ProfileRunner.Plan(Doc(PerRun,Op(2,"personal.modify","none",Header,5)),f.Session,new(){Master=1},executors);
             Run(ProfileRunner.ExecuteAsync(applied,f.Session));
             var before=Files(f);string journal=f.Session.History.JournalPath;
+            var origin=ProfileBatch.Origin(f.Session);
             string copy=Path.Combine(root,"copia");
-            string content=ProfileBatch.CopyProject(f.Session,copy,before);
+            string content=ProfileBatch.CopyProject(f.Session,copy,origin);
             var copied=ProfileBatch.OpenCopy(f.Session,copy);
             check(content==ProfileBatch.ContentSha256(before)&&File.ReadAllBytes(copied.History.JournalPath).SequenceEqual(File.ReadAllBytes(journal))&&
                 copied.History.JournalPath.StartsWith(Path.GetFullPath(copy),StringComparison.OrdinalIgnoreCase)&&
@@ -340,11 +347,159 @@ internal static class ProfileBatchChecks
             check(Same(before,Files(f)),"Copy_IsIndependentOfTheSource");
             string file=Path.Combine(f.Root,"ExeFS","banner.bin");byte[] original=File.ReadAllBytes(file);
             var changed=(byte[])original.Clone();changed[1]^=0xFF;File.WriteAllBytes(file,changed);
-            bool refused=false;try{ProfileBatch.CopyProject(f.Session,Path.Combine(root,"copia2"),before);}catch(IOException){refused=true;}
+            bool refused=false;try{ProfileBatch.CopyProject(f.Session,Path.Combine(root,"copia2"),origin);}catch(IOException){refused=true;}
             File.WriteAllBytes(file,original);
             check(refused,"Copy_RefusesASourceChangedSinceTheBatchStarted");
-            bool exists=false;try{ProfileBatch.CopyProject(f.Session,copy,before);}catch(IOException){exists=true;}
+            bool exists=false;try{ProfileBatch.CopyProject(f.Session,copy,origin);}catch(IOException){exists=true;}
             check(exists,"Copy_NeverWritesIntoAnExistingFolder");
+        }
+        finally{Directory.Delete(root,true);}
+    }
+
+    // ---- R01: kept working copies --------------------------------------------------------------------------------------------
+
+    private static void Retention(Action<bool,string> check)
+    {
+        using var f=Project(GameVersion.USUM);
+        string root=Temp("retention");
+        try
+        {
+            var d=Doc(PerRun,Op(1,"moves.randomize","derived",Banner));
+            var stuck=new Synthetic{EngineStuckOnCall=2};
+            var batch=new ProfileBatch(f.Session,new ProfileExecutorRegistry([stuck]),rebuild:FakeRebuild);
+            var plan=batch.Plan(Request(d,Path.Combine(root,"out"),"lote"));
+            var result=Run(batch.ExecuteAsync(plan));
+            string? kept=result.Roms[1].Retained;
+            check(result.Roms.Select(r=>r.Status).SequenceEqual(["completed","failed","completed"])&&result.Retained.Count==1&&kept is not null&&
+                Directory.Exists(kept)&&File.Exists(Path.Combine(kept,"ExeFS","banner.bin")),"Retain_UnconfirmedEngineCopySurvivesTheBatchCleanup");
+            // The batch's scratch folder holds only the kept copy: the other ROMs' copies and temporaries are gone.
+            string scratch=Path.GetDirectoryName(kept!)!;
+            check(Directory.Exists(scratch)&&Directory.EnumerateFileSystemEntries(scratch).Select(Path.GetFullPath).SequenceEqual([Path.GetFullPath(kept!)]),
+                "Retain_OnlyTheKeptCopyStaysInTheScratchFolder");
+            // JSON escapes «\\»: compare the unescaped text.
+            string text=File.ReadAllText(plan.Manifest).Replace("\\\\","\\");var m=JsonNode.Parse(File.ReadAllText(plan.Manifest))!;
+            check(m["roms"]![1]!["retained"]!.GetValue<string>()==Path.GetRelativePath(Path.Combine(root,"out"),kept!).Replace('\\','/')&&
+                !text.Contains(Path.GetFullPath(Path.GetTempPath()),StringComparison.OrdinalIgnoreCase),"Retain_ManifestNamesTheKeptCopyWithoutLocalPaths");
+            // The runner's own kept stages (P1.4), named in the error: removed here, the test owns them.
+            foreach(System.Text.RegularExpressions.Match x in System.Text.RegularExpressions.Regex.Matches(result.Roms[1].Error!,System.Text.RegularExpressions.Regex.Escape(Path.Combine(Path.GetFullPath(Path.GetTempPath()),ProfileStage.Prefix))+"[0-9a-f]{32}"))
+                if(Directory.Exists(x.Value))Directory.Delete(x.Value,true);
+        }
+        finally{Directory.Delete(root,true);}
+    }
+
+    // ---- R02: the batch's common inputs ----------------------------------------------------------------------------------------
+
+    private static void Identity(Action<bool,string> check)
+    {
+        string root=Temp("identity");
+        try
+        {
+            using(var f=Project(GameVersion.USUM))
+            {
+                // The source has a history: it is part of every ROM's starting point.
+                var executors=new ProfileExecutorRegistry([new Synthetic()]);
+                Run(ProfileRunner.ExecuteAsync(ProfileRunner.Plan(Doc(PerRun,Op(2,"personal.modify","none",Header,5)),f.Session,new(){Master=1},executors),f.Session));
+                var origin=ProfileBatch.Origin(f.Session);
+                string journal=f.Session.History.JournalPath;const string journalKey="history/journal";
+                check(origin.Files.ContainsKey(journalKey)&&!origin.Content.ContainsKey(journalKey)&&origin.Content.All(p=>origin.Files[p.Key]==p.Value),
+                    "Identity_OriginPinsTheHistoryBesideTheContentSnapshot");
+                var d=Doc(PerRun,Op(1,"moves.randomize","derived",Banner));
+                var before=Files(f);
+                // The history changes after ROM 1 was copied: ROM 2 and 3 are refused, ROM 1 is kept.
+                byte[] original=File.ReadAllBytes(journal);
+                var batch=new ProfileBatch(f.Session,executors,rebuild:FakeRebuild){AfterStage=n=>{if(n==1)File.WriteAllBytes(journal,[..original,(byte)' ']);}};
+                var result=Run(batch.ExecuteAsync(batch.Plan(Request(d,Path.Combine(root,"history"),"lote"))));
+                File.WriteAllBytes(journal,original);
+                check(result.Roms.Select(r=>r.Status).SequenceEqual(["completed","failed","failed"])&&result.Roms[1].Error!.Contains("cambió")&&
+                    result.Roms[1].Error!.Contains(journalKey)&&result.Roms[1].File is null,"Identity_HistoryChangedBetweenTwoRomsIsRefused");
+                // A RomFS file changes after ROM 1 and is restored after ROM 2: only the ROMs copied from the original bytes are built.
+                string game=Path.Combine(f.Root,"RomFS","preview-fixture.bin");if(!File.Exists(game))game=Directory.EnumerateFiles(f.Game.RomFS,"preview-fixture.bin",SearchOption.AllDirectories).First();
+                byte[] bytes=File.ReadAllBytes(game);
+                var content=new ProfileBatch(f.Session,executors,rebuild:FakeRebuild){AfterStage=n=>{if(n==1)File.WriteAllBytes(game,[(byte)(bytes[0]^0xFF),..bytes[1..]]);}};
+                var changed=Run(content.ExecuteAsync(content.Plan(Request(d,Path.Combine(root,"content"),"lote",count:2))));
+                File.WriteAllBytes(game,bytes);
+                check(changed.Roms.Select(r=>r.Status).SequenceEqual(["completed","failed"])&&Same(before,Files(f)),"Identity_ContentChangedBetweenTwoRomsIsRefused");
+                // An interrupted save that appears between two ROMs is refused, never recovered (P1.4).
+                string pending=journal+".pending";
+                var saving=new ProfileBatch(f.Session,executors,rebuild:FakeRebuild){AfterStage=n=>{if(n==1)Directory.CreateDirectory(pending);}};
+                var interrupted=Run(saving.ExecuteAsync(saving.Plan(Request(d,Path.Combine(root,"pending"),"lote",count:2))));
+                bool stillThere=Directory.Exists(pending);Directory.Delete(pending,true);
+                check(interrupted.Roms.Select(r=>r.Status).SequenceEqual(["completed","failed"])&&stillThere,"Identity_InterruptedSaveBetweenTwoRomsIsRefusedNotRecovered");
+            }
+            using(var oras=Project(GameVersion.ORAS))
+            {
+                // ORAS: the NCCH header is not in the content snapshot, but it is the title's identity and is pinned with the batch.
+                string ncch=Path.Combine(oras.Root,"HeaderNCCH0.bin");var header=new byte[0x200];header[0x100]=(byte)'N';File.WriteAllBytes(ncch,header);
+                var origin=ProfileBatch.Origin(oras.Session);
+                check(!origin.Content.ContainsKey("HeaderNCCH0.bin")&&origin.Files.ContainsKey("HeaderNCCH0.bin"),"Identity_OrasNcchHeaderIsPinnedOutsideTheSnapshot");
+                var d=DocFor(PerRun,new("3ds","ORAS",6,["OR","AS"]),Op(1,"moves.randomize","derived",Banner,game:"oras"));
+                var batch=new ProfileBatch(oras.Session,new ProfileExecutorRegistry([new Synthetic()]),rebuild:FakeRebuild)
+                    {AfterStage=n=>{if(n==1){header[0x101]=(byte)'C';File.WriteAllBytes(ncch,header);}}};
+                var plan=batch.Plan(Request(d,Path.Combine(root,"oras"),"lote",count:2));
+                var result=plan.Executable?Run(batch.ExecuteAsync(plan)):null;
+                check(result is not null&&result.Roms.Select(r=>r.Status).SequenceEqual(["completed","failed"])&&result.Roms[1].Error!.Contains("HeaderNCCH0.bin"),
+                    "Identity_OrasHeaderChangedBetweenTwoRomsIsRefused"+(plan.Executable?"":" · "+string.Join(" · ",plan.Problems.Select(p=>p.Message))));
+                // The same header copied into the copy, and a header added after the start, are also part of the identity.
+                header[0x101]=0;File.WriteAllBytes(ncch,header);
+                var start=ProfileBatch.Origin(oras.Session);
+                File.WriteAllBytes(Path.Combine(oras.Root,"ncchheader.bin"),header);
+                bool added=false;try{ProfileBatch.CopyProject(oras.Session,Path.Combine(root,"oras-added"),start);}catch(IOException){added=true;}
+                File.Delete(Path.Combine(oras.Root,"ncchheader.bin"));
+                ProfileBatch.CopyProject(oras.Session,Path.Combine(root,"oras-copy"),start);
+                check(added&&File.ReadAllBytes(Path.Combine(root,"oras-copy","HeaderNCCH0.bin")).SequenceEqual(header),"Identity_HeaderAddedAfterTheStartIsRefused");
+            }
+        }
+        finally{Directory.Delete(root,true);}
+    }
+
+    // ---- R04: files, statuses and manifest agree -----------------------------------------------------------------------------
+
+    private static void Coherence(Action<bool,string> check)
+    {
+        // Keeping projects needs the history inside the project (the default outside development and tests).
+        string? state=Environment.GetEnvironmentVariable("PROGRESSIVE_STATE_DIR");
+        Environment.SetEnvironmentVariable("PROGRESSIVE_STATE_DIR",null);
+        try{CoherenceInProject(check);}
+        finally{Environment.SetEnvironmentVariable("PROGRESSIVE_STATE_DIR",state);}
+    }
+    private static void CoherenceInProject(Action<bool,string> check)
+    {
+        using var f=Project(GameVersion.USUM);
+        string root=Temp("coherence");
+        try
+        {
+            check(!ProfileBatch.HistoryOutside(f.Session),"Coherence_FixtureKeepsItsHistoryInTheProject");
+            var d=Doc(PerRun,Op(1,"moves.randomize","derived",Banner));
+            var executors=new ProfileExecutorRegistry([new Synthetic()]);
+            // ROM 2's project folder appears after the plan: its ROM is valid and published, its project is not kept, and both are reported.
+            string output=Path.Combine(root,"keep");
+            var batch=new ProfileBatch(f.Session,executors,rebuild:FakeRebuild);
+            var keep=Request(d,output,"lote",count:2) with {KeepProjects=true};
+            var plan=batch.Plan(keep);
+            Directory.CreateDirectory(plan.Roms[1].ProjectFolder(keep));
+            var result=Run(batch.ExecuteAsync(plan));
+            var rom2=result.Roms[1];
+            check(result.Roms.All(r=>r.Status=="completed")&&result.Roms[0].Project is not null&&Directory.Exists(result.Roms[0].Project)&&
+                rom2.File is not null&&File.Exists(rom2.File)&&rom2.Project is null&&rom2.ProjectError is not null&&rom2.Retained is not null&&Directory.Exists(rom2.Retained)&&
+                !Directory.EnumerateFileSystemEntries(plan.Roms[1].ProjectFolder(keep)).Any(),"Coherence_ValidRomPublishedAndProjectFailureReportedApart");
+            var m=JsonNode.Parse(File.ReadAllText(plan.Manifest))!["roms"]![1]!;
+            check(m["status"]!.GetValue<string>()=="completed"&&m["file"]!.GetValue<string>()==Path.GetFileName(rom2.File)&&m["sha256"]!.GetValue<string>()==rom2.Sha256&&
+                m["projectError"] is not null&&m["project"] is null&&m["retained"] is not null,"Coherence_ManifestIdentifiesThePublishedRomAndTheProjectFailure");
+
+            // A manifest that appears after the plan is never replaced: the batch does not start.
+            var late=batch.Plan(Request(d,Path.Combine(root,"late"),"lote",count:2));
+            Directory.CreateDirectory(Path.Combine(root,"late"));File.WriteAllText(late.Manifest,"ajeno");
+            bool refused=false;try{Run(batch.ExecuteAsync(late));}catch(IOException){refused=true;}
+            check(refused&&File.ReadAllText(late.Manifest)=="ajeno"&&!File.Exists(late.ProfileCopy)&&!File.Exists(late.Roms[0].File(late.Request)),
+                "Coherence_ManifestAppearedAfterThePlanIsNotOverwritten");
+
+            // A manifest replaced during the batch is not overwritten: the batch stops there and says so.
+            string replaced="otro lote";ProfileBatchPlan? running=null;
+            var foreign=new ProfileBatch(f.Session,executors,rebuild:FakeRebuild){AfterStage=n=>{if(n==2)File.WriteAllText(running!.Manifest,replaced);}};
+            running=foreign.Plan(Request(d,Path.Combine(root,"foreign"),"lote",count:3));
+            var stopped=Run(foreign.ExecuteAsync(running));
+            check(File.ReadAllText(running.Manifest)==replaced&&stopped.ManifestError is not null&&stopped.Cancelled&&stopped.Roms[0].Status=="completed"&&
+                stopped.Roms[2].Status=="cancelled"&&!File.Exists(running.Roms[2].File(running.Request)),"Coherence_ManifestOfAnotherBatchIsNeverReplaced");
         }
         finally{Directory.Delete(root,true);}
     }
@@ -373,13 +528,33 @@ internal static class ProfileBatchChecks
             Capture(hub,1280,860,"lote-plan");
             view.CountBox.Text="2";
             check(view.LastPlan is null&&!view.BuildButton!.IsEnabled,"Ui_AnyChangeInvalidatesThePlan");
+            // A planning that ends after the configuration changed is discarded; a second planning meanwhile is refused.
+            var stale=view.PlanAsync();
+            bool planning=view.Planning;
+            var second=view.PlanAsync();
+            bool refusedSecond=second.IsCompleted&&view.StatusText.Contains("planificación en curso");
+            view.CountBox.Text="4";
+            Wait(stale);Wait(second);
+            check(planning&&refusedSecond&&!view.Planning,"Ui_OnlyOnePlanningAtATime");
+            check(view.LastPlan is null&&!view.BuildButton!.IsEnabled&&view.StatusText.Contains("se descartó"),"Ui_StalePlanIsDiscarded");
+            Wait(view.BuildAsync());
+            check(view.LastResult is null&&!Directory.Exists(Path.Combine(root,"out")),"Ui_NothingIsGeneratedWithoutACurrentPlan");
+            view.CountBox.Text="2";
             Wait(view.PlanAsync());
             // Controls are locked while it runs, except «Cancelar»; leaving is refused.
-            var gate=new ManualResetEventSlim(false);bool sawRunning=false,leaveRefused=false,cancelVisible=false;
-            stopping.OnCall=call=>{if(call==1){Application.Current.Dispatcher.Invoke(()=>{sawRunning=view.Running;leaveRefused=!hub.ConfirmLeave();cancelVisible=view.CancelButton!.Visibility==Visibility.Visible&&!view.BuildButton!.IsEnabled;});}};
+            bool sawRunning=false,leaveRefused=false,cancelVisible=false,classicLocked=false,stayedOnProfile=false,secondRefused=false;
+            stopping.OnCall=call=>{if(call==1){Application.Current.Dispatcher.Invoke(()=>
+            {
+                sawRunning=view.Running;leaveRefused=!hub.ConfirmLeave();cancelVisible=view.CancelButton!.Visibility==Visibility.Visible&&view.CancelButton.IsEnabled&&!view.BuildButton!.IsEnabled;
+                classicLocked=!((TabItem)hub.Tabs.Items[1]).IsEnabled;
+                hub.Tabs.SelectedIndex=1;stayedOnProfile=hub.Tabs.SelectedIndex==0;
+                var again=view.BuildAsync();secondRefused=again.IsCompleted&&view.Running;
+            });}};
             var build=view.BuildAsync();
             Wait(build);
             check(sawRunning&&leaveRefused&&cancelVisible,"Ui_RunLocksTheViewKeepsCancelAndRefusesLeaving");
+            check(classicLocked&&stayedOnProfile&&secondRefused,"Ui_RunKeepsItsTabInFrontAndRefusesAnotherGeneration");
+            check(((TabItem)hub.Tabs.Items[1]).IsEnabled,"Ui_ClassicTabAvailableAgainAfterTheRun");
             check(view.LastResult is {Completed:2}&&!view.Running&&view.CancelButton!.Visibility==Visibility.Collapsed&&hub.ConfirmLeave()&&!view.BuildButton!.IsEnabled,"Ui_ResultsShownAndControlsRecovered");
             Capture(hub,1280,860,"lote-resultado");
             // Repeat from the manifest: same profile and seeds, another base name; the comparison is shown.
@@ -396,6 +571,14 @@ internal static class ProfileBatchChecks
             check(view.LastResult is {Cancelled:true,Completed:0}&&view.StatusText.Contains("cancelado"),"Ui_CancelReportsACancelledBatch");
             Capture(hub,1280,860,"lote-cancelado");
             check(!Descendants<FrameworkElement>(hub).OfType<TextBlock>().Any(t=>t.ActualWidth>1280),"Ui_NoTextWiderThanTheWindow");
+            // The classic Batch generating: its tab stays in front and no profile batch starts.
+            var busy=typeof(BatchRomBuilderView).GetField("_busy",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!;
+            view.BaseNameBox.Text="mientras-clasico";Wait(view.PlanAsync());
+            hub.Tabs.SelectedIndex=1;busy.SetValue(hub.Classic,true);
+            hub.Tabs.SelectedIndex=0;bool keptClassic=hub.Tabs.SelectedIndex==1;
+            Wait(view.BuildAsync());bool refusedProfile=view.StatusText.Contains("receta clásica")&&!File.Exists(Path.Combine(root,"out","mientras-clasico"+ProfileBatch.ManifestSuffix));
+            busy.SetValue(hub.Classic,false);hub.Tabs.SelectedIndex=0;
+            check(keptClassic&&refusedProfile&&hub.Tabs.SelectedIndex==0,"Ui_ClassicRunKeepsItsTabAndBlocksAProfileBatch");
             MainWindowRoute(check);
         }
         finally{Directory.Delete(root,true);}

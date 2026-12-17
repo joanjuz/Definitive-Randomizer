@@ -49,7 +49,7 @@ internal static class ProfileBatchReal
 
         // C: the individual runner with ROM 1's inputs (master, ROM index 0, the recorded stream draw).
         string copy=Path.Combine(output,"C-individual");
-        ProfileBatch.CopyProject(session,copy,before);
+        ProfileBatch.CopyProject(session,copy,ProfileBatch.Origin(session));
         var individual=ProfileBatch.OpenCopy(session,copy);
         var rom1=plan.Roms[0];
         var single=ProfileRunner.Plan(profile,individual,new(){Rom=0,LegacyDraw=rom1.LegacyDraw});

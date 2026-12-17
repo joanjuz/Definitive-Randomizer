@@ -27,13 +27,28 @@ internal sealed class BatchHubView : UserControl
     internal TabControl Tabs {get;}
     internal ProfileBatchView Profiles {get;}
     internal BatchRomBuilderView Classic {get;}
+    private readonly TabItem _profileTab,_classicTab;
+    private bool _reverting;
     internal BatchHubView(GameProjectSession project,BatchRomBuilderView classic,ProfileLibrary? library=null,ProfileExecutorRegistry? executors=null,ProfileBatch.RebuildRom? rebuild=null)
     {
-        Classic=classic;Profiles=new ProfileBatchView(project,library,executors,rebuild);
+        Classic=classic;Profiles=new ProfileBatchView(project,library,executors,rebuild){OtherBusy=()=>classic.Busy};
         SetResourceReference(BackgroundProperty,"Bg");
         Tabs=new TabControl{Style=(Style)FindResource("UnderlineTabControl"),Margin=new Thickness(0,6,0,0)};
-        Tabs.Items.Add(new TabItem{Header="Desde un perfil",Style=(Style)FindResource("UnderlineTabItem"),Content=Profiles});
-        Tabs.Items.Add(new TabItem{Header="Receta clásica (Global Template)",Style=(Style)FindResource("UnderlineTabItem"),Content=classic});
+        Tabs.Items.Add(_profileTab=new TabItem{Header="Desde un perfil",Style=(Style)FindResource("UnderlineTabItem"),Content=Profiles});
+        Tabs.Items.Add(_classicTab=new TabItem{Header="Receta clásica (Global Template)",Style=(Style)FindResource("UnderlineTabItem"),Content=classic});
+        // While a batch generates, its tab stays in front: its progress and «Cancelar» are always in view, and the other tab cannot start
+        // another generation. The other tab is disabled and any selection of it (keyboard, code) is reverted.
+        Profiles.RunningChanged+=running=>_classicTab.IsEnabled=!running;
+        Tabs.SelectionChanged+=(_,e)=>
+        {
+            if(!ReferenceEquals(e.Source,Tabs)||_reverting)return;
+            var locked=Profiles.Running?_profileTab:classic.Busy?_classicTab:null;
+            if(locked is null||ReferenceEquals(Tabs.SelectedItem,locked))return;
+            _reverting=true;
+            try{Tabs.SelectedItem=locked;}
+            finally{_reverting=false;}
+            if(Profiles.Running)Profiles.Notice("Hay un lote en curso: la receta clásica estará disponible cuando termine o lo canceles.");
+        };
         Content=Tabs;
     }
     internal bool ConfirmLeave()=>Profiles.ConfirmLeave();
@@ -69,7 +84,9 @@ internal sealed class ProfileBatchView : UserControl
     private ProfileBatchPlan? _plan;
     private CancellationTokenSource? _run;
     private IReadOnlyDictionary<int,string>? _repeatOf;
-    private bool _syncing;
+    private bool _syncing,_planning;
+    /// <summary>Every change of the batch's configuration counts here: a plan applies only to the configuration it was made for.</summary>
+    private int _version,_planVersion=-1;
 
     internal ProfileV2Document? Current=>_doc;
     internal ProfileBatchPlan? LastPlan=>_plan;
@@ -87,6 +104,12 @@ internal sealed class ProfileBatchView : UserControl
     internal TextBox BaseNameBox=>_baseName;
     internal RadioButton NewSeeds=>_seedsNew;
     internal TextBlock PlanHeadline=>_planHeadline;
+    internal bool Planning=>_planning;
+    /// <summary>True while another generation (the classic Batch) runs: this one does not start.</summary>
+    internal Func<bool>? OtherBusy {get;init;}
+    /// <summary>Raised when a generation starts (true) and when it ends (false).</summary>
+    internal event Action<bool>? RunningChanged;
+    internal void Notice(string text)=>_status.Text=text;
 
     internal ProfileBatchView(GameProjectSession project,ProfileLibrary? library=null,ProfileExecutorRegistry? executors=null,ProfileBatch.RebuildRom? rebuild=null)
     {
@@ -235,7 +258,7 @@ internal sealed class ProfileBatchView : UserControl
             "Cobertura "+(d.Coverage.Level=="complete"?"completa":"parcial"),"Semilla: "+SeedPolicy(d),_origin=="library"?"Biblioteca":_origin=="manifest"?"Informe de un lote":"Importado sin guardar"),0,4));
         bool compatible=d.Target.Platform=="3ds"&&d.Target.Family.Equals(_project.GameName,StringComparison.OrdinalIgnoreCase);
         if(!compatible)_profileInfo.Children.Add(Problem("Este perfil es de "+ShareableProfile.GameTitle(d.Target.Family)+" y el proyecto es "+ShareableProfile.GameTitle(_project.GameName)+": no se puede usar en este lote."));
-        if(_planButton is not null)_planButton.IsEnabled=compatible&&_run is null;
+        if(_planButton is not null)_planButton.IsEnabled=compatible&&_run is null&&!_planning;
         int order=0;
         foreach(var op in d.Operations)
         {
@@ -298,18 +321,39 @@ internal sealed class ProfileBatchView : UserControl
             _destination.Text.Trim(),_baseName.Text.Trim(),_trimmed.IsChecked==true,_keep.IsChecked==true){Only=only};
     }
 
+    /// <summary>
+    /// Plans the batch in the background, one planning at a time. The result is kept only if the configuration did not change meanwhile:
+    /// a plan made for an older configuration is discarded, never shown as current nor generated.
+    /// </summary>
     internal async Task PlanAsync()
     {
         if(Busy())return;
+        if(_planning){_status.Text="Ya hay una planificación en curso: espera a que termine.";return;}
         ProfileBatchRequest request;
         try{request=Request();}
         catch(Exception e)when(e is ArgumentException or InvalidOperationException){_status.Text=e.Message;_planHeadline.Text=e.Message;return;}
-        _planHeadline.Text="Planificando…";_planList.Children.Clear();
-        var plan=await Task.Run(()=>_engine.Plan(request));
-        _plan=plan;
+        Invalidate();
+        int version=_version;
+        _planning=true;if(_planButton is not null)_planButton.IsEnabled=false;
+        _planHeadline.Text="Planificando…";
+        ProfileBatchPlan plan;
+        try{plan=await Task.Run(()=>_engine.Plan(request));}
+        catch(Exception e)when(e is IOException or UnauthorizedAccessException or InvalidDataException or ProfileRunException or ProfileV2Exception)
+        {
+            if(version==_version){_planHeadline.Text="No se pudo planificar: "+e.Message;_status.Text=_planHeadline.Text;}
+            return;
+        }
+        finally{_planning=false;if(_planButton is not null)_planButton.IsEnabled=_doc is not null&&_run is null&&Compatible(_doc);}
+        if(version!=_version)
+        {
+            _status.Text="La configuración cambió durante la planificación: ese plan se descartó. Vuelve a planificar.";
+            return;
+        }
+        _plan=plan;_planVersion=version;
         ShowPlan(plan);
         _buildButton!.IsEnabled=plan.Executable;
     }
+    private bool Compatible(ProfileV2Document d)=>d.Target.Platform=="3ds"&&d.Target.Family.Equals(_project.GameName,StringComparison.OrdinalIgnoreCase);
 
     private void ShowPlan(ProfileBatchPlan p)
     {
@@ -340,7 +384,11 @@ internal sealed class ProfileBatchView : UserControl
 
     internal async Task BuildAsync()
     {
-        if(Busy()||_plan is not {Executable:true} plan)return;
+        if(Busy())return;
+        if(_planning){_status.Text="Espera a que termine la planificación.";return;}
+        if(OtherBusy?.Invoke()==true){_status.Text="La receta clásica está generando ROMs: espera a que termine.";return;}
+        // Only the plan of the configuration in view is generated.
+        if(_plan is not {Executable:true} plan||_planVersion!=_version){_plan=null;_buildButton!.IsEnabled=false;_status.Text="Planifica el lote con la configuración actual antes de generar.";return;}
         if(!StudioDialog.Confirm(Window.GetWindow(this),"Generar ROMs",$"Se generarán {plan.Building.Length} ROMs con «{plan.Request.Profile.Name}» en {plan.Request.OutputDirectory}.",
             "Cada ROM se crea en una copia aislada; el proyecto de origen no cambia. Puedes cancelar durante la generación."))return;
         _run=new CancellationTokenSource();SetRunning(true);
@@ -376,8 +424,10 @@ internal sealed class ProfileBatchView : UserControl
     private void ShowResult(ProfileBatchResult result)
     {
         _results.Children.Clear();
-        int failed=result.Roms.Count(r=>r.Status==ProfileBatch.Failed),cancelled=result.Roms.Count(r=>r.Status==ProfileBatch.Cancelled);
-        string headline=$"{result.Completed} completadas · {failed} fallidas · {cancelled} canceladas"+(result.Cancelled?" · lote cancelado":"");
+        int failed=result.Roms.Count(r=>r.Status==ProfileBatch.Failed),cancelled=result.Roms.Count(r=>r.Status==ProfileBatch.Cancelled),
+            notKept=result.Roms.Count(r=>r.ProjectError is not null);
+        string headline=$"{result.Completed} completadas · {failed} fallidas · {cancelled} canceladas"+(notKept>0?$" · {Count(notKept,"proyecto no conservado","proyectos no conservados")}":"")+
+            (result.ManifestError is not null?" · lote detenido":result.Cancelled?" · lote cancelado":"");
         _results.Children.Add(Text(headline,14,true));
         int same=0,compared=0;
         foreach(var rom in result.Roms)
@@ -386,15 +436,20 @@ internal sealed class ProfileBatchView : UserControl
             string line=$"{mark}  ROM {rom.Number:00} · {Status(rom.Status)}";
             if(rom.File is not null)line+=" · "+Path.GetFileName(rom.File)+" · SHA-256 "+rom.Sha256![..12]+"…";
             if(rom.Error is not null)line+=" · "+rom.Error;
+            if(rom.Project is not null)line+=" · proyecto en "+Path.GetFileName(rom.Project);
+            if(rom.ProjectError is not null)line+=" · "+rom.ProjectError;
             if(_repeatOf is not null&&rom.ContentSha256 is {} c&&_repeatOf.TryGetValue(rom.Number,out var before))
             {compared++;if(string.Equals(c,before,StringComparison.OrdinalIgnoreCase)){same++;line+=" · mismo contenido que el lote original";}else line+=" · contenido distinto del lote original";}
-            var t=rom.Status==ProfileBatch.Completed?Soft(line,0,2):Problem(line);
+            var t=rom.Status==ProfileBatch.Completed&&rom.ProjectError is null?Soft(line,0,2):Problem(line);
             _results.Children.Add(t);
         }
         if(compared>0)_results.Children.Add(Text($"Repetición: {same} de {compared} ROMs tienen el mismo contenido (RomFS, ExeFS y cabeceras) que el lote original.",13,true));
-        _results.Children.Add(Soft("Informe: "+result.Manifest+". Contiene la semilla del lote, la de cada ROM, el perfil exacto y la huella del contenido de cada ROM.",6,0));
-        _status.Text=result.Cancelled?"Lote cancelado. Las ROMs completadas se conservan; ninguna incompleta se presenta como válida.":
-            failed>0?"Lote terminado con fallos: revisa el resultado de cada ROM.":"Lote completado.";
+        foreach(string kept in result.Retained)_results.Children.Add(Problem("Se conserva la copia de trabajo "+kept+": no se elimina automáticamente."));
+        if(result.ManifestError is not null)_results.Children.Add(Problem(result.ManifestError));
+        else _results.Children.Add(Soft("Informe: "+result.Manifest+". Contiene la semilla del lote, la de cada ROM, el perfil exacto y la huella del contenido de cada ROM.",6,0));
+        _status.Text=result.ManifestError is not null?"Lote detenido: "+result.ManifestError:
+            result.Cancelled?"Lote cancelado. Las ROMs completadas se conservan; ninguna incompleta se presenta como válida.":
+            failed>0||notKept>0?"Lote terminado con incidencias: revisa el resultado de cada ROM.":"Lote completado.";
         _overallLabel.Text="Lote · "+headline;
         // The progress panel ends on the outcome, not on the last intermediate step.
         _romLabel.Text=result.Cancelled?"Lote detenido":"Lote terminado";_step.Text=_status.Text;
@@ -409,6 +464,7 @@ internal sealed class ProfileBatchView : UserControl
         if(_buildButton is not null)_buildButton.IsEnabled=false;
         if(_cancelButton is not null)_cancelButton.Visibility=running?Visibility.Visible:Visibility.Collapsed;
         if(running){_overall.Value=_rom.Value=0;_step.Text="Preparando la primera copia aislada…";}
+        RunningChanged?.Invoke(running);
     }
 
     private bool Busy()
@@ -419,6 +475,7 @@ internal sealed class ProfileBatchView : UserControl
     }
     private void Invalidate()
     {
+        _version++;
         if(_syncing)return;
         _plan=null;if(_buildButton is not null)_buildButton.IsEnabled=false;
         if(_planHeadline is not null&&_doc is not null&&_run is null)_planHeadline.Text="Planifica el lote para comprobar el perfil en este proyecto y ver las semillas de cada ROM.";

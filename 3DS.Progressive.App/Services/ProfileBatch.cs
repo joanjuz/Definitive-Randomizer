@@ -43,12 +43,32 @@ internal sealed record ProfileBatchProgress(int Number,int Index,int Total,int D
 
 /// <summary>The outcome of one ROM: <c>completed</c>, <c>failed</c>, <c>cancelled</c> or <c>skipped</c> (not reached).</summary>
 internal sealed record ProfileBatchRomResult(int Number,string Status,string? Error,string? File,string? Sha256,long? Bytes,string? InputContentSha256,
-    string? ContentSha256,ProfileRunReport? Report,string? Project);
+    string? ContentSha256,ProfileRunReport? Report,string? Project)
+{
+    /// <summary>
+    /// The ROM's working copy, kept instead of deleted: an engine whose end was not confirmed may still use it, or the extracted project the
+    /// user asked to keep could not be moved to its final folder. Null when nothing was kept.
+    /// </summary>
+    internal string? Retained {get;init;}
+    /// <summary>A completed ROM whose extracted project could not be kept: the ROM is valid and published, the project is not.</summary>
+    internal string? ProjectError {get;init;}
+}
 
 internal sealed record ProfileBatchResult(ProfileBatchPlan Plan,IReadOnlyList<ProfileBatchRomResult> Roms,bool Cancelled,string Manifest)
 {
     internal int Completed=>Roms.Count(r=>r.Status==ProfileBatch.Completed);
+    /// <summary>Every folder the batch kept (working copies), never deleted by any level of cleanup.</summary>
+    internal IReadOnlyList<string> Retained=>Roms.Where(r=>r.Retained is not null).Select(r=>r.Retained!).ToArray();
+    /// <summary>Why the manifest could not be updated (it stopped being this batch's): the batch stopped there. Null when it is complete.</summary>
+    internal string? ManifestError {get;init;}
 }
+
+/// <summary>
+/// The batch's common inputs as it starts: <see cref="Content"/>, the project files of the content manifest (<see cref="GlobalTemplateApplication.Snapshot"/>),
+/// and <see cref="Files"/>, every file a ROM's copy is made of (those, plus the title's headers the snapshot leaves out, such as ORAS's NCCH
+/// header, and the history with its contents), keyed by their path in the copy. Every ROM must start from exactly these bytes.
+/// </summary>
+internal sealed record ProfileBatchOrigin(IReadOnlyDictionary<string,string> Content,IReadOnlyDictionary<string,string> Files);
 
 /// <summary>
 /// Profile-based Batch (P1.6). There is no second engine: every ROM is an isolated copy of the project where <see cref="ProfileRunner"/>
@@ -225,21 +245,28 @@ internal sealed class ProfileBatch
         if(!plan.Executable)throw new ProfileRunException("plan-blocked","El lote no se puede ejecutar: "+string.Join(" · ",plan.Problems.Select(p=>p.Message)));
         var r=plan.Request;var building=plan.Building;
         string output=Path.GetFullPath(r.OutputDirectory);Directory.CreateDirectory(output);
-        // The exact profile of the batch, beside its manifest: the batch can be repeated without the library.
-        WriteNew(plan.ProfileCopy,ProfileV2.Write(r.Profile,_types));
         var results=building.Select(rom=>new ProfileBatchRomResult(rom.Number,Skipped,null,null,null,null,null,null,null,null)).ToArray();
-        bool cancelled=false;
+        bool cancelled=false;string? manifestError=null;
         var created=DateTimeOffset.UtcNow;
-        WriteManifest(plan,results,created,cancelled);
+        // The manifest is created only if it still does not exist (one may have appeared since the plan); from then on it belongs to this batch.
+        var manifest=new ManifestFile(plan.Manifest);
+        manifest.Create(Manifest(plan,results,created,cancelled,output));
+        // The exact profile of the batch, beside its manifest: the batch can be repeated without the library.
+        try{WriteNew(plan.ProfileCopy,ProfileV2.Write(r.Profile,_types));}
+        catch{manifest.Abandon();throw;}
         // The project as the batch starts: every ROM is copied from exactly these bytes.
-        IReadOnlyDictionary<string,string> origin=new Dictionary<string,string>();
-        try{origin=await Task.Run(()=>GlobalTemplateApplication.Snapshot(_source),token).ConfigureAwait(false);}
+        ProfileBatchOrigin origin=new(new Dictionary<string,string>(),new Dictionary<string,string>());
+        string? startError=null;
+        try{origin=await Task.Run(()=>Origin(_source,token),token).ConfigureAwait(false);}
         catch(OperationCanceledException){cancelled=true;}
+        // An interrupted save or an unreadable project: no ROM starts, and the manifest says why.
+        catch(Exception e)when(e is IOException or InvalidDataException or UnauthorizedAccessException)
+        {startError="No se pudo fijar el estado inicial del proyecto: "+e.Message;for(int k=0;k<results.Length;k++)results[k]=results[k] with {Status=Failed,Error=startError};}
         string scratch=Path.Combine(output,".definitive-temp-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(scratch);
         try
         {
-            for(int k=0;k<building.Length&&!cancelled;k++)
+            for(int k=0;k<building.Length&&!cancelled&&startError is null;k++)
             {
                 var rom=building[k];
                 void Report(string stage,string detail,double percent)=>progress?.Invoke(new(rom.Number,k+1,building.Length,results.Count(x=>x.Status==Completed),stage,detail,percent,
@@ -247,22 +274,48 @@ internal sealed class ProfileBatch
                 if(token.IsCancellationRequested){cancelled=true;break;}
                 results[k]=await BuildRomAsync(plan,rom,origin,scratch,Report,token).ConfigureAwait(false);
                 if(results[k].Status==Cancelled)cancelled=true;
-                WriteManifest(plan,results,created,cancelled);
+                manifestError=manifest.Update(Manifest(plan,results,created,cancelled,output));
+                if(manifestError is not null)break;
                 if(cancelled)break;
             }
-            if(cancelled)for(int k=0;k<results.Length;k++)if(results[k].Status==Skipped)results[k]=results[k] with {Status=Cancelled,Error="Lote cancelado antes de empezar esta ROM."};
-            WriteManifest(plan,results,created,cancelled);
+            if(manifestError is not null)
+            {
+                for(int k=0;k<results.Length;k++)if(results[k].Status==Skipped)results[k]=results[k] with {Status=Cancelled,Error="El lote se detuvo antes de esta ROM: su informe ya no se podía actualizar."};
+            }
+            else
+            {
+                if(cancelled)for(int k=0;k<results.Length;k++)if(results[k].Status==Skipped)results[k]=results[k] with {Status=Cancelled,Error="Lote cancelado antes de empezar esta ROM."};
+                manifestError=manifest.Update(Manifest(plan,results,created,cancelled,output));
+            }
         }
-        finally{DeleteBestEffort(scratch);}
-        return new(plan,results,cancelled,plan.Manifest);
+        finally{CleanScratch(scratch,results.Where(x=>x.Retained is not null).Select(x=>x.Retained!).ToArray());}
+        return new(plan,results,cancelled||manifestError is not null,plan.Manifest){ManifestError=manifestError};
     }
 
-    private async Task<ProfileBatchRomResult> BuildRomAsync(ProfileBatchPlan plan,ProfileBatchRomPlan rom,IReadOnlyDictionary<string,string> origin,string scratch,Action<string,string,double> report,CancellationToken token)
+    /// <summary>
+    /// Removes the batch's scratch folder, except the working copies kept on purpose (an engine that may still use one, or a project that
+    /// could not be moved): no level of cleanup deletes them, nor the folder that holds them.
+    /// </summary>
+    private static void CleanScratch(string scratch,IReadOnlyCollection<string> retained)
+    {
+        if(retained.Count==0){DeleteBestEffort(scratch);return;}
+        var keep=retained.Select(p=>Path.GetFullPath(p).TrimEnd(Path.DirectorySeparatorChar)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach(string folder in Directory.EnumerateDirectories(scratch))if(!keep.Contains(Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar)))DeleteBestEffort(folder);
+            foreach(string file in Directory.EnumerateFiles(scratch))try{System.IO.File.Delete(file);}catch(IOException){}catch(UnauthorizedAccessException){}
+        }
+        catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+
+    private async Task<ProfileBatchRomResult> BuildRomAsync(ProfileBatchPlan plan,ProfileBatchRomPlan rom,ProfileBatchOrigin origin,string scratch,Action<string,string,double> report,CancellationToken token)
     {
         var r=plan.Request;
         string stage=Path.Combine(scratch,$"rom-{rom.Number:00}");
         bool keepStage=false;string? input=null,content=null;ProfileRunReport? run=null;
-        ProfileBatchRomResult Result(string status,string? error)=>new(rom.Number,status,error,null,null,null,input,content,run,null);
+        // Once the ROM has its final name it is published: nothing after that may present it as failed.
+        ProfileBatchRomResult? published=null;
+        ProfileBatchRomResult Result(string status,string? error)=>published??new(rom.Number,status,error,null,null,null,input,content,run,null);
         try
         {
             report("Copia aislada","Copiando RomFS, ExeFS e historial del proyecto…",2);
@@ -294,16 +347,33 @@ internal sealed class ProfileBatch
             // Final name only now, and never over an existing file.
             string final=rom.File(r);
             System.IO.File.Move(temporary,final,false);
-            string? project=null;
-            if(r.KeepProjects){Directory.Move(stage,rom.ProjectFolder(r));project=rom.ProjectFolder(r);}
+            published=new(rom.Number,Completed,null,final,sha,bytes,input,content,run,null);
+            if(r.KeepProjects)
+            {
+                // The ROM is already valid and published; keeping its project is a second, separate result. A move that fails leaves the
+                // copy whole (same volume: a rename), so it is kept where it is and reported, never deleted.
+                string folder=rom.ProjectFolder(r);
+                try
+                {
+                    if(Directory.Exists(folder)||System.IO.File.Exists(folder))throw new IOException("ya existe "+Path.GetFileName(folder)+".");
+                    Directory.Move(stage,folder);
+                    published=published with {Project=folder};
+                }
+                catch(Exception e)when(e is IOException or UnauthorizedAccessException)
+                {
+                    keepStage=true;
+                    published=published with {Retained=stage,ProjectError="La ROM es válida, pero no se pudo conservar su proyecto extraído en "+Path.GetFileName(folder)+": "+e.Message+
+                        " Su copia de trabajo se conserva en la carpeta temporal del lote."};
+                }
+            }
             report("Completada",Path.GetFileName(final),100);
-            return new(rom.Number,Completed,null,final,sha,bytes,input,content,run,project);
+            return published;
         }
         catch(OperationCanceledException){return Result(Cancelled,"Cancelada por el usuario: esta ROM no se generó.");}
         catch(ProfileRunException e)when(e.InnerException is EngineTerminationException)
         {
-            // An engine that may still use its stage: the copy is kept, never deleted under it.
-            keepStage=true;return Result(Failed,e.Message+" Se conserva la copia "+stage+".");
+            // An engine that may still use its stage: the copy is kept, never deleted under it, by this level or by the batch's cleanup.
+            keepStage=true;return Result(Failed,e.Message+" Se conserva la copia de trabajo de esta ROM en la carpeta temporal del lote.") with {Retained=stage};
         }
         catch(Exception e)when(e is ProfileRunException or IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
         {return Result(Failed,e.Message);}
@@ -315,63 +385,115 @@ internal sealed class ProfileBatch
     // ---- isolated copy ---------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// Copies what a ROM needs into <paramref name="target"/>: RomFS, ExeFS, the ExHeader and NCCH headers (as the classic Batch), the project's
-    /// history (journal, V3 extension and its contents) and the originals the map restorers keep, placed where <see cref="OpenCopy"/> reads them.
-    /// Restore points and the project's other files are not copied. Full copies, never links. Every game file is hashed while it is copied and must be the one in <paramref name="expected"/>
-    /// (the project as the batch started): a project changed since then is refused. Returns the content manifest SHA-256 of the copy.
+    /// A file of a ROM's copy: where it comes from and its key. A project file's key is its path in the copy; a history file's key is logical
+    /// (<c>history/journal</c>, <c>history/extension</c>, <c>history/&lt;folder&gt;/…</c>), because the history's file names depend on the
+    /// project's folder: the copy's own history places it (<see cref="Destination"/>).
     /// </summary>
-    internal static string CopyProject(GameProjectSession source,string target,IReadOnlyDictionary<string,string> expected,CancellationToken token=default)
+    private sealed record Input(string From,string Key,string? State=null);
+    private const string HistoryKey="history/";
+    private static string Destination(Input input,string target,ProjectHistory history)=>input.Key switch
     {
-        if(Directory.Exists(target))throw new IOException("La copia de trabajo ya existe: "+target);
-        source.History.RejectPending();
+        HistoryKey+"journal"=>history.JournalPath,
+        HistoryKey+"extension"=>history.ExtensionPath,
+        _ when input.State is not null=>Path.Combine(history.StorageDirectory,input.State),
+        _=>Path.Combine(target,input.Key),
+    };
+
+    /// <summary>
+    /// What a ROM's copy is made of, as the project is now: RomFS, ExeFS, the ExHeader and NCCH headers (as the classic Batch), the project's
+    /// history (journal, V3 extension and its contents) and the originals the map restorers keep, each with its path in the copy (the history
+    /// goes where <see cref="OpenCopy"/> reads it). Restore points and the project's other files are not part of it.
+    /// </summary>
+    private static List<Input> Inputs(GameProjectSession source)
+    {
         string root=Path.GetFullPath(source.ProjectRoot);
-        var copied=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-        Directory.CreateDirectory(target);
-        byte[] buffer=new byte[1<<20];
-        void CopyFile(string from,string to,bool game)
-        {
-            token.ThrowIfCancellationRequested();
-            if((System.IO.File.GetAttributes(from)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("El proyecto contiene un enlace: "+from);
-            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-            using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            using(var input=new FileStream(from,FileMode.Open,FileAccess.Read,FileShare.Read,1<<16,FileOptions.SequentialScan))
-            using(var output=new FileStream(to,FileMode.CreateNew,FileAccess.Write,FileShare.None,1<<16))
-            {
-                int read;
-                while((read=input.Read(buffer,0,buffer.Length))>0){hash.AppendData(buffer,0,read);output.Write(buffer,0,read);}
-            }
-            if(game)copied[Path.GetRelativePath(root,from)]=Convert.ToHexString(hash.GetHashAndReset());
-        }
-        void CopyTree(string from,bool game,string? to=null)
+        var inputs=new List<Input>();
+        void Tree(string from,string to)
         {
             if(!Directory.Exists(from))return;
-            to??=Path.Combine(target,Path.GetRelativePath(root,from));
             if((System.IO.File.GetAttributes(from)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("El proyecto contiene un enlace de directorio: "+from);
-            foreach(string file in Directory.EnumerateFiles(from))CopyFile(file,Path.Combine(to,Path.GetFileName(file)),game);
-            foreach(string child in Directory.EnumerateDirectories(from))CopyTree(child,game,Path.Combine(to,Path.GetFileName(child)));
+            foreach(string file in Directory.EnumerateFiles(from))inputs.Add(new(file,Path.Combine(to,Path.GetFileName(file))));
+            foreach(string child in Directory.EnumerateDirectories(from))Tree(child,Path.Combine(to,Path.GetFileName(child)));
         }
-        CopyTree(source.GameConfiguration.RomFS,true);
-        CopyTree(source.GameConfiguration.ExeFS,true);
+        Tree(source.GameConfiguration.RomFS,Path.GetRelativePath(root,source.GameConfiguration.RomFS));
+        Tree(source.GameConfiguration.ExeFS,Path.GetRelativePath(root,source.GameConfiguration.ExeFS));
         foreach(string file in Directory.EnumerateFiles(root))
         {
             string name=Path.GetFileName(file);
             bool header=name.Contains("exheader",StringComparison.OrdinalIgnoreCase)||name.StartsWith("decryptedexh",StringComparison.OrdinalIgnoreCase)||
-                Path.GetExtension(name).Equals(".exh",StringComparison.OrdinalIgnoreCase)||
-                new[]{"ncchheader.bin","HeaderNCCH0.bin","HeaderNCCH.bin"}.Contains(name,StringComparer.OrdinalIgnoreCase);
-            if(header)CopyFile(file,Path.Combine(target,name),expected.ContainsKey(name));
+                Path.GetExtension(name).Equals(".exh",StringComparison.OrdinalIgnoreCase)||ProfileStage.ContextFiles.Contains(name,StringComparer.OrdinalIgnoreCase);
+            if(header)inputs.Add(new(file,name));
         }
-        CopyTree(Path.Combine(root,"custom_balance_templates"),false);
-        // The history goes where the copy's session reads it: in the copy, or in its own state folder when the source keeps it outside.
-        var history=new ProjectHistory(target,string.Empty,StageStorage(source,target));
-        string from=source.History.StorageDirectory,to=history.StorageDirectory;
-        if(System.IO.File.Exists(source.History.JournalPath))CopyFile(source.History.JournalPath,history.JournalPath,false);
-        if(System.IO.File.Exists(source.History.ExtensionPath))CopyFile(source.History.ExtensionPath,history.ExtensionPath,false);
+        Tree(Path.Combine(root,"custom_balance_templates"),"custom_balance_templates");
+        // The history goes where the copy's session reads it (see Destination).
+        if(System.IO.File.Exists(source.History.JournalPath))inputs.Add(new(source.History.JournalPath,HistoryKey+"journal"));
+        if(System.IO.File.Exists(source.History.ExtensionPath))inputs.Add(new(source.History.ExtensionPath,HistoryKey+"extension"));
+        string from=source.History.StorageDirectory;
         foreach(string folder in new[]{ProjectHistory.BlobFolder,"map3ds-originales"})
-            if(Directory.Exists(Path.Combine(from,folder)))CopyTree(Path.Combine(from,folder),false,Path.Combine(to,folder));
-        // The copy is the project as the batch started: the same RomFS, ExeFS and headers, byte for byte.
-        if(copied.Count!=expected.Count||expected.Any(p=>!string.Equals(copied.GetValueOrDefault(p.Key),p.Value,StringComparison.OrdinalIgnoreCase)))
-            throw new IOException("El proyecto de origen cambió desde que empezó el lote: la copia no coincide con él. No se ha generado esta ROM.");
-        return ContentSha256(copied);
+        {
+            int first=inputs.Count;
+            Tree(Path.Combine(from,folder),folder);
+            for(int i=first;i<inputs.Count;i++)inputs[i]=new(inputs[i].From,HistoryKey+inputs[i].Key.Replace('\\','/'),inputs[i].Key);
+        }
+        return inputs;
+    }
+
+    /// <summary>
+    /// Pins the batch's common inputs (<see cref="ProfileBatchOrigin"/>): the snapshot of the content manifest, plus the fingerprint of every
+    /// other file a copy is made of (title headers the snapshot leaves out and the history). As in the profile runner (P1.4), an interrupted
+    /// save is refused, never recovered, and a header or history that changes afterwards is never taken as the new original.
+    /// </summary>
+    internal static ProfileBatchOrigin Origin(GameProjectSession source,CancellationToken token=default)
+    {
+        source.History.RejectPending();
+        var content=GlobalTemplateApplication.Snapshot(source);
+        var files=new Dictionary<string,string>(content,StringComparer.OrdinalIgnoreCase);
+        foreach(var input in Inputs(source))
+        {
+            token.ThrowIfCancellationRequested();
+            if(!files.ContainsKey(input.Key))files[input.Key]=GlobalTemplateApplication.HashFile(input.From);
+        }
+        return new(content,files);
+    }
+
+    /// <summary>
+    /// Copies a ROM's inputs (<see cref="Inputs"/>) into <paramref name="target"/>. Full copies, never links. Every file is hashed while it is
+    /// copied and the whole copy (which files and their bytes: project, title headers and history) must be exactly <paramref name="origin"/>,
+    /// the project as the batch started: a project, header or history changed since then is refused. Returns the content manifest SHA-256.
+    /// </summary>
+    internal static string CopyProject(GameProjectSession source,string target,ProfileBatchOrigin origin,CancellationToken token=default)
+    {
+        if(Directory.Exists(target))throw new IOException("La copia de trabajo ya existe: "+target);
+        source.History.RejectPending();
+        var copied=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        Directory.CreateDirectory(target);
+        // The copy's history: in the copy, or in its own state folder when the source keeps it outside.
+        var history=new ProjectHistory(target,string.Empty,StageStorage(source,target));
+        byte[] buffer=new byte[1<<20];
+        foreach(var input in Inputs(source))
+        {
+            token.ThrowIfCancellationRequested();
+            if((System.IO.File.GetAttributes(input.From)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("El proyecto contiene un enlace: "+input.From);
+            string to=Destination(input,target,history);
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            using(var stream=new FileStream(input.From,FileMode.Open,FileAccess.Read,FileShare.Read,1<<16,FileOptions.SequentialScan))
+            using(var output=new FileStream(to,FileMode.CreateNew,FileAccess.Write,FileShare.None,1<<16))
+            {
+                int read;
+                while((read=stream.Read(buffer,0,buffer.Length))>0){hash.AppendData(buffer,0,read);output.Write(buffer,0,read);}
+            }
+            copied[input.Key]=Convert.ToHexString(hash.GetHashAndReset());
+        }
+        // The copy is the batch's starting point: the same title, content and initial history, byte for byte, and nothing else.
+        var origins=origin.Files;
+        if(copied.Count!=origins.Count||origins.Any(p=>!string.Equals(copied.GetValueOrDefault(p.Key),p.Value,StringComparison.OrdinalIgnoreCase)))
+        {
+            string? what=origins.Keys.Concat(copied.Keys).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault(k=>!string.Equals(copied.GetValueOrDefault(k),origins.GetValueOrDefault(k),StringComparison.OrdinalIgnoreCase));
+            throw new IOException("El proyecto de origen cambió desde que empezó el lote"+(what is null?"":" ("+what.Replace('\\','/')+")")+": la copia no coincide con él. No se ha generado esta ROM.");
+        }
+        return ContentSha256(copied.Where(p=>origin.Content.ContainsKey(p.Key)).ToDictionary(p=>p.Key,p=>p.Value,StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>True when the project's history lives outside its folder (PROGRESSIVE_STATE_DIR, development and tests).</summary>
@@ -396,7 +518,58 @@ internal sealed class ProfileBatch
 
     // ---- manifest --------------------------------------------------------------------------------------------------------
 
-    private static void WriteManifest(ProfileBatchPlan plan,IReadOnlyList<ProfileBatchRomResult> results,DateTimeOffset created,bool cancelled)
+    /// <summary>
+    /// The batch's manifest file. <see cref="Create"/> never replaces a file (one may have appeared since the plan); <see cref="Update"/> replaces
+    /// it only while it is still the last version this batch wrote, otherwise it leaves it alone and says why.
+    /// </summary>
+    private sealed class ManifestFile(string path)
+    {
+        private string? _last;
+        private string Temporary()=>path+"."+Guid.NewGuid().ToString("N")+".tmp";
+        private static string Write(string temporary,byte[] bytes)
+        {
+            using(var stream=new FileStream(temporary,FileMode.CreateNew,FileAccess.Write,FileShare.None))stream.Write(bytes);
+            return Convert.ToHexString(SHA256.HashData(bytes));
+        }
+        internal void Create(byte[] bytes)
+        {
+            string temporary=Temporary();
+            try{string sha=Write(temporary,bytes);System.IO.File.Move(temporary,path,false);_last=sha;}
+            catch(IOException)when(System.IO.File.Exists(path))
+            {throw new IOException("Apareció el informe "+Path.GetFileName(path)+" después de planificar: no se reemplaza. Planifica de nuevo con otro nombre.");}
+            finally{try{System.IO.File.Delete(temporary);}catch(IOException){}catch(UnauthorizedAccessException){}}
+        }
+        /// <summary>Replaces the manifest; null on success, or why it was not replaced (it is no longer this batch's, or it cannot be written).</summary>
+        internal string? Update(byte[] bytes)
+        {
+            string temporary=Temporary();
+            try
+            {
+                string now=System.IO.File.Exists(path)?Convert.ToHexString(SHA256.HashData(System.IO.File.ReadAllBytes(path))):"";
+                if(!string.Equals(now,_last,StringComparison.OrdinalIgnoreCase))
+                    return "El informe "+Path.GetFileName(path)+" ya no es el que escribió este lote (se modificó, se reemplazó o se eliminó): no se sobrescribe y el lote se detuvo.";
+                string sha=Write(temporary,bytes);System.IO.File.Move(temporary,path,true);_last=sha;return null;
+            }
+            catch(Exception e)when(e is IOException or UnauthorizedAccessException)
+            {return "No se pudo actualizar el informe "+Path.GetFileName(path)+": "+e.Message+" El lote se detuvo.";}
+            finally{try{System.IO.File.Delete(temporary);}catch(IOException){}catch(UnauthorizedAccessException){}}
+        }
+        /// <summary>Removes the manifest just created, while it is still this batch's (the batch could not start).</summary>
+        internal void Abandon()
+        {
+            try{if(System.IO.File.Exists(path)&&string.Equals(Convert.ToHexString(SHA256.HashData(System.IO.File.ReadAllBytes(path))),_last,StringComparison.OrdinalIgnoreCase))System.IO.File.Delete(path);}
+            catch(IOException){}catch(UnauthorizedAccessException){}
+        }
+    }
+
+    /// <summary>A text of the manifest without local paths: the batch's folder becomes relative and the temporary folder is named generically.</summary>
+    private static string Scrub(string text,string output)
+    {
+        text=text.Replace(output.TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,"",StringComparison.OrdinalIgnoreCase);
+        return text.Replace(Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,"%TEMP%"+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static byte[] Manifest(ProfileBatchPlan plan,IReadOnlyList<ProfileBatchRomResult> results,DateTimeOffset created,bool cancelled,string output)
     {
         var r=plan.Request;var d=r.Profile;
         var byNumber=results.ToDictionary(x=>x.Number);
@@ -414,11 +587,14 @@ internal sealed class ProfileBatch
             };
             if(result is not null)
             {
-                if(result.Error is not null)entry["error"]=result.Error;
+                if(result.Error is not null)entry["error"]=Scrub(result.Error,output);
                 if(result.File is not null){entry["file"]=Path.GetFileName(result.File);entry["sha256"]=result.Sha256;entry["bytes"]=result.Bytes;}
                 if(result.InputContentSha256 is not null)entry["inputContentSha256"]=result.InputContentSha256;
                 if(result.ContentSha256 is not null)entry["contentSha256"]=result.ContentSha256;
                 if(result.Project is not null)entry["project"]=Path.GetFileName(result.Project);
+                if(result.ProjectError is not null)entry["projectError"]=Scrub(result.ProjectError,output);
+                // A kept working copy, relative to the manifest's folder.
+                if(result.Retained is not null)entry["retained"]=Path.GetRelativePath(output,result.Retained).Replace('\\','/');
                 if(result.Report is {} rep)
                 {
                     entry["applicationId"]=rep.ApplicationId;entry["coverage"]=rep.Coverage;entry["potential"]=rep.Potential;entry["verified"]=rep.Verified;
@@ -448,9 +624,7 @@ internal sealed class ProfileBatch
             ["cancelled"]=cancelled,
             ["roms"]=roms,
         };
-        string path=plan.Manifest,temporary=path+".tmp";
-        System.IO.File.WriteAllText(temporary,manifest.ToJsonString(new JsonSerializerOptions{WriteIndented=true}));
-        System.IO.File.Move(temporary,path,true);
+        return Encoding.UTF8.GetBytes(manifest.ToJsonString(new JsonSerializerOptions{WriteIndented=true}));
     }
 
     /// <summary>A recorded batch, to repeat it: the same profile (checked by its hash), selection, count, master, seed mode and format.</summary>
