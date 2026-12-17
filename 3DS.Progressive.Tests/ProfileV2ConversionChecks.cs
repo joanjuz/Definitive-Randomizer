@@ -184,6 +184,14 @@ internal static class ProfileV2ConversionChecks
         code("empty-recipe","Empty_OperationsNotSelected",()=>FromGt(Gt("USUM",new JsonArray(),new JsonArray(Record("record:a")))));
         code("legacy-settings-without-actions","OperationsOnly_SettingsWithoutActions",()=>FromGt(Gt("USUM",new JsonArray(Action(ManualEditTemplate.ActionId)),new JsonArray(Record("record:a")),
             rand:new JsonArray(new JsonObject{["Module"]="x"}))));
+        // P1.7: NativeOnly is the mark of a complete native recipe (Preview 4 saved it on manual-only recipes): a boolean, nothing to lose.
+        foreach(bool native in new[]{true,false})
+        {
+            var marked=FromGt(Gt("USUM",new JsonArray(Action(ManualEditTemplate.ActionId)),new JsonArray(Record("record:a")),app:new JsonObject{["NativeOnly"]=native}));
+            check(marked.Document.Operations.Length==1&&marked.Notes.Any(n=>n.Contains("NativeOnly",StringComparison.Ordinal)),"OperationsOnly_NativeOnlyMarkAccepted_"+native);
+        }
+        code("legacy-settings-without-actions","OperationsOnly_NativeOnlyNotBooleanRefused",()=>FromGt(Gt("USUM",new JsonArray(Action(ManualEditTemplate.ActionId)),new JsonArray(Record("record:a")),
+            app:new JsonObject{["NativeOnly"]=new JsonObject{["Trades"]=1}})));
         code("legacy-settings-without-actions","OperationsOnly_NativeNodeWithoutActions",()=>FromGt(Gt("USUM",new JsonArray(Action(ManualEditTemplate.ActionId)),new JsonArray(Record("record:a")),
             app:new JsonObject{["Trades"]=new JsonObject()})));
         // Operations the recipe does not select stay inert data of the block, never runnable operations.
@@ -323,6 +331,19 @@ internal static class ProfileV2ConversionChecks
         code("not-portable","Contents_RawBase64InConfigRefused",()=>ProfileV2.Write(raw));
         var dangling=d with {Operations=d.Operations.Select((o,i)=>i==0?o with {Embedded=[Sha(textBytes)]}:o).ToArray()};
         code("embedded-missing","Contents_ReferenceNotDeclared",()=>ProfileV2.Write(dangling));
+        // P1.7: an asset without content found by the caller (next to the imported file) with the same SHA-256 is incorporated; the identities
+        // keep coming from the source bytes, and a file with other bytes, a path or no SHA-256 is never used.
+        string lista="a\nb\n";
+        var requested=new List<string>();
+        byte[]? Finder(string name,string sha){requested.Add(name);return name=="lista.txt"?Encoding.UTF8.GetBytes(lista):name=="otro.txt"?Encoding.UTF8.GetBytes("distinto"):null;}
+        var withFolder=Recipe(new JsonArray(Asset("stats.csv",text),Asset("lista.txt",sha:Sha(lista)),Asset("otro.txt",sha:new string('B',64)),Asset("falta.txt",sha:new string('C',64))));
+        var bare=FromGt(withFolder);
+        var found=FromGt(withFolder,Options with {Asset=Finder});
+        check(found.Document.Id==bare.Document.Id&&found.Document.Operations.Select(o=>o.Id).SequenceEqual(bare.Document.Operations.Select(o=>o.Id))&&
+              found.Document.Provenance.SourceSha256==bare.Document.Provenance.SourceSha256,"Contents_FolderAssetKeepsIdentities");
+        check(found.Document.Embedded.ContainsKey(Sha(lista))&&found.Document.Operations[0].Coverage.Omitted.Select(o=>o.What).SequenceEqual(["dependency:otro.txt","dependency:falta.txt"])&&
+              bare.Document.Operations[0].Coverage.Omitted.Length==3&&found.Notes.Count(n=>n.Contains("lista.txt",StringComparison.Ordinal))==1,"Contents_FolderAssetIncorporatedOnlyWithItsSha256");
+        check(!requested.Contains("stats.csv"),"Contents_FolderNotAskedForEmbeddedAssets");
         // 4 MiB: a recipe whose content does not fit is refused with its largest parts; nothing is dropped.
         string big=new('x',4*1024*1024);
         code("too-large","Contents_FourMiBLimit",()=>FromGt(Recipe(new JsonArray(Asset("big.txt",big)))));

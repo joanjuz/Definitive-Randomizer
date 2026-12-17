@@ -226,8 +226,12 @@ internal static class ProfileV2Legacy
 /// <summary>Result of a conversion: the sealed document and what the conversion had to state (never silent).</summary>
 internal sealed record ProfileV2Conversion(ProfileV2Document Document,IReadOnlyList<string> Notes);
 
-/// <summary>Options of a conversion. <see cref="Family"/> is needed only for a recipe of <c>Game: ANY</c>.</summary>
-internal sealed record ProfileV2ConversionOptions(DateTime UtcNow,string? Family=null,string? Name=null,string? AppVersion=null);
+/// <summary>
+/// Options of a conversion. <see cref="Family"/> is needed only for a recipe of <c>Game: ANY</c>. <see cref="Asset"/> (P1.7): the exact bytes of a
+/// recipe asset without embedded content, found next to the imported file by name and SHA-256, or null; only those bytes are incorporated and the
+/// source's identity (its SHA-256) does not change.
+/// </summary>
+internal sealed record ProfileV2ConversionOptions(DateTime UtcNow,string? Family=null,string? Name=null,string? AppVersion=null,Func<string,string,byte[]?>? Asset=null);
 
 /// <summary>
 /// Documentary conversions between the earlier formats and Profile V2 (P1.4-B): Global Template v1 (classic or with
@@ -238,7 +242,7 @@ internal static class ProfileV2Converter
 {
     internal const int MaxTemplateBytes=15_000_000;
     private static readonly string[] FrameKeys=["Version","ActionCoverageVersion","Name","Game","Generation","SavedUtc","RandSettings","Trainer","Wild","LevelCaps","Actions","Assets","ProgressiveApp"];
-    private static readonly string[] FrameApp=["ManualEdits",RecipeSequence.Node,"HistoryCoverage","PartialSnapshot"];
+    private static readonly string[] FrameApp=["ManualEdits",RecipeSequence.Node,"HistoryCoverage","PartialSnapshot","NativeOnly"];
     private const string CapsPatch="patch:player-level-caps",MintPatch="patch:nature-mints";
 
     private static ProfileV2Exception Fail(string code,string message)=>new(code,message);
@@ -328,7 +332,9 @@ internal static class ProfileV2Converter
     private static ProfileV2Conversion Convert(JsonObject root,string family,string sourceFormat,string sourceSha,ProfileV2ConversionOptions options,V1? v1)
     {
         var (generation,games)=ProfileV2.Platforms["3ds"][family];
+        var found=options.Asset is null?[]:LocalAssets(ref root,options.Asset);
         var built=Build(root,family,sourceSha,v1);
+        built.Notes.AddRange(found);
         var (template,notes,ops,embedded,seed)=(built.Template,built.Notes,built.Operations,built.Embedded,built.Seed);
         root=built.Root;
         var omitted=built.Omitted;
@@ -352,6 +358,29 @@ internal static class ProfileV2Converter
             new(omitted.Count==0?"complete":"partial",omitted.Distinct().ToArray()),new("none"),
             new(sourceFormat,sourceSha,null,null,saved is {Length:<=40}?saved:null),[],new("","",""));
         return new(Seal(document),notes);
+    }
+
+    /// <summary>
+    /// P1.7: the recipe assets without content whose exact file (same name and SHA-256) the caller found next to the imported file are
+    /// incorporated, as saving the recipe would do (<see cref="RecipeDependencies.Embed"/>). Any other asset stays a declared dependency.
+    /// </summary>
+    private static List<string> LocalAssets(ref JsonObject root,Func<string,string,byte[]?> asset)
+    {
+        var notes=new List<string>();
+        if(root["Assets"] is not JsonArray{Count:>0})return notes;
+        root=(JsonObject)root.DeepClone();
+        foreach(var entry in root["Assets"]!.AsArray().OfType<JsonObject>())
+        {
+            if(ProfileV2Legacy.ContentFields.Any(f=>entry[f] is not null))continue;
+            if(entry["FileName"] is not JsonValue n||!n.TryGetValue(out string? name)||entry["Sha256"] is not JsonValue h||!h.TryGetValue(out string? sha)||
+               name.Length==0||sha.Length!=64||Path.GetFileName(name)!=name)continue;
+            if(asset(name,sha) is not {} bytes||!System.Convert.ToHexString(SHA256.HashData(bytes)).Equals(sha,StringComparison.OrdinalIgnoreCase))continue;
+            string? text=null;
+            try{text=new UTF8Encoding(false,true).GetString(bytes);}catch(DecoderFallbackException){}
+            if(text is not null&&Encoding.UTF8.GetBytes(text).AsSpan().SequenceEqual(bytes))entry["Content"]=text;else entry["ContentBase64"]=System.Convert.ToBase64String(bytes);
+            notes.Add("Se incorporó «"+name+"» desde la carpeta del archivo importado (mismo SHA-256).");
+        }
+        return notes;
     }
 
     /// <summary>
@@ -569,13 +598,15 @@ internal static class ProfileV2Converter
             bool empty=key switch{"RandSettings" or "Assets"=>value is JsonArray{Count:0},"Trainer" or "Wild" or "LevelCaps"=>value is null,_=>true};
             if(!empty)throw Fail("legacy-settings-without-actions","La receta no tiene acciones del motor pero configura «"+key+"».");
         }
-        if(root["ProgressiveApp"] is JsonObject app)foreach(var (key,_) in app)
-            if(!FrameApp.Contains(key,StringComparer.Ordinal))throw Fail("legacy-settings-without-actions","La receta no tiene acciones del motor pero configura ProgressiveApp."+key+".");
+        // NativeOnly is the mark NativeRecipeCompletion leaves on a complete native recipe: a boolean, no settings of its own.
+        if(root["ProgressiveApp"] is JsonObject app)foreach(var (key,value) in app)
+            if(!FrameApp.Contains(key,StringComparer.Ordinal)||key=="NativeOnly"&&!(value is JsonValue b&&b.GetValueKind() is JsonValueKind.True or JsonValueKind.False))
+                throw Fail("legacy-settings-without-actions","La receta no tiene acciones del motor pero configura ProgressiveApp."+key+".");
         if(root["ProgressiveApp"]?["ManualEdits"] is JsonObject manual)foreach(var (key,value) in manual)
             if(key is not ("Version" or "Game" or "Generation" or "Operations" or "Entries" or ManualOrder.Node)&&!(key=="MissingHistoryPayloads"&&value is JsonArray{Count:0}))
                 throw Fail("legacy-settings-without-actions","Las modificaciones manuales declaran «"+key+"», que no tiene representación sin el bloque.");
         if(!manualSelected)throw Fail("empty-recipe","La receta no contiene acciones del motor ni operaciones que convertir.");
-        foreach(var (key,why) in new[]{("SavedUtc","se conserva en la procedencia"),("ActionCoverageVersion","metadato de la receta"),("PartialSnapshot","marca de creación desde el historial"),("HistoryCoverage","sus notas pasan a las omisiones")})
+        foreach(var (key,why) in new[]{("SavedUtc","se conserva en la procedencia"),("ActionCoverageVersion","metadato de la receta"),("PartialSnapshot","marca de creación desde el historial"),("NativeOnly","marca de receta nativa completa"),("HistoryCoverage","sus notas pasan a las omisiones")})
             if(root[key] is not null||root["ProgressiveApp"]?[key] is not null)notes.Add("Sin bloque del motor, «"+key+"» no se guarda en la receta ("+why+").");
     }
 

@@ -232,6 +232,16 @@ No usa ROMs ni valida el juego.
   - En B deshace los dos últimos sorteos con punto de restauración, rehace el último deshaciendo su deshacer y los vuelve a ejecutar desde el registro; el manifiesto debe volver a ser el de A.
   - Escribe `matrix.txt` con la tabla por paso. No ejecuta el juego.
 
+`--profile-integration-only` verifica los flujos que cruzan las fases del sistema de perfiles con proyectos sintéticos Ultra Sol/Ultra Luna, los ejecutores de producción y una reconstrucción sustituta:
+  - editor → Historial V3 → Profile V2 → biblioteca → exportación → importación en otra biblioteca → plan y aplicación en otro proyecto (los bytes del editor) → Historial V3 → el mismo perfil, con la lista de aplicaciones del gestor, deshacer y rehacer;
+  - el mismo perfil importado en el Batch desde un perfil: con las semillas del perfil, cada ROM reproduce el contenido del editor; con nuevas semillas y las mismas reglas, difieren; el informe repite una ROM sola; el origen solo se lee;
+  - migración: entradas sin describir (como las de Preview 4) y un historial con solo un deshacer se rechazan con su motivo y la vía de la receta clásica; una receta con sus assets al lado los incorpora por SHA-256 sin cambiar identidades.
+
+`--profile-migration-real <carpeta nueva> <entrada>…` (datos reales, no CI) prueba la actualización desde versiones anteriores sobre copias. Cada entrada es una carpeta de proyecto (solo se copia su historial: diario, extensión V3 y contenidos), un Global Template, un Profile V1 o un historial exportado. Con `plan=<extracción>`, planifica en esa extracción, sin escribir, cada perfil migrado de su familia.
+  - Por cada historial: lectura sin reescritura, perfil (o rechazo con su motivo y la vía de la receta clásica), receta clásica desde el historial convertida en perfil, exportación e importación, una operación nueva tras actualizar (las entradas anteriores no cambian ni adquieren semillas) y su deshacer.
+  - Por cada archivo: detección del formato como el gestor, ida y vuelta estricta, biblioteca privada y assets de su carpeta. Las recetas siguen legibles por la receta clásica.
+  - Ninguna semilla registrada ni maestra fija del resultado falta en su origen. Los originales se comparan antes y después.
+
 `--profile-batch-real <extracción> <carpeta nueva>` (Batch desde un perfil; datos reales, no CI) lee la extracción sin modificarla y compara su huella de contenido e historial antes y después. Con un Global Template convertido que randomiza movimientos por el motor heredado: A genera dos ROMs Trimmed con la semilla de lote 16122026; B vuelve a generar la ROM 2 sola desde el informe de A y compara su huella de contenido; C aplica el perfil con `ProfileRunner` a otra copia con las entradas de la ROM 1 y compara su contenido. Para caber en discos pequeños, cada `.3ds` se registra y se borra antes de la siguiente reconstrucción.
 
 `--profile-v2-real <extracción verificada> <carpeta nueva>` (cierre de P1.4; datos reales, no CI) acredita Profile V2 sobre copias privadas de una extracción:
@@ -308,6 +318,7 @@ dotnet .\3DS.Progressive.Tests\bin\Release\net10.0-windows\3DS.Progressive.Tests
 | `--profile-accreditation-only` | — | sí |
 | `--profile-manager-only` | — | sí |
 | `--profile-batch-only` | — | sí |
+| `--profile-integration-only` | — | sí |
 | `--profile-gameplay-review-only` | — | no (incluida en la anterior) |
 | `--profile-restore-review-only` | — | no (incluida en `--profile-maps-review-only`) |
 | `--profile-manual-review-only` | — | no (incluida en `--profile-manual-only`) |

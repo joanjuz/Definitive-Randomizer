@@ -26,7 +26,7 @@ Crear, importar, editar, guardar y planificar nunca modifican el proyecto. Solo 
   - Profile V1 y Global Template v1, con los conversores;
   - historial exportado, con `ProfileV2FromHistory.FromImport`.
 
-  Un Global Template de cualquier juego (`ANY`) toma la familia del proyecto abierto. El archivo de origen solo se lee.
+  Un Global Template de cualquier juego (`ANY`) toma la familia del proyecto abierto. El archivo de origen solo se lee. Los assets de la receta guardados junto a ella (CSV y listas de versiones anteriores) se incorporan si tienen el SHA-256 declarado (`ProfileLibrary.ImportFile`).
 
 ## Detalle del perfil
 
@@ -55,8 +55,19 @@ Crear, importar, editar, guardar y planificar nunca modifican el proyecto. Solo 
 
 - La configuración de cada operación se muestra, pero no se edita en el gestor. Se edita en los editores y se vuelve a crear el perfil desde el historial.
 - Los requisitos que solo `Capabilities` puede responder (parches o capacidades no implicados por el tipo) bloquean el plan (`requirement-unverifiable`). El gestor no los confirma por el usuario; la operación se puede desmarcar.
-- Profile-based Batch no forma parte del gestor: Batch ROM Builder sigue con sus recetas.
+- El Batch desde un perfil está en Batch ROM Builder ([BATCH_PERFILES.md](BATCH_PERFILES.md)), no en el gestor.
 - Tras aplicar, el proyecto se recarga como tras un Global Template, y el borrador sin guardar se conserva en memoria.
+
+## Datos de versiones anteriores
+
+Actualizar desde Preview 4 (o una versión anterior compatible) no modifica nada del usuario:
+
+- **Proyectos e historiales**: el diario se lee tal cual (versiones 1 y 2). Sus entradas no adquieren semillas, configuración ni procedencia. Al registrar una operación nueva se añade la extensión V3 solo para ella.
+- **Crear un perfil desde un historial antiguo**: sus entradas no describen la operación, así que el gestor lo rechaza e indica la vía anterior. En **Receta clásica (Global Template)**, «Crear desde historial» (o «Cargar» un historial exportado), guardar la receta e importarla aquí.
+- **Global Template, Profile V1 e historiales exportados**: se importan como perfiles con los conversores. Lo que no se puede llevar se declara como omisión y la cobertura pasa a parcial. Los assets guardados junto a la receta se incorporan por SHA-256.
+- **Dependencias estrictas**: un perfil exige cada CSV o lista con su SHA-256. Si la receta declara un archivo distinto del instalado y no está a su lado, el plan se bloquea con el motivo. La receta clásica, en cambio, avisa y usa el archivo actual.
+- **Templates individuales, preferencias, modo de trabajo y proyectos recientes**: mismos formatos y ubicaciones.
+- **Receta clásica y Batch clásico**: siguen en sus pestañas, sin cambios.
 
 ## Archivos
 

@@ -433,7 +433,7 @@ internal sealed class ProfileManagerView : UserControl
         if(_dirty&&_doc is not null&&!StudioDialog.Confirm(Window.GetWindow(this),"Perfil sin guardar","«"+_doc.Name+"» tiene cambios sin guardar.","Si importas otro perfil se perderán."))return;
         string name=System.IO.Path.GetFileName(path);
         foreach(string suffix in new[]{ProfileV2.Extension,".json"})if(name.EndsWith(suffix,StringComparison.OrdinalIgnoreCase)){name=name[..^suffix.Length];break;}
-        var imported=ProfileLibrary.Import(File.ReadAllBytes(path),_project.GameName,_clock(),name.Length is >0 and <=120?name:null);
+        var imported=ProfileLibrary.ImportFile(path,_project.GameName,_clock(),name.Length is >0 and <=120?name:null);
         bool known=_library.Contains(imported.Document);
         Show(imported.Document,null,dirty:true,origin:imported.SourceFormat,imported.Notes);
         _status.Text=$"Importado de {ProfileLibrary.SourceTitle(imported.SourceFormat)}: «{imported.Document.Name}», {imported.Document.Operations.Length} {(imported.Document.Operations.Length==1?"operación":"operaciones")}."+

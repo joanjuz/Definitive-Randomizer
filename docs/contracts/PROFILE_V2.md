@@ -215,7 +215,7 @@ Nada se recorta dentro de una operación. Solo quedan en `embedded` los contenid
 
 **Cobertura y reproducción.** La reproducción de cada operación es la mínima entre la potencial del historial (que ya rebaja los bloques incompletos y los contenidos no disponibles), el máximo del tipo y las limitaciones anteriores. Nunca se eleva. Las verificaciones del historial no se trasladan: un perfil creado no adquiere reproducción acreditada.
 
-**Sin operaciones portables:** `history-nothing-portable`, con el recuento de diagnósticos por código. Un historial de una familia no admitida da `target-unsupported`.
+**Sin operaciones portables:** `history-nothing-portable`, con el recuento de diagnósticos por código, o «solo deshacer, rehacer o registros sin operación» si no hay ninguno. Si hay entradas sin describir (`entry-undescribed`, como todas las anteriores a Historial V3), el mensaje indica la vía de las versiones anteriores: crear la receta en «Receta clásica (Global Template)» con «Crear desde historial» (o «Cargar» un historial exportado), guardarla e importarla como perfil. Un historial de una familia no admitida da `target-unsupported`.
 
 **CRO/CRR.** En los tipos que lo admiten, el modo sale del marcador `CroIntegrity` de la entrada del diario, de `Parameters` o de `Settings`. Sin marcador queda heredado. Un marcador de un tipo que no admite `cro` se conserva solo dentro de su configuración.
 
@@ -816,7 +816,7 @@ Las opciones fijan la hora (`UtcNow`), la familia (solo para una receta `Game: "
 La receta debe ser válida tal cual para el motor (`GlobalTemplateDocument.Parse`): versión, juego, acciones únicas, operaciones manuales, secuencia y nombres de assets. No se repara nada.
 
 - **Clásica** (sin secuencia): un `legacy-engine-block` si hay acciones del motor (todo lo que no sea `manual-edits.apply` ni el marcador). Después, su fase manual: los valores exactos y cada operación manual en el orden de la lista, con `step` del bloque, `phase: "base"` y `dependsOn` del bloque. Esa fase se ejecuta dentro de la pasada del motor, antes de sus finalizadores.
-- **Solo operaciones** (sin acciones del motor): no hay bloque. El resto de la receta debe ser el marco vacío. Si configura algo más (`RandSettings`, `Trainer`, nodos nativos, assets…), se rechaza (`legacy-settings-without-actions`) en lugar de perderlo. `SavedUtc`, `ActionCoverageVersion`, `PartialSnapshot` y `HistoryCoverage` se mencionan en las notas.
+- **Solo operaciones** (sin acciones del motor): no hay bloque. El resto de la receta debe ser el marco vacío. Si configura algo más (`RandSettings`, `Trainer`, nodos nativos, assets…), se rechaza (`legacy-settings-without-actions`) en lugar de perderlo. `SavedUtc`, `ActionCoverageVersion`, `PartialSnapshot`, `HistoryCoverage` y `NativeOnly` se mencionan en las notas. `NativeOnly` es la marca booleana de receta nativa completa (`NativeRecipeCompletion`) que Preview 4 guardaba también en recetas de solo operaciones; con otro valor se rechaza.
 - **Ordenada** (`ProgressiveApp.Sequence` versión 1 con `recipe.ordered-sequence`): cada paso, en su orden.
   - Un paso `operations` produce sus operaciones en el orden de `Keys`, con `phase: "sequence"`, su propio `step` y sin dependencias.
   - El paso `actions` produce el bloque y su fase base (las operaciones que ningún paso nombra).
@@ -871,6 +871,7 @@ Cada campo se sustituye por su referencia. Los bytes no cambian: un texto queda 
 
 - Un contenido que no coincide con su `Sha256` (o `Source.Sha256`) hermano se rechaza (`content-altered`), y un Base64 inválido también (`content-invalid`).
 - Un asset sin contenido sigue siendo una dependencia por nombre y SHA-256. Se declara como omisión de su operación (`dependency:<archivo>`) y nunca se sustituye por un archivo instalado.
+- Al importar un archivo (`ProfileLibrary.ImportFile`), un asset sin contenido se incorpora si junto al archivo, o en sus carpetas `custom_balance_templates` o `Templates`, está el mismo archivo con el mismo SHA-256 (`ProfileV2ConversionOptions.Asset`). Es lo que hace guardar la receta. Las identidades siguen derivándose de los bytes del archivo de origen, que solo se lee; cualquier otro archivo se ignora y el asset sigue como dependencia.
 - El límite de 4 MiB se mantiene.
 
 ### Integridad CRO/CRR
