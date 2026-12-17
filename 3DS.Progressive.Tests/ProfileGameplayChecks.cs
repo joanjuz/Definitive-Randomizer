@@ -806,6 +806,28 @@ internal static class ProfileGameplayChecks
             check(!GlobalTemplateApplication.Snapshot(Open(o)).Keys.Any(k=>k.Contains("NCCH",StringComparison.OrdinalIgnoreCase))&&ProfileStage.ContextFiles.Contains("HeaderNCCH0.bin"),
                 "Rare Candy: the NCCH header is read-only context of the stage, never a project file it writes");
         }
+        // Title identity under a concurrent change: the headers are pinned with the snapshot, so a header replaced during the run (here by
+        // Alpha Sapphire's) is never copied into the stage, an installer's read of it is checked against the pin, and the commit refuses
+        // (ExecuteAsync calls VerifyContext with the snapshot check). Stage level: a synthetic Omega Ruby is blocked at planning.
+        using(var o=Project(GameVersion.ORAS,f=>Oras(f,OmegaRuby)))
+        {
+            var s=Open(o);string header=Path.Combine(o.Root,"HeaderNCCH0.bin");string pinned=ProjectHistory.Hash(File.ReadAllBytes(header));
+            using(var stage=new ProfileStage(s,GlobalTemplateApplication.Snapshot(s)))
+            {
+                stage.Materialize();stage.VerifyContext();
+                check(stage.ContextSha256("HeaderNCCH0.bin")==pinned&&ProjectHistory.Hash(File.ReadAllBytes(Path.Combine(stage.Root,"HeaderNCCH0.bin")))==pinned,
+                    "Stage: the header copied as context is the one pinned with the snapshot");
+                File.WriteAllBytes(header,Ncch(AlphaSapphire));
+                string? code=null;try{stage.VerifyContext();}catch(ProfileRunException e){code=e.Code;}
+                check(code=="source-changed","Stage: the commit check refuses a project header that is no longer the pinned one ["+code+"]");
+            }
+            using(var stage=new ProfileStage(s,GlobalTemplateApplication.Snapshot(s)))
+            {
+                File.WriteAllBytes(header,Ncch(OmegaRuby));
+                string? code=null;try{stage.Materialize();}catch(ProfileRunException e){code=e.Code;}
+                check(code=="source-changed","Stage: a header changed before the private copy is never copied into it ["+code+"]");
+            }
+        }
         var crossed=Declared(await Template(GameVersion.ORAS),"patch.rare-candy",Toggle(ProfileRareCandyExecutor.Usum,"ORAS","patch.rare-candy",true,("Profile",RareCandyUsumPatch.ProfileId)));
         using(var o=Project(GameVersion.ORAS,f=>Oras(f,OmegaRuby))){var run=await Try(crossed,o);check(run.Code=="executor-incompatible","Rare Candy: the USUM instruction on ORAS is refused ["+run.Code+": "+run.Message+"]");}
         // X/Y is not a family of the type: an X/Y profile cannot even hold it.

@@ -146,14 +146,17 @@ internal abstract class ProfileNativeExecutor:ProfileSecondaryExecutor
     {
         // What the run wrote is checked through its original before the write and recorded as written: it is left out before checking the stage.
         var written=writes.Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        // The title's headers are read-only context of the stage (ProfileStage.ContextFiles), not project files: checked by their own bytes.
-        bool Header(string path)=>ProfileStage.ContextFiles.Contains(Path.GetFileName(path),StringComparer.OrdinalIgnoreCase)&&
+        // The title's headers are read-only context of the stage (ProfileStage.ContextFiles), not project files: the bytes read must be the
+        // ones pinned with the snapshot.
+        bool Header(string path)=>context.Stage.ContextSha256(Path.GetFileName(path)) is not null&&
             string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)),Path.GetFullPath(context.Stage.Root).TrimEnd(Path.DirectorySeparatorChar),StringComparison.OrdinalIgnoreCase);
         var headers=read.Where(r=>Header(r.Path)).Select(r=>
         {
-            if(!System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(r.Path)).AsSpan().SequenceEqual(r.Fingerprint))
+            string hex=Convert.ToHexString(r.Fingerprint);
+            if(!string.Equals(context.Stage.ContextSha256(Path.GetFileName(r.Path)),hex,StringComparison.OrdinalIgnoreCase)||
+               !System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(r.Path)).AsSpan().SequenceEqual(r.Fingerprint))
                 throw new ProfileRunException("source-changed","La cabecera "+Path.GetFileName(r.Path)+" cambió durante la aplicación. No se ha escrito nada.");
-            return (Relative:Path.GetFileName(r.Path),Sha256:Convert.ToHexString(r.Fingerprint));
+            return (Relative:Path.GetFileName(r.Path),Sha256:hex);
         }).ToArray();
         return [..ProfileMapExecutor.VerifiedReads(context.Stage.Root,context.Stage.Read,read.Where(r=>!Header(r.Path)&&!written.Contains(Path.GetFullPath(r.Path))),written)
             .Select(r=>(Relative:context.Stage.NameOf(Path.GetRelativePath(context.Stage.Root,r.Path)),Sha256:Convert.ToHexString(r.Fingerprint))),..headers];
