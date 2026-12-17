@@ -34,6 +34,7 @@ internal static class RunnerCatalog
         new("--rks-real","<ExeFS US original> <ExeFS UM original> <RomFS UM original> <salida nueva para los mods IPS>",RunnerCategory.Real,false),
         new("--disguise-only","",RunnerCategory.Synthetic,true),
         new("--disguise-real","<RomFS US original> <RomFS UM original> <ExeFS UM original>",RunnerCategory.Real,false),
+        new("--profile-v2-real","<extracción 3DS verificada (solo lectura)> <carpeta nueva de salida>",RunnerCategory.Real,false),
         new("--seed-matrix-real","<extracción 3DS verificada (solo lectura)> <carpeta nueva de salida>",RunnerCategory.Real,false),
         new("--seed-matrix-rebuild","<copia A de --seed-matrix-real> <imagen 3DS nueva> <carpeta nueva de reextracción>",RunnerCategory.Real,false),
         new("--seed-matrix-verify","<copia A> <imagen 3DS existente> <reextracción existente>",RunnerCategory.Real,false),

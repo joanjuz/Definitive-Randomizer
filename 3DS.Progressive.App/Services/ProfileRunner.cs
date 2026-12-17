@@ -610,6 +610,7 @@ internal static class ProfileRunner
         {throw new ProfileRunException("source-changed","El historial no se puede leer sin modificarlo: "+e.Message+" No se ha escrito nada.",e);}
         if(now.Count!=snapshot.Count||snapshot.Any(p=>now.GetValueOrDefault(p.Key)!=p.Value)||verified!=historySha)
             throw new ProfileRunException("source-changed","El proyecto o su historial cambiaron durante la aplicación. No se ha escrito nada.");
+        stage.VerifyContext();
         plan.Options.Probe?.Invoke("verified");
         // Bound to the verified snapshot: a file changed since then is refused here, and after this the transaction itself refuses any
         // file that is no longer exactly these bytes. A concurrent change is never taken as the new original.
@@ -836,6 +837,7 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
     {
         _project=session.ProjectRoot;Root=_project;_original=snapshot;
         _hashes=new(snapshot,StringComparer.OrdinalIgnoreCase);
+        _context=Pin(_project,snapshot);
         _folders=[Path.GetRelativePath(_project,session.GameConfiguration.RomFS),Path.GetRelativePath(_project,session.GameConfiguration.ExeFS)];
     }
     internal IReadOnlyCollection<string> Files=>_original.Keys.ToArray();
@@ -890,6 +892,7 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
                 throw new ProfileRunException("source-changed","El archivo "+relative+" cambió durante la aplicación. No se ha escrito nada.");
             File.WriteAllBytes(target,bytes);
         }
+        Context(root);
         // A unit that began on the project takes its "before" bytes from this verified copy, never from the live project.
         if(_unitRoot is not null&&string.Equals(_unitRoot,_project,StringComparison.OrdinalIgnoreCase))_unitRoot=root;
         Root=root;_writable=true;
@@ -914,8 +917,44 @@ internal sealed class ProfileStage:IProfileFiles,IDisposable
             foreach(string file in Directory.EnumerateFiles(copy,"*",SearchOption.AllDirectories))
                 if(!known.Contains(Path.GetFullPath(file)))throw new InvalidDataException("La receta añadió un recurso que necesita un instalador específico: "+Path.GetRelativePath(full,file));
         }
+        Context(full);
         Root=full;_writable=true;
         foreach(string relative in _original.Keys)_hashes[relative]=ProjectHistory.Hash(File.ReadAllBytes(Physical(Root,relative)));
+    }
+    /// <summary>
+    /// The title's headers at the project root (NCCH header and ExHeader), copied to the stage as read-only context: an installer that
+    /// identifies the title by them (Omega Ruby, which shares its code with Alpha Sapphire) reads the same bytes as on the project. They are
+    /// not project files of the snapshot, so <see cref="Write"/> refuses them and they are never part of the result.
+    /// </summary>
+    internal static readonly string[] ContextFiles=["ncchheader.bin","HeaderNCCH0.bin","HeaderNCCH.bin","exheader.bin","DecryptedExHeader.bin"];
+    /// <summary>
+    /// The headers' fingerprints, pinned with the snapshot: the stage only ever holds those bytes, an installer's reads of them are checked
+    /// against them, and the commit refuses if the project's headers are no longer exactly them. A header taken by the snapshot itself is
+    /// already a project file and is left out.
+    /// </summary>
+    private readonly IReadOnlyDictionary<string,string> _context;
+    private static Dictionary<string,string> Pin(string project,IReadOnlyDictionary<string,string> snapshot)=>
+        ContextFiles.Where(n=>!snapshot.ContainsKey(n)&&File.Exists(Path.Combine(project,n)))
+            .ToDictionary(n=>n,n=>ProjectHistory.Hash(File.ReadAllBytes(Path.Combine(project,n))),StringComparer.OrdinalIgnoreCase);
+    /// <summary>The pinned SHA-256 of a context header of the stage, or null when it is not one.</summary>
+    internal string? ContextSha256(string name)=>_context.GetValueOrDefault(name);
+    private void Context(string root)
+    {
+        foreach(var (name,sha) in _context)
+        {
+            string target=Path.Combine(root,name);
+            byte[] bytes=File.Exists(target)?File.ReadAllBytes(target):File.ReadAllBytes(Path.Combine(_project,name));
+            if(!string.Equals(ProjectHistory.Hash(bytes),sha,StringComparison.OrdinalIgnoreCase))
+                throw new ProfileRunException("source-changed","La cabecera "+name+" cambió durante la aplicación. No se ha escrito nada.");
+            if(!File.Exists(target))File.WriteAllBytes(target,bytes);
+        }
+    }
+    /// <summary>Refuses when the project's headers are no longer the pinned ones (changed, removed or added).</summary>
+    internal void VerifyContext()
+    {
+        var now=Pin(_project,_original);
+        if(now.Count!=_context.Count||_context.Any(p=>!string.Equals(now.GetValueOrDefault(p.Key),p.Value,StringComparison.OrdinalIgnoreCase)))
+            throw new ProfileRunException("source-changed","Las cabeceras del título cambiaron durante la aplicación. No se ha escrito nada.");
     }
     internal void BeginUnit(){_unitRoot=Root;_unitHashes=new(_hashes,StringComparer.OrdinalIgnoreCase);_unitBefore=new(StringComparer.OrdinalIgnoreCase);}
     /// <summary>The files this unit changed, with their bytes before and after it.</summary>

@@ -191,6 +191,11 @@ if(args.Length==4&&args[0]=="--disguise-real")
 }
 if(args.Length==3&&args[0]=="--hotfix03-candidate-probe"){using var probeState=new TestState();Hotfix03CandidateProbe.Probe(args[1],args[2]);return;}
 if(args.Length==4&&args[0]=="--hotfix03-candidate-rebuild"){Hotfix03CandidateProbe.Rebuild(args[1],args[2],args[3]);return;}
+if(args.Length==3&&args[0]=="--profile-v2-real")
+{
+    using var realState=new TestState();await ProfileRealAccreditation.Run(args[1],args[2],Check);
+    Console.WriteLine($"Completed {checks} Profile V2 checks on private copies of a real extraction (editor against runner; not in game).");return;
+}
 if(args.Length==3&&args[0]=="--seed-matrix-real")
 {
     using var matrixState=new TestState();DeterministicMatrixProbe.Run(args[1],args[2],Check);

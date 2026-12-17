@@ -304,13 +304,13 @@ internal sealed class ProfileTrainerClassesExecutor:ProfileGameplayExecutor
 
 /// <summary>
 /// <c>patch.rare-candy</c>: «Caramelos Raros personalizados» with <see cref="GameRareCandyMultiUseService"/>, installed (<c>enabled</c>) or removed
-/// (<c>disabled</c>). Ultra Sun and Ultra Moon run on the stage. Omega Ruby is identified by its NCCH header, which the stage of an ORAS project does
-/// not hold: it is refused with that reason (P1.4-E). Alpha Sapphire is never accepted. No assisted repair; no backup or binary enters the profile.
+/// (<c>disabled</c>). Ultra Sun and Ultra Moon run on the stage; so does Omega Ruby since the P1.4 closure: it is identified by its NCCH header,
+/// which the stage holds as read-only context (<see cref="ProfileStage.ContextFiles"/>). Alpha Sapphire is never accepted. No assisted repair; no
+/// backup or binary enters the profile.
 /// </summary>
 internal sealed class ProfileRareCandyExecutor:ProfileGameplayExecutor
 {
     internal const string Usum="usum.rare-candy-multiuse",Oras="oras.rare-candy-multiuse";
-    internal const string OmegaRubyPending="Caramelos Raros personalizados en Rubí Omega no se ejecuta desde un perfil: el título se acredita con la cabecera NCCH, que el staging de un proyecto ORAS no incluye (pendiente de P1.4-E).";
     internal override IReadOnlyCollection<string> Types=>["patch.rare-candy"];
     protected override IReadOnlyDictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>> Instructions=>new Dictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>>
     {
@@ -329,14 +329,12 @@ internal sealed class ProfileRareCandyExecutor:ProfileGameplayExecutor
         if(usum!=config.USUM||!usum&&!config.ORAS)return "La instrucción «"+Instruction(op)+"» no corresponde a este juego.";
         if(!GameRareCandyMultiUseService.Supports(session))
             return usum?"Caramelos Raros personalizados solo admite Ultra Sol y Ultra Luna acreditados por su cabecera NCCH.":"Caramelos Raros personalizados solo admite Rubí Omega: Zafiro Alfa y otros títulos no están acreditados.";
-        if(!usum)return OmegaRubyPending;
         // The installer's own checks of the files and of their state (original, installed, partial, conflict, unknown).
         _=new GameRareCandyMultiUseService(session);return null;
     }
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
         var op=context.Operation;
-        if(!staged.GameConfiguration.USUM)throw new ProfileRunException("executor-incompatible",OmegaRubyPending+" No se ha escrito nada.");
         var service=new GameRareCandyMultiUseService(staged);
         return Installer(context,staged,service,Options(op),()=>service.Consulted,p=>Toggled(op,("Profile",p.Parameters["Profile"])),
             Enabled(op)?"Caramelos Raros personalizados ya estaba instalado: no se escribe nada.":"Caramelos Raros personalizados ya estaba retirado: no se escribe nada.");

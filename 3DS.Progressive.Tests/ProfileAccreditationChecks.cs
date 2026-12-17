@@ -31,6 +31,59 @@ internal static class ProfileAccreditationChecks
             await InstalledTables(GameVersion.USUM,check);
         }
         await ManualOrderConversion(check);
+        await ShopProvenance(GameVersion.XY,check);
+        await ShopProvenance(GameVersion.USUM,check);
+    }
+
+    // ---- P1.4 closure: a shop draft after a randomization of the same application keeps its provenance ------------------
+
+    /// <summary>
+    /// A randomization, then a shop draft with hand edits over it, applied by the editors; the profile runs both in one application. The
+    /// runner names the earlier operation in the draft's <c>AfterRandom</c> as the editor did (found on real Y and Ultra Moon data).
+    /// </summary>
+    private static async Task ShopProvenance(GameVersion version,Action<bool,string> check)
+    {
+        string v=version+" ";
+        Action<Fixture> setup=version==GameVersion.XY?f=>{ModuleChecks.CreateArchives(f);Mart6Checks.Setup(f);}:ProfileSecondaryChecks.UsumShopSetup;
+        int[] pool=ProfileSecondaryChecks.Pool;
+        Action<GameProjectSession> first,second;
+        if(version==GameVersion.XY)
+        {
+            first=s=>{var e=new GameMart6Service(s);e.Apply(e.Preview(ProfileExecutorChecks.Options(e,("Operation",0),("UseChecks",0),("SpecialOnly",0),("KeepX",1)),
+                e.Entries.Select(x=>x.Id).ToArray(),ProfileExecutorChecks.Seed(3)));};
+            second=s=>{var e=new GameMart6Service(s);var options=ProfileExecutorChecks.Options(e,("UseChecks",1),("Randomize",1));
+                var draft=e.ReadAllItems().Select(a=>(int[])a.Clone()).ToArray();draft[1][0]=draft[1][0]==23?24:23;
+                e.Apply(e.PrepareDraft(draft,options,e.Entries.Select(x=>x.Id).ToArray(),ProfileExecutorChecks.Seed(4)));};
+        }
+        else
+        {
+            first=s=>{var e=new GameMartService(s);e.RandomizeShops(false,false,true,-12,pool);e.Apply(e.Prepare());};
+            second=s=>{var e=new GameMartService(s);e.RandomizeShops(false,false,true,41,pool);e.RegularShops[0].Rows[0].ItemId=e.RegularShops[0].Rows[0].ItemId==31?32:31;e.Apply(e.Prepare());};
+        }
+        static IEnumerable<JsonObject> Hands(JsonObject c)=>c["ManualBeforeRules"] is JsonObject m?[m]:
+            (c["Steps"] as JsonArray??[]).OfType<JsonObject>().Where(x=>x["Action"]?.GetValue<string>()=="manual");
+        static string[] After(JsonObject c)=>Hands(c).SelectMany(h=>(h["AfterRandom"] as JsonArray??[]).Select(n=>n!.GetValue<string>())).Distinct().Order(StringComparer.Ordinal).ToArray();
+        ProfileV2Document profile;string[] edited;
+        using(var a=ProfileSecondaryChecks.Project(version,setup))
+        {
+            first(ProfileExecutorChecks.Open(a));second(ProfileExecutorChecks.Open(a));
+            var ops=ProfileExecutorChecks.Open(a).History.ReadExtended().Effective().Select(e=>e.Operation).ToArray();
+            var instance=ops.ToDictionary(o=>o.InstanceId,o=>o.OperationId);
+            edited=After(ops[^1].Config).Select(i=>instance.GetValueOrDefault(i,i)).Order(StringComparer.Ordinal).ToArray();
+            check(ops.Length==2&&edited.SequenceEqual([ops[0].OperationId])&&Hands(ops[^1].Config).All(h=>h["Classification"]?.GetValue<string>()=="after-random"),
+                v+"ShopProvenance_EditorNamesTheEarlierRandomization");
+            profile=ProfileExecutorChecks.FromHistory(ProfileExecutorChecks.Open(a));
+        }
+        using(var b=ProfileSecondaryChecks.Project(version,setup))
+        {
+            var plan=ProfileRunner.Plan(profile,ProfileExecutorChecks.Open(b),new());
+            await ProfileRunner.ExecuteAsync(plan,ProfileExecutorChecks.Open(b));
+            var ran=ProfileExecutorChecks.Open(b).History.ReadExtended().Effective().Select(e=>e.Operation).ToArray();
+            check(ran.Length==2&&After(ran[^1].Config).SequenceEqual(edited)&&Hands(ran[^1].Config).All(h=>h["Classification"]?.GetValue<string>()=="after-random"),
+                v+"ShopProvenance_RunnerNamesTheSameOperation ["+string.Join(",",After(ran[^1].Config))+"]");
+            var rebuilt=ProfileExecutorChecks.FromHistory(ProfileExecutorChecks.Open(b)).Operations[^1];
+            check(After(rebuilt.Config).SequenceEqual(edited),v+"ShopProvenance_RebuiltProfileKeepsIt");
+        }
     }
 
     // ---- Wild template: properties of WildTemplateV1, WildProgressiveV1 and WildRangeV1 ------------------------------------

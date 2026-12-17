@@ -91,6 +91,7 @@ internal static class ProfileNativeChecks
     private static void AcceptAny(GameProjectSession s){var e=new GameTrade6Service(s);e.Apply(e.Preview(new Dictionary<string,int>{{"Offers",0}},[1]));}
     private static void Repair(GameProjectSession s,bool crr){var e=new GameCroIntegrityService(s);e.Apply(e.Preview(crr));}
 
+    internal static IEnumerable<RealCase> Real()=>Cases().Select(c=>new RealCase("D4-A",c.Type,c.Label,c.Games,c.Apply));
     private static IEnumerable<Case> Cases()
     {
         GameVersion[] gen6=[GameVersion.XY,GameVersion.ORAS];
