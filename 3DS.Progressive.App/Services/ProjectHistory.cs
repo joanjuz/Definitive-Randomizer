@@ -37,6 +37,8 @@ public sealed partial class ProjectHistory
         _gate=Locks.GetOrAdd(_path,_=>new object());
     }
     internal string StorageDirectory=>Path.GetDirectoryName(_path)!;
+    /// <summary>The journal file (the canonical history).</summary>
+    internal string JournalPath=>_path;
     internal string ProjectRoot=>_root;
     /// <summary>Size and write time of the history file, so readers can cache what they derive from it.</summary>
     internal (long Length,DateTime Written) Stamp(){var file=new FileInfo(_path);return file.Exists?(file.Length,file.LastWriteTimeUtc):(0,DateTime.MinValue);}

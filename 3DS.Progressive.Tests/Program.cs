@@ -191,6 +191,12 @@ if(args.Length==4&&args[0]=="--disguise-real")
 }
 if(args.Length==3&&args[0]=="--hotfix03-candidate-probe"){using var probeState=new TestState();Hotfix03CandidateProbe.Probe(args[1],args[2]);return;}
 if(args.Length==4&&args[0]=="--hotfix03-candidate-rebuild"){Hotfix03CandidateProbe.Rebuild(args[1],args[2],args[3]);return;}
+if(args.Length==3&&args[0]=="--profile-batch-real")
+{
+    // No TestState: the copies carry the history kept in the project, as in the application.
+    await ProfileBatchReal.Run(args[1],args[2],Check);
+    Console.WriteLine($"Completed {checks} profile-based Batch checks on a real extraction (two ROMs, repetition of one ROM, equivalence with the runner, source unchanged; not in game).");return;
+}
 if(args.Length==3&&args[0]=="--profile-v2-real")
 {
     using var realState=new TestState();await ProfileRealAccreditation.Run(args[1],args[2],Check);
@@ -392,6 +398,10 @@ if(args.Length==1&&args[0]=="--profile-gameplay-review-only"){ProfileGameplayChe
 if(args.Length==1&&args[0]=="--profile-manager-only")
 {
     Exception? failure=null;var thread=new Thread(()=>{try{ProfileManagerChecks.Run(Check);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();Console.WriteLine($"Completed {checks} profile manager checks (P1.5: library, import of every format, edits, selection, seeds, plan, apply, undo/redo, view and captures; synthetic executors and the production legacy engine on synthetic projects, no ROM, not in game).");return;
+}
+if(args.Length==1&&args[0]=="--profile-batch-only")
+{
+    Exception? failure=null;var thread=new Thread(()=>{try{ProfileBatchChecks.Run(Check);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();Console.WriteLine($"Completed {checks} profile-based Batch checks (P1.6: plan, per-ROM dr-seed-1 seeds, several ROMs, repetition from the manifest, equivalence with the runner, recorded and regenerated seeds, converted recipe through the legacy engine, selection, failures, cancellation, isolated copies, view and captures; synthetic projects and a stand-in rebuild, no ROM, not in game).");return;
 }
 if(args.Length==1&&args[0]=="--profile-accreditation-only"){ProfileAccreditationChecks.Run(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 accreditation checks (P1.4-E: Wild template properties, installed trainer tables as evidence, stored recipe order; synthetic, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-native-transversal-only"){ProfileTransversalChecks.Run(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 transversal native checks (P1.4-D4-D: trades.accept-any in USUM, BattlePatch with battle code in template.csv and the studio, Gen7 studio shops with their recorded CRO/CRR mode, single purchase and its white list, the recorded Disguise repair, the general repair refusal, the blocked X/Y reminder repair and preventive Mega, composition with late failure, undo and redo; synthetic projects, no ROM, not in game).");return;}

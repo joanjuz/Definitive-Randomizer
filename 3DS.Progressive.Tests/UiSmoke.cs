@@ -358,10 +358,12 @@ internal static class UiSmoke
                 Capture(globalView,"global-template-dark.png");
             }
             ((Button)main.FindName("BatchRomButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            check(((ContentControl)main.FindName("SectionHost")).Content is BatchRomBuilderView,
+            // The classic Batch is the second tab of the Batch section (the first is the profile-based Batch).
+            check(((ContentControl)main.FindName("SectionHost")).Content is BatchHubView {Classic:BatchRomBuilderView},
                 "WPF Batch ROM Builder is native dark UI and no longer an inaccessible section");
-            if(((ContentControl)main.FindName("SectionHost")).Content is BatchRomBuilderView batchView)
+            if(((ContentControl)main.FindName("SectionHost")).Content is BatchHubView {Classic:var batchView} batchHub)
             {
+                batchHub.Tabs.SelectedIndex=1;
                 Layout(batchView,1160,760);
                 check(Walk(batchView).OfType<System.Windows.Controls.ProgressBar>().Count()>=2,
                     "WPF Batch Builder has separate measured overall and current-ROM percentage bars");
