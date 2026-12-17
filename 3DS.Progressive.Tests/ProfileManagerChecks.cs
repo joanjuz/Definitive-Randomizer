@@ -255,6 +255,7 @@ internal static class ProfileManagerChecks
             var report=Wait(view.ApplyAsync());
             check(report is not null&&synthetic.Ran.SequenceEqual([G(1),G(2),G(3)])&&!Same(before,Files(f))&&reloads==1&&view.LastReport==report&&report!.Reversible,
                 "Ui_ApplyRunsThroughTheRunnerOnceInOrder");
+            check(Idle(view),"Ui_ControlsRecoverAfterSuccess");
             var apps=ProfileApplications.List(f.Session);
             check(apps.Count==1&&apps[0].ProfileId==d.Id&&apps[0].Applied&&apps[0].Irreversible is null&&apps[0].Entries==3,"Ui_ApplicationIsRecordedInHistoryV3");
             check(ProfileManagerView.Summary(report!).Contains("No verificada"),"Ui_ReportSeparatesPotentialFromVerification");
@@ -274,9 +275,25 @@ internal static class ProfileManagerChecks
             view.MakePlan();var current=Files(f);int count=f.Session.History.Read().Entries.Count;
             synthetic.Gate=new TaskCompletionSource();
             var running=view.ApplyAsync();Pump();
-            check(view.Running&&!view.ConfirmLeave()&&view.CancelButton is {Visibility:Visibility.Visible},"Ui_LeavingIsRefusedWhileApplyingAndCancelIsOffered");
+            check(view.Running&&!view.ConfirmLeave()&&view.CancelButton is {Visibility:Visibility.Visible,IsEnabled:true},"Ui_LeavingIsRefusedWhileApplyingAndCancelIsOffered");
+            // While it runs: every control that could replace, edit, save, remove, plan or start something else is disabled...
+            Layout(view,1280,800);
+            check(view.SideActions is {IsEnabled:false}&&!view.LibraryList.IsEnabled&&view.DetailTabs!.SelectedIndex==3&&view.DetailTabs.Items.OfType<TabItem>().Take(3).All(t=>!t.IsEnabled)&&
+                  view.Tabs.Items.OfType<TabItem>().Skip(1).All(t=>!t.IsEnabled)&&view.PlanButton is {IsEnabled:false}&&
+                  Buttons(view).Where(b=>!ReferenceEquals(b,view.CancelButton)&&b.IsVisible).All(b=>!b.IsEnabled),"Ui_RunningDisablesEverythingButCancel");
+            // ...and the actions themselves are refused, whatever calls them.
+            var shown=view.Current;string shownSha=shown!.Integrity.DocumentSha256;var libraryBefore=Directory.GetFiles(root,"*",SearchOption.AllDirectories).Select(Sha).ToArray();
+            var appsBefore=ProfileApplications.List(f.Session);
+            view.CreateFromHistory();view.ImportPath(source);view.SaveDraft();view.MakePlan();view.SetSelection([G(3)]);view.Toggle(G(1),false);
+            view.Edit(x=>ProfileEditing.Metadata(x,"Otro","","",Now),"x");view.ExportTo(shown,Path.Combine(root,"durante"+ProfileV2.Extension));
+            var second=view.ApplyAsync();Wait(view.UndoOrRedo(appsBefore[0]));
+            check(ReferenceEquals(view.Current,shown)&&view.Current!.Integrity.DocumentSha256==shownSha&&view.Selection.Count==3&&view.Running&&
+                  second.IsCompleted&&second.Result is null&&Directory.GetFiles(root,"*",SearchOption.AllDirectories).Select(Sha).SequenceEqual(libraryBefore)&&
+                  Same(current,Files(f))&&f.Session.History.Read().Entries.Count==count&&view.StatusText.Contains("aplicación en curso"),"Ui_RunningRefusesEveryOtherAction");
             view.CancelButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             check(Wait(running) is null&&Same(current,Files(f))&&f.Session.History.Read().Entries.Count==count&&view.StatusText.Contains("cancelada"),"Ui_CancellingLeavesTheProjectUnchanged");
+            Layout(view,1280,800);
+            check(Idle(view)&&ProfileApplications.List(f.Session).Count==appsBefore.Count,"Ui_ControlsRecoverAfterCancel");
             synthetic.Gate=null;
 
             // A blocked plan explains why; nothing runs.
@@ -336,6 +353,7 @@ internal static class ProfileManagerChecks
             view.ImportPath(shinyPath);view.MakePlan();
             check(view.LastPlan is {Executable:true}&&Wait(view.ApplyAsync()) is null&&view.StatusText.Contains("El proyecto no cambió")&&Same(before,Files(f))&&f.Session.History.Read().Entries.Count==entries,
                 "Production_EngineFailureIsReportedAndChangesNothing");
+            check(Idle(view),"Production_ControlsRecoverAfterFailure");
             // A converted recipe runs through the legacy engine executor of the default registry.
             var moves=GlobalTemplateDocument.Empty("USUM",7);NativeMasterBatchBridge.Capture(moves,new MasterBatchState(BatchAction.MoveRandomize,new(){MoveTypes=true},0),7);
             moves.SetSection("Actions",new JsonArray(new JsonObject{["Id"]="moves.randomize",["Parameters"]=new JsonObject()}));
@@ -367,6 +385,10 @@ internal static class ProfileManagerChecks
 
     // ---- helpers ----------------------------------------------------------------------------------------------------------
 
+    /// <summary>No run, and every control a run disables is usable again (plan only for a compatible profile).</summary>
+    private static bool Idle(ProfileManagerView v)=>!v.Running&&v.SideActions is {IsEnabled:true}&&v.LibraryList.IsEnabled&&v.Tabs.Items.OfType<TabItem>().All(t=>t.IsEnabled)&&
+        v.DetailTabs is {} d&&d.Items.OfType<TabItem>().All(t=>t.IsEnabled)&&v.CancelButton is {Visibility:Visibility.Collapsed}&&
+        v.PlanButton?.IsEnabled==(v.Current is {} c&&v.Compatibility(c).Compatible)&&v.ConfirmLeave();
     private static void Pump(){for(int i=0;i<4;i++){var frame=new DispatcherFrame();Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background,()=>frame.Continue=false);Dispatcher.PushFrame(frame);}}
     private static T Wait<T>(Task<T> task){var clock=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(clock.Elapsed.TotalSeconds>120)throw new TimeoutException();Pump();Thread.Sleep(5);}return task.GetAwaiter().GetResult();}
     private static void Wait(Task task){var clock=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(clock.Elapsed.TotalSeconds>120)throw new TimeoutException();Pump();Thread.Sleep(5);}task.GetAwaiter().GetResult();}

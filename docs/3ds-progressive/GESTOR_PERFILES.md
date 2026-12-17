@@ -42,7 +42,7 @@ Crear, importar, editar, guardar y planificar nunca modifican el proyecto. Solo 
 - **Aplicar**:
   - Semilla de esta aplicación: sortear o indicar una. Con un perfil de semilla fija se puede usar otra con las mismas reglas: se planifica una copia por ejecución en memoria y el perfil guardado no cambia. Las operaciones con semilla registrada y los flujos del historial usan siempre la suya.
   - **Planificar**: `ProfileRunner.Plan`. Muestra si se puede aplicar, los motivos de bloqueo (código y operación), las notas, la semilla, la reproducción posible de lo seleccionado y los avisos de huellas de entrada distintas.
-  - **Aplicar al proyecto**: `ProfileRunner.ExecuteAsync` en segundo plano, con el progreso del runner y **Cancelar**. Mientras se aplica no se puede salir de la sección, y el runner rechaza confirmar sobre un cambio concurrente. El informe separa la cobertura, la reproducción posible y la verificación (nunca verificada), e indica si se puede deshacer. Después, el proyecto se recarga y el gestor vuelve a mostrar el mismo perfil y el informe.
+  - **Aplicar al proyecto**: `ProfileRunner.ExecuteAsync` en segundo plano, con el progreso del runner y **Cancelar**. Mientras se aplica solo quedan disponibles el progreso y **Cancelar**: la biblioteca, crear, importar, guardar, exportar, retirar, editar, la selección, otra planificación o aplicación y deshacer o rehacer quedan desactivados y se rechazan aunque se invoquen por otra vía; tampoco se puede salir de la sección. Los controles se recuperan tras el éxito, el fallo o la cancelación. El runner, además, rechaza confirmar sobre un cambio concurrente. El informe separa la cobertura, la reproducción posible y la verificación (nunca verificada), e indica si se puede deshacer. Después, el proyecto se recarga y el gestor vuelve a mostrar el mismo perfil y el informe.
   - **Aplicaciones de perfiles en este proyecto**: las aplicaciones registradas en el historial (`ProfileApplication`), con **Deshacer** o **Rehacer** la aplicación entera (`ProfileRunner.Undo` y `Redo`), sin volver a randomizar.
 
 ## Exportar
@@ -79,7 +79,7 @@ Crear, importar, editar, guardar y planificar nunca modifican el proyecto. Solo 
 - selección por dependencias y flujos;
 - plan sin escritura;
 - aplicación en orden por el runner, registro en Historial V3, deshacer y rehacer;
-- cancelación sin cambios y salida bloqueada durante la aplicación;
+- cancelación sin cambios; durante la aplicación, controles desactivados salvo Cancelar, acciones rechazadas y salida bloqueada; recuperación de los controles tras éxito, fallo y cancelación;
 - perfil de otro juego;
 - creación desde el historial;
 - exportación portable;

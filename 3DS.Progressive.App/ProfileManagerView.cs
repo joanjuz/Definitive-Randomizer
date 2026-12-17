@@ -61,6 +61,8 @@ internal sealed class ProfileManagerView : UserControl
     private RadioButton? _policyFixed,_runOwn,_runOther;
     private CheckBox? _runAnother;
     private DockPanel? _renameRow;
+    private WrapPanel? _sideActions;
+    private StackPanel? _runSeedPanel;
     private DataGrid? _grid;
     private TextBlock? _selectionText,_opDetail,_planHeadline,_runProgress;
     private StackPanel? _planList,_applications;
@@ -81,6 +83,19 @@ internal sealed class ProfileManagerView : UserControl
     internal void CancelRun()=>_run?.Cancel();
     internal Button? CancelButton=>_cancelButton;
     internal Button? PlanButton=>_planButton;
+    internal UIElement? SideActions=>_sideActions;
+    internal UIElement LibraryList=>_list;
+
+    /// <summary>
+    /// True while an application runs: every action that could replace, edit, save, remove or plan the shown profile, or start another
+    /// application or an undo, is refused (the controls are also disabled by <see cref="SetRunning"/>). Only «Cancelar» stays available.
+    /// </summary>
+    private bool Busy()
+    {
+        if(_run is null)return false;
+        _status.Text="Hay una aplicación en curso: espera a que termine o cancélala.";
+        return true;
+    }
 
     internal ProfileManagerView(GameProjectSession project,GlobalTemplateView recipes,Func<Task>? afterApply=null,ProfileLibrary? library=null,
         ProfileExecutorRegistry? executors=null,Func<DateTime>? clock=null)
@@ -137,7 +152,7 @@ internal sealed class ProfileManagerView : UserControl
         grid.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
 
         var side=new DockPanel();
-        var create=new WrapPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(create,Dock.Top);side.Children.Add(create);
+        var create=_sideActions=new WrapPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(create,Dock.Top);side.Children.Add(create);
         Act(create,"Crear desde el historial",CreateFromHistory,EditorPresentation.ActionRole.Primary,"Crea un perfil con las operaciones registradas en el historial de este proyecto.");
         Act(create,"Importar…",Import,tip:"Importa un perfil (versión 1 o 2), un Global Template o un historial exportado. El archivo original no cambia.");
         var folder=new DockPanel{Margin=new Thickness(0,8,0,0)};DockPanel.SetDock(folder,Dock.Bottom);side.Children.Add(folder);
@@ -299,7 +314,7 @@ internal sealed class ProfileManagerView : UserControl
     private FrameworkElement BuildApply(ProfileV2Document d,bool compatible)
     {
         var stack=new StackPanel{Margin=new Thickness(0,10,6,10)};
-        var seed=Card(stack,"Semilla de esta aplicación");
+        var seed=_runSeedPanel=Card(stack,"Semilla de esta aplicación");
         if(d.Seed.Policy==ProfileV2.Fixed)
         {
             seed.Children.Add(Soft("El perfil tiene semilla fija ("+d.Seed.Master+"): se usará esa salvo que elijas otra.",0,4));
@@ -374,6 +389,7 @@ internal sealed class ProfileManagerView : UserControl
 
     private void Open(ProfileLibraryEntry entry)
     {
+        if(Busy())return;
         if(entry.Document is null){_status.Text="No se puede abrir «"+System.IO.Path.GetFileName(entry.Path)+"»: "+entry.Error+" El archivo no se modificó.";return;}
         if(_savedPath is not null&&string.Equals(_savedPath,entry.Path,StringComparison.OrdinalIgnoreCase))return;
         if(_dirty&&_doc is not null&&!StudioDialog.Confirm(Window.GetWindow(this),"Perfil sin guardar","«"+_doc.Name+"» tiene cambios sin guardar.","Si abres otro perfil se perderán."))
@@ -393,6 +409,7 @@ internal sealed class ProfileManagerView : UserControl
 
     internal void CreateFromHistory()
     {
+        if(Busy())return;
         if(_dirty&&_doc is not null&&!StudioDialog.Confirm(Window.GetWindow(this),"Perfil sin guardar","«"+_doc.Name+"» tiene cambios sin guardar.","Si creas otro perfil se perderán."))return;
         var result=ProfileV2FromHistory.FromProject(_project.History,new(_clock(),Name:"Perfil de "+ShareableProfile.GameTitle(_project.GameName)));
         var notes=result.Notes.Concat(result.Diagnostics.Where(x=>!x.Informational).Select(x=>x.Message)).ToArray();
@@ -402,6 +419,7 @@ internal sealed class ProfileManagerView : UserControl
 
     private void Import()
     {
+        if(Busy())return;
         var dialog=new Microsoft.Win32.OpenFileDialog{Filter="Perfiles, Global Template e historiales (*.json)|*.json|Perfiles de Definitive Randomizer|*"+ProfileV2.Extension+"|Todos los archivos|*.*"};
         if(dialog.ShowDialog(Window.GetWindow(this))!=true)return;
         ImportPath(dialog.FileName);
@@ -409,6 +427,7 @@ internal sealed class ProfileManagerView : UserControl
 
     internal void ImportPath(string path)
     {
+        if(Busy())return;
         if(_dirty&&_doc is not null&&!StudioDialog.Confirm(Window.GetWindow(this),"Perfil sin guardar","«"+_doc.Name+"» tiene cambios sin guardar.","Si importas otro perfil se perderán."))return;
         string name=System.IO.Path.GetFileName(path);
         foreach(string suffix in new[]{ProfileV2.Extension,".json"})if(name.EndsWith(suffix,StringComparison.OrdinalIgnoreCase)){name=name[..^suffix.Length];break;}
@@ -421,6 +440,7 @@ internal sealed class ProfileManagerView : UserControl
 
     internal void SaveDraft()
     {
+        if(Busy())return;
         if(_doc is null)return;
         var d=WithMetadata(_doc);
         string path=_library.PathOf(d);
@@ -433,6 +453,7 @@ internal sealed class ProfileManagerView : UserControl
 
     private void Duplicate()
     {
+        if(Busy())return;
         if(_doc is null)return;
         var source=WithMetadata(_doc);
         var copy=ProfileV2.Duplicate(source,Guid.NewGuid(),Shorten(source.Name+" (copia)",120),_clock());
@@ -442,6 +463,7 @@ internal sealed class ProfileManagerView : UserControl
 
     private void Export()
     {
+        if(Busy())return;
         if(_doc is null)return;
         var d=WithMetadata(_doc);
         var dialog=new Microsoft.Win32.SaveFileDialog{Filter="Perfil de Definitive Randomizer|*"+ProfileV2.Extension,FileName=SafeFile(d.Name)+ProfileV2.Extension,OverwritePrompt=true};
@@ -451,6 +473,7 @@ internal sealed class ProfileManagerView : UserControl
 
     internal void ExportTo(ProfileV2Document d,string path)
     {
+        if(Busy())return;
         if(!path.EndsWith(ProfileV2.Extension,StringComparison.OrdinalIgnoreCase))path+=ProfileV2.Extension;
         ProfileV2.Save(d,path);
         _status.Text="Perfil exportado a «"+System.IO.Path.GetFileName(path)+"». No incluye la ROM, archivos del juego ni rutas de este equipo.";
@@ -458,6 +481,7 @@ internal sealed class ProfileManagerView : UserControl
 
     private void ExportTemplate()
     {
+        if(Busy())return;
         if(_doc is null)return;
         var d=WithMetadata(_doc);
         string json=ProfileV2Converter.ToGlobalTemplate(d);
@@ -469,6 +493,7 @@ internal sealed class ProfileManagerView : UserControl
 
     private void RemoveFromLibrary()
     {
+        if(Busy())return;
         if(_doc is null||_savedPath is null)return;
         if(!StudioDialog.Confirm(Window.GetWindow(this),"Retirar perfil","«"+_doc.Name+"» saldrá de la biblioteca.","El archivo se mueve a la carpeta «"+ProfileLibrary.RemovedFolder+"» de la biblioteca; no se borra. El proyecto no cambia."))return;
         string moved=_library.Remove(_savedPath);
@@ -478,6 +503,7 @@ internal sealed class ProfileManagerView : UserControl
 
     private void OpenFolder()
     {
+        if(Busy())return;
         Directory.CreateDirectory(_library.Root);
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo{FileName=_library.Root,UseShellExecute=true});
     }
@@ -486,6 +512,7 @@ internal sealed class ProfileManagerView : UserControl
 
     private void MarkDirty()
     {
+        if(Busy())return;
         if(_dirty)return;
         _dirty=true;InvalidatePlan();
         _status.Text="Cambios sin guardar.";
@@ -503,7 +530,7 @@ internal sealed class ProfileManagerView : UserControl
     /// <summary>Applies an explicit edit to the shown profile (metadata typed so far included) and keeps the selection of the operations that remain.</summary>
     internal void Edit(Func<ProfileV2Document,ProfileV2Document> edit,string message)
     {
-        if(_doc is null||_run is not null)return;
+        if(Busy()||_doc is null)return;
         var before=_selection;
         var edited=edit(WithMetadata(_doc));
         _doc=edited;_dirty=true;
@@ -514,6 +541,7 @@ internal sealed class ProfileManagerView : UserControl
 
     private void RegenerateSeeds()
     {
+        if(Busy())return;
         if(_doc is null)return;
         var (ops,streams,_)=ProfileEditing.RegenerationScope(_doc);
         if(!StudioDialog.Confirm(Window.GetWindow(this),"Nuevas semillas, mismas reglas",$"{ops} operaciones pasarán a derivar su semilla del perfil y {streams} flujos heredados tendrán una semilla nueva.",
@@ -523,6 +551,7 @@ internal sealed class ProfileManagerView : UserControl
 
     private void RemoveSelectedOperation()
     {
+        if(Busy())return;
         if(_doc is null||_grid?.SelectedItem is not OperationRow row){_status.Text="Selecciona en la lista la operación que quieres quitar.";return;}
         if(ProfileEditing.RemovalProblem(_doc,[row.Id]) is {} why){StudioDialog.Notice(Window.GetWindow(this),"No se puede quitar",why);_status.Text="No se quitó: "+why;return;}
         if(!StudioDialog.Confirm(Window.GetWindow(this),"Quitar operación","Se quitará «"+row.Title+"» del perfil.","El perfil la declarará como omitida y su cobertura pasará a ser parcial. Para no aplicarla solo esta vez, desmárcala en lugar de quitarla."))return;
@@ -531,6 +560,7 @@ internal sealed class ProfileManagerView : UserControl
 
     private void RenameSelectedOperation()
     {
+        if(Busy())return;
         if(_doc is null||_grid?.SelectedItem is not OperationRow row||_opTitle is null)return;
         if(string.IsNullOrWhiteSpace(_opTitle.Text)){_status.Text="Escribe un título para la operación.";return;}
         string id=row.Id,title=_opTitle.Text;
@@ -634,7 +664,7 @@ internal sealed class ProfileManagerView : UserControl
 
     internal void MakePlan()
     {
-        if(_doc is null||_run is not null)return;
+        if(Busy()||_doc is null)return;
         InvalidatePlan();
         try
         {
@@ -678,7 +708,7 @@ internal sealed class ProfileManagerView : UserControl
 
     internal async Task<ProfileRunReport?> ApplyAsync()
     {
-        if(_plan is not {Executable:true} plan||_run is not null)return null;
+        if(Busy()||_plan is not {Executable:true} plan)return null;
         if(!StudioDialog.Confirm(Window.GetWindow(this),"Aplicar perfil",$"«{plan.Document.Name}» · {plan.Operations.Count()} operaciones",
             "Se aplicará al proyecto abierto como una sola transacción y quedará en el historial. Si algo falla o cancelas, el proyecto no cambia. La ROM se reconstruye después con Rebuild."))return null;
         _run=new CancellationTokenSource();
@@ -734,9 +764,19 @@ internal sealed class ProfileManagerView : UserControl
         if(_cancelButton is not null)_cancelButton.Visibility=running?Visibility.Visible:Visibility.Collapsed;
         if(_runProgress is not null){_runProgress.Visibility=running?Visibility.Visible:Visibility.Collapsed;_runProgress.Text=running?"Preparando una copia privada del proyecto…":"";}
         if(_planHeadline is not null&&running)_planHeadline.Text="Aplicando… puedes cancelar: el proyecto solo cambia al final.";
+        // Only the progress and «Cancelar» stay usable: the library, the side actions, the profile header, the other detail tabs, the seed
+        // of the run and the undo/redo of applications are disabled, and their actions are refused by Busy() as well.
         _list.IsEnabled=!running;
+        if(_sideActions is not null)_sideActions.IsEnabled=!running;
         foreach(var tab in Tabs.Items.OfType<TabItem>().Skip(1))tab.IsEnabled=!running;
         if(_detailHost.Content is DockPanel detail)foreach(var child in detail.Children.OfType<StackPanel>())child.IsEnabled=!running;
+        if(DetailTabs is not null)
+        {
+            if(running)DetailTabs.SelectedIndex=3;
+            foreach(var tab in DetailTabs.Items.OfType<TabItem>().Take(3))tab.IsEnabled=!running;
+        }
+        if(_runSeedPanel is not null)_runSeedPanel.IsEnabled=!running;
+        if(_applications is not null)_applications.IsEnabled=!running;
     }
 
     private void FillApplications()
@@ -765,7 +805,7 @@ internal sealed class ProfileManagerView : UserControl
 
     internal async Task UndoOrRedo(ProfileApplicationSummary a)
     {
-        if(_run is not null)return;
+        if(Busy())return;
         string verb=a.Applied?"Deshacer":"Rehacer";
         if(!StudioDialog.Confirm(Window.GetWindow(this),verb+" aplicación del perfil",a.Applied?"Se restaurarán los archivos anteriores a la aplicación entera.":"Se recuperarán los archivos que dejó la aplicación.","No se vuelve a randomizar nada. Queda registrado en el historial."))return;
         try
