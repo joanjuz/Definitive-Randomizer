@@ -344,9 +344,9 @@ internal static class UiSmoke
                     "WPF Discard preview restores the original species learnset");
             }
             ((Button)main.FindName("GlobalTemplateButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            check(((ContentControl)main.FindName("SectionHost")).Content is GlobalTemplateView,
-                "WPF Global Template menu opens lossless compatible import/export UI");
-            var globalView=((ContentControl)main.FindName("SectionHost")).Content as GlobalTemplateView;
+            check(((ContentControl)main.FindName("SectionHost")).Content is ProfileManagerView {Recipes:GlobalTemplateView},
+                "WPF Profiles menu opens the manager with the lossless classic recipe inside");
+            var globalView=(((ContentControl)main.FindName("SectionHost")).Content as ProfileManagerView)?.Recipes;
             if(globalView is not null)
             {
                 Layout(globalView,1100,720);

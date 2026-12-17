@@ -31,7 +31,7 @@ internal static class SectionCatalog
         new("Automation","Automatización",null,"flujos randomizar todo"),
         new("Configuration","Opciones e idioma",null,"idioma carpetas preferencias about garc",true),
         new("TemplateStudio","Templates",null,"plantillas csv json crear"),
-        new("GlobalTemplate","Global Template",null,"receta definitivo json repetir"),
+        new("GlobalTemplate","Perfiles",null,"perfil perfiles global template receta definitivo json repetir compartir semilla"),
         new("BatchRom","Batch ROM Builder",null,"lote varias roms semillas"),
         new("History","Historial de cambios",null,"registro cambios sha deshacer",true),
         new("FacilityNormal","Instalaciones · Normal","PokemonTools","instalaciones batalla"),

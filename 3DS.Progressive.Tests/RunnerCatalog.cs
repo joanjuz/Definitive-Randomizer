@@ -91,6 +91,7 @@ internal static class RunnerCatalog
         new("--profile-native-addons-only","",RunnerCategory.Synthetic,true),
         new("--profile-native-transversal-only","",RunnerCategory.Synthetic,true),
         new("--profile-accreditation-only","",RunnerCategory.Synthetic,true),
+        new("--profile-manager-only","",RunnerCategory.Ui,true),
         new("--profile-restore-review-only","",RunnerCategory.Synthetic,false),
         new("--profile-manual-review-only","",RunnerCategory.Synthetic,false),
         new("--history-capture-only","",RunnerCategory.Synthetic,true),

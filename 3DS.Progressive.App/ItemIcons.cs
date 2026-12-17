@@ -41,7 +41,7 @@ internal static class ItemIcons
     {
         label=label.ToLower(CultureInfo.InvariantCulture);
         if(label.Contains("batch"))return "Group";
-        if(label.Contains("global template"))return "Community";
+        if(label.Contains("global template")||label=="perfiles")return "Community";
         if(label.Contains("templates"))return "Scroll";
         if(label.Contains("historial"))return "Research";
         if(label.Contains("story text"))return "SpecialResearch";

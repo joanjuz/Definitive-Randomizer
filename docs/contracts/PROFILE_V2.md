@@ -268,7 +268,7 @@ Nunca se deriva una semilla de posiciones ni de contadores y una `legacy-int32` 
 - flujo incrustado (perfil creado desde el historial): se usa la semilla registrada; el `rng.seed` de su receta no la reinterpreta ni la sustituye;
 - la acción `rng.seed` se conserva en el bloque, donde el motor no hace nada con ella.
 
-Regenerar la semilla de un flujo incrustado es una acción explícita reservada a P1.5. Una semilla X/Y negativa se rechaza al planificar (`seed-unsupported`).
+Regenerar la semilla de un flujo incrustado es una acción explícita del gestor de perfiles («Nuevas semillas, mismas reglas», ver [GESTOR_PERFILES.md](../3ds-progressive/GESTOR_PERFILES.md)): cada flujo recibe una semilla `legacy-int32` nueva no negativa y las semillas registradas de los tipos que derivan pasan a `derived`; configuración, orden e identidades no cambian. Una semilla X/Y negativa se rechaza al planificar (`seed-unsupported`).
 
 ### Ejecución y transacción
 
@@ -917,6 +917,10 @@ Cualquier otro caso se rechaza con `export-not-representable` y su motivo:
 - un contenido binario en un campo de texto;
 - una referencia sin resolver;
 - una receta resultante no válida. Nunca se retira una operación. No existe exportación a Profile V1.
+
+## Gestor de perfiles
+
+La sección Perfiles ([GESTOR_PERFILES.md](../3ds-progressive/GESTOR_PERFILES.md)) es la interfaz de este contrato: guarda perfiles en una biblioteca local, importa los formatos anteriores con sus conversores, edita solo lo que este contrato permite (datos, títulos, política de semilla, regeneración explícita y retirada declarada como omisión) y planifica, aplica, deshace y rehace con `ProfileRunner`. No hay otro motor.
 
 ## Cobertura y reproducción
 

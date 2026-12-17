@@ -541,11 +541,11 @@ internal sealed class SystemsView : UserControl
         AddButton(commands,"Encuentros estáticos",()=>_navigate("StaticEncounters"));
         AddButton(commands,"Level Up · Randomizar todos",()=>_navigate("LevelUp"));
         stack.Children.Add(summary);
-        var templates=Card("Global Template + Batch ROM Builder",
-            "Guarda tus opciones como una receta reutilizable y genera varias ROMs, cada una con su propia semilla.",
-            "Recetas originales v1/coverage8 con acciones y assets. Construcción .3ds con copia limpia por ROM, semilla única y manifiesto SHA-256 independiente.");
+        var templates=Card("Perfiles + Batch ROM Builder",
+            "Guarda una randomización como perfil para repetirla, compartirla o aplicarla a otra copia; genera varias ROMs, cada una con su propia semilla.",
+            "Los perfiles importan Global Template y perfiles anteriores; la receta clásica sigue en su pestaña. Batch construye cada .3ds con copia limpia, semilla única y manifiesto SHA-256 independiente.");
         var templateCommands=new WrapPanel();((StackPanel)templates.Child).Children.Add(templateCommands);
-        AddButton(templateCommands,"Cargar / guardar Global Template",()=>_navigate("GlobalTemplate"));
+        AddButton(templateCommands,"Abrir perfiles",()=>_navigate("GlobalTemplate"));
         AddButton(templateCommands,"Abrir Batch ROM Builder",()=>_navigate("BatchRom"));
         stack.Children.Add(templates);
         var history=Card("Historial de ejecuciones",

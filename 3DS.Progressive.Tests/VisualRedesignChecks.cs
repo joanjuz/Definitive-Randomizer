@@ -135,7 +135,7 @@ internal static class VisualRedesignChecks
         var inspector=(Expander)main.FindName("AdaptiveInspector");
         check(((System.Windows.Controls.Grid)inspector.Parent).RowDefinitions.Count==2,"Lifecycle_Reload_DoesNotDuplicateLayoutRows");
         var section=(ContentControl)main.FindName("SectionHost");
-        foreach(var route in new[]{("TemplateStudioButton",typeof(TemplateStudioView)),("GameTextButton",typeof(GameTextView)),("StoryTextButton",typeof(GameTextView)),("GlobalTemplateButton",typeof(GlobalTemplateView)),("EvolutionsButton",typeof(RecordEditorView))})
+        foreach(var route in new[]{("TemplateStudioButton",typeof(TemplateStudioView)),("GameTextButton",typeof(GameTextView)),("StoryTextButton",typeof(GameTextView)),("GlobalTemplateButton",typeof(ProfileManagerView)),("EvolutionsButton",typeof(RecordEditorView))})
         {
             var button=(Button)main.FindName(route.Item1);button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ContextIdle);Layout(root,1100,720);

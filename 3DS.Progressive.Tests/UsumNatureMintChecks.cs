@@ -246,7 +246,7 @@ internal static class UsumNatureMintChecks
             automation.Width=width;automation.Height=height;navigate.Invoke(automation,[route]);
             for(int i=0;i<6;i++){automation.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ContextIdle);automation.UpdateLayout();Thread.Sleep(15);}
             var hosted=(System.Windows.FrameworkElement)((System.Windows.Controls.ContentControl)automation.FindName("SectionHost")).Content;
-            check(route=="GlobalTemplate"?hosted is ThreeDS.Progressive.GlobalTemplateView:hosted is ThreeDS.Progressive.BatchRomBuilderView,"MintUiAutomationExpectedView"+route+width+"x"+height);
+            check(route=="GlobalTemplate"?hosted is ThreeDS.Progressive.ProfileManagerView:hosted is ThreeDS.Progressive.BatchRomBuilderView,"MintUiAutomationExpectedView"+route+width+"x"+height);
             var issues=VisualAudit.Inspect(hosted).ToArray();
             check(issues.Length==0,"MintUiAutomationNoClipping"+route+width+"x"+height+" "+string.Join(" | ",issues));
         }
