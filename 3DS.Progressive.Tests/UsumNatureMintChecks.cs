@@ -246,9 +246,14 @@ internal static class UsumNatureMintChecks
             automation.Width=width;automation.Height=height;navigate.Invoke(automation,[route]);
             for(int i=0;i<6;i++){automation.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ContextIdle);automation.UpdateLayout();Thread.Sleep(15);}
             var hosted=(System.Windows.FrameworkElement)((System.Windows.Controls.ContentControl)automation.FindName("SectionHost")).Content;
-            check(route=="GlobalTemplate"?hosted is ThreeDS.Progressive.ProfileManagerView:hosted is ThreeDS.Progressive.BatchRomBuilderView,"MintUiAutomationExpectedView"+route+width+"x"+height);
-            var issues=VisualAudit.Inspect(hosted).ToArray();
-            check(issues.Length==0,"MintUiAutomationNoClipping"+route+width+"x"+height+" "+string.Join(" | ",issues));
+            check(route=="GlobalTemplate"?hosted is ThreeDS.Progressive.ProfileManagerView:hosted is ThreeDS.Progressive.BatchHubView {Classic:ThreeDS.Progressive.BatchRomBuilderView},"MintUiAutomationExpectedView"+route+width+"x"+height);
+            // The Batch section: both tabs (profile-based and classic) without clipping.
+            foreach(int tab in hosted is ThreeDS.Progressive.BatchHubView?new[]{0,1}:new[]{-1})
+            {
+                if(hosted is ThreeDS.Progressive.BatchHubView hub){hub.Tabs.SelectedIndex=tab;for(int i=0;i<4;i++){automation.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ContextIdle);automation.UpdateLayout();}}
+                var issues=VisualAudit.Inspect(hosted).ToArray();
+                check(issues.Length==0,"MintUiAutomationNoClipping"+route+(tab<0?"":"-tab"+tab)+width+"x"+height+" "+string.Join(" | ",issues));
+            }
         }
         automation.Close();
         static IEnumerable<System.Windows.DependencyObject> Logical(System.Windows.DependencyObject parent){

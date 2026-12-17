@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     private GlobalTemplateView? _globalTemplateView;
     private ProfileManagerView? _profileManagerView;
     private BatchRomBuilderView? _batchRomView;
+    private BatchHubView? _batchHubView;
     private GameTextView? _gameTextView;
     private GameTextView? _storyTextView;
     private readonly Dictionary<string,RecordEditorView.UiState> _sectionOptions=[];
@@ -245,7 +246,7 @@ public partial class MainWindow : Window
         SectionHost.Content=_romExtractionView;
         _recordView=null;_machineTutorView=null;_martView=null;_mart6View=null;_levelUpView=null;_gameTextView=null;_storyTextView=null;
         _playerCapsView=null;_croRecipesView=null;_relearnerView=null;_typeChartView=null;_shinyRateView=null;
-        _romRebuildView=null;_croIntegrityView=null;_catchZonesView=null;_pickupView=null;_globalTemplateView=null;_profileManagerView=null;_templateStudioView=null;_batchRomView=null;
+        _romRebuildView=null;_croIntegrityView=null;_catchZonesView=null;_pickupView=null;_globalTemplateView=null;_profileManagerView=null;_templateStudioView=null;_batchRomView=null;_batchHubView=null;
         PokemonListPanel.Visibility=PokemonEditorPanel.Visibility=PersonalToolsPanel.Visibility=
             PokemonInspectorPanel.Visibility=MovesHost.Visibility=Visibility.Collapsed;
         SectionHost.Visibility=Visibility.Visible;_showingMoves=false;
@@ -296,6 +297,7 @@ public partial class MainWindow : Window
     {
         if(_guidedWindow is not null&&!_guidedWindow.ConfirmLeave())return false;
         if(_profileManagerView is not null&&!_profileManagerView.ConfirmLeave())return false;
+        if(_batchHubView is not null&&!_batchHubView.ConfirmLeave())return false;
         if(_globalTemplateView is not null&&!_globalTemplateView.ConfirmLeave())return false;
         if(SectionHost.Content is TitleScreenView titleScreen&&!titleScreen.ConfirmLeave())return false;
         if(SectionHost.Content is TitleResourcesView titleResources&&!titleResources.ConfirmLeave())return false;
@@ -423,8 +425,8 @@ public partial class MainWindow : Window
                 "Gen6NatureMints"=>new Gen6NatureMintView(_session,NavigateSystem),
                 "TemplateStudio"=>_templateStudioView??=new TemplateStudioView(_session),
                 "GlobalTemplate"=>_profileManagerView??=new ProfileManagerView(_session,_globalTemplateView=new GlobalTemplateView(_session,RestoreGlobalOptions,CaptureGlobalOptions,RestoreGlobalOptionsAsync,ReloadAfterGlobalTemplateAsync),ReloadAfterProfileAsync),
-                "BatchRom"=>_batchRomView??=new BatchRomBuilderView(_session,
-                    _globalTemplateView?.LoadedSourcePath),
+                "BatchRom"=>_batchHubView??=new BatchHubView(_session,_batchRomView??=new BatchRomBuilderView(_session,
+                    _globalTemplateView?.LoadedSourcePath)),
 
                 "OWSE"=>new OwseDevView(_session),
                 "MapEditor3ds"=>new Map3dsEditorView(_session),
@@ -746,7 +748,7 @@ public partial class MainWindow : Window
         _sectionLoadCancellation?.Cancel();++_sectionLoadVersion;
         _session = candidate;
         _sectionOptions.Clear();
-        _recordView=null;_machineTutorView=null;_martView=null;_mart6View=null;_levelUpView=null;_gameTextView=null;_playerCapsView=null;_croRecipesView=null;_relearnerView=null;_typeChartView=null;_shinyRateView=null;_romRebuildView=null;_croIntegrityView=null;_catchZonesView=null;_pickupView=null;_romExtractionView=null;_globalTemplateView=null;_profileManagerView=null;_templateStudioView=null;_batchRomView=null;_gen7MartState=null;_gen7MachineState=null;_gen6CompatibilityState=null;_gen6TutorCompatibilityState=null;_shinyOptions=null;SectionHost.Content=null;
+        _recordView=null;_machineTutorView=null;_martView=null;_mart6View=null;_levelUpView=null;_gameTextView=null;_playerCapsView=null;_croRecipesView=null;_relearnerView=null;_typeChartView=null;_shinyRateView=null;_romRebuildView=null;_croIntegrityView=null;_catchZonesView=null;_pickupView=null;_romExtractionView=null;_globalTemplateView=null;_profileManagerView=null;_templateStudioView=null;_batchRomView=null;_batchHubView=null;_gen7MartState=null;_gen7MachineState=null;_gen6CompatibilityState=null;_gen6TutorCompatibilityState=null;_shinyOptions=null;SectionHost.Content=null;
         _movesView = null;
         MovesHost.Content = null;
         DisplayPokemon();

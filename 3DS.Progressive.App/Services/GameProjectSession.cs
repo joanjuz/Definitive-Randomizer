@@ -72,7 +72,7 @@ public sealed partial class GameProjectSession
     public string ProjectRoot { get; }
     private UsumMintItemPolicy? _mintItems;
     internal UsumMintItemPolicy MintItems {get=>_mintItems??=new(this);set=>_mintItems=value;}
-    public ProjectHistory History { get; }
+    public ProjectHistory History { get; private set; }
     internal ExeFsBuildCache RebuildExeFsCache {get;}=new();
     internal GameConfig GameConfiguration => _config;
     public string GameName => _config.Version.ToString();
@@ -234,13 +234,18 @@ public sealed partial class GameProjectSession
     /// Solo acepta un proyecto extraido. Puede recuperar un guardado propio interrumpido antes de cargar los datos.
     /// Los diagnósticos pasan recoverInterruptedSave=false para no modificar ninguna referencia.
     /// </summary>
-    public static GameProjectSession Open(string root,bool recoverInterruptedSave=true)
+    public static GameProjectSession Open(string root,bool recoverInterruptedSave=true)=>Open(root,recoverInterruptedSave,null);
+    /// <summary>
+    /// <paramref name="historyStorage"/>: where the history of this session lives when it is not the default (the project, or
+    /// PROGRESSIVE_STATE_DIR). Only the isolated copies of a profile-based Batch pass one, to keep their history inside the copy.
+    /// </summary>
+    internal static GameProjectSession Open(string root,bool recoverInterruptedSave,string? historyStorage)
     {
         UiProgress.Stage("Verificando raíz, RomFS y ExeFS…");
         root = Path.GetFullPath(root);
         if (!Directory.Exists(root))
             throw new DirectoryNotFoundException("La carpeta seleccionada no existe.");
-        var recovery=new ProjectHistory(root,string.Empty);
+        var recovery=new ProjectHistory(root,string.Empty,historyStorage);
         if(recoverInterruptedSave)recovery.RecoverPending();else recovery.RejectPending();
 
         string[] folders = Directory.GetDirectories(root);
@@ -279,7 +284,9 @@ public sealed partial class GameProjectSession
             throw new FileNotFoundException("No se encontro la tabla personal del proyecto.", personalPath);
 
         UiProgress.Stage("Indexando especies, formas, movimientos y objetos…");
-        return new GameProjectSession(config, root, personalPath);
+        var session=new GameProjectSession(config, root, personalPath);
+        if(historyStorage is not null)session.History=new ProjectHistory(root,config.Version.ToString(),historyStorage){ActiveLanguage=()=>config.Language};
+        return session;
     }
 
     public PersonalValues ReadPersonal(int index)

@@ -25,6 +25,8 @@ internal sealed class BatchRomBuilderView : UserControl
     private readonly ProgressBar _overallBar,_romBar;
     private readonly TextBlock _overallLabel,_romLabel,_currentStep;
     private bool _busy;
+    /// <summary>True while a check or a build runs (read only; the Batch hub keeps this tab in front meanwhile).</summary>
+    internal bool Busy=>_busy;
     private RomBatchOptions? _ready;
     internal BatchRomBuilderView(GameProjectSession project,string? suggestedTemplate=null)
     {
