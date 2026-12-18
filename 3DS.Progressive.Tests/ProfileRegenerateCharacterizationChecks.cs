@@ -63,6 +63,38 @@ internal static class ProfileRegenerateCharacterizationChecks
 
     private static bool SameRng(ProfileV2Rng a,ProfileV2Rng b)=>System.Text.Json.JsonSerializer.Serialize(a)==System.Text.Json.JsonSerializer.Serialize(b);
 
+    /// <summary>One operation that keeps its seed (studio template) next to one that derives (Gen6 TM): «Nuevas semillas» varies one and the Batch warning says so.</summary>
+    private static void Mixed(Action<bool,string> check)
+    {
+        const string label="H01 XY mixed (studio template + Gen6 TM): ";
+        void Setup(Fixture f){ModuleChecks.CreateArchives(f);Machine6Checks.Setup(f);}
+        ProfileV2Document d;
+        using(var a=Project(GameVersion.XY,Setup))
+        {
+            var s=Open(a);
+            var e=new GameMachine6Service(s);e.Apply(e.Preview(Options(e,("Tms",1)),[1],Seed(1)));
+            ProfileTemplateChecks.Use(s,StudioMoves(s),31);
+            d=FromHistory(Open(a));
+        }
+        var tm=d.Operations.Where(o=>o.Type=="machines.randomize").ToArray();var template=d.Operations.Where(o=>o.Type=="template.authored").ToArray();
+        check(tm.Length==1&&template.Length==1&&d.Operations.All(o=>o.Rng.Mode==ProfileOperationRegistry.RngExplicit),label+"the profile has both operations with a recorded seed");
+        var (ops,_,kept)=ProfileEditing.RegenerationScope(d);
+        check(ops==1&&kept==1,label+$"RegenerationScope: one regenerable, one kept (ops {ops}, kept {kept})");
+        var regenerated=ProfileEditing.Regenerate(d,Now,()=>42);
+        check(regenerated.Operations.Single(o=>o.Type=="machines.randomize").Rng.Mode==ProfileOperationRegistry.RngDerived&&
+              SameRng(regenerated.Operations.Single(o=>o.Type=="template.authored").Rng,template[0].Rng),label+"Regenerate derives the TM seed and keeps the template's");
+        string output=Path.Combine(Path.GetTempPath(),"DR-h01-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var b=Project(GameVersion.XY,Setup);var s=Open(b);
+            var plan=new ProfileBatch(s,rebuild:NoRebuild).Plan(new(d,null,2,Master.ToString(),ProfileBatchSeeds.Profile,output,"h01",false,false));
+            check(plan.Executable,label+"ProfileBatch plans"+(plan.Executable?"":" ["+string.Join(" · ",plan.Problems.Select(p=>p.Code+": "+p.Message))+"]"));
+            check(plan.Warnings.Any(w=>w.Contains("varía 1 de ellas")&&w.Contains("las otras 1 necesitan su semilla registrada")),
+                label+"the warning names the mixed case: «Nuevas semillas» varies one, the other repeats ["+string.Join(" | ",plan.Warnings)+"]");
+        }
+        finally{if(Directory.Exists(output))Directory.Delete(output,true);}
+    }
+
     private static readonly ProfileBatch.RebuildRom NoRebuild=(_,_,_,_)=>throw new InvalidOperationException("La caracterización solo planifica.");
 
     internal static void Run(Action<bool,string> check)
@@ -74,6 +106,8 @@ internal static class ProfileRegenerateCharacterizationChecks
             try{One(item,label,check);}
             catch(Exception e){check(false,label+e.GetType().Name+" "+e.Message);}
         }
+        try{Mixed(check);}
+        catch(Exception e){check(false,"H01 mixed: "+e.GetType().Name+" "+e.Message);}
         if(OperatingSystem.IsWindows())
             foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})
             {
