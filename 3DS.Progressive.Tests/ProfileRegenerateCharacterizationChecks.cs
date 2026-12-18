@@ -89,7 +89,7 @@ internal static class ProfileRegenerateCharacterizationChecks
             using var b=Project(GameVersion.XY,Setup);var s=Open(b);
             var plan=new ProfileBatch(s,rebuild:NoRebuild).Plan(new(d,null,2,Master.ToString(),ProfileBatchSeeds.Profile,output,"h01",false,false));
             check(plan.Executable,label+"ProfileBatch plans"+(plan.Executable?"":" ["+string.Join(" · ",plan.Problems.Select(p=>p.Code+": "+p.Message))+"]"));
-            check(plan.Warnings.Any(w=>w.Contains("varía 1 de ellas")&&w.Contains("las otras 1 necesitan su semilla registrada")),
+            check(plan.Warnings.Any(w=>w.Contains("varía 1 de ellas")&&w.Contains("la otra necesita su semilla registrada y repetirá su resultado")),
                 label+"the warning names the mixed case: «Nuevas semillas» varies one, the other repeats ["+string.Join(" | ",plan.Warnings)+"]");
         }
         finally{if(Directory.Exists(output))Directory.Delete(output,true);}

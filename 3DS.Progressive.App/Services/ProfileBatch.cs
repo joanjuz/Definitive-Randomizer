@@ -210,7 +210,7 @@ internal sealed class ProfileBatch
             else if(pinned==0)
                 warnings.Add(count+" el mismo resultado en todas las ROMs. Para variarlas sin tocar el perfil, usa «Nuevas semillas, mismas reglas».");
             else
-                warnings.Add(count+" el mismo resultado en todas las ROMs. «Nuevas semillas, mismas reglas» varía "+variable+" de ellas; las otras "+pinned+" necesitan su semilla registrada y repetirán su resultado.");
+                warnings.Add(count+" el mismo resultado en todas las ROMs. «Nuevas semillas, mismas reglas» varía "+variable+" de ellas; "+(pinned==1?"la otra necesita su semilla registrada y repetirá":"las otras "+pinned+" necesitan su semilla registrada y repetirán")+" su resultado.");
         }
         if(r.Count>1&&first.Seeds.All(s=>!s.VariesPerRom))
             warnings.Add("Ninguna operación cambia de una ROM a otra: todas las ROMs tendrán el mismo contenido.");
