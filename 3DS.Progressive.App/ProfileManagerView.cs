@@ -178,6 +178,12 @@ internal sealed class ProfileManagerView : UserControl
         var create=_sideActions=new WrapPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(create,Dock.Top);side.Children.Add(create);
         Act(create,"Crear desde el historial",CreateFromHistory,EditorPresentation.ActionRole.Primary,"Crea un perfil con las operaciones registradas en el historial de este proyecto.");
         Act(create,"Importar…",Import,tip:"Importa un perfil (versión 1 o 2), un Global Template o un historial exportado. El archivo original no cambia.");
+        // The library folder row is docked before the sections above, so the DockPanel reserves its height first and short windows
+        // (1093×614) never clip «Abrir carpeta»; the official list gives way instead (its maximum follows the side panel's height).
+        var folder=new DockPanel{Margin=new Thickness(0,8,0,0)};DockPanel.SetDock(folder,Dock.Bottom);side.Children.Add(folder);
+        var open=Act(null,"Abrir carpeta",OpenFolder,EditorPresentation.ActionRole.Tertiary,"Abre la carpeta de la biblioteca de perfiles.");
+        DockPanel.SetDock(open,Dock.Right);folder.Children.Add(open);
+        var where=Soft("Biblioteca: "+_library.Root,0,0);where.FontSize=11;where.TextTrimming=TextTrimming.CharacterEllipsis;where.TextWrapping=TextWrapping.NoWrap;where.ToolTip=_library.Root;where.VerticalAlignment=VerticalAlignment.Center;folder.Children.Add(where);
         var officials=new StackPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(officials,Dock.Top);side.Children.Add(officials);
         var officialHeading=new TextBlock{Text="Oficiales",Margin=new Thickness(0,0,0,4)};officialHeading.SetResourceReference(StyleProperty,"SectionHeading");officials.Children.Add(officialHeading);
         _officialNotice.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");officials.Children.Add(_officialNotice);
@@ -185,12 +191,9 @@ internal sealed class ProfileManagerView : UserControl
         _officialList.SetResourceReference(BackgroundProperty,"ListSurface");_officialList.SetResourceReference(ForegroundProperty,"TextMain");
         AutomationProperties.SetName(_officialList,"Perfiles oficiales");
         _officialList.SelectionChanged+=(_,_)=>{if(!_syncing&&_officialList.SelectedItem is ListBoxItem {Tag:OfficialChoice choice})OpenOfficial(choice.Key);};
+        side.SizeChanged+=(_,e)=>_officialList.MaxHeight=Math.Clamp(e.NewSize.Height*0.25,48,150);
         var officialPanel=Panel(_officialList);officialPanel.Padding=new Thickness(4);officials.Children.Add(officialPanel);
         var mine=new TextBlock{Text="Mi biblioteca",Margin=new Thickness(0,0,0,4)};mine.SetResourceReference(StyleProperty,"SectionHeading");DockPanel.SetDock(mine,Dock.Top);side.Children.Add(mine);
-        var folder=new DockPanel{Margin=new Thickness(0,8,0,0)};DockPanel.SetDock(folder,Dock.Bottom);side.Children.Add(folder);
-        var open=Act(null,"Abrir carpeta",OpenFolder,EditorPresentation.ActionRole.Tertiary,"Abre la carpeta de la biblioteca de perfiles.");
-        DockPanel.SetDock(open,Dock.Right);folder.Children.Add(open);
-        var where=Soft("Biblioteca: "+_library.Root,0,0);where.FontSize=11;where.TextTrimming=TextTrimming.CharacterEllipsis;where.TextWrapping=TextWrapping.NoWrap;where.ToolTip=_library.Root;where.VerticalAlignment=VerticalAlignment.Center;folder.Children.Add(where);
         ScrollViewer.SetHorizontalScrollBarVisibility(_list,ScrollBarVisibility.Disabled);
         _list.SetResourceReference(BackgroundProperty,"ListSurface");_list.SetResourceReference(ForegroundProperty,"TextMain");
         AutomationProperties.SetName(_list,"Perfiles de la biblioteca");

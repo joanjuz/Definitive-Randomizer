@@ -506,6 +506,18 @@ internal static class ProfileManagerChecks
         using var f=Titled(GameVersion.USUM,0x00040000001B5100UL);
         var library=new ProfileLibrary(Path.Combine(root,"dup"));
         var view=Manager(f,library);Layout(view,1280,800);
+        // As the app hosts it in a 1093×614 window: about 423 high once the frame takes its part, nothing open, «Oficiales» listed and an empty
+        // library. The folder row («Abrir carpeta») and the lists must fit without clipping (CI of #205).
+        // 350 is tighter than the app's frame: the sections above must give way, never the folder row.
+        var folderButton=Buttons(view).First(b=>b.Content as string=="Abrir carpeta");
+        foreach(var (w,h) in new[]{(1093,614),(1093,423),(1093,350)})
+        {
+            Layout(view,w,h);var framed=VisualAudit.Inspect(view).ToArray();
+            double bottom=folderButton.TransformToAncestor(view).Transform(new Point(0,folderButton.ActualHeight)).Y;
+            check(view.OfficialList.Visibility==Visibility.Visible&&bottom<=h+0.5&&framed.Length==0,
+                $"Official_FolderRowFitsWithTheOfficialsAt{w}x{h} (bottom {bottom:0.#}) "+string.Join(" | ",framed));
+        }
+        Layout(view,1280,800);
         var before=Files(f);int entries=f.Session.History.Read().Entries.Count;
         view.OpenOfficial("OF-03");Layout(view,1280,800);
         var shown=view.Current;var official=view.CurrentOfficial;
