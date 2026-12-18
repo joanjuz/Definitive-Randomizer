@@ -268,7 +268,7 @@ Nunca se deriva una semilla de posiciones ni de contadores y una `legacy-int32` 
 - flujo incrustado (perfil creado desde el historial): se usa la semilla registrada; el `rng.seed` de su receta no la reinterpreta ni la sustituye;
 - la acción `rng.seed` se conserva en el bloque, donde el motor no hace nada con ella.
 
-Regenerar la semilla de un flujo incrustado es una acción explícita del gestor de perfiles («Nuevas semillas, mismas reglas», ver [GESTOR_PERFILES.md](../3ds-progressive/GESTOR_PERFILES.md)): cada flujo recibe una semilla `legacy-int32` nueva no negativa y las semillas registradas de los tipos que derivan pasan a `derived`; configuración, orden e identidades no cambian. Una semilla X/Y negativa se rechaza al planificar (`seed-unsupported`).
+Regenerar la semilla de un flujo incrustado es una acción explícita del gestor de perfiles («Nuevas semillas, mismas reglas», ver [GESTOR_PERFILES.md](../3ds-progressive/GESTOR_PERFILES.md)): cada flujo recibe una semilla `legacy-int32` nueva no negativa y las semillas registradas de los tipos que derivan pasan a `derived`; las operaciones cuyo ejecutor necesita su semilla registrada (`RequiresRecordedSeed`: borradores Gen7 de MT y tutores con `Draws`, `shops7` y `template.authored`) la conservan, cuentan como conservadas y repiten su resultado en todas las ROMs; configuración, orden e identidades no cambian. Una semilla X/Y negativa se rechaza al planificar (`seed-unsupported`).
 
 ### Ejecución y transacción
 

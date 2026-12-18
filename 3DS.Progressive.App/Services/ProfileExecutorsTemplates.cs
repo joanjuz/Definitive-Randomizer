@@ -221,6 +221,7 @@ internal sealed class ProfileAuthoredTemplateExecutor:ProfileSecondaryExecutor
     private static readonly HashSet<string> Properties=typeof(AuthoredTemplate).GetProperties().Where(p=>p.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute),false).Length==0)
         .Select(p=>p.Name).ToHashSet(StringComparer.Ordinal);
     internal override IReadOnlyCollection<string> Types=>["template.authored"];
+    internal override bool RequiresRecordedSeed(ProfileV2Operation op)=>true;
 
     protected override string? Validate(ProfileV2Operation op)
     {

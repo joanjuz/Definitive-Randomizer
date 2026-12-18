@@ -114,12 +114,12 @@ internal sealed class ProfileBatch
     /// The profile a ROM runs. In <see cref="ProfileBatchSeeds.Regenerate"/> mode it is <see cref="ProfileEditing.Regenerate"/> with every
     /// embedded stream drawing from the ROM seed (<c>batch.regenerate.&lt;k&gt;</c>), so the same batch master always gives the same profiles.
     /// </summary>
-    internal static ProfileV2Document RomDocument(ProfileV2Document d,ProfileBatchSeeds seeds,ulong romSeed,ProfileOperationRegistry? types=null)
+    internal static ProfileV2Document RomDocument(ProfileV2Document d,ProfileBatchSeeds seeds,ulong romSeed,ProfileOperationRegistry? types=null,ProfileExecutorRegistry? executors=null)
     {
         if(seeds==ProfileBatchSeeds.Profile)return d;
         int k=0;
         var modified=DateTime.Parse(d.ModifiedUtc,System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.AdjustToUniversal|System.Globalization.DateTimeStyles.AssumeUniversal);
-        return ProfileEditing.Regenerate(d,modified,()=>DrSeed.ToSeed32(DrSeed.ForStream(romSeed,RegenerateStream+(k++).ToString(System.Globalization.CultureInfo.InvariantCulture))),types);
+        return ProfileEditing.Regenerate(d,modified,()=>DrSeed.ToSeed32(DrSeed.ForStream(romSeed,RegenerateStream+(k++).ToString(System.Globalization.CultureInfo.InvariantCulture))),types,executors);
     }
 
     /// <summary>Validates the whole batch on the source project (read only) and resolves every ROM's seeds. Writes nothing.</summary>
@@ -169,7 +169,7 @@ internal sealed class ProfileBatch
         {
             var (romSeed,draw)=RomSeeds(master,i);
             ProfileV2Document doc;
-            try{doc=RomDocument(d,r.Seeds,romSeed,_types);}
+            try{doc=RomDocument(d,r.Seeds,romSeed,_types,_executors);}
             catch(ProfileV2Exception e){Problem("profile-invalid",e.Message);break;}
             var options=Options(doc,r,master,i,draw);
             var plan=ProfileRunner.Plan(doc,_source,options,_executors,_types);
@@ -200,7 +200,18 @@ internal sealed class ProfileBatch
         // What the user must know about variety: recorded seeds are never changed to make ROMs differ.
         var same=first.Seeds.Where(s=>!s.VariesPerRom&&s.Kind!="none").ToArray();
         if(r.Count>1&&same.Length>0)
-            warnings.Add((same.Length==1?"1 operación usa una semilla registrada y dará":$"{same.Length} operaciones usan semillas registradas y darán")+" el mismo resultado en todas las ROMs. Para variarlas sin tocar el perfil, usa «Nuevas semillas, mismas reglas».");
+        {
+            // P2.2-H01: an operation whose executor needs its recorded seed keeps it under «Nuevas semillas» and repeats in every ROM.
+            var executors=_executors??ProfileExecutorRegistry.Default;
+            int pinned=same.Count(s=>d.Operations.FirstOrDefault(o=>o.Id==s.Operation) is {} op&&executors.RequiresRecordedSeed(op)),variable=same.Length-pinned;
+            string count=same.Length==1?"1 operación usa una semilla registrada y dará":$"{same.Length} operaciones usan semillas registradas y darán";
+            if(variable==0)
+                warnings.Add(count+" el mismo resultado en todas las ROMs: necesitan su semilla registrada y «Nuevas semillas, mismas reglas» no la cambia.");
+            else if(pinned==0)
+                warnings.Add(count+" el mismo resultado en todas las ROMs. Para variarlas sin tocar el perfil, usa «Nuevas semillas, mismas reglas».");
+            else
+                warnings.Add(count+" el mismo resultado en todas las ROMs. «Nuevas semillas, mismas reglas» varía "+variable+" de ellas; "+(pinned==1?"la otra necesita su semilla registrada y repetirá":"las otras "+pinned+" necesitan su semilla registrada y repetirán")+" su resultado.");
+        }
         if(r.Count>1&&first.Seeds.All(s=>!s.VariesPerRom))
             warnings.Add("Ninguna operación cambia de una ROM a otra: todas las ROMs tendrán el mismo contenido.");
         return plannedBatch;

@@ -90,6 +90,7 @@ internal sealed class ProfileMachinesExecutor:ProfileSecondaryExecutor
     internal override IReadOnlyCollection<string> Types=>["machines.randomize","machines.presets","machines.compatibility"];
     /// <summary>The Gen7 draft: several draws and the rows edited by hand around them.</summary>
     private static bool Draft(ProfileV2Operation op)=>op.Type=="machines.randomize"&&Has(op.Config,"Draws");
+    internal override bool RequiresRecordedSeed(ProfileV2Operation op)=>Draft(op);
     protected override string? Validate(ProfileV2Operation op)
     {
         var c=new ProfileConfigCheck(op.Config);
@@ -161,6 +162,7 @@ internal sealed class ProfileTutorsExecutor:ProfileSecondaryExecutor
 {
     internal override IReadOnlyCollection<string> Types=>["tutors.randomize","tutors.presets","tutors.compatibility"];
     private static bool Draft(ProfileV2Operation op)=>op.Type!="tutors.compatibility"&&Has(op.Config,"Draws");
+    internal override bool RequiresRecordedSeed(ProfileV2Operation op)=>Draft(op);
     protected override string? Validate(ProfileV2Operation op)
     {
         var c=CroMarker(new ProfileConfigCheck(op.Config));
@@ -239,6 +241,7 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
         "marts.add-ev-items:SM-fixed-slots","marts.free-mega-stones",UsumMintItemPolicy.AddGeneralAction,GameMartService.SinglePurchaseAction];
     internal override IReadOnlyCollection<string> Types=>["shops.randomize","shops.presets"];
     private static string? Kind(JsonObject config)=>config["Kind"] is JsonValue v&&v.TryGetValue(out string? kind)?kind:null;
+    internal override bool RequiresRecordedSeed(ProfileV2Operation op)=>op.Type=="shops.randomize"&&Kind(op.Config)=="shops7";
     private static string Action(JsonObject step)=>step["Action"] is JsonValue v&&v.TryGetValue(out string? action)?action:"";
 
     protected override string? Validate(ProfileV2Operation op)

@@ -304,12 +304,12 @@ internal sealed class ProfileManagerView : UserControl
             shared=d.Operations.Count(o=>o.Rng.Mode==ProfileOperationRegistry.RngShared),none=d.Operations.Count(o=>o.Rng.Mode==ProfileOperationRegistry.RngNone);
         recorded.Children.Add(Soft($"{registered} operaciones conservan la semilla con la que se aplicaron · {derived} derivan de la semilla maestra · {shared} usan un flujo heredado · {none} no usan azar.",0,4));
         recorded.Children.Add(Soft("Las semillas registradas permiten repetir el resultado original. Para obtener otra randomización con las mismas reglas, genera semillas nuevas: el perfil seguirá teniendo las mismas operaciones, configuración y orden.",0,6));
-        var (ops,streams,kept)=ProfileEditing.RegenerationScope(d);
+        var (ops,streams,kept)=ProfileEditing.RegenerationScope(d,executors:_executors);
         var regenerate=new WrapPanel();recorded.Children.Add(regenerate);
         var button=Act(regenerate,"Nuevas semillas, mismas reglas…",RegenerateSeeds);
         button.IsEnabled=ops+streams>0;
         if(d.Seed.Scheme!=DrSeed.Scheme)recorded.Children.Add(Soft("Una receta convertida ya sortea una semilla nueva en cada aplicación.",0,4));
-        else if(kept>0)recorded.Children.Add(Soft($"{kept} operaciones de tipos que no derivan semillas conservarán la suya.",0,4));
+        else if(kept>0)recorded.Children.Add(Soft($"{kept} operaciones conservarán su semilla registrada (su tipo no deriva semillas o su ejecutor necesita la registrada): repetirán su resultado.",0,4));
         return Scroll(stack);
     }
 
@@ -545,10 +545,10 @@ internal sealed class ProfileManagerView : UserControl
     {
         if(Busy())return;
         if(_doc is null)return;
-        var (ops,streams,_)=ProfileEditing.RegenerationScope(_doc);
+        var (ops,streams,_)=ProfileEditing.RegenerationScope(_doc,executors:_executors);
         if(!StudioDialog.Confirm(Window.GetWindow(this),"Nuevas semillas, mismas reglas",$"{ops} operaciones pasarán a derivar su semilla del perfil y {streams} flujos heredados tendrán una semilla nueva.",
             "El perfil dejará de reproducir el resultado original y dará otra randomización con la misma configuración. Guárdalo como copia si quieres conservar el original."))return;
-        Edit(d=>ProfileEditing.Regenerate(d,_clock()),"Semillas regeneradas: mismas operaciones y configuración, otra randomización. Guarda el perfil para conservarlo.");
+        Edit(d=>ProfileEditing.Regenerate(d,_clock(),executors:_executors),"Semillas regeneradas: mismas operaciones y configuración, otra randomización. Guarda el perfil para conservarlo.");
     }
 
     private void RemoveSelectedOperation()
