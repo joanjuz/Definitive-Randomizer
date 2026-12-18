@@ -111,50 +111,79 @@ internal static class OfficialCatalogRuntimeChecks
         check(code is null&&new GamePickupService(Open(b)).Read().Select((x,i)=>x.Rates.SequenceEqual(drawn[i].Rates)).All(x=>x),"Pickup USUM: with Rates the recorded probabilities are written, as before ["+(code??"ran")+" "+message+"]");
     }
 
+    /// <summary>The three units that may need the mints, each recorded after the mint installer on a synthetic USUM project.</summary>
+    private static IEnumerable<(string Label,string Type,Action<Fixture> Setup,Action<GameProjectSession> Apply)> MintUnits()
+    {
+        yield return ("pickup","pickup.randomize",f=>{ProfileAddonChecks.Mints(f);HistoryCaptureChecks.SetupPickup(f);},
+            s=>{var e=new GamePickupService(s){MintInclusion=true};e.Apply(e.Preview(e.Randomize(e.Read(),Seed(44))));});
+        yield return ("field items","field-items.randomize",f=>{FieldItems7Setup(f);ProfileAddonChecks.Mints(f);},
+            s=>{var e=new GameFieldItemsService(s){MintInclusion=true};var o=Options(e,("ExcludeKey",1));
+                e.Apply(Enumerable.Range(11,64).Select(n=>e.Preview(o,All(e),Seed(n))).First(p=>p.Changes.Count>0));});
+        yield return ("shops","shops.randomize",MintsAndShop,
+            s=>{var e=new GameMartService(s){MintInclusion=true};e.RandomizeShops(false,false,true,45,Pool);e.Apply(e.Prepare());});
+    }
+
+    /// <summary>The USUM shop of <see cref="UsumShopSetup"/> and the mints of <see cref="ProfileAddonChecks.Mints"/>, with static.crr crediting Bag.cro and Shop.cro as <see cref="ProfileAddonChecks.MintsInventory"/> does.</summary>
+    private static void MintsAndShop(Fixture f)
+    {
+        UsumShopSetup(f);
+        byte[] shop=File.ReadAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"));
+        ProfileAddonChecks.Mints(f);
+        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Shop.cro"),shop);
+        byte[] bag=File.ReadAllBytes(Path.Combine(f.Game.RomFS,"Bag.cro"));
+        byte[] crr=new byte[0x400];BitConverter.GetBytes(0x380).CopyTo(crr,0x350);BitConverter.GetBytes(2).CopyTo(crr,0x354);
+        File.WriteAllBytes(Path.Combine(f.Game.RomFS,".crr","static.crr"),CroIntegrity.RebuildCrr(crr,[bag,shop]));
+    }
+
     private static async Task DeferredMints(Action<bool,string> check)
     {
         bool fail=false;
         using var scope=ProfileAddonSeam.Use(new(Mints:bytes=>fail?throw new InvalidDataException("Ejecutable no reconocido (prueba)."):ProfileAddonChecks.SyntheticMintIdentity(bytes)));
-        Action<Fixture> setup=f=>{ProfileAddonChecks.Mints(f);HistoryCaptureChecks.SetupPickup(f);};
-        using var a=Project(GameVersion.USUM,setup);
-        {var s=Open(a);var m=new UsumNatureMintService(s,ProfileAddonChecks.SyntheticMintIdentity);m.Apply(m.Inspect());}
-        {var e=new GamePickupService(Open(a)){MintInclusion=true};e.Apply(e.Preview(e.Randomize(e.Read(),Seed(44))));}
-        var d=FromHistory(Open(a));
-        check(d.Operations.Select(o=>o.Type).SequenceEqual(["patch.nature-mints","pickup.randomize"])&&d.Operations[1].Config["IncludeMints"]!.GetValue<bool>(),
-            "Mints: the profile installs the mints and draws pickup with them");
-        if(d.Operations.Length!=2)return;
-        var pickup=d.Operations[1];
+        foreach(var (name,type,setup,apply) in MintUnits())
+        {
+            string label="Mints "+name+": ";
+            using var a=Project(GameVersion.USUM,setup);
+            {var s=Open(a);var m=new UsumNatureMintService(s,ProfileAddonChecks.SyntheticMintIdentity);m.Apply(m.Inspect());}
+            apply(Open(a));
+            var d=FromHistory(Open(a));
+            check(d.Operations.Select(o=>o.Type).SequenceEqual(["patch.nature-mints",type])&&Mints(d.Operations[1]),label+"the profile installs the mints and then uses them ("+string.Join(", ",d.Operations.Select(o=>o.Type))+")");
+            if(d.Operations.Length!=2)continue;
+            var unit=d.Operations[1];
 
-        using(var b=Project(GameVersion.USUM,setup))
-        {
-            var plan=ProfileRunner.Plan(d,Open(b),new());
-            check(plan.Executable,"Mints: it plans on a project without mints when the profile installs them earlier"+Why(plan));
-            var (code,message)=await Try(d,b);
-            check(code is null&&Same(Files(Open(a)),Files(Open(b))),"Mints: it applies with the bytes of the two editors ["+(code??"ran")+" "+message+"]"+Differs(Files(Open(a)),Files(Open(b))));
-        }
-        using(var c=Project(GameVersion.USUM,setup))
-        {
-            var before=Files(Open(c));
-            var alone=With(d,pickup with {After=[],DependsOn=null});
-            var plan=ProfileRunner.Plan(alone,Open(c),new());
-            check(!plan.Executable&&plan.Problems.Any(p=>p.Code=="executor-incompatible"),"Mints: without the installer earlier in the plan, pickup is still refused when planning"+Why(plan));
-            plan=ProfileRunner.Plan(d,Open(c),new(){Selection=[pickup.Id]});
-            check(!plan.Executable&&plan.Problems.Any(p=>p.Code is "executor-incompatible" or "selection-invalid"),"Mints: with the installer in the profile but not selected, it is refused when planning"+Why(plan));
-            check(Same(before,Files(Open(c))),"Mints: planning writes nothing");
-        }
-        foreach(var (when,expected,what) in new[]{("replanned",(string?)null,"the installation fails"),("unit","executor-incompatible","the mints are not there after the installer")})
-            using(var g=Project(GameVersion.USUM,setup))
+            using(var b=Project(GameVersion.USUM,setup))
             {
-                var before=Files(Open(g));string journal=HistorySha(Open(g));string? code=null;
-                var s=Open(g);
-                try
-                {
-                    var plan=ProfileRunner.Plan(d,s,new(){Probe=p=>{if(p==when)fail=true;}});
-                    await ProfileRunner.ExecuteAsync(plan,s);
-                }
-                catch(ProfileRunException e){code=e.Code;}
-                finally{fail=false;}
-                check((expected is null?code is not null:code==expected)&&Same(before,Files(Open(g)))&&journal==HistorySha(Open(g)),"Mints: when "+what+", pickup writes nothing ["+(code??"ran")+"]");
+                var plan=ProfileRunner.Plan(d,Open(b),new());
+                check(plan.Executable,label+"it plans on a project without mints when the profile installs them earlier"+Why(plan));
+                var (code,message)=await Try(d,b);
+                check(code is null&&Same(Files(Open(a)),Files(Open(b))),label+"it applies with the bytes of the two editors ["+(code??"ran")+" "+message+"]"+Differs(Files(Open(a)),Files(Open(b))));
             }
+            using(var c=Project(GameVersion.USUM,setup))
+            {
+                var before=Files(Open(c));
+                var alone=With(d,unit with {After=[],DependsOn=null});
+                var plan=ProfileRunner.Plan(alone,Open(c),new());
+                check(!plan.Executable&&plan.Problems.Any(p=>p.Code=="executor-incompatible"),label+"without the installer earlier in the plan, it is still refused when planning"+Why(plan));
+                plan=ProfileRunner.Plan(d,Open(c),new(){Selection=[unit.Id]});
+                check(!plan.Executable&&plan.Problems.Any(p=>p.Code is "executor-incompatible" or "selection-invalid"),label+"with the installer in the profile but not selected, it is refused when planning"+Why(plan));
+                check(Same(before,Files(Open(c))),label+"planning writes nothing");
+            }
+            foreach(var (when,expected,what) in new[]{("replanned",(string?)null,"the installation fails"),("unit","executor-incompatible","the mints are not there after the installer")})
+                using(var g=Project(GameVersion.USUM,setup))
+                {
+                    var before=Files(Open(g));string journal=HistorySha(Open(g));string? code=null;
+                    var s=Open(g);
+                    try
+                    {
+                        var plan=ProfileRunner.Plan(d,s,new(){Probe=p=>{if(p==when)fail=true;}});
+                        await ProfileRunner.ExecuteAsync(plan,s);
+                    }
+                    catch(ProfileRunException e){code=e.Code;}
+                    finally{fail=false;}
+                    check((expected is null?code is not null:code==expected)&&Same(before,Files(Open(g)))&&journal==HistorySha(Open(g)),label+"when "+what+", the unit writes nothing ["+(code??"ran")+"]");
+                }
+        }
     }
+
+    private static bool Mints(ProfileV2Operation op)=>op.Config["IncludeMints"] is {} m?m.GetValue<bool>():
+        op.Config["Steps"] is JsonArray steps&&steps.Any(s=>s?["IncludeMints"] is {} x&&x.GetValue<bool>());
 }

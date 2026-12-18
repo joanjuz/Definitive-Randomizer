@@ -147,6 +147,9 @@ internal static class OfficialCatalogChecks
         return c;
     }
 
+    /// <summary>The synthetic catalog for the profile manager's checks (P2.2-D): a reduced SM, add-ons with a conflict, a warning and variants.</summary>
+    internal static OfficialCatalogState SyntheticState()=>new(Build().Load(),null,null);
+
     // ---- checks ------------------------------------------------------------------------------------------------------
 
     internal static void Run(Action<bool,string> check)

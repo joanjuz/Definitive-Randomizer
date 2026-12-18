@@ -404,6 +404,17 @@ if(args.Length==1&&args[0]=="--profile-restore-review-only"){ProfileV2HistoryChe
 if(args.Length==1&&args[0]=="--profile-maps-review-only"){ProfileMapChecks.RunReview(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 map review checks (compressed members read as the map editor reads them, local restorations with incomplete evidence, read dependencies of a proposal; synthetic projects and journals, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-native-review-only"){ProfileNativeChecks.Review(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 native mechanic review checks (R01 read dependencies of runs with and without changes, order kept by the rebuilt profile; R02 Shiny Rate with and without DEFINITIVE_BATCH_REPLAY; synthetic, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-gameplay-review-only"){ProfileGameplayChecks.Review(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 gameplay review checks (R01 registry of the earlier phases, R02 SHA-256 inventory of the relearner stage, R03 cancellation while the engine runs, R04 class name evidence; synthetic, no ROM, not in game).");return;}
+if(args.Length==6&&args[0]=="--official-catalog-manager")
+{
+    int fail=0;void Report(bool ok,string m){Console.WriteLine((ok?"PASS ":"FAIL ")+m);if(!ok)fail++;}
+    var sources=new[]{"X","OR","S","UM"}.Select((t,i)=>(t,args[2+i])).ToArray();
+    Exception? failure=null;
+    var thread=new Thread(()=>{try{ProfileManagerChecks.Real(args[1],sources,Report,m=>Console.WriteLine("NOTE "+m));}catch(Exception ex){failure=ex;}});
+    thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();
+    if(failure is not null){Console.WriteLine("FAIL "+failure);fail++;}
+    Console.WriteLine(fail==0?"PASS OFFICIAL CATALOG MANAGER":"FAIL OFFICIAL CATALOG MANAGER: "+fail);
+    Environment.Exit(fail==0?0:1);
+}
 if(args.Length==1&&args[0]=="--profile-manager-only")
 {
     Exception? failure=null;var thread=new Thread(()=>{try{ProfileManagerChecks.Run(Check);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();Console.WriteLine($"Completed {checks} profile manager checks (P1.5: library, import of every format, edits, selection, seeds, plan, apply, undo/redo, view and captures; synthetic executors and the production legacy engine on synthetic projects, no ROM, not in game).");return;

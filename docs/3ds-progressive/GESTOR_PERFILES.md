@@ -18,6 +18,10 @@ Crear, importar, editar, guardar y planificar nunca modifican el proyecto. Solo 
 - **Retirar de la biblioteca** mueve el archivo a la subcarpeta `eliminados`, sin borrarlo ni reemplazar una retirada anterior.
 - Un perfil importado o creado es un borrador **sin guardar** hasta que se guarda. Guardar escribe solo su propio archivo, con reemplazo atómico. Si ya existe un perfil con la misma identidad, se pide confirmación antes de reemplazarlo.
 
+## Oficiales
+
+Encima de la biblioteca, la sección **Oficiales** lista los perfiles del catálogo que trae la aplicación para el juego abierto. Son de solo lectura: se planifican y se aplican igual que un perfil propio, con una semilla nueva en cada ejecución, y **Duplicar para editar** guarda una copia editable en la biblioteca. Si el catálogo no corresponde a esta versión, la sección lo indica en una línea y no ofrece nada que ejecutar. Contrato y detalles: [OFFICIAL_CATALOG.md](../contracts/OFFICIAL_CATALOG.md).
+
 ## Crear e importar
 
 - **Crear desde el historial**: `ProfileV2FromHistory.FromProject`, que lee el historial sin recuperarlo. Las notas y los diagnósticos se muestran en el resumen.

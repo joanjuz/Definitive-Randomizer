@@ -386,3 +386,50 @@ internal sealed class OfficialCatalog
         foreach(string v in values)if(!seen.Add(v))throw Fail("entry-invalid","Repetido: "+what+" «"+v+"».");
     }
 }
+
+/// <summary>What the application loaded of its official catalog: the catalog, or the reason it is not available (one line for the manager).</summary>
+internal sealed record OfficialCatalogState(OfficialCatalog? Catalog,string? Code,string? Error)
+{
+    /// <summary>The catalog was made for another application version (D-12): nothing of it can run.</summary>
+    internal bool OtherVersion=>Code=="catalog-version";
+}
+
+/// <summary>
+/// The official catalog shipped inside the application (P2.2-D): <c>profiles/official/*</c> embedded byte for byte as read-only resources
+/// (D-11) and loaded with <see cref="OfficialCatalog.Load(byte[],Func{string,byte[]},string,ProfileOperationRegistry)"/>, which checks every
+/// SHA-256 and the application version. A failure never stops the application: <see cref="Load"/> returns the reason instead.
+/// </summary>
+internal static class OfficialCatalogResources
+{
+    internal const string Prefix="ThreeDS.Progressive.OfficialCatalog.";
+    private static readonly Lazy<OfficialCatalogState> Shipped=new(()=>Load());
+
+    /// <summary>The catalog of this build, loaded once.</summary>
+    internal static OfficialCatalogState Current=>Shipped.Value;
+
+    /// <summary>The names of the embedded files, without the prefix.</summary>
+    internal static IReadOnlyList<string> Names=>typeof(OfficialCatalogResources).Assembly.GetManifestResourceNames()
+        .Where(n=>n.StartsWith(Prefix,StringComparison.Ordinal)).Select(n=>n[Prefix.Length..]).Order(StringComparer.Ordinal).ToArray();
+
+    /// <summary>The bytes of one embedded file, or null when the build does not carry it.</summary>
+    internal static byte[]? Read(string name)
+    {
+        using var stream=typeof(OfficialCatalogResources).Assembly.GetManifestResourceStream(Prefix+name);
+        if(stream is null)return null;
+        if(stream.Length>ProfileV2.MaxBytes)throw new OfficialCatalogException("document-too-large","El recurso "+name+" supera 4 MiB.");
+        using var copy=new MemoryStream((int)stream.Length);stream.CopyTo(copy);return copy.ToArray();
+    }
+
+    /// <summary>Loads the embedded catalog for <paramref name="appVersion"/> (the running version when null).</summary>
+    internal static OfficialCatalogState Load(string? appVersion=null,ProfileOperationRegistry? registry=null)
+    {
+        try
+        {
+            byte[] manifest=Read(OfficialCatalog.ManifestFile)??throw new OfficialCatalogException("manifest-missing","Esta compilación no incluye el catálogo oficial.");
+            return new(OfficialCatalog.Load(manifest,Read,appVersion,registry),null,null);
+        }
+        catch(OfficialCatalogException e){return new(null,e.Code,e.Message);}
+        catch(Exception e)when(e is IOException or InvalidDataException or JsonException or ProfileV2Exception or ArgumentException or InvalidOperationException or NotSupportedException)
+        {return new(null,"load-failed",e.Message);}
+    }
+}
