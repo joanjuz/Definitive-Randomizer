@@ -84,6 +84,7 @@ internal static class ProfileManagerChecks
             Editing(check);
             Selection(check);
             Ui(check);
+            Earlier(check);
         }
         finally{Environment.SetEnvironmentVariable(ProfileLibrary.RootVariable,previous);Directory.Delete(isolated,true);}
     }
@@ -240,6 +241,7 @@ internal static class ProfileManagerChecks
             check(view.Current?.Id==d.Id&&view.Dirty&&view.Selection.Count==3&&view.StatusText.Contains("Perfil (versión 2)")&&Same(before,Files(f))&&f.Session.History.Read().Entries.Count==entries,
                 "Ui_ImportShowsAnUnsavedDraftAndWritesNothing");
             check(view.Compatibility(view.Current!).Compatible&&Texts(view).Any(t=>t.Contains("Compatible con este proyecto")),"Ui_CompatibilityIsShownForTheOpenProject");
+            check(ProfileManagerView.Unusable(1)=="1 operación no se puede aplicar"&&ProfileManagerView.Unusable(2)=="2 operaciones no se pueden aplicar","Ui_UnusableCountAgreesInNumber");
             Capture(view,1280,800,"perfiles-importado");
             view.SaveDraft();
             check(!view.Dirty&&view.Entries.Count==1&&library.Contains(d),"Ui_SaveStoresTheDraftInTheLibrary");
@@ -366,6 +368,47 @@ internal static class ProfileManagerChecks
             check(Same(before,Files(f)),"Production_UndoRestoresTheProject");
         }
         finally{Directory.Delete(root,true);}
+    }
+
+    /// <summary>
+    /// P1.7: data of earlier versions in the manager. A history whose entries describe no operation (every entry before Historial V3) is refused
+    /// with the way to the classic recipe, and nothing changes; a recipe file with its CSV beside it is imported with that CSV.
+    /// </summary>
+    private static void Earlier(Action<bool,string> check)
+    {
+        using var f=Project(GameVersion.USUM);
+        string root=Temp("earlier");
+        try
+        {
+            string banner=Path.Combine(f.Root,Banner.Replace('/','\\'));byte[] was=File.ReadAllBytes(banner);byte[] now=(byte[])was.Clone();now[0]^=0x5A;
+            f.Session.History.Commit([new FileChange(banner,was,now)],"Editor anterior","Cambio sin describir",[],new Dictionary<string,string>{{"Scope","All"}});
+            var before=Files(f);int entries=f.Session.History.Read().Entries.Count;
+            var view=new ProfileManagerView(f.Session,new GlobalTemplateView(f.Session),null,new ProfileLibrary(Path.Combine(root,"biblioteca")),null,()=>Now);
+            Layout(view,1280,800);
+            // In automated checks the error dialog throws instead of showing; the status line was written before it, as the user sees it.
+            string? dialog=null;
+            try{Buttons(view).First(b=>b.Content as string=="Crear desde el historial").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
+            catch(InvalidOperationException e)when(e.Message.StartsWith("Perfiles:",StringComparison.Ordinal)){dialog=e.Message;}
+            Pump();
+            check(dialog is not null&&dialog.Contains("«Cargar»")&&view.Current is null&&view.StatusText.Contains("entry-undescribed")&&view.StatusText.Contains("«Receta clásica (Global Template)»")&&
+                  Same(before,Files(f))&&f.Session.History.Read().Entries.Count==entries,"Ui_EarlierHistoryRefusedWithTheClassicWay");
+            Capture(view,1280,800,"perfiles-historial-anterior");
+
+            string csv="Entry,Pokemon,HP\n1,,90\n";byte[] csvBytes=Encoding.UTF8.GetBytes(csv);
+            var gt=GlobalTemplateDocument.Empty("USUM",7);
+            NativeMasterBatchBridge.Capture(gt,new MasterBatchState(BatchAction.MoveRandomize,new(){MoveTypes=true},0),7);
+            gt.SetSection("Actions",new JsonArray(new JsonObject{["Id"]="moves.randomize",["Parameters"]=new JsonObject()}));
+            gt.SetSection("Assets",new JsonArray(new JsonObject{["Role"]="pokemon-stats",["FileName"]="stats.csv",["Sha256"]=ProjectHistory.Hash(csvBytes)}));
+            string folder=Path.Combine(root,"recetas");Directory.CreateDirectory(folder);string recipe=Path.Combine(folder,"receta anterior.json");
+            File.WriteAllText(recipe,gt.ToJson(),new UTF8Encoding(false));File.WriteAllBytes(Path.Combine(folder,"stats.csv"),csvBytes);
+            byte[] bytes=File.ReadAllBytes(recipe);
+            view.ImportPath(recipe);Layout(view,1280,800);
+            check(view.Current is {} d&&d.Embedded.ContainsKey(ProjectHistory.Hash(csvBytes))&&view.Selection.Count==d.Operations.Length&&d.Operations.All(o=>o.Coverage.Omitted.All(x=>!x.What.StartsWith("dependency:",StringComparison.Ordinal)))&&
+                  view.Snapshot().Notes.Any(n=>n.Contains("stats.csv",StringComparison.Ordinal))&&File.ReadAllBytes(recipe).AsSpan().SequenceEqual(bytes)&&Same(before,Files(f)),
+                  "Ui_RecipeImportedWithTheCsvBesideIt");
+            Capture(view,1280,800,"perfiles-receta-anterior");
+        }
+        finally{try{Directory.Delete(root,true);}catch(IOException){}}
     }
 
     private static void MainWindowRoute(Action<bool,string> check)

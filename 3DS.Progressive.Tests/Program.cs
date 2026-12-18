@@ -197,6 +197,15 @@ if(args.Length==3&&args[0]=="--profile-batch-real")
     await ProfileBatchReal.Run(args[1],args[2],Check);
     Console.WriteLine($"Completed {checks} profile-based Batch checks on a real extraction (two ROMs, repetition of one ROM, equivalence with the runner, source unchanged; not in game).");return;
 }
+if(args.Length>=3&&args[0]=="--profile-migration-real")
+{
+    // No TestState: the copies keep their history next to them, as in the application. Every check runs; failures are listed at the end.
+    var failed=new List<string>();
+    ProfileMigrationReal.Run(args[1],args[2..],(ok,name)=>{if(ok)Check(true,name);else{failed.Add(name);Console.WriteLine("FAIL: "+name);}});
+    Console.WriteLine($"Completed {checks} migration checks on copies of real data ({failed.Count} failed; originals only read; not in game).");
+    if(failed.Count>0){Environment.ExitCode=1;}
+    return;
+}
 if(args.Length==3&&args[0]=="--profile-v2-real")
 {
     using var realState=new TestState();await ProfileRealAccreditation.Run(args[1],args[2],Check);
@@ -399,6 +408,7 @@ if(args.Length==1&&args[0]=="--profile-manager-only")
 {
     Exception? failure=null;var thread=new Thread(()=>{try{ProfileManagerChecks.Run(Check);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();Console.WriteLine($"Completed {checks} profile manager checks (P1.5: library, import of every format, edits, selection, seeds, plan, apply, undo/redo, view and captures; synthetic executors and the production legacy engine on synthetic projects, no ROM, not in game).");return;
 }
+if(args.Length==1&&args[0]=="--profile-integration-only"){ProfileIntegrationChecks.Run(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} profile integration checks (editor → Historial V3 → Profile V2 → library → export/import → runner and Batch → Historial V3, undo/redo, migration of older histories and recipe assets; synthetic, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-batch-only")
 {
     Exception? failure=null;var thread=new Thread(()=>{try{ProfileBatchChecks.Run(Check);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();Console.WriteLine($"Completed {checks} profile-based Batch checks (P1.6: plan, per-ROM dr-seed-1 seeds, several ROMs, repetition from the manifest, equivalence with the runner, recorded and regenerated seeds, converted recipe through the legacy engine, selection, failures, cancellation, isolated copies, view and captures; synthetic projects and a stand-in rebuild, no ROM, not in game).");return;

@@ -71,7 +71,22 @@ internal sealed class ProfileLibrary(string root)
     /// Reads any supported file as a Profile V2 draft: Profile V2 as is (strict reader), Profile V1 and Global Template v1 with the P1.4-B
     /// converters, and an exported history with <see cref="ProfileV2FromHistory"/>. Pure: the source file is only read.
     /// </summary>
-    internal static ProfileImport Import(byte[] bytes,string family,DateTime utcNow,string? name=null)
+    internal static ProfileImport Import(byte[] bytes,string family,DateTime utcNow,string? name=null)=>Import(bytes,family,utcNow,name,null);
+
+    /// <summary>
+    /// <see cref="Import(byte[],string,DateTime,string?)"/> of a file chosen by the user. A Global Template or Profile V1 recipe asset without embedded
+    /// content (Preview 4 and earlier kept CSVs and lists next to the recipe) is incorporated when the same file, by name and SHA-256, is next to it
+    /// or in its <c>custom_balance_templates</c> or <c>Templates</c> folder, as the classic recipe finds it. The file is only read.
+    /// </summary>
+    internal static ProfileImport ImportFile(string path,string family,DateTime utcNow,string? name=null)
+    {
+        string folder=System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!;
+        string[] folders=[folder,System.IO.Path.Combine(folder,"custom_balance_templates"),System.IO.Path.Combine(folder,"Templates")];
+        byte[]? Asset(string file,string sha)=>OptionalTemplates.FindAsset(folders,file,sha) is {} found&&OptionalTemplates.Sha256(found).Equals(sha,StringComparison.OrdinalIgnoreCase)?File.ReadAllBytes(found):null;
+        return Import(File.ReadAllBytes(path),family,utcNow,name,Asset);
+    }
+
+    private static ProfileImport Import(byte[] bytes,string family,DateTime utcNow,string? name,Func<string,string,byte[]?>? asset)
     {
         string text;
         try{text=new UTF8Encoding(false,true).GetString(bytes).TrimStart('﻿');}
@@ -80,7 +95,7 @@ internal sealed class ProfileLibrary(string root)
         try{root=JsonNode.Parse(text);}
         catch(JsonException e){throw new ProfileV2Exception("json-invalid","El archivo no es JSON válido: "+e.Message);}
         if(root is not JsonObject o)throw new ProfileV2Exception("json-invalid","El archivo no contiene un objeto JSON.");
-        var options=new ProfileV2ConversionOptions(utcNow,family,name);
+        var options=new ProfileV2ConversionOptions(utcNow,family,name,Asset:asset);
         if(o["format"] is JsonValue f&&f.GetValueKind()==JsonValueKind.String&&f.GetValue<string>()==ProfileV2.Format)
         {
             if(o["version"] is JsonValue v&&v.TryGetValue(out int version)&&version==ShareableProfile.Version)

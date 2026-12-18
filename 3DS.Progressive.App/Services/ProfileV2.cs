@@ -535,7 +535,8 @@ internal static class ProfileV2
     {
         var c=(registry??ProfileOperationRegistry.Default).Find(op.Type);
         bool known=c is not null&&c.Type.Knows(op.Algo),valid=false;
-        if(known)try{Config(c!,op.Config,"");valid=true;}catch(ProfileV2Exception){}
+        // The configuration is valid with the contents the operation declares (P1.7: as the runner checks it), never without them.
+        if(known)try{Config(c!,op.Config,"",op.Embedded);valid=true;}catch(ProfileV2Exception){}
         return new(known,valid,known&&c!.Executable,op.Reproduction.Potential,false);
     }
 

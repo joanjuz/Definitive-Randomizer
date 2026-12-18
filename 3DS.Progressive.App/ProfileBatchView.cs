@@ -494,7 +494,7 @@ internal sealed class ProfileBatchView : UserControl
     internal void ImportPath(string path)
     {
         if(Busy())return;
-        var imported=ProfileLibrary.Import(File.ReadAllBytes(path),_project.GameName,DateTime.UtcNow,Path.GetFileNameWithoutExtension(path) is {Length:>0 and <=120} n?n:null);
+        var imported=ProfileLibrary.ImportFile(path,_project.GameName,DateTime.UtcNow,Path.GetFileNameWithoutExtension(path) is {Length:>0 and <=120} n?n:null);
         Show(imported.Document,"import");
         _status.Text=$"Importado de {ProfileLibrary.SourceTitle(imported.SourceFormat)}: «{imported.Document.Name}». No se guarda en la biblioteca; el archivo original no cambia.";
     }

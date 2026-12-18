@@ -100,8 +100,10 @@ internal static class ProfileV2FromHistory
             if(_ops.Count==0)
             {
                 var codes=_diagnostics.Where(d=>!d.Informational).GroupBy(d=>d.Code).Select(g=>g.Key+" ×"+g.Count().ToString(CultureInfo.InvariantCulture));
+                bool older=_diagnostics.Any(d=>d.Code=="entry-undescribed");
                 throw new ProfileV2Exception("history-nothing-portable","El historial no contiene ninguna operación que un perfil pueda llevar"+
-                    (_effective.Count==0?" (no hay entradas vigentes).":": "+string.Join(", ",codes)+"."));
+                    (_effective.Count==0?" (no hay entradas vigentes).":codes.Any()?": "+string.Join(", ",codes)+".":" (solo deshacer, rehacer o registros sin operación).")+
+                    (older?" Las entradas anteriores a esta versión no describen su operación: crea la receta en «Receta clásica (Global Template)» con «Crear desde historial» (o «Cargar» si es un historial exportado), guárdala e impórtala como perfil.":""));
             }
             return new(Document(),_notes,_diagnostics);
         }
