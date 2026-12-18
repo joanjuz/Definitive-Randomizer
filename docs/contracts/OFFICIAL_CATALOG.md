@@ -2,12 +2,13 @@
 
 Contrato de la aplicación para distribuir perfiles oficiales. No forma parte de [Profile V2](PROFILE_V2.md) ni lo modifica: cada perfil oficial es un documento Profile V2 ordinario, y este manifiesto lo describe, lo protege con su SHA-256 y elige qué documento y qué operaciones corresponden a un proyecto.
 
-**Estado:** el servicio de carga, validación y selección, comprobado con datos sintéticos (`--official-catalog-only`), y el primer catálogo real, OF-03, en `profiles/official/` (P2.2-C). El catálogo todavía no está conectado a la aplicación ni a su paquete, y el gestor de perfiles no lo muestra. Código: `OfficialCatalog.cs` (`3DS.Progressive.App/Services`).
+**Estado:** el servicio de carga, validación y selección, comprobado con datos sintéticos (`--official-catalog-only`); el primer catálogo real, OF-03, en `profiles/official/` (P2.2-C), y su distribución dentro de la aplicación con la sección «Oficiales» del gestor de perfiles (P2.2-D). Código: `OfficialCatalog.cs` (`3DS.Progressive.App/Services`) y `ProfileManagerView.cs`.
 
 ## Distribución
 
 - Los documentos y el manifiesto `official-profiles.json` son recursos **de solo lectura** de la aplicación. El servicio solo lee: nunca repara, reescribe ni completa un recurso.
 - El catálogo va ligado a la versión de la aplicación. Un manifiesto con otra `appVersion` se rechaza (`catalog-version`). Un documento oficial que el catálogo cargado no lista (de otra versión o editado) es un perfil de usuario: `Official(documento)` devuelve `null`.
+- La aplicación incrusta `profiles/official/*` byte a byte como recursos (`ThreeDS.Progressive.OfficialCatalog.<archivo>`) y los carga una vez con `OfficialCatalogResources`, que usa `Load(byte[], Func<string, byte[]?>)`. Si la carga falla (huella, versión o formato), la aplicación sigue funcionando: el gestor muestra el motivo en una línea y no ofrece perfiles oficiales.
 
 ## Manifiesto
 
@@ -121,6 +122,16 @@ Cada documento solo lleva configuración, identidades, huellas (SHA-256) y posic
 - Quedan fuera las clases de entrenador de X/Y: sobre un juego limpio no cambian nada.
 - Al documento de Zafiro Alfa no le pasa nada si se aplica a Rubí Omega (da Rubí Omega sin caramelo). La selección por título del catálogo es la que lo impide.
 
+## Sección «Oficiales» del gestor
+
+El gestor de perfiles muestra, encima de la biblioteca, los perfiles del catálogo para la familia del proyecto abierto. Para cada uno elige el documento con `Select` y el Title ID de la cabecera NCCH (`TitleIdOf`). Si la familia tiene un documento por título y el título no se identifica, el perfil aparece como no disponible, con el motivo.
+
+- **Solo lectura (D-11).** Un perfil oficial se abre en el mismo panel que los perfiles de usuario, pero sin editar, guardar, reemplazar ni retirar, y sin marcar operaciones sueltas. La selección la fijan la selección por defecto y los complementos.
+- **Lo que se muestra:** nombre, descripción, documento y título; estado `complete` o `reduced`, con las piezas ausentes como primer aviso; operaciones; complementos con lo que añaden, sus variantes, sus conflictos y sus avisos. Una combinación incompatible se rechaza con su código y la selección no cambia.
+- **Ejecutar.** Planificar y aplicar siguen el mismo camino que un perfil de usuario (`ProfileRunner`): no hay una ruta de ejecución propia. Cada ejecución sortea una semilla maestra nueva (D-02), que aparece en el plan y queda en el historial con la aplicación (`HistoryApplication.Master`).
+- **Duplicar para editar (D-11).** `ProfileV2.Duplicate` crea una copia con identidad nueva, el nombre con «(copia)» y `provenance.duplicatedFrom` igual a la identidad oficial. Se guarda en la biblioteca del usuario, donde es un perfil de usuario: `Official(copia)` devuelve `null`.
+- **Otra versión (D-12).** Si el catálogo no corresponde a la versión de la aplicación, la sección lo dice en una línea y no ofrece nada que ejecutar.
+
 ## Herramienta de autoría
 
 Los documentos se generan con el runner, nunca con la aplicación:
@@ -149,6 +160,6 @@ La evidencia, sobre copias de los ocho títulos:
 
 ## Límites
 
-- Solo OF-03. La sección «Oficiales» del gestor, «Duplicar para editar» y la distribución con la aplicación llegarán más adelante.
-- `--official-catalog-only` valida el catálogo real sin juego (lectura, identidades, contenido y selección). La planificación y la aplicación sobre extracciones reales son evidencia de la herramienta de autoría, no del CI. Sin pruebas jugadas ni calibración.
+- Solo OF-03. Batch todavía no ofrece los perfiles oficiales: se ejecutan desde el gestor.
+- `--official-catalog-only` valida el catálogo real sin juego (lectura, identidades, contenido y selección), y `--profile-manager-only`, los recursos incrustados y la sección con datos sintéticos. La planificación y la aplicación sobre extracciones reales (`--official-catalog-evidence`, `--official-catalog-manager`) quedan fuera del CI. Sin pruebas jugadas ni calibración.
 - Un cambio de versión de la aplicación exige volver a generar el catálogo (`catalog-version`).

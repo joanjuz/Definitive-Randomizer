@@ -39,7 +39,7 @@ internal static class ProfileSecondaryChecks
         GarcTransaction.RebuildPersonalMaster(personal);
         File.WriteAllBytes(f.PersonalPath,GarcTransaction.Build(File.ReadAllBytes(f.PersonalPath),f.Game.GetGARCReference("personal"),personal));
     }
-    private static void FieldItems7Setup(Fixture f)
+    internal static void FieldItems7Setup(Fixture f)
     {
         ModuleChecks.CreateArchives(f);
         // Distinct items, so any shuffle changes something.

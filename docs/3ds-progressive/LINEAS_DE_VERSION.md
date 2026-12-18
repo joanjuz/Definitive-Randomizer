@@ -31,6 +31,15 @@ Detalle y evidencia de cada función: [RELEASE_1.1.0_PREVIEW_2.md](RELEASE_1.1.0
 - Cada número de versión corresponde a un único paquete. Una corrección de la estable sube el parche (`1.0.1`); una nueva compilación de acceso anticipado sube el número de preview (`1.1.0-preview.2`).
 - Los dos paquetes se generan con `tools/Publish-Preview.ps1` desde un checkout limpio del commit exacto; cada uno incluye `VERSION.txt`, `BUILD_PROVENANCE.json`, `SHA256SUMS.txt` y sus notas.
 
+## Subir la versión con el catálogo oficial
+
+Desde Preview 5, cada paquete lleva incrustado el catálogo de perfiles oficiales de `profiles/official/`, ligado a la versión exacta de la aplicación ([OFFICIAL_CATALOG.md](../contracts/OFFICIAL_CATALOG.md)). Si la versión sube sin regenerarlo, la aplicación no carga el catálogo y el gestor solo muestra el aviso de versión. Por eso, en el mismo cambio:
+
+1. **Subir la versión** en `3DS.Progressive.App.csproj` y `tools/Publish-Preview.ps1`.
+2. **Regenerar el catálogo** con el runner de esa versión: `--official-catalog-author <salida> <trabajo> <X> <Y> <OR> <AS> <Sol> <Luna> <US> <UM> relearner`, sobre extracciones limpias que solo se leen.
+3. **Verificar huellas y escáner.** Generar dos veces da los mismos bytes. `--official-catalog-evidence` aplica cada documento sobre copias. `--official-catalog-only` y `--profile-manager-only` comprueban el escáner de contenido, los SHA-256 del manifiesto y los recursos incrustados. Ningún documento puede llevar datos del juego.
+4. **Commit** de la versión y de `profiles/official/` juntos, en el mismo PR.
+
 ## Licencia y acceso anticipado
 
 El acceso anticipado se refiere al momento en que se entrega una compilación. No cambia los derechos de quien la recibe: la GPLv3 le permite usar, estudiar, modificar y redistribuir el programa, y recibir el código fuente correspondiente. El código de las dos líneas está en este repositorio público, y cada entrega incluye además el código fuente del commit compilado. No hay activación, cuentas, DRM ni funciones bloqueadas.

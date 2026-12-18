@@ -38,6 +38,7 @@ internal static class RunnerCatalog
         new("--profile-batch-real","<extracción 3DS (solo lectura)> <carpeta nueva de salida>",RunnerCategory.Real,false),
         new("--official-catalog-author","<salida nueva> <trabajo nuevo> <X> <Y> <OR> <AS> <Sol> <Luna> <US> <UM> [relearner] (extracciones limpias, solo lectura)",RunnerCategory.Real,false),
         new("--official-catalog-evidence","<catálogo> <trabajo nuevo> <X> <Y> <OR> <AS> <Sol> <Luna> <US> <UM> [<capturados>]",RunnerCategory.Real,false),
+        new("--official-catalog-manager","<trabajo nuevo> <X> <OR> <Sol> <UM> (extracciones limpias, solo lectura)",RunnerCategory.Real,false),
         new("--official-catalog-relearner","<trabajo nuevo> <US> <UM> (extracciones limpias, solo lectura)",RunnerCategory.Real,false),
         new("--profile-migration-real","<carpeta nueva de trabajo> <proyecto, Global Template, perfil o historial exportado>…",RunnerCategory.Real,false),
         new("--seed-matrix-real","<extracción 3DS verificada (solo lectura)> <carpeta nueva de salida>",RunnerCategory.Real,false),

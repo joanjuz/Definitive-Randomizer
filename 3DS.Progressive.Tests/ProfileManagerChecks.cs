@@ -1,4 +1,5 @@
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Windows;
@@ -85,6 +86,7 @@ internal static class ProfileManagerChecks
             Selection(check);
             Ui(check);
             Earlier(check);
+            Officials(check);
         }
         finally{Environment.SetEnvironmentVariable(ProfileLibrary.RootVariable,previous);Directory.Delete(isolated,true);}
     }
@@ -426,6 +428,244 @@ internal static class ProfileManagerChecks
         finally{main.Close();}
     }
 
+    // ---- official catalog (P2.2-D) ---------------------------------------------------------------------------------------
+
+    private static readonly (GameVersion Version,ulong Title,string File)[] OfficialTitles=
+    [
+        (GameVersion.XY,0x0004000000055D00UL,"OF-03.XY.X.drprofile.json"),(GameVersion.XY,0x0004000000055E00UL,"OF-03.XY.Y.drprofile.json"),
+        (GameVersion.ORAS,0x000400000011C400UL,"OF-03.ORAS.OR.drprofile.json"),(GameVersion.ORAS,0x000400000011C500UL,"OF-03.ORAS.AS.drprofile.json"),
+        (GameVersion.SM,0x0004000000164800UL,"OF-03.SM.drprofile.json"),(GameVersion.SM,0x0004000000175E00UL,"OF-03.SM.drprofile.json"),
+        (GameVersion.USUM,0x00040000001B5000UL,"OF-03.USUM.US.drprofile.json"),(GameVersion.USUM,0x00040000001B5100UL,"OF-03.USUM.UM.drprofile.json"),
+    ];
+    /// <summary>A project whose NCCH header names <paramref name="title"/>, as an extraction leaves it; none when null.</summary>
+    private static Fixture Titled(GameVersion version,ulong? title)
+    {
+        var f=Project(version);
+        if(title is {} t)File.WriteAllBytes(Path.Combine(f.Root,"HeaderNCCH0.bin"),ProfileGameplayChecks.Ncch(t));
+        return f;
+    }
+    private static ProfileManagerView Manager(Fixture f,ProfileLibrary library,ProfileExecutorRegistry? executors=null,OfficialCatalogState? catalog=null)=>
+        new(f.Session,new GlobalTemplateView(f.Session),null,library,executors,()=>Now,catalog);
+
+    /// <summary>
+    /// P2.2-D: the catalog shipped in the application (embedded byte for byte), the «Oficiales» section for each title, read-only display,
+    /// «Duplicar para editar», a catalog of another version, the reduced warning, add-ons with conflicts and variants, and a run through
+    /// the same runner as a user profile. Synthetic projects; the real catalog plans and runs on extraction copies outside this suite.
+    /// </summary>
+    private static void Officials(Action<bool,string> check)
+    {
+        string root=Temp("official");
+        try
+        {
+            void Guard(string name,Action body){try{body();}catch(Exception e){check(false,name+": "+e.GetType().Name+" "+e.Message);}}
+            Guard("Official_Resources",()=>OfficialResources(check));
+            Guard("Official_Titles",()=>OfficialSelectionPerTitle(check,root));
+            Guard("Official_ReadOnly",()=>OfficialReadOnlyAndDuplicate(check,root));
+            Guard("Official_Version",()=>OfficialOtherVersion(check,root));
+            Guard("Official_Synthetic",()=>OfficialSyntheticRun(check,root));
+        }
+        finally{try{Directory.Delete(root,true);}catch(IOException){}}
+    }
+
+    private static void OfficialResources(Action<bool,string> check)
+    {
+        var shipped=OfficialCatalogResources.Current;
+        check(shipped.Catalog is not null&&shipped.Code is null,"Official_EmbeddedCatalogLoads "+shipped.Code+" "+shipped.Error);
+        if(shipped.Catalog is null)return;
+        var entries=shipped.Catalog.Manifest.Profiles.SelectMany(p=>p.Families).SelectMany(x=>x.Documents).ToArray();
+        check(entries.Length==7&&entries.All(e=>OfficialCatalogResources.Read(e.File) is {} b&&Convert.ToHexString(SHA256.HashData(b))==e.Sha256),
+            "Official_EmbeddedDocumentsHaveTheManifestFingerprints ("+entries.Length+")");
+        var names=OfficialCatalogResources.Names;
+        check(names.SequenceEqual(entries.Select(e=>e.File).Append(OfficialCatalog.ManifestFile).Order(StringComparer.Ordinal)),"Official_OnlyTheCatalogIsEmbedded ("+string.Join(", ",names)+")");
+        string? folder=OfficialCatalogRuntimeChecks.CatalogFolder();
+        check(folder is not null&&names.All(n=>File.ReadAllBytes(Path.Combine(folder,n)).AsSpan().SequenceEqual(OfficialCatalogResources.Read(n))),"Official_EmbeddedBytesAreTheRepositoryFiles");
+        check(OfficialCatalogResources.Read("no-existe.json") is null,"Official_AnAbsentResourceIsNull");
+    }
+
+    /// <summary>The section of the manager chooses the document of every title from the project's NCCH header (D-03 c).</summary>
+    private static void OfficialSelectionPerTitle(Action<bool,string> check,string root)
+    {
+        int n=0;
+        foreach(var (version,title,file) in OfficialTitles)
+        {
+            using var f=Titled(version,title);
+            var view=Manager(f,new ProfileLibrary(Path.Combine(root,"t"+n++)));Layout(view,1280,800);
+            var only=view.Officials.SingleOrDefault();
+            check(only is {Key:"OF-03",Problem:null}&&only.Selection?.Entry.File==file&&view.OfficialNotice.Length==0&&view.Current is null,
+                $"Official_Title{title:X16}SelectsItsDocumentInTheManager ({only?.Selection?.Entry.File??only?.Problem})");
+        }
+        using var bare=Titled(GameVersion.USUM,null);
+        var unknown=Manager(bare,new ProfileLibrary(Path.Combine(root,"t-bare")));
+        unknown.OpenOfficial("OF-03");
+        check(unknown.Officials.Single() is {Selection:null,Problem:{Length:>0}}&&unknown.Current is null&&unknown.StatusText.Contains("No se puede abrir"),
+            "Official_WithoutATitleThePerTitleDocumentIsNotGuessed");
+    }
+
+    private static void OfficialReadOnlyAndDuplicate(Action<bool,string> check,string root)
+    {
+        using var f=Titled(GameVersion.USUM,0x00040000001B5100UL);
+        var library=new ProfileLibrary(Path.Combine(root,"dup"));
+        var view=Manager(f,library);Layout(view,1280,800);
+        var before=Files(f);int entries=f.Session.History.Read().Entries.Count;
+        view.OpenOfficial("OF-03");Layout(view,1280,800);
+        var shown=view.Current;var official=view.CurrentOfficial;
+        check(official?.Entry.File=="OF-03.USUM.UM.drprofile.json"&&shown is not null&&!view.Dirty&&view.Selection.SetEquals(official.Selection)&&Same(before,Files(f))&&
+              f.Session.History.Read().Entries.Count==entries,"Official_OpensReadOnlyWithTheCatalogSelectionAndWritesNothing");
+        if(shown is null||official is null)return;
+        string[] labels=Buttons(view).Select(b=>b.Content as string??"").ToArray();
+        check(labels.Contains("Duplicar para editar")&&!labels.Any(l=>l is "Guardar en la biblioteca" or "Guardar cambios" or "Duplicar" or "Exportar…" or "Exportar como Global Template…" or "Retirar de la biblioteca…"),
+            "Official_OnlyDuplicateForEditingIsOffered ("+string.Join(", ",labels.Where(l=>l.Length>0))+")");
+        check(!Descendants<TextBox>(view).Any()&&Texts(view).Any(t=>t=="Oficial · solo lectura")&&Texts(view).Any(t=>t.Contains("Completo: incluye todas las piezas")),"Official_SummaryHasNoEditableField");
+        Capture(view,1280,800,"perfiles-oficial");
+        SelectTab(view,1);Layout(view,1280,800);
+        var grid=Descendants<DataGrid>(view).First();string[] opLabels=Buttons(view).Select(b=>b.Content as string??"").ToArray();
+        check(grid.Columns[0].IsReadOnly&&!opLabels.Any(l=>l is "Marcar todas" or "Desmarcar todas" or "Quitar del perfil…"),"Official_OperationsCannotBeTickedRemovedOrRenamed");
+        Capture(view,1280,800,"perfiles-oficial-operaciones");
+        string sha=shown.Integrity.DocumentSha256;var selection=view.Selection.ToArray();
+        view.SaveDraft();view.Edit(x=>ProfileEditing.Metadata(x,"Otro","","",Now),"x");view.Toggle(selection[0],false);view.SetSelection([]);
+        check(ReferenceEquals(view.Current,shown)&&view.Current!.Integrity.DocumentSha256==sha&&view.Selection.SetEquals(selection)&&library.List().Count==0&&!view.Dirty&&view.StatusText.Contains("solo lectura"),
+            "Official_EditsSavesAndSelectionChangesAreRefused");
+        foreach(var (w,h) in new[]{(1093,614),(1536,864)})
+            foreach(int tab in new[]{0,1,2,3})
+            {
+                SelectTab(view,tab);Layout(view,w,h);
+                var issues=VisualAudit.Inspect(view).ToArray();
+                check(issues.Length==0,$"Official_NoClippingAt{w}x{h}Tab{tab} "+string.Join(" | ",issues));
+            }
+        SelectTab(view,3);Capture(view,1280,800,"perfiles-oficial-aplicar");
+
+        var copy=view.DuplicateOfficial();Layout(view,1280,800);
+        check(copy is not null&&copy.Id!=shown.Id&&copy.Provenance.DuplicatedFrom==shown.Id&&copy.Name==shown.Name+" (copia)"&&library.Contains(copy)&&view.Entries.Count==1&&
+              view.CurrentOfficial is null&&!view.Dirty&&view.Current?.Id==copy.Id&&view.Selection.SetEquals(official.Selection),"Official_DuplicateSavesAUserCopyWithANewIdentity");
+        var catalog=OfficialCatalogResources.Current.Catalog!;
+        check(copy is not null&&catalog.Official(copy) is null&&catalog.Official(shown) is not null&&catalog.Documents[official.Entry.File].Integrity.DocumentSha256==sha,
+            "Official_TheCopyIsAUserProfileAndTheOfficialDocumentIsUnchanged");
+        labels=Buttons(view).Select(b=>b.Content as string??"").ToArray();
+        view.Edit(x=>ProfileEditing.Metadata(x,"Mi OF-03","","",Now),"ok");
+        check(labels.Contains("Guardar cambios")&&labels.Contains("Retirar de la biblioteca…")&&view.Current?.Name=="Mi OF-03"&&view.Dirty,"Official_TheCopyCanBeEdited");
+        check(Same(before,Files(f))&&f.Session.History.Read().Entries.Count==entries,"Official_DuplicatingChangesNeitherTheProjectNorItsHistory");
+    }
+
+    private static void OfficialOtherVersion(Action<bool,string> check,string root)
+    {
+        using var f=Titled(GameVersion.USUM,0x00040000001B5100UL);
+        var state=OfficialCatalogResources.Load("0.0.0-otra");
+        check(state is {Catalog:null,OtherVersion:true},"Official_ACatalogOfAnotherVersionDoesNotLoad ("+state.Code+")");
+        var view=Manager(f,new ProfileLibrary(Path.Combine(root,"ver")),catalog:state);Layout(view,1280,800);
+        check(view.Officials.Count==0&&view.OfficialNotice.Contains("no corresponde a esta versión")&&Texts(view).Any(t=>t.Contains("no corresponde a esta versión")),
+            "Official_AnotherVersionIsExplainedInOneLine");
+        Capture(view,1280,800,"perfiles-oficial-otra-version");
+        view.OpenOfficial("OF-03");
+        check(view.Current is null&&view.LastPlan is null&&view.StatusText.Contains("no está disponible"),"Official_AnotherVersionCannotRun");
+        var broken=Manager(f,new ProfileLibrary(Path.Combine(root,"rota")),catalog:new OfficialCatalogState(null,"document-altered","La huella no coincide."));
+        check(broken.Officials.Count==0&&broken.OfficialNotice.Contains("No se pudo cargar el catálogo (document-altered)"),"Official_ALoadFailureIsShownAndTheManagerWorks");
+    }
+
+    /// <summary>The synthetic catalog: a reduced family warns first; add-ons show and enforce their conflicts and variants; a run uses the runner.</summary>
+    private static void OfficialSyntheticRun(Action<bool,string> check,string root)
+    {
+        var catalog=OfficialCatalogChecks.SyntheticState();
+        using(var f=Titled(GameVersion.SM,0x0004000000164800UL))
+        {
+            var synthetic=new Synthetic();var executors=new ProfileExecutorRegistry([synthetic]);
+            var view=Manager(f,new ProfileLibrary(Path.Combine(root,"sm")),executors,catalog);Layout(view,1280,800);
+            check(view.Officials.Select(o=>o.Key).SequenceEqual(["OF-90"])&&view.Officials[0].Selection is {Reduced:true},"Official_AReducedFamilyIsListed");
+            view.OpenOfficial("OF-90");Layout(view,1280,800);
+            string? first=view.CurrentOfficial?.Warnings.FirstOrDefault();
+            check(first is not null&&first.Contains("reducido")&&first.Contains("Player Level Caps")&&Texts(view).FirstOrDefault(t=>t.StartsWith("⚠",StringComparison.Ordinal))=="⚠  "+first&&
+                  Texts(view).Any(t=>t.StartsWith("Reducido",StringComparison.Ordinal)),"Official_ReducedIsTheFirstWarning");
+            Capture(view,1280,800,"perfiles-oficial-reducido");
+            var before=Files(f);
+            view.MakePlan();var plan=view.LastPlan;
+            check(plan is {Executable:true,Master:not null}&&Same(before,Files(f)),"Official_PlansThroughTheRunnerWithANewSeed"+(plan is null?"":" "+string.Join(" | ",plan.Problems.Select(p=>p.Code+": "+p.Message))));
+            if(plan?.Master is not {} master)return;
+            SelectTab(view,3);Layout(view,1280,800);
+            check(Texts(view).Any(t=>t.Contains("Semilla de la aplicación: "+DrSeed.Format(master))),"Official_TheSeedIsShownInThePlan");
+            var report=Wait(view.ApplyAsync());
+            var app=ProfileApplications.List(f.Session).SingleOrDefault();
+            check(report is not null&&report.Master==DrSeed.Format(master)&&synthetic.Ran.SequenceEqual(plan.Operations.Select(o=>o.Id))&&app?.ProfileId==view.CurrentOfficial?.Document.Id&&
+                  !Same(before,Files(f))&&view.CurrentOfficial is not null&&Idle(view),"Official_RunsLikeAUserProfile");
+            var masters=f.Session.History.ReadExtended().Applications.Values.Where(a=>a.ProfileId==app?.ProfileId).Select(a=>a.Master).ToArray();
+            check(report is not null&&masters.SequenceEqual([report.Master]),"Official_TheSeedIsRecordedInTheHistory");
+            var reopened=Manager(f,new ProfileLibrary(Path.Combine(root,"sm")),executors,catalog);reopened.Restore(view.Snapshot());Layout(reopened,1280,800);
+            check(reopened.CurrentOfficial?.Profile.Key=="OF-90"&&!reopened.Dirty&&reopened.LastReport==report,"Official_StateSurvivesTheProjectReload");
+            view.MakePlan();
+            check(view.LastPlan?.Master is {} again&&again!=master,"Official_EveryRunDrawsANewSeed");
+        }
+        using(var f=Titled(GameVersion.USUM,0x00040000001B5000UL))
+        {
+            var view=Manager(f,new ProfileLibrary(Path.Combine(root,"us")),new ProfileExecutorRegistry([new Synthetic()]),catalog);
+            view.OpenOfficial("OF-90");Layout(view,1280,800);
+            var s=view.CurrentOfficial;
+            check(s is {Reduced:false,Addons.Count:0}&&s.Entry.File=="OF-90.USUM.US.drprofile.json"&&Texts(view).Any(t=>t.Contains("Incompatible con: «Combates inversos»"))&&
+                  Texts(view).Any(t=>t.StartsWith("Variante",StringComparison.Ordinal)&&t.Contains("sustituye"))&&Descendants<CheckBox>(view).Count(c=>c.Content is string)==4,
+                  "Official_AddonsShowTheirConflictsAndVariants");
+            Capture(view,1280,800,"perfiles-oficial-complementos");
+            if(s is null)return;
+            view.SetAddons(["boss-moves","inverse"]);Layout(view,1280,800);
+            check(view.CurrentOfficial!.Addons.Count==0&&view.StatusText.Contains("addons-conflict")&&view.Selection.SetEquals(s.Selection),"Official_ConflictingAddonsAreRefused");
+            view.SetAddons(["inverse"]);Layout(view,1280,800);
+            check(view.CurrentOfficial!.Addons.SequenceEqual(["inverse"])&&view.Selection.Contains(OfficialCatalog.OperationId("OF-90","inverse"))&&
+                  view.CurrentOfficial.Warnings.Any(w=>w.Contains("H-03"))&&Texts(view).Any(t=>t.Contains("H-03")),"Official_AnAddonAddsItsOperationsAndItsWarning");
+            view.SetAddons(["random-types","random-abilities"]);Layout(view,1280,800);
+            check(view.Selection.Contains(OfficialCatalog.OperationId("OF-90","personal-types-abilities"))&&!view.Selection.Contains(OfficialCatalog.OperationId("OF-90","personal")),
+                "Official_AVariantReplacesItsBase");
+            view.MakePlan();
+            check(view.LastPlan is {Executable:true},"Official_AVariantPlans");
+        }
+    }
+
+    /// <summary>
+    /// P2.2-D on real extractions (outside the CI): for each title, a copy of its clean extraction is opened in the manager, which must list
+    /// OF-03 with the title's document; the profile is opened read-only, planned and run from the manager (the production executors, a new
+    /// seed) with complete coverage, its application and seed are in the history, and «Duplicar para editar» saves a user copy in a library of
+    /// the work folder. Each copy is deleted afterwards; the originals are only read.
+    /// </summary>
+    internal static void Real(string work,IReadOnlyList<(string Title,string Source)> sources,Action<bool,string> check,Action<string> note)
+    {
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+        if(Application.Current is null){var app=new App();app.InitializeComponent();WpfTestHost.SuppressStartup();}
+        StudioDialog.AutomatedChecks=true;
+        var catalog=OfficialCatalogResources.Current;
+        check(catalog.Catalog is not null,"The embedded catalog loads "+catalog.Code+" "+catalog.Error);
+        if(catalog.Catalog is null)return;
+        Directory.CreateDirectory(work);
+        foreach(var (title,source) in sources)
+        {
+            string expected=OfficialCatalogAuthoring.Docs.Single(d=>d.Titles.Contains(title)).File;
+            string copy=Path.Combine(work,title);
+            if(Directory.Exists(copy))throw new IOException("La carpeta de trabajo ya contiene "+copy+".");
+            OfficialCatalogAuthoring.CopyTree(source,copy);
+            try
+            {
+                var session=GameProjectSession.Open(copy,false);
+                var library=new ProfileLibrary(Path.Combine(work,"biblioteca-"+title));
+                var view=new ProfileManagerView(session,new GlobalTemplateView(session),null,library,null,()=>DateTime.UtcNow);
+                Layout(view,1280,800);
+                var choice=view.Officials.SingleOrDefault();
+                check(choice?.Selection?.Entry.File==expected,title+": «Oficiales» lists OF-03 with "+expected+" (got "+(choice?.Selection?.Entry.File??choice?.Problem??"nothing")+")");
+                if(choice?.Selection is not {} official)continue;
+                view.OpenOfficial("OF-03");Layout(view,1280,800);
+                check(view.CurrentOfficial?.Entry.File==expected&&view.Selection.SetEquals(official.Selection),title+": opened read-only with the catalog selection ("+official.Selection.Count+" operations)");
+                view.MakePlan();var plan=view.LastPlan;
+                check(plan is {Executable:true,Master:not null},title+": plans from the manager"+(plan is null?" "+view.StatusText:" "+string.Join(" | ",plan.Problems.Select(p=>p.Code+": "+p.Message))));
+                if(plan?.Master is not {} master)continue;
+                var clock=System.Diagnostics.Stopwatch.StartNew();
+                var report=Wait(view.ApplyAsync(),3600);
+                check(report is {Coverage:"complete"}&&report.Master==DrSeed.Format(master)&&report.Units.Sum(u=>u.Operations.Length)==official.Selection.Count,
+                    title+": runs from the manager with complete coverage ["+clock.Elapsed.ToString(@"m\:ss")+"] "+(report is null?view.StatusText:string.Join("; ",report.CoverageReasons)));
+                var application=ProfileApplications.List(session).SingleOrDefault();
+                var masters=session.History.ReadExtended().Applications.Values.Where(a=>a.ProfileId==application?.ProfileId).Select(a=>a.Master).ToArray();
+                check(application is {Applied:true}&&application.ProfileId==official.Document.Id&&report is not null&&masters.SequenceEqual([report.Master]),title+": the application and its seed are in the history");
+                if(report is not null)note(title+": "+report.Units.Count+" steps, "+report.Units.Sum(u=>u.Files.Length)+" files, seed "+report.Master+", reproduction "+report.Potential);
+                var duplicate=view.DuplicateOfficial();
+                check(duplicate is not null&&duplicate.Provenance.DuplicatedFrom==official.Document.Id&&library.Contains(duplicate)&&catalog.Catalog.Official(duplicate) is null&&view.CurrentOfficial is null,
+                    title+": «Duplicar para editar» saves a user profile");
+            }
+            finally{try{Directory.Delete(copy,true);}catch(IOException e){note("No se pudo borrar "+copy+": "+e.Message);}}
+        }
+    }
+
     // ---- helpers ----------------------------------------------------------------------------------------------------------
 
     /// <summary>No run, and every control a run disables is usable again (plan only for a compatible profile).</summary>
@@ -433,7 +673,7 @@ internal static class ProfileManagerChecks
         v.DetailTabs is {} d&&d.Items.OfType<TabItem>().All(t=>t.IsEnabled)&&v.CancelButton is {Visibility:Visibility.Collapsed}&&
         v.PlanButton?.IsEnabled==(v.Current is {} c&&v.Compatibility(c).Compatible)&&v.ConfirmLeave();
     private static void Pump(){for(int i=0;i<4;i++){var frame=new DispatcherFrame();Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background,()=>frame.Continue=false);Dispatcher.PushFrame(frame);}}
-    private static T Wait<T>(Task<T> task){var clock=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(clock.Elapsed.TotalSeconds>120)throw new TimeoutException();Pump();Thread.Sleep(5);}return task.GetAwaiter().GetResult();}
+    private static T Wait<T>(Task<T> task,double seconds=120){var clock=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(clock.Elapsed.TotalSeconds>seconds)throw new TimeoutException();Pump();Thread.Sleep(5);}return task.GetAwaiter().GetResult();}
     private static void Wait(Task task){var clock=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(clock.Elapsed.TotalSeconds>120)throw new TimeoutException();Pump();Thread.Sleep(5);}task.GetAwaiter().GetResult();}
     private static void Layout(FrameworkElement e,double w,double h){e.Measure(new Size(w,h));e.Arrange(new Rect(0,0,w,h));e.UpdateLayout();Pump();}
     private static void SelectTab(ProfileManagerView view,int index)

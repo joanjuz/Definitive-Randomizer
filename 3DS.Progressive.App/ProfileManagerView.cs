@@ -49,6 +49,13 @@ internal sealed class ProfileManagerView : UserControl
     private readonly TextBlock _status=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0)};
     private IReadOnlyList<ProfileLibraryEntry> _entries=[];
 
+    // official catalog (P2.2-D): read-only profiles shipped with the application
+    private readonly OfficialCatalogState _catalog;
+    private readonly ListBox _officialList=new(){BorderThickness=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Stretch,MaxHeight=150};
+    private readonly TextBlock _officialNotice=new(){TextWrapping=TextWrapping.NoWrap,TextTrimming=TextTrimming.CharacterEllipsis,FontSize=11.5,Margin=new Thickness(0,0,0,4)};
+    private IReadOnlyList<OfficialChoice> _officials=[];
+    private OfficialSelection? _official;
+
     // the profile shown
     private ProfileV2Document? _doc;
     private string? _savedPath;
@@ -85,6 +92,17 @@ internal sealed class ProfileManagerView : UserControl
     internal Button? PlanButton=>_planButton;
     internal UIElement? SideActions=>_sideActions;
     internal UIElement LibraryList=>_list;
+    internal UIElement OfficialList=>_officialList;
+    /// <summary>The official profiles for the open project's family, each with its selection for the project's title or why it is not available.</summary>
+    internal IReadOnlyList<OfficialChoice> Officials=>_officials;
+    /// <summary>The one line the «Oficiales» section shows when the catalog is not available or has nothing for this game; empty otherwise.</summary>
+    internal string OfficialNotice=>_officialNotice.Text;
+    /// <summary>The official profile shown, read-only; null for a user profile.</summary>
+    internal OfficialSelection? CurrentOfficial=>_official;
+
+    /// <summary>An official profile of the catalog for the open project: its selection, or the reason it cannot be opened here.</summary>
+    internal sealed record OfficialChoice(string Key,string Name,OfficialSelection? Selection,string? Problem);
+    private const string ReadOnly="Un perfil oficial es de solo lectura. Usa «Duplicar para editar» para tener una copia tuya que puedas cambiar.";
 
     /// <summary>
     /// True while an application runs: every action that could replace, edit, save, remove or plan the shown profile, or start another
@@ -98,10 +116,11 @@ internal sealed class ProfileManagerView : UserControl
     }
 
     internal ProfileManagerView(GameProjectSession project,GlobalTemplateView recipes,Func<Task>? afterApply=null,ProfileLibrary? library=null,
-        ProfileExecutorRegistry? executors=null,Func<DateTime>? clock=null)
+        ProfileExecutorRegistry? executors=null,Func<DateTime>? clock=null,OfficialCatalogState? officialCatalog=null)
     {
         _project=project;Recipes=recipes;_afterApply=afterApply;_executors=executors;_clock=clock??(()=>DateTime.UtcNow);
         _library=library??new ProfileLibrary(ProfileLibrary.DefaultRoot);
+        _catalog=officialCatalog??OfficialCatalogResources.Current;
         SetResourceReference(BackgroundProperty,"Bg");
         var root=new DockPanel{Margin=new Thickness(20,18,20,14)};Content=root;
         var header=new StackPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(header,Dock.Top);root.Children.Add(header);
@@ -115,7 +134,7 @@ internal sealed class ProfileManagerView : UserControl
         // The classic view keeps its own layout; under the manager's header it may need more height than the tab offers, so it scrolls.
         Tabs.Items.Add(new TabItem{Header="Receta clásica (Global Template)",Style=(Style)FindResource("UnderlineTabItem"),
             Content=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Content=classic}});
-        Refresh();ShowDetail();
+        FillOfficials();Refresh();ShowDetail();
         Unloaded+=(_,_)=>{if(_run is null)_plan=null;};
     }
 
@@ -128,11 +147,13 @@ internal sealed class ProfileManagerView : UserControl
     }
 
     /// <summary>What the manager shows, kept across the project reload that follows an application.</summary>
-    internal sealed record State(ProfileV2Document? Document,string? SavedPath,bool Dirty,string Origin,IReadOnlyList<string> Notes,HashSet<string> Selection,string Status,ProfileRunReport? Report);
-    internal State Snapshot()=>new(_doc,_savedPath,_dirty,_origin,_notes,new(_selection,StringComparer.Ordinal),_status.Text,LastReport);
+    internal sealed record State(ProfileV2Document? Document,string? SavedPath,bool Dirty,string Origin,IReadOnlyList<string> Notes,HashSet<string> Selection,string Status,ProfileRunReport? Report,
+        OfficialSelection? Official=null);
+    internal State Snapshot()=>new(_doc,_savedPath,_dirty,_origin,_notes,new(_selection,StringComparer.Ordinal),_status.Text,LastReport,_official);
     internal void Restore(State s)
     {
-        _doc=s.Document;_savedPath=s.SavedPath is not null&&File.Exists(s.SavedPath)?s.SavedPath:null;_dirty=s.Dirty||s.Document is not null&&_savedPath is null;
+        _official=s.Official;
+        _doc=s.Document;_savedPath=s.SavedPath is not null&&File.Exists(s.SavedPath)?s.SavedPath:null;_dirty=s.Dirty||s.Document is not null&&_savedPath is null&&_official is null;
         _origin=s.Origin;_notes=s.Notes;_selection=new(s.Selection,StringComparer.Ordinal);LastReport=s.Report;
         Refresh();ShowDetail();_status.Text=s.Status;
         if(s.Report is not null&&_planHeadline is not null&&_planList is not null)
@@ -157,6 +178,15 @@ internal sealed class ProfileManagerView : UserControl
         var create=_sideActions=new WrapPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(create,Dock.Top);side.Children.Add(create);
         Act(create,"Crear desde el historial",CreateFromHistory,EditorPresentation.ActionRole.Primary,"Crea un perfil con las operaciones registradas en el historial de este proyecto.");
         Act(create,"Importar…",Import,tip:"Importa un perfil (versión 1 o 2), un Global Template o un historial exportado. El archivo original no cambia.");
+        var officials=new StackPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(officials,Dock.Top);side.Children.Add(officials);
+        var officialHeading=new TextBlock{Text="Oficiales",Margin=new Thickness(0,0,0,4)};officialHeading.SetResourceReference(StyleProperty,"SectionHeading");officials.Children.Add(officialHeading);
+        _officialNotice.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");officials.Children.Add(_officialNotice);
+        ScrollViewer.SetHorizontalScrollBarVisibility(_officialList,ScrollBarVisibility.Disabled);
+        _officialList.SetResourceReference(BackgroundProperty,"ListSurface");_officialList.SetResourceReference(ForegroundProperty,"TextMain");
+        AutomationProperties.SetName(_officialList,"Perfiles oficiales");
+        _officialList.SelectionChanged+=(_,_)=>{if(!_syncing&&_officialList.SelectedItem is ListBoxItem {Tag:OfficialChoice choice})OpenOfficial(choice.Key);};
+        var officialPanel=Panel(_officialList);officialPanel.Padding=new Thickness(4);officials.Children.Add(officialPanel);
+        var mine=new TextBlock{Text="Mi biblioteca",Margin=new Thickness(0,0,0,4)};mine.SetResourceReference(StyleProperty,"SectionHeading");DockPanel.SetDock(mine,Dock.Top);side.Children.Add(mine);
         var folder=new DockPanel{Margin=new Thickness(0,8,0,0)};DockPanel.SetDock(folder,Dock.Bottom);side.Children.Add(folder);
         var open=Act(null,"Abrir carpeta",OpenFolder,EditorPresentation.ActionRole.Tertiary,"Abre la carpeta de la biblioteca de perfiles.");
         DockPanel.SetDock(open,Dock.Right);folder.Children.Add(open);
@@ -184,30 +214,41 @@ internal sealed class ProfileManagerView : UserControl
             empty.Children.Add(Soft("Selecciona un perfil de la biblioteca para ver sus operaciones, su compatibilidad con este proyecto y aplicarlo. También puedes crearlo desde el historial o importarlo.",0,8));
             _detailHost.Content=Panel(empty);return;
         }
-        var d=_doc;
+        var d=_doc;var official=_official;
+        // The builders of a user profile set these again; an official profile has no editable field and no choice of seed.
+        _name=_author=_description=_opTitle=_fixedMaster=_runSeed=null;_policyFixed=_runOwn=_runOther=null;_runAnother=null;_renameRow=null;
         var root=new DockPanel();
         var top=new StackPanel{Margin=new Thickness(0,0,0,6)};DockPanel.SetDock(top,Dock.Top);root.Children.Add(top);
         var title=new DockPanel();top.Children.Add(title);
-        var badge=Badge(_dirty?"Sin guardar":"En la biblioteca",_dirty);DockPanel.SetDock(badge,Dock.Right);title.Children.Add(badge);
+        var badge=official is not null?Badge("Oficial · solo lectura",false):Badge(_dirty?"Sin guardar":"En la biblioteca",_dirty);DockPanel.SetDock(badge,Dock.Right);title.Children.Add(badge);
         var name=Text(d.Name,19,true);name.TextTrimming=TextTrimming.CharacterEllipsis;name.TextWrapping=TextWrapping.NoWrap;title.Children.Add(name);
         top.Children.Add(Soft(string.Join(" · ",new[]{ShareableProfile.GameTitle(d.Target.Family)+(GamesLimited(d)?" ("+string.Join(", ",d.Target.Games)+")":""),
             d.Operations.Length+(d.Operations.Length==1?" operación":" operaciones"),d.Author.Length>0?"Autor: "+d.Author:"",
-            "Origen: "+ProfileLibrary.SourceTitle(_origin.Length>0?_origin:d.Provenance.SourceFormat),"Modificado "+d.ModifiedUtc.Replace('T',' ').TrimEnd('Z')+" UTC"}.Where(t=>t.Length>0)),0,2));
+            official is not null?"Origen: catálogo oficial "+_catalog.Catalog?.Manifest.CatalogVersion:"Origen: "+ProfileLibrary.SourceTitle(_origin.Length>0?_origin:d.Provenance.SourceFormat),
+            "Modificado "+d.ModifiedUtc.Replace('T',' ').TrimEnd('Z')+" UTC"}.Where(t=>t.Length>0)),0,2));
+        // An official profile: the reduced state with its missing pieces first, then the warnings of the chosen add-ons.
+        if(official is not null)foreach(string w in official.Warnings)
+        {var warning=Text("⚠  "+w,12.5,false);warning.Margin=new Thickness(0,4,0,0);AutomationProperties.SetName(warning,w);top.Children.Add(warning);}
         var (compatible,verdict)=Compatibility(d);
         var banner=new Border{CornerRadius=new CornerRadius(6),Padding=new Thickness(10,7,10,7),Margin=new Thickness(0,8,0,6),Child=Text((compatible?"✓  ":"⚠  ")+verdict,13,true)};
         banner.SetResourceReference(Border.BackgroundProperty,compatible?"SuccessFill":"SummarySurface");
         if(compatible)((TextBlock)banner.Child).SetResourceReference(TextBlock.ForegroundProperty,"SuccessText");
         AutomationProperties.SetName(banner,verdict);top.Children.Add(banner);
         var actions=new WrapPanel{Margin=new Thickness(0,2,0,0)};top.Children.Add(actions);
-        Act(actions,_savedPath is null?"Guardar en la biblioteca":"Guardar cambios",SaveDraft,_dirty?EditorPresentation.ActionRole.Primary:EditorPresentation.ActionRole.Secondary);
-        Act(actions,"Duplicar",Duplicate,tip:"Crea una copia con otra identidad de perfil. Conserva operaciones, semillas y orden.");
-        Act(actions,"Exportar…",Export,tip:"Guarda el perfil como archivo .drprofile.json para compartirlo. No incluye la ROM ni rutas de este equipo.");
-        Act(actions,"Exportar como Global Template…",ExportTemplate,tip:"Formato de versiones anteriores. Solo si el perfil se puede representar sin perder nada.");
-        if(_savedPath is not null)Act(actions,"Retirar de la biblioteca…",RemoveFromLibrary,EditorPresentation.ActionRole.Tertiary);
+        if(official is not null)
+            Act(actions,"Duplicar para editar",()=>{_=DuplicateOfficial();},EditorPresentation.ActionRole.Primary,"Guarda en tu biblioteca una copia con otra identidad. La copia es un perfil de usuario: puedes editarla. El perfil oficial no cambia.");
+        else
+        {
+            Act(actions,_savedPath is null?"Guardar en la biblioteca":"Guardar cambios",SaveDraft,_dirty?EditorPresentation.ActionRole.Primary:EditorPresentation.ActionRole.Secondary);
+            Act(actions,"Duplicar",Duplicate,tip:"Crea una copia con otra identidad de perfil. Conserva operaciones, semillas y orden.");
+            Act(actions,"Exportar…",Export,tip:"Guarda el perfil como archivo .drprofile.json para compartirlo. No incluye la ROM ni rutas de este equipo.");
+            Act(actions,"Exportar como Global Template…",ExportTemplate,tip:"Formato de versiones anteriores. Solo si el perfil se puede representar sin perder nada.");
+            if(_savedPath is not null)Act(actions,"Retirar de la biblioteca…",RemoveFromLibrary,EditorPresentation.ActionRole.Tertiary);
+        }
         var inner=DetailTabs=new TabControl{Style=(Style)FindResource("UnderlineTabControl"),Margin=new Thickness(0,6,0,0)};root.Children.Add(inner);
-        inner.Items.Add(Tab("Resumen",BuildSummary(d)));
+        inner.Items.Add(Tab("Resumen",official is not null?BuildOfficialSummary(d,official):BuildSummary(d)));
         inner.Items.Add(Tab("Operaciones",BuildOperations(d)));
-        inner.Items.Add(Tab("Semillas",BuildSeeds(d)));
+        inner.Items.Add(Tab("Semillas",official is not null?BuildOfficialSeeds():BuildSeeds(d)));
         inner.Items.Add(Tab("Aplicar",BuildApply(d,compatible)));
         _detailHost.Content=root;
     }
@@ -218,6 +259,19 @@ internal sealed class ProfileManagerView : UserControl
         var data=Card(stack,"Datos del perfil");
         _name=Field(data,"Nombre",d.Name,120,false);_author=Field(data,"Autor (opcional)",d.Author,80,false);_description=Field(data,"Descripción (opcional)",d.Description,2000,true);
         foreach(var box in new[]{_name,_author,_description})box.TextChanged+=(_,_)=>{if(!_syncing)MarkDirty();};
+        Coverage(stack,d);
+        if(_notes.Count>0)
+        {
+            var notes=Card(stack,"Notas de la creación o conversión");
+            foreach(string n in _notes.Take(20))notes.Children.Add(Soft("• "+n,0,2));
+            if(_notes.Count>20)notes.Children.Add(Soft("• … y "+(_notes.Count-20)+" notas más.",0,2));
+        }
+        Technical(stack,d);
+        return Scroll(stack);
+    }
+
+    private void Coverage(StackPanel stack,ProfileV2Document d)
+    {
         var state=Card(stack,"Cobertura y reproducción");
         state.Children.Add(Text(d.Coverage.Level=="complete"?"Cobertura completa: el perfil describe todas las operaciones de su origen.":"Cobertura parcial: el perfil no describe todo lo que contenía su origen.",13,true));
         foreach(var o in d.Coverage.Omitted.Take(12))state.Children.Add(Soft("• "+o.What+" — "+o.Reason,0,2));
@@ -227,12 +281,10 @@ internal sealed class ProfileManagerView : UserControl
         state.Children.Add(Soft(PotentialHelp(d.Reproduction.Potential)+" Es una capacidad potencial: aplicar el perfil no verifica que el resultado sea idéntico.",0,2));
         int runnable=d.Operations.Count(o=>Executable(o));
         if(runnable<d.Operations.Length)state.Children.Add(Soft($"{d.Operations.Length-runnable} de {d.Operations.Length} {(d.Operations.Length==1?"operación":"operaciones")} {(d.Operations.Length-runnable==1?"no se puede aplicar":"no se pueden aplicar")} en esta versión (sin ejecutor o con una configuración no admitida). Puedes excluirlas en «Operaciones».",0,6));
-        if(_notes.Count>0)
-        {
-            var notes=Card(stack,"Notas de la creación o conversión");
-            foreach(string n in _notes.Take(20))notes.Children.Add(Soft("• "+n,0,2));
-            if(_notes.Count>20)notes.Children.Add(Soft("• … y "+(_notes.Count-20)+" notas más.",0,2));
-        }
+    }
+
+    private void Technical(StackPanel stack,ProfileV2Document d)
+    {
         var tech=new Expander{Header="Detalles técnicos",Margin=new Thickness(0,4,0,0),IsExpanded=false};tech.SetResourceReference(ForegroundProperty,"TextMain");
         var techStack=new StackPanel{Margin=new Thickness(4,6,0,0)};tech.Content=techStack;
         foreach(string line in new[]{"Identidad del perfil: "+d.Id,"Formato: "+d.Format+" v"+d.Version+" · "+d.Integrity.Canonical,"Esquema de semillas: "+d.Seed.Scheme+" · "+d.Seed.Policy+(d.Seed.Master is null?"":" · "+d.Seed.Master),
@@ -242,6 +294,60 @@ internal sealed class ProfileManagerView : UserControl
             "Flujos heredados incrustados: "+(d.Streams?.Length??0),"Contenidos incorporados: "+d.Embedded.Count,"Verificaciones declaradas (no acreditan): "+d.Verifications.Length})
         {var t=Soft(line,0,2);t.FontFamily=new System.Windows.Media.FontFamily("Consolas");t.FontSize=11.5;techStack.Children.Add(t);}
         stack.Children.Add(tech);
+    }
+
+    /// <summary>An official profile (D-11): what the catalog says of it for this project, its add-ons with their conflicts and variants, read-only.</summary>
+    private FrameworkElement BuildOfficialSummary(ProfileV2Document d,OfficialSelection s)
+    {
+        var stack=new StackPanel{Margin=new Thickness(0,10,6,10)};
+        string family=ShareableProfile.GameTitle(s.Family.Family);
+        var data=Card(stack,"Perfil oficial");
+        data.Children.Add(Text(s.Profile.Name+" ("+s.Profile.Key+")",14,true));
+        if(d.Description.Length>0)data.Children.Add(Soft(d.Description,4,2));
+        if(_catalog.Catalog is {} catalog)
+            data.Children.Add(Soft("Catálogo "+catalog.Manifest.CatalogVersion+" de la versión "+catalog.Manifest.AppVersion+" · documento "+s.Entry.File+" ("+string.Join(", ",s.Entry.Titles)+")"+(s.Title is null?"":" · título del proyecto: "+s.Title),4,2));
+        data.Children.Add(Soft("Solo lectura: no se puede editar, guardar, reemplazar ni retirar. «Duplicar para editar» guarda una copia en tu biblioteca, que pasa a ser un perfil de usuario.",4,0));
+        var state=Card(stack,"Estado en "+family);
+        state.Children.Add(Text(s.Reduced?"Reducido: a esta familia le faltan piezas del perfil.":"Completo: incluye todas las piezas del perfil en esta familia.",13,true));
+        foreach(string m in s.Family.Missing)state.Children.Add(Soft("• Falta: "+m,0,2));
+        state.Children.Add(Soft($"Se ejecutarán {s.Selection.Count} de {d.Operations.Length} operaciones del documento, en su orden.",4,0));
+        var addons=Card(stack,"Complementos");
+        var applicable=s.Profile.Addons.Where(a=>a.Families.Contains(s.Family.Family)).ToArray();
+        if(applicable.Length==0)addons.Children.Add(Soft("Este perfil no tiene complementos para "+family+".",0,0));
+        string Op(string id)=>"«"+(d.Operations.FirstOrDefault(o=>o.Id==id)?.Title??id)+"»";
+        string Addon(string key)=>"«"+(s.Profile.Addons.FirstOrDefault(a=>a.Key==key)?.Name??key)+"»";
+        foreach(var a in applicable)
+        {
+            var box=new CheckBox{Content=a.Name,IsChecked=s.Addons.Contains(a.Key),Margin=new Thickness(0,6,0,2)};
+            AutomationProperties.SetName(box,"Complemento "+a.Name);
+            string key=a.Key;
+            box.Click+=(_,_)=>
+            {
+                var keys=new HashSet<string>(s.Addons,StringComparer.Ordinal);
+                if(box.IsChecked==true)keys.Add(key);else keys.Remove(key);
+                SetAddons(keys);
+            };
+            addons.Children.Add(box);
+            var lines=new List<string>();
+            if(s.Entry.Addons.FirstOrDefault(x=>x.Addon==key) is {} ops)lines.Add("Añade: "+string.Join(", ",ops.Operations.Select(Op)));
+            foreach(var slot in s.Entry.Variants)
+                foreach(var option in slot.Options.Where(o=>o.Addons.Contains(key)))
+                    lines.Add("Variante"+(option.Addons.Length>1?" (con "+string.Join(" y ",option.Addons.Where(k=>k!=key).Select(Addon))+")":"")+": sustituye "+Op(slot.Base)+" por "+Op(option.Operation));
+            if(a.Conflicts.Length>0)lines.Add("Incompatible con: "+string.Join(", ",a.Conflicts.Select(Addon)));
+            lines.AddRange(a.Warnings.Select(w=>"⚠ "+w));
+            foreach(string line in lines){var t=Soft(line,0,1);t.Margin=new Thickness(22,0,0,1);addons.Children.Add(t);}
+        }
+        Coverage(stack,d);
+        Technical(stack,d);
+        return Scroll(stack);
+    }
+
+    private FrameworkElement BuildOfficialSeeds()
+    {
+        var stack=new StackPanel{Margin=new Thickness(0,10,6,10)};
+        var card=Card(stack,"Semilla del perfil");
+        card.Children.Add(Soft("Perfil oficial: cada ejecución sortea una semilla maestra nueva (D-02). Se muestra en el plan y en el resumen de la aplicación, y queda registrada en el historial; cada operación deriva la suya de ella y de su propia identidad.",0,4));
+        card.Children.Add(Soft("Para fijar la semilla o regenerar las de las operaciones, usa «Duplicar para editar»: la copia es tuya.",0,0));
         return Scroll(stack);
     }
 
@@ -249,16 +355,21 @@ internal sealed class ProfileManagerView : UserControl
     {
         var root=new DockPanel{Margin=new Thickness(0,10,0,6)};
         var bar=new DockPanel{Margin=new Thickness(0,0,0,6)};DockPanel.SetDock(bar,Dock.Top);root.Children.Add(bar);
-        var buttons=new WrapPanel();DockPanel.SetDock(buttons,Dock.Right);bar.Children.Add(buttons);
-        Act(buttons,"Marcar todas",()=>SetSelection(d.Operations.Select(o=>o.Id)),EditorPresentation.ActionRole.Tertiary);
-        Act(buttons,"Desmarcar todas",()=>SetSelection([]),EditorPresentation.ActionRole.Tertiary);
-        Act(buttons,"Quitar del perfil…",RemoveSelectedOperation,EditorPresentation.ActionRole.Tertiary,"Quita la operación seleccionada en la lista. Se registra como omisión del perfil.");
+        bool official=_official is not null;
+        if(!official)
+        {
+            var buttons=new WrapPanel();DockPanel.SetDock(buttons,Dock.Right);bar.Children.Add(buttons);
+            Act(buttons,"Marcar todas",()=>SetSelection(d.Operations.Select(o=>o.Id)),EditorPresentation.ActionRole.Tertiary);
+            Act(buttons,"Desmarcar todas",()=>SetSelection([]),EditorPresentation.ActionRole.Tertiary);
+            Act(buttons,"Quitar del perfil…",RemoveSelectedOperation,EditorPresentation.ActionRole.Tertiary,"Quita la operación seleccionada en la lista. Se registra como omisión del perfil.");
+        }
         _selectionText=Soft("",0,0);_selectionText.VerticalAlignment=VerticalAlignment.Center;bar.Children.Add(_selectionText);
         var detail=new Border{Padding=new Thickness(10,8,10,8),Margin=new Thickness(0,8,0,0),CornerRadius=new CornerRadius(6),MaxHeight=170};detail.SetResourceReference(Border.BackgroundProperty,"Surface");
         DockPanel.SetDock(detail,Dock.Bottom);root.Children.Add(detail);
         var detailStack=new StackPanel();detail.Child=new ScrollViewer{Content=detailStack,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         _opDetail=Soft("Selecciona una operación para ver sus requisitos, dependencias y configuración.",0,0);detailStack.Children.Add(_opDetail);
-        var rename=_renameRow=new DockPanel{Margin=new Thickness(0,6,0,0),Visibility=Visibility.Collapsed};detailStack.Children.Add(rename);
+        var rename=new DockPanel{Margin=new Thickness(0,6,0,0),Visibility=Visibility.Collapsed};
+        if(!official){_renameRow=rename;detailStack.Children.Add(rename);}
         var renameButton=Act(null,"Renombrar",RenameSelectedOperation,EditorPresentation.ActionRole.Tertiary);DockPanel.SetDock(renameButton,Dock.Right);rename.Children.Add(renameButton);
         _opTitle=new TextBox{MaxLength=200,IsEnabled=false,Margin=new Thickness(0,0,8,0)};AutomationProperties.SetName(_opTitle,"Título de la operación");rename.Children.Add(_opTitle);
         _rows.Clear();
@@ -266,7 +377,7 @@ internal sealed class ProfileManagerView : UserControl
         _grid=new DataGrid{AutoGenerateColumns=false,CanUserAddRows=false,CanUserDeleteRows=false,CanUserReorderColumns=false,SelectionMode=DataGridSelectionMode.Single,
             HeadersVisibility=DataGridHeadersVisibility.Column,RowHeaderWidth=0,RowHeight=32,ItemsSource=_rows,GridLinesVisibility=DataGridGridLinesVisibility.Horizontal,BorderThickness=new Thickness(1)};
         AutomationProperties.SetName(_grid,"Operaciones del perfil");
-        _grid.Columns.Add(new DataGridCheckBoxColumn{Header="Aplicar",Width=70,Binding=new Binding(nameof(OperationRow.Selected)){Mode=BindingMode.TwoWay,UpdateSourceTrigger=UpdateSourceTrigger.PropertyChanged}});
+        _grid.Columns.Add(new DataGridCheckBoxColumn{Header="Aplicar",Width=70,IsReadOnly=official,Binding=new Binding(nameof(OperationRow.Selected)){Mode=BindingMode.TwoWay,UpdateSourceTrigger=UpdateSourceTrigger.PropertyChanged}});
         _grid.Columns.Add(new DataGridTextColumn{Header="#",Width=38,IsReadOnly=true,Binding=new Binding(nameof(OperationRow.Order))});
         _grid.Columns.Add(new DataGridTextColumn{Header="Operación",Width=new DataGridLength(2.2,DataGridLengthUnitType.Star),IsReadOnly=true,Binding=new Binding(nameof(OperationRow.Title))});
         _grid.Columns.Add(new DataGridTextColumn{Header="Semilla",Width=new DataGridLength(1,DataGridLengthUnitType.Star),IsReadOnly=true,Binding=new Binding(nameof(OperationRow.Seed))});
@@ -317,6 +428,10 @@ internal sealed class ProfileManagerView : UserControl
     {
         var stack=new StackPanel{Margin=new Thickness(0,10,6,10)};
         var seed=_runSeedPanel=Card(stack,"Semilla de esta aplicación");
+        if(_official is not null)
+            seed.Children.Add(Soft("Se sortea una semilla nueva en cada ejecución (D-02): aparece al planificar y queda registrada en el historial con la aplicación.",0,2));
+        else
+        {
         if(d.Seed.Policy==ProfileV2.Fixed)
         {
             seed.Children.Add(Soft("El perfil tiene semilla fija ("+d.Seed.Master+"): se usará esa salvo que elijas otra.",0,4));
@@ -334,6 +449,7 @@ internal sealed class ProfileManagerView : UserControl
         _runSeed.TextChanged+=(_,_)=>{if(_runOther is not null&&_runSeed.Text.Length>0)_runOther.IsChecked=true;if(_runAnother is not null&&_runSeed.Text.Length>0)_runAnother.IsChecked=true;InvalidatePlan();};
         if(d.Operations.Any(o=>o.Rng.Mode==ProfileOperationRegistry.RngExplicit)||d.Streams is {Length:>0})
             seed.Children.Add(Soft("Las operaciones con semilla registrada y los flujos heredados del historial usan siempre su propia semilla.",0,2));
+        }
 
         var plan=Card(stack,"Plan");
         plan.Children.Add(Soft("Planificar comprueba el perfil contra el proyecto abierto sin escribir nada: compatibilidad, dependencias, requisitos, contenidos y precondiciones.",0,6));
@@ -361,13 +477,113 @@ internal sealed class ProfileManagerView : UserControl
         try
         {
             _list.Items.Clear();
-            if(_doc is not null&&_savedPath is null)_list.Items.Add(Item(null,_doc));
+            if(_doc is not null&&_savedPath is null&&_official is null)_list.Items.Add(Item(null,_doc));
             foreach(var e in _entries)_list.Items.Add(Item(e,e.Document));
             var chosen=_list.Items.OfType<ListBoxItem>().FirstOrDefault(i=>select is not null?i.Tag is ProfileLibraryEntry pe&&string.Equals(pe.Path,select,StringComparison.OrdinalIgnoreCase):
                 _savedPath is null?i.Tag is null:i.Tag is ProfileLibraryEntry pe2&&string.Equals(pe2.Path,_savedPath,StringComparison.OrdinalIgnoreCase));
-            _list.SelectedItem=chosen;
+            _list.SelectedItem=_official is null?chosen:null;
+            _officialList.SelectedItem=_official is null?null:_officialList.Items.OfType<ListBoxItem>().FirstOrDefault(i=>i.Tag is OfficialChoice c&&c.Key==_official.Profile.Key);
         }
         finally{_syncing=false;}
+    }
+
+    // ---- official catalog (P2.2-D) -----------------------------------------------------------------------------------------
+
+    /// <summary>The official profiles of the open project's family, chosen for its title (D-03 c) with their default selection.</summary>
+    private void FillOfficials()
+    {
+        var list=new List<OfficialChoice>();string family="";
+        try{family=ProfileTarget.Of(_project).Family;}catch(Exception e)when(e is InvalidOperationException or IOException){}
+        if(_catalog.Catalog is {} catalog&&family.Length>0)
+        {
+            ulong? title=OfficialCatalog.TitleIdOf(_project);
+            foreach(var p in catalog.Manifest.Profiles.Where(p=>p.Families.Any(f=>f.Family==family)))
+            {
+                try{list.Add(new(p.Key,p.Name,catalog.Select(p.Key,family,title,[]),null));}
+                catch(OfficialCatalogException e){list.Add(new(p.Key,p.Name,null,e.Message));}
+            }
+        }
+        _officials=list;
+        // One short line; the reason in full in its tooltip and accessible name.
+        string notice=_catalog.Catalog is null?(_catalog.OtherVersion?"El catálogo no corresponde a esta versión.":"No se pudo cargar el catálogo ("+_catalog.Code+")."):
+            list.Count==0?"No hay perfiles oficiales para "+ShareableProfile.GameTitle(family)+".":"";
+        string detail=_catalog.Catalog is null?notice+" No se puede ejecutar ningún perfil oficial. "+_catalog.Error:notice;
+        _officialNotice.Text=notice;_officialNotice.ToolTip=detail.Length>0?detail:null;_officialNotice.Visibility=notice.Length>0?Visibility.Visible:Visibility.Collapsed;
+        AutomationProperties.SetName(_officialNotice,detail);
+        _syncing=true;
+        try
+        {
+            _officialList.Items.Clear();
+            foreach(var c in list)_officialList.Items.Add(OfficialItem(c));
+        }
+        finally{_syncing=false;}
+        _officialList.Visibility=list.Count>0?Visibility.Visible:Visibility.Collapsed;
+        if(_officialList.Parent is FrameworkElement host)host.Visibility=_officialList.Visibility;
+    }
+
+    private ListBoxItem OfficialItem(OfficialChoice c)
+    {
+        var stack=new StackPanel{Margin=new Thickness(6,6,6,6)};
+        var title=Text(c.Name+" ("+c.Key+")",13.5,true);title.TextTrimming=TextTrimming.CharacterEllipsis;title.TextWrapping=TextWrapping.NoWrap;stack.Children.Add(title);
+        string line=c.Selection is {} s?ShareableProfile.GameTitle(s.Family.Family)+(s.Title is null?"":" ("+s.Title+")")+" · "+s.Selection.Count+" operaciones · "+(s.Reduced?"reducido":"completo"):"No disponible para este proyecto";
+        string state=c.Problem??"Oficial · solo lectura";
+        stack.Children.Add(Soft(line,0,1));
+        var stateText=Soft(state,0,0);stateText.FontSize=11.5;stateText.TextTrimming=TextTrimming.CharacterEllipsis;stateText.TextWrapping=TextWrapping.NoWrap;stack.Children.Add(stateText);
+        var item=new ListBoxItem{Content=stack,Tag=c,ToolTip=c.Problem};
+        AutomationProperties.SetName(item,c.Name+". "+line+". "+state);
+        return item;
+    }
+
+    /// <summary>Opens an official profile read-only, with its default selection or the one of <paramref name="addons"/>. Nothing is written.</summary>
+    internal void OpenOfficial(string key,IReadOnlyCollection<string>? addons=null)
+    {
+        if(Busy())return;
+        var choice=_officials.FirstOrDefault(c=>c.Key==key);
+        if(choice?.Selection is not {} chosen||_catalog.Catalog is not {} catalog)
+        {_status.Text=choice?.Problem is {} why?"No se puede abrir «"+choice.Name+"»: "+why:"El catálogo oficial no está disponible.";Refresh();return;}
+        if(_official?.Profile.Key==key&&addons is null)return;
+        if(_dirty&&_doc is not null&&!StudioDialog.Confirm(Window.GetWindow(this),"Perfil sin guardar","«"+_doc.Name+"» tiene cambios sin guardar.","Si abres otro perfil se perderán."))
+        {Refresh();return;}
+        OfficialSelection selection;
+        try{selection=addons is null?chosen:catalog.Select(key,chosen.Family.Family,OfficialCatalog.TitleIdOf(_project),addons);}
+        catch(OfficialCatalogException e){_status.Text="No se puede usar esa combinación ("+e.Code+"): "+e.Message;Refresh();return;}
+        ShowOfficial(selection);
+        _status.Text="Perfil oficial «"+choice.Name+"» abierto, de solo lectura. El proyecto no cambió.";
+    }
+
+    /// <summary>Chooses the add-ons of the official profile shown; conflicting or unknown ones are refused and the selection stays as it was.</summary>
+    internal void SetAddons(IReadOnlyCollection<string> addons)
+    {
+        if(Busy()||_official is not {} s||_catalog.Catalog is not {} catalog)return;
+        try
+        {
+            var selection=catalog.Select(s.Profile.Key,s.Family.Family,OfficialCatalog.TitleIdOf(_project),addons);
+            ShowOfficial(selection);
+            _status.Text=selection.Addons.Count==0?"Sin complementos: se aplicará la selección por defecto.":"Complementos elegidos: "+string.Join(", ",selection.Addons)+".";
+        }
+        catch(OfficialCatalogException e)
+        {
+            ShowOfficial(s);
+            _status.Text="No se puede usar esa combinación ("+e.Code+"): "+e.Message;
+        }
+    }
+
+    private void ShowOfficial(OfficialSelection s)
+    {
+        _doc=s.Document;_savedPath=null;_dirty=false;_origin="official";_notes=[];LastReport=null;_official=s;
+        _selection=s.Selection.ToHashSet(StringComparer.Ordinal);
+        Refresh();ShowDetail();
+    }
+
+    /// <summary>«Duplicar para editar» (D-11): a copy with a new identity, saved in the user's library, where it is a user profile.</summary>
+    internal ProfileV2Document? DuplicateOfficial()
+    {
+        if(Busy()||_official is not {} s)return null;
+        var copy=ProfileV2.Duplicate(s.Document,Guid.NewGuid(),Shorten(s.Document.Name+" (copia)",120),_clock());
+        var saved=_library.Save(copy);
+        Show(saved,_library.PathOf(saved),dirty:false,origin:saved.Provenance.SourceFormat,[],s.Selection);
+        _status.Text="Copia «"+saved.Name+"» guardada en tu biblioteca con otra identidad. Es un perfil de usuario: puedes editarla. El perfil oficial no cambió.";
+        return saved;
     }
 
     private ListBoxItem Item(ProfileLibraryEntry? entry,ProfileV2Document? d)
@@ -400,10 +616,11 @@ internal sealed class ProfileManagerView : UserControl
         _status.Text="Perfil «"+entry.Document.Name+"» abierto. El proyecto no cambió.";
     }
 
-    private void Show(ProfileV2Document d,string? path,bool dirty,string origin,IReadOnlyList<string> notes)
+    private void Show(ProfileV2Document d,string? path,bool dirty,string origin,IReadOnlyList<string> notes,IEnumerable<string>? selection=null)
     {
-        _doc=d;_savedPath=path;_dirty=dirty;_origin=origin;_notes=notes;LastReport=null;
-        _selection=d.Operations.Where(Executable).Select(o=>o.Id).ToHashSet(StringComparer.Ordinal);
+        _doc=d;_savedPath=path;_dirty=dirty;_origin=origin;_notes=notes;LastReport=null;_official=null;
+        var chosen=(selection??d.Operations.Select(o=>o.Id)).ToHashSet(StringComparer.Ordinal);
+        _selection=d.Operations.Where(o=>chosen.Contains(o.Id)&&Executable(o)).Select(o=>o.Id).ToHashSet(StringComparer.Ordinal);
         // Executable-only defaults must still respect dependencies and streams: anything left inconsistent starts unselected.
         foreach(var op in d.Operations.Where(o=>!_selection.Contains(o.Id)).ToArray())_selection=ProfileEditing.Toggle(d,_selection,op.Id,false).Selection;
         Refresh();ShowDetail();
@@ -444,6 +661,7 @@ internal sealed class ProfileManagerView : UserControl
     {
         if(Busy())return;
         if(_doc is null)return;
+        if(_official is not null){_status.Text=ReadOnly;return;}
         var d=WithMetadata(_doc);
         string path=_library.PathOf(d);
         if(_savedPath is null&&File.Exists(path)&&!StudioDialog.Confirm(Window.GetWindow(this),"Reemplazar perfil","Ya hay un perfil con la misma identidad en la biblioteca.","Se reemplazará por este. Si quieres conservar los dos, usa «Duplicar» antes."))return;
@@ -457,6 +675,7 @@ internal sealed class ProfileManagerView : UserControl
     {
         if(Busy())return;
         if(_doc is null)return;
+        if(_official is not null){_=DuplicateOfficial();return;}
         var source=WithMetadata(_doc);
         var copy=ProfileV2.Duplicate(source,Guid.NewGuid(),Shorten(source.Name+" (copia)",120),_clock());
         Show(copy,null,dirty:true,origin:"profile-v2",[]);
@@ -496,7 +715,7 @@ internal sealed class ProfileManagerView : UserControl
     private void RemoveFromLibrary()
     {
         if(Busy())return;
-        if(_doc is null||_savedPath is null)return;
+        if(_doc is null||_savedPath is null||_official is not null)return;
         if(!StudioDialog.Confirm(Window.GetWindow(this),"Retirar perfil","«"+_doc.Name+"» saldrá de la biblioteca.","El archivo se mueve a la carpeta «"+ProfileLibrary.RemovedFolder+"» de la biblioteca; no se borra. El proyecto no cambia."))return;
         string moved=_library.Remove(_savedPath);
         _doc=null;_savedPath=null;_dirty=false;Refresh();ShowDetail();
@@ -533,6 +752,7 @@ internal sealed class ProfileManagerView : UserControl
     internal void Edit(Func<ProfileV2Document,ProfileV2Document> edit,string message)
     {
         if(Busy()||_doc is null)return;
+        if(_official is not null){_status.Text=ReadOnly;return;}
         var before=_selection;
         var edited=edit(WithMetadata(_doc));
         _doc=edited;_dirty=true;
@@ -575,6 +795,7 @@ internal sealed class ProfileManagerView : UserControl
     {
         if(_doc is null)return [];
         if(_run is not null){SyncRows();return [];}
+        if(_official is not null){SyncRows();_status.Text="La selección de un perfil oficial la fijan sus complementos. "+ReadOnly;return [];}
         var (selection,also)=ProfileEditing.Toggle(_doc,_selection,id,on);
         _selection=selection;SyncRows();InvalidatePlan();
         if(also.Count>0)_status.Text=(on?"También se marcaron, porque la operación depende de ellas o comparte su flujo: ":"También se desmarcaron, porque dependen de ella o comparten su flujo: ")+string.Join(", ",also.Take(6).Select(t=>"«"+t+"»"))+(also.Count>6?"…":"")+".";
@@ -584,6 +805,7 @@ internal sealed class ProfileManagerView : UserControl
     internal void SetSelection(IEnumerable<string> ids)
     {
         if(_doc is null||_run is not null)return;
+        if(_official is not null){_status.Text="La selección de un perfil oficial la fijan sus complementos. "+ReadOnly;return;}
         _selection=ids.ToHashSet(StringComparer.Ordinal);
         foreach(var op in _doc.Operations.Where(o=>!_selection.Contains(o.Id)).ToArray())_selection=ProfileEditing.Toggle(_doc,_selection,op.Id,false).Selection;
         SyncRows();InvalidatePlan();
@@ -768,7 +990,7 @@ internal sealed class ProfileManagerView : UserControl
         if(_planHeadline is not null&&running)_planHeadline.Text="Aplicando… puedes cancelar: el proyecto solo cambia al final.";
         // Only the progress and «Cancelar» stay usable: the library, the side actions, the profile header, the other detail tabs, the seed
         // of the run and the undo/redo of applications are disabled, and their actions are refused by Busy() as well.
-        _list.IsEnabled=!running;
+        _list.IsEnabled=!running;_officialList.IsEnabled=!running;
         if(_sideActions is not null)_sideActions.IsEnabled=!running;
         foreach(var tab in Tabs.Items.OfType<TabItem>().Skip(1))tab.IsEnabled=!running;
         if(_detailHost.Content is DockPanel detail)foreach(var child in detail.Children.OfType<StackPanel>())child.IsEnabled=!running;
@@ -790,6 +1012,7 @@ internal sealed class ProfileManagerView : UserControl
         catch(Exception e)when(e is IOException or InvalidDataException or JsonException){_applications.Children.Add(Soft("No se pudo leer el historial: "+e.Message,0,2));return;}
         if(list.Count==0){_applications.Children.Add(Soft("Todavía no se ha aplicado ningún perfil en este proyecto.",0,2));return;}
         var names=_entries.Where(e=>e.Document is not null).GroupBy(e=>e.Document!.Id).ToDictionary(g=>g.Key,g=>g.First().Document!.Name);
+        foreach(var c in _officials)if(c.Selection is {} s)names[s.Document.Id]=s.Document.Name;
         if(_doc is not null)names[_doc.Id]=_doc.Name;
         foreach(var a in list)
         {

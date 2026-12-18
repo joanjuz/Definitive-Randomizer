@@ -29,6 +29,8 @@
     <EmbeddedResource Include="Data\story-reviewed-metadata.json" LogicalName="ThreeDS.Progressive.story-reviewed-metadata.json" />
     <EmbeddedResource Include="Data\story-quote-metadata.json" LogicalName="ThreeDS.Progressive.story-quote-metadata.json" />
     <EmbeddedResource Include="Data\xy-trainer-classes.json" LogicalName="ThreeDS.Progressive.xy-trainer-classes.json" />
+    <!-- Official profile catalog (P2.2-D, D-11): embedded byte for byte, read-only; OfficialCatalogResources checks every SHA-256. -->
+    <EmbeddedResource Include="..\profiles\official\*" LogicalName="ThreeDS.Progressive.OfficialCatalog.%(Filename)%(Extension)" />
     <Content Include="..\pk3DS.WinForms\catch_zone_patches\*.json" Link="catch_zone_patches\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="..\native\3ds\player-level-caps-xy\payload.template.hex" LogicalName="XYExperimentalCaps.Payload" />
     <InternalsVisibleTo Include="3DS.Progressive.Tests" />
