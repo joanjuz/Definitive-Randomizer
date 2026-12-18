@@ -153,14 +153,18 @@ internal static class ProfileEditing
         RandomNumberGenerator.GetInt32(int.MaxValue).ToString(System.Globalization.CultureInfo.InvariantCulture):
         DrSeed.Format(BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8)));
 
+    /// <summary>True when «Nuevas semillas» turns the recorded seed of the operation into a derived one: its type admits it and its executor does not need the recorded seed (P2.2-H01).</summary>
+    private static bool Derives(ProfileV2Operation op,ProfileOperationRegistry registry,ProfileExecutorRegistry executors)=>
+        op.Rng.Mode==ProfileOperationRegistry.RngExplicit&&registry.Find(op.Type)?.RngModes.Contains(ProfileOperationRegistry.RngDerived)==true&&!executors.RequiresRecordedSeed(op);
+
     /// <summary>What <see cref="Regenerate"/> would change: operations that would derive their seed and embedded streams that would draw a new one.</summary>
-    internal static (int Operations,int Streams,int Kept) RegenerationScope(ProfileV2Document d,ProfileOperationRegistry? registry=null)
+    internal static (int Operations,int Streams,int Kept) RegenerationScope(ProfileV2Document d,ProfileOperationRegistry? registry=null,ProfileExecutorRegistry? executors=null)
     {
         if(d.Seed.Scheme!=DrSeed.Scheme)return (0,0,0);
-        registry??=ProfileOperationRegistry.Default;
+        registry??=ProfileOperationRegistry.Default;executors??=ProfileExecutorRegistry.Default;
         int ops=0,kept=0;
         foreach(var op in d.Operations.Where(o=>o.Rng.Mode==ProfileOperationRegistry.RngExplicit))
-            if(registry.Find(op.Type)?.RngModes.Contains(ProfileOperationRegistry.RngDerived)==true)ops++;else kept++;
+            if(Derives(op,registry,executors))ops++;else kept++;
         return (ops,d.Streams?.Length??0,kept);
     }
 
@@ -169,11 +173,11 @@ internal static class ProfileEditing
     /// operations whose type derives seeds become <c>derived</c> (from the profile's master); every embedded stream draws a new non-negative
     /// <c>legacy-int32</c> seed. Types that cannot derive keep their recorded seed. Configurations, order and identities are unchanged.
     /// </summary>
-    internal static ProfileV2Document Regenerate(ProfileV2Document d,DateTime utcNow,Func<int>? draw=null,ProfileOperationRegistry? registry=null)
+    internal static ProfileV2Document Regenerate(ProfileV2Document d,DateTime utcNow,Func<int>? draw=null,ProfileOperationRegistry? registry=null,ProfileExecutorRegistry? executors=null)
     {
         if(d.Seed.Scheme!=DrSeed.Scheme)throw new ProfileV2Exception("seed-invalid","Solo un perfil dr-seed-1 puede regenerar sus semillas: una receta convertida ya sortea la suya en cada ejecución.");
-        registry??=ProfileOperationRegistry.Default;draw??=()=>RandomNumberGenerator.GetInt32(int.MaxValue);
-        var ops=d.Operations.Select(o=>o.Rng.Mode==ProfileOperationRegistry.RngExplicit&&registry.Find(o.Type)?.RngModes.Contains(ProfileOperationRegistry.RngDerived)==true?
+        registry??=ProfileOperationRegistry.Default;executors??=ProfileExecutorRegistry.Default;draw??=()=>RandomNumberGenerator.GetInt32(int.MaxValue);
+        var ops=d.Operations.Select(o=>Derives(o,registry,executors)?
             o with {Rng=new(ProfileOperationRegistry.RngDerived)}:o).ToArray();
         var streams=d.Streams?.Select(s=>s with {Seed=s.Seed with {Seed32=draw()}}).ToArray();
         return Check(d with {Operations=ops,Streams=streams,ModifiedUtc=Later(d,utcNow)});

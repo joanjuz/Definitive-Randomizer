@@ -6,11 +6,10 @@ using ThreeDS.Progressive.Services;
 using static ProfileSecondaryChecks;
 
 /// <summary>
-/// Characterization of H-01 (P2.2-A): «Nuevas semillas, mismas reglas» on the operation types whose executor keeps the seed it recorded.
-/// <see cref="ProfileEditing.Regenerate"/> turns every recorded seed of a type that admits <c>derived</c> into a derived one; the executors of
-/// Gen7 TM drafts, USUM tutor drafts, Gen7 shops and studio templates refuse an operation without its recorded seed. This suite documents the
-/// CURRENT behaviour and passes while the refusal holds: when the fix is authorized, the refusal checks are to be inverted. A Gen6 TM
-/// operation, whose executor takes any seed, is the control. Also D-10: the trainer engine changes the moves and keeps the species with
+/// H-01 (P2.2-A, corrected in P2.2-H01, option B): «Nuevas semillas, mismas reglas» on the operation types whose executor needs the seed it
+/// recorded. The executors of Gen7 TM drafts, USUM tutor drafts, Gen7 shops and studio templates declare <c>RequiresRecordedSeed</c>:
+/// <see cref="ProfileEditing.Regenerate"/> keeps their seed and counts them as kept, so the profile still plans with ProfileRunner and
+/// ProfileBatch and their result repeats in every ROM. A Gen6 TM operation, whose executor takes any seed, is the control and turns derived. Also D-10: the trainer engine changes the moves and keeps the species with
 /// Better Movesets and species randomization off. Synthetic projects; plans only, nothing is written to a project; no ROM, not in game.
 /// </summary>
 internal static class ProfileRegenerateCharacterizationChecks
@@ -18,7 +17,7 @@ internal static class ProfileRegenerateCharacterizationChecks
     private static readonly DateTime Now=new(2026,12,17,12,0,0,DateTimeKind.Utc);
     private const ulong Master=123456789;
 
-    private sealed record Case(GameVersion Version,string Type,string Label,Action<Fixture> Setup,Action<GameProjectSession> Apply,bool Refused);
+    private sealed record Case(GameVersion Version,string Type,string Label,Action<Fixture> Setup,Action<GameProjectSession> Apply,bool Pinned);
 
     private static AuthoredTemplate StudioMoves(GameProjectSession p)
     {
@@ -61,6 +60,8 @@ internal static class ProfileRegenerateCharacterizationChecks
             var e=new GameMachine6Service(s);e.Apply(e.Preview(Options(e,("Tms",1)),[1],Seed(1)));
         },false);
     }
+
+    private static bool SameRng(ProfileV2Rng a,ProfileV2Rng b)=>System.Text.Json.JsonSerializer.Serialize(a)==System.Text.Json.JsonSerializer.Serialize(b);
 
     private static readonly ProfileBatch.RebuildRom NoRebuild=(_,_,_,_)=>throw new InvalidOperationException("La caracterización solo planifica.");
 
@@ -116,14 +117,18 @@ internal static class ProfileRegenerateCharacterizationChecks
         check(targets.Length>0&&targets.All(o=>o.Rng.Mode==ProfileOperationRegistry.RngExplicit)&&d.Seed.Scheme==DrSeed.Scheme,
             label+"the profile from history records the seed explicitly ["+string.Join(",",d.Operations.Select(o=>o.Type+":"+o.Rng.Mode))+"]");
 
-        // The scope the manager shows counts these operations as regenerable.
+        // The scope the manager shows: pinned operations are kept, the control is regenerable.
         var (ops,_,kept)=ProfileEditing.RegenerationScope(d);
-        check(ops>=targets.Length&&kept==0,label+$"RegenerationScope counts them as regenerable (ops {ops}, kept {kept})");
+        if(item.Pinned)check(ops==0&&kept>=targets.Length,label+$"RegenerationScope counts them as kept (ops {ops}, kept {kept})");
+        else check(ops>=targets.Length&&kept==0,label+$"RegenerationScope counts them as regenerable (ops {ops}, kept {kept})");
 
         var regenerated=ProfileEditing.Regenerate(d,Now,()=>42);
         var after=regenerated.Operations.Where(o=>o.Type==item.Type).ToArray();
-        check(after.All(o=>o.Rng.Mode==ProfileOperationRegistry.RngDerived&&o.Rng.Seed is null)&&
-              regenerated.Operations.Select(o=>o.Config.ToJsonString()).SequenceEqual(d.Operations.Select(o=>o.Config.ToJsonString())),
+        bool sameConfig=regenerated.Operations.Select(o=>o.Config.ToJsonString()).SequenceEqual(d.Operations.Select(o=>o.Config.ToJsonString()));
+        if(item.Pinned)
+            check(sameConfig&&after.Length==targets.Length&&after.Zip(targets).All(p=>SameRng(p.First.Rng,p.Second.Rng)&&p.First.Rng.Mode==ProfileOperationRegistry.RngExplicit&&p.First.Rng.Seed is not null),
+                label+"Regenerate keeps their recorded seed and configuration");
+        else check(after.All(o=>o.Rng.Mode==ProfileOperationRegistry.RngDerived&&o.Rng.Seed is null)&&sameConfig,
             label+"Regenerate makes them derived without a seed and keeps their configuration");
 
         string output=Path.Combine(Path.GetTempPath(),"DR-h01-"+Guid.NewGuid().ToString("N"));
@@ -132,28 +137,29 @@ internal static class ProfileRegenerateCharacterizationChecks
             using var b=Project(item.Version,item.Setup);var s=Open(b);
             var before=Files(s);
 
-            // Individual run: the profile as saved plans; the regenerated one is refused (or, for the control, plans).
+            // Individual run: the profile as saved and the regenerated one plan.
             var saved=ProfileRunner.Plan(d,s,new(){Master=Master});
             check(saved.Executable,label+"the saved profile plans with ProfileRunner"+Why(saved));
             var fresh=ProfileRunner.Plan(regenerated,s,new(){Master=Master});
-            var codes=fresh.Problems.Where(p=>after.Any(o=>o.Id==p.Operation)).Select(p=>p.Code).Distinct().ToArray();
-            string seen=string.Join(" · ",fresh.Problems.Select(p=>p.Code+": "+p.Message));
-            if(item.Refused)
-                check(!fresh.Executable&&codes.SequenceEqual(["config-invalid"]),label+"ProfileRunner refuses the regenerated profile ["+seen+"]");
-            else check(fresh.Executable,label+"ProfileRunner plans the regenerated profile"+Why(fresh));
+            check(fresh.Executable,label+"ProfileRunner plans the regenerated profile"+Why(fresh));
 
             // Batch: «semillas del perfil» plans and warns that the recorded seeds repeat; «Nuevas semillas» is refused the same way.
             var batch=new ProfileBatch(s,rebuild:NoRebuild);
             var keep=batch.Plan(new(d,null,2,Master.ToString(),ProfileBatchSeeds.Profile,output,"h01",false,false));
             check(keep.Executable&&keep.Roms.All(r=>r.Seeds.Where(x=>targets.Any(o=>o.Id==x.Operation)).All(x=>x is {Kind:"registered",VariesPerRom:false})),
                 label+"ProfileBatch with the profile's seeds plans, the recorded seed repeats in every ROM"+(keep.Executable?"":" ["+string.Join(" · ",keep.Problems.Select(p=>p.Code+": "+p.Message))+"]"));
-            if(item.Refused)
-                check(keep.Warnings.Any(w=>w.Contains("Nuevas semillas, mismas reglas")),label+"and its warning recommends «Nuevas semillas, mismas reglas»");
+            if(item.Pinned)
+                check(keep.Warnings.Any(w=>w.Contains("necesitan su semilla registrada")||w.Contains("necesita su semilla registrada"))&&
+                      !keep.Warnings.Any(w=>w.Contains("Para variarlas")),label+"and its warning does not recommend «Nuevas semillas, mismas reglas», which cannot change them ["+string.Join(" | ",keep.Warnings)+"]");
             var batchFresh=batch.Plan(new(d,null,2,Master.ToString(),ProfileBatchSeeds.Regenerate,output,"h01",false,false));
-            var batchCodes=batchFresh.Problems.Where(p=>targets.Any(o=>o.Id==p.Operation)).Select(p=>p.Code).Distinct().ToArray();
             string batchSeen=string.Join(" · ",batchFresh.Problems.Select(p=>p.Code+": "+p.Message));
-            if(item.Refused)
-                check(!batchFresh.Executable&&batchCodes.SequenceEqual(["config-invalid"]),label+"ProfileBatch «Nuevas semillas» is refused ["+batchSeen+"]");
+            if(item.Pinned)
+            {
+                var lines=batchFresh.Roms.Select(r=>r.Seeds.Where(x=>targets.Any(o=>o.Id==x.Operation)).ToArray()).ToArray();
+                check(batchFresh.Executable&&lines.All(l=>l.Length==targets.Length&&l.All(x=>x is {Kind:"registered",VariesPerRom:false}))&&
+                      lines[0].Select(x=>x.Seed32).SequenceEqual(lines[1].Select(x=>x.Seed32))&&lines[0].All(x=>x.Seed32 is not null),
+                    label+"ProfileBatch «Nuevas semillas» plans and every ROM repeats the recorded seed ["+batchSeen+"]");
+            }
             else check(batchFresh.Executable&&batchFresh.Roms.Select(r=>r.Seeds.First(x=>targets.Any(o=>o.Id==x.Operation)).Seed32).Distinct().Count()==2,
                 label+"ProfileBatch «Nuevas semillas» plans with a different seed per ROM ["+batchSeen+"]");
 

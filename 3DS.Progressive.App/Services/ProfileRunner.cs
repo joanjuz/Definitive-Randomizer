@@ -169,6 +169,11 @@ internal abstract class ProfileOperationExecutor
     internal abstract IReadOnlyCollection<string> Types {get;}
     internal virtual bool Grouped=>false;
     internal virtual bool Supports(ProfileV2Operation op)=>true;
+    /// <summary>
+    /// True when the operation only runs with the seed it recorded (its executor refuses <c>derived</c>): P2.2-H01. «Nuevas semillas, mismas reglas»
+    /// keeps that seed and counts the operation as kept, so the result repeats in every ROM.
+    /// </summary>
+    internal virtual bool RequiresRecordedSeed(ProfileV2Operation op)=>false;
     internal virtual string? ConfigProblem(ProfileV2Operation op)=>null;
     /// <summary>Static compatibility of a unit with the project (backend available, game…), or null.</summary>
     internal virtual string? Compatibility(ProfileV2Document d,IReadOnlyList<ProfileV2Operation> unit,ProfileTarget target,GameProjectSession session)=>null;
@@ -213,6 +218,8 @@ internal sealed class ProfileExecutorRegistry
     }
     internal static ProfileExecutorRegistry Default{get;}=new([new ProfileLegacyExecutor(),..Profile3dsExecutors.All()]);
     internal ProfileOperationExecutor? Find(string type)=>_byType.GetValueOrDefault(type);
+    /// <summary>True when the executor of the operation's type needs the seed the operation recorded.</summary>
+    internal bool RequiresRecordedSeed(ProfileV2Operation op)=>Find(op.Type)?.RequiresRecordedSeed(op)==true;
     internal IReadOnlyCollection<string> Types=>_byType.Keys;
     internal ProfileExecutorRegistry With(params ProfileOperationExecutor[] more)=>new(_byType.Values.Distinct().Concat(more));
 }
