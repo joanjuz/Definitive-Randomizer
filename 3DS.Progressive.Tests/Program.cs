@@ -414,7 +414,27 @@ if(args.Length==1&&args[0]=="--profile-batch-only")
     Exception? failure=null;var thread=new Thread(()=>{try{ProfileBatchChecks.Run(Check);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();Console.WriteLine($"Completed {checks} profile-based Batch checks (P1.6: plan, per-ROM dr-seed-1 seeds, several ROMs, repetition from the manifest, equivalence with the runner, recorded and regenerated seeds, converted recipe through the legacy engine, selection, failures, cancellation, isolated copies, view and captures; synthetic projects and a stand-in rebuild, no ROM, not in game).");return;
 }
 if(args.Length==1&&args[0]=="--profile-regenerate-characterization-only"){ProfileRegenerateCharacterizationChecks.Run(Check);Console.WriteLine($"Completed {checks} H-01 characterization checks («Nuevas semillas, mismas reglas» on Gen7 TM and USUM tutor drafts, Gen7 shops and studio templates with ProfileRunner and ProfileBatch; keeps their recorded seed so they plan and repeat in every ROM (P2.2-H01), Gen6 TMs as control; D-10 Better Movesets without random species, XY and USUM; synthetic projects, plans only, no ROM, not in game).");return;}
-if(args.Length==1&&args[0]=="--official-catalog-only"){OfficialCatalogChecks.Run(Check);Console.WriteLine($"Completed {checks} official catalog checks (manifest strict reading, SHA-256 and application version, per-title selection for USUM, XY, ORAS and SM, precomposed variants never together, reduced families, per-run documents with deterministic identities, 4 MiB limit, ProfileRunner plan of every family with the default selection and every add-on; synthetic manifest, documents and projects, plans only, no ROM, not in game).");return;}
+if(args.Length is 11 or 12&&args[0] is "--official-catalog-author" or "--official-catalog-evidence")
+{
+    int fail=0;var sources=OfficialCatalogAuthoring.Titles.Select((t,i)=>(t,args[3+i])).ToDictionary(p=>p.t,p=>p.Item2);
+    void Report(bool ok,string m){Console.WriteLine((ok?"PASS ":"FAIL ")+m);if(!ok)fail++;}
+    if(args[0]=="--official-catalog-author")
+    {
+        OfficialCatalogAuthoring.RelearnerIncluded=args.Length==12&&args[11]=="relearner";
+        await OfficialCatalogAuthoring.Author(args[1],args[2],sources,Report,m=>Console.WriteLine("NOTE "+m));
+    }
+    else await OfficialCatalogAuthoring.Evidence(args[1],args[2],sources,Report,m=>Console.WriteLine("NOTE "+m),args.Length==12?args[11]:null);
+    Console.WriteLine(fail==0?"PASS OFFICIAL CATALOG "+args[0][19..].ToUpperInvariant():"FAIL OFFICIAL CATALOG: "+fail);
+    Environment.Exit(fail==0?0:1);
+}
+if(args.Length==4&&args[0]=="--official-catalog-relearner")
+{
+    int fail=0;
+    bool works=await OfficialCatalogAuthoring.Relearner(args[1],new Dictionary<string,string>{["US"]=args[2],["UM"]=args[3]},(ok,m)=>{Console.WriteLine((ok?"PASS ":"FAIL ")+m);if(!ok)fail++;},m=>Console.WriteLine("NOTE "+m));
+    Console.WriteLine("RELEARNER "+(works?"INCLUDED":"EXCLUDED"));
+    Environment.Exit(fail==0?0:1);
+}
+if(args.Length==1&&args[0]=="--official-catalog-only"){OfficialCatalogChecks.Run(Check);OfficialCatalogRuntimeChecks.Run(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} official catalog checks (manifest strict reading, SHA-256 and application version, per-title selection for USUM, XY, ORAS and SM, precomposed variants never together, reduced families, per-run documents with deterministic identities, 4 MiB limit, ProfileRunner plan of every family with the default selection and every add-on; synthetic manifest, documents and projects, plans only, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-accreditation-only"){ProfileAccreditationChecks.Run(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 accreditation checks (P1.4-E: Wild template properties, installed trainer tables as evidence, stored recipe order; synthetic, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-native-transversal-only"){ProfileTransversalChecks.Run(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 transversal native checks (P1.4-D4-D: trades.accept-any in USUM, BattlePatch with battle code in template.csv and the studio, Gen7 studio shops with their recorded CRO/CRR mode, single purchase and its white list, the recorded Disguise repair, the general repair refusal, the blocked X/Y reminder repair and preventive Mega, composition with late failure, undo and redo; synthetic projects, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-native-addons-only"){ProfileAddonChecks.Run(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 native add-on checks (patch.player-level-caps, patch.nature-mints, patch.nature-mints-icons, patch.persistent-items, patch.alpha-system and patch.mega-ability-sync against their installers; recorded tables and CRO modes, environment independence, local pinned icon images, experimental and accredited-only X/Y variants refused, strict instructions, byte conditions, installed states, composition on one Battle.cro with undo, redo and late failure; synthetic files and catalogs, no ROM, not in game).");return;}

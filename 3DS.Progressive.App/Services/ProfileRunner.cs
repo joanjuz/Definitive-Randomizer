@@ -60,6 +60,20 @@ internal sealed class ProfileProjectFiles(string root):IProfileFiles
     public string? Sha256(string relative)=>Exists(relative)?ProjectHistory.Hash(Read(relative)):null;
 }
 
+/// <summary>
+/// The mints that pickup, field items and shops with <c>IncludeMints</c> need. Planning defers their check when an earlier selected unit is
+/// <see cref="Installer"/>: the unit then checks them right before it runs, on the state the earlier units leave, and fails with
+/// <c>executor-incompatible</c> without writing anything. Without that installer earlier in the plan they are checked when planning.
+/// </summary>
+internal static class ProfileMintRequirement
+{
+    internal const string Installer="patch.nature-mints";
+    private static readonly AsyncLocal<bool> Deferred=new();
+    internal static bool IsDeferred=>Deferred.Value;
+    internal static IDisposable Defer(){bool before=Deferred.Value;Deferred.Value=true;return new Restore(before);}
+    private sealed class Restore(bool before):IDisposable{public void Dispose()=>Deferred.Value=before;}
+}
+
 /// <summary>When a precondition is checked: before running anything, or right before its unit, on the state the earlier units leave.</summary>
 internal enum ProfilePreconditionTime{Plan,BeforeUnit}
 internal sealed record ProfilePlannedPrecondition(string Operation,HistoryReference Reference,ProfilePreconditionTime When);
@@ -395,8 +409,14 @@ internal static class ProfileRunner
                 units.Add(new(units.Count,executor,[op],null,rng,null,[]));i++;
             }
         }
-        foreach(var unit in units)
-            if(unit.Executor.Compatibility(d,unit.Operations,target,session) is {} incompatible)Problem("executor-incompatible",unit.Operations[0].Id,incompatible);
+        for(int u=0;u<units.Count;u++)
+        {
+            var unit=units[u];
+            // P2.2-C: mints an earlier selected unit installs are checked before this unit runs (execution checks compatibility again on
+            // the state the earlier units leave), as preconditions that depend on earlier units are. Otherwise they are checked now.
+            using(units.Take(u).Any(prior=>prior.Operations.Any(o=>o.Type==ProfileMintRequirement.Installer))?ProfileMintRequirement.Defer():null)
+                if(unit.Executor.Compatibility(d,unit.Operations,target,session) is {} incompatible)Problem("executor-incompatible",unit.Operations[0].Id,incompatible);
+        }
 
         // Preconditions: checked now when nothing selected before can change them; otherwise right before their unit.
         var project=new ProfileProjectFiles(session.ProjectRoot);

@@ -2,7 +2,7 @@
 
 Contrato de la aplicación para distribuir perfiles oficiales. No forma parte de [Profile V2](PROFILE_V2.md) ni lo modifica: cada perfil oficial es un documento Profile V2 ordinario, y este manifiesto lo describe, lo protege con su SHA-256 y elige qué documento y qué operaciones corresponden a un proyecto.
 
-**Estado:** el servicio de carga, validación y selección, comprobado con datos sintéticos (`--official-catalog-only`). La aplicación todavía no incluye ningún perfil oficial ni ningún manifiesto, y el gestor de perfiles no muestra el catálogo. Código: `OfficialCatalog.cs` (`3DS.Progressive.App/Services`).
+**Estado:** el servicio de carga, validación y selección, comprobado con datos sintéticos (`--official-catalog-only`), y el primer catálogo real, OF-03, en `profiles/official/` (P2.2-C). El catálogo todavía no está conectado a la aplicación ni a su paquete, y el gestor de perfiles no lo muestra. Código: `OfficialCatalog.cs` (`3DS.Progressive.App/Services`).
 
 ## Distribución
 
@@ -103,7 +103,52 @@ Los títulos de cada familia se reparten entre sus documentos, cada uno exactame
 
 El resultado es el documento, las identidades seleccionadas en el orden del documento, los complementos y los avisos. Si la familia es `reduced`, el primer aviso nombra sus piezas ausentes. La selección se aplica con `ProfileRunner` o `ProfileBatch` como cualquier selección parcial: no hay otro motor y el informe la declara como cobertura `partial`.
 
+## Perfiles incluidos
+
+`profiles/official/` contiene el manifiesto y siete documentos de **OF-03 Definitive Progressive**, para la versión de la aplicación del manifiesto:
+
+| Familia | Documentos | Títulos | Estado |
+| --- | --- | --- | --- |
+| XY | `OF-03.XY.X`, `OF-03.XY.Y` | X, Y (Persistent Items) | `complete` |
+| ORAS | `OF-03.ORAS.OR`, `OF-03.ORAS.AS` | Rubí Omega (con caramelo infinito), Zafiro Alfa | `complete` |
+| SM | `OF-03.SM` | Sol y Luna | `complete` |
+| USUM | `OF-03.USUM.US`, `OF-03.USUM.UM` | Ultra Sol, Ultra Luna | `complete` |
+
+Cada documento solo lleva configuración, identidades, huellas (SHA-256) y posiciones; ningún byte, texto ni tabla del juego. Por eso:
+- Pickup no lleva `Rates` ni `Rows`: se conservan las probabilidades del proyecto.
+- La plantilla de entrenadores de SM y USUM lleva `CurrentAceLevel` 0: el motor lee el as del juego.
+- Quedan fuera los topes de nivel de los tótems, pendientes de calibración.
+- Quedan fuera las clases de entrenador de X/Y: sobre un juego limpio no cambian nada.
+- Al documento de Zafiro Alfa no le pasa nada si se aplica a Rubí Omega (da Rubí Omega sin caramelo). La selección por título del catálogo es la que lo impide.
+
+## Herramienta de autoría
+
+Los documentos se generan con el runner, nunca con la aplicación:
+
+```
+--official-catalog-author <salida> <trabajo> <X> <Y> <OR> <AS> <Sol> <Luna> <US> <UM> [relearner]
+--official-catalog-evidence <catálogo> <trabajo> <X> … <UM> [<capturados>]
+```
+
+Las dos carpetas son nuevas. Cada título es una extracción limpia, que solo se lee.
+
+La autoría, para cada documento:
+1. Copia la extracción y aplica OF-03 con los editores en orden canónico, con semillas derivadas de una maestra fija.
+2. Construye el perfil desde el historial.
+3. Asigna las identidades deterministas (`OperationId(OF-03, ranura)`), convierte las semillas en `derived` y aplica la política `per-run`, con fechas y generador fijos.
+4. Quita los valores del juego que registran los editores.
+5. Falla si un escáner encuentra posibles datos del juego, vuelve a leer el documento con el lector estricto y escribe el manifiesto.
+
+Las mismas extracciones dan los mismos bytes. `relearner` incluye `patch.move-relearner` en USUM.
+
+La evidencia, sobre copias de los ocho títulos:
+- comprueba la selección del catálogo y los tamaños;
+- planifica y aplica cada documento en sus títulos;
+- comprueba que un documento de un solo título se rechaza en el otro;
+- en SM y USUM, comprueba que la plantilla con `CurrentAceLevel` 0 da los mismos bytes que la capturada.
+
 ## Límites
 
-- Sin perfiles oficiales reales: los perfiles, la herramienta de autoría, la sección «Oficiales» del gestor y «Duplicar para editar» llegarán más adelante.
-- Comprobado con manifiestos, documentos, proyectos y un ejecutor sintéticos, solo planificando. Sin ROM ni juego.
+- Solo OF-03. La sección «Oficiales» del gestor, «Duplicar para editar» y la distribución con la aplicación llegarán más adelante.
+- `--official-catalog-only` valida el catálogo real sin juego (lectura, identidades, contenido y selección). La planificación y la aplicación sobre extracciones reales son evidencia de la herramienta de autoría, no del CI. Sin pruebas jugadas ni calibración.
+- Un cambio de versión de la aplicación exige volver a generar el catálogo (`catalog-version`).
