@@ -371,7 +371,10 @@ internal sealed class ProfileLevelUpExecutor:Profile3dsExecutor
         {
             foreach(string flag in new[]{"AllowHms","BiasByType","Expand","StartWithFour","Spread","ExcludeFixedDamage"})s.Flag(flag);
             // Records older than the power order lack it: the fully random order they always had.
-            s.Number("StabPercent",0,100).Number("ExpandTo",1,100).Number("SpreadTo",1,100).Flag("ScalePowerByLevel",optional:true);
+            s.Number("StabPercent",0,100).Number("ExpandTo",1,100).Number("SpreadTo",1,100).Flag("ScalePowerByLevel",optional:true)
+                // P2.2-F: optional power caps by learn level; absent, none.
+                .Value("PowerCaps",n=>{try{LevelUpPowerCaps.FromJson(n);return true;}catch(InvalidDataException){return false;}},
+                    "debe ser una lista de tramos {MinLevel, MaxLevel, MaxPower} que cubra los niveles 1–100 una vez",optional:true);
         }).Problem();
     }
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
@@ -388,7 +391,7 @@ internal sealed class ProfileLevelUpExecutor:Profile3dsExecutor
             bool B(string key)=>s[key]?.GetValue<bool>()??false;
             var settings=new LevelUpRandomSettings(B("AllowHms"),B("BiasByType"),s["StabPercent"]!.GetValue<int>(),B("Expand"),s["ExpandTo"]!.GetValue<int>(),
                 B("StartWithFour"),B("Spread"),s["SpreadTo"]!.GetValue<int>(),B("ExcludeFixedDamage"),B("ScalePowerByLevel"))
-                {Exclusions=config["Exclusions"]!.AsArray().Select(n=>n!.GetValue<int>()).ToArray()};
+                {Exclusions=config["Exclusions"]!.AsArray().Select(n=>n!.GetValue<int>()).ToArray(),PowerCaps=s["PowerCaps"] is {} caps?LevelUpPowerCaps.FromJson(caps):null};
             preview=service.PrepareSeededRandomization(settings,Rng(context));
         }
         var game=staged.GameConfiguration;

@@ -118,7 +118,12 @@ El resultado es el documento, las identidades seleccionadas en el orden del docu
 Cada documento solo lleva configuración, identidades, huellas (SHA-256) y posiciones; ningún byte, texto ni tabla del juego. Por eso:
 - Pickup no lleva `Rates` ni `Rows`: se conservan las probabilidades del proyecto.
 - La plantilla de entrenadores de SM y USUM lleva `CurrentAceLevel` 0: el motor lee el as del juego.
-- Quedan fuera los topes de nivel de los tótems, pendientes de calibración.
+- En USUM, `statics.totem-level-caps` lleva una sola regla, la de calibración P2.2-F. El resto de tótems y Ultra Necrozma conservan su nivel.
+- Desde `2026.12-of04` (calibración P2.2-F, Estándar):
+  - Los tramos de BST desde el nivel 31 son más bajos, en salvajes y entrenadores.
+  - Level Up Moves lleva `Settings.PowerCaps` con la tabla Estándar de Progressive Move Power.
+  - La plantilla de entrenadores de SM y USUM activa `LevelCaps.StoryGuard`.
+  - En X, Y, Rubí Omega y Zafiro Alfa, el alcance de `field-items.randomize` deja fuera las posiciones con Caramelo Raro, que se conservan.
 - Quedan fuera las clases de entrenador de X/Y: sobre un juego limpio no cambian nada.
 - Al documento de Zafiro Alfa no le pasa nada si se aplica a Rubí Omega (da Rubí Omega sin caramelo). La selección por título del catálogo es la que lo impide.
 

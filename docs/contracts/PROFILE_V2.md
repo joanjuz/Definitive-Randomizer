@@ -329,9 +329,9 @@ No añaden ningún motor. Cada ejecutor abre el staging como proyecto, llama a l
 | `evolutions.randomize`, `evolutions.every-level` | evoluciones | `Options` (`Operation` 1 o 2 y los cinco filtros), `Scope` | sí | seeded |
 | `evolutions.remove-trade` | evoluciones | `Options` (`Operation` 3), `Scope` | no | exact |
 | `egg-moves.randomize` | movimientos huevo | `Options` (`Hms` obligatoria en Gen6 e inexistente en Gen7), `Scope`, `BannedMoves` | sí | seeded |
-| `level-up-moves.randomize` | Level Up | `Scope` `All`, `Settings` (sin `ScalePowerByLevel`: orden aleatorio, como los registros anteriores), `Exclusions` | sí | seeded |
+| `level-up-moves.randomize` | Level Up | `Scope` `All`, `Settings` (sin `ScalePowerByLevel`: orden aleatorio, como los registros anteriores; `PowerCaps` opcional, ver abajo), `Exclusions` | sí | seeded |
 | `level-up-moves.metronome` | Level Up | `Scope` `All` | no | exact |
-| `trainers.randomize` | `trdata`, `trpoke` | `Controls`, `Scope`, `TemplateSha256` incorporado (reglas, niveles, escalado, movimientos, objetos, exclusiones) | sí | seeded |
+| `trainers.randomize` | `trdata`, `trpoke` | `Controls`, `Scope`, `TemplateSha256` incorporado (reglas, niveles, escalado, movimientos, objetos, exclusiones; `LevelCaps.StoryGuard` opcional en Gen7, ver abajo) | sí | seeded |
 | `encounters.randomize` | `encdata` | `Options` (incluidos los rangos BST), `Scope`; en SM y USUM `TemplateSha256` incorporado, que XY y ORAS no tienen | sí | seeded |
 
 Todos en XY, ORAS, SM y USUM. Entrenadores requiere Windows.
@@ -353,11 +353,31 @@ Todos en XY, ORAS, SM y USUM. Entrenadores requiere Windows.
 - un alcance que enumera todos los registros equivale a `All`, y su orden no cuenta;
 - las exclusiones de Level Up son un conjunto;
 - un registro de Level Up sin `ScalePowerByLevel` corre con él desactivado;
+- un registro de Level Up sin `PowerCaps` corre sin topes;
 - unos controles de entrenadores anteriores a Progressive Move Power (sin `GlobalMoves.MovePower` ni `GlobalMoves.MovePowerGuarantee`) los toman del template restaurado;
 - un template es el mismo si su JSON lo es, con un miembro ausente equivalente a uno nulo;
 - en `ModifiedFiles` del recordador USUM (P1.4-D4-B), `code.bin` y `.code.bin` nombran el mismo recurso.
 
 Los campos del motor de evoluciones que la variante registrada no lee se completan con sus valores neutros y no forman parte de la configuración.
+
+**Campos opcionales añadidos en P2.2-F.** Los dos son aditivos: si faltan, la operación corre y registra exactamente lo mismo que antes.
+
+- **`Settings.PowerCaps` de `level-up-moves.randomize`:** tope de potencia por nivel de aprendizaje.
+  - **Formato:** una lista de 1 a 100 tramos `{MinLevel, MaxLevel, MaxPower}` que cubre los niveles 1–100 una sola vez, sin huecos ni solapes. `MaxPower` va de 1 a 1000.
+  - **Qué se sustituye:** cada movimiento ofensivo con potencia nominal cuya potencia efectiva (potencia × golpes medios) supera el tope del nivel en que se aprende.
+  - **Sustituto:** un movimiento ofensivo dentro del tope, no excluido y sin repetir, del mismo tipo si lo hay; si no, de un tipo del Pokémon; si no, de cualquiera.
+  - **Generador:** los sustitutos se sacan de un generador propio (especie, posición y movimiento sustituido), nunca del de la randomización. El resto del learnset es el mismo que sin topes.
+  - **Orden por potencia:** con `ScalePowerByLevel`, el orden se aplica otra vez.
+  - **Movimientos que no se tocan:** los de estado, daño fijo y potencia variable.
+  - **Historial:** el parámetro `PowerCaps` («1-10:55;11-16:65;…»), solo cuando hay topes.
+  - **Versiones anteriores:** un runner anterior rechaza la opción («Opción no reconocida»); no la ignora.
+- **`LevelCaps.StoryGuard` del template de `trainers.randomize`:** solo Gen7; XY y ORAS lo ignoran. Activado (`true`):
+  - Un entrenador importante o jefe que la cronología sitúa y que no es hito no queda más de `PreviousTrainerGap` niveles por debajo de su as original.
+  - Tampoco llega al tope de la ventana siguiente a la suya: como máximo, ese tope − 1.
+  - En USUM, los hitos de tótem se leen de los niveles de los estáticos del proyecto (después de `statics.totem-level-caps`).
+  - En USUM, Ultra Necrozma (estático 160) no es hito: su ventana termina en el hito siguiente, y la de después empieza en el anterior.
+  - Sin el campo (también `null` o `false`), el comportamiento es el anterior. El campo no se escribe, así que los templates capturados antes conservan sus bytes.
+  - **Versiones anteriores:** una versión anterior de la aplicación no conoce el campo y lo ignora al restaurar el template. Pero el template que usa su motor ya no es el declarado, así que la regla de equivalencia de arriba la bloquea con `config-mismatch`. Esto se deduce del contrato; no se ha probado con una versión anterior.
 
 **Semillas y aislamiento.** Cada ejecución corre en un ámbito propio con los estados estáticos canónicos y lo restaura todo al terminar. Una `legacy-int32` conserva su valor, negativos incluidos, y parte de esos estados canónicos. Una operación determinista no recibe semilla. Entrenadores abre el ámbito en el hilo de su motor.
 

@@ -19,11 +19,36 @@ using static ProfileSecondaryChecks;
 /// </summary>
 internal static class OfficialCatalogAuthoring
 {
-    internal const string Key="OF-03",Name="Definitive Progressive",CatalogVersion="2026.12-of03";
+    internal const string Key="OF-03",Name="Definitive Progressive",CatalogVersion="2026.12-of04";
     private static readonly DateTime Stamp=new(2026,12,17,0,0,0,DateTimeKind.Utc);
     /// <summary>Only draws the seeds of the capture; every document derives its own per run.</summary>
     private const ulong AuthorMaster=0x0F03_2026_1217UL;
     private static readonly Dictionary<string,int> On=new(){["Enable"]=1};
+    /// <summary>
+    /// P2.2-F (D-06, Standard of OF-03): the Progressive BST rows 4–6 of wild encounters and trainers. Rows 1–3 keep the editors' Standard
+    /// (180–320, 220–380, 280–450); Soft and Hard are not touched.
+    /// </summary>
+    private static readonly (int Row,int MinLevel,int MaxLevel,int MinBst,int MaxBst)[] CalibratedBst=[(3,31,40,320,500),(4,41,50,380,560),(5,51,100,420,680)];
+    private static (string,int)[] BstOptions(IProjectEditor e)
+    {
+        var defaults=EditorValues.Flatten(e.RandomOptions);
+        var values=new List<(string,int)>();
+        foreach(var (row,lo,hi,min,max) in CalibratedBst)
+        {
+            string k=$"BST.{row}.";
+            if(defaults[k+"MinLevel"]!=lo||defaults[k+"MaxLevel"]!=hi)throw new InvalidDataException($"El editor no tiene el tramo {lo}–{hi} en la fila {row+1} de Progressive BST.");
+            values.AddRange([(k+"MinBST",min),(k+"MaxBST",max)]);
+        }
+        return [..values];
+    }
+    /// <summary>Highest level of a trainer's team in the project.</summary>
+    private static int TrainerAce(GameProjectSession s,int id)
+    {
+        var f=new GameTrainerService(s).Read(id).SelectMany(g=>g.Fields).GroupBy(x=>x.Key).ToDictionary(g=>g.Key,g=>g.First().Value);
+        return Enumerable.Range(0,f["Count"]).Max(i=>f[$"P{i}.Level"]);
+    }
+    /// <summary>P2.2-F: Gen6 field items keep their Rare Candy slots (item 50): they leave the scope, so the randomization never draws them.</summary>
+    private const int RareCandy=50;
 
     internal sealed record Doc(string File,string Family,string Source,string[] Titles);
     /// <summary>The seven documents of OF-03 (D-03 c): US and UM; X and Y (Persistent Items); Omega Ruby with Rare Candy and Alpha Sapphire without; one SM document built on Sun.</summary>
@@ -95,7 +120,7 @@ internal static class OfficialCatalogAuthoring
         {
             var l=new GameLevelUpService(s);
             l.ApplyRandomization(l.PrepareSeededRandomization(new LevelUpRandomSettings(AllowHms:false,BiasByType:true,StabPercent:50,Expand:false,ExpandTo:12,
-                StartWithFour:true,Spread:true,SpreadTo:60,ExcludeFixedDamage:true,ScalePowerByLevel:true),r));
+                StartWithFour:true,Spread:true,SpreadTo:60,ExcludeFixedDamage:true,ScalePowerByLevel:true){PowerCaps=TrainerMovePowerTable.Default},r));
             return Task.CompletedTask;
         });
         yield return new("egg-moves","egg-moves.randomize",(s,r)=>
@@ -118,7 +143,7 @@ internal static class OfficialCatalogAuthoring
         yield return new("wild","encounters.randomize",(s,r)=>
         {
             var e=new GameEncounterService(s);
-            var o=Set(e,("Progressive",1),("Legends",0),("Events",0),("UniquePerTable",1),("RelaxBST",1),("ModifyLevel",1),("LevelScale",100));
+            var o=Set(e,[("Progressive",1),("Legends",0),("Events",0),("UniquePerTable",1),("RelaxBST",1),("ModifyLevel",1),("LevelScale",100),..BstOptions(e)]);
             if(!gen6)o["PreservePlaceholders"]=1;
             e.Apply(e.PreviewSeeded(o,All(e),r));return Task.CompletedTask;
         });
@@ -138,8 +163,16 @@ internal static class OfficialCatalogAuthoring
         });
         if(usum)
         {
-            // statics.totem-level-caps stays out (P2.2-C §3): with the default rules it records the game's levels and changes nothing; pending the calibration.
             yield return new("totem-bst","statics.totem-bst",(s,r)=>{var e=new GameStaticEncounterService(s);e.Apply(e.PreviewTotemRules(e.TotemRules().ToArray(),true,r));return Task.CompletedTask;});
+            // P2.2-F: cap = OF-03 ace of the next boss − 1. Only Ribombee (static 162) is above it, below Hapu; Ultra Necrozma (160) has no rule.
+            yield return new("totem-level-caps","statics.totem-level-caps",(s,r)=>
+            {
+                var e=new GameStaticEncounterService(s);var rows=e.TotemRules().ToArray();
+                int hapu=TrainerAce(s,497);
+                foreach(var row in rows){row.Use=row.Id==162&&row.CurrentLevel>=hapu;row.LevelCap=row.Use?hapu-1:0;}
+                if(!rows.Any(x=>x.Use))throw new InvalidDataException("Ribombee ya está por debajo de Hapu: los topes no cambian nada.");
+                e.Apply(e.PreviewTotemRules(rows,false));return Task.CompletedTask;
+            });
         }
         // 9. Trainers: Progressive BST, Standard scaling and Move Power, fully evolved from 45, six Pokémon, strong stats, better movesets and Smart Items for important trainers and bosses.
         if(OperatingSystem.IsWindows())
@@ -157,14 +190,26 @@ internal static class OfficialCatalogAuthoring
                 else common.AddRange([("CHK_StrongStat",1),("CHK_StrongStatNormalTrainers",0),("CHK_StrongStatImportantTrainers",1),("CHK_StrongStatBosses",1),
                     ("CHK_BetterMovesets",1),("CHK_BetterMovesetsNormalTrainers",0),("CHK_BetterMovesetsImportantTrainers",1),("CHK_BetterMovesetsBosses",1),("CHK_BetterMovesetsIncludeTMs",1),
                     ("CHK_SmartHeldItems",1),("CHK_SmartItemsNormalTrainers",0),("CHK_SmartItemsImportantTrainers",1),("CHK_SmartItemsBosses",1)]);
-                t.Apply(t.Preview(Set(t,[..common]),All(t),r));return Task.CompletedTask;
+                common.AddRange(BstOptions(t));
+                var options=Set(t,[..common]);
+                if(!gen6)
+                {
+                    // P2.2-F: Gen7 story guard (template LevelCaps.StoryGuard).
+                    var template=JsonNode.Parse(t.CaptureOptions(options))!;template["LevelCaps"]!["StoryGuard"]=true;t.RestoreOptions(template.ToJsonString());
+                }
+                t.Apply(t.Preview(options,All(t),r));return Task.CompletedTask;
             });
         // 10. Items.
         if(gen6)
             yield return new("shops","shops.randomize",(s,r)=>{var e=new GameMart6Service(s);e.Apply(e.Preview(Set(e,("Operation",0),("UseChecks",0),("SpecialOnly",1),("KeepX",1)),All(e),r));return Task.CompletedTask;});
         yield return new("field-items","field-items.randomize",(s,r)=>
         {
-            if(gen6){var e=new GameFieldItems6Service(s);e.Apply(e.Preview(Set(e,("ExcludeKey",1),("ExcludeMachines",1),("Safe",1),("RandomPool",1)),All(e),r));}
+            if(gen6)
+            {
+                var e=new GameFieldItems6Service(s);
+                var scope=e.Entries.Select(x=>x.Id).Where(id=>e.Read(id).SelectMany(g=>g.Fields).First(f=>f.Key=="Item").Value!=RareCandy).ToArray();
+                e.Apply(e.Preview(Set(e,("ExcludeKey",1),("ExcludeMachines",1),("Safe",1),("RandomPool",1)),scope,r));
+            }
             else{var e=new GameFieldItemsService(s);e.Apply(e.Preview(Set(e,("ExcludeKey",1),("ExcludeMachines",1)),All(e),r));}
             return Task.CompletedTask;
         });

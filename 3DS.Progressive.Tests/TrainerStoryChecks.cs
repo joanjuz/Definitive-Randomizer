@@ -28,6 +28,18 @@ internal static class TrainerStoryChecks
         var aces=new Dictionary<int,int>{[1]=5,[2]=8,[3]=12,[100]=20,[4]=18,[5]=22,[6]=25,[200]=30,[300]=50,[9]=60};
         int? Ace(int id)=>aces.TryGetValue(id,out int a)?a:null;
         int? None(IReadOnlyList<int> _)=>null;
+        // P2.2-F: the cap of the window after a trainer's own (story guard of Gen7).
+        check(profile2.FollowingCap(1,None)==30&&profile2.FollowingCap(4,None)==50&&profile2.FollowingCap(300,None) is null&&profile2.FollowingCap(9,None) is null&&
+            profile2.FollowingCap(77,None) is null&&profile2.FollowingCap(1,m=>m.Contains(200)?28:null)==28,"Story_FollowingCapIsTheNextWindowsCap");
+        {
+            // The template field is optional: absent (null or off) it is not written, so earlier templates keep their bytes.
+            var caps=new ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLevelCapsTemplate();
+            string off=System.Text.Json.JsonSerializer.Serialize(caps);caps.StoryGuard=true;string on=System.Text.Json.JsonSerializer.Serialize(caps);
+            check(!off.Contains("StoryGuard",StringComparison.Ordinal)&&on.Contains("\"StoryGuard\":true",StringComparison.Ordinal)&&
+                System.Text.Json.JsonSerializer.Deserialize<ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLevelCapsTemplate>(on)!.StoryGuard==true&&
+                System.Text.Json.JsonSerializer.Deserialize<ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLevelCapsTemplate>(off)!.StoryGuard is null,
+                "Story_GuardIsOptionalInTheTrainerTemplate");
+        }
         var window0=new[]{1,2,3}.Select(id=>profile2.Target(id,None,Ace,2)!.Value).ToArray();
         var window1=new[]{4,5,6}.Select(id=>profile2.Target(id,None,Ace,2)!.Value).ToArray();
         check(window0[0]==5&&window0.SequenceEqual(window0.Order())&&window0.All(l=>l<=18),"Story_FirstWindowStartsAtItsLowestAceAndStaysBelowTheNextBoss");

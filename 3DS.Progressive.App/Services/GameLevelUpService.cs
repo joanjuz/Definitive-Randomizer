@@ -141,6 +141,8 @@ public sealed class GameLevelUpService:ILevelUpSource
         if(settings.ExpandTo is <1 or >100||settings.SpreadTo is <1 or >100||
            settings.StabPercent is <0 or >100)
             throw new ArgumentException("Revisa la cantidad de movimientos, nivel final y porcentaje STAB.");
+        if(settings.PowerCaps is {} caps&&pk3DS.Core.Randomizers.TrainerMovePowerTable.Validate(caps) is {Count:>0} capErrors)
+            throw new ArgumentException("Topes de potencia de Level Up no válidos: "+capErrors[0]);
         byte[] before=GarcTransaction.ReadUnchanged(_path,_sha);
         byte[][] files=new GARC.MemGARC(before).Files;
         var sets=files.Select(data=>new Learnset6(data)).ToArray();
@@ -149,7 +151,7 @@ public sealed class GameLevelUpService:ILevelUpSource
         // always read the file (it reloaded it whole; now only if it differs, with the same content); a new operation reloads
         // only the tables that differ. Without the option nothing is reloaded, so the previous behaviour and its random
         // sequence stay identical.
-        if(!metronome&&settings.ScalePowerByLevel&&!SessionInputs.Refreshes(rng))SessionInputs.Prepare(_config,true,"move");
+        if(!metronome&&(settings.ScalePowerByLevel||settings.PowerCaps is not null)&&!SessionInputs.Refreshes(rng))SessionInputs.Prepare(_config,true,"move");
         // Metronome reads no table: it credits none.
         var reads=metronome?SessionInputs.Prepare(_config,rng):SessionInputs.Prepare(_config,rng,"personal","move");
         if(metronome)
@@ -174,7 +176,9 @@ public sealed class GameLevelUpService:ILevelUpSource
                 Spread=settings.Spread,SpreadTo=settings.SpreadTo,
                 STAB=settings.BiasByType,STABPercent=settings.StabPercent,
                 STABFirst=settings.BiasByType,BannedMoves=banned.ToArray(),
-                Learn4Level1=settings.StartWithFour,OrderByPower=settings.ScalePowerByLevel
+                Learn4Level1=settings.StartWithFour,OrderByPower=settings.ScalePowerByLevel,
+                // P2.2-F: optional; without caps nothing else is drawn.
+                PowerCaps=settings.PowerCaps
             };
             // Same engine and draws; the seed only fixes where the sequence starts.
             if(rng is null&&seed is {} start)pk3DS.Core.Util.ReseedRand(start);
@@ -201,6 +205,9 @@ public sealed class GameLevelUpService:ILevelUpSource
         if(settings is null)return reads.Credit(new("level-up-moves.metronome",config){Potential="exact"});
         config["Settings"]=System.Text.Json.JsonSerializer.SerializeToNode(settings with{Exclusions=null});
         config["Settings"]!.AsObject().Remove("Exclusions");
+        // P2.2-F: «PowerCaps» only when present, so a randomization without caps records exactly what it recorded before.
+        config["Settings"]!.AsObject().Remove("PowerCaps");
+        if(settings.PowerCaps is {} caps)config["Settings"]!["PowerCaps"]=LevelUpPowerCaps.ToJson(caps);
         config["Exclusions"]=HistoryCapture.Numbers(settings.Exclusions??[]);
         return reads.Credit(new("level-up-moves.randomize",config)
         {
@@ -270,6 +277,9 @@ public sealed class GameLevelUpService:ILevelUpSource
 public sealed record LevelUpRandomSettings(bool AllowHms,bool BiasByType,int StabPercent,
     bool Expand,int ExpandTo,bool StartWithFour,bool Spread,int SpreadTo,bool ExcludeFixedDamage,bool ScalePowerByLevel=false)
 {
+    /// <summary>3DS, optional (P2.2-F): Move Power cap by learn level (<c>MinLevel</c>, <c>MaxLevel</c>, <c>MaxPower</c>; levels 1–100 covered
+    /// once). Null keeps the behaviour, the random sequence and the record of a randomization without caps.</summary>
+    public IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange>? PowerCaps {get;init;}
     /// <summary>3DS: the exact moves excluded. Null computes the editor's list; a preview carries the list it used, and a
     /// replay the one recorded in the history, so a recipe keeps the exclusions it was made with.</summary>
     public IReadOnlyList<int>? Exclusions {get;init;}

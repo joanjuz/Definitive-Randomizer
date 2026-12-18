@@ -60,7 +60,19 @@ internal static class OfficialCatalogRuntimeChecks
             check(d.Operations.All(o=>o.Rng.Mode!=ProfileOperationRegistry.RngExplicit)&&d.Operations.All(o=>o.Type!="pickup.randomize"||o.Config["Rates"] is null&&o.Config["Rows"] is null),
                 doc.File+": derived seeds and pickup without Rates or Rows");
             var types=d.Operations.Select(o=>o.Type).ToHashSet();
-            check(doc.Family!="USUM"||types.Contains("patch.move-relearner")&&!types.Contains("statics.totem-level-caps"),doc.File+": USUM with the relearner and without totem caps");
+            check(doc.Family!="USUM"||types.Contains("patch.move-relearner")&&d.Operations.Single(o=>o.Type=="statics.totem-level-caps").Config["Rules"] is JsonArray {Count:1} rules&&
+                rules[0]!["Id"]!.GetValue<int>()==162&&rules[0]!["LevelCap"]!.GetValue<int>()==53,doc.File+": USUM with the relearner and one totem cap, Ribombee (static 162) at 53");
+            check(doc.Family=="USUM"||!types.Contains("statics.totem-level-caps"),doc.File+": no totem caps outside USUM");
+            // P2.2-F (D-06, Standard): BST rows from level 31, level-up power caps, the Gen7 story guard.
+            var bst=new[]{("3",320,500),("4",380,560),("5",420,680)};
+            bool Rows(JsonObject? o)=>o is not null&&bst.All(r=>o["BST."+r.Item1+".MinBST"]?.GetValue<int>()==r.Item2&&o["BST."+r.Item1+".MaxBST"]?.GetValue<int>()==r.Item3);
+            check(Rows(d.Operations.Single(o=>o.Type=="encounters.randomize").Config["Options"]?.AsObject())&&Rows(d.Operations.Single(o=>o.Type=="trainers.randomize").Config["Controls"]?.AsObject()),
+                doc.File+": wild and trainer BST 31–40 320–500, 41–50 380–560, 51–100 420–680");
+            check(d.Operations.Single(o=>o.Type=="level-up-moves.randomize").Config["Settings"]?["PowerCaps"] is JsonArray caps&&
+                ThreeDS.Progressive.Services.LevelUpPowerCaps.FromJson(caps).SequenceEqual(pk3DS.Core.Randomizers.TrainerMovePowerTable.Default),doc.File+": level-up moves capped with the Standard Move Power table");
+            bool gen7=doc.Family is "SM" or "USUM";
+            // The trainer template is embedded as text: the field appears escaped in the document.
+            check(File.ReadAllText(path).Contains("\\u0022StoryGuard\\u0022:true",StringComparison.Ordinal)==gen7,doc.File+": the story guard only in Gen7");
         }
         foreach(var (title,file) in new[]{(0x0004000000055D00UL,"OF-03.XY.X.drprofile.json"),(0x0004000000055E00UL,"OF-03.XY.Y.drprofile.json"),
             (0x000400000011C400UL,"OF-03.ORAS.OR.drprofile.json"),(0x000400000011C500UL,"OF-03.ORAS.AS.drprofile.json"),(0x0004000000164800UL,"OF-03.SM.drprofile.json"),

@@ -24,6 +24,7 @@ internal static class LevelUpPowerScalingChecks
         foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})Persistence(version,check,reject);
         Surfaces(check);
         foreach(var version in new[]{GameVersion.XY,GameVersion.USUM})SmallLearnsets(version,check,reject);
+        foreach(var version in new[]{GameVersion.XY,GameVersion.SM,GameVersion.USUM})Caps(version,check,reject);
     }
 
     // ---- fixtures -------------------------------------------------------------------------------------------------
@@ -69,6 +70,60 @@ internal static class LevelUpPowerScalingChecks
     {
         var powers=moves.Where(m=>LevelUpPowerScaling.IsScalable(m,data)).Select(m=>LevelUpPowerScaling.EffectivePower(m,data)).ToArray();
         return powers.Zip(powers.Skip(1)).All(p=>p.First<=p.Second);
+    }
+
+    // ---- power caps by learn level (P2.2-F) --------------------------------------------------------------------------
+
+    private static int Cap(IReadOnlyList<TrainerMovePowerRange> caps,int level)=>caps.First(r=>level>=r.MinLevel&&level<=r.MaxLevel).MaxPower;
+    private static int OverCap(Learnset6[] sets,IReadOnlyList<Move> data,IReadOnlyList<TrainerMovePowerRange> caps)=>
+        sets.Skip(1).Sum(s=>s.Moves.Where((m,k)=>LevelUpPowerScaling.IsScalable(m,data)&&LevelUpPowerScaling.EffectivePower(m,data)>Cap(caps,s.Levels[k])).Count());
+
+    private static void Caps(GameVersion version,Action<bool,string> check,Action<Action,string> reject)
+    {
+        using var f=Create(version);string v=version.ToString()+" caps:";var data=DiskMoves(f);
+        var caps=TrainerMovePowerTable.Default;
+        foreach(bool scale in new[]{true,false})
+        {
+            var off=Prepare(f,Settings(f,scale));var on=Prepare(f,Settings(f,scale) with {PowerCaps=caps});
+            var offSets=Sets(off.Output);var onSets=Sets(on.Output);
+            string s=scale?" (power order)":" (random order)";
+            check(OverCap(offSets,data,caps)>0,v+s+" (control) without caps some moves are above the Standard cap of their level");
+            check(OverCap(onSets,data,caps)==0,v+s+" no offensive move is above the Standard cap of the level it is learned at");
+            check(Enumerable.Range(1,onSets.Length-1).All(i=>onSets[i].Levels.SequenceEqual(offSets[i].Levels)&&onSets[i].Moves.Length==offSets[i].Moves.Length&&onSets[i].Moves.Distinct().Count()==onSets[i].Moves.Length),
+                v+s+" the learn levels and the number of moves stay; no move repeats");
+            check(Enumerable.Range(1,onSets.Length-1).All(i=>onSets[i].Moves.Where((m,k)=>!LevelUpPowerScaling.IsScalable(m,data)).SequenceEqual(offSets[i].Moves.Where((m,k)=>!LevelUpPowerScaling.IsScalable(m,data)))),
+                v+s+" status, fixed-damage and variable-power moves are never replaced");
+            var banned=new GameLevelUpService(f.Session).Exclusions(Settings(f,scale)).ToHashSet();
+            check(onSets.Skip(1).All(x=>!x.Moves.Any(banned.Contains)),v+s+" replacements never use an excluded move");
+            if(scale)check(Enumerable.Range(1,onSets.Length-1).All(i=>Ascending(onSets[i].Moves,data)),v+" with the power order the learnsets stay ascending");
+            else check(Enumerable.Range(1,onSets.Length-1).All(i=>offSets[i].Moves.Select((m,k)=>LevelUpPowerScaling.IsScalable(m,data)&&LevelUpPowerScaling.EffectivePower(m,data)>Cap(caps,offSets[i].Levels[k])||onSets[i].Moves[k]==m).All(x=>x)),
+                v+" only the moves above the cap change: the randomizer's own draws are the same as without caps");
+            check(Prepare(f,Settings(f,scale) with {PowerCaps=caps}).Output.AsSpan().SequenceEqual(on.Output),v+s+" same seed, same result");
+            // The capture records the caps only when there are some, so a randomization without them records what it recorded before.
+            var settingsOff=off.Capture!.Config["Settings"]!.AsObject();var settingsOn=on.Capture!.Config["Settings"]!.AsObject();
+            check(!settingsOff.ContainsKey("PowerCaps")&&settingsOn["PowerCaps"] is JsonArray {Count:10} list&&list[0]!["MaxPower"]!.GetValue<int>()==55&&
+                LevelUpPowerCaps.FromJson(list).SequenceEqual(caps),v+s+" the operation records Settings.PowerCaps only with caps");
+            check(!LevelUpRandomizationRecipe.HistoryParameters(off.Settings!).ContainsKey("PowerCaps")&&
+                LevelUpRandomizationRecipe.HistoryParameters(on.Settings!)["PowerCaps"]==LevelUpPowerCaps.ToText(caps)&&LevelUpPowerCaps.FromText(LevelUpPowerCaps.ToText(caps)).SequenceEqual(caps),
+                v+s+" the history parameter «PowerCaps» only with caps, and it reads back");
+        }
+        // A tight single cap: everything offensive within 40.
+        TrainerMovePowerRange[] tight=[new(1,100,1,40)];
+        var low=Sets(Prepare(f,Settings(f,true) with {PowerCaps=tight}).Output);
+        check(low.Skip(1).All(x=>x.Moves.All(m=>!LevelUpPowerScaling.IsScalable(m,data)||LevelUpPowerScaling.EffectivePower(m,data)<=40)),v+" a single 1–100 row caps the whole learnset");
+        // Invalid tables are rejected: a gap, an overlap, a reversed row.
+        foreach(var (label,bad) in new (string,TrainerMovePowerRange[])[]{("gap",[new(1,10,1,55),new(12,100,1,250)]),("overlap",[new(1,50,1,55),new(40,100,1,250)]),("zero cap",[new(1,100,1,0)])})
+        {
+            reject(()=>Prepare(f,Settings(f,true) with {PowerCaps=bad}),v+" the service rejects a table with a "+label);
+            reject(()=>LevelUpPowerCaps.FromJson(LevelUpPowerCaps.ToJson(bad)),v+" «PowerCaps» with a "+label+" is not valid");
+        }
+        reject(()=>LevelUpPowerCaps.FromJson(new JsonArray(new JsonObject{["MinLevel"]=1,["MaxLevel"]=100,["MaxPower"]=55,["Extra"]=1})),v+" a row with an unknown field is not valid");
+        reject(()=>LevelUpPowerCaps.FromText("1-100:x"),v+" a history parameter that does not parse is not valid");
+        // A recipe replays the caps it recorded: same seed, same learnsets as the editor.
+        var payload=new JsonObject{["Options"]=new JsonObject(LevelUpRandomizationRecipe.HistoryParameters(Settings(f,true) with {PowerCaps=caps})
+            .Where(p=>int.TryParse(p.Value,out _)).Select(p=>KeyValuePair.Create(p.Key,(JsonNode?)JsonValue.Create(int.Parse(p.Value))))),["Scope"]="All",
+            ["PowerCaps"]=LevelUpPowerCaps.ToText(caps)};
+        check(LevelUpRandomizationRecipe.Caps(payload) is {} replayed&&replayed.SequenceEqual(caps)&&LevelUpRandomizationRecipe.Caps(new JsonObject()) is null,v+" a recipe reads the recorded caps; without them, none");
     }
 
     // ---- engine ---------------------------------------------------------------------------------------------------
