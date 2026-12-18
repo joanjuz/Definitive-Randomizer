@@ -23,3 +23,6 @@
 
 # UPR-ZX tweak patches (pk3DS.Core/NDS/Patches)
 *.ips binary
+
+# Official profiles are pinned by SHA-256: byte-exact, never normalized
+profiles/official/** -text

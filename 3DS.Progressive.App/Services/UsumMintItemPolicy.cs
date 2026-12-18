@@ -12,6 +12,8 @@ internal sealed class UsumMintItemPolicy(GameProjectSession project,Func<byte[],
     internal const string Label="Incluir mentas Gen7 (requiere parche instalado)";
     internal static readonly IReadOnlySet<int> Ids=UsumNatureMintCatalog.Mints.Select(m=>m.ItemId).ToHashSet();
     internal bool Include {get;set;}=Remembered(project);
+    /// <summary>The executable identity; the Profile V2 test seam (P1.4-D4-C) when one is in scope, as the mint executors read it. Null in the application.</summary>
+    private Func<byte[],UsumNatureMintProfile>? Identify=>identifyCode??ProfileAddonSeam.Current?.Mints;
     private static bool Remembered(GameProjectSession project)
     {
         if(!project.GameConfiguration.USUM)return false;
@@ -28,9 +30,9 @@ internal sealed class UsumMintItemPolicy(GameProjectSession project,Func<byte[],
     internal (bool Available,string Report) Inspect()
     {
         if(!project.GameConfiguration.USUM)return(false,"Mentas: solo Ultra Sol / Ultra Luna.");
-        var functional=new UsumNatureMintService(project,identifyCode).Inspect();
+        var functional=new UsumNatureMintService(project,Identify).Inspect();
         if(functional.State!=UsumMintState.Installed)return(false,"Mentas no disponibles: "+functional.Report);
-        var icons=new UsumMintIconService(project,identifyCode).Inspect();
+        var icons=new UsumMintIconService(project,Identify).Inspect();
         return(true,"21 mentas disponibles como consumibles para tiendas, objetos EI/EB y Recogida. "+
             (icons.State==UsumMintState.Installed?"Iconos reconocidos.":"Advertencia visual: iconos ausentes o no reconocidos; las mentas funcionales se permiten."));
     }
@@ -49,7 +51,7 @@ internal sealed class UsumMintItemPolicy(GameProjectSession project,Func<byte[],
             .Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         foreach(string path in paths)CheckPath(project,path);
         var dependencies=paths.Select(path=>(Path:path,Fingerprint:SHA256.HashData(File.ReadAllBytes(path)))).ToArray();
-        var state=new UsumNatureMintService(project,identifyCode).Inspect();
+        var state=new UsumNatureMintService(project,Identify).Inspect();
         if(state.State!=UsumMintState.Installed)throw new InvalidDataException("La operación requiere las 21 mentas funcionales instaladas y reconocidas. "+state.Report);
         foreach(var dependency in dependencies)GarcTransaction.ReadUnchanged(dependency.Path,dependency.Fingerprint);
         return new(project,dependencies);

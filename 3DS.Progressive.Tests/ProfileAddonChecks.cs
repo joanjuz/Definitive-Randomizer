@@ -50,6 +50,8 @@ internal static class ProfileAddonChecks
     private static UsumNatureMintProfile? _mint;
     private static UsumNatureMintProfile MintIdentity(byte[] bytes)=>_mint is {} p&&Hash(UsumMintIconLayout.NormalizeCode(bytes))==p.CodeSha256?p:throw new InvalidDataException("Ejecutable sintético no reconocido.");
     /// <summary>Ultra Moon with the synthetic mint fixture of UsumNatureMintChecks and the item-image table and archive of the icon checks.</summary>
+    /// <summary>The identity of the executable <see cref="Mints"/> writes (P2.2-C: the deferred mint checks use it through the seam).</summary>
+    internal static UsumNatureMintProfile SyntheticMintIdentity(byte[] bytes)=>MintIdentity(bytes);
     internal static void Mints(Fixture f)
     {
         var profile=UsumNatureMintChecks.Setup(f,true);

@@ -360,7 +360,7 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
             if(CroUnused(op,"Las tiendas de XY y ORAS") is {} unused)return unused;
         }
         // Mints are never installed here: the recipe needs them, or it does not run.
-        if(Mints(op.Config))
+        if(Mints(op.Config)&&!ProfileMintRequirement.IsDeferred)
         {
             if(gen7)_=session.MintItems.Capture();else _=Gen6MintItemPolicy.AdmitPool(session,[],true);
         }
@@ -649,7 +649,7 @@ internal sealed class ProfileFieldItemsExecutor:ProfileSecondaryExecutor
         var (editor,problem)=Prepare(session,op.Config,ProfileV2Legacy.Bytes(d.Embedded[op.Config["TemplateSha256"]!.GetValue<string>()]));
         if(problem is not null)return problem;
         if(op.Config["Scope"] is JsonArray scope&&scope.Select(Int).Any(id=>!editor.Entries.Any(e=>e.Id==id)))return "El alcance nombra objetos de campo que el juego no tiene.";
-        if(Bool(op.Config["IncludeMints"]))
+        if(Bool(op.Config["IncludeMints"])&&!ProfileMintRequirement.IsDeferred)
         {
             if(session.Generation==7)_=session.MintItems.Capture();else _=Gen6MintItemPolicy.AdmitPool(session,[],true);
         }
@@ -675,11 +675,14 @@ internal sealed class ProfilePickupExecutor:ProfileSecondaryExecutor
     internal override IReadOnlyCollection<string> Types=>["pickup.randomize"];
     protected override string? Validate(ProfileV2Operation op)
     {
-        var c=new ProfileConfigCheck(op.Config).Flag("IncludeMints").Number("Rows",1,4096)
+        // P2.2-C: «Rates» and «Rows» are optional together. Without them the project keeps its rows and probabilities and only the items are drawn.
+        bool table=Has(op.Config,"Rates");
+        var c=new ProfileConfigCheck(op.Config).Flag("IncludeMints").Number("Rows",1,4096,optional:!table)
             .Rows("ManualItems",e=>e.Number("Row",0,4095).Number("Item",0,ushort.MaxValue).Number("Previous",0,ushort.MaxValue,optional:true))
             .Value("Rates",n=>n is JsonArray a&&a.All(r=>r is JsonArray {Count:10} rates&&rates.All(v=>v is JsonValue x&&x.TryGetValue(out int rate)&&rate is >=0 and <=100)),
-                "debe tener diez probabilidades de 0 a 100 por fila");
+                "debe tener diez probabilidades de 0 a 100 por fila",optional:true);
         if(c.Problem() is {} problem)return problem;
+        if(!table)return Has(op.Config,"Rows")?"«Rows» solo acompaña a «Rates»: sin ellas se conservan las filas del proyecto.":null;
         int rows=Int(op.Config["Rows"]);
         return op.Config["Rates"]!.AsArray().Count!=rows?"«Rates» no tiene una entrada por fila.":
             Objects(op.Config["ManualItems"]).Any(e=>Int(e["Row"])>=rows)?"Un objeto manual nombra una fila que no existe.":null;
@@ -688,28 +691,44 @@ internal sealed class ProfilePickupExecutor:ProfileSecondaryExecutor
         session.Generation==7?[TablePath(session,"pickup")]:CodeFiles(session);
     protected override string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
-        _=new GamePickupService(session);
-        if(session.Generation==6)
+        var editor=new GamePickupService(session);
+        if(!Has(op.Config,"Rates"))
+        {
+            // The project's own rows: a manual item must name one of them.
+            int rows=editor.Read().Count;
+            if(Objects(op.Config["ManualItems"]).Any(e=>Int(e["Row"])>=rows))return "Un objeto manual nombra una fila que el proyecto no tiene.";
+        }
+        else if(session.Generation==6)
         {
             // XY and ORAS have 29 fixed rows without probabilities: any other value would be ignored.
             if(Int(op.Config["Rows"])!=29)return "Pickup de XY y ORAS tiene 29 filas.";
             if(op.Config["Rates"]!.AsArray().Any(r=>r!.AsArray().Any(v=>Int(v)!=0)))return "Pickup de XY y ORAS no tiene probabilidades que escribir.";
         }
-        if(Bool(op.Config["IncludeMints"]))_=session.MintItems.Capture();
+        if(Bool(op.Config["IncludeMints"])&&!ProfileMintRequirement.IsDeferred)_=session.MintItems.Capture();
         return null;
     }
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
         var config=context.Operation.Config;
         var editor=new GamePickupService(staged){MintInclusion=Bool(config["IncludeMints"])};
-        // The draft the recorded run had: its row count and probabilities. The draw then gives every row its item.
-        var draft=editor.Read();int count=Int(config["Rows"]);
-        while(draft.Count>count)draft.RemoveAt(draft.Count-1);
-        while(draft.Count<count)draft.Add(new PickupRow());
-        for(int i=0;i<count;i++)draft[i].Rates=Ints(config["Rates"]![i]);
+        // The draft the recorded run had: its row count and probabilities; without them, the project's own. The draw then gives every row its item.
+        var draft=editor.Read();
+        if(Has(config,"Rates"))
+        {
+            int count=Int(config["Rows"]);
+            while(draft.Count>count)draft.RemoveAt(draft.Count-1);
+            while(draft.Count<count)draft.Add(new PickupRow());
+            for(int i=0;i<count;i++)draft[i].Rates=Ints(config["Rates"]![i]);
+        }
         using var isolated=Isolate(context);
         var drawn=editor.Randomize(draft,Rng(context));
         foreach(var edit in Objects(config["ManualItems"]))drawn[Int(edit["Row"])].Item=Int(edit["Item"]);
-        return Result(context,editor.Preview(drawn));
+        var proposal=editor.Preview(drawn);
+        if(Has(config,"Rates"))return Result(context,proposal);
+        // Without them the run used the project's rows and probabilities: the comparison declares those, never other values.
+        var declared=(JsonObject)config.DeepClone();
+        declared["Rows"]=draft.Count;
+        declared["Rates"]=new JsonArray(draft.Select(r=>(JsonNode)new JsonArray(r.Rates.Select(v=>(JsonNode)v).ToArray())).ToArray());
+        return Result(context,proposal.Capture,proposal.Files.Select(f=>(f.Path,f.Proposed())),declared:declared);
     }
 }

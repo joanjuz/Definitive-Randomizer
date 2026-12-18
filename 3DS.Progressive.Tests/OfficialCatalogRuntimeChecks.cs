@@ -1,0 +1,160 @@
+using System.IO;
+using System.Text.Json.Nodes;
+using pk3DS.Core;
+using ThreeDS.Progressive.Models;
+using ThreeDS.Progressive.Services;
+using static ProfileSecondaryChecks;
+
+/// <summary>
+/// The two runner changes the official catalog needs (P2.2-C), on synthetic projects:
+/// <list type="bullet">
+/// <item><c>pickup.randomize</c> without <c>Rates</c>/<c>Rows</c> keeps the project's rows and probabilities and only draws the items; with
+/// them nothing changes.</item>
+/// <item>The mints pickup, field items and shops need are checked right before their unit when an earlier selected unit is
+/// <c>patch.nature-mints</c>; otherwise when planning.</item>
+/// </list>
+/// </summary>
+internal static class OfficialCatalogRuntimeChecks
+{
+    internal static async Task Run(Action<bool,string> check)
+    {
+        foreach(var version in new[]{GameVersion.XY,GameVersion.ORAS,GameVersion.SM,GameVersion.USUM})await Pickup(check,version);
+        await PickupKeepsProjectTable(check);
+        await DeferredMints(check);
+        RealCatalog(check);
+    }
+
+    /// <summary>The folder of the catalog in the repository: from the runner's folder or the working folder upwards.</summary>
+    internal static string? CatalogFolder()
+    {
+        foreach(string start in new[]{AppContext.BaseDirectory,Directory.GetCurrentDirectory()})
+            for(var dir=new DirectoryInfo(start);dir is not null;dir=dir.Parent)
+            {
+                string folder=Path.Combine(dir.FullName,"profiles","official");
+                if(File.Exists(Path.Combine(folder,OfficialCatalog.ManifestFile)))return folder;
+            }
+        return null;
+    }
+
+    /// <summary>
+    /// The real catalog (P2.2-C, OF-03): it loads with the strict reader and its SHA-256, one complete document per title of USUM, XY and
+    /// ORAS and one for SM, deterministic identities, per-run seeds, under 4 MiB, without game content, and the per-title selection.
+    /// Plans and applications on real extractions are the evidence of the authoring tool, outside the repository.
+    /// </summary>
+    private static void RealCatalog(Action<bool,string> check)
+    {
+        string? folder=CatalogFolder();
+        check(folder is not null,"Real catalog: profiles/official is found");
+        if(folder is null)return;
+        var catalog=OfficialCatalog.Load(folder);
+        var profile=catalog.Manifest.Profiles.SingleOrDefault();
+        check(profile?.Key==OfficialCatalogAuthoring.Key&&profile.Families.Select(f=>f.Family).SequenceEqual(["XY","ORAS","SM","USUM"])&&profile.Families.All(f=>f.Status==OfficialCatalog.Complete),
+            "Real catalog: OF-03 with XY, ORAS, SM and USUM complete");
+        foreach(var doc in OfficialCatalogAuthoring.Docs)
+        {
+            string path=Path.Combine(folder,doc.File);
+            var d=catalog.Documents[doc.File];
+            check(new FileInfo(path).Length<ProfileV2.MaxBytes&&d.Id==OfficialCatalog.ProfileId(OfficialCatalogAuthoring.Key,doc.File)&&d.Seed.Policy==ProfileV2.PerRun&&catalog.Official(d) is not null,
+                doc.File+": under 4 MiB, deterministic identity, per-run seed, listed by the catalog");
+            check(OfficialCatalogAuthoring.ContentFindings(d) is {Count:0},doc.File+": configuration, identities, fingerprints and positions only "+string.Join(" | ",OfficialCatalogAuthoring.ContentFindings(d)));
+            check(d.Operations.All(o=>o.Rng.Mode!=ProfileOperationRegistry.RngExplicit)&&d.Operations.All(o=>o.Type!="pickup.randomize"||o.Config["Rates"] is null&&o.Config["Rows"] is null),
+                doc.File+": derived seeds and pickup without Rates or Rows");
+            var types=d.Operations.Select(o=>o.Type).ToHashSet();
+            check(doc.Family!="USUM"||types.Contains("patch.move-relearner")&&!types.Contains("statics.totem-level-caps"),doc.File+": USUM with the relearner and without totem caps");
+        }
+        foreach(var (title,file) in new[]{(0x0004000000055D00UL,"OF-03.XY.X.drprofile.json"),(0x0004000000055E00UL,"OF-03.XY.Y.drprofile.json"),
+            (0x000400000011C400UL,"OF-03.ORAS.OR.drprofile.json"),(0x000400000011C500UL,"OF-03.ORAS.AS.drprofile.json"),(0x0004000000164800UL,"OF-03.SM.drprofile.json"),
+            (0x0004000000175E00UL,"OF-03.SM.drprofile.json"),(0x00040000001B5000UL,"OF-03.USUM.US.drprofile.json"),(0x00040000001B5100UL,"OF-03.USUM.UM.drprofile.json")})
+        {
+            string family=OfficialCatalogAuthoring.Docs.Single(x=>x.File==file).Family;
+            check(catalog.Select(OfficialCatalogAuthoring.Key,family,title,[]).Entry.File==file,"Real catalog: title "+title.ToString("X16")+" selects "+file);
+        }
+    }
+
+    private static void SetupPickup(Fixture f){ModuleChecks.CreateArchives(f);HistoryCaptureChecks.SetupPickup(f);}
+    private static ProfileV2Document Without(ProfileV2Document d,params string[] keys)=>Configure(d,c=>{foreach(string k in keys)c.Remove(k);});
+
+    private static async Task Pickup(Action<bool,string> check,GameVersion version)
+    {
+        string label="Pickup "+version+": ";
+        using var a=Project(version,SetupPickup);using var b=Project(version,SetupPickup);using var c=Project(version,SetupPickup);using var r=Project(version,SetupPickup);
+        {var e=new GamePickupService(Open(a));e.Apply(e.Preview(e.Randomize(e.Read(),Seed(41))));}
+        var recorded=FromHistory(Open(a));
+        check(recorded.Operations.Length==1&&recorded.Operations[0].Config["Rates"] is JsonArray&&recorded.Operations[0].Config["Rows"] is not null,label+"the history still records Rows and Rates");
+        var (code,message)=await Try(recorded,b);
+        check(code is null&&Same(Files(Open(a)),Files(Open(b))),label+"a document with Rates gives the bytes of the recorded run ["+(code??"ran")+" "+message+"]"+Differs(Files(Open(a)),Files(Open(b))));
+        var bare=Without(recorded,"Rates","Rows");
+        check(ProfileV2.Read(ProfileV2.Write(bare)).Operations[0].Config["Rates"] is null,label+"a document without Rates and Rows is valid Profile V2");
+        (code,message)=await Try(bare,c);
+        check(code is null&&Same(Files(Open(a)),Files(Open(c))),label+"without Rates and Rows the project keeps its table and only the items are drawn ["+(code??"ran")+" "+message+"]"+Differs(Files(Open(a)),Files(Open(c))));
+        var before=Files(Open(r));string journal=HistorySha(Open(r));
+        (code,_)=await Try(Without(recorded,"Rates"),r);
+        check(code=="config-invalid"&&Same(before,Files(Open(r)))&&journal==HistorySha(Open(r)),label+"Rows without Rates is refused ["+(code??"ran")+"]");
+        (code,_)=await Try(Configure(bare,o=>o["ManualItems"]=new JsonArray(new JsonObject{["Row"]=new GamePickupService(Open(r)).Read().Count,["Item"]=1})),r);
+        check(code=="executor-incompatible"&&Same(before,Files(Open(r)))&&journal==HistorySha(Open(r)),label+"without Rates a manual item is checked against the project's rows ["+(code??"ran")+"]");
+    }
+
+    /// <summary>Gen7: a project whose probabilities differ from the ones the profile was recorded with keeps its own.</summary>
+    private static async Task PickupKeepsProjectTable(Action<bool,string> check)
+    {
+        using var a=Project(GameVersion.USUM,SetupPickup);using var b=Project(GameVersion.USUM,SetupPickup);
+        {var e=new GamePickupService(Open(a));e.Apply(e.Preview(e.Randomize(e.Read(),Seed(43))));}
+        var recorded=FromHistory(Open(a));
+        // Other probabilities in the target project, as a hand edit would leave them.
+        {var e=new GamePickupService(Open(b));var rows=e.Read();rows[0].Rates=[40,40,40,40,40,40,40,40,40,40];rows[1].Rates=[60,60,60,60,60,60,60,60,60,60];e.Apply(e.Preview(rows));}
+        var own=new GamePickupService(Open(b)).Read().Select(x=>x.Rates.ToArray()).ToArray();
+        var (code,message)=await Try(Without(recorded,"Rates","Rows"),b);
+        var after=new GamePickupService(Open(b)).Read();var drawn=new GamePickupService(Open(a)).Read();
+        check(code is null&&after.Count==own.Length&&after.Select((x,i)=>x.Rates.SequenceEqual(own[i])).All(x=>x),"Pickup USUM: without Rates the project's own probabilities are kept ["+(code??"ran")+" "+message+"]");
+        check(code is null&&after.Select(x=>x.Item).SequenceEqual(drawn.Select(x=>x.Item)),"Pickup USUM: the items are the ones the same seed draws");
+        (code,message)=await Try(recorded,b);
+        check(code is null&&new GamePickupService(Open(b)).Read().Select((x,i)=>x.Rates.SequenceEqual(drawn[i].Rates)).All(x=>x),"Pickup USUM: with Rates the recorded probabilities are written, as before ["+(code??"ran")+" "+message+"]");
+    }
+
+    private static async Task DeferredMints(Action<bool,string> check)
+    {
+        bool fail=false;
+        using var scope=ProfileAddonSeam.Use(new(Mints:bytes=>fail?throw new InvalidDataException("Ejecutable no reconocido (prueba)."):ProfileAddonChecks.SyntheticMintIdentity(bytes)));
+        Action<Fixture> setup=f=>{ProfileAddonChecks.Mints(f);HistoryCaptureChecks.SetupPickup(f);};
+        using var a=Project(GameVersion.USUM,setup);
+        {var s=Open(a);var m=new UsumNatureMintService(s,ProfileAddonChecks.SyntheticMintIdentity);m.Apply(m.Inspect());}
+        {var e=new GamePickupService(Open(a)){MintInclusion=true};e.Apply(e.Preview(e.Randomize(e.Read(),Seed(44))));}
+        var d=FromHistory(Open(a));
+        check(d.Operations.Select(o=>o.Type).SequenceEqual(["patch.nature-mints","pickup.randomize"])&&d.Operations[1].Config["IncludeMints"]!.GetValue<bool>(),
+            "Mints: the profile installs the mints and draws pickup with them");
+        if(d.Operations.Length!=2)return;
+        var pickup=d.Operations[1];
+
+        using(var b=Project(GameVersion.USUM,setup))
+        {
+            var plan=ProfileRunner.Plan(d,Open(b),new());
+            check(plan.Executable,"Mints: it plans on a project without mints when the profile installs them earlier"+Why(plan));
+            var (code,message)=await Try(d,b);
+            check(code is null&&Same(Files(Open(a)),Files(Open(b))),"Mints: it applies with the bytes of the two editors ["+(code??"ran")+" "+message+"]"+Differs(Files(Open(a)),Files(Open(b))));
+        }
+        using(var c=Project(GameVersion.USUM,setup))
+        {
+            var before=Files(Open(c));
+            var alone=With(d,pickup with {After=[],DependsOn=null});
+            var plan=ProfileRunner.Plan(alone,Open(c),new());
+            check(!plan.Executable&&plan.Problems.Any(p=>p.Code=="executor-incompatible"),"Mints: without the installer earlier in the plan, pickup is still refused when planning"+Why(plan));
+            plan=ProfileRunner.Plan(d,Open(c),new(){Selection=[pickup.Id]});
+            check(!plan.Executable&&plan.Problems.Any(p=>p.Code is "executor-incompatible" or "selection-invalid"),"Mints: with the installer in the profile but not selected, it is refused when planning"+Why(plan));
+            check(Same(before,Files(Open(c))),"Mints: planning writes nothing");
+        }
+        foreach(var (when,expected,what) in new[]{("replanned",(string?)null,"the installation fails"),("unit","executor-incompatible","the mints are not there after the installer")})
+            using(var g=Project(GameVersion.USUM,setup))
+            {
+                var before=Files(Open(g));string journal=HistorySha(Open(g));string? code=null;
+                var s=Open(g);
+                try
+                {
+                    var plan=ProfileRunner.Plan(d,s,new(){Probe=p=>{if(p==when)fail=true;}});
+                    await ProfileRunner.ExecuteAsync(plan,s);
+                }
+                catch(ProfileRunException e){code=e.Code;}
+                finally{fail=false;}
+                check((expected is null?code is not null:code==expected)&&Same(before,Files(Open(g)))&&journal==HistorySha(Open(g)),"Mints: when "+what+", pickup writes nothing ["+(code??"ran")+"]");
+            }
+    }
+}
