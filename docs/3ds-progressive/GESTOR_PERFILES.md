@@ -26,7 +26,7 @@ Crear, importar, editar, guardar y planificar nunca modifican el proyecto. Solo 
   - Profile V1 y Global Template v1, con los conversores;
   - historial exportado, con `ProfileV2FromHistory.FromImport`.
 
-  Un Global Template de cualquier juego (`ANY`) toma la familia del proyecto abierto. El archivo de origen solo se lee. Los assets de la receta guardados junto a ella (CSV y listas de versiones anteriores) se incorporan si tienen el SHA-256 declarado (`ProfileLibrary.ImportFile`).
+  Un Global Template de cualquier juego (`ANY`) toma la familia del proyecto abierto. El archivo de origen solo se lee. Los assets de la receta guardados junto a ella (CSV y listas de versiones anteriores) se incorporan si tienen el SHA-256 declarado (`ProfileLibrary.ImportFile`). También se usa la copia del paquete opcional incluido con la aplicación si su SHA-256 coincide, como al guardar la receta.
 
 ## Detalle del perfil
 
@@ -57,6 +57,7 @@ Crear, importar, editar, guardar y planificar nunca modifican el proyecto. Solo 
 - Los requisitos que solo `Capabilities` puede responder (parches o capacidades no implicados por el tipo) bloquean el plan (`requirement-unverifiable`). El gestor no los confirma por el usuario; la operación se puede desmarcar.
 - El Batch desde un perfil está en Batch ROM Builder ([BATCH_PERFILES.md](BATCH_PERFILES.md)), no en el gestor.
 - Tras aplicar, el proyecto se recarga como tras un Global Template, y el borrador sin guardar se conserva en memoria.
+- Los templates creados que una receta anterior guarda solo en su carpeta `<receta>.assets` no se incorporan al importarla. Aparecen como omisión «Templates creados cuyo contenido no está incorporado» y la cobertura queda parcial. La receta clásica sí los usa.
 
 ## Datos de versiones anteriores
 

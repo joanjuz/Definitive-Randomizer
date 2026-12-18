@@ -163,6 +163,37 @@ internal static class ProfileIntegrationChecks
             // An operation with incorporated contents is as applicable as without them (the manager reads this status).
             check(file.Document.Operations.All(o=>ProfileV2.Status(o) is {Known:true,ConfigValid:true,Executable:true})&&
                   bare.Document.Operations.All(o=>ProfileV2.Status(o).ConfigValid),"Assets_IncorporatedOperationStaysApplicable");
+
+            // The optional package shipped with the app is searched as saving the recipe searches it: only on an exact SHA-256 match, so a
+            // different file beside the recipe or a different declared hash never brings the packaged copy in.
+            string packaged=Path.Combine(OptionalTemplates.ErisFolder,"moves_gen7.csv");
+            check(File.Exists(packaged),"Assets_OptionalPackagePresent");
+            byte[] packagedBytes=File.ReadAllBytes(packaged);string packagedSha=ProjectHistory.Hash(packagedBytes);
+            ProfileImport Packaged(string sub,string sha,bool otherBeside)
+            {
+                string dir=Path.Combine(folder,sub);Directory.CreateDirectory(dir);
+                template.SetSection("Assets",new JsonArray(new JsonObject{["Role"]="move-balance",["FileName"]="moves_gen7.csv",["Sha256"]=sha}));
+                string recipe=Path.Combine(dir,"receta.json");File.WriteAllText(recipe,template.ToJson(),new UTF8Encoding(false));
+                if(otherBeside)File.WriteAllText(Path.Combine(dir,"moves_gen7.csv"),"otro contenido");
+                return ProfileLibrary.ImportFile(recipe,"USUM",Now);
+            }
+            var exact=Packaged("paquete",packagedSha,otherBeside:true);
+            check(Missing(exact.Document).Length==0&&exact.Document.Embedded.ContainsKey(packagedSha)&&
+                  exact.Document.Id==Packaged("paquete-2",packagedSha,otherBeside:false).Document.Id,"Assets_OptionalPackageOnlyWithTheDeclaredSha256");
+            var other=Packaged("otro",new string('E',64),otherBeside:true);
+            check(Missing(other.Document).SequenceEqual(["dependency:moves_gen7.csv"])&&other.Document.Embedded.Count==0,"Assets_OptionalPackageNeverReplacesADifferentFile");
+
+            // Known limit: a created template kept only in the recipe's «.assets» folder is not incorporated; it stays a visible omission.
+            string authoredDir=Path.Combine(folder,"creado");Directory.CreateDirectory(Path.Combine(authoredDir,"receta.assets"));
+            File.WriteAllText(Path.Combine(authoredDir,"receta.assets","creado.csv"),csv);
+            template.SetSection("Assets",new JsonArray());
+            template.SetSection("ProgressiveApp",new JsonObject{["ManualEdits"]=new JsonObject{["Operations"]=new JsonArray(
+                new JsonObject{["Kind"]="authored-template",["Payload"]=new JsonObject{["Asset"]=new JsonObject{["FileName"]="creado.csv",["Directory"]="receta.assets"}}})}});
+            string authoredRecipe=Path.Combine(authoredDir,"receta.json");File.WriteAllText(authoredRecipe,template.ToJson(),new UTF8Encoding(false));
+            var authored=ProfileLibrary.ImportFile(authoredRecipe,"USUM",Now);
+            var omissions=authored.Document.Coverage.Omitted.Concat(authored.Document.Operations.SelectMany(o=>o.Coverage.Omitted)).ToArray();
+            check(omissions.Any(o=>o.What.StartsWith("authored-template",StringComparison.Ordinal)&&o.Reason.Contains("no está incorporado"))&&
+                  authored.Document.Coverage.Level!="complete"&&authored.Document.Embedded.Count==0,"Assets_AuthoredTemplateFolderStaysAVisibleOmission");
         }
         finally{try{Directory.Delete(folder,true);}catch(IOException){}catch(UnauthorizedAccessException){}}
     }

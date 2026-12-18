@@ -226,7 +226,7 @@ internal sealed class ProfileManagerView : UserControl
         var reproduction=Text("Reproducción posible: "+Potential(d.Reproduction.Potential),13,true);reproduction.Margin=new Thickness(0,10,0,0);state.Children.Add(reproduction);
         state.Children.Add(Soft(PotentialHelp(d.Reproduction.Potential)+" Es una capacidad potencial: aplicar el perfil no verifica que el resultado sea idéntico.",0,2));
         int runnable=d.Operations.Count(o=>Executable(o));
-        if(runnable<d.Operations.Length)state.Children.Add(Soft($"{d.Operations.Length-runnable} de {d.Operations.Length} operaciones no se pueden aplicar en esta versión (sin ejecutor o con una configuración no admitida). Puedes excluirlas en «Operaciones».",0,6));
+        if(runnable<d.Operations.Length)state.Children.Add(Soft($"{d.Operations.Length-runnable} de {d.Operations.Length} {(d.Operations.Length==1?"operación":"operaciones")} {(d.Operations.Length-runnable==1?"no se puede aplicar":"no se pueden aplicar")} en esta versión (sin ejecutor o con una configuración no admitida). Puedes excluirlas en «Operaciones».",0,6));
         if(_notes.Count>0)
         {
             var notes=Card(stack,"Notas de la creación o conversión");
@@ -836,7 +836,7 @@ internal sealed class ProfileManagerView : UserControl
         if(GamesLimited(d))
             return (false,"Está limitado a "+string.Join(", ",d.Target.Games)+" y el proyecto solo se identifica como "+ShareableProfile.GameTitle(target.Family)+": no se puede comprobar el juego concreto.");
         int runnable=d.Operations.Count(Executable);
-        return (true,"Compatible con este proyecto ("+ShareableProfile.GameTitle(target.Family)+")"+(runnable<d.Operations.Length?$" · {d.Operations.Length-runnable} operaciones no se pueden aplicar en esta versión":"")+".");
+        return (true,"Compatible con este proyecto ("+ShareableProfile.GameTitle(target.Family)+")"+(runnable<d.Operations.Length?$" · {Unusable(d.Operations.Length-runnable)} en esta versión":"")+".");
     }
 
     private static bool GamesLimited(ProfileV2Document d)=>ProfileV2.Platforms.TryGetValue(d.Target.Platform,out var families)&&families.TryGetValue(d.Target.Family,out var family)&&
@@ -861,6 +861,8 @@ internal sealed class ProfileManagerView : UserControl
         ProfileOperationRegistry.RngNone=>"Sin azar",ProfileOperationRegistry.RngDerived=>"Del perfil",
         ProfileOperationRegistry.RngExplicit=>"Registrada",ProfileOperationRegistry.RngShared=>"Flujo heredado",_=>op.Rng.Mode,
     };
+    /// <summary>«1 operación no se puede aplicar», «2 operaciones no se pueden aplicar».</summary>
+    internal static string Unusable(int n)=>n==1?"1 operación no se puede aplicar":n+" operaciones no se pueden aplicar";
     private static string Requirement(string r)=>r.StartsWith("game:",StringComparison.Ordinal)?"juego "+ShareableProfile.GameTitle(r[5..].ToUpperInvariant()):
         r.StartsWith("patch:",StringComparison.Ordinal)?"parche "+r[6..]:r.StartsWith("capability:",StringComparison.Ordinal)?"capacidad "+r[11..]:r;
 

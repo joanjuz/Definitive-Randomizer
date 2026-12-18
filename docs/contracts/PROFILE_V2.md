@@ -871,7 +871,7 @@ Cada campo se sustituye por su referencia. Los bytes no cambian: un texto queda 
 
 - Un contenido que no coincide con su `Sha256` (o `Source.Sha256`) hermano se rechaza (`content-altered`), y un Base64 inválido también (`content-invalid`).
 - Un asset sin contenido sigue siendo una dependencia por nombre y SHA-256. Se declara como omisión de su operación (`dependency:<archivo>`) y nunca se sustituye por un archivo instalado.
-- Al importar un archivo (`ProfileLibrary.ImportFile`), un asset sin contenido se incorpora si junto al archivo, o en sus carpetas `custom_balance_templates` o `Templates`, está el mismo archivo con el mismo SHA-256 (`ProfileV2ConversionOptions.Asset`). Es lo que hace guardar la receta. Las identidades siguen derivándose de los bytes del archivo de origen, que solo se lee; cualquier otro archivo se ignora y el asset sigue como dependencia.
+- Al importar un archivo (`ProfileLibrary.ImportFile`), un asset sin contenido se incorpora si junto al archivo, o en sus carpetas `custom_balance_templates` o `Templates`, está el mismo archivo con el mismo SHA-256 (`ProfileV2ConversionOptions.Asset`). También se busca en el paquete opcional incluido con la aplicación (`plantillas-opcionales/eris-ultranova`), solo si su SHA-256 coincide. Es el mismo buscador que usa guardar la receta (`OptionalTemplates.FindAsset`). Las identidades siguen derivándose de los bytes del archivo de origen, que solo se lee; cualquier otro archivo se ignora y el asset sigue como dependencia. Los templates creados que la receta guarda solo en su carpeta `<receta>.assets` no se incorporan: quedan como omisión `authored-template` y la cobertura es parcial.
 - El límite de 4 MiB se mantiene.
 
 ### Integridad CRO/CRR

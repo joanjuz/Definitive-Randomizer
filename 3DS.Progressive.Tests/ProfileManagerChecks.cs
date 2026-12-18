@@ -241,6 +241,7 @@ internal static class ProfileManagerChecks
             check(view.Current?.Id==d.Id&&view.Dirty&&view.Selection.Count==3&&view.StatusText.Contains("Perfil (versión 2)")&&Same(before,Files(f))&&f.Session.History.Read().Entries.Count==entries,
                 "Ui_ImportShowsAnUnsavedDraftAndWritesNothing");
             check(view.Compatibility(view.Current!).Compatible&&Texts(view).Any(t=>t.Contains("Compatible con este proyecto")),"Ui_CompatibilityIsShownForTheOpenProject");
+            check(ProfileManagerView.Unusable(1)=="1 operación no se puede aplicar"&&ProfileManagerView.Unusable(2)=="2 operaciones no se pueden aplicar","Ui_UnusableCountAgreesInNumber");
             Capture(view,1280,800,"perfiles-importado");
             view.SaveDraft();
             check(!view.Dirty&&view.Entries.Count==1&&library.Contains(d),"Ui_SaveStoresTheDraftInTheLibrary");
