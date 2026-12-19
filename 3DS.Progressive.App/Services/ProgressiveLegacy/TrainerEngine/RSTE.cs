@@ -556,7 +556,7 @@ public partial class RSTE : Form
     //
     // These lists are used only by Trainer Level Caps / Trainer Move Rules.
     // Existing pk3DS trainer tags remain untouched for the rest of the randomizer.
-    private static readonly int[] UPRZXImportantTrainers_XY =
+    internal static readonly int[] UPRZXImportantTrainers_XY =
     [
         130, 131, 132, 137, 138, 139,
         174, 175, 184, 185, 186, 188,
@@ -575,14 +575,14 @@ public partial class RSTE : Form
         604, 605, 606, 607, 608, 609,
     ];
 
-    private static readonly int[] UPRZXBossTrainers_XY =
+    internal static readonly int[] UPRZXBossTrainers_XY =
     [
         006, 021, 022, 023, 024, 025, 026, 076,
         187, 269, 270, 271, 276,
         303, 525, 526,
     ];
 
-    private static readonly int[] UPRZXImportantTrainers_ORAS =
+    internal static readonly int[] UPRZXImportantTrainers_ORAS =
     [
         001, 002, 003, 004, 005, 006,
         289, 290, 291, 292, 293, 294,
@@ -600,7 +600,7 @@ public partial class RSTE : Form
         944, 946,
     ];
 
-    private static readonly int[] UPRZXBossTrainers_ORAS =
+    internal static readonly int[] UPRZXBossTrainers_ORAS =
     [
         178, 231, 235, 236, 266, 271,
         552, 553, 554, 555, 556, 557,

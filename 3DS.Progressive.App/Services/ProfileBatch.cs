@@ -52,6 +52,9 @@ internal sealed record ProfileBatchRomResult(int Number,string Status,string? Er
     internal string? Retained {get;init;}
     /// <summary>A completed ROM whose extracted project could not be kept: the ROM is valid and published, the project is not.</summary>
     internal string? ProjectError {get;init;}
+    /// <summary>P2.2-G: the level guide written beside the ROM (<c>&lt;rom&gt;_level-caps.txt</c>), or why it was not. Not part of the manifest.</summary>
+    internal string? LevelGuide {get;init;}
+    internal string? LevelGuideError {get;init;}
 }
 
 internal sealed record ProfileBatchResult(ProfileBatchPlan Plan,IReadOnlyList<ProfileBatchRomResult> Roms,bool Cancelled,string Manifest)
@@ -348,6 +351,12 @@ internal sealed class ProfileBatch
             report("Verificación","Huella del contenido generado…",70);
             content=await Task.Run(()=>ContentSha256(GlobalTemplateApplication.Snapshot(session)),token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
+            // P2.2-G: the level guide is read from the copy now (it is deleted after the rebuild) and written beside the ROM once it is
+            // published. Read-only; a guide that cannot be made never fails the ROM.
+            string? guideText=null,guideError=null;
+            try{var header=new LevelGuideHeader($"Batch por perfil · ROM {rom.Number:00}",rom.Document.Name,null,run.Master);guideText=await Task.Run(()=>LevelGuide.Build(session,header),token).ConfigureAwait(false);}
+            catch(Exception e)when(e is not OperationCanceledException and not OutOfMemoryException){guideError=e.Message;}
+            token.ThrowIfCancellationRequested();
             report("Reconstrucción",r.Trimmed?"Trimmed .3DS":".3DS completo",72);
             string temporary=Path.Combine(scratch,$"{r.BaseName}_{rom.Number:00}.3ds");
             await _rebuild(session,temporary,r.Trimmed,(text,value)=>report("Reconstrucción",text,72+value*0.26)).ConfigureAwait(false);
@@ -359,6 +368,19 @@ internal sealed class ProfileBatch
             string final=rom.File(r);
             System.IO.File.Move(temporary,final,false);
             published=new(rom.Number,Completed,null,final,sha,bytes,input,content,run,null);
+            if(guideText is not null)
+            {
+                string guide=LevelGuide.BatchPath(final);
+                try
+                {
+                    // Never over an existing file, as the ROM itself.
+                    using(var stream=new FileStream(guide,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                    using(var writer=new StreamWriter(stream,new System.Text.UTF8Encoding(false)))writer.Write(guideText);
+                    published=published with {LevelGuide=guide};
+                }
+                catch(Exception e)when(e is IOException or UnauthorizedAccessException){guideError=e.Message;}
+            }
+            if(guideError is not null)published=published with {LevelGuideError="La ROM es válida; no se pudo generar su guía de niveles: "+guideError};
             if(r.KeepProjects)
             {
                 // The ROM is already valid and published; keeping its project is a second, separate result. A move that fails leaves the

@@ -260,6 +260,10 @@ internal static class ProfileManagerChecks
             check(report is not null&&synthetic.Ran.SequenceEqual([G(1),G(2),G(3)])&&!Same(before,Files(f))&&reloads==1&&view.LastReport==report&&report!.Reversible,
                 "Ui_ApplyRunsThroughTheRunnerOnceInOrder");
             check(Idle(view),"Ui_ControlsRecoverAfterSuccess");
+            // P2.2-G: the level guide beside the project, outside RomFS/ExeFS (the snapshot above does not see it).
+            check(view.LastGuideError is null&&view.LastGuide==LevelGuide.ProjectPath(f.Session.ProjectRoot)&&File.Exists(view.LastGuide)&&
+                File.ReadAllText(view.LastGuide).Contains("Perfil: "+d.Name+" · perfil de usuario",StringComparison.Ordinal)&&
+                Texts(view).Any(t=>t.Contains("Guía de niveles: ",StringComparison.Ordinal)),"Ui_ApplyWritesTheLevelGuideBesideTheProject");
             var apps=ProfileApplications.List(f.Session);
             check(apps.Count==1&&apps[0].ProfileId==d.Id&&apps[0].Applied&&apps[0].Irreversible is null&&apps[0].Entries==3,"Ui_ApplicationIsRecordedInHistoryV3");
             check(ProfileManagerView.Summary(report!).Contains("No verificada"),"Ui_ReportSeparatesPotentialFromVerification");
@@ -364,8 +368,13 @@ internal static class ProfileManagerChecks
             string path=Path.Combine(root,"movimientos.json");File.WriteAllText(path,moves.ToJson());
             view.ImportPath(path);view.MakePlan();
             check(view.LastPlan is {Executable:true}&&Same(before,Files(f)),"Production_ConvertedRecipePlansWithTheDefaultExecutors "+string.Join(" | ",view.LastPlan?.Problems.Select(p=>p.Code+": "+p.Message)??[]));
+            // P2.2-G: a guide that cannot be written (a folder holds its name) never fails the application.
+            string blocked=LevelGuide.ProjectPath(f.Session.ProjectRoot);if(File.Exists(blocked))File.Delete(blocked);Directory.CreateDirectory(blocked);
             var report=Wait(view.ApplyAsync());
             check(report is not null&&!Same(before,Files(f))&&ProfileApplications.List(f.Session).Single().Applied,"Production_ConvertedRecipeAppliesThroughTheLegacyEngine "+view.StatusText);
+            check(report is not null&&view.LastReport==report&&view.LastGuide is null&&view.LastGuideError is {Length:>0}&&Directory.Exists(blocked),
+                "Production_AGuideFailureLeavesTheApplicationApplied");
+            Directory.Delete(blocked);
             Wait(view.UndoOrRedo(ProfileApplications.List(f.Session).Single()));
             check(Same(before,Files(f)),"Production_UndoRestoresTheProject");
         }
@@ -670,6 +679,21 @@ internal static class ProfileManagerChecks
                 var masters=session.History.ReadExtended().Applications.Values.Where(a=>a.ProfileId==application?.ProfileId).Select(a=>a.Master).ToArray();
                 check(application is {Applied:true}&&application.ProfileId==official.Document.Id&&report is not null&&masters.SequenceEqual([report.Master]),title+": the application and its seed are in the history");
                 if(report is not null)note(title+": "+report.Units.Count+" steps, "+report.Units.Sum(u=>u.Files.Length)+" files, seed "+report.Master+", reproduction "+report.Potential);
+                // P2.2-G: the level guide written beside the project, checked against the saved tables; kept outside the repositories if asked.
+                if(report is not null)
+                {
+                    check(view.LastGuideError is null&&view.LastGuide is {} g&&File.Exists(g)&&Path.GetDirectoryName(g)==Path.GetFullPath(copy),title+": the level guide is beside the project "+view.LastGuideError);
+                    if(view.LastGuide is {} guide&&File.Exists(guide))
+                    {
+                        string text=File.ReadAllText(guide);
+                        check(text.Contains("Perfil: "+official.Document.Name+" · catálogo oficial "+catalog.Catalog.Manifest.CatalogVersion,StringComparison.Ordinal)&&
+                            text.Contains("Semilla maestra: "+report.Master,StringComparison.Ordinal),title+": the guide names the official profile, its catalog and the seed");
+                        LevelGuideChecks.CrossCheck(session,text,check,title);
+                        check(!GlobalTemplateApplication.Snapshot(session).Keys.Any(k=>k.Contains("level-caps",StringComparison.OrdinalIgnoreCase)),title+": the guide is not part of RomFS/ExeFS");
+                        if(Environment.GetEnvironmentVariable("DR_LEVEL_GUIDE_EVIDENCE") is {Length:>0} evidence)
+                        {Directory.CreateDirectory(evidence);File.Copy(guide,Path.Combine(evidence,title+"_level-caps.txt"),true);}
+                    }
+                }
                 var duplicate=view.DuplicateOfficial();
                 check(duplicate is not null&&duplicate.Provenance.DuplicatedFrom==official.Document.Id&&library.Contains(duplicate)&&catalog.Catalog.Official(duplicate) is null&&view.CurrentOfficial is null,
                     title+": «Duplicar para editar» saves a user profile");

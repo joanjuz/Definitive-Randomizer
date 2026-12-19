@@ -316,6 +316,28 @@ internal sealed class SystemsView : UserControl
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidOperationException){StudioDialog.Error(owner,"Registro del randomizado",ex.Message);}
         finally{UiProgress.End();}
     }
+    /// <summary>«Exportar guía de niveles…»: the level guide of the project as it is now (read-only for the project).</summary>
+    internal static async Task ExportLevelGuideAsync(Window? owner,GameProjectSession project,Action<string>? status=null)
+    {
+        if(UiProgress.IsInteractionBlocked)return;
+        var picker=new Microsoft.Win32.SaveFileDialog{Filter="Guía de texto|*.txt",FileName=$"guia-niveles-{System.IO.Path.GetFileName(project.ProjectRoot)}.txt"};
+        if(picker.ShowDialog(owner)!=true)return;
+        string? written=null;
+        using(UiProgress.BlockInteraction())
+        {
+            UiProgress.Begin("Guía de niveles · leyendo el proyecto…");
+            try
+            {
+                string text=await Task.Run(()=>LevelGuide.Build(project,LevelGuide.ManualHeader(project)));
+                await Task.Run(()=>LevelGuide.Write(text,picker.FileName));
+                written=picker.FileName;status?.Invoke("Guía de niveles exportada: "+written);
+            }
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException){StudioDialog.Error(owner,"Guía de niveles",ex.Message);}
+            finally{UiProgress.End();}
+        }
+        if(written is not null)
+            LevelGuideUi.Notice(owner,"Guía de niveles exportada","Niveles de líderes, jefes, entrenadores importantes y tótems tal como están ahora en el proyecto. No contiene especies.",written,written);
+    }
     internal static async Task ExportTrackerDataAsync(Window? owner,GameProjectSession project,Action<string>? status=null)
     {
         if(UiProgress.IsInteractionBlocked)return;
@@ -394,6 +416,7 @@ internal sealed class SystemsView : UserControl
         var log=Card("Registro del randomizado","Exporta un archivo de texto con lo que tiene ahora el juego: regalos y estáticos, equipos de entrenadores, encuentros salvajes y los cambios guardados.",
             "Solo lee el proyecto. Cada parte se lee con su editor; si una no está disponible en este juego, el registro lo indica y sigue con las demás.","Spoiler");
         AddButton((StackPanel)log.Child,"Exportar registro…",()=>_=ExportLogAsync(Window.GetWindow(this),_project,text=>_status.Text=text));
+        AddButton((StackPanel)log.Child,"Exportar guía de niveles…",()=>_=ExportLevelGuideAsync(Window.GetWindow(this),_project,text=>_status.Text=text));
         stack.Children.Add(log);
         var extract=Card("Extraer ROM · CXI / 3DS",
             "Convierte una ROM .3ds o .cxi en una carpeta de proyecto que puedes editar. El archivo original no cambia.",

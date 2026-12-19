@@ -438,6 +438,8 @@ internal sealed class ProfileBatchView : UserControl
             if(rom.Error is not null)line+=" · "+rom.Error;
             if(rom.Project is not null)line+=" · proyecto en "+Path.GetFileName(rom.Project);
             if(rom.ProjectError is not null)line+=" · "+rom.ProjectError;
+            if(rom.LevelGuide is not null)line+=" · guía "+Path.GetFileName(rom.LevelGuide);
+            if(rom.LevelGuideError is not null)line+=" · "+rom.LevelGuideError;
             if(_repeatOf is not null&&rom.ContentSha256 is {} c&&_repeatOf.TryGetValue(rom.Number,out var before))
             {compared++;if(string.Equals(c,before,StringComparison.OrdinalIgnoreCase)){same++;line+=" · mismo contenido que el lote original";}else line+=" · contenido distinto del lote original";}
             var t=rom.Status==ProfileBatch.Completed&&rom.ProjectError is null?Soft(line,0,2):Problem(line);

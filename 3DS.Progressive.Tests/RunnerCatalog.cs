@@ -101,6 +101,7 @@ internal static class RunnerCatalog
         new("--profile-batch-only","",RunnerCategory.Ui,true),
         new("--profile-regenerate-characterization-only","",RunnerCategory.Synthetic,true),
         new("--official-catalog-only","",RunnerCategory.Synthetic,true),
+        new("--level-guide-only","",RunnerCategory.Synthetic,true),
         new("--profile-integration-only","",RunnerCategory.Synthetic,true),
         new("--profile-restore-review-only","",RunnerCategory.Synthetic,false),
         new("--profile-manual-review-only","",RunnerCategory.Synthetic,false),

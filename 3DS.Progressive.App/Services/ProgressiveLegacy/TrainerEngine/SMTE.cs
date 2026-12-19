@@ -49,7 +49,7 @@ public partial class SMTE : Form
     //
     // Keep these lists local to the trainer-template feature so the older
     // pk3DS Legal.ImportantTrainers_* arrays remain untouched elsewhere.
-    private static readonly int[] UPRZXImportantTrainers_SM =
+    internal static readonly int[] UPRZXImportantTrainers_SM =
     [
         006, 007, 008, 009, 010, 011, 012, 013, 014,
         052, 074, 075, 076, 077, 078, 079, 082, 083, 084, 089,
@@ -64,14 +64,14 @@ public partial class SMTE : Form
         467, 477, 478, 479, 481, 482, 483, 484,
     ];
 
-    private static readonly int[] UPRZXBossTrainers_SM =
+    internal static readonly int[] UPRZXBossTrainers_SM =
     [
         023, 090, 131, 138, 149, 152, 153, 154, 155, 156, 158,
         235, 236,
         349, 350, 351, 352, 359, 400, 403,
     ];
 
-    private static readonly int[] UPRZXImportantTrainers_USUM =
+    internal static readonly int[] UPRZXImportantTrainers_USUM =
     [
         009, 010, 011, 012, 013, 014,
         052, 074, 075, 076, 077, 078, 079, 082, 083, 084, 089,
@@ -89,7 +89,7 @@ public partial class SMTE : Form
         561, 623, 648, 649, 651, 652,
     ];
 
-    private static readonly int[] UPRZXBossTrainers_USUM =
+    internal static readonly int[] UPRZXBossTrainers_USUM =
     [
         023, 090, 131, 138, 149, 153, 154, 156,
         235, 236,
@@ -2767,7 +2767,7 @@ public partial class SMTE : Form
 
     private static readonly int[] usualBan = [165, 621, 166, 226];
 
-    private enum USUMTrainerStoryStage
+    internal enum USUMTrainerStoryStage
     {
         StartToFirstTotem = 0,
         FirstTotemToHala = 1,
@@ -2793,7 +2793,7 @@ public partial class SMTE : Form
     // This is deliberately a conservative whitelist. A trainer omitted from
     // this table will NOT receive "Scale regular trainers toward the next cap".
     // Exact Level Cap rules still work even when the trainer is not mapped.
-    private static readonly Dictionary<int, (USUMTrainerStoryStage Stage, int Order)> USUMTrainerStoryPoints = new()
+    internal static readonly Dictionary<int, (USUMTrainerStoryStage Stage, int Order)> USUMTrainerStoryPoints = new()
     {
         // ============================================================
         // 0 - Start -> First Totem / Normal Trial
@@ -3326,7 +3326,7 @@ public partial class SMTE : Form
     // Canonical explicit Trainer Level Caps that represent the END of the
     // corresponding story stage. Trial stages without a suitable trainer
     // anchor intentionally use the internal milestone above.
-    private static readonly Dictionary<USUMTrainerStoryStage, int[]> USUMRegularScalingMilestoneTrainerIDs = new()
+    internal static readonly Dictionary<USUMTrainerStoryStage, int[]> USUMRegularScalingMilestoneTrainerIDs = new()
     {
         [USUMTrainerStoryStage.FirstTotemToHala] = new[] { 23 },                  // Hala
         [USUMTrainerStoryStage.LurantisToOlivia] = new[] { 90 },                 // Olivia
@@ -3340,7 +3340,7 @@ public partial class SMTE : Form
     // Entry IDs are stable identities in the USUM static table. The first
     // trial is a 4/9 variant pair because the loaded pk3DS config identifies
     // the pair as USUM rather than retaining an exact US-vs-UM selector.
-    private static readonly Dictionary<USUMTrainerStoryStage, int[]> USUMRegularScalingMilestoneStaticEntryIDs = new()
+    internal static readonly Dictionary<USUMTrainerStoryStage, int[]> USUMRegularScalingMilestoneStaticEntryIDs = new()
     {
         [USUMTrainerStoryStage.StartToFirstTotem] = new[] { 4, 9 },
         [USUMTrainerStoryStage.HalaToAraquanid] = new[] { 137 },

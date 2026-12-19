@@ -13,7 +13,7 @@ internal static class RandomizationLog
 {
     private static readonly Regex NumberPrefix=new(@"^\s*\d+\s*·\s*",RegexOptions.CultureInvariant);
     private static string Clean(string text)=>NumberPrefix.Replace(text,"");
-    private static string Name(EditorField? field)=>field is null?"?":Clean(field.Choices?.FirstOrDefault(c=>c.Id==field.Value)?.Display??$"#{field.Value}");
+    internal static string Name(EditorField? field)=>field is null?"?":Clean(field.Choices?.FirstOrDefault(c=>c.Id==field.Value)?.Display??$"#{field.Value}");
 
     internal static string Build(GameProjectSession project,IProgress<string>? progress=null,CancellationToken cancellation=default)
     {
