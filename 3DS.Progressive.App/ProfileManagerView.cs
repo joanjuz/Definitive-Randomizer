@@ -82,6 +82,9 @@ internal sealed class ProfileManagerView : UserControl
     internal bool Dirty=>_dirty;
     internal ProfilePlan? LastPlan=>_plan;
     internal ProfileRunReport? LastReport {get;private set;}
+    /// <summary>P2.2-G: the level guide written after the last application, or why it could not be written (the application stands).</summary>
+    internal string? LastGuide {get;private set;}
+    internal string? LastGuideError {get;private set;}
     internal IReadOnlySet<string> Selection=>_selection;
     internal IReadOnlyList<ProfileLibraryEntry> Entries=>_entries;
     internal ProfileLibrary Library=>_library;
@@ -938,7 +941,7 @@ internal sealed class ProfileManagerView : UserControl
         if(Busy()||_plan is not {Executable:true} plan)return null;
         if(!StudioDialog.Confirm(Window.GetWindow(this),"Aplicar perfil",$"«{plan.Document.Name}» · {plan.Operations.Count()} operaciones",
             "Se aplicará al proyecto abierto como una sola transacción y quedará en el historial. Si algo falla o cancelas, el proyecto no cambia. La ROM se reconstruye después con Rebuild."))return null;
-        _run=new CancellationTokenSource();
+        _run=new CancellationTokenSource();LastGuide=LastGuideError=null;
         ProfileRunReport? report=null;string? failure=null;
         // The window stays usable so «Cancelar» works; leaving the section is refused while running (ConfirmLeave) and the runner
         // refuses to commit over any concurrent change of the project or its history (source-changed).
@@ -957,11 +960,20 @@ internal sealed class ProfileManagerView : UserControl
         }
         LastReport=report;
         string summary=Summary(report);
+        // P2.2-G: the level guide of the project as the application left it. Read-only; a failure here is reported and nothing else.
+        var guideHeader=new LevelGuideHeader("Gestor de perfiles",plan.Document.Name,
+            _official is not null?_catalog.Catalog?.Manifest.CatalogVersion??"(versión no disponible)":null,report.Master);
+        string guidePath=LevelGuide.ProjectPath(_project.ProjectRoot);
+        UiProgress.Begin("Perfil · guía de niveles…");
+        try{LastGuideError=await Task.Run(()=>LevelGuide.TryWrite(_project,guideHeader,guidePath));}
+        finally{UiProgress.End();}
+        LastGuide=LastGuideError is null?guidePath:null;
+        summary+=LastGuide is not null?"\nGuía de niveles: "+LastGuide:"\nNo se pudo generar la guía de niveles ("+LastGuideError+"). El perfil sí se aplicó.";
         if(_planHeadline is not null)_planHeadline.Text="Perfil aplicado.";
         _planList?.Children.Clear();_planList?.Children.Add(Soft(summary,0,2));
         _status.Text="Perfil aplicado y registrado en el historial. Usa Rebuild para construir la ROM.";
         FillApplications();
-        StudioDialog.Notice(Window.GetWindow(this),"Perfil aplicado",$"«{plan.Document.Name}» · {report.Units.Count} pasos",summary);
+        LevelGuideUi.Notice(Window.GetWindow(this),"Perfil aplicado",$"«{plan.Document.Name}» · {report.Units.Count} pasos",summary,LastGuide);
         if(_afterApply is not null)
         {
             try{await _afterApply();}

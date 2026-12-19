@@ -107,6 +107,7 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 - Catálogo de perfiles oficiales (manifiesto, huellas, selección por familia y título, complementos y variantes): [OFFICIAL_CATALOG.md](../contracts/OFFICIAL_CATALOG.md).
 - Gestor de perfiles (sección Perfiles: biblioteca, importación, edición, semillas, plan y aplicación con el runner): [GESTOR_PERFILES.md](GESTOR_PERFILES.md).
 - Batch desde un perfil (varias ROMs con el runner, semillas por ROM, informe del lote y repetición): [BATCH_PERFILES.md](BATCH_PERFILES.md).
+- Guía de niveles (`level-caps.txt` al aplicar un perfil, junto a cada ROM del Batch o exportada a mano): [GUIA_NIVELES.md](GUIA_NIVELES.md).
 - Historial portable (templates CSV de evoluciones y movimientos en Global Template y perfiles, sin los archivos originales): [HISTORIAL_PORTABLE_TEMPLATES.md](HISTORIAL_PORTABLE_TEMPLATES.md).
 - Extensión V3 del historial (archivo paralelo subordinado al diario: identidad de operaciones, semillas registradas, persistencia, deshacer/rehacer y exportación): [HISTORIAL_EXTENSION_V3.md](HISTORIAL_EXTENSION_V3.md).
 - Matriz de captura del historial por familia y módulo: [HISTORIAL_V3_MATRIZ.md](HISTORIAL_V3_MATRIZ.md).

@@ -173,6 +173,10 @@ internal static class ProfileBatchChecks
             check(progress.Count>0&&progress.Any(p=>p.Stage=="Reconstrucción")&&progress[^1].OverallPercent>=99&&progress.Select(p=>p.OverallPercent).Zip(progress.Skip(1).Select(p=>p.OverallPercent)).All(x=>x.Second>=x.First-0.001),
                 "Batch_ReportsRomAndGlobalProgressMonotonically");
             check(!Directory.EnumerateDirectories(first).Any()&&File.Exists(plan.Manifest)&&File.Exists(plan.ProfileCopy),"Batch_LeavesOnlyRomsManifestAndProfileCopy");
+            // P2.2-G: one level guide beside each ROM, named after it; the manifest does not change for it.
+            check(result.Roms.All(r=>r.LevelGuideError is null&&r.LevelGuide==LevelGuide.BatchPath(r.File!)&&File.Exists(r.LevelGuide)&&
+                    File.ReadAllText(r.LevelGuide).Contains($"Batch por perfil · ROM {r.Number:00}",StringComparison.Ordinal)&&File.ReadAllText(r.LevelGuide).Contains("Perfil: "+d.Name,StringComparison.Ordinal))&&
+                Directory.GetFiles(first).Length==result.Roms.Count*2+2&&!File.ReadAllText(plan.Manifest).Contains("level-caps",StringComparison.Ordinal),"Batch_ALevelGuideBesideEachRom");
             var manifest=JsonNode.Parse(File.ReadAllText(plan.Manifest))!.AsObject();
             check(manifest["format"]!.GetValue<string>()==ProfileBatch.Format&&manifest["seeds"]!["master"]!.GetValue<string>()=="123456789"&&
                 manifest["roms"]!.AsArray().Count==3&&manifest["roms"]![1]!["romSeed"]!.GetValue<string>()==DrSeed.Format(DrSeed.ForRom(123456789,1))&&

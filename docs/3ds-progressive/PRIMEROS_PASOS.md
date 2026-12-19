@@ -48,7 +48,7 @@ La aplicación guarda puntos de restauración en proyectos 3DS (ver la [guía de
 - **Edición manual:** elige una sección (Pokémon, movimientos, entrenadores, encuentros, objetos, tiendas…), cambia valores y guarda. El buscador (**Ctrl+K**) lleva a cualquier sección o acción.
 - **Randomización:** cada sección tiene su randomizador con opciones y semilla. Revisa la vista previa antes de aplicar. Anota la semilla si quieres repetir el resultado.
 - **Global Template y Batch:** permiten guardar una receta y aplicarla a otras copias o generar varias salidas. Una receta de 3DS no sirve para Switch ni para DS, y al revés.
-- **Comprueba qué se cambió:** el **Historial** muestra cada operación con su antes y después. «Registro del randomizado» (Herramientas ROM o Ctrl+K) exporta un texto con los cambios; **contiene spoilers**.
+- **Comprueba qué se cambió:** el **Historial** muestra cada operación con su antes y después. «Registro del randomizado» (Herramientas ROM o Ctrl+K) exporta un texto con los cambios; **contiene spoilers**. «Exportar guía de niveles», a su lado, solo da los niveles de líderes, jefes, entrenadores importantes y tótems, y los topes instalados, sin especies; el gestor de perfiles la guarda también al aplicar un perfil.
 
 No todas las funciones existen en todos los juegos. Si una opción aparece desactivada, la interfaz indica el motivo; consulta también la [matriz de compatibilidad](COMPATIBILIDAD_PUBLICA.md).
 

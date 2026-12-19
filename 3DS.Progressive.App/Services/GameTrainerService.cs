@@ -91,6 +91,22 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
     internal IReadOnlyList<(string Name,string? Sha256)> LastInstalledTables {get;private set;}=[];
     internal static IEnumerable<(string Path,byte[] Fingerprint)> InstalledTableReads(IEnumerable<(string Name,string Sha256)> tables)=>
         tables.Select(t=>(System.IO.Path.Combine(ProgressiveLegacy.TrainerLogicHost.InstalledTablesFolder,t.Name),Convert.FromHexString(t.Sha256)));
+    /// <summary>
+    /// Read-only: name, class and team levels (slot order) of the given trainers, decoded as the editor shows them, from one read of the
+    /// tables. Trainers outside the table are left out. Shared by «Guía de niveles» (<see cref="LevelGuide"/>).
+    /// </summary>
+    internal IReadOnlyDictionary<int,LevelGuideTrainer> Teams(IEnumerable<int> ids)
+    {
+        var wanted=ids.ToHashSet();var records=Records();var answer=new Dictionary<int,LevelGuideTrainer>();
+        foreach(var entry in Entries.Where(e=>wanted.Contains(e.Id)))
+        {
+            var fields=ReadRecord(entry.Id,records).SelectMany(g=>g.Fields).GroupBy(f=>f.Key).ToDictionary(g=>g.Key,g=>g.First());
+            int count=fields.TryGetValue("Count",out var size)?size.Value:0;
+            answer[entry.Id]=new(entry.Id,entry.Name,fields.TryGetValue("Class",out var c)?RandomizationLog.Name(c):"",
+                Enumerable.Range(0,count).Select(s=>fields[$"P{s}.Level"].Value).ToArray());
+        }
+        return answer;
+    }
     protected override IReadOnlyList<EditorGroup> ReadRecord(int id,Dictionary<string,byte[][]> records)
     {
         byte[] header=records["trdata"][id],team=records["trpoke"][id];int o=Config.ORAS?4:0;

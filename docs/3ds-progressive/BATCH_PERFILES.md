@@ -39,6 +39,10 @@ No hay un motor nuevo. Cada ROM es una copia aislada del proyecto en la que `Pro
 - La copia de trabajo de cada ROM se elimina al terminar. Se conserva si un motor externo no confirmó su cierre (P1.4) o si no se pudo trasladar el proyecto pedido. Ningún nivel de limpieza la elimina: la carpeta temporal del lote (`.definitive-temp-…` en la carpeta de salida) se conserva con ella y solo se borra el resto. El resultado muestra las rutas conservadas y el informe las nombra relativas a su carpeta (`retained`).
 - El lote nunca acredita una reproducción exacta: `verified` es siempre `false`.
 
+## Guía de niveles
+
+Junto a cada ROM se guarda `<nombre>_<NN>_level-caps.txt`, leído de la copia de esa ROM tras aplicar el perfil ([GUIA_NIVELES.md](GUIA_NIVELES.md)). Nunca reemplaza un archivo existente; si no se puede escribir, el resultado de la ROM lo indica y la ROM sigue siendo válida. No figura en el informe del lote.
+
 ## Informe del lote
 
 `<nombre>_profile-batch.json` (`definitive-randomizer-profile-batch`, versión 1), junto a `<nombre>_batch-profile.drprofile.json`, la copia exacta del perfil usado. El informe se reescribe tras cada ROM, por lo que un lote interrumpido conserva lo que produjo. Cada actualización comprueba antes que el archivo sigue siendo el último que escribió el lote: si se modificó, se reemplazó o se eliminó, no se sobrescribe y el lote se detiene (las ROMs siguientes quedan canceladas y el resultado lo explica).
