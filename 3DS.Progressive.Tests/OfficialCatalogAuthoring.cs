@@ -10,30 +10,53 @@ using ThreeDS.Progressive.Services;
 using static ProfileSecondaryChecks;
 
 /// <summary>
-/// Authoring tool of the official catalog (P2.2-C, OF-03 Definitive Progressive). Runner option, never part of the application. Each document is
-/// built on a private copy of a clean extraction of its title: the editors apply OF-03 (Roadmaps P2/04 §2, Standard curve) and record the
-/// history, the profile is created from that history, and the identities are rewritten to the catalog's deterministic ones (<see cref="OfficialCatalog.OperationId"/>
-/// with the slot in <c>section</c>), seeds become <c>derived</c> and the policy <c>per-run</c>. Every document is read back with the strict
-/// reader and the manifest is written. Same extractions and configuration, same bytes. The documents carry configuration, identities,
-/// fingerprints and positions only: <see cref="ContentFindings"/> reports anything that could be game data, as a failure. Extractions are only read.
+/// Authoring tool of the official catalog (P2.2-C for OF-03, P2.2-I for OF-01, OF-02 and OF-04 to OF-08). Runner option, never part of the
+/// application. Each document is built on a private copy of a clean extraction of its title: the editors apply the profile (Roadmaps P2/04 §2
+/// with the adjustments of P2/08) and record the history, the profile is created from that history, and the identities are rewritten to the
+/// catalog's deterministic ones (<see cref="OfficialCatalog.OperationId"/> with the slot in <c>section</c>), seeds become <c>derived</c> and the
+/// policy <c>per-run</c>. Every document is read back with the strict reader, planned in each title it declares and the manifest is written.
+/// OF-03 is frozen: its documents and its manifest entry are copied byte for byte from the repository catalog. Same extractions and
+/// configuration, same bytes. The documents carry configuration, identities, fingerprints and positions only: <see cref="ContentFindings"/>
+/// reports anything that could be game data, as a failure. Extractions are only read.
 /// </summary>
 internal static class OfficialCatalogAuthoring
 {
-    internal const string Key="OF-03",Name="Definitive Progressive",CatalogVersion="2026.12-of04";
-    private static readonly DateTime Stamp=new(2026,12,17,0,0,0,DateTimeKind.Utc);
+    internal const string Key="OF-03",Name="Definitive Progressive",CatalogVersion="2026.12-of05";
     /// <summary>Only draws the seeds of the capture; every document derives its own per run.</summary>
     private const ulong AuthorMaster=0x0F03_2026_1217UL;
     private static readonly Dictionary<string,int> On=new(){["Enable"]=1};
+
+    // ---- curves (P2/04 §1) ----------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// A difficulty curve: the six Progressive BST rows (wild and trainers), the Move Power table of the trainer template and of the level-up
+    /// caps, and the trainer scaling. <see cref="Bst"/> null keeps the editors' rows 1–3 and writes the calibrated rows 4–6 (Standard, P2.2-F).
+    /// </summary>
+    internal sealed record Curve(string Name,(int MinBst,int MaxBst)[]? Bst,int[] Power,int CurvePower,int PreviousGap,int LevelBoost);
+    private static readonly (int MinLevel,int MaxLevel)[] BstRows=[(1,10),(11,20),(21,30),(31,40),(41,50),(51,100)];
+    internal static readonly Curve Standard=new("Estándar",null,[55,65,75,85,95,110,120,140,160,250],160,2,0);
+    internal static readonly Curve Soft=new("Suave",[(180,300),(200,360),(260,430),(320,500),(380,560),(460,680)],[50,60,70,80,90,100,110,130,150,250],140,3,0);
+    /// <summary>04: «libre por encima de 60 con FullRandom»; the editor has six fixed rows and the last is 51–100, so the row keeps 500–720 (P2.2-I).</summary>
+    internal static readonly Curve Hard=new("Exigente",[(200,340),(250,410),(310,480),(380,550),(440,610),(500,720)],[60,70,85,95,110,120,140,160,250,250],180,1,110);
+    /// <summary>The Move Power table of a curve: the level ranges of the editors' default table with the curve's maximum power.</summary>
+    internal static IReadOnlyList<TrainerMovePowerRange> PowerTable(Curve c)
+    {
+        var d=TrainerMovePowerTable.Default;
+        if(d.Count!=c.Power.Length)throw new InvalidDataException("La tabla de Move Power del editor no tiene "+c.Power.Length+" tramos.");
+        return ReferenceEquals(c,Standard)?d:d.Select((r,i)=>r with {MaxPower=c.Power[i]}).ToArray();
+    }
+
     /// <summary>
     /// P2.2-F (D-06, Standard of OF-03): the Progressive BST rows 4–6 of wild encounters and trainers. Rows 1–3 keep the editors' Standard
-    /// (180–320, 220–380, 280–450); Soft and Hard are not touched.
+    /// (180–320, 220–380, 280–450). Soft and Hard write their six rows (P2.2-I).
     /// </summary>
     private static readonly (int Row,int MinLevel,int MaxLevel,int MinBst,int MaxBst)[] CalibratedBst=[(3,31,40,320,500),(4,41,50,380,560),(5,51,100,420,680)];
-    private static (string,int)[] BstOptions(IProjectEditor e)
+    private static (string,int)[] BstOptions(IProjectEditor e,Curve curve)
     {
         var defaults=EditorValues.Flatten(e.RandomOptions);
+        var rows=curve.Bst is null?CalibratedBst:curve.Bst.Select((b,i)=>(i,BstRows[i].MinLevel,BstRows[i].MaxLevel,b.MinBst,b.MaxBst)).ToArray();
         var values=new List<(string,int)>();
-        foreach(var (row,lo,hi,min,max) in CalibratedBst)
+        foreach(var (row,lo,hi,min,max) in rows)
         {
             string k=$"BST.{row}.";
             if(defaults[k+"MinLevel"]!=lo||defaults[k+"MaxLevel"]!=hi)throw new InvalidDataException($"El editor no tiene el tramo {lo}–{hi} en la fila {row+1} de Progressive BST.");
@@ -50,15 +73,84 @@ internal static class OfficialCatalogAuthoring
     /// <summary>P2.2-F: Gen6 field items keep their Rare Candy slots (item 50): they leave the scope, so the randomization never draws them.</summary>
     private const int RareCandy=50;
 
+    // ---- profiles ---------------------------------------------------------------------------------------------------------
+
     internal sealed record Doc(string File,string Family,string Source,string[] Titles);
-    /// <summary>The seven documents of OF-03 (D-03 c): US and UM; X and Y (Persistent Items); Omega Ruby with Rare Candy and Alpha Sapphire without; one SM document built on Sun.</summary>
-    internal static readonly Doc[] Docs=
+    /// <summary>A family of a profile: <c>complete</c>, or <c>reduced</c> with the pieces it lacks (D-07).</summary>
+    internal sealed record FamilyStatus(string Status,string[] Missing);
+    /// <summary>
+    /// An official profile. <see cref="PerTitle"/>: XY and ORAS carry a title-bound piece (Persistent Items or Player Level Caps in X/Y, Rare
+    /// Candy in Omega Ruby), so they get one document per title (D-03 c); otherwise one document per family built on X and Omega Ruby. USUM always
+    /// has two documents and SM one. <see cref="Frozen"/>: copied from the repository catalog, never authored again.
+    /// </summary>
+    internal sealed record Profile(string Key,string Name,string Generator,DateTime Stamp,bool PerTitle,bool Frozen,string Summary,string[] Notes,
+        IReadOnlyDictionary<string,FamilyStatus> Families,Func<string,string,IEnumerable<Step>> Steps)
+    {
+        internal Doc[] Docs=>PerTitle?
+        [
+            new(Key+".XY.X.drprofile.json","XY","X",["X"]),new(Key+".XY.Y.drprofile.json","XY","Y",["Y"]),
+            new(Key+".ORAS.OR.drprofile.json","ORAS","OR",["OR"]),new(Key+".ORAS.AS.drprofile.json","ORAS","AS",["AS"]),
+            new(Key+".SM.drprofile.json","SM","S",["S","M"]),
+            new(Key+".USUM.US.drprofile.json","USUM","US",["US"]),new(Key+".USUM.UM.drprofile.json","USUM","UM",["UM"]),
+        ]:
+        [
+            new(Key+".XY.drprofile.json","XY","X",["X","Y"]),new(Key+".ORAS.drprofile.json","ORAS","OR",["OR","AS"]),
+            new(Key+".SM.drprofile.json","SM","S",["S","M"]),
+            new(Key+".USUM.US.drprofile.json","USUM","US",["US"]),new(Key+".USUM.UM.drprofile.json","USUM","UM",["UM"]),
+        ];
+    }
+    private static readonly FamilyStatus Complete=new(OfficialCatalog.Complete,[]);
+    private static IReadOnlyDictionary<string,FamilyStatus> AllComplete=>new Dictionary<string,FamilyStatus>{["XY"]=Complete,["ORAS"]=Complete,["SM"]=Complete,["USUM"]=Complete};
+    private const string GenSix="Los entrenadores Gen6 usan la tabla instalada de entrenadores como evidencia; los movesets mejorados tienen la probabilidad fija (D-04).";
+    private const string FixedSeedGen7="En Sol/Luna y Ultra Sol/Ultra Luna, {0} conservan la semilla registrada (H-01): esa parte sale igual en cada ejecución.";
+    private static readonly DateTime Of03Stamp=new(2026,12,17,0,0,0,DateTimeKind.Utc),Of05Stamp=new(2026,12,19,0,0,0,DateTimeKind.Utc);
+
+    /// <summary>What OF-04 and OF-05 change in OF-03 (P2/04 §2 with the adjustments of P2/08).</summary>
+    internal sealed record ProgressiveSettings(Curve Curve,bool PlayerCaps,bool CatchZones,BatchSettings Personal,bool SixPokemon,(bool,bool,bool) Strong,
+        (bool,bool,bool) Better,(bool,bool,bool) Smart,int ItemQuality,int FullyEvolvedLevel,bool BanCapsule,bool MaxDifficulty=false);
+    private static readonly ProgressiveSettings Of03=new(Standard,false,false,new(){QuickHatch=true},true,(false,true,true),(false,true,true),(false,true,true),1,45,false);
+    private static readonly ProgressiveSettings Of04=Of03 with {Curve=Soft,PlayerCaps=true,CatchZones=true,Personal=new(){QuickHatch=true,ScaleExperience=true,ExperiencePercent=150},
+        SixPokemon=false,Better=Bosses,Smart=Bosses};
+    private static readonly ProgressiveSettings Of05=Of04 with {Curve=Hard,Personal=new(){QuickHatch=true},SixPokemon=true,Strong=Everyone,Better=Everyone,Smart=Everyone,ItemQuality=2,
+        FullyEvolvedLevel=35,BanCapsule=true,MaxDifficulty=true};
+
+    internal static readonly Profile[] Profiles=
     [
-        new("OF-03.XY.X.drprofile.json","XY","X",["X"]),new("OF-03.XY.Y.drprofile.json","XY","Y",["Y"]),
-        new("OF-03.ORAS.OR.drprofile.json","ORAS","OR",["OR"]),new("OF-03.ORAS.AS.drprofile.json","ORAS","AS",["AS"]),
-        new("OF-03.SM.drprofile.json","SM","S",["S","M"]),
-        new("OF-03.USUM.US.drprofile.json","USUM","US",["US"]),new("OF-03.USUM.UM.drprofile.json","USUM","UM",["UM"]),
+        new("OF-01","Vanilla Plus",CatalogVersion,Of05Stamp,true,false,
+            "La aventura original con mejoras de calidad de vida, sin evolución por intercambio, eclosión rápida y movimientos mejorados para los jefes. No cambia ninguna especie.",
+            [GenSix],
+            new Dictionary<string,FamilyStatus>{["XY"]=Complete,["ORAS"]=Complete,["USUM"]=Complete,
+                ["SM"]=new(OfficialCatalog.Reduced,["Objetos persistentes (Persistent Items)","Caramelo Raro reutilizable","Intercambios que aceptan cualquier Pokémon"])},
+            VanillaPlus),
+        new("OF-02","Classic Randomizer",CatalogVersion,Of05Stamp,false,false,
+            "Randomizer clásico: salvajes, estáticos, intercambios y entrenadores con especies aleatorias de BST similar, MT y tutores aleatorios, objetos de campo y Pickup. Sin progresión ni mejoras de calidad de vida.",
+            [string.Format(FixedSeedGen7,"las MT y los tutores")],AllComplete,(f,t)=>Classic(f,t,metronome:false)),
+        new(Key,Name,"2026.12-of04",Of03Stamp,true,true,"",[],AllComplete,(f,t)=>Progressive(f,t,Of03)),
+        new("OF-04","Progressive Nuzlocke",CatalogVersion,Of05Stamp,true,false,
+            "Definitive Progressive para Nuzlocke (curva Suave): límites de nivel del jugador sincronizados con los entrenadores donde existen, experiencia al 150 %, Catch Zones en Gen6 y movimientos y objetos de entrenador mejorados solo en los jefes.",
+            [GenSix],
+            new Dictionary<string,FamilyStatus>{["XY"]=Complete,["USUM"]=Complete,["ORAS"]=new(OfficialCatalog.Reduced,["Player Level Caps"]),
+                ["SM"]=new(OfficialCatalog.Reduced,["Player Level Caps","Objetos persistentes (Persistent Items)","Caramelo Raro reutilizable"])},
+            (f,t)=>Progressive(f,t,Of04)),
+        new("OF-05","Hardcore Nuzlocke",CatalogVersion,Of05Stamp,true,false,
+            "Definitive Progressive para Nuzlocke exigente (curva Exigente): entrenadores con IV máximos, IA máxima, seis Pokémon, movimientos, objetos y estadísticas mejorados en todas las categorías, límites de nivel iguales a los de los entrenadores donde existen y sin Cápsula Habilidad en las tiendas Gen6.",
+            [GenSix],
+            new Dictionary<string,FamilyStatus>{["XY"]=Complete,["USUM"]=Complete,["ORAS"]=new(OfficialCatalog.Reduced,["Player Level Caps"]),
+                ["SM"]=new(OfficialCatalog.Reduced,["Player Level Caps","Objetos persistentes (Persistent Items)","Caramelo Raro reutilizable"])},
+            (f,t)=>Progressive(f,t,Of05)),
+        new("OF-06","Competitive Challenge",CatalogVersion,Of05Stamp,true,false,
+            "Entrenadores con sus especies originales y movimientos, objetos y estadísticas de nivel competitivo en todas las categorías, IV e IA máximos y seis Pokémon; salvajes progresivos (curva Estándar) y mejoras de calidad de vida. En Gen6 las tiendas venden Caramelos Raros y plumas EV.",
+            [GenSix],AllComplete,Competitive),
+        new("OF-07","Chaos Randomizer",CatalogVersion,Of05Stamp,false,false,
+            "Todo aleatorio: tipos y categorías de movimientos, estadísticas, tipos, habilidades y compatibilidades de los Pokémon, evoluciones, movimientos por nivel y huevo, MT y tutores, salvajes, estáticos, intercambios, entrenadores, tiendas, objetos de campo y Pickup. Conserva las protecciones técnicas.",
+            [string.Format(FixedSeedGen7,"las MT, los tutores de Ultra Sol/Ultra Luna y las tiendas")],AllComplete,Chaos),
+        new("OF-08","Metronome Challenge",CatalogVersion,Of05Stamp,false,false,
+            "Todos los movimientos son Metrónomo (los demás quedan sin PP) sobre especies aleatorias de BST similar en salvajes, estáticos, intercambios y entrenadores.",
+            [],AllComplete,(f,t)=>Classic(f,t,metronome:true)),
     ];
+    internal static Profile Of03Profile=>Profiles.Single(p=>p.Key==Key);
+    /// <summary>The documents of OF-03 (D-03 c): US and UM; X and Y (Persistent Items); Omega Ruby with Rare Candy and Alpha Sapphire without; one SM document built on Sun.</summary>
+    internal static Doc[] Docs=>Of03Profile.Docs;
     internal static readonly string[] Titles=["X","Y","OR","AS","S","M","US","UM"];
 
     /// <summary>A private copy of a whole extraction; the source is only read.</summary>
@@ -72,7 +164,11 @@ internal static class OfficialCatalogAuthoring
         }
     }
 
-    internal sealed record Step(string Slot,string Type,Func<GameProjectSession,RngContext,Task> Apply);
+    /// <summary>One editor action. <see cref="Check"/>, when present, runs on the project right after the action (D-10).</summary>
+    internal sealed record Step(string Slot,string Type,Func<GameProjectSession,RngContext,Task> Apply)
+    {
+        internal Func<GameProjectSession,Action<bool,string>,Action<string>,string,Task>? Check {get;init;}
+    }
 
     private static Dictionary<string,int> Set(IProjectEditor e,params (string Key,int Value)[] values)=>Set(e.RandomOptions,values);
     private static Dictionary<string,int> Set(IReadOnlyList<EditorGroup> groups,params (string Key,int Value)[] values)
@@ -82,11 +178,12 @@ internal static class OfficialCatalogAuthoring
         return options;
     }
 
-    /// <summary>OF-03 in canonical order (P2/07 §1): native patches, Personal, evolutions, learnsets, TMs and tutors, encounters, trainers, items.</summary>
-    internal static IEnumerable<Step> Steps(string family,string title)
+    // ---- shared blocks ----------------------------------------------------------------------------------------------------
+
+    /// <summary>B-QOL of the family, without Player Level Caps (H-02: title-bound pieces only in their title's document).</summary>
+    private static IEnumerable<Step> Qol(string family,string title)
     {
         bool gen6=family is "XY" or "ORAS",usum=family=="USUM";
-        // 1. B-QOL of the family, without Player Level Caps (H-02: title-bound pieces only in their title's document).
         if(family=="XY")
         {
             yield return new("trainer-classes","patch.trainer-classes",(s,_)=>{var e=new GameXYTrainerClassService(s);e.Apply(e.Preview());return Task.CompletedTask;});
@@ -111,16 +208,157 @@ internal static class OfficialCatalogAuthoring
             yield return new("ultra-warp-hint","patch.gen7-adjustments",(s,_)=>{var (files,changes)=Gen7Adjustments.PreviewUltraWarpHint(s);Gen7Adjustments.ApplyUltraWarpHint(s,files,changes);return Task.CompletedTask;});
             yield return new("trades-accept-any","trades.accept-any",(s,_)=>{var e=new GameStaticEncounterService(s);e.Apply(e.PreviewTradeAcceptAny());return Task.CompletedTask;});
         }
+    }
+    private static Step RemoveTrade=>new("remove-trade","evolutions.remove-trade",(s,_)=>{var e=new GameEvolutionService(s);e.Apply(e.Preview(Set(e,("Operation",3)),All(e),null));return Task.CompletedTask;});
+    private static Step Personal(BatchSettings settings)=>
+        new("quick-hatch","personal.modify",(s,_)=>{s.ApplyPersonalPreview(s.PreviewPersonal(BatchAction.PersonalModify,settings,s.Entries.Select(e=>e.Index).ToArray()));return Task.CompletedTask;});
+    /// <summary>Progressive wild encounters (OF-03, OF-06): Progressive BST of the curve, no legendaries, distinct species per row.</summary>
+    private static Step ProgressiveWild(bool gen6,Curve curve)=>new("wild","encounters.randomize",(s,r)=>
+    {
+        var e=new GameEncounterService(s);
+        var o=Set(e,[("Progressive",1),("Legends",0),("Events",0),("UniquePerTable",1),("RelaxBST",1),("ModifyLevel",1),("LevelScale",100),..BstOptions(e,curve)]);
+        if(!gen6)o["PreservePlaceholders"]=1;
+        e.Apply(e.PreviewSeeded(o,All(e),r));return Task.CompletedTask;
+    });
+    /// <summary>The trainer randomizer with its Gen6 or Gen7 option names; <paramref name="template"/> edits the trainer template before the preview.</summary>
+    private static Step Trainers(string family,IEnumerable<(string,int)> options,Action<GameTrainerService>? template=null)=>new("trainers","trainers.randomize",(s,r)=>
+    {
+        var t=new GameTrainerService(s);
+        var values=Set(t,[..options]);
+        template?.Invoke(t);
+        t.Apply(t.Preview(values,All(t),r));return Task.CompletedTask;
+    });
+    /// <summary>Trainer quality options by category: strong stat, better movesets (with TMs) and Smart Items.</summary>
+    private static IEnumerable<(string,int)> Quality(bool gen6,(bool Normal,bool Important,bool Boss) strong,(bool Normal,bool Important,bool Boss) better,(bool Normal,bool Important,bool Boss) smart,int itemQuality)
+    {
+        static int B(bool b)=>b?1:0;
+        bool anyStrong=strong.Normal||strong.Important||strong.Boss,anyBetter=better.Normal||better.Important||better.Boss,anySmart=smart.Normal||smart.Important||smart.Boss;
+        if(gen6)return [("GlobalMoves.StrongStat",B(anyStrong)),("GlobalMoves.StrongNormal",B(strong.Normal)),("GlobalMoves.StrongImportant",B(strong.Important)),("GlobalMoves.StrongBoss",B(strong.Boss)),
+            ("CHK_BetterMovesets",B(anyBetter)),("GlobalMoves.BetterNormal",B(better.Normal)),("GlobalMoves.BetterImportant",B(better.Important)),("GlobalMoves.BetterBoss",B(better.Boss)),
+            ("GlobalMoves.IncludeTMs",B(anyBetter)),("GlobalMoves.BetterChance",100),
+            ("GlobalItems.Smart",B(anySmart)),("GlobalItems.Normal",B(smart.Normal)),("GlobalItems.Important",B(smart.Important)),("GlobalItems.Boss",B(smart.Boss)),
+            ("GlobalItems.QualityNormal",itemQuality),("GlobalItems.QualityImportant",itemQuality),("GlobalItems.QualityBoss",itemQuality)];
+        return [("CHK_StrongStat",B(anyStrong)),("CHK_StrongStatNormalTrainers",B(strong.Normal)),("CHK_StrongStatImportantTrainers",B(strong.Important)),("CHK_StrongStatBosses",B(strong.Boss)),
+            ("CHK_BetterMovesets",B(anyBetter)),("CHK_BetterMovesetsNormalTrainers",B(better.Normal)),("CHK_BetterMovesetsImportantTrainers",B(better.Important)),("CHK_BetterMovesetsBosses",B(better.Boss)),
+            ("CHK_BetterMovesetsIncludeTMs",B(anyBetter)),
+            ("CHK_SmartHeldItems",B(anySmart)),("CHK_SmartItemsNormalTrainers",B(smart.Normal)),("CHK_SmartItemsImportantTrainers",B(smart.Important)),("CHK_SmartItemsBosses",B(smart.Boss)),
+            ("CB_SmartHeldItemModeNormal",itemQuality),("CB_SmartHeldItemModeImportant",itemQuality),("CB_SmartHeldItemModeBoss",itemQuality)];
+    }
+    /// <summary>No progression in the trainer randomizer: no Progressive BST, Level Caps or Move Power.</summary>
+    private static readonly (string,int)[] NoProgression=[("CHK_ProgressiveBST",0),("CHK_LevelCaps",0),("GlobalMoves.MovePower",0)];
+    /// <summary>B-PROT of the trainer randomizer.</summary>
+    private static readonly (string,int)[] TrainerProtection=[("CHK_NoFixedDamage",1),("CHK_E",0)];
+    private static readonly (bool,bool,bool) None=(false,false,false),Bosses=(false,false,true),Everyone=(true,true,true);
+    private static (string,int) Ai(bool gen6,bool on)=>(gen6?"CHK_MaxDiffAI":"CHK_MaxAI",on?1:0);
+    /// <summary>
+    /// Original species (D-10, P2.2-I): Gen6 «Megaevoluciones de historia» (on by default) gives eleven X/Y and twenty-one ORAS story trainers
+    /// a Mega Evolution, which changes the form; off when the species are kept. Gen7 has no such switch.
+    /// </summary>
+    private static (string,int)[] KeepSpecies(bool gen6)=>gen6?[("CHK_RandomPKM",0),("CHK_StoryMEvos",0)]:[("CHK_RandomPKM",0)];
+
+    /// <summary>
+    /// D-10 in real data: with <c>CHK_RandomPKM=0</c> the trainers keep species, form and level in every original slot, and Better Movesets
+    /// changes moves. Compared on the project before and after the trainer step.
+    /// </summary>
+    private static Step WithSpeciesKept(Step step)
+    {
+        Dictionary<int,int[][]>? before=null;
+        return step with
+        {
+            Apply=async (s,r)=>{before=Teams(s);await step.Apply(s,r);},
+            Check=(s,check,note,label)=>
+            {
+                var after=Teams(s);int slots=0,kept=0,moved=0,trimmed=0;
+                foreach(var (id,team) in before!)
+                    for(int i=0;i<team.Length;i++)
+                    {
+                        // The USUM engine always keeps one Pokémon in Hau's first battles (trainers 9–11 and 491–493), whatever the options.
+                        if(i>=after[id].Length&&s.GameConfiguration.USUM&&id is 9 or 10 or 11 or 491 or 492 or 493){trimmed++;continue;}
+                        slots++;var a=after[id];
+                        if(i<a.Length&&a[i][0]==team[i][0]&&a[i][1]==team[i][1]&&a[i][2]==team[i][2])kept++;
+                        if(i<a.Length&&!a[i][3..].SequenceEqual(team[i][3..]))moved++;
+                    }
+                note(label+": D-10 especies conservadas "+kept+"/"+slots+" ranuras originales; movimientos cambiados en "+moved+
+                    (trimmed>0?"; "+trimmed+" ranuras del primer combate de Hau recortadas por el motor (regla fija de USUM)":"")+".");
+                foreach(var (id,team) in before!)
+                    for(int i=0;i<team.Length;i++)
+                        if(i>=after[id].Length||!after[id][i][..3].SequenceEqual(team[i][..3]))
+                            note(label+": D-10 entrenador "+id+" ranura "+i+": especie/forma/nivel "+string.Join("/",team[i][..3])+" → "+(i<after[id].Length?string.Join("/",after[id][i][..3]):"ausente")+".");
+                check(slots>0&&kept==slots&&moved>0,label+": D-10 CHK_RandomPKM=0 keeps species, form and level in every original slot and Better Movesets changes moves ("+kept+"/"+slots+", "+moved+" changed)");
+                return Task.CompletedTask;
+            },
+        };
+    }
+    /// <summary>Species, form, level and the four moves of every slot of every trainer.</summary>
+    private static Dictionary<int,int[][]> Teams(GameProjectSession s)
+    {
+        var t=new GameTrainerService(s);var teams=new Dictionary<int,int[][]>();
+        foreach(var entry in t.Entries)
+        {
+            var f=t.Read(entry.Id).SelectMany(g=>g.Fields).GroupBy(x=>x.Key).ToDictionary(g=>g.Key,g=>g.First().Value);
+            teams[entry.Id]=Enumerable.Range(0,f["Count"]).Select(i=>new[]{f[$"P{i}.Species"],f[$"P{i}.Form"],f[$"P{i}.Level"],f[$"P{i}.Move0"],f[$"P{i}.Move1"],f[$"P{i}.Move2"],f[$"P{i}.Move3"]}).ToArray();
+        }
+        return teams;
+    }
+
+    private static Step Pickup(bool mints)=>new("pickup","pickup.randomize",(s,r)=>{var e=new GamePickupService(s){MintInclusion=mints};e.Apply(e.Preview(e.Randomize(e.Read(),r)));return Task.CompletedTask;});
+    /// <summary>B-PROT field items over the whole scope (OF-02, OF-07).</summary>
+    private static Step FieldItems(bool gen6)=>new("field-items","field-items.randomize",(s,r)=>
+    {
+        if(gen6){var e=new GameFieldItems6Service(s);e.Apply(e.Preview(Set(e,("ExcludeKey",1),("ExcludeMachines",1),("Safe",1)),All(e),r));}
+        else{var e=new GameFieldItemsService(s);e.Apply(e.Preview(Set(e,("ExcludeKey",1),("ExcludeMachines",1)),All(e),r));}
+        return Task.CompletedTask;
+    });
+    /// <summary>TMs (and ORAS/USUM tutors) with a new seed in Gen6 and the Gen7 drafts that keep their recorded seed (H-01).</summary>
+    private static IEnumerable<Step> MachinesAndTutors(string family,bool compatibility)
+    {
+        bool gen6=family is "XY" or "ORAS";
+        if(gen6)yield return new("machines","machines.randomize",(s,r)=>{var e=new GameMachine6Service(s);e.Apply(e.Preview(Set(e,("Tms",1),("Hms",0),("Field",0)),All(e),r));return Task.CompletedTask;});
+        else yield return new("machines","machines.randomize",(s,r)=>{var e=new GameMachineTutorService(s);e.RandomizeMachines(r);e.SaveMachines();return Task.CompletedTask;});
+        if(compatibility)yield return new("machine-compatibility","machines.compatibility",(s,_)=>{var e=new GameTmCompatibilityService(s);e.Apply(e.Preview(sanity:true,follow:true));return Task.CompletedTask;});
+        if(family=="ORAS")
+        {
+            yield return new("tutors","tutors.randomize",(s,r)=>{var e=new GameTutor6Service(s);e.Apply(e.Preview(Set(e,("Moves",1),("Hms",0)),All(e),r));return Task.CompletedTask;});
+            if(compatibility)yield return new("tutor-compatibility","tutors.compatibility",(s,_)=>{var e=new GameTutor6CompatibilityService(s);e.Apply(e.Preview(sanity:true,follow:true));return Task.CompletedTask;});
+        }
+        if(family=="USUM")yield return new("tutors","tutors.randomize",(s,r)=>{var e=new GameMachineTutorService(s);e.RandomizeTutorMoves(r);e.ApplyTutorEdits(e.PreviewTutorEdits());return Task.CompletedTask;});
+    }
+
+    // ---- OF-03, OF-04 and OF-05 -----------------------------------------------------------------------------------------
+
+    /// <summary>OF-03 and its Nuzlocke variants in canonical order (P2/07 §1): native patches, Personal, evolutions, learnsets, TMs and tutors, encounters, trainers, items.</summary>
+    internal static IEnumerable<Step> Progressive(string family,string title,ProgressiveSettings p)
+    {
+        bool gen6=family is "XY" or "ORAS",usum=family=="USUM";
+        // 1. B-QOL of the family.
+        foreach(var step in Qol(family,title))yield return step;
+        // Player Level Caps in B-QOL, before anything random (07): synchronized with the caps the trainer engine will use, read from the clean
+        // game (X/Y: the ten milestones; USUM: the researched checkpoints). After the trainers, its X/Y CRR precondition would record the CROs
+        // of the random gifts and statics, and a new seed would break it (real pass of P2.2-I).
+        if(p.PlayerCaps&&family=="XY")
+            yield return new("player-level-caps","patch.player-level-caps",(s,_)=>
+            {
+                var e=new GameXYPlayerCapsService(s);
+                var rules=new GameTrainerService(s).GetRuleRows().Select(x=>(x.Id,x.CapUse,x.Cap,x.Ace));
+                e.Apply(e.Preview(GameXYPlayerCapsService.FromTrainerRules(GameXYPlayerCapsService.OriginalAces,rules,out int _)));return Task.CompletedTask;
+            });
+        if(p.PlayerCaps&&usum)
+            yield return new("player-level-caps","patch.player-level-caps",(s,_)=>
+            {
+                var e=new GamePlayerLevelCapService(s);
+                e.Apply(e.Preview(e.SyncFromTrainerRules(e.StartingTable(),out int _)));return Task.CompletedTask;
+            });
+        if(p.CatchZones&&gen6)yield return new("catch-zones","patch.catch-zones",(s,_)=>{var e=new GameCatchZoneService(s);e.Apply(e.Preview());return Task.CompletedTask;});
         // 4. Personal.
-        yield return new("quick-hatch","personal.modify",(s,_)=>{s.ApplyPersonalPreview(s.PreviewPersonal(BatchAction.PersonalModify,new(){QuickHatch=true},s.Entries.Select(e=>e.Index).ToArray()));return Task.CompletedTask;});
+        yield return Personal(p.Personal);
         // 5. Evolutions.
-        yield return new("remove-trade","evolutions.remove-trade",(s,_)=>{var e=new GameEvolutionService(s);e.Apply(e.Preview(Set(e,("Operation",3)),All(e),null));return Task.CompletedTask;});
-        // 6. Learnsets.
+        yield return RemoveTrade;
+        // 6. Learnsets, capped with the Move Power table of the curve.
         yield return new("level-up","level-up-moves.randomize",(s,r)=>
         {
             var l=new GameLevelUpService(s);
             l.ApplyRandomization(l.PrepareSeededRandomization(new LevelUpRandomSettings(AllowHms:false,BiasByType:true,StabPercent:50,Expand:false,ExpandTo:12,
-                StartWithFour:true,Spread:true,SpreadTo:60,ExcludeFixedDamage:true,ScalePowerByLevel:true){PowerCaps=TrainerMovePowerTable.Default},r));
+                StartWithFour:true,Spread:true,SpreadTo:60,ExcludeFixedDamage:true,ScalePowerByLevel:true){PowerCaps=PowerTable(p.Curve)},r));
             return Task.CompletedTask;
         });
         yield return new("egg-moves","egg-moves.randomize",(s,r)=>
@@ -129,24 +367,9 @@ internal static class OfficialCatalogAuthoring
             e.Apply(e.Preview(o,All(e),r));return Task.CompletedTask;
         });
         // 7. TMs and tutors (Gen6 only: Gen7 drafts keep their recorded seed, H-01).
-        if(gen6)
-        {
-            yield return new("machines","machines.randomize",(s,r)=>{var e=new GameMachine6Service(s);e.Apply(e.Preview(Set(e,("Tms",1),("Hms",0),("Field",0)),All(e),r));return Task.CompletedTask;});
-            yield return new("machine-compatibility","machines.compatibility",(s,_)=>{var e=new GameTmCompatibilityService(s);e.Apply(e.Preview(sanity:true,follow:true));return Task.CompletedTask;});
-        }
-        if(family=="ORAS")
-        {
-            yield return new("tutors","tutors.randomize",(s,r)=>{var e=new GameTutor6Service(s);e.Apply(e.Preview(Set(e,("Moves",1),("Hms",0)),All(e),r));return Task.CompletedTask;});
-            yield return new("tutor-compatibility","tutors.compatibility",(s,_)=>{var e=new GameTutor6CompatibilityService(s);e.Apply(e.Preview(sanity:true,follow:true));return Task.CompletedTask;});
-        }
+        if(gen6)foreach(var step in MachinesAndTutors(family,compatibility:true))yield return step;
         // 8. Encounters.
-        yield return new("wild","encounters.randomize",(s,r)=>
-        {
-            var e=new GameEncounterService(s);
-            var o=Set(e,[("Progressive",1),("Legends",0),("Events",0),("UniquePerTable",1),("RelaxBST",1),("ModifyLevel",1),("LevelScale",100),..BstOptions(e)]);
-            if(!gen6)o["PreservePlaceholders"]=1;
-            e.Apply(e.PreviewSeeded(o,All(e),r));return Task.CompletedTask;
-        });
+        yield return ProgressiveWild(gen6,p.Curve);
         yield return new("statics","statics.randomize",(s,r)=>
         {
             if(gen6)
@@ -164,7 +387,7 @@ internal static class OfficialCatalogAuthoring
         if(usum)
         {
             yield return new("totem-bst","statics.totem-bst",(s,r)=>{var e=new GameStaticEncounterService(s);e.Apply(e.PreviewTotemRules(e.TotemRules().ToArray(),true,r));return Task.CompletedTask;});
-            // P2.2-F: cap = OF-03 ace of the next boss − 1. Only Ribombee (static 162) is above it, below Hapu; Ultra Necrozma (160) has no rule.
+            // P2.2-F: cap = ace of the next boss − 1. Only Ribombee (static 162) is above it, below Hapu; Ultra Necrozma (160) has no rule.
             yield return new("totem-level-caps","statics.totem-level-caps",(s,r)=>
             {
                 var e=new GameStaticEncounterService(s);var rows=e.TotemRules().ToArray();
@@ -174,24 +397,36 @@ internal static class OfficialCatalogAuthoring
                 e.Apply(e.PreviewTotemRules(rows,false));return Task.CompletedTask;
             });
         }
-        // 9. Trainers: Progressive BST, Standard scaling and Move Power, fully evolved from 45, six Pokémon, strong stats, better movesets and Smart Items for important trainers and bosses.
+        // 9. Trainers: Progressive BST, scaling and Move Power of the curve, fully evolved from a level, strong stats, better movesets and Smart Items by category.
         if(OperatingSystem.IsWindows())
-            yield return new("trainers","trainers.randomize",(s,r)=>
+        {
+            var c=p.Curve;
+            var common=new List<(string,int)>{("CHK_RandomPKM",1),("CHK_ProgressiveBST",1),("CHK_LevelCaps",1),("GlobalCaps.ApplyPrevious",1),("GlobalCaps.PreviousGap",c.PreviousGap),
+                ("GlobalMoves.MovePower",1),("GlobalMoves.MovePowerGuarantee",1),("CB_Moves",2),("CHK_ForceFullyEvolved",1),("NUD_ForceFullyEvolved",p.FullyEvolvedLevel),("CHK_6PKM",p.SixPokemon?1:0),
+                ("CHK_NoFixedDamage",1),("CHK_E",0),("CHK_L",0)};
+            if(family!="USUM")common.Add(("GlobalCaps.Story",1));
+            if(family=="XY")common.AddRange([("GlobalCaps.StoryVersion",2),("GlobalCaps.CurvePower",c.CurvePower)]);
+            if(ReferenceEquals(p,Of03))
             {
-                var t=new GameTrainerService(s);
-                var common=new List<(string,int)>{("CHK_RandomPKM",1),("CHK_ProgressiveBST",1),("CHK_LevelCaps",1),("GlobalCaps.ApplyPrevious",1),("GlobalCaps.PreviousGap",2),
-                    ("GlobalMoves.MovePower",1),("GlobalMoves.MovePowerGuarantee",1),("CB_Moves",2),("CHK_ForceFullyEvolved",1),("NUD_ForceFullyEvolved",45),("CHK_6PKM",1),
-                    ("CHK_NoFixedDamage",1),("CHK_E",0),("CHK_L",0)};
-                if(family!="USUM")common.Add(("GlobalCaps.Story",1));
-                if(family=="XY")common.AddRange([("GlobalCaps.StoryVersion",2),("GlobalCaps.CurvePower",160)]);
+                // OF-03 exactly as authored in P2.2-C/F (frozen in the catalog).
                 if(gen6)common.AddRange([("GlobalMoves.StrongStat",1),("GlobalMoves.StrongNormal",0),("GlobalMoves.StrongImportant",1),("GlobalMoves.StrongBoss",1),
                     ("CHK_BetterMovesets",1),("GlobalMoves.BetterNormal",0),("GlobalMoves.BetterImportant",1),("GlobalMoves.BetterBoss",1),("GlobalMoves.IncludeTMs",1),
                     ("GlobalMoves.BetterChance",100),("GlobalItems.Smart",1),("GlobalItems.Normal",0),("GlobalItems.Important",1),("GlobalItems.Boss",1)]);
                 else common.AddRange([("CHK_StrongStat",1),("CHK_StrongStatNormalTrainers",0),("CHK_StrongStatImportantTrainers",1),("CHK_StrongStatBosses",1),
                     ("CHK_BetterMovesets",1),("CHK_BetterMovesetsNormalTrainers",0),("CHK_BetterMovesetsImportantTrainers",1),("CHK_BetterMovesetsBosses",1),("CHK_BetterMovesetsIncludeTMs",1),
                     ("CHK_SmartHeldItems",1),("CHK_SmartItemsNormalTrainers",0),("CHK_SmartItemsImportantTrainers",1),("CHK_SmartItemsBosses",1)]);
-                common.AddRange(BstOptions(t));
-                var options=Set(t,[..common]);
+            }
+            else
+            {
+                common.AddRange(Quality(gen6,p.Strong,p.Better,p.Smart,p.ItemQuality));
+                if(p.MaxDifficulty)common.AddRange([("CHK_MaxDiffPKM",1),Ai(gen6,true)]);
+                if(c.LevelBoost>0)common.AddRange([("CHK_Level",1),(gen6?"NUD_Level":"NUD_LevelBoost",c.LevelBoost)]);
+            }
+            yield return new("trainers","trainers.randomize",(s,r)=>
+            {
+                var t=new GameTrainerService(s);
+                var options=Set(t,[..common,..BstOptions(t,c)]);
+                if(!ReferenceEquals(c,Standard))t.SetMovePowerRanges(PowerTable(c));
                 if(!gen6)
                 {
                     // P2.2-F: Gen7 story guard (template LevelCaps.StoryGuard).
@@ -199,9 +434,15 @@ internal static class OfficialCatalogAuthoring
                 }
                 t.Apply(t.Preview(options,All(t),r));return Task.CompletedTask;
             });
+        }
         // 10. Items.
         if(gen6)
-            yield return new("shops","shops.randomize",(s,r)=>{var e=new GameMart6Service(s);e.Apply(e.Preview(Set(e,("Operation",0),("UseChecks",0),("SpecialOnly",1),("KeepX",1)),All(e),r));return Task.CompletedTask;});
+            yield return new("shops","shops.randomize",(s,r)=>
+            {
+                var e=new GameMart6Service(s);
+                var o=p.BanCapsule?Set(e,("Operation",0),("UseChecks",1),("Randomize",1),("SpecialOnly",1),("KeepX",1),("BanCapsule",1)):Set(e,("Operation",0),("UseChecks",0),("SpecialOnly",1),("KeepX",1));
+                e.Apply(e.Preview(o,All(e),r));return Task.CompletedTask;
+            });
         yield return new("field-items","field-items.randomize",(s,r)=>
         {
             if(gen6)
@@ -213,7 +454,149 @@ internal static class OfficialCatalogAuthoring
             else{var e=new GameFieldItemsService(s);e.Apply(e.Preview(Set(e,("ExcludeKey",1),("ExcludeMachines",1)),All(e),r));}
             return Task.CompletedTask;
         });
-        yield return new("pickup","pickup.randomize",(s,r)=>{var e=new GamePickupService(s){MintInclusion=usum};e.Apply(e.Preview(e.Randomize(e.Read(),r)));return Task.CompletedTask;});
+        yield return Pickup(usum);
+    }
+
+    // ---- OF-01 ----------------------------------------------------------------------------------------------------------
+
+    /// <summary>OF-01: B-QOL, no trade evolutions, quick hatching and better movesets for bosses on the original species (P2/08).</summary>
+    internal static IEnumerable<Step> VanillaPlus(string family,string title)
+    {
+        bool gen6=family is "XY" or "ORAS";
+        foreach(var step in Qol(family,title))yield return step;
+        yield return Personal(new(){QuickHatch=true});
+        yield return RemoveTrade;
+        if(OperatingSystem.IsWindows())
+            yield return WithSpeciesKept(Trainers(family,[..KeepSpecies(gen6),("CB_Moves",0),..NoProgression,..TrainerProtection,("CHK_6PKM",0),("CHK_ForceFullyEvolved",0),
+                ("CHK_RandomItems",0),("CHK_RandomAbilities",0),("CHK_MaxDiffPKM",0),Ai(gen6,false),gen6?("CHK_RandomGift",0):("CHK_RandomShiny",0),("CHK_RandomClass",0),
+                ..Quality(gen6,None,Bosses,None,1)]));
+    }
+
+    // ---- OF-02 and OF-08 ------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// OF-02 (P2/04 §2 with the TMs and tutors of P2/08) and OF-08: Metronome moves and level-up moves over the species blocks of OF-02 (P2/08),
+    /// trainers with Metronome moves.
+    /// </summary>
+    internal static IEnumerable<Step> Classic(string family,string title,bool metronome)
+    {
+        bool gen6=family is "XY" or "ORAS";
+        if(metronome)yield return new("metronome","moves.metronome",(s,_)=>{var m=new GameMoveService(s);m.ApplyMovePreview(m.PreviewMoves(BatchAction.Metronome,new BatchSettings(),m.Entries.Select(e=>e.Id).ToArray()));return Task.CompletedTask;});
+        yield return RemoveTrade;
+        if(metronome)yield return new("level-up-metronome","level-up-moves.metronome",(s,_)=>
+        {
+            var l=new GameLevelUpService(s);
+            l.ApplyRandomization(l.PrepareRandomization(new LevelUpRandomSettings(false,false,0,false,12,false,false,60,true),metronome:true));return Task.CompletedTask;
+        });
+        if(!metronome)foreach(var step in MachinesAndTutors(family,compatibility:false))yield return step;
+        yield return new("wild","encounters.randomize",(s,r)=>
+        {
+            var e=new GameEncounterService(s);
+            var o=Set(e,("Species",1),("Legends",0),("Events",0),("SimilarBST",1),("BST",30),("Progressive",0),("ModifyLevel",1),("LevelScale",100));
+            if(!gen6){o["SlotMode"]=0;o["SOS"]=1;o["Weather"]=1;o["PreservePlaceholders"]=1;}
+            e.Apply(e.PreviewSeeded(o,All(e),r));return Task.CompletedTask;
+        });
+        yield return new("statics","statics.randomize",(s,r)=>
+        {
+            if(gen6)
+            {
+                var e=new GameStaticEncounter6Service(s);
+                e.Apply(e.Preview(Set(e,("Species",1),("BST",30),("LegendToLegend",1),("BasicStarter",1),("Gifts",1),("Static",1),("Starters",1),("RemoveLocks",0),("PreserveMega",1)),All(e),r));
+            }
+            else
+            {
+                var e=new GameStaticEncounterService(s);
+                e.Apply(e.PreviewRecords(Set(e,("Species",1),("SimilarBST",1),("BST",30),("LegendToLegend",1),("BasicStarter",1),("Gifts",1),("Static",1),("Trades",1),
+                    ("NoLegendGifts",1),("ShinyLock",1),("RemoveLocks",0),("Metronome",metronome?1:0)),All(e),r));
+            }
+            return Task.CompletedTask;
+        });
+        if(gen6)yield return new("trades","trades.randomize",(s,r)=>{var e=new GameTrade6Service(s);e.Apply(e.Preview(Set(e,("Offers",1)),All(e),r));return Task.CompletedTask;});
+        if(OperatingSystem.IsWindows())
+            yield return Trainers(family,[("CHK_RandomPKM",1),("CHK_BST",1),("CHK_L",0),("CB_Moves",metronome?3:2),..NoProgression,..TrainerProtection,..Quality(gen6,None,None,None,1)]);
+        if(!metronome)
+        {
+            yield return FieldItems(gen6);
+            yield return Pickup(false);
+        }
+    }
+
+    // ---- OF-06 ----------------------------------------------------------------------------------------------------------
+
+    /// <summary>OF-06: B-QOL, original trainer species with competitive moves, items and stats in every category (D-10), Progressive wild encounters (P2/08).</summary>
+    internal static IEnumerable<Step> Competitive(string family,string title)
+    {
+        bool gen6=family is "XY" or "ORAS";
+        foreach(var step in Qol(family,title))yield return step;
+        yield return RemoveTrade;
+        yield return ProgressiveWild(gen6,Standard);
+        if(OperatingSystem.IsWindows())
+            yield return WithSpeciesKept(Trainers(family,[..KeepSpecies(gen6),("CB_Moves",0),..NoProgression,..TrainerProtection,("CHK_6PKM",1),("CHK_ForceFullyEvolved",0),
+                ("CHK_RandomAbilities",0),("CHK_MaxDiffPKM",1),Ai(gen6,true),..Quality(gen6,Everyone,Everyone,Everyone,2)]));
+        if(gen6)yield return new("shops","shops.presets",(s,_)=>
+        {
+            var e=new GameMart6Service(s);
+            e.Apply(e.Preview(Set(e,("Operation",0),("UseChecks",1),("Randomize",0),("Candies",1),("EVItems",1)),All(e),RngContext.Legacy(0,RngContext.LocalRandom)));return Task.CompletedTask;
+        });
+    }
+
+    // ---- OF-07 ----------------------------------------------------------------------------------------------------------
+
+    /// <summary>OF-07: everything random with B-PROT; Gen7 TMs, USUM tutors and Gen7 shops keep their recorded seed (H-01).</summary>
+    internal static IEnumerable<Step> Chaos(string family,string title)
+    {
+        bool gen6=family is "XY" or "ORAS";
+        yield return new("moves","moves.randomize",(s,r)=>{var m=new GameMoveService(s);m.ApplyMovePreview(m.PreviewMoves(BatchAction.MoveRandomize,new BatchSettings{MoveTypes=true,MoveCategories=true},m.Entries.Select(e=>e.Id).ToArray(),r));return Task.CompletedTask;});
+        yield return new("personal","personal.randomize",(s,r)=>
+        {
+            s.ApplyPersonalPreview(s.PreviewPersonal(BatchAction.PersonalRandomize,new BatchSettings{Stats=true,Deviation=50,Types=true,SingleTypeChance=40,Abilities=true,Items=true,Catch=false,
+                Eggs=true,Tms=true,TypeTutors=true,SpecialTutors=family is "ORAS" or "USUM",BanTraps=true,WonderGuard=false},s.Entries.Select(e=>e.Index).ToArray(),r));
+            return Task.CompletedTask;
+        });
+        yield return RemoveTrade;
+        yield return new("evolutions","evolutions.randomize",(s,r)=>{var e=new GameEvolutionService(s);e.Apply(e.Preview(Set(e,("Operation",1),("OriginalBST",0),("Experience",0),("Type",0),("Legends",0),("Events",0)),All(e),r));return Task.CompletedTask;});
+        yield return new("level-up","level-up-moves.randomize",(s,r)=>
+        {
+            var l=new GameLevelUpService(s);
+            l.ApplyRandomization(l.PrepareSeededRandomization(new LevelUpRandomSettings(AllowHms:false,BiasByType:false,StabPercent:25,Expand:false,ExpandTo:12,
+                StartWithFour:true,Spread:false,SpreadTo:60,ExcludeFixedDamage:true,ScalePowerByLevel:false),r));
+            return Task.CompletedTask;
+        });
+        yield return new("egg-moves","egg-moves.randomize",(s,r)=>
+        {
+            var e=new GameEggMoveService(s);var o=gen6?Set(e,("Expand",0),("STAB",0),("Hms",0)):Set(e,("Expand",0),("STAB",0));
+            e.Apply(e.Preview(o,All(e),r));return Task.CompletedTask;
+        });
+        foreach(var step in MachinesAndTutors(family,compatibility:true))yield return step;
+        yield return new("wild","encounters.randomize",(s,r)=>
+        {
+            var e=new GameEncounterService(s);
+            var o=Set(e,("Species",1),("Legends",1),("Events",0),("SimilarBST",0),("MegaForms",0),("Progressive",0),("ModifyLevel",1),("LevelScale",100));
+            if(!gen6)o["PreservePlaceholders"]=1;
+            e.Apply(e.PreviewSeeded(o,All(e),r));return Task.CompletedTask;
+        });
+        yield return new("statics","statics.randomize",(s,r)=>
+        {
+            if(gen6)
+            {
+                var e=new GameStaticEncounter6Service(s);
+                e.Apply(e.Preview(Set(e,("Species",1),("Legends",1),("LegendToLegend",0),("Items",1),("Abilities",1),("RemoveLocks",0),("PreserveMega",1)),All(e),r));
+            }
+            else
+            {
+                var e=new GameStaticEncounterService(s);
+                e.Apply(e.PreviewRecords(Set(e,("Species",1),("Legends",1),("LegendToLegend",0),("RandomItems",1),("RandomAbilities",1),("NoLegendGifts",1),("ShinyLock",1),("RemoveLocks",0)),All(e),r));
+            }
+            return Task.CompletedTask;
+        });
+        if(gen6)yield return new("trades","trades.randomize",(s,r)=>{var e=new GameTrade6Service(s);e.Apply(e.Preview(Set(e,("Offers",1)),All(e),r));return Task.CompletedTask;});
+        if(OperatingSystem.IsWindows())
+            yield return Trainers(family,[("CHK_RandomPKM",1),("CHK_BST",0),("CHK_L",1),("CB_Moves",1),("CHK_RandomAbilities",1),("CHK_RandomItems",1),..NoProgression,..TrainerProtection,
+                ..Quality(gen6,None,None,None,1)]);
+        if(gen6)yield return new("shops","shops.randomize",(s,r)=>{var e=new GameMart6Service(s);e.Apply(e.Preview(Set(e,("Operation",0),("UseChecks",0),("SpecialOnly",0),("KeepX",1)),All(e),r));return Task.CompletedTask;});
+        else yield return new("shops","shops.randomize",(s,r)=>{var e=new GameMartService(s);e.Apply(NativeGen7MartBridge.Prepare(e,new Gen7MartState(RandomRegular:true,RandomBP:true),r));return Task.CompletedTask;});
+        yield return FieldItems(gen6);
+        yield return Pickup(false);
     }
 
     /// <summary>Decided by the relearner characterization (P2.2-C §3); set before authoring.</summary>
@@ -247,7 +630,7 @@ internal static class OfficialCatalogAuthoring
             note(title+": static.crr "+(changed.Any(c=>c.EndsWith("static.crr",StringComparison.OrdinalIgnoreCase))?"CAMBIA":"sin cambios")+".");
             var entries=GameProjectSession.Open(copy,false).History.ReadExtended().Effective().ToArray();
             foreach(var entry in entries)note(title+": historial "+entry.Operation.Type+" "+JsonSerializer.Serialize(entry.Operation,ProfileV2.Options).Length+" bytes.");
-            var doc=ProfileV2FromHistory.FromProject(GameProjectSession.Open(copy,false).History,new(Stamp,"relearner "+title,AppVersion:OfficialCatalog.CurrentAppVersion)).Document;
+            var doc=ProfileV2FromHistory.FromProject(GameProjectSession.Open(copy,false).History,new(Of03Stamp,"relearner "+title,AppVersion:OfficialCatalog.CurrentAppVersion)).Document;
             foreach(var op in doc.Operations)note(title+": operación de perfil "+op.Type+" rng="+op.Rng.Mode+" config="+op.Config?.ToJsonString()+" embebidos="+doc.Embedded.Count);
             note(title+": contenido del juego: "+(ContentFindings(doc) is {Count:>0} found?string.Join(" | ",found):"ninguno")+".");
             foreach(var (target,label) in new[]{(title,"propio"),(other,"otro")})
@@ -274,67 +657,122 @@ internal static class OfficialCatalogAuthoring
     // ---- authoring ---------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// <c>--official-catalog-author &lt;output&gt; &lt;work&gt; &lt;X&gt; &lt;Y&gt; &lt;OR&gt; &lt;AS&gt; &lt;S&gt; &lt;M&gt; &lt;US&gt; &lt;UM&gt; [relearner]</c>. Output and work are new folders.
+    /// <c>--official-catalog-author &lt;output&gt; &lt;work&gt; &lt;X&gt; &lt;Y&gt; &lt;OR&gt; &lt;AS&gt; &lt;S&gt; &lt;M&gt; &lt;US&gt; &lt;UM&gt; [relearner]</c>. Output and work are new folders. OF-03 is copied
+    /// from the repository catalog with its manifest entry; the other profiles are authored, read back with the strict reader, scanned for game
+    /// data and planned with ProfileRunner on a pristine copy of every title they declare. One project copy at a time is kept on disk.
     /// </summary>
     internal static async Task Author(string output,string work,IReadOnlyDictionary<string,string> sources,Action<bool,string> check,Action<string> note)
     {
         foreach(string folder in new[]{output,work})if(Directory.Exists(folder)||File.Exists(folder))throw new IOException("Usa carpetas nuevas: "+folder);
+        string repository=OfficialCatalogRuntimeChecks.CatalogFolder()??throw new IOException("No se encuentra profiles/official.");
+        var frozen=OfficialCatalog.Load(repository);
         Directory.CreateDirectory(output);Directory.CreateDirectory(work);
-        var entries=new List<OfficialFamilyEntry>();
-        foreach(var family in Docs.GroupBy(d=>d.Family))
+        var plans=new Dictionary<string,string>(StringComparer.Ordinal);
+        try
         {
-            var documents=new List<OfficialDocumentEntry>();
-            foreach(var doc in family)
+            foreach(string title in Titles){string copy=Path.Combine(work,"plan-"+title);CopyTree(sources[title],copy);plans[title]=copy;}
+            var entries=new List<OfficialProfileEntry>();bool failed=false;
+            // Authoring aid: only the listed profiles (comma separated keys); the manifest is then not written.
+            var only=Environment.GetEnvironmentVariable("DR_OFFICIAL_AUTHOR_ONLY") is {Length:>0} keys?keys.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries):null;
+            // Authoring aid: documents of an earlier run of the same code are taken from this folder (the authoring is deterministic) and checked again.
+            string? reuse=Environment.GetEnvironmentVariable("DR_OFFICIAL_AUTHOR_REUSE") is {Length:>0} r?r:null;
+            foreach(var profile in Profiles)
             {
-                byte[] bytes=await AuthorOne(doc,sources[doc.Source],Path.Combine(work,Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(doc.File))),check,note);
-                File.WriteAllBytes(Path.Combine(output,doc.File),bytes);
-                var read=ProfileV2.Read(bytes);
-                documents.Add(new(doc.File,Convert.ToHexString(SHA256.HashData(bytes)),doc.Titles,read.Operations.Select(o=>o.Id).ToArray(),[],[]));
+                if(profile.Frozen)
+                {
+                    var kept=frozen.Manifest.Profiles.Single(p=>p.Key==profile.Key);
+                    foreach(var e in kept.Families.SelectMany(f=>f.Documents))File.Copy(Path.Combine(repository,e.File),Path.Combine(output,e.File));
+                    entries.Add(kept);note(profile.Key+": copiado del catálogo del repositorio ("+kept.Families.Sum(f=>f.Documents.Length)+" documentos, huellas intactas).");
+                    continue;
+                }
+                var families=new List<OfficialFamilyEntry>();
+                foreach(var family in profile.Docs.GroupBy(d=>d.Family))
+                {
+                    var documents=new List<OfficialDocumentEntry>();
+                    foreach(var doc in family)
+                    {
+                        if(only is not null&&!only.Contains(profile.Key)){failed=true;continue;}
+                        var clock=System.Diagnostics.Stopwatch.StartNew();
+                        byte[] bytes;
+                        if(reuse is not null&&File.Exists(Path.Combine(reuse,doc.File)))
+                        {
+                            bytes=File.ReadAllBytes(Path.Combine(reuse,doc.File));
+                            var again=ProfileV2.Read(bytes);
+                            check(again.Id==OfficialCatalog.ProfileId(profile.Key,doc.File)&&ContentFindings(again).Count==0&&again.Description==Description(profile,doc),doc.File+": reused from "+reuse);
+                        }
+                        else
+                            try{bytes=await AuthorOne(profile,doc,sources[doc.Source],Path.Combine(work,Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(doc.File))),check,note);}
+                            catch(InvalidDataException e){check(false,doc.File+": "+e.Message);failed=true;continue;}
+                        File.WriteAllBytes(Path.Combine(output,doc.File),bytes);
+                        var read=ProfileV2.Read(bytes);
+                        check(bytes.Length<ProfileV2.MaxBytes,doc.File+" is under 4 MiB ("+bytes.Length+" bytes)");
+                        foreach(string title in family.SelectMany(d=>d.Titles))
+                        {
+                            var plan=ProfileRunner.Plan(read,GameProjectSession.Open(plans[title],false),new(){Master=AuthorMaster});
+                            if(doc.Titles.Contains(title))
+                                check(plan.Executable&&plan.Units.Sum(u=>u.Operations.Length)==read.Operations.Length,doc.File+" plans all its operations in "+title+Why(plan));
+                            else note(doc.File+" en "+title+": "+(plan.Executable?"planifica":"rechaza "+string.Join(", ",plan.Problems.Select(x=>x.Code).Distinct()))+".");
+                        }
+                        note(doc.File+": "+clock.Elapsed.ToString(@"m\:ss")+".");
+                        documents.Add(new(doc.File,Convert.ToHexString(SHA256.HashData(bytes)),doc.Titles,read.Operations.Select(o=>o.Id).ToArray(),[],[]));
+                    }
+                    var status=profile.Families[family.Key];
+                    families.Add(new(family.Key,status.Status,status.Missing,documents.ToArray()));
+                }
+                entries.Add(new(profile.Key,profile.Name,families.ToArray(),[]));
             }
-            entries.Add(new(family.Key,OfficialCatalog.Complete,[],documents.ToArray()));
+            if(failed){note("Catálogo incompleto"+(only is null?"":" (DR_OFFICIAL_AUTHOR_ONLY="+string.Join(",",only)+")")+": no se escribe el manifiesto.");return;}
+            var manifest=new OfficialCatalogManifest(OfficialCatalog.Format,OfficialCatalog.Version,CatalogVersion,OfficialCatalog.CurrentAppVersion,entries.ToArray());
+            File.WriteAllBytes(Path.Combine(output,OfficialCatalog.ManifestFile),JsonSerializer.SerializeToUtf8Bytes(manifest,ProfileV2.Options));
+            var catalog=OfficialCatalog.Load(output);
+            int expected=Profiles.Sum(p=>p.Docs.Length);
+            check(catalog.Documents.Count==expected,"Author: the catalog loads with its "+expected+" documents ("+catalog.Documents.Count+")");
+            var of03=frozen.Manifest.Profiles.Single(p=>p.Key==Key).Families.SelectMany(f=>f.Documents).ToArray();
+            check(of03.All(e=>catalog.Manifest.Profiles.Single(p=>p.Key==Key).Families.SelectMany(f=>f.Documents).Any(n=>n.File==e.File&&n.Sha256==e.Sha256)),"Author: OF-03 keeps its documents and fingerprints");
         }
-        var manifest=new OfficialCatalogManifest(OfficialCatalog.Format,OfficialCatalog.Version,CatalogVersion,OfficialCatalog.CurrentAppVersion,
-            [new OfficialProfileEntry(Key,Name,entries.ToArray(),[])]);
-        File.WriteAllBytes(Path.Combine(output,OfficialCatalog.ManifestFile),JsonSerializer.SerializeToUtf8Bytes(manifest,ProfileV2.Options));
-        var catalog=OfficialCatalog.Load(output);
-        check(catalog.Documents.Count==Docs.Length,"Author: the catalog loads with its "+Docs.Length+" documents");
+        finally{foreach(string copy in plans.Values)try{Directory.Delete(copy,true);}catch(IOException e){note("No se pudo borrar "+copy+": "+e.Message);}}
     }
 
-    private static async Task<byte[]> AuthorOne(Doc doc,string source,string work,Action<bool,string> check,Action<string> note)
+    private static async Task<byte[]> AuthorOne(Profile profile,Doc doc,string source,string work,Action<bool,string> check,Action<string> note)
     {
         string project=Path.Combine(work,"project");
         CopyTree(source,project);
-        var slots=new Dictionary<string,string>(StringComparer.Ordinal);
-        foreach(var step in Steps(doc.Family,doc.Source))
+        try
         {
-            var s=GameProjectSession.Open(project,false);
-            var before=s.History.ReadExtended().Effective().Select(e=>e.Operation.OperationId).ToHashSet(StringComparer.Ordinal);
-            var rng=RngContext.ForOperation(AuthorMaster,Guid.Parse(OfficialCatalog.OperationId(Key,step.Slot)));
-            try{await step.Apply(s,rng);}
-            catch(Exception e){throw new InvalidDataException(doc.File+": «"+step.Slot+"» ("+step.Type+") no se aplica: "+e.GetType().Name+" "+e.Message.Split('\n')[0],e);}
-            var added=GameProjectSession.Open(project,false).History.ReadExtended().Effective().Select(e=>e.Operation).Where(o=>!before.Contains(o.OperationId)).ToArray();
-            if(added.Length==0){note(doc.File+": «"+step.Slot+"» sin cambios sobre la extracción limpia; no entra en el documento.");continue;}
-            for(int i=0;i<added.Length;i++)
+            var slots=new Dictionary<string,string>(StringComparer.Ordinal);
+            foreach(var step in profile.Steps(doc.Family,doc.Source))
             {
-                if(added[i].Type!=step.Type)throw new InvalidDataException(doc.File+": «"+step.Slot+"» registró "+added[i].Type+", se esperaba "+step.Type+".");
-                slots[added[i].OperationId]=added.Length==1?step.Slot:step.Slot+"-"+(i+1);
+                var s=GameProjectSession.Open(project,false);
+                var before=s.History.ReadExtended().Effective().Select(e=>e.Operation.OperationId).ToHashSet(StringComparer.Ordinal);
+                var rng=RngContext.ForOperation(AuthorMaster,Guid.Parse(OfficialCatalog.OperationId(profile.Key,step.Slot)));
+                try{await step.Apply(s,rng);}
+                catch(Exception e){throw new InvalidDataException(doc.File+": «"+step.Slot+"» ("+step.Type+") no se aplica: "+e.GetType().Name+" "+e.Message.Split('\n')[0],e);}
+                if(step.Check is {} after)await after(GameProjectSession.Open(project,false),check,note,doc.File);
+                var added=GameProjectSession.Open(project,false).History.ReadExtended().Effective().Select(e=>e.Operation).Where(o=>!before.Contains(o.OperationId)).ToArray();
+                if(added.Length==0){note(doc.File+": «"+step.Slot+"» sin cambios sobre la extracción limpia; no entra en el documento.");continue;}
+                for(int i=0;i<added.Length;i++)
+                {
+                    if(added[i].Type!=step.Type)throw new InvalidDataException(doc.File+": «"+step.Slot+"» registró "+added[i].Type+", se esperaba "+step.Type+".");
+                    slots[added[i].OperationId]=added.Length==1?step.Slot:step.Slot+"-"+(i+1);
+                }
             }
+            var history=ProfileV2FromHistory.FromProject(GameProjectSession.Open(project,false).History,
+                new(profile.Stamp,profile.Name,ProfileId:Guid.Parse(OfficialCatalog.ProfileId(profile.Key,doc.File)),AppVersion:OfficialCatalog.CurrentAppVersion)).Document;
+            // The document as the editors captured it, only for the evidence (it carries game values): never written to the catalog.
+            var captured=Officialize(profile,history,doc,slots,clean:false);
+            Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(work)!,"capturados"));
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(work)!,"capturados",doc.File),ProfileV2.Write(captured));
+            var official=Officialize(profile,history,doc,slots);
+            var findings=ContentFindings(official);
+            foreach(var f in findings)check(false,doc.File+": posible contenido del juego: "+f);
+            check(findings.Count==0,doc.File+": carries configuration, identities, fingerprints and positions only");
+            byte[] bytes=ProfileV2.Write(official);
+            var read=ProfileV2.Read(bytes);
+            check(read.Integrity.DocumentSha256==official.Integrity.DocumentSha256||ProfileV2.Write(read).AsSpan().SequenceEqual(bytes),doc.File+": the strict reader reads it back");
+            note(doc.File+": "+read.Operations.Length+" operaciones ("+string.Join(", ",read.Operations.Select(o=>o.Type))+"), "+bytes.Length+" bytes.");
+            return bytes;
         }
-        var history=ProfileV2FromHistory.FromProject(GameProjectSession.Open(project,false).History,
-            new(Stamp,Name,ProfileId:Guid.Parse(OfficialCatalog.ProfileId(Key,doc.File)),AppVersion:OfficialCatalog.CurrentAppVersion)).Document;
-        // The document as the editors captured it, only for the evidence (it carries game values): never written to the catalog.
-        var captured=Officialize(history,doc,slots,clean:false);
-        Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(work)!,"capturados"));
-        File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(work)!,"capturados",doc.File),ProfileV2.Write(captured));
-        var official=Officialize(history,doc,slots);
-        var findings=ContentFindings(official);
-        foreach(var f in findings)check(false,doc.File+": posible contenido del juego: "+f);
-        check(findings.Count==0,doc.File+": carries configuration, identities, fingerprints and positions only");
-        byte[] bytes=ProfileV2.Write(official);
-        var read=ProfileV2.Read(bytes);
-        check(read.Integrity.DocumentSha256==official.Integrity.DocumentSha256||ProfileV2.Write(read).AsSpan().SequenceEqual(bytes),doc.File+": the strict reader reads it back");
-        note(doc.File+": "+read.Operations.Length+" operaciones, "+bytes.Length+" bytes.");
-        return bytes;
+        finally{try{Directory.Delete(work,true);}catch(IOException e){note("No se pudo borrar "+work+": "+e.Message);}}
     }
 
     // ---- evidence per title (P2.2-C §5) -----------------------------------------------------------------------------------
@@ -397,10 +835,10 @@ internal static class OfficialCatalogAuthoring
         }
     }
     /// <summary>Deterministic identities (slot in <c>section</c>), derived seeds, per-run policy and fixed metadata. Never changes configuration or order.</summary>
-    internal static ProfileV2Document Officialize(ProfileV2Document d,Doc doc,IReadOnlyDictionary<string,string> slots,bool clean=true)
+    internal static ProfileV2Document Officialize(Profile profile,ProfileV2Document d,Doc doc,IReadOnlyDictionary<string,string> slots,bool clean=true)
     {
         if(clean)d=Clean(d,doc);
-        string Map(string id)=>slots.TryGetValue(id,out var slot)?OfficialCatalog.OperationId(Key,slot):throw new InvalidDataException(doc.File+": operación sin ranura "+id+".");
+        string Map(string id)=>slots.TryGetValue(id,out var slot)?OfficialCatalog.OperationId(profile.Key,slot):throw new InvalidDataException(doc.File+": operación sin ranura "+id+".");
         if(d.Operations.Length!=slots.Count)throw new InvalidDataException(doc.File+": el perfil tiene "+d.Operations.Length+" operaciones y la captura registró "+slots.Count+".");
         var ops=d.Operations.Select(o=>o with
         {
@@ -408,15 +846,22 @@ internal static class OfficialCatalogAuthoring
         }).ToArray();
         var renamed=d with
         {
-            Id=OfficialCatalog.ProfileId(Key,doc.File),Name=Name,Author="Definitive Randomizer",
-            Description="Perfil oficial OF-03 ("+string.Join("/",doc.Titles)+"). Aventura aleatoria con progresión de poder, recursos y dificultad (curva Estándar). "+
-                (doc.Family is "XY" or "ORAS"?"Los entrenadores Gen6 usan la tabla instalada de entrenadores como evidencia; los movesets mejorados tienen la probabilidad fija (D-04). ":"")+
-                "Semilla nueva en cada ejecución.",
-            CreatedUtc=ProfileV2.Utc(Stamp),ModifiedUtc=ProfileV2.Utc(Stamp),Generator=new("Definitive Randomizer",CatalogVersion),
+            Id=OfficialCatalog.ProfileId(profile.Key,doc.File),Name=profile.Name,Author="Definitive Randomizer",Description=Description(profile,doc),
+            CreatedUtc=ProfileV2.Utc(profile.Stamp),ModifiedUtc=ProfileV2.Utc(profile.Stamp),Generator=new("Definitive Randomizer",profile.Generator),
             Seed=new(DrSeed.Scheme,ProfileV2.PerRun),Operations=ops,Provenance=new("history-v3"),Verifications=[],
         };
-        var derived=ProfileEditing.Regenerate(renamed,Stamp,()=>0);
-        return ProfileV2.Read(ProfileV2.Write(derived with {ModifiedUtc=ProfileV2.Utc(Stamp)}));
+        var derived=ProfileEditing.Regenerate(renamed,profile.Stamp,()=>0);
+        return ProfileV2.Read(ProfileV2.Write(derived with {ModifiedUtc=ProfileV2.Utc(profile.Stamp)}));
+    }
+    /// <summary>The description of a document: OF-03 as published in P2.2-C/F; the others with their summary and the notes of their generation.</summary>
+    internal static string Description(Profile profile,Doc doc)
+    {
+        bool gen6=doc.Family is "XY" or "ORAS";
+        if(profile.Frozen)
+            return "Perfil oficial OF-03 ("+string.Join("/",doc.Titles)+"). Aventura aleatoria con progresión de poder, recursos y dificultad (curva Estándar). "+
+                (gen6?GenSix+" ":"")+"Semilla nueva en cada ejecución.";
+        var notes=profile.Notes.Where(n=>n==GenSix?gen6:!n.Contains("(H-01)")||!gen6);
+        return "Perfil oficial "+profile.Key+" ("+string.Join("/",doc.Titles)+"). "+profile.Summary+" "+string.Concat(notes.Select(n=>n+" "))+"Semilla nueva en cada ejecución.";
     }
 
     /// <summary>
@@ -466,8 +911,24 @@ internal static class OfficialCatalogAuthoring
             if(trainer&&node!["LevelCaps"]!["Trainers"]!.AsArray().Any(t=>t!["CurrentAceLevel"]!.GetValue<int>()!=0))found.Add("contenido "+key[..12]+": CurrentAceLevel leído del juego.");
             foreach(var (path,text) in Strings(node,"embedded"))if(path is not ("embedded.Name" or "embedded.Game" or "embedded.Format" or "embedded.name" or "embedded.game"))found.Add("contenido "+key[..12]+": texto en "+path+".");
         }
-        foreach(var op in d.Operations)Scan(op.Config,op.Type,found);
+        foreach(var op in d.Operations)Scan(WithoutCapSummary(op),op.Type,found);
         return found;
+    }
+    /// <summary>
+    /// USUM Player Level Caps record, beside the checkpoint table of <c>Settings.Table</c> (Progressive's researched save checkpoints and the
+    /// caps), the same table as one line in <c>Parameters.Flags</c>. That line is configuration only when it is exactly the table written as
+    /// <c>Kind/FlagOffset/FlagBit/LvCap</c>: then it is not scanned as a long text (P2.2-I); otherwise it is.
+    /// </summary>
+    private static JsonNode? WithoutCapSummary(ProfileV2Operation op)
+    {
+        if(op.Type!="patch.player-level-caps"||op.Config["Parameters"]?["Flags"] is not JsonValue flags||!flags.TryGetValue(out string? line)||
+           op.Config["Settings"]?["Table"]?["Entries"] is not JsonArray entries)return op.Config;
+        string expected;
+        try{expected=string.Join(";",entries.Select(e=>$"{(pk3DS.Core.Modding.Research.LevelCapConditionKind)e!["Kind"]!.GetValue<int>()}/{e["FlagOffset"]!.GetValue<int>():X4}/{e["FlagBit"]!.GetValue<int>():X4}/Lv{e["Cap"]!.GetValue<int>()}"));}
+        catch(Exception e)when(e is InvalidOperationException or FormatException or NullReferenceException){return op.Config;}
+        if(line!=expected)return op.Config;
+        var config=(JsonObject)op.Config.DeepClone();((JsonObject)config["Parameters"]!).Remove("Flags");
+        return config;
     }
     private static readonly HashSet<string> Positions=new(StringComparer.Ordinal){"Scope","Records","Ids","Indexes","Exclusions","BannedMoves"};
     private static void Scan(JsonNode? node,string path,List<string> found)
