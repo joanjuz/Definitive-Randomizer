@@ -763,7 +763,7 @@ internal static class ProfileManagerChecks
                     // A selection that leaves operations of the document out (add-ons, variants) is reported as partial, as any partial selection.
                     bool whole=official.Selection.Count==official.Document.Operations.Length;
                     check(report is not null&&report.Coverage==(whole?"complete":"partial")&&report.Master==DrSeed.Format(master)&&report.Units.Sum(u=>u.Operations.Length)==official.Selection.Count,
-                        label+": runs from the manager with complete coverage ["+clock.Elapsed.ToString(@"m\:ss")+"] "+(report is null?view.StatusText:string.Join("; ",report.CoverageReasons)));
+                        label+": runs from the manager with "+(whole?"complete":"partial")+" coverage ["+clock.Elapsed.ToString(@"m\:ss")+"] "+(report is null?view.StatusText:string.Join("; ",report.CoverageReasons)));
                     var application=ProfileApplications.List(session).SingleOrDefault();
                     var masters=session.History.ReadExtended().Applications.Values.Where(a=>a.ProfileId==application?.ProfileId).Select(a=>a.Master).ToArray();
                     check(application is {Applied:true}&&application.ProfileId==official.Document.Id&&report is not null&&masters.SequenceEqual([report.Master]),label+": the application and its seed are in the history");
