@@ -134,6 +134,11 @@ public partial class SMTE : Form
     private bool ApplyCapsToPreviousTrainers = true;
     // SM: regular trainers follow the WikiDex story chronology (TrainerStoryProfile "SM"); false in older templates.
     private bool StoryScaling;
+    // P2.2-F (optional, Gen7): story guard. Null/false in every template captured before it existed, which keep their results.
+    // On: an Important/Boss trainer placed by the story (not a milestone) never ends more than PreviousTrainerGap below its original
+    // ace nor at or above the cap of the window after its own; USUM also reads its Totem milestones from the static levels of the
+    // project and does not use Ultra Necrozma (static 160) as a milestone.
+    private bool StoryGuard;
     private pk3DS.Core.Randomizers.TrainerStoryProfile _story;
     private Dictionary<int, int> _originalAces = [];
     private int PreviousTrainerGap = 2;
@@ -1546,6 +1551,7 @@ public partial class SMTE : Form
                 Enabled = CHK_LevelCaps.Checked,
                 ApplyToPreviousTrainers = ApplyCapsToPreviousTrainers,
                 StoryScaling = StoryScaling,
+                StoryGuard = StoryGuard ? true : null,
                 PreviousTrainerGap = PreviousTrainerGap,
                 ResetUnlistedTrainers = true,
                 Trainers = LevelCapRules.Where(r => r.Enabled).Select(r => new TrainerLevelCapTemplateEntry
@@ -1692,6 +1698,7 @@ public partial class SMTE : Form
         {
             ApplyCapsToPreviousTrainers = template.LevelCaps.ApplyToPreviousTrainers;
             StoryScaling = template.LevelCaps.StoryScaling == true;
+            StoryGuard = template.LevelCaps.StoryGuard == true;
             PreviousTrainerGap = template.LevelCaps.PreviousTrainerGap;
             CHK_LevelCaps.Checked = template.LevelCaps.Enabled && LevelCapRules.Count > 0;
         }
@@ -3367,6 +3374,17 @@ public partial class SMTE : Form
 
             if (staticCap is > 0)
                 return Math.Max(MinimumTrainerLevel, ClampLevel(staticCap.Value));
+
+            // Story guard: the app has no session Totem action, so the milestone is the Totem's level in the project (after
+            // statics.totem-level-caps, which runs before Trainers). Ultra Necrozma is not a milestone: its window ends at the next one.
+            if (StoryGuard)
+            {
+                if (stage == USUMTrainerStoryStage.KommooToUltraNecrozma)
+                    return ResolveUSUMRegularScalingMilestoneCap(USUMTrainerStoryStage.UltraNecrozmaToRibombee, stages);
+                var levels = staticEntryIDs.Where(USUMStaticEncounterLevels.ContainsKey).Select(id => USUMStaticEncounterLevels[id]).ToArray();
+                if (levels.Length > 0)
+                    return Math.Max(MinimumTrainerLevel, ClampLevel(levels.Min()));
+            }
         }
 
         if (!USUMRegularScalingMilestoneTrainerIDs.TryGetValue(stage, out var trainerIDs) ||
@@ -3627,6 +3645,10 @@ public partial class SMTE : Form
             var previousStage =
                 (USUMTrainerStoryStage)(stageIndex - 1);
 
+            // Story guard: the window after Ultra Necrozma starts at the milestone before it (Kommo-o).
+            if (StoryGuard && previousStage == USUMTrainerStoryStage.KommooToUltraNecrozma)
+                previousStage = USUMTrainerStoryStage.NanuToKommoo;
+
             previousCap =
                 ResolveUSUMRegularScalingMilestoneCap(
                     previousStage,
@@ -3678,6 +3700,46 @@ public partial class SMTE : Form
         List<TrainerLevelCapStage> stages,
         out bool forceExactLevel)
     {
+        int? target = GetTrainerTargetLevelUnguarded(trainerID, trainerAce, stages, out forceExactLevel);
+        return StoryGuard && !forceExactLevel && target is int t ? GuardStoryTarget(trainerID, t, stages) : target;
+    }
+
+    // P2.2-F story guard (see StoryGuard): only Important/Boss trainers the story places and that are not milestones.
+    private int GuardStoryTarget(int trainerID, int target, List<TrainerLevelCapStage> stages)
+    {
+        if (!ImportantTrainers.Contains(trainerID) && !BossTrainers.Contains(trainerID))
+            return target;
+        int? following;
+        if (Main.Config.USUM)
+        {
+            if (!TryGetUSUMTrainerStoryPoint(trainerID, out var point) || point.Stage == USUMTrainerStoryStage.Postgame ||
+                TryGetUSUMMilestoneStageForTrainer(trainerID, out _))
+                return target;
+            var next = point.Stage + 1;
+            if (next == USUMTrainerStoryStage.KommooToUltraNecrozma)
+                next = USUMTrainerStoryStage.UltraNecrozmaToRibombee;
+            int cap = next >= USUMTrainerStoryStage.Postgame ? 0 : ResolveUSUMRegularScalingMilestoneCap(next, stages);
+            following = cap > 0 ? cap : null;
+        }
+        else
+        {
+            if (_story is null || _story.IsMilestone(trainerID) || !_story.Points.ContainsKey(trainerID))
+                return target;
+            following = _story.FollowingCap(trainerID, m => stages.Where(s => m.Contains(s.TrainerID)).Select(s => (int?)s.LevelCap).Min());
+        }
+        int original = _originalAces.TryGetValue(trainerID, out int ace) && ace > 0 ? ace : target;
+        int guarded = Math.Max(target, original - PreviousTrainerGap);
+        if (following is int f)
+            guarded = Math.Min(guarded, f - 1);
+        return Math.Max(MinimumTrainerLevel, ClampLevel(guarded));
+    }
+
+    private int? GetTrainerTargetLevelUnguarded(
+        int trainerID,
+        int trainerAce,
+        List<TrainerLevelCapStage> stages,
+        out bool forceExactLevel)
+    {
         forceExactLevel = false;
 
         if (!CHK_LevelCaps.Checked)
@@ -3689,10 +3751,11 @@ public partial class SMTE : Form
         // encounter levels are already available through USUMStaticEncounterLevels.
         bool hasUSUMStaticMilestone =
             Main.Config.USUM &&
+            (StoryGuard ||
             USUMRegularScalingMilestoneStaticEntryIDs.Values.Any(entryIDs =>
                 USUMStoryMilestoneResolver.HasEnabledStaticEntry(
                     USUMTotemLevelCapsAction,
-                    entryIDs));
+                    entryIDs)));
 
         if (stages.Count == 0 && !hasUSUMStaticMilestone)
             return null;

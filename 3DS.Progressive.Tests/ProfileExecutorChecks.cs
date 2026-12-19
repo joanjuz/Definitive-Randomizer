@@ -50,6 +50,8 @@ internal static class ProfileExecutorChecks
                 e.Apply(e.Preview(Options(e,("Operation",operation)),All(e),operation==3?null:Seed(n)));});
         yield return new("egg-moves.randomize","egg",(s,n)=>{var e=new GameEggMoveService(s);e.Apply(e.Preview(Options(e,("Count",7)),All(e),Seed(n)));});
         yield return new("level-up-moves.randomize","level up",(s,n)=>{var l=new GameLevelUpService(s);l.ApplyRandomization(l.PrepareSeededRandomization(LevelUp,Seed(n)));});
+        // P2.2-F: the optional power caps by learn level travel in Settings.PowerCaps.
+        yield return new("level-up-moves.randomize","level up caps",(s,n)=>{var l=new GameLevelUpService(s);l.ApplyRandomization(l.PrepareSeededRandomization(LevelUp with {PowerCaps=TrainerMovePowerTable.Default},Seed(n)));});
         yield return new("level-up-moves.metronome","level up metronome",(s,_)=>{var l=new GameLevelUpService(s);l.ApplyRandomization(l.PrepareRandomization(LevelUp,true));});
         yield return new("encounters.randomize","wild",(s,n)=>{var e=new GameEncounterService(s);e.Apply(e.PreviewSeeded(Options(e),All(e),Seed(n)));});
         if(version is GameVersion.SM or GameVersion.USUM)

@@ -134,6 +134,18 @@ public sealed class TrainerStoryProfile
     public bool IsMilestone(int trainer) => _milestoneStage.ContainsKey(trainer);
 
     /// <summary>
+    /// Cap of the window after the trainer's own (the milestone that follows its next one), or null when the trainer is not placed or its
+    /// window is the last. <paramref name="configuredCap"/> as in <see cref="Target(int, Func{IReadOnlyList{int}, int?}, Func{int, int?}, int, int, double)"/>.
+    /// </summary>
+    public int? FollowingCap(int trainer, Func<IReadOnlyList<int>, int?> configuredCap)
+    {
+        if (!Points.TryGetValue(trainer, out var point) || point.Stage + 1 >= Stages.Count)
+            return null;
+        var stage = Stages[point.Stage + 1];
+        return Math.Clamp(configuredCap(stage.Milestones) ?? stage.BaseCap, 1, 100);
+    }
+
+    /// <summary>
     /// The game is the one the chronology was built from: every milestone trainer exists and each window's lowest boss level is the
     /// recorded one. A romhack that changed its bosses fails and keeps the scaling by level.
     /// </summary>

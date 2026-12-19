@@ -9,6 +9,8 @@ using pk3DS.Core.Structures.PersonalInfo;
 using ThreeDS.Progressive.Models;
 using ThreeDS.Progressive.Services;
 
+// P2.2-F: a temporary folder per process, so parallel runs never count each other's staging folders.
+PrivateTemp.Use();
 if(args.Length==4&&args[0]=="--usum-mint-icons-real-copies"){UsumMintIconChecks.RealCopies(args[1],args[2],args[3]);return;}
 if(RunnerCatalog.IsHelp(args)){RunnerCatalog.Print();return;}
 if(args.Length>2&&args[0]=="--nds-trainers-probe"){NdsTrainerParityChecks.Probe(args[1],args.Skip(2));return;}

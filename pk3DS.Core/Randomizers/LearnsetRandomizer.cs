@@ -35,6 +35,15 @@ public class LearnsetRandomizer : IRandomizer
     /// moves go from lower to higher power (<see cref="LevelUpPowerScaling"/>); no extra random numbers are drawn.
     /// </summary>
     public bool OrderByPower = false;
+    /// <summary>
+    /// Optional power cap by learn level (Move Power ranges; only <c>MaxPower</c> is used). Null (default) keeps the previous
+    /// behaviour and its random sequence. With caps, an offensive move (<see cref="LevelUpPowerScaling.IsScalable"/>) whose effective
+    /// power is above the cap of the level it is learned at is replaced by a random offensive move within the cap (same type first),
+    /// and the power order is applied again; moves that are not scalable (status, fixed or variable damage) are never capped.
+    /// The replacements draw from their own generator (species, position and replaced move), never from the randomizer's: the rest of
+    /// the learnsets is exactly the one drawn without caps.
+    /// </summary>
+    public IReadOnlyList<TrainerMovePowerRange> PowerCaps;
 
     public bool STAB { set => moverand.rSTAB = value; }
     public IList<int> BannedMoves { set => moverand.BannedMoves = value; }
@@ -57,8 +66,60 @@ public class LearnsetRandomizer : IRandomizer
                 levels[i] = 1;
         }
 
+        if (PowerCaps is { Count: > 0 })
+            ApplyPowerCaps(moves, levels, index);
+
         set.Moves = moves;
         set.Levels = levels;
+    }
+
+    private int Cap(int level)
+    {
+        foreach (var r in PowerCaps)
+        {
+            if (level >= r.MinLevel && level <= r.MaxLevel)
+                return r.MaxPower;
+        }
+        return int.MaxValue;
+    }
+
+    private bool OverCap(int move, int level) =>
+        LevelUpPowerScaling.IsScalable(move, Config.Moves) && LevelUpPowerScaling.EffectivePower(move, Config.Moves) > Cap(level);
+
+    /// <summary>Replaces the moves above the cap of their learn level; with the power order on, orders again and repeats (at most four passes).</summary>
+    private void ApplyPowerCaps(int[] moves, int[] levels, int index)
+    {
+        var data = Config.Moves;
+        var banned = moverand.BannedMoves ?? [];
+        int[] types = index >= 0 && index < Config.Personal.Table.Length ? Config.Personal[index].Types : [];
+        for (int pass = 0; pass < 4; pass++)
+        {
+            bool replaced = false;
+            for (int i = 0; i < moves.Length; i++)
+            {
+                if (!OverCap(moves[i], levels[i]))
+                    continue;
+                int cap = Cap(levels[i]);
+                int type = data[moves[i]].Type;
+                var pool = Enumerable.Range(1, data.Length - 1)
+                    .Where(m => !banned.Contains(m) && !moves.Contains(m) && LevelUpPowerScaling.IsScalable(m, data) && LevelUpPowerScaling.EffectivePower(m, data) <= cap)
+                    .ToArray();
+                if (pool.Length == 0)
+                    continue;
+                // Same type as the replaced move, then a type of the Pokémon, then any type.
+                var same = pool.Where(m => data[m].Type == type).ToArray();
+                var own = pool.Where(m => types.Contains(data[m].Type)).ToArray();
+                var from = same.Length > 0 ? same : own.Length > 0 ? own : pool;
+                var local = new Random(unchecked(index * 1_000_003 + i * 7_919 + moves[i] * 131 + pass * 17));
+                moves[i] = from[local.Next(from.Length)];
+                replaced = true;
+            }
+            if (!replaced || !OrderByPower)
+                return;
+            LevelUpPowerScaling.Order(moves, data);
+            if (!moves.Where((m, i) => OverCap(m, levels[i])).Any())
+                return;
+        }
     }
 
     private int[] GetRandomLevels(Learnset set, int count)

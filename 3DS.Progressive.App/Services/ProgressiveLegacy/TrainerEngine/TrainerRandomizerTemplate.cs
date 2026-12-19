@@ -140,6 +140,12 @@ public sealed class TrainerLevelCapsTemplate
     // historical 1.6, the only value those recipes could use.
     public decimal? CurvePower { get; set; }
     public int PreviousTrainerGap { get; set; } = 2;
+    // P2.2-F, Gen7 (SM, USUM): story guard of Important/Boss trainers placed by the story (never more than PreviousTrainerGap below
+    // their original ace, always below the cap of the window after their own) and, in USUM, Totem milestones read from the project's
+    // static levels without Ultra Necrozma. Null in templates captured before it existed (and when off): they keep their results.
+    // XY and ORAS ignore it.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? StoryGuard { get; set; }
     public bool ResetUnlistedTrainers { get; set; } = true;
     public List<TrainerLevelCapTemplateEntry> Trainers { get; set; } = [];
 }
