@@ -719,10 +719,12 @@ internal static class ProfileManagerChecks
             {
                 // P2.2-J: the default selection, each add-on of the title's family alone and all of them together, each on its own copy.
                 string family=profileEntry.Families.Single(f=>f.Documents.Any(d=>d.Titles.Contains(title))).Family;
-                var addons=profileEntry.Addons.Where(a=>a.Families.Contains(family)).Select(a=>a.Key).ToArray();
+                var applicable=profileEntry.Addons.Where(a=>a.Families.Contains(family)).ToArray();
+                var addons=applicable.Select(a=>a.Key).ToArray();
                 var combinations=new List<string[]>{Array.Empty<string>()};
                 combinations.AddRange(addons.Select(a=>new[]{a}));
-                if(addons.Length>1)combinations.Add(addons);
+                // All together only when none of them is in conflict with another (OF-03 in USUM declares its two add-ons incompatible).
+                if(addons.Length>1&&!applicable.Any(a=>a.Conflicts.Any(addons.Contains)))combinations.Add(addons);
                 foreach(var chosen in combinations)RealOne(work,title,source,profileEntry,chosen,catalog.Catalog,check,note);
             }
     }
@@ -782,7 +784,9 @@ internal static class ProfileManagerChecks
                             {Directory.CreateDirectory(evidence);File.Copy(guide,Path.Combine(evidence,title+"_"+key+suffix+"_level-caps.txt"),true);}
                         }
                         // P2.2-J: undoing the only profile applied removes the guide; redoing writes it again.
-                        if(chosen.Length==0&&ProfileApplications.List(session).SingleOrDefault() is {} applied)
+                        // Only what the manager offers: an application without every restore point cannot be undone at once (the button is off).
+                        if(chosen.Length==0&&ProfileApplications.List(session).SingleOrDefault() is {Irreversible:{} why})note(label+": no se puede deshacer entera ("+why+").");
+                        else if(chosen.Length==0&&ProfileApplications.List(session).SingleOrDefault() is {} applied)
                         {
                             string path=LevelGuide.ProjectPath(session.ProjectRoot);
                             Wait(view.UndoOrRedo(applied),3600);

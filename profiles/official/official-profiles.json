@@ -404,7 +404,7 @@
           "documents": [
             {
               "file": "OF-02.USUM.US.drprofile.json",
-              "sha256": "EF4AB78F47C7CB315F34F2F674A083BE9CEE21316C79410C9E267602EA64B203",
+              "sha256": "B7BB9F225F47560E26D524271F7712A26E85550D70E3554DFFC6B010DB01B5C2",
               "titles": [
                 "US"
               ],
@@ -432,11 +432,23 @@
                   ]
                 }
               ],
-              "variants": []
+              "variants": [
+                {
+                  "base": "1aac4bb4-d33f-89c2-8db4-9cf5bcee4174",
+                  "options": [
+                    {
+                      "addons": [
+                        "qol"
+                      ],
+                      "operation": "f7303bba-34db-8f73-9f77-617e114df6e3"
+                    }
+                  ]
+                }
+              ]
             },
             {
               "file": "OF-02.USUM.UM.drprofile.json",
-              "sha256": "BBBBA83344D1ACEA61839FAC02405243DA55E7A0D11F68419DD225E70DEFD6C9",
+              "sha256": "38D04F95792714EEB70749E76D1A9E046EAC7C8AEF4B4FAE02CAF61CA941ABBA",
               "titles": [
                 "UM"
               ],
@@ -464,7 +476,19 @@
                   ]
                 }
               ],
-              "variants": []
+              "variants": [
+                {
+                  "base": "1aac4bb4-d33f-89c2-8db4-9cf5bcee4174",
+                  "options": [
+                    {
+                      "addons": [
+                        "qol"
+                      ],
+                      "operation": "f7303bba-34db-8f73-9f77-617e114df6e3"
+                    }
+                  ]
+                }
+              ]
             }
           ],
           "warnings": [
@@ -671,7 +695,7 @@
           "documents": [
             {
               "file": "OF-03.USUM.US.drprofile.json",
-              "sha256": "B85C9348E19D305D932432CF07EDA4836E80022A56D7DD10404AA92B9797D208",
+              "sha256": "87A6EF90DDF2D98ADC2A505F489288FF870E0FA299A3ADA743B5208A065B5837",
               "titles": [
                 "US"
               ],
@@ -717,7 +741,7 @@
             },
             {
               "file": "OF-03.USUM.UM.drprofile.json",
-              "sha256": "D01497F5D36F18E42D108FE925B537A8D00F04410D805460EEC90ABDFE239215",
+              "sha256": "E0CC903AF89E3F1E3BB6EB8EEE2BB1BC5086A1519C34F5D263E60475DFB8E4DA",
               "titles": [
                 "UM"
               ],
@@ -773,7 +797,9 @@
             "XY",
             "USUM"
           ],
-          "conflicts": [],
+          "conflicts": [
+            "gen7-machines-shops"
+          ],
           "warnings": [
             "L\u00EDmites de nivel del jugador iguales a los topes de los entrenadores del juego limpio; en X/Y dependen de las medallas."
           ]
@@ -785,7 +811,9 @@
             "SM",
             "USUM"
           ],
-          "conflicts": [],
+          "conflicts": [
+            "player-level-caps"
+          ],
           "warnings": [
             "Las MT, los tutores de Ultra Sol/Ultra Luna y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n."
           ]

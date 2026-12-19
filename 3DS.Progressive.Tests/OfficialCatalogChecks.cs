@@ -163,6 +163,7 @@ internal static class OfficialCatalogChecks
         Guard("Catalog_Plans",()=>Plans(check));
         Guard("Catalog_Titles",()=>Titles(check));
         Guard("Catalog_Variants",()=>Variants(check));
+        Guard("Catalog_Clashes",()=>Clashes(check));
         Guard("Catalog_Rejections",()=>Rejections(check));
         Guard("Catalog_Selection",()=>SelectionRejections(check));
         Guard("Catalog_Folder",()=>Folder(check));
@@ -280,6 +281,27 @@ internal static class OfficialCatalogChecks
         Expect(check,"title-unknown",()=>File_("OF-90","XY",0x0004000000099900UL),"Catalog_Title_UnknownTitleIdIsRefusedWhenTheFamilyIsSplit");
         Expect(check,"title-mismatch",()=>File_("OF-90","USUM",0x0004000000055D00UL),"Catalog_Title_AnotherFamilysTitleIsRefused");
         Expect(check,"title-mismatch",()=>File_("OF-91","XY",0x00040000001B5000UL),"Catalog_Title_AnotherFamilysTitleIsRefusedEvenWithOneDocument");
+    }
+
+    /// <summary>P2.2-J: an add-on that changes bytes a later operation records needs a variant of that one, or a conflict with its add-on.</summary>
+    private static void Clashes(Action<bool,string> check)
+    {
+        var d=Build().Load().Documents["OF-90.USUM.US.drprofile.json"];
+        ProfileV2Operation Op(int i,params string[] refs)=>d.Operations[i] with {Preconditions=refs.Select(r=>new HistoryReference(r.Contains('@')?"record":"file",r,null)).ToArray()};
+        var a=Op(0,"RomFS/.crr/static.crr@0x4A0+1152","RomFS/Battle.cro@0x20+32");     // add-on «a»
+        var later=Op(1,"RomFS/.crr/static.crr@0x4A0+1152");                           // default operation after it
+        var apart=Op(2,"RomFS/.crr/static.crr@0x2000+32","ExeFS/.code.bin@0x100+4");   // other bytes of the same file
+        var whole=Op(3,"RomFS/Battle.cro");                                            // a file precondition covers the whole file
+        IReadOnlyCollection<string> None(string _)=>[];
+        var addonOf=new Dictionary<string,string>{[a.Id]="a"};
+        check(OfficialCatalogAuthoring.Clashes([a,later],addonOf,[],None).Count()==1,"Catalog_Clash_DefaultOperationAfterAnAddonThatChangesItsBytes");
+        check(!OfficialCatalogAuthoring.Clashes([later,a],addonOf,[],None).Any(),"Catalog_Clash_NoneWhenTheAddonComesAfter");
+        check(!OfficialCatalogAuthoring.Clashes([a,apart],addonOf,[],None).Any(),"Catalog_Clash_NoneForOtherBytesOfTheSameFile");
+        check(OfficialCatalogAuthoring.Clashes([a,whole],addonOf,[],None).Count()==1,"Catalog_Clash_AFilePreconditionCoversTheWholeFile");
+        check(!OfficialCatalogAuthoring.Clashes([a,later],addonOf,[new(later.Id,[new(["a"],a.Id)])],None).Any(),"Catalog_Clash_NoneWithAVariantForThatAddon");
+        var b=new Dictionary<string,string>{[a.Id]="a",[later.Id]="b"};
+        check(OfficialCatalogAuthoring.Clashes([a,later],b,[],None).Count()==1,"Catalog_Clash_TwoAddonsOnTheSameBytes");
+        check(!OfficialCatalogAuthoring.Clashes([a,later],b,[],k=>k=="a"?["b"]:[]).Any(),"Catalog_Clash_NoneWhenTheAddonsAreIncompatible");
     }
 
     private static void Variants(Action<bool,string> check)

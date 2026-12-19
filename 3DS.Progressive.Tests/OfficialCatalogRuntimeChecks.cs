@@ -132,6 +132,12 @@ internal static class OfficialCatalogRuntimeChecks
     {
         string[] Types(string addon)=>entry.Addons.SingleOrDefault(a=>a.Addon==addon)?.Operations.Select(id=>d.Operations.Single(o=>o.Id==id).Type).ToArray()??[];
         var applicable=profile.Addons.Where(a=>a.Families.Contains(doc.Family)).Select(a=>a.Key).ToArray();
+        // Every combination the manifest allows keeps its recorded preconditions: no add-on changes bytes a later operation records,
+        // unless that one is its own variant or the two add-ons are incompatible.
+        var addonOf=entry.Addons.SelectMany(a=>a.Operations.Select(id=>(id,a.Addon))).Concat(entry.Variants.SelectMany(v=>v.Options.Select(o=>(o.Operation,o.Addons[0]))))
+            .ToDictionary(x=>x.Item1,x=>x.Item2,StringComparer.Ordinal);
+        var clashes=OfficialCatalogAuthoring.Clashes(d.Operations,addonOf,entry.Variants,k=>profile.Addons.Single(a=>a.Key==k).Conflicts).ToArray();
+        check(clashes.Length==0,doc.File+": no add-on breaks a precondition another selection records "+string.Join(" | ",clashes));
         check(entry.Addons.Select(a=>a.Addon).Concat(entry.Variants.SelectMany(v=>v.Options.SelectMany(o=>o.Addons))).Distinct().Order(StringComparer.Ordinal).SequenceEqual(applicable.Order(StringComparer.Ordinal)),
             doc.File+": operations for every add-on of "+doc.Family+" ("+string.Join(", ",applicable)+")");
         foreach(string key in applicable)
@@ -141,9 +147,11 @@ internal static class OfficialCatalogRuntimeChecks
             {
                 "catch-zones"=>types.SequenceEqual(["patch.catch-zones"]),
                 "shiny-boost"=>types.SequenceEqual(["patch.shiny-rate"])&&d.Operations.Single(o=>o.Type=="patch.shiny-rate").Config["Settings"]?["Rerolls"]?.GetValue<int>()==4,
-                "qol"=>types.Length>0&&types.All(t=>t.StartsWith("patch.",StringComparison.Ordinal))&&types.Contains("patch.persistent-items")==(doc.Family is "XY" or "USUM"),
                 "player-level-caps"=>types.SequenceEqual(["patch.player-level-caps"]),
                 "gen7-machines-shops"=>types.Contains("machines.randomize")&&types.Contains("shops.randomize")&&types.Contains("tutors.randomize")==(doc.Family=="USUM"),
+                "qol" when doc.Family=="USUM"=>types.Length>0&&entry.Variants.Any(v=>d.Operations.Single(o=>o.Id==v.Base).Type=="tutors.randomize"&&v.Options.Single().Addons.SequenceEqual(["qol"]))&&
+                    types.Contains("patch.persistent-items"),
+                "qol"=>types.Length>0&&types.All(t=>t.StartsWith("patch.",StringComparison.Ordinal))&&types.Contains("patch.persistent-items")==(doc.Family is "XY" or "USUM"),
                 "random-species"=>entry.Variants.Length==1&&d.Operations.Single(o=>o.Id==entry.Variants[0].Options[0].Operation) is var v&&v.Type=="trainers.randomize"&&
                     v.Config["Controls"]?["CHK_RandomPKM"]?.GetValue<int>()==1&&v.Config["Controls"]?["CHK_BST"]?.GetValue<int>()==1&&v.Conflicts.Contains(entry.Variants[0].Base),
                 _=>false,

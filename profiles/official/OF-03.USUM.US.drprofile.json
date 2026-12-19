@@ -1688,7 +1688,7 @@
         "game:usum"
       ],
       "after": [
-        "80089868-22ae-866d-8152-b437e107bfc7"
+        "4038c74f-ad5b-8a56-82f9-3422f76038d6"
       ],
       "conflicts": [],
       "preconditions": [
@@ -1705,12 +1705,12 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "B75C10F48523CF55F9E779DD4BED5E269D6E102B9D2931AA427FB22E1DA157AA",
+      "fingerprint": "C44605BD24DBF874FF25FC30974E345512E114B0DB3869065A141BA07D3B3752",
       "inputs": [
         {
           "kind": "file",
           "ref": "ExeFS/.code.bin",
-          "sha256": "84FA270F45F09AA9B38CD51779644185A0EEA397C7688F579278D6A8B5A988F4"
+          "sha256": "ABE82F861254ADEDA1F552CEB3873D5BC6C7B140BFFC81B7620AEBE6CEFDAC4E"
         },
         {
           "kind": "file",
@@ -1750,12 +1750,12 @@
       "reproduction": {
         "potential": "exact"
       },
-      "fingerprint": "C1A0B6176BC295871FA47F17E529DF2F5028CA4548AD9AD24C3E231A5C7FA59B",
+      "fingerprint": "EBB3A27E6F279102FC8717E582DB9621C27AAD783EF0B13761E8B679190B63B9",
       "inputs": [
         {
           "kind": "file",
           "ref": "ExeFS/.code.bin",
-          "sha256": "83FA5309A21290C4067FA4F406BCD99BA0E4A63A70021F58BAC9D37AAEC74960"
+          "sha256": "868ED9A193AA2120073123E1BF52958760378C44C30FCE86C9DA7618FB5DB4C3"
         },
         {
           "kind": "file",
@@ -1842,8 +1842,8 @@
       ],
       "after": [
         "f7b28293-8ab1-8805-bcc8-74a328cee767",
-        "80089868-22ae-866d-8152-b437e107bfc7",
-        "7870bd36-1dc6-8db1-bd5b-c518eecc9b6f"
+        "7870bd36-1dc6-8db1-bd5b-c518eecc9b6f",
+        "14943e39-b530-87a5-ba62-a04a66f0518c"
       ],
       "conflicts": [],
       "preconditions": [
@@ -1865,7 +1865,7 @@
         {
           "kind": "record",
           "ref": "RomFS/.crr/static.crr@0x4A0\u002B3840",
-          "sha256": "BF08E5DA1F5C5A6E81A9DCB31F3544E405C79017CB810E60720C58805987D469"
+          "sha256": "430730D71777796AEB3CC010DE74347467C99CF117093AB98A02CBF8330AB7E5"
         }
       ],
       "coverage": {
@@ -1875,7 +1875,7 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "E9E24DA805837A99796091AE9677609C9CCA7D0D528B47DA11D772354085F6CD",
+      "fingerprint": "B1A2CEB1DCC5DE457A247367B9E1D287C7802612EF66D34199AD9C3A79C0C905",
       "cro": {
         "scheme": "cro-integrity-1",
         "mode": "preventive"
@@ -1884,12 +1884,12 @@
         {
           "kind": "file",
           "ref": "ExeFS/.code.bin",
-          "sha256": "83FA5309A21290C4067FA4F406BCD99BA0E4A63A70021F58BAC9D37AAEC74960"
+          "sha256": "868ED9A193AA2120073123E1BF52958760378C44C30FCE86C9DA7618FB5DB4C3"
         },
         {
           "kind": "file",
           "ref": "RomFS/.crr/static.crr",
-          "sha256": "45515BC14B2FBB62AC6CFEBDDBA940EBCC1FB52E9ED6229046841E4827F81E6C"
+          "sha256": "DAA4F8A1AB11AA80E7B4322B2705EB055A204B24DD89E2B2261C2216DAEEE5AB"
         },
         {
           "kind": "file",
@@ -1919,7 +1919,7 @@
         {
           "kind": "file",
           "ref": "RomFS/Battle.cro",
-          "sha256": "BE165D5AB64CF08FD45CADB2B47321704C1F4C16D5418FC1BA67568284F9BF26"
+          "sha256": "8EF4C603622BC48E8BC715E8882BB9BDFC6CFCA66458A966B3CCE487CD27B42D"
         },
         {
           "kind": "file",
@@ -3283,7 +3283,7 @@
       "after": [
         "18eeb830-f920-8678-8bfa-2c89dd6ba78c",
         "7870bd36-1dc6-8db1-bd5b-c518eecc9b6f",
-        "80089868-22ae-866d-8152-b437e107bfc7"
+        "14943e39-b530-87a5-ba62-a04a66f0518c"
       ],
       "conflicts": [],
       "preconditions": [
@@ -3300,7 +3300,7 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "01C75FE10C08897222DDC6B79D1F0769543C6BF3277A9901D4E2047941A88CCA",
+      "fingerprint": "1835D15905948EEE903D39A1C3F47D772B6D32FBB21FE2216EF26D00A8B04DB5",
       "cro": {
         "scheme": "cro-integrity-1",
         "mode": "preventive"
@@ -3309,7 +3309,7 @@
         {
           "kind": "file",
           "ref": "RomFS/.crr/static.crr",
-          "sha256": "F81BA694739377BD6B11B6038DA57E83E4D56D0F42EEB712CC044993A317A0DF"
+          "sha256": "2F6E5DC9FE3BEC623966AB99378AB945D61CF752E14B4ED74F72CBBD806F9005"
         },
         {
           "kind": "file",
@@ -3339,7 +3339,7 @@
         {
           "kind": "file",
           "ref": "RomFS/Battle.cro",
-          "sha256": "BE165D5AB64CF08FD45CADB2B47321704C1F4C16D5418FC1BA67568284F9BF26"
+          "sha256": "8EF4C603622BC48E8BC715E8882BB9BDFC6CFCA66458A966B3CCE487CD27B42D"
         },
         {
           "kind": "file",
@@ -5318,7 +5318,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "73972550299B9F2BEBB910AC722D9CCB78125953B70E594C1E91A70C63B67608",
-    "documentSha256": "3885C73022DDDEB0E93E5F8720F9E3CEA6997EFC7FA33EA259414589F67D3037"
+    "operationsSha256": "05737D420CCE734A45F3E012F1644DFC43FB6F4F4F5D35DE0894EA0851C4775F",
+    "documentSha256": "77C24060BBE4A88F6F6574D9F93E6CDDB9144514896B33D4A2B54C9BAA5BC808"
   }
 }

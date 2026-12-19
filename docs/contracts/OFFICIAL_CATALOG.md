@@ -158,12 +158,19 @@ Cada complemento añade operaciones que ya estaban en el documento; la selecció
 | --- | --- | --- | --- |
 | OF-01 | `catch-zones` Catch Zones | XY, ORAS | `patch.catch-zones`. |
 | OF-01 | `shiny-boost` Shiny Boost | todas | `patch.shiny-rate` con 4 tiradas. |
-| OF-02 | `qol` Calidad de vida | XY, SM, USUM | Los parches de calidad de vida de la familia, salvo los intercambios que aceptan cualquier Pokémon (OF-02 ya aleatoriza los intercambios). Por Persistent Items, OF-02 tiene un documento por título en X/Y. En ORAS no se aplica: la única pieza común sería el caramelo de Rubí Omega. |
-| OF-03 | `player-level-caps` Player Level Caps | XY, USUM | `patch.player-level-caps`, sincronizado con los topes de la curva Estándar. |
+| OF-02 | `qol` Calidad de vida | XY, SM, USUM | Los parches de calidad de vida de la familia, salvo los intercambios que aceptan cualquier Pokémon (OF-02 ya aleatoriza los intercambios). Por Persistent Items, OF-02 tiene un documento por título en X/Y. En ORAS no se aplica: la única pieza común sería el caramelo de Rubí Omega. En USUM, los tutores tienen una variante para este complemento (ver abajo). |
+| OF-03 | `player-level-caps` Player Level Caps | XY, USUM | `patch.player-level-caps`, sincronizado con los topes de la curva Estándar. Incompatible con el siguiente. |
 | OF-03 | `gen7-machines-shops` MT, tutores y tiendas aleatorios | SM, USUM | MT y su compatibilidad, tutores de USUM y tiendas normales. Conservan su semilla registrada (H-01): el complemento lo avisa. |
 | OF-06 | `random-species` Especies aleatorias (Competitive Random) | todas | Variante de los entrenadores: la misma operación con especies aleatorias de BST parecido, en lugar de la que mantiene las especies. |
 
-Para generarlos, la autoría parte de los documentos publicados (que conserva byte a byte) y aplica una vez, en orden canónico, todos los complementos de la familia; añade solo las operaciones nuevas en su posición. Una variante se coloca detrás de su base y declara el conflicto con ella. Planifica cada documento en sus títulos con la selección por defecto, con cada complemento por separado y con todos a la vez.
+Para generarlos, la autoría parte de los documentos publicados, que conserva byte a byte, y aplica cada complemento por separado en orden canónico. Solo añade las operaciones nuevas, en su posición. Una variante se coloca detrás de su base y declara el conflicto con ella.
+
+**Precondiciones.** Los parches registran los bytes que cambian (`record`) o la huella del archivo (`file`), y se comprueban contra el estado que dejan las operaciones anteriores. Si un complemento cambia bytes que una operación posterior registra, pasa esto:
+- Si la operación posterior es de la selección por defecto, recibe una variante precompuesta para ese complemento, capturada con él. Es el caso de los tutores de OF-02 en USUM: sus parches de calidad de vida cambian `static.crr` antes que ellos.
+- Si es de otro complemento, los dos se declaran incompatibles. Es el caso de OF-03 en USUM: Player Level Caps y «MT, tutores y tiendas» cambian CRO cuyas huellas guarda la misma tabla de `static.crr`, así que una precondición registrada con uno no se cumple con el otro.
+- Cualquier otro caso es un error, tanto en la autoría como en `--official-catalog-only`.
+
+La autoría planifica cada documento en sus títulos con la selección por defecto, con cada complemento por separado y con todos a la vez si son compatibles.
 
 Quedan fuera, con su motivo:
 - Megaevolución temprana: solo existe la variante histórica; no actualiza `static.crr` y su combinación con Persistent Items y Mega Ability Sync en `Battle.cro` no está acreditada.
@@ -183,7 +190,7 @@ El gestor de perfiles muestra, encima de la biblioteca, los perfiles del catálo
 - **Solo lectura (D-11).** Un perfil oficial se abre en el mismo panel que los perfiles de usuario, pero sin editar, guardar, reemplazar ni retirar, y sin marcar operaciones sueltas. La selección la fijan la selección por defecto y los complementos.
 - **Lo que se muestra:** nombre, descripción, documento y título; estado `complete` o `reduced`, con las piezas ausentes como primer aviso; los avisos de la familia; operaciones; complementos con lo que añaden, sus variantes, sus conflictos y sus avisos. Una combinación incompatible se rechaza con su código y la selección no cambia. Los complementos se eligen antes de planificar.
 - **Guía de niveles.** Al aplicar, `level-caps.txt` se lee del proyecto ya modificado, así que sigue lo elegido. La cabecera nombra el perfil, el catálogo, los complementos («ninguno» si no hay) y la semilla.
-- **Deshacer y rehacer.** Tras deshacer o rehacer una aplicación, la guía sigue al historial. Si sigue vigente alguna aplicación de perfil, se regenera con el estado actual y nombra la más reciente (su perfil y su semilla; los complementos no constan en el historial). Si no queda ninguna, se borra. Un fallo de la guía no deshace el cambio.
+- **Deshacer y rehacer.** Tras deshacer o rehacer una aplicación, la guía sigue al historial. Una aplicación que reescribe archivos de más de 256 MiB (en Gen7, los de salvajes y objetos de campo) no tiene todos sus puntos de restauración y no se puede deshacer entera, como cualquier aplicación del gestor. Si sigue vigente alguna aplicación de perfil, se regenera con el estado actual y nombra la más reciente (su perfil y su semilla; los complementos no constan en el historial). Si no queda ninguna, se borra. Un fallo de la guía no deshace el cambio.
 - **Ejecutar.** Planificar y aplicar siguen el mismo camino que un perfil de usuario (`ProfileRunner`): no hay una ruta de ejecución propia. Cada ejecución sortea una semilla maestra nueva (D-02), que aparece en el plan y queda en el historial con la aplicación (`HistoryApplication.Master`).
 - **Duplicar para editar (D-11).** `ProfileV2.Duplicate` crea una copia con identidad nueva, el nombre con «(copia)» y `provenance.duplicatedFrom` igual a la identidad oficial. Se guarda en la biblioteca del usuario, donde es un perfil de usuario: `Official(copia)` devuelve `null`.
 - **Otra versión (D-12).** Si el catálogo no corresponde a la versión de la aplicación, la sección lo dice en una línea y no ofrece nada que ejecutar.
@@ -224,7 +231,7 @@ La evidencia (solo OF-03), sobre copias de los ocho títulos:
 - comprueba que un documento de un solo título se rechaza en el otro;
 - en SM y USUM, comprueba que la plantilla con `CurrentAceLevel` 0 da los mismos bytes que la capturada.
 
-`--official-catalog-manager` aplica los ocho perfiles desde el gestor en X, Rubí Omega, Sol y Ultra Luna. Para los perfiles con complementos, aplica también cada complemento por separado y todos a la vez.
+`--official-catalog-manager` aplica los ocho perfiles desde el gestor en X, Rubí Omega, Sol y Ultra Luna. Para los perfiles con complementos, aplica también cada complemento por separado y todos a la vez si son compatibles.
 
 ## Límites
 

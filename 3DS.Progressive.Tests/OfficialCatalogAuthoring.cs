@@ -157,8 +157,9 @@ internal static class OfficialCatalogAuthoring
             ],FamilyWarnings=Gen7Warning("las MT","las MT y los tutores")},
         new(Key,Name,CatalogVersion,Of03Stamp,true,true,"",[],AllComplete,(f,t,a)=>Progressive(f,t,Of03,a)){KeptGenerator="2026.12-of04",Addons=
             [
-                new("player-level-caps","Player Level Caps",["XY","USUM"],[],["Límites de nivel del jugador iguales a los topes de los entrenadores del juego limpio; en X/Y dependen de las medallas."]),
-                new("gen7-machines-shops","MT, tutores y tiendas aleatorios",["SM","USUM"],[],
+                // USUM: both change CRO whose hashes static.crr keeps in one table, so a precondition recorded with one cannot hold with the other.
+                new("player-level-caps","Player Level Caps",["XY","USUM"],["gen7-machines-shops"],["Límites de nivel del jugador iguales a los topes de los entrenadores del juego limpio; en X/Y dependen de las medallas."]),
+                new("gen7-machines-shops","MT, tutores y tiendas aleatorios",["SM","USUM"],["player-level-caps"],
                     ["Las MT, los tutores de Ultra Sol/Ultra Luna y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecución."]),
             ]},
         new("OF-04","Progressive Nuzlocke",CatalogVersion,Of05Stamp,true,false,
@@ -788,7 +789,7 @@ internal static class OfficialCatalogAuthoring
                         // Each selection the manifest offers: the default one and each add-on on its own (and every add-on together) plan in the document's titles.
                         var selections=new List<(string Label,IReadOnlyCollection<string>? Ids)>{("por defecto",entry.Default)};
                         foreach(var a in addons)selections.Add((a.Key,Selected(entry,[a.Key])));
-                        if(addons.Length>1)selections.Add(("todos los complementos",Selected(entry,addons.Select(a=>a.Key).ToArray())));
+                        if(addons.Length>1&&!addons.Any(a=>a.Conflicts.Any(c=>addons.Any(b=>b.Key==c))))selections.Add(("todos los complementos",Selected(entry,addons.Select(a=>a.Key).ToArray())));
                         foreach(string title in family.SelectMany(d=>d.Titles))
                             foreach(var (label,ids) in selections)
                             {
@@ -861,38 +862,59 @@ internal static class OfficialCatalogAuthoring
         var baseEntry=entryOf.FirstOrDefault(e=>e.File==doc.File)??entryOf.FirstOrDefault(e=>e.Titles.Contains(doc.Titles[0]))??throw new InvalidDataException("No hay documento previo para "+doc.File+".");
         var baseDoc=published.Documents[baseEntry.File];
         if(baseEntry.Addons.Length>0||baseEntry.Variants.Length>0)throw new InvalidDataException(baseEntry.File+" ya tiene complementos.");
-        var keys=addons.Select(a=>a.Key).ToHashSet(StringComparer.Ordinal);
-        var (captured,steps)=await Capture(profile,doc,source,work,keys,check,note);
+        // One capture per add-on, alone (P2.2-J): an add-on's operations record their preconditions without the other add-ons, so each
+        // one applies alone; two add-ons whose operations touch the same bytes cannot both hold and must be declared in conflict (Clashes).
+        // With a single add-on, the capture is the one with every add-on.
+        var captures=new Dictionary<string,(ProfileV2Document Doc,IReadOnlyDictionary<string,Step> Steps)>(StringComparer.Ordinal);
+        foreach(var a in addons)captures[a.Key]=await Capture(profile,doc,source,addons.Length==1?work:work+"-"+a.Key,new HashSet<string>([a.Key],StringComparer.Ordinal),check,note);
         var byId=baseDoc.Operations.ToDictionary(o=>o.Id,StringComparer.Ordinal);
         var ops=new List<ProfileV2Operation>();var addonOps=new Dictionary<string,List<string>>(StringComparer.Ordinal);var variants=new List<OfficialVariantSlot>();
-        foreach(var op in captured.Operations)
+        var order=new List<string>();
+        foreach(var step in profile.Steps(doc.Family,doc.Source,addons.Select(a=>a.Key).ToHashSet(StringComparer.Ordinal)))
+            foreach(var id in captures.Values.SelectMany(c=>c.Steps.Where(p=>p.Value.Slot==step.Slot).Select(p=>p.Key)).Concat(byId.Keys.Where(k=>k==OfficialCatalog.OperationId(profile.Key,step.Slot))))
+                if(!order.Contains(id))order.Add(id);
+        foreach(string id in order)
         {
-            var step=steps[op.Id];
-            if(step.Addon is null)
+            if(byId.TryGetValue(id,out var same))
             {
-                var same=byId.GetValueOrDefault(op.Id)??throw new InvalidDataException(doc.File+": la captura con complementos registró «"+step.Slot+"», que no está en "+baseEntry.File+".");
-                if(op.Config.ToJsonString()!=same.Config.ToJsonString())note(doc.File+": «"+step.Slot+"» registra otra configuración con los complementos; se conserva la del documento publicado.");
-                ops.Add(same);continue;
+                ops.Add(same);
+                // A default operation an add-on changes the recorded state of gets a precomposed variant for that add-on (D-05).
+                foreach(var (key,(captured,steps)) in captures)
+                {
+                    if(captured.Operations.SingleOrDefault(o=>o.Id==id) is not {} op)continue;
+                    if(op.Config.ToJsonString()!=same.Config.ToJsonString())note(doc.File+": «"+same.Title+"» registra otra configuración con "+key+"; se conserva la del documento publicado.");
+                    if(JsonSerializer.Serialize(op.Preconditions,ProfileV2.Options)==JsonSerializer.Serialize(same.Preconditions,ProfileV2.Options))continue;
+                    if(variants.Any(v=>v.Base==id))throw new InvalidDataException(doc.File+": «"+same.Title+"» cambia de precondición con varios complementos.");
+                    string optionId=OfficialCatalog.OperationId(profile.Key,steps[id].Slot+"-"+key);
+                    ops.Add(op with {Id=optionId,Conflicts=op.Conflicts.Append(id).Distinct().ToArray()});
+                    variants.Add(new(id,[new([key],optionId)]));
+                    note(doc.File+": «"+same.Title+"» tiene una variante para "+key+": su precondición registrada cambia con el complemento.");
+                }
+                continue;
             }
-            if(op.DependsOn?.FirstOrDefault(d=>!byId.ContainsKey(d)&&steps[d].Addon!=step.Addon) is {} needs)
-                throw new InvalidDataException(doc.File+": «"+step.Slot+"» depende de «"+steps[needs].Slot+"», de otro complemento.");
+            var (owner,(doc2,steps2))=captures.First(c=>c.Value.Steps.ContainsKey(id)&&c.Value.Steps[id].Addon==c.Key);
+            var step=steps2[id];var added=doc2.Operations.Single(o=>o.Id==id);
+            if(added.DependsOn?.FirstOrDefault(d=>!byId.ContainsKey(d)&&steps2[d].Addon!=owner) is {} needs)
+                throw new InvalidDataException(doc.File+": «"+step.Slot+"» depende de «"+steps2[needs].Slot+"», de otro complemento.");
             if(step.VariantOf is {} replaced)
             {
                 string baseId=OfficialCatalog.OperationId(profile.Key,replaced);
-                ops.Add(byId.GetValueOrDefault(baseId)??throw new InvalidDataException(doc.File+": falta «"+replaced+"», la base de la variante."));
-                ops.Add(op with {Conflicts=op.Conflicts.Append(baseId).Distinct().ToArray()});
-                variants.Add(new(baseId,[new([step.Addon],op.Id)]));
+                if(!ops.Any(o=>o.Id==baseId))throw new InvalidDataException(doc.File+": falta «"+replaced+"», la base de la variante.");
+                ops.Add(added with {Conflicts=added.Conflicts.Append(baseId).Distinct().ToArray()});
+                variants.Add(new(baseId,[new([owner],id)]));
                 continue;
             }
-            ops.Add(op);
-            (addonOps.TryGetValue(step.Addon,out var list)?list:addonOps[step.Addon]=[]).Add(op.Id);
+            ops.Add(added);
+            (addonOps.TryGetValue(owner,out var list)?list:addonOps[owner]=[]).Add(id);
         }
+        var addonOf=addonOps.SelectMany(p=>p.Value.Select(id=>(id,p.Key))).Concat(variants.SelectMany(v=>v.Options.Select(o=>(o.Operation,o.Addons[0])))).ToDictionary(x=>x.Item1,x=>x.Item2,StringComparer.Ordinal);
+        foreach(string clash in Clashes(ops,addonOf,variants,a=>addons.Single(x=>x.Key==a).Conflicts))throw new InvalidDataException(doc.File+": "+clash);
         var missing=baseDoc.Operations.Where(o=>!ops.Contains(o)).Select(o=>o.Title).ToArray();
         if(missing.Length>0)throw new InvalidDataException(doc.File+": la captura con complementos no registró "+string.Join(", ",missing)+" del documento publicado.");
         foreach(var a in addons)
             if(!addonOps.ContainsKey(a.Key)&&!variants.Any(v=>v.Options.Any(o=>o.Addons.Contains(a.Key))))throw new InvalidDataException(doc.File+": el complemento "+a.Key+" no registró nada.");
         var used=ops.SelectMany(o=>o.Embedded).ToHashSet(StringComparer.Ordinal);
-        var embedded=baseDoc.Embedded.Concat(captured.Embedded).Where(e=>used.Contains(e.Key)).GroupBy(e=>e.Key).ToDictionary(g=>g.Key,g=>g.First().Value,StringComparer.Ordinal);
+        var embedded=baseDoc.Embedded.Concat(captures.Values.SelectMany(c=>c.Doc.Embedded)).Where(e=>used.Contains(e.Key)).GroupBy(e=>e.Key).ToDictionary(g=>g.Key,g=>g.First().Value,StringComparer.Ordinal);
         var merged=baseDoc with
         {
             Id=OfficialCatalog.ProfileId(profile.Key,doc.File),Description=Description(profile,doc),Generator=new("Definitive Randomizer",profile.Generator),
@@ -908,6 +930,47 @@ internal static class OfficialCatalogAuthoring
         check(entry.Default.Order(StringComparer.Ordinal).SequenceEqual(baseEntry.Default.Order(StringComparer.Ordinal)),doc.File+": the default selection is the published one");
         note(doc.File+": "+read.Operations.Length+" operaciones ("+baseDoc.Operations.Length+" por defecto; "+string.Join(", ",addons.Select(a=>a.Key))+"), "+bytes.Length+" bytes.");
         return (bytes,entry);
+    }
+
+    /// <summary>
+    /// P2.2-J: the bytes an operation's record and file preconditions cover, by file ("RomFS/x@0xOFF+LEN"; a file precondition covers the
+    /// whole file). What an operation records is what it changes.
+    /// </summary>
+    internal static IEnumerable<(string File,long Start,long End)> Covered(ProfileV2Operation op)
+    {
+        foreach(var p in op.Preconditions)
+        {
+            int at=p.Ref.LastIndexOf('@');
+            if(p.Kind=="file")yield return (p.Ref,0,long.MaxValue);
+            else if(p.Kind=="record"&&at>0&&p.Ref[(at+1)..].Split('+') is [var off,var len]&&off.StartsWith("0x",StringComparison.Ordinal))
+            {long start=Convert.ToInt64(off[2..],16);yield return (p.Ref[..at],start,start+long.Parse(len,System.Globalization.CultureInfo.InvariantCulture));}
+        }
+    }
+
+    /// <summary>
+    /// P2.2-J: the combinations whose recorded preconditions cannot hold. An operation of an add-on that changes bytes a later operation
+    /// records breaks it, unless the later one is a variant composed for that add-on, the base it replaces, or both add-ons are in conflict.
+    /// </summary>
+    internal static IEnumerable<string> Clashes(IReadOnlyList<ProfileV2Operation> ops,IReadOnlyDictionary<string,string> addonOf,IReadOnlyList<OfficialVariantSlot> variants,
+        Func<string,IReadOnlyCollection<string>> conflicts)
+    {
+        for(int i=0;i<ops.Count;i++)
+        {
+            if(!addonOf.TryGetValue(ops[i].Id,out var a))continue;
+            var mine=Covered(ops[i]).ToArray();
+            for(int j=i+1;j<ops.Count;j++)
+            {
+                var other=ops[j];
+                if(!Covered(other).Any(c=>mine.Any(m=>m.File==c.File&&m.Start<c.End&&c.Start<m.End)))continue;
+                if(addonOf.TryGetValue(other.Id,out var b))
+                {
+                    if(b==a||conflicts(a).Contains(b)||conflicts(b).Contains(a))continue;
+                    yield return "«"+other.Title+"» ("+b+") registra bytes que cambia «"+ops[i].Title+"» ("+a+"): declara "+a+" y "+b+" incompatibles.";
+                }
+                else if(!variants.Any(v=>v.Base==other.Id&&v.Options.Any(o=>o.Addons.SequenceEqual([a]))))
+                    yield return "«"+other.Title+"» (por defecto) registra bytes que cambia «"+ops[i].Title+"» ("+a+") y no tiene variante para "+a+".";
+            }
+        }
     }
 
     /// <summary>Applies the steps of a profile with an add-on set on a copy of a clean extraction and officializes the history it records.</summary>
