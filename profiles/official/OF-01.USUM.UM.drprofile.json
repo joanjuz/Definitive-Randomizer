@@ -6,10 +6,10 @@
   "author": "Definitive Randomizer",
   "description": "Perfil oficial OF-01 (UM). La aventura original con mejoras de calidad de vida, sin evoluci\u00F3n por intercambio, eclosi\u00F3n r\u00E1pida y movimientos mejorados para los jefes. No cambia ninguna especie. Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-19T00:00:00Z",
-  "modifiedUtc": "2026-12-19T00:00:00Z",
+  "modifiedUtc": "2026-12-20T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of05"
+    "version": "2026.12-of06"
   },
   "target": {
     "platform": "3ds",
@@ -30,6 +30,7 @@
       "patch.nature-mints": 1,
       "patch.persistent-items": 1,
       "patch.rare-candy": 1,
+      "patch.shiny-rate": 1,
       "personal.modify": 1,
       "trades.accept-any": 1,
       "trainers.randomize": 1
@@ -976,6 +977,59 @@
       ]
     },
     {
+      "id": "521c0421-3132-8bc3-91da-4d77a5a0a121",
+      "type": "patch.shiny-rate",
+      "algo": "patch.shiny-rate@1",
+      "title": "Editar Shiny Rate",
+      "config": {
+        "Instruction": "shiny-rate.apply",
+        "State": "applied",
+        "Requires": {
+          "Game": "USUM",
+          "Capability": "patch.shiny-rate"
+        },
+        "Parameters": {},
+        "Settings": {
+          "Rerolls": 4,
+          "Everything": false,
+          "Restore": false
+        }
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:usum"
+      ],
+      "after": [
+        "e4f0d47e-ba4a-8b7a-b4c6-574b166b6af5"
+      ],
+      "conflicts": [],
+      "preconditions": [
+        {
+          "kind": "record",
+          "ref": "ExeFS/.code.bin@0x220668\u002B4",
+          "sha256": "9CCA97C8E71177B8212EB36CF072DDCAF3289C65FC097214C87965AEE9E06FD5"
+        }
+      ],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "16CEEA536C91EEBEE694BF4F3254D3AF3C2C57B1B784EA6A5B7E5BD9114D03CF",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "9B7606CB8347EFD79B405C2D4DB4A89251F45B228432CCF8580859F155C45B21"
+        }
+      ]
+    },
+    {
       "id": "9a372233-b8f8-83fd-82ad-d945db12b965",
       "type": "personal.modify",
       "algo": "personal.modify@1",
@@ -1284,7 +1338,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "F57C4BE4746F276E9F6D60F460002BC200EE058C2EE112B1788966092A602357",
-    "documentSha256": "A0A825DDE6850440C6DEE57D08AE28F40642FA87832DB3D7175847CBA9209A76"
+    "operationsSha256": "6200FA80660CD6DCCA1738BD024587D678AFAB2A60526D0CC60E5C77F1FBBA4A",
+    "documentSha256": "374180807903413B1048A0781A14CE6925F873667BA42DFF13FF9DC23A726B65"
   }
 }

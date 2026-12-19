@@ -1,15 +1,15 @@
 {
   "format": "definitive-randomizer-profile",
   "version": 2,
-  "id": "962e25ed-b9c2-8c7f-bcd3-11c8d28af71f",
+  "id": "71fee582-4383-8f66-a23e-aae9936221ca",
   "name": "Classic Randomizer",
   "author": "Definitive Randomizer",
-  "description": "Perfil oficial OF-02 (X/Y). Randomizer cl\u00E1sico: salvajes, est\u00E1ticos, intercambios y entrenadores con especies aleatorias de BST similar, MT y tutores aleatorios, objetos de campo y Pickup. Sin progresi\u00F3n ni mejoras de calidad de vida. Semilla nueva en cada ejecuci\u00F3n.",
+  "description": "Perfil oficial OF-02 (Y). Randomizer cl\u00E1sico: salvajes, est\u00E1ticos, intercambios y entrenadores con especies aleatorias de BST similar, MT y tutores aleatorios, objetos de campo y Pickup. Sin progresi\u00F3n ni mejoras de calidad de vida. Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-19T00:00:00Z",
-  "modifiedUtc": "2026-12-19T00:00:00Z",
+  "modifiedUtc": "2026-12-20T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of05"
+    "version": "2026.12-of06"
   },
   "target": {
     "platform": "3ds",
@@ -27,6 +27,7 @@
       "evolutions.remove-trade": 1,
       "field-items.randomize": 1,
       "machines.randomize": 1,
+      "patch.persistent-items": 1,
       "pickup.randomize": 1,
       "statics.randomize": 1,
       "trades.randomize": 1,
@@ -38,6 +39,77 @@
     "policy": "per-run"
   },
   "operations": [
+    {
+      "id": "768ac05b-1f97-8eb1-a0f0-c835131ef0ff",
+      "type": "patch.persistent-items",
+      "algo": "patch.persistent-items@1",
+      "title": "Instalar Persistent Items X/Y",
+      "config": {
+        "Instruction": "xy.persistent-items",
+        "State": "enabled",
+        "Requires": {
+          "Game": "XY",
+          "Capability": "patch.persistent-items"
+        },
+        "Parameters": {
+          "Enable": "1",
+          "ResultSHA256": "84E125B4DEB74D523DFC742E3A1D46AE3601B5B24A2F9E4D5CF0EA80A7AB7A42",
+          "SourceSHA256": "9C07A3342DFBA4ADFC3569271D65FE9FAD88F1E271D5BA650179377E60D0A5A1",
+          "TitleId": "0004000000055E00"
+        }
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:xy"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0x20\u002B32",
+          "sha256": "2D9CD1D60195704C7827C2B6CD97970BA73F1FF3A6BE79AB862B24895CBE87D1"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0x14857\u002B1",
+          "sha256": "58F7B0780592032E4D8602A3E8690FB2C701B2E1DD546E703445AABD6469734D"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0x148AF\u002B1",
+          "sha256": "01BA4719C80B6FE911B091A7C05124B64EEECE964E09C058EF8F9805DACA546B"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/.crr/static.crr@0x661\u002B415",
+          "sha256": "F170F6027BA80A60168711D00FA72FA6661EDC14A364E40715DD3B0922D695D9"
+        }
+      ],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "26DEC3BD153141F86C48388322B5024734D5FB040EB6E1A603DBE1A331BB8C7C",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/.crr/static.crr",
+          "sha256": "0637C64185F94AD937044E73600248A0CAAE811E9CD2DDBBB3E90F88E0B06248"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DllBattle.cro",
+          "sha256": "9C07A3342DFBA4ADFC3569271D65FE9FAD88F1E271D5BA650179377E60D0A5A1"
+        }
+      ]
+    },
     {
       "id": "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
       "type": "evolutions.remove-trade",
@@ -2234,7 +2306,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "78B90FFD20C91FBDF251141B808BE4E5772F50E5FD9013A9F27E5DF41F1B278B",
-    "documentSha256": "99011FC30CBCDE0111043C8A234E72244729473520EF420A91D29F5B7F0D6B52"
+    "operationsSha256": "043F9A7B142358222835B016E99FE71A2A0B46B4F1382A592E6E6107DD8B9FE8",
+    "documentSha256": "39BC774DEF5907CA844AA3C4C506D5B567CA053F91D53EDE2AA637AFE7B2A022"
   }
 }

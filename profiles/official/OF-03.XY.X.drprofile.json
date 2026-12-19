@@ -6,10 +6,10 @@
   "author": "Definitive Randomizer",
   "description": "Perfil oficial OF-03 (X). Aventura aleatoria con progresi\u00F3n de poder, recursos y dificultad (curva Est\u00E1ndar). Los entrenadores Gen6 usan la tabla instalada de entrenadores como evidencia; los movesets mejorados tienen la probabilidad fija (D-04). Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-17T00:00:00Z",
-  "modifiedUtc": "2026-12-17T00:00:00Z",
+  "modifiedUtc": "2026-12-20T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of04"
+    "version": "2026.12-of06"
   },
   "target": {
     "platform": "3ds",
@@ -31,6 +31,7 @@
       "machines.compatibility": 1,
       "machines.randomize": 1,
       "patch.persistent-items": 1,
+      "patch.player-level-caps": 1,
       "personal.modify": 1,
       "pickup.randomize": 1,
       "shops.randomize": 1,
@@ -149,6 +150,128 @@
           "kind": "file",
           "ref": "ExeFS/.code.bin",
           "sha256": "0F6D3E1D66CBCD55D46FA453DB4B6AA489E03C3537C6B24026F2A53AF142797A"
+        }
+      ]
+    },
+    {
+      "id": "80089868-22ae-866d-8152-b437e107bfc7",
+      "type": "patch.player-level-caps",
+      "algo": "patch.player-level-caps@1",
+      "title": "Player Level Caps X/Y \u00B7 instalar o actualizar",
+      "config": {
+        "Instruction": "xy.player-level-caps",
+        "State": "enabled",
+        "Requires": {
+          "Game": "XY",
+          "Capability": "patch.player-level-caps"
+        },
+        "Parameters": {
+          "Caps": "12,25,32,34,37,42,48,59,65,68",
+          "Enable": "1"
+        }
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:xy"
+      ],
+      "after": [
+        "4038c74f-ad5b-8a56-82f9-3422f76038d6",
+        "14943e39-b530-87a5-ba62-a04a66f0518c"
+      ],
+      "conflicts": [],
+      "preconditions": [
+        {
+          "kind": "record",
+          "ref": "ExeFS/.code.bin@0x29D758\u002B8",
+          "sha256": "20FDAFCD15672C497F4816C6E652329F544F3620195EC468913DEB99D5129E5A"
+        },
+        {
+          "kind": "record",
+          "ref": "ExeFS/.code.bin@0x33DFB8\u002B4",
+          "sha256": "CE358B9D9AF41DF8993DA99AFBF537019B52AF1F9D81881923844444C1069FF9"
+        },
+        {
+          "kind": "record",
+          "ref": "ExeFS/.code.bin@0x33ECCC\u002B4",
+          "sha256": "6EC17326A364CEE98FF539A999E251E5883847A5DBD19B8A4E781FFF0B55149E"
+        },
+        {
+          "kind": "record",
+          "ref": "ExeFS/.code.bin@0x43BEDC\u002B282",
+          "sha256": "4AFD6E7F6EF862C727CF5780ABFDE2094EB56E93383B6E9D4CB7FAE81DD17CD1"
+        },
+        {
+          "kind": "record",
+          "ref": "exheader.bin@0x18\u002B2",
+          "sha256": "C086918B9B887108E74A21D9DA5BAC9A0A7BDE6CFD16DBDB391615BEC317757D"
+        },
+        {
+          "kind": "record",
+          "ref": "ncchheader.bin@0x160\u002B32",
+          "sha256": "48B18EC3AB70C7DA716F5D8DF3999B36D2A589FAC217E0E5664A5635B2EEE71C"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0x20\u002B64",
+          "sha256": "C9FBA68F7BDD5C7244C8832A7DE6B3E395517ED949B807A59D4D2FBE272C76A8"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0x726B8\u002B4",
+          "sha256": "6EC17326A364CEE98FF539A999E251E5883847A5DBD19B8A4E781FFF0B55149E"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0xCD381\u002B18",
+          "sha256": "60DAA3A5F7DBFA200F8C82840ECF5B42640B70F3B7218A4C6BBD67DB542E75A4"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0xDC010\u002B2",
+          "sha256": "1E1AD75413E619884942C60AB4C7D2A255106EF4B954647FC82650BC7E603F07"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/.crr/static.crr@0x7A0\u002B2943",
+          "sha256": "019F057CEE2C52913814C30FAE5190DC4A76FCA4A9B3A94E0F58EE60B05989C0"
+        }
+      ],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "E56B7805E9972037B5EF66C4E480D593270D38115684922AC1CC638DC208CA4F",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "2CD1742B6074A53C73C649919906473DD32C4A6C93DF5D71AA2AFF589C9D3274"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/.crr/static.crr",
+          "sha256": "5FC01F2730A5427C195CE1F5F302B69E55C82E3066871F1BBF31B802D707F496"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DllBattle.cro",
+          "sha256": "84E125B4DEB74D523DFC742E3A1D46AE3601B5B24A2F9E4D5CF0EA80A7AB7A42"
+        },
+        {
+          "kind": "file",
+          "ref": "exheader.bin",
+          "sha256": "AE8BBDE2BABB4A0222CDF08D2E71DABA27EA4DEB3C4FA9D17600D2068901F4DB"
+        },
+        {
+          "kind": "file",
+          "ref": "ncchheader.bin",
+          "sha256": "C35912A8ED8296DB4758D865C5F50BB17D75FD32B404F9872ECB2C3E5B646E7F"
         }
       ]
     },
@@ -2666,7 +2789,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "1FD51D3718FE4A807C2092B8B76CF708B7C3BEA82679952414E580BA713DB950",
-    "documentSha256": "1527669D13DE3612FBFE3CFA52774B21A0F391EE9B25439AC6F5ED6811BF0DCC"
+    "operationsSha256": "E52228F6212602BA2043D8987BB61BADD0496752E34FE27169CDABE65E1B162E",
+    "documentSha256": "22D5617EAB374E1B89EB98797AF80381CF7EA33F042CD97FA0154022188A84EB"
   }
 }

@@ -4,7 +4,7 @@ Archivo de texto con los niveles que hacen falta para planificar una partida (Nu
 
 ## Cuándo se genera
 
-- **Gestor de perfiles** (oficiales y de usuario): tras una aplicación correcta se guarda `level-caps.txt` en la raíz del proyecto, junto a `RomFS` y `ExeFS`, y el aviso final ofrece abrirlo. Cada aplicación lo reemplaza.
+- **Gestor de perfiles** (oficiales y de usuario): tras una aplicación correcta se guarda `level-caps.txt` en la raíz del proyecto, junto a `RomFS` y `ExeFS`, y el aviso final ofrece abrirlo. Cada aplicación lo reemplaza. Al deshacer o rehacer una aplicación, se regenera con el perfil vigente más reciente o, si no queda ninguno, se borra.
 - **Batch por perfil**: `<nombre>_<NN>_level-caps.txt` junto a cada ROM generada, leído de la copia de esa ROM antes de reconstruirla. Nunca reemplaza un archivo existente. El informe del lote (`*_profile-batch.json`) no cambia.
 - **Exportar guía de niveles…**: botón junto a «Exportar registro…» (Herramientas ROM) y acción de la paleta (Ctrl+K), cuando quieras. Pide dónde guardarla.
 
@@ -17,7 +17,7 @@ Archivo de texto con los niveles que hacen falta para planificar una partida (Nu
 
 ## Contenido
 
-1. **Cabecera**: juego (edición identificada por el Title ID; si no se identifica, la familia), origen (gestor, Batch con el número de ROM o exportación manual), perfil (nombre; versión del catálogo si es oficial), semilla maestra, fecha y versión de la aplicación. La exportación manual indica el último perfil aplicado según el historial, que no guarda su nombre ni su semilla.
+1. **Cabecera**: juego (edición identificada por el Title ID; si no se identifica, la familia), origen (gestor, Batch con el número de ROM o exportación manual), perfil (nombre; versión del catálogo y complementos elegidos si es oficial), semilla maestra, fecha y versión de la aplicación. La exportación manual indica el último perfil aplicado según el historial, que no guarda su nombre ni su semilla.
 2. **Hitos**: las ventanas de la cronología que terminan en un entrenador (líderes, kahunas, Alto Mando, campeón), en orden de historia, con el nivel del as (último Pokémon del equipo) y el nivel máximo del equipo.
 3. **Entrenadores importantes y jefes** que no son hito, bajo la ventana en la que la cronología los sitúa («Antes de: …»), con el nivel del as y el máximo si es mayor. Las variantes de un mismo combate (por inicial o edición) comparten una línea. Los que la cronología sitúa por su nivel original, y no por el recorrido de la historia, llevan «≈»: su lugar es aproximado (la tabla de Ultra Sol/Ultra Luna está auditada y no tiene ninguno). Los que la cronología sitúa tras el campeón van aparte; los que no sitúa van en «Sin lugar en la cronología», por número y sin orden de historia.
 4. **Tótems**: X/Y y Rubí Omega/Zafiro Alfa dicen que no tienen. Sol/Luna los listan en el orden de su tabla de encuentros estáticos e indican que su cronología no los sitúa entre los entrenadores. Ultra Sol/Ultra Luna, en el orden de su tabla de historia, con Ultra Necrozma aparte como combate de techo y los tótems del postgame al final. La primera prueba de la otra edición se omite cuando el Title ID la identifica.

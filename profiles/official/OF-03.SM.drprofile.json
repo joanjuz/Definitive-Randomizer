@@ -6,10 +6,10 @@
   "author": "Definitive Randomizer",
   "description": "Perfil oficial OF-03 (S/M). Aventura aleatoria con progresi\u00F3n de poder, recursos y dificultad (curva Est\u00E1ndar). Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-17T00:00:00Z",
-  "modifiedUtc": "2026-12-17T00:00:00Z",
+  "modifiedUtc": "2026-12-20T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of04"
+    "version": "2026.12-of06"
   },
   "target": {
     "platform": "3ds",
@@ -28,9 +28,12 @@
       "evolutions.remove-trade": 1,
       "field-items.randomize": 1,
       "level-up-moves.randomize": 1,
+      "machines.compatibility": 1,
+      "machines.randomize": 1,
       "patch.gen7-adjustments": 1,
       "personal.modify": 1,
       "pickup.randomize": 1,
+      "shops.randomize": 1,
       "statics.randomize": 1,
       "trainers.randomize": 1
     }
@@ -457,6 +460,160 @@
           "kind": "file",
           "ref": "RomFS/a/0/1/2",
           "sha256": "E5296AB51467E6687011F2EF4035FB48B5D8B4D0E5CE91D013A9FAA755EE9801"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "27E2B6537E73A6ED90626F4D90A64370D1AA37F2950BFC6A56A5F89AAA695D6C"
+        }
+      ]
+    },
+    {
+      "id": "f7b28293-8ab1-8805-bcc8-74a328cee767",
+      "type": "machines.randomize",
+      "algo": "machines.randomize@1",
+      "title": "Editar MT",
+      "config": {
+        "Seeds": [
+          1915543450
+        ],
+        "Excluded": [
+          165,
+          621,
+          166,
+          226
+        ],
+        "ExcludeZMoves": true,
+        "SynchronizeDescriptions": false,
+        "ManualBefore": [],
+        "ManualAfter": {
+          "Action": "manual",
+          "Edits": [],
+          "Classification": "after-random",
+          "RequiresPreconditions": true,
+          "AfterRandom": []
+        },
+        "Draws": [
+          {
+            "Scheme": "dr-seed-1",
+            "Master": "16506098684439",
+            "Seed32": 1915543450,
+            "Isolation": "scoped",
+            "Streams": [],
+            "Derivation": {
+              "Mode": "derived",
+              "Rom": null,
+              "RomSeed": "16506098684439",
+              "Operation": "f7b28293-8ab1-8805-bcc8-74a328cee767",
+              "Effective": "10538925950075999946",
+              "Generator": "system-random-int32-v1",
+              "Streams": []
+            }
+          }
+        ]
+      },
+      "rng": {
+        "mode": "explicit",
+        "seed": {
+          "scheme": "dr-seed-1",
+          "master": "16506098684439",
+          "seed32": 1915543450,
+          "isolation": "scoped",
+          "streams": [],
+          "derivation": {
+            "mode": "derived",
+            "rom": null,
+            "romSeed": "16506098684439",
+            "operation": "f7b28293-8ab1-8805-bcc8-74a328cee767",
+            "effective": "10538925950075999946",
+            "generator": "system-random-int32-v1",
+            "streams": []
+          }
+        }
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [
+        "02d55dca-69d9-8acd-a3f0-e9dc9e0c001d"
+      ],
+      "conflicts": [],
+      "preconditions": [
+        {
+          "kind": "record",
+          "ref": "ExeFS/.code.bin@0x49795A\u002B199",
+          "sha256": "E41EA72CCAFEC5A892BB4D4E6DE3B906AF9AC5C0E510576CE4319D88C6AD6C83"
+        }
+      ],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "AD5A84F65F433D41DB63FA3BDC928BDC8EF1692424CFBDA15B8E71CCB63C0471",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "AF36A3A9DD2423E4E29312E7F4C60A022B82B009A26B4736106B44113AFD49B3"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/1",
+          "sha256": "F33C14306E46028FB8AB54E6A88E3D42E79F7D2539765FF5A7D0FB8192D4EE3C"
+        }
+      ]
+    },
+    {
+      "id": "7b218c4d-d774-8018-a4db-7ba9d9d44a6b",
+      "type": "machines.compatibility",
+      "algo": "machines.compatibility@1",
+      "title": "TM Sanity y TM Follow Evolutions",
+      "config": {
+        "Sanity": true,
+        "FollowEvolutions": true
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [
+        "f7b28293-8ab1-8805-bcc8-74a328cee767",
+        "06624560-7219-8875-bdb0-5d48089a3ad5",
+        "abe8038d-fcda-8b14-8ee8-4c0714661f53",
+        "cb5ec079-9e6b-81e6-bfba-97b37c0009c6"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "C049F5ADE1601ECB07434875129F71A9CA592A6B919A9CEABB054A05BC8EDF9F",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "85B02B4A26E9B26A87093EE2E72FC5C123422F3FC052DF40CFFC82FFA27AD0B1"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/3",
+          "sha256": "E65A54E4589916D9E7B3F57F9BBD20E3F0207F8EB851A2BF166D24EBE0A66B53"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/4",
+          "sha256": "4BD8D0F38F0B7BAB404E5FD323B2A44EF3B2BADADFB3E7476256D55A03B64A1A"
         },
         {
           "kind": "file",
@@ -958,6 +1115,685 @@
           "kind": "file",
           "ref": "RomFS/a/1/5/5",
           "sha256": "A5AE8AB79AD93177E8C1CBC59674C6D441A80642CD2D828C5D8FDDFA950397CB"
+        }
+      ]
+    },
+    {
+      "id": "f1ad5eb3-6677-8cdf-b253-c20255b56138",
+      "type": "shops.randomize",
+      "algo": "shops.randomize@1",
+      "title": "Aplicar presets de tiendas",
+      "config": {
+        "Kind": "shops7",
+        "Steps": [
+          {
+            "Action": "marts.randomize:special-only",
+            "Seed": 1640676291,
+            "IncludeMints": false,
+            "ProtectX": true
+          }
+        ],
+        "SinglePurchase": false,
+        "SinglePurchaseExempt": [],
+        "CroIntegrity": "preventive"
+      },
+      "rng": {
+        "mode": "explicit",
+        "seed": {
+          "scheme": "dr-seed-1",
+          "master": "16506098684439",
+          "seed32": 580895882,
+          "isolation": "scoped",
+          "streams": [
+            "shops.regular"
+          ],
+          "derivation": {
+            "mode": "derived",
+            "rom": null,
+            "romSeed": "16506098684439",
+            "operation": "f1ad5eb3-6677-8cdf-b253-c20255b56138",
+            "effective": "10926615050680329973",
+            "generator": "system-random-int32-v1",
+            "streams": [
+              {
+                "name": "shops.regular",
+                "seed": "13643075103911529286",
+                "seed32": 1640676291
+              }
+            ]
+          }
+        }
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x20\u002B32",
+          "sha256": "3D8654867BD38B5C7C1075F884242F65261F64573178091F5E29A56CFA5A6D5F"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x51A2\u002B25",
+          "sha256": "19DD84B8DD419CA09DDE46C012A402D25B3F012DD60BC18F932196F8DF753003"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x51CC\u002B7",
+          "sha256": "12EDF491E686D941FA7B03D81A13DA47EFCAAFA15C3557B145D7EA3FFA9F4618"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x51F6\u002B28",
+          "sha256": "9C43E9C9FF9C3B4472A8A7BFA175FABAFA90A82FE5D13BA850F404CDD846AC7E"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x5226\u002B12",
+          "sha256": "4166B0AF7BA50B80E74D9C9672E502E7634798A087A6847D87FB48EE542517FA"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x5252\u002B34",
+          "sha256": "9B58A7F9B22C4CB13C47815F3F5269D4338F7DD730687400D6FF5A4F7A4478DC"
+        }
+      ],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "B943AD004AEFCE3AD62EDE71A79A1A82B3AEB9F0AFE203C74FB6E0A8C310608E",
+      "cro": {
+        "scheme": "cro-integrity-1",
+        "mode": "preventive"
+      },
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/.crr/static.crr",
+          "sha256": "2A88110063312C817AB840B2D81C5C6A52C637AE43015DB7D7E550317AF99275"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/AnaiTest.cro",
+          "sha256": "B996787F2BF5AB6182CBD0470EA1801D5BF0EE7E15E96B49C5B53A785DC66034"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/AppDemo.cro",
+          "sha256": "E301FCBDC0756345C144839772DAC3DC4F057A49F250069DD31E83673AE477BB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/ArakiTest.cro",
+          "sha256": "0C72ECA34D07714833E2E694A76C003BFF2F1528BF07293C980BFD421228FA8C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/AriizumiTest.cro",
+          "sha256": "E4DDB76A67B9B569EA7FDD621E813BE482A4140845187C75A3CF4018E6DB347A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Background.cro",
+          "sha256": "6CEB6B45FEBBEA95BA4DD972939B3738E7BBA0EFEE99ED24ECD9D77D9B890FCD"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Bag.cro",
+          "sha256": "06E2390EB9D855B1CCCAE9C6A4588B8D4B1403213CF3600979BFF4D065CAC587"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Battle.cro",
+          "sha256": "D1BBEA341A2525E424EA7A1263F84AF0A2695997E877284D59DDA1D36F50CD8B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleRoyalResult.cro",
+          "sha256": "D37F941ECEA26E65AF8F233C710EC09BE790A2091B824F76BF5DB0FABA4C906A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleSpot.cro",
+          "sha256": "FC92646643431E5BC2D767DEA66055344CB30E40FE7290C32D48D0C556C91339"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleTree.cro",
+          "sha256": "1F3392F33C0827A6036D798F6E2967802BD7E3EE3A96F40A1CE191997906D022"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleVideoPlayer.cro",
+          "sha256": "9CB0FC9712A8C797694963F25366F48482D0DDEC939BE0647E6E4E7F5A8CF4BB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleVideoRecording.cro",
+          "sha256": "883B03B9C863791D51A2608849136CBF1396957171E694EE5C4262B8DA07E7B6"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Box.cro",
+          "sha256": "997C46E1EE587019FDD93553FE6072199175F9D2DB3C4226C4AA896459B7F04B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BoxSearch.cro",
+          "sha256": "68F7DDD2B31CC69EE9B1584D4E7805C25A5F17744305EDCE9FA7C23BFDDC7906"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/CaptureTutorial.cro",
+          "sha256": "2CCDEAC274E0EFC85689E99E872C707A4FFF3FE1523998D232EFE296D065EFF4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/CharaViewer.cro",
+          "sha256": "C2FE5C496A15B2C0E95271168136731A5F8734B57F9C16B278C0B6B6B438C033"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Config.cro",
+          "sha256": "35603547A15794A749634E8B3215B62B50C2F4DD675ED60E0742058B601CB20A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Connection.cro",
+          "sha256": "A9E9DDA0765B5F597D5C0E4C87AA77E274AC128BF03FEC01D2E00756F1D90215"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugBattle.cro",
+          "sha256": "4D771572EB41BF9EBD70404AE0152385E90A0A3D742985B6BE367A058539F17D"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugItemMake.cro",
+          "sha256": "5E8A21F687893F894AF68317DBF5C12E444E4F4A3DA6C335735F6C93D3EF6E45"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugKeyboard.cro",
+          "sha256": "FEDBBD68089FBEE0C568D4072EE1704FE0E1C9428C32387B93493463ABBD5283"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugNumInput.cro",
+          "sha256": "7FF28D4B75DC3090EA71204DB4CF016FE27383B824A6CEF2D842FEE5AB23AF75"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugPokeMake.cro",
+          "sha256": "A21601E3EB1C2B51602451198504960F3D8749B012366F3E5BFB3B86A84ED6A4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugWordSet.cro",
+          "sha256": "219545DE90A5487A320010373AF02B775447B4BDA676D085A36288E3BD231013"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DendouDemo.cro",
+          "sha256": "562637C56DF94B4420317819DD3360E4051609CE5A5ED230350D11CD6B08BA26"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DrawUtilTextTest.cro",
+          "sha256": "E28312D6FA80388C8DB8F838CC0D5AAD9D36F8816F4B2C8ED1FAAA1FF8B93BED"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/EggHatching.cro",
+          "sha256": "64BEAAB7CCAD11A866F1708F5EBB113BA17FD06019533EA68881350BF9947FC4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/EndRoll.cro",
+          "sha256": "DE9C538F74AB77E078732A5738B3CB263D6CB9D7321DEF56251ED5695F7A9DB1"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Evolution.cro",
+          "sha256": "58B96F363CA5D353FE92B4616244D981A2F3ECF8836C903DACD7E8B10805C2DD"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldBag.cro",
+          "sha256": "9C38959489F1B2FE325AC8D6485CC66A0C417775C48CAAB1E56FAC8A18CA8492"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldBattleInstEvent.cro",
+          "sha256": "9247348331D382655D1600F9ADE713E44032A219F078E7540CFEF6319C9ABC37"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldDebug.cro",
+          "sha256": "CC1028D98BD4430AA35D26B0CA9F7E6F5AEE419FBD71367BEDDD1ED14C825B47"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldDemo.cro",
+          "sha256": "9BF555473F373825A0621AA8BD1C31AC54D2E026ED91FA6A5169FCB5DA008B33"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickBattleInst.cro",
+          "sha256": "24F6049DBECA207F73D6F70DCA440F2803C783A3F91E1EA5891A08A8E706A05E"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickJoinFesta.cro",
+          "sha256": "B29C1ABDFAD70477997B095C28FDF3278A9F1C34B03D3EB1A4779B67DD89D6A9"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickJoinFestaRoom.cro",
+          "sha256": "3502A2FE72C450A326B04B45F9D32A5810EF67486A1C2AE8BB9CD11FD087EE57"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickLift.cro",
+          "sha256": "5F7B0CAEEB2BD3E8889546D251B2DAEA6D388E318C07F2753B1CEDC39CBFC8AB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickPokecen.cro",
+          "sha256": "C01D5456EAC9E3BDA10BD09453FE77AC6386BF0020AC6B1F291B3432E56E2432"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldMenu.cro",
+          "sha256": "41A44E9822D42E2BFC2EA4D921EC25A603343C0F1528FFB2E484459F688BFEED"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldRo.cro",
+          "sha256": "F673B060891104B2EE95BAF5F08DFBD42CB0C94F4E48405C4F83D0BAF3B324F8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Finder.cro",
+          "sha256": "B19E759E225EB3EBD800A96DE0BE0B7B6216F7951311005F4D2F7F98BFDB1E7E"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FinderMenu.cro",
+          "sha256": "0B93A2BCF8A160C293C10F4E47BEB7EAAA3F8E12F221BEAD99802B6DD703845C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FontViewer.cro",
+          "sha256": "D1667209C7E18BD02A05D1C32CC295E851887CD284B1BE15C5125EE770798CE8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FukushimaTest.cro",
+          "sha256": "88F7FDBC9E0148AE05E5BFDB3F5E199C60138FE23D7142E814D1C21FF65FF0CE"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/GTS.cro",
+          "sha256": "3C9C7B5BF63E02884FD0144A564C6C250C35950594CC9962B76D2D4820D9AEF4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/GameClearSave.cro",
+          "sha256": "68DBD8EF3F1C667C117F2390260F217908CCBBE4BA62295C0FDD11D5F68441BB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/GameOver.cro",
+          "sha256": "AB1793652E1C8C44019E4923F4EE05C50529A71D6314FE00CB29D26080159660"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/GameSync.cro",
+          "sha256": "F5AA586808FA671D533176F6B97329751D49FF4655865C7DED78D151BB9C3A02"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/HeroSelect.cro",
+          "sha256": "08511158DCB6C4EDBF873520CE5FF9DA139A295D88AF8F3A83D161EBB74681F1"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/IshiguroTest.cro",
+          "sha256": "C8E6C62C44446372C88FFB907228546739497B46C6AA1A5B1C2B1FA72EF7C1FA"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/IslandTest.cro",
+          "sha256": "C1E9109A2B5A7CF15097267EA2AB1F55DF4F997F21C935A9818991066F1243DB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFesta.cro",
+          "sha256": "C61FF76FF5D1E625ECF7382FC94DE7E38D2C0D439A1B533D3919F6AE08F9BF14"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaAttractionListSelect.cro",
+          "sha256": "50E11609516A2D8A5E1D51BE1CD846DF0E0F5717BCE56E2DDFDE8BE943161525"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaAttractionResult.cro",
+          "sha256": "1635F725C9D97D191DED404AB0A9A57C513A1BD75B3774EF8DE238A7F717A6D8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaBeacon.cro",
+          "sha256": "0CF8939F9DEB51426F8B6FF5DF47BE4E6D90A92884CAFC54A46442454F2EC5B6"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaGlobalAttraction.cro",
+          "sha256": "819F184D4D3D1B66D560DC724C005341FF82EC56227C373805104982C1C41F27"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaOpenList.cro",
+          "sha256": "3C39568D95D444F3DA9B5FBF0E8E5255DCF9E8FC6D86C6BCF96912C9C0A22764"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerDetail.cro",
+          "sha256": "792DBF7D8B6C5D8C668838952FC6BD555AE2155F16BFF36DFD5F075FAA39B4B5"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerListSelect.cro",
+          "sha256": "AD66EAC1A6CC2D98437A546ED01BDA8CE3FDF2722FE731CB3CD17F01643A647A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerListSelectForScript.cro",
+          "sha256": "F3FAB617B3152A1A034362B95205BF969752AA2C43637A573E1E332342169A9C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerListSelectMulti.cro",
+          "sha256": "F5264AF3C5B6F01C57ABE99158EF8D3F16026BDA15F06C5D6C47E4F24BAB77C7"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerListShow.cro",
+          "sha256": "59FD097B702AAC9A0B7A84E84CBA9E8749846B513E5431D09974B3F6D7DFCAFE"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaProfile.cro",
+          "sha256": "FFD8977B6A9CE4AD84D105001CDDF19D2780F7039CD892FD763B781BC03F7AE3"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaSelectWord.cro",
+          "sha256": "024326368D3543D0BC4A5713FEC712887EA68A46CA2D1D87417517188843DD62"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaSubScreen.cro",
+          "sha256": "A8CEBF5E9A788E92353EF8217AEE60276D7821A4B18D8C18AD35B301AF9D27C9"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/KawadaTest.cro",
+          "sha256": "3E5B0F83E39C05CA0C7CB3A587D59D536823849297C085A7B0084713859AD4AD"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Kawaigari.cro",
+          "sha256": "9482A67D3B001390735A92F680637681E016C4096F64F5188AE86F23491A0F63"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Kisekae.cro",
+          "sha256": "45CD7C12C559B65EC08CC30C1F9CD44D2518747659908551287F5338F7C46B5A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/KisekaeData.cro",
+          "sha256": "7A6C3071494F9379D839451E3A11B027E63F3C769E8F6FAFB3F11B2D1A57EB9A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/LangSelect.cro",
+          "sha256": "341DCAF6594376D5DA81299DEAD47C145DC17EBB2BAC29F2B911E80D5876DA02"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/LayoutArcTest.cro",
+          "sha256": "5C9BAA5BE1C1201B5C2352E0F683D805A55EB418FE3C5F464A510565D8C8FF43"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Live.cro",
+          "sha256": "6F822B8922B57438783FA6F3280976506A3E68FA740E4A2453C372C6DA2B25AA"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MenuFrameTest.cro",
+          "sha256": "7364650E712BF6B88DE57A184922F4C62C304BE641E6F976A6C2E39F80CED1D1"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MiracleTrade.cro",
+          "sha256": "9A9EEB11EA641F153EB110720FB7AD541826B9AA94136C164132C4C3BA097E1C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MovieLib.cro",
+          "sha256": "EE0C1FF6502CB68CB92117C763D9915A516C813B08A1C7A1ECF4CE9667956AC1"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MutoTest.cro",
+          "sha256": "D2DE79B95DDCCFD10663C54DCF88032A2945CCFD305D553525D1DA9ADD424820"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MysteryGift.cro",
+          "sha256": "B1BF1F1DE69D3BE5CC3429469BD7C0C35C9FB7427BFB3A022EE096FB1AEA0700"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/NBR.cro",
+          "sha256": "63AD2989BF55094F3A49E6E51D0B85694DA36DB58F6E84E1D228E71338B9421D"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/NakahiroTest.cro",
+          "sha256": "404EA8F64DF4E36955E350A79BBEBEB00E395B4046A810B163F2D28ED488A89C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/NumberInput.cro",
+          "sha256": "6978009634D3BDA2BEE84FDA00935BD4B34CA409FE9EDBEC26AB06E1C62DEEB7"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/ObataTest.cro",
+          "sha256": "A87981ACF7AEBC5E7129449B9B55F6E6323C01F9978D9C00D9302CD257529A4A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Object.cro",
+          "sha256": "4A5C53C04289490930A848D76E03831C1D20254B6267A2D9F4824B312F7931BC"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/P2PTrade.cro",
+          "sha256": "8C53A775676F78425515730C6028B35D360F487A54796D07D51970926DA1242F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/ParurePokeList.cro",
+          "sha256": "C9862163A2DBC0724C583A6330668016F3169076DFE4BCC53894F31009EDFE22"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/PeteTest.cro",
+          "sha256": "0F0BD6BB9BF52B92760E4A20B04F531B8F80A0F35E894065977CF9AF8EA77759"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/PokeIconView.cro",
+          "sha256": "BF06B6786F0E36AEBEF623D6182B3F0254824A5AFB7D816AB91842E4B8B7D876"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/PokeViewer.cro",
+          "sha256": "641673C73874FBF416DBBA90E31E834B8AC49936F99F8E00458DFF5770627043"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/QRReader.cro",
+          "sha256": "8902D244B2F2F67DD0BCEBDDB6DE728B2AACB0BA20E995910E3836E9016E133D"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/QuickMatch.cro",
+          "sha256": "98D4C021C5F1E12EDC46025610EB75B29E36CE154A4EDFBEB7386BDAA2F410F7"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/RaderChart.cro",
+          "sha256": "6ADBCC993435C140CAF8806E20658C5EACC584B291091059E128DCE0D129A46C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/RegulationSelect.cro",
+          "sha256": "520592A1FC9D0EFF29A88F7877FD6B37F64A1232292F0F555A6735E8ECD1C629"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Resort.cro",
+          "sha256": "F408EC7C19BA62C57375F266AFB83F454783FC254F8656A206960178ED95A5E0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/RoTest.cro",
+          "sha256": "789667505CAC438FFC4ECD25FC42EF885C6C3CD811E525121C9222BE1D9C4A05"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SeqEditor.cro",
+          "sha256": "D288A6281606B186ADDD7AF2E6B67C9CDC9C5C530D47622056D2FC8566B94F77"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SequencePlayer.cro",
+          "sha256": "1315FFF7B3E2BD25BD0818643F145754006E256C730622C2AB22544807033154"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Shop.cro",
+          "sha256": "AA931902E88BAA9A2E03B406AB7DAAA5B3A003C39DB181C7850CC1BE83A577F0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SimpleAppTest.cro",
+          "sha256": "745C6ED969C6C71C3627A913B977F615B03DDA974235F5DEF13A175F0DB647F0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SoundTest.cro",
+          "sha256": "D6252FA50FB35FD6FE053E78D439DC01D6ED2A60BB96A543B14C01558DFD3037"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Staffroll.cro",
+          "sha256": "363AD2C01E5B23EFDDA819317FD6CD8FCB0AF54A80AEF26571DB461E8DB72604"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Status.cro",
+          "sha256": "A824F6DC9C1AA816A8A1B4AC2B63C59E25A200D1B20407E9CCCCD6FA750C6206"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/StatusUpper.cro",
+          "sha256": "2C6811E0CF350C10ECC2E11AB028B2B724114DE1BE0E1776AEEE5417A51E87F4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/StrInput.cro",
+          "sha256": "06AE82598C846A2F20F244DD31294CC280A7C1E066B6B7315036B1F6D1E33C37"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SuperTraining.cro",
+          "sha256": "5DA4845ADDBA879C33F9892BD8C9D7FA8DCFAD8F2976F5C860C1CDEA44D474A8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TakedaTest.cro",
+          "sha256": "89A0CD60D21EDC646E48FB255F025F2A6A4CF7D879C2B4D4B858BFA9E546A3C9"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TeamSelect.cro",
+          "sha256": "6B72E7875D1A1980509FA99DC54FC028E2E2458966EAE60D266AE2974CC203E4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Title.cro",
+          "sha256": "531219C2E386BF9C325D42DA7996C6B323055DEC57EB9E81ACBBC3A56B6B0314"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TitleMenu.cro",
+          "sha256": "38F0BC556E4AEFCC2CA2D47FAFA6919EB5FE309E9EF410B61C84C53A019705CE"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TownMap.cro",
+          "sha256": "6825F1E36E6E99D4FD451BB04CEC8904C40D316933CC4D7005C0D94F680079FA"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TownMapParts.cro",
+          "sha256": "06BAE2BD7A5A4DE5E2AD3F9F658A3E601E288408AC2086B5C3C4B1E3CB06CC3C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TrainerPass.cro",
+          "sha256": "152A7023425A567BD491DC1725E9F33C0C9A68D749D4924D77937E259E7830C8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TrainerPhoto.cro",
+          "sha256": "E4840098EBCDD5C7102AE16F1FDDC46A5D4E41753608C8EDF1F91F4DA72B8E11"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/UIUnitTest.cro",
+          "sha256": "A4913FB623CE4699CDC88B1BAAA3E1BA39198C1DBC3659A0AA89768B3057A71F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/WazaOmoidasi.cro",
+          "sha256": "9A9B2678B62BE9F0524761FBD80DC3C0865EDB30ED2FBAA70ED92C4D51E2C971"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/WazaOshie.cro",
+          "sha256": "7E738FDAA1C529AE9E34E92AED867755FADE58AF3F53AC4226E8A60B129AFCC0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Zukan.cro",
+          "sha256": "E209B996ED01A5CDB6B3525779DA6B41173ACD1370C5B2C96C31FAF6DF352987"
         }
       ]
     },
@@ -1495,7 +2331,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "2FC555B3C6CFF9099CC6291E14626F29E593AC6368CEB85A0EEF7AC8AFA14B35",
-    "documentSha256": "88C5D5776321C46D7114B70819C1C8B7B5058FA570D0B27705BCBFFD4F14EAA1"
+    "operationsSha256": "38D822E4B252045F01D272E5AE038E4177CB2071AFA1ED98F09C2F99A8D71E15",
+    "documentSha256": "93F95C68360A7EA63DAC9B9769CF719B9BFC89728ADC6488F447FD81862B1A97"
   }
 }

@@ -80,6 +80,11 @@ internal sealed class ProfileBatchView : UserControl
 
     private ProfileV2Document? _doc;
     private string _origin="";
+    // P2.2-J: the official catalog of this build, its profiles for the open project, and the official selection chosen (null for a user profile).
+    private readonly OfficialCatalogState _catalog;
+    private readonly ListBox _officialList=new(){BorderThickness=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Stretch,MaxHeight=220};
+    private IReadOnlyList<OfficialSelection> _officials=[];
+    private OfficialSelection? _official;
     private HashSet<string> _selection=new(StringComparer.Ordinal);
     private ProfileBatchPlan? _plan;
     private CancellationTokenSource? _run;
@@ -92,6 +97,8 @@ internal sealed class ProfileBatchView : UserControl
     internal ProfileBatchPlan? LastPlan=>_plan;
     internal ProfileBatchResult? LastResult {get;private set;}
     internal IReadOnlySet<string> Selection=>_selection;
+    internal IReadOnlyList<OfficialSelection> Officials=>_officials;
+    internal OfficialSelection? CurrentOfficial=>_official;
     internal string StatusText=>_status.Text;
     internal bool Running=>_run is not null;
     internal Button? BuildButton=>_buildButton;
@@ -111,9 +118,10 @@ internal sealed class ProfileBatchView : UserControl
     internal event Action<bool>? RunningChanged;
     internal void Notice(string text)=>_status.Text=text;
 
-    internal ProfileBatchView(GameProjectSession project,ProfileLibrary? library=null,ProfileExecutorRegistry? executors=null,ProfileBatch.RebuildRom? rebuild=null)
+    internal ProfileBatchView(GameProjectSession project,ProfileLibrary? library=null,ProfileExecutorRegistry? executors=null,ProfileBatch.RebuildRom? rebuild=null,
+        OfficialCatalogState? officialCatalog=null)
     {
-        _project=project;_library=library??new ProfileLibrary(ProfileLibrary.DefaultRoot);_engine=new ProfileBatch(project,executors,null,rebuild);
+        _project=project;_catalog=officialCatalog??OfficialCatalogResources.Current;_library=library??new ProfileLibrary(ProfileLibrary.DefaultRoot);_engine=new ProfileBatch(project,executors,null,rebuild);
         _overall=Bar();_rom=Bar();
         SetResourceReference(BackgroundProperty,"Bg");
         foreach(var t in new[]{_status,_selectionText,_seedHelp,_step})t.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");
@@ -142,6 +150,15 @@ internal sealed class ProfileBatchView : UserControl
         _list.SetResourceReference(BackgroundProperty,"ListSurface");_list.SetResourceReference(ForegroundProperty,"TextMain");
         AutomationProperties.SetName(_list,"Perfiles de la biblioteca para el lote");
         _list.SelectionChanged+=(_,_)=>{if(!_syncing&&_list.SelectedItem is ListBoxItem {Tag:ProfileLibraryEntry {Document:{} d}})Show(d,"library");};
+        // P2.2-J: the official profiles of this project, above the library (read-only; the add-ons are chosen in the «Perfil» card).
+        var officials=new StackPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(officials,Dock.Top);side.Children.Add(officials);
+        officials.Children.Add(Caption("Oficiales"));
+        _officialList.SetResourceReference(BackgroundProperty,"ListSurface");_officialList.SetResourceReference(ForegroundProperty,"TextMain");
+        ScrollViewer.SetHorizontalScrollBarVisibility(_officialList,ScrollBarVisibility.Disabled);
+        AutomationProperties.SetName(_officialList,"Perfiles oficiales para el lote");
+        _officialList.SelectionChanged+=(_,_)=>{if(!_syncing&&_officialList.SelectedItem is ListBoxItem {Tag:OfficialSelection o})ShowOfficial(o);};
+        var officialPanel=Panel(_officialList);officialPanel.Padding=new Thickness(4);officials.Children.Add(officialPanel);
+        officials.Children.Add(Caption("Biblioteca"));
         var listPanel=Panel(EditorPresentation.EmptyState(_list,"No hay perfiles en la biblioteca","Crea perfiles en la sección Perfiles o importa uno aquí."));listPanel.Padding=new Thickness(4);
         side.Children.Add(listPanel);
 
@@ -214,6 +231,7 @@ internal sealed class ProfileBatchView : UserControl
         _syncing=true;
         try
         {
+            FillOfficials();
             _list.Items.Clear();
             foreach(var e in _library.List().Where(e=>e.Document is not null))
             {
@@ -229,10 +247,63 @@ internal sealed class ProfileBatchView : UserControl
         finally{_syncing=false;}
     }
 
+    /// <summary>The official profiles of the open project's family and title, each with its default selection (as in the profile manager).</summary>
+    private void FillOfficials()
+    {
+        var list=new List<OfficialSelection>();
+        if(_catalog.Catalog is {} catalog)
+        {
+            string family="";
+            try{family=ProfileTarget.Of(_project).Family;}catch(Exception e)when(e is InvalidOperationException or IOException){}
+            ulong? title=OfficialCatalog.TitleIdOf(_project);
+            foreach(var p in catalog.Manifest.Profiles.Where(p=>p.Families.Any(f=>f.Family==family)))
+                try{list.Add(catalog.Select(p.Key,family,title,[]));}
+                catch(OfficialCatalogException){}
+        }
+        _officials=list;
+        _officialList.Items.Clear();
+        foreach(var o in list)
+        {
+            var item=new StackPanel{Margin=new Thickness(4,3,4,3)};
+            item.Children.Add(Text(o.Profile.Name,13,true));
+            item.Children.Add(Soft(o.Profile.Key+" · "+o.Selection.Count+" operaciones"+(o.Reduced?" · reducido":""),0,0));
+            var entry=new ListBoxItem{Content=item,Tag=o};AutomationProperties.SetName(entry,o.Profile.Name+" (oficial)");
+            _officialList.Items.Add(entry);
+            if(_official?.Profile.Key==o.Profile.Key)_officialList.SelectedItem=entry;
+        }
+        if(_officialList.Parent is FrameworkElement panel&&panel.Parent is FrameworkElement host)host.Visibility=list.Count>0?Visibility.Visible:Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// An official profile for the batch (P2.2-J): its default selection, or the one of the add-ons chosen, read-only; a new batch seed each
+    /// time (D-02), and the profile's own seeds, as the profile manager runs it.
+    /// </summary>
+    internal void ShowOfficial(OfficialSelection s)
+    {
+        if(Busy())return;
+        _doc=s.Document;_origin="official";_repeatOf=null;_official=s;
+        _selection=s.Selection.ToHashSet(StringComparer.Ordinal);
+        _master.Text="";_master.IsEnabled=true;_seedsProfile.IsChecked=true;_seedsNew.IsEnabled=false;
+        _baseName.Text=SafeName(s.Profile.Name);
+        _syncing=true;try{_list.SelectedItem=null;}finally{_syncing=false;}
+        ShowProfile();Invalidate();UpdateSeedHelp();
+        _status.Text="Perfil oficial «"+s.Profile.Name+"» elegido"+(s.Addons.Count>0?" con "+string.Join(", ",AddonNames(s)):"")+". Planifica el lote antes de generar.";
+    }
+
+    /// <summary>Chooses the add-ons of the official profile shown; a refused combination keeps the selection as it was.</summary>
+    internal void SetAddons(IReadOnlyCollection<string> addons)
+    {
+        if(Busy()||_official is not {} s||_catalog.Catalog is not {} catalog)return;
+        try{ShowOfficial(catalog.Select(s.Profile.Key,s.Family.Family,OfficialCatalog.TitleIdOf(_project),addons));}
+        catch(OfficialCatalogException e){ShowProfile();_status.Text="No se puede usar esa combinación ("+e.Code+"): "+e.Message;}
+    }
+    private static IEnumerable<string> AddonNames(OfficialSelection s)=>s.Addons.Select(k=>s.Profile.Addons.FirstOrDefault(a=>a.Key==k)?.Name??k);
+
     internal void Show(ProfileV2Document d,string origin)
     {
         if(Busy())return;
-        _doc=d;_origin=origin;_repeatOf=null;
+        _doc=d;_origin=origin;_repeatOf=null;_official=null;
+        _syncing=true;try{_officialList.SelectedItem=null;}finally{_syncing=false;}
         _selection=d.Operations.Where(o=>ProfileExecutorRegistry.Default.Find(o.Type) is not null).Select(o=>o.Id).ToHashSet(StringComparer.Ordinal);
         // A selection that the profile itself forbids starts complete; the user narrows it with the dependency-aware toggle.
         if(ProfileV2.SelectionProblem(d,_selection) is not null)_selection=d.Operations.Select(o=>o.Id).ToHashSet(StringComparer.Ordinal);
@@ -255,15 +326,17 @@ internal sealed class ProfileBatchView : UserControl
         var d=_doc;
         _profileInfo.Children.Add(Text(d.Name,16,true));
         _profileInfo.Children.Add(Soft(string.Join(" · ",ShareableProfile.GameTitle(d.Target.Family),d.Operations.Length+(d.Operations.Length==1?" operación":" operaciones"),
-            "Cobertura "+(d.Coverage.Level=="complete"?"completa":"parcial"),"Semilla: "+SeedPolicy(d),_origin=="library"?"Biblioteca":_origin=="manifest"?"Informe de un lote":"Importado sin guardar"),0,4));
+            "Cobertura "+(d.Coverage.Level=="complete"?"completa":"parcial"),"Semilla: "+SeedPolicy(d),_origin=="library"?"Biblioteca":_origin=="manifest"?"Informe de un lote":_origin=="official"?"Oficial":"Importado sin guardar"),0,4));
         bool compatible=d.Target.Platform=="3ds"&&d.Target.Family.Equals(_project.GameName,StringComparison.OrdinalIgnoreCase);
+        if(_official is {} official)OfficialInfo(official);
         if(!compatible)_profileInfo.Children.Add(Problem("Este perfil es de "+ShareableProfile.GameTitle(d.Target.Family)+" y el proyecto es "+ShareableProfile.GameTitle(_project.GameName)+": no se puede usar en este lote."));
         if(_planButton is not null)_planButton.IsEnabled=compatible&&_run is null&&!_planning;
         int order=0;
         foreach(var op in d.Operations)
         {
             bool runnable=ProfileExecutorRegistry.Default.Find(op.Type) is not null;
-            var box=new CheckBox{IsChecked=_selection.Contains(op.Id),Tag=op.Id,Margin=new Thickness(0,2,0,2),IsEnabled=runnable};
+            // An official profile's operations follow its add-ons: they are shown, not toggled one by one.
+            var box=new CheckBox{IsChecked=_selection.Contains(op.Id),Tag=op.Id,Margin=new Thickness(0,2,0,2),IsEnabled=runnable&&_official is null};
             var label=new StackPanel();label.Children.Add(Text($"{++order}. {op.Title}",13,false));
             label.Children.Add(Soft(SeedKind(op)+(runnable?"":" · sin ejecutor en esta versión"),0,0));
             box.Content=label;box.SetResourceReference(ForegroundProperty,"TextMain");
@@ -272,6 +345,29 @@ internal sealed class ProfileBatchView : UserControl
             _operations.Children.Add(box);
         }
         UpdateSelectionText(null);
+    }
+
+    /// <summary>The catalog, the add-ons with their check boxes and the warnings of the official selection (reduced family, H-01, add-ons).</summary>
+    private void OfficialInfo(OfficialSelection s)
+    {
+        _profileInfo.Children.Add(Soft("Oficial · catálogo "+(_catalog.Catalog?.Manifest.CatalogVersion??"")+" · documento "+s.Entry.File+" · solo lectura: las operaciones dependen de los complementos.",0,4));
+        foreach(string w in s.Warnings)_profileInfo.Children.Add(Warning("⚠  "+w));
+        var applicable=s.Profile.Addons.Where(a=>a.Families.Contains(s.Family.Family)).ToArray();
+        if(applicable.Length==0){_profileInfo.Children.Add(Soft("Sin complementos para "+ShareableProfile.GameTitle(s.Family.Family)+".",4,0));return;}
+        _profileInfo.Children.Add(Caption("Complementos"));
+        foreach(var a in applicable)
+        {
+            var box=new CheckBox{Content=a.Name,IsChecked=s.Addons.Contains(a.Key),Margin=new Thickness(0,2,0,2)};
+            box.SetResourceReference(ForegroundProperty,"TextMain");AutomationProperties.SetName(box,"Complemento "+a.Name);
+            string key=a.Key;
+            box.Click+=(_,_)=>
+            {
+                var keys=new HashSet<string>(s.Addons,StringComparer.Ordinal);
+                if(box.IsChecked==true)keys.Add(key);else keys.Remove(key);
+                SetAddons(keys);
+            };
+            _profileInfo.Children.Add(box);
+        }
     }
 
     private void Toggle(string id,bool on)
@@ -301,6 +397,7 @@ internal sealed class ProfileBatchView : UserControl
             "Nuevas semillas, mismas reglas: en cada ROM, las semillas registradas pasan a derivarse de la semilla de la ROM y los flujos heredados reciben una semilla nueva derivada de ella. Operaciones, configuración y orden no cambian; el perfil guardado tampoco.":
             "Semillas del perfil: las operaciones que derivan su semilla cambian en cada ROM; las semillas registradas y los flujos incorporados se reproducen igual en todas las ROMs.";
         if(d.Seed.Scheme==pk3DS.Core.Randomizers.DrSeed.Scheme&&d.Seed.Policy==ProfileV2.Fixed)text+=" El perfil tiene semilla fija: el lote usa la suya.";
+        if(_official is not null)text+=" Perfil oficial: semilla del lote nueva si la dejas vacía, como el gestor; las MT, tutores y tiendas Gen7 conservan su semilla registrada (H-01).";
         _seedHelp.Text=text;
     }
 
@@ -318,7 +415,8 @@ internal sealed class ProfileBatchView : UserControl
         }
         var selection=_selection.Count==_doc.Operations.Length?null:_doc.Operations.Where(o=>_selection.Contains(o.Id)).Select(o=>o.Id).ToArray();
         return new(_doc,selection,count,_master.Text.Trim().Length>0?_master.Text.Trim():null,_seedsNew.IsChecked==true?ProfileBatchSeeds.Regenerate:ProfileBatchSeeds.Profile,
-            _destination.Text.Trim(),_baseName.Text.Trim(),_trimmed.IsChecked==true,_keep.IsChecked==true){Only=only};
+            _destination.Text.Trim(),_baseName.Text.Trim(),_trimmed.IsChecked==true,_keep.IsChecked==true)
+            {Only=only,Official=_official is {} o&&_catalog.Catalog is {} c?(o,c.Manifest.CatalogVersion):null};
     }
 
     /// <summary>

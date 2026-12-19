@@ -6,10 +6,10 @@
   "author": "Definitive Randomizer",
   "description": "Perfil oficial OF-06 (X). Entrenadores con sus especies originales y movimientos, objetos y estad\u00EDsticas de nivel competitivo en todas las categor\u00EDas, IV e IA m\u00E1ximos y seis Pok\u00E9mon; salvajes progresivos (curva Est\u00E1ndar) y mejoras de calidad de vida. En Gen6 las tiendas venden Caramelos Raros y plumas EV. Los entrenadores Gen6 usan la tabla instalada de entrenadores como evidencia; los movesets mejorados tienen la probabilidad fija (D-04). Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-19T00:00:00Z",
-  "modifiedUtc": "2026-12-19T00:00:00Z",
+  "modifiedUtc": "2026-12-20T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of05"
+    "version": "2026.12-of06"
   },
   "target": {
     "platform": "3ds",
@@ -476,6 +476,199 @@
       ]
     },
     {
+      "id": "42652e29-f97f-817e-9938-00742dfbaf5d",
+      "type": "trainers.randomize",
+      "algo": "trainers.randomize@1",
+      "title": "Randomizar Entrenadores",
+      "config": {
+        "Controls": {
+          "BST.0.FullRandom": 0,
+          "BST.0.MaxBST": 320,
+          "BST.0.MaxLevel": 10,
+          "BST.0.MinBST": 180,
+          "BST.0.MinLevel": 1,
+          "BST.1.FullRandom": 0,
+          "BST.1.MaxBST": 380,
+          "BST.1.MaxLevel": 20,
+          "BST.1.MinBST": 220,
+          "BST.1.MinLevel": 11,
+          "BST.2.FullRandom": 0,
+          "BST.2.MaxBST": 450,
+          "BST.2.MaxLevel": 30,
+          "BST.2.MinBST": 280,
+          "BST.2.MinLevel": 21,
+          "BST.3.FullRandom": 0,
+          "BST.3.MaxBST": 520,
+          "BST.3.MaxLevel": 40,
+          "BST.3.MinBST": 340,
+          "BST.3.MinLevel": 31,
+          "BST.4.FullRandom": 0,
+          "BST.4.MaxBST": 580,
+          "BST.4.MaxLevel": 50,
+          "BST.4.MinBST": 400,
+          "BST.4.MinLevel": 41,
+          "BST.5.FullRandom": 0,
+          "BST.5.MaxBST": 680,
+          "BST.5.MaxLevel": 100,
+          "BST.5.MinBST": 480,
+          "BST.5.MinLevel": 51,
+          "CB_Moves": 0,
+          "CHK_6PKM": 1,
+          "CHK_BST": 1,
+          "CHK_BanBadItems": 0,
+          "CHK_BetterMovesets": 1,
+          "CHK_Damage": 1,
+          "CHK_E": 0,
+          "CHK_ForceFullyEvolved": 0,
+          "CHK_ForceHighPower": 1,
+          "CHK_G1": 1,
+          "CHK_G2": 1,
+          "CHK_G3": 1,
+          "CHK_G4": 1,
+          "CHK_G5": 1,
+          "CHK_G6": 1,
+          "CHK_GymE4Only": 0,
+          "CHK_GymTrainers": 0,
+          "CHK_IgnoreSpecialClass": 0,
+          "CHK_ItemClause": 0,
+          "CHK_L": 0,
+          "CHK_Level": 0,
+          "CHK_LevelCaps": 0,
+          "CHK_MaxDiffAI": 1,
+          "CHK_MaxDiffPKM": 1,
+          "CHK_NoFixedDamage": 1,
+          "CHK_OnlySingles": 0,
+          "CHK_ProgressiveBST": 0,
+          "CHK_RandomAbilities": 0,
+          "CHK_RandomClass": 0,
+          "CHK_RandomDoubleBattles": 0,
+          "CHK_RandomGift": 1,
+          "CHK_RandomItems": 1,
+          "CHK_RandomMegaForm": 0,
+          "CHK_RandomPKM": 1,
+          "CHK_STAB": 1,
+          "CHK_StoryMEvos": 1,
+          "CHK_TypeTheme": 0,
+          "GlobalCaps.ApplyPrevious": 1,
+          "GlobalCaps.CurvePower": 160,
+          "GlobalCaps.PreviousGap": 2,
+          "GlobalCaps.ResetUnlisted": 1,
+          "GlobalCaps.Story": 0,
+          "GlobalCaps.StoryVersion": 2,
+          "GlobalItems.Boss": 1,
+          "GlobalItems.Important": 1,
+          "GlobalItems.Normal": 1,
+          "GlobalItems.QualityBoss": 2,
+          "GlobalItems.QualityImportant": 2,
+          "GlobalItems.QualityNormal": 2,
+          "GlobalItems.Smart": 1,
+          "GlobalMoves.BetterBoss": 1,
+          "GlobalMoves.BetterChance": 100,
+          "GlobalMoves.BetterImportant": 1,
+          "GlobalMoves.BetterNormal": 1,
+          "GlobalMoves.IncludeTMs": 1,
+          "GlobalMoves.MovePower": 0,
+          "GlobalMoves.MovePowerGuarantee": 0,
+          "GlobalMoves.ResetUnlisted": 1,
+          "GlobalMoves.StrongBoss": 1,
+          "GlobalMoves.StrongImportant": 1,
+          "GlobalMoves.StrongNormal": 1,
+          "GlobalMoves.StrongStat": 1,
+          "GlobalMoves.Tolerance": 15,
+          "NUD_Damage": 2,
+          "NUD_DoubleBattleChance": 15,
+          "NUD_ForceFullyEvolved": 50,
+          "NUD_ForceHighPower": 50,
+          "NUD_GiftPercent": 15,
+          "NUD_Level": 100,
+          "NUD_RMax": 6,
+          "NUD_RMin": 1,
+          "NUD_STAB": 2,
+          "Rule.1.CapUse": 0,
+          "Rule.1.EV": -1,
+          "Rule.1.LevelCap": 0,
+          "Rule.1.Mega": 0,
+          "Rule.1.MoveUse": 0,
+          "Rule.1.Nerf": 0,
+          "Rule.1.Status": 1
+        },
+        "Scope": "All",
+        "TemplateSha256": "348758717D541C8C60BECD9659DD04123FCCE5810B93FEC0B6C560702CE51662"
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [
+        "348758717D541C8C60BECD9659DD04123FCCE5810B93FEC0B6C560702CE51662"
+      ],
+      "requires": [
+        "game:xy"
+      ],
+      "after": [
+        "807a5922-0580-8de8-8cfe-c4a9d3692e31",
+        "8848fffc-892a-8771-ab06-0db5645a06d7"
+      ],
+      "conflicts": [
+        "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+      ],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "29E1B9EACAA75DC6C967347679AA009F778996608640483922ADAAF443FDF12B",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "2CD1742B6074A53C73C649919906473DD32C4A6C93DF5D71AA2AFF589C9D3274"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/8",
+          "sha256": "695F08FD2543AACF715816E4A05D2A818938CFB304158C97CBC7121D44005B22"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/0",
+          "sha256": "3F4E4987C05D0CF3F0FB669890A246825A8B99F32B4F7AF2247CAC56C043C385"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/1/2",
+          "sha256": "2C47E7AEA1FC9D434FB96F282E478D265D9C34C4CA0481EAE3E4F6E3229FABE4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/1/3",
+          "sha256": "797A9B94FF6846B61527C386537006125E94D59E929D319725E1A03C5CF6961C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/1/4",
+          "sha256": "DB997CCF93EF5520DAC813AF0DEF23BE77FB373D83A211DE80F2E298C59D60B0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/1/5",
+          "sha256": "934A4E28675B478CCE9E3DB876BC11AF52A80FD821F3F829241056EF0EFF614A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/1/8",
+          "sha256": "D1BFCBC0FB6505210164F329843F29D435CC5ABA9B8E4C77DE68DD3095BF8933"
+        },
+        {
+          "kind": "file",
+          "ref": "external:trainer_held_items.txt",
+          "sha256": "9C7FE68DBC1C85C457D25971DC5B9AAE63AD12F73A215797A46913A2F67E708B"
+        }
+      ]
+    },
+    {
       "id": "e9947a73-03c9-85af-a326-127c2b3ab854",
       "type": "shops.presets",
       "algo": "shops.presets@1",
@@ -599,7 +792,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "1B2EAF1FF9B15B6C9ACD9383979572F112EDFC5F0B5A909A5D2640AAE9A4757D",
-    "documentSha256": "669E87FC29B002CE3BC35C64C07C6FE9935FAAE7028DA7ED84A0716EB37084E3"
+    "operationsSha256": "1961F005769F436F0A45F49CDEA0DC70186BA4DA54306408A400AC391B136811",
+    "documentSha256": "F210B415970D39FA96A7A602B44158BD0AEB63342A71259747957A6FCD3AB353"
   }
 }
