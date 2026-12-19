@@ -1,0 +1,2357 @@
+{
+  "format": "definitive-randomizer-profile",
+  "version": 2,
+  "id": "6474560d-2f37-85df-8b1d-3068e2dc9772",
+  "name": "Chaos Randomizer",
+  "author": "Definitive Randomizer",
+  "description": "Perfil oficial OF-07 (S/M). Todo aleatorio: tipos y categor\u00EDas de movimientos, estad\u00EDsticas, tipos, habilidades y compatibilidades de los Pok\u00E9mon, evoluciones, movimientos por nivel y huevo, MT y tutores, salvajes, est\u00E1ticos, intercambios, entrenadores, tiendas, objetos de campo y Pickup. Conserva las protecciones t\u00E9cnicas. En Sol/Luna y Ultra Sol/Ultra Luna, las MT, los tutores de Ultra Sol/Ultra Luna y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n. Semilla nueva en cada ejecuci\u00F3n.",
+  "createdUtc": "2026-12-19T00:00:00Z",
+  "modifiedUtc": "2026-12-19T00:00:00Z",
+  "generator": {
+    "name": "Definitive Randomizer",
+    "version": "2026.12-of05"
+  },
+  "target": {
+    "platform": "3ds",
+    "family": "SM",
+    "generation": 7,
+    "games": [
+      "S",
+      "M"
+    ]
+  },
+  "compatibility": {
+    "minApp": "1.1.0-preview.4",
+    "algorithms": {
+      "egg-moves.randomize": 1,
+      "encounters.randomize": 1,
+      "evolutions.randomize": 1,
+      "evolutions.remove-trade": 1,
+      "field-items.randomize": 1,
+      "level-up-moves.randomize": 1,
+      "machines.compatibility": 1,
+      "machines.randomize": 1,
+      "moves.randomize": 1,
+      "personal.randomize": 1,
+      "pickup.randomize": 1,
+      "shops.randomize": 1,
+      "statics.randomize": 1,
+      "trainers.randomize": 1
+    }
+  },
+  "seed": {
+    "scheme": "dr-seed-1",
+    "policy": "per-run"
+  },
+  "operations": [
+    {
+      "id": "3f770aff-9bfe-8193-b13d-2904c6828c82",
+      "type": "moves.randomize",
+      "algo": "moves.randomize@1",
+      "title": "Randomizar movimientos",
+      "config": {
+        "Action": "MoveRandomize",
+        "Scope": "All",
+        "MoveTypes": true,
+        "MoveCategories": true,
+        "TypeCount": 18
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "14A133FB145039F579E7FD35DF43B4D36113E5D6AADE4C4731AB1C89B388464D",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/1",
+          "sha256": "F33C14306E46028FB8AB54E6A88E3D42E79F7D2539765FF5A7D0FB8192D4EE3C"
+        }
+      ]
+    },
+    {
+      "id": "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+      "type": "personal.randomize",
+      "algo": "personal.randomize@1",
+      "title": "Randomizar Pok\u00E9mon",
+      "config": {
+        "Action": "PersonalRandomize",
+        "Scope": "All",
+        "Stats": true,
+        "Shuffle": false,
+        "StatSlots": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "Deviation": 50,
+        "Types": true,
+        "SingleTypeChance": 40,
+        "Abilities": true,
+        "WonderGuard": false,
+        "Items": true,
+        "Catch": false,
+        "Eggs": true,
+        "SameEggChance": 50,
+        "Tms": true,
+        "Hms": false,
+        "TypeTutors": true,
+        "SpecialTutors": false,
+        "BanTraps": true
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "8AC716FF1EE6E024479090AF79BD69C2B1DF4AE4FDF30665220741AE2BF192FD",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "CB563BA56ECAEED2A92F91037224AB459C9E1EDA5ECFD5CA6CF3605175B597E3"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "EE1A908349B65155FF21C01FFEB9C30AAAA50A85F12882BB74FC249201245487"
+        }
+      ]
+    },
+    {
+      "id": "cba09fc8-01e8-8f65-99d5-b299302b964b",
+      "type": "evolutions.remove-trade",
+      "algo": "evolutions.remove-trade@1",
+      "title": "Evoluciones \u00B7 motor original",
+      "config": {
+        "Options": {
+          "Operation": 3
+        },
+        "Scope": "All"
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [
+        "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "B6776C19819F32CF47722956D1A1D0059787E4C2EDD46F868DD70D32EFF24748",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/4",
+          "sha256": "6DA137D43494146C0EEB9A8309E918DEA058D71A5D55B50B1C959E8690B6C249"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "834C24AA697B56ECCE262C146DA4F6B5274607C1B7755642095A49B9B489C5ED"
+        }
+      ]
+    },
+    {
+      "id": "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+      "type": "evolutions.randomize",
+      "algo": "evolutions.randomize@1",
+      "title": "Evoluciones \u00B7 motor original",
+      "config": {
+        "Options": {
+          "Events": 0,
+          "Experience": 0,
+          "Legends": 0,
+          "Operation": 1,
+          "OriginalBST": 0,
+          "Type": 0
+        },
+        "Scope": "All"
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [
+        "cba09fc8-01e8-8f65-99d5-b299302b964b",
+        "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "9C73A8221E0E1AFBF9C6225B34FB2AEA86DBB697E4F15E9480EB6536BF7AAEC6",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/4",
+          "sha256": "4BD8D0F38F0B7BAB404E5FD323B2A44EF3B2BADADFB3E7476256D55A03B64A1A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "834C24AA697B56ECCE262C146DA4F6B5274607C1B7755642095A49B9B489C5ED"
+        }
+      ]
+    },
+    {
+      "id": "9387a4e5-a732-8ed0-881f-98c51af15755",
+      "type": "level-up-moves.randomize",
+      "algo": "level-up-moves.randomize@1",
+      "title": "Randomizar todos",
+      "config": {
+        "Scope": "All",
+        "Settings": {
+          "AllowHms": false,
+          "BiasByType": false,
+          "StabPercent": 25,
+          "Expand": false,
+          "ExpandTo": 12,
+          "StartWithFour": true,
+          "Spread": false,
+          "SpreadTo": 60,
+          "ExcludeFixedDamage": true,
+          "ScalePowerByLevel": false
+        },
+        "Exclusions": [
+          49,
+          82,
+          165,
+          166,
+          226,
+          621,
+          622,
+          623,
+          624,
+          625,
+          626,
+          627,
+          628,
+          629,
+          630,
+          631,
+          632,
+          633,
+          634,
+          635,
+          636,
+          637,
+          638,
+          639,
+          640,
+          641,
+          642,
+          643,
+          644,
+          645,
+          646,
+          647,
+          648,
+          649,
+          650,
+          651,
+          652,
+          653,
+          654,
+          655,
+          656,
+          657,
+          658,
+          695,
+          696,
+          697,
+          698,
+          699,
+          700,
+          701,
+          702,
+          703,
+          719
+        ]
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [
+        "3f770aff-9bfe-8193-b13d-2904c6828c82",
+        "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "0BD96587F56FB2651ADA65994C5AD1D6788A5135A5C4BD4459BD42A69B2A279C",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/1",
+          "sha256": "3DB7ED2244C2D17DC583DAF89F6E7158299435F71004B6A71605E2A9CC4B83F7"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/3",
+          "sha256": "BFC48C3856C9A08B64605E0EDB0109A8461FAF9620D81B1CCC4BD23475BB90B2"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "834C24AA697B56ECCE262C146DA4F6B5274607C1B7755642095A49B9B489C5ED"
+        }
+      ]
+    },
+    {
+      "id": "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+      "type": "egg-moves.randomize",
+      "algo": "egg-moves.randomize@1",
+      "title": "Randomizar Egg Moves",
+      "config": {
+        "Options": {
+          "Count": 18,
+          "Expand": 0,
+          "STAB": 0,
+          "STABPercent": 33
+        },
+        "Scope": "All",
+        "BannedMoves": [
+          165,
+          621,
+          464,
+          622,
+          623,
+          624,
+          625,
+          626,
+          627,
+          628,
+          629,
+          630,
+          631,
+          632,
+          633,
+          634,
+          635,
+          636,
+          637,
+          638,
+          639,
+          640,
+          641,
+          642,
+          643,
+          644,
+          645,
+          646,
+          647,
+          648,
+          649,
+          650,
+          651,
+          652,
+          653,
+          654,
+          655,
+          656,
+          657,
+          658,
+          695,
+          696,
+          697,
+          698,
+          699,
+          700,
+          701,
+          702,
+          703,
+          719,
+          723,
+          724,
+          725,
+          726,
+          727,
+          728
+        ]
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [
+        "3f770aff-9bfe-8193-b13d-2904c6828c82",
+        "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "225A3A606C840DB160BAFA062C2A4DEC493424676F5C3814848EC615EFCCBDBD",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/1",
+          "sha256": "3DB7ED2244C2D17DC583DAF89F6E7158299435F71004B6A71605E2A9CC4B83F7"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/2",
+          "sha256": "E5296AB51467E6687011F2EF4035FB48B5D8B4D0E5CE91D013A9FAA755EE9801"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "834C24AA697B56ECCE262C146DA4F6B5274607C1B7755642095A49B9B489C5ED"
+        }
+      ]
+    },
+    {
+      "id": "10d9763c-b240-89f6-8753-eb63be0ae7b0",
+      "type": "machines.randomize",
+      "algo": "machines.randomize@1",
+      "title": "Editar MT",
+      "config": {
+        "Seeds": [
+          1750967083
+        ],
+        "Excluded": [
+          165,
+          621,
+          166,
+          226
+        ],
+        "ExcludeZMoves": true,
+        "SynchronizeDescriptions": false,
+        "ManualBefore": [],
+        "ManualAfter": {
+          "Action": "manual",
+          "Edits": [],
+          "Classification": "after-random",
+          "RequiresPreconditions": true,
+          "AfterRandom": []
+        },
+        "Draws": [
+          {
+            "Scheme": "dr-seed-1",
+            "Master": "16506098684439",
+            "Seed32": 1750967083,
+            "Isolation": "scoped",
+            "Streams": [],
+            "Derivation": {
+              "Mode": "derived",
+              "Rom": null,
+              "RomSeed": "16506098684439",
+              "Operation": "10d9763c-b240-89f6-8753-eb63be0ae7b0",
+              "Effective": "10434650657852158039",
+              "Generator": "system-random-int32-v1",
+              "Streams": []
+            }
+          }
+        ]
+      },
+      "rng": {
+        "mode": "explicit",
+        "seed": {
+          "scheme": "dr-seed-1",
+          "master": "16506098684439",
+          "seed32": 1750967083,
+          "isolation": "scoped",
+          "streams": [],
+          "derivation": {
+            "mode": "derived",
+            "rom": null,
+            "romSeed": "16506098684439",
+            "operation": "10d9763c-b240-89f6-8753-eb63be0ae7b0",
+            "effective": "10434650657852158039",
+            "generator": "system-random-int32-v1",
+            "streams": []
+          }
+        }
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [
+        "3f770aff-9bfe-8193-b13d-2904c6828c82"
+      ],
+      "conflicts": [],
+      "preconditions": [
+        {
+          "kind": "record",
+          "ref": "ExeFS/.code.bin@0x49795A\u002B200",
+          "sha256": "DC483D426DF19B2DBE820ADFB06E863E5663B9F387A0D00251A261AEC16753F3"
+        }
+      ],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "6A9CA9D7C5EA6088F00C86B19AFFED647D4AD03481614FA5ACC4B09D03D365C3",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "CB563BA56ECAEED2A92F91037224AB459C9E1EDA5ECFD5CA6CF3605175B597E3"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/1",
+          "sha256": "3DB7ED2244C2D17DC583DAF89F6E7158299435F71004B6A71605E2A9CC4B83F7"
+        }
+      ]
+    },
+    {
+      "id": "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+      "type": "machines.compatibility",
+      "algo": "machines.compatibility@1",
+      "title": "TM Sanity y TM Follow Evolutions",
+      "config": {
+        "Sanity": true,
+        "FollowEvolutions": true
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [
+        "10d9763c-b240-89f6-8753-eb63be0ae7b0",
+        "9387a4e5-a732-8ed0-881f-98c51af15755",
+        "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+        "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "27A27C28870CE013A5BDE2851F9779CB65557440EFC53496FDCA994BE202C593",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "196510522CA5E0AF47BBCEE75E5645FB7D6BF920375EB0412203E93F8E6C7602"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/3",
+          "sha256": "36ACC3D4B9D5C84688AF609C2979200330553AB06D26482756D7D0C6A152ED3E"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/4",
+          "sha256": "DB7195F1F6B6349479A6E7CB61B167A0F0299E266D846D44BC7160726D46ECF8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "834C24AA697B56ECCE262C146DA4F6B5274607C1B7755642095A49B9B489C5ED"
+        }
+      ]
+    },
+    {
+      "id": "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+      "type": "encounters.randomize",
+      "algo": "encounters.randomize@1",
+      "title": "Randomizar Encuentros",
+      "config": {
+        "Options": {
+          "AllCanCallAllies": 0,
+          "AlolanForms": 1,
+          "BST": 30,
+          "BST.0.FullRandom": 0,
+          "BST.0.MaxBST": 320,
+          "BST.0.MaxLevel": 10,
+          "BST.0.MinBST": 180,
+          "BST.0.MinLevel": 1,
+          "BST.1.FullRandom": 0,
+          "BST.1.MaxBST": 380,
+          "BST.1.MaxLevel": 20,
+          "BST.1.MinBST": 220,
+          "BST.1.MinLevel": 11,
+          "BST.2.FullRandom": 0,
+          "BST.2.MaxBST": 450,
+          "BST.2.MaxLevel": 30,
+          "BST.2.MinBST": 280,
+          "BST.2.MinLevel": 21,
+          "BST.3.FullRandom": 0,
+          "BST.3.MaxBST": 520,
+          "BST.3.MaxLevel": 40,
+          "BST.3.MinBST": 340,
+          "BST.3.MinLevel": 31,
+          "BST.4.FullRandom": 0,
+          "BST.4.MaxBST": 580,
+          "BST.4.MaxLevel": 50,
+          "BST.4.MinBST": 400,
+          "BST.4.MinLevel": 41,
+          "BST.5.FullRandom": 0,
+          "BST.5.MaxBST": 680,
+          "BST.5.MaxLevel": 100,
+          "BST.5.MinBST": 480,
+          "BST.5.MinLevel": 51,
+          "Events": 0,
+          "G1": 1,
+          "G2": 1,
+          "G3": 1,
+          "G4": 1,
+          "G5": 1,
+          "G6": 1,
+          "G7": 1,
+          "KeepRange": 1,
+          "Legends": 1,
+          "LevelFlat": 0,
+          "LevelScale": 100,
+          "MegaForms": 0,
+          "ModifyLevel": 1,
+          "PreservePlaceholders": 1,
+          "Progressive": 0,
+          "RelaxBST": 0,
+          "SOS": 1,
+          "SimilarBST": 0,
+          "SkipInaccessible": 0,
+          "SlotMode": 0,
+          "Species": 1,
+          "UniquePerTable": 0,
+          "Weather": 1
+        },
+        "Scope": "All",
+        "TemplateSha256": "912B4CBC77F029BAB2D9F40BB82BD9FD6314A2D4A4FE42D79CC1761CFD9568D7"
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [
+        "912B4CBC77F029BAB2D9F40BB82BD9FD6314A2D4A4FE42D79CC1761CFD9568D7"
+      ],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [
+        "e7260e17-91b8-8f63-80ee-ea3b93f35f56"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "C47D6E60A654576EAF7CB581478DEDC170BFACE8824DA384D4CAEF09A724AE94",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "78B06E3D7CC2D399E08CC5DB5E786C1BED4079CCFF5370903244BD573B4B1F8F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/7/7",
+          "sha256": "D6C8A943DFE5B0E3EA8D4EE293B85519416B6302CB15A9688966200B0501E931"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/8/2",
+          "sha256": "A4534D1E8EDEFE8ABF19B276CA9013068D64DE7341717D0FB76F7EA55289BB06"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/9/1",
+          "sha256": "ACB42AFC18513B73205EFCC19261A943B47538D12EC2D1F7E9B2B724D2C0CA82"
+        }
+      ]
+    },
+    {
+      "id": "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+      "type": "statics.randomize",
+      "algo": "statics.randomize@1",
+      "title": "Randomizar Encuentros est\u00E1ticos",
+      "config": {
+        "Options": {
+          "AllowMega": 0,
+          "BST": 30,
+          "BasicStarter": 0,
+          "Events": 1,
+          "FinalLevel": 36,
+          "ForceFinal": 0,
+          "ForceTotem": 0,
+          "G1": 1,
+          "G2": 1,
+          "G3": 1,
+          "G4": 1,
+          "G5": 1,
+          "G6": 1,
+          "G7": 1,
+          "GiftMoves": 0,
+          "Gifts": 1,
+          "LegendToLegend": 0,
+          "Legends": 1,
+          "LevelFlat": 0,
+          "LevelScale": 100,
+          "Metronome": 0,
+          "NoLegendGifts": 1,
+          "RandomAbilities": 1,
+          "RandomItems": 1,
+          "RemoveLocks": 0,
+          "ScaleLevels": 0,
+          "ShinyLock": 1,
+          "SimilarBST": 0,
+          "Species": 1,
+          "Static": 1,
+          "TotemAura": 0,
+          "Trades": 1
+        },
+        "Scope": "All"
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [
+        "10d9763c-b240-89f6-8753-eb63be0ae7b0",
+        "3f770aff-9bfe-8193-b13d-2904c6828c82",
+        "9387a4e5-a732-8ed0-881f-98c51af15755",
+        "e7260e17-91b8-8f63-80ee-ea3b93f35f56"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "A7B991476219AB03A8792590D3E0C215076D94FB8485292DAEE81CE09D89369D",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "196510522CA5E0AF47BBCEE75E5645FB7D6BF920375EB0412203E93F8E6C7602"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/1",
+          "sha256": "3DB7ED2244C2D17DC583DAF89F6E7158299435F71004B6A71605E2A9CC4B83F7"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/3",
+          "sha256": "36ACC3D4B9D5C84688AF609C2979200330553AB06D26482756D7D0C6A152ED3E"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "78B06E3D7CC2D399E08CC5DB5E786C1BED4079CCFF5370903244BD573B4B1F8F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/0",
+          "sha256": "97A2C94BDF98BBD262493E119AFE5527C2A4F00FE71640D4111EB0A405B9E2E0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/1",
+          "sha256": "2B7106D6AAF79F1B3D8B247F5A6C0EAA821BC106A91EE9DE1A76FE59E8683C06"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/2",
+          "sha256": "B1BEFA6E28049024039D415FF9AA9A890F5DE5F98CA19FC292BCFECFC066A32F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/3",
+          "sha256": "B97C1F5E4C61A830CCCB55958FEF9E88AC7627672057A42BC5687798B7419C2F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/4",
+          "sha256": "5DC07999125018BA8D2C6471FEA71D77EA5BE912BA5D77A315DAB47400C5700D"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/5",
+          "sha256": "0A66B8CB8D20EEA04410AA28B5EFF7A5F4D2C96B9A38992DF7774977F3D0D271"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/6",
+          "sha256": "B5F032172798A6F8008EF21D2977CB53F68B11972FF1DDBD42EFC3BC1111FE52"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/7",
+          "sha256": "ABB43FA7E2F001B110BDEB24791D903E96E721A9672EF9AA1E797ACFDDE24F50"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/8",
+          "sha256": "F4D8E9CB55DFDBC3C1050694AD988DD48EBF20AB688491FF847E8F42718B349D"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/9",
+          "sha256": "A288D7A195B10F85C93CE2CBDC9948DAF99CB3192C5253F17ABFF9AB0B437F40"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/0",
+          "sha256": "2586F7CCFBB0CC53B01AB8F42EAD3CBA8542E8417A82B22F82E7B4FF02318819"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/1",
+          "sha256": "4F394BBFBB1F89104145D1B2B8DFBD2831CF8F1A2297E9F41887368D18AAF9AC"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/2",
+          "sha256": "43FA5D3A0BD11183FFBC557635835BF99EB141E6554D0AE200319CEF17EEACC6"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/3",
+          "sha256": "2E0430A0BFA266AD3509C5456999A8D5B07F0F56462193622BA51C0DC369A77B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/4",
+          "sha256": "AB83A71A38D346E4FCF8A865E4ED9A52D6F73D505ECED74873065EE2E124231B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/5",
+          "sha256": "E5ABF419707BBBB48A6708CE7234E7F56E22B340EE00FF8589A32BA3F2933E05"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/6",
+          "sha256": "F4633FB587BEEC7D10E96DF02B10F79F48D396A61C25F8186E7CF0B08CD4B36F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/7",
+          "sha256": "F7EE49393510726786B3509CE8334576962BEACCDE1F4E21985548A95DAC364F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/8",
+          "sha256": "02DA81B4ED66520FCC5823B057FBC88401F80DAF436E6A861C547B0A7EFEA3F9"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/9",
+          "sha256": "DDADAE554F25BD94967ABC4015F8CCF9EF4DA56029ACE6A7E6B12E8CFC63B718"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/1/5/5",
+          "sha256": "1C97262280279C5A6FF1B737A98775EF4CEF42FA7338F4B0ED668EA4488EC13E"
+        }
+      ]
+    },
+    {
+      "id": "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+      "type": "trainers.randomize",
+      "algo": "trainers.randomize@1",
+      "title": "Randomizar Entrenadores",
+      "config": {
+        "Controls": {
+          "BST.0.FullRandom": 0,
+          "BST.0.MaxBST": 320,
+          "BST.0.MaxLevel": 10,
+          "BST.0.MinBST": 180,
+          "BST.0.MinLevel": 1,
+          "BST.1.FullRandom": 0,
+          "BST.1.MaxBST": 380,
+          "BST.1.MaxLevel": 20,
+          "BST.1.MinBST": 220,
+          "BST.1.MinLevel": 11,
+          "BST.2.FullRandom": 0,
+          "BST.2.MaxBST": 450,
+          "BST.2.MaxLevel": 30,
+          "BST.2.MinBST": 280,
+          "BST.2.MinLevel": 21,
+          "BST.3.FullRandom": 0,
+          "BST.3.MaxBST": 520,
+          "BST.3.MaxLevel": 40,
+          "BST.3.MinBST": 340,
+          "BST.3.MinLevel": 31,
+          "BST.4.FullRandom": 0,
+          "BST.4.MaxBST": 580,
+          "BST.4.MaxLevel": 50,
+          "BST.4.MinBST": 400,
+          "BST.4.MinLevel": 41,
+          "BST.5.FullRandom": 0,
+          "BST.5.MaxBST": 680,
+          "BST.5.MaxLevel": 100,
+          "BST.5.MinBST": 480,
+          "BST.5.MinLevel": 51,
+          "CB_Moves": 1,
+          "CB_SmartHeldItemModeBoss": 1,
+          "CB_SmartHeldItemModeImportant": 1,
+          "CB_SmartHeldItemModeNormal": 1,
+          "CHK_6PKM": 0,
+          "CHK_BST": 0,
+          "CHK_BanBadItems": 1,
+          "CHK_BetterMovesets": 0,
+          "CHK_BetterMovesetsBosses": 0,
+          "CHK_BetterMovesetsImportantTrainers": 0,
+          "CHK_BetterMovesetsIncludeTMs": 0,
+          "CHK_BetterMovesetsNormalTrainers": 0,
+          "CHK_Damage": 0,
+          "CHK_E": 0,
+          "CHK_ForceFullyEvolved": 0,
+          "CHK_ForceHighPower": 0,
+          "CHK_G1": 1,
+          "CHK_G2": 1,
+          "CHK_G3": 1,
+          "CHK_G4": 1,
+          "CHK_G5": 1,
+          "CHK_G6": 1,
+          "CHK_G7": 1,
+          "CHK_IgnoreSpecialClass": 1,
+          "CHK_ItemClause": 0,
+          "CHK_L": 1,
+          "CHK_Level": 0,
+          "CHK_LevelCaps": 0,
+          "CHK_MaxAI": 1,
+          "CHK_MaxDiffPKM": 1,
+          "CHK_NoFixedDamage": 1,
+          "CHK_ProgressiveBST": 0,
+          "CHK_RandomAbilities": 1,
+          "CHK_RandomClass": 1,
+          "CHK_RandomDoubleBattles": 0,
+          "CHK_RandomItems": 1,
+          "CHK_RandomMegaForm": 0,
+          "CHK_RandomPKM": 1,
+          "CHK_RandomShiny": 1,
+          "CHK_ReplaceMega": 1,
+          "CHK_STAB": 0,
+          "CHK_SmartHeldItems": 0,
+          "CHK_SmartItemsBosses": 0,
+          "CHK_SmartItemsImportantTrainers": 0,
+          "CHK_SmartItemsNormalTrainers": 0,
+          "CHK_StrongStat": 0,
+          "CHK_StrongStatBosses": 0,
+          "CHK_StrongStatImportantTrainers": 0,
+          "CHK_StrongStatNormalTrainers": 0,
+          "CHK_TypeTheme": 0,
+          "GlobalCaps.ApplyPrevious": 1,
+          "GlobalCaps.PreviousGap": 2,
+          "GlobalCaps.ResetUnlisted": 1,
+          "GlobalCaps.Story": 0,
+          "GlobalMoves.MovePower": 0,
+          "GlobalMoves.MovePowerGuarantee": 0,
+          "GlobalMoves.ResetUnlisted": 1,
+          "NUD_Damage": 2,
+          "NUD_DoubleBattleChance": 15,
+          "NUD_ForceFullyEvolved": 50,
+          "NUD_ForceHighPower": 50,
+          "NUD_LevelBoost": 100,
+          "NUD_RMax": 6,
+          "NUD_RMin": 1,
+          "NUD_STAB": 2,
+          "NUD_Shiny": 300,
+          "NUD_StrongStatTolerance": 15,
+          "Rule.1.CapUse": 0,
+          "Rule.1.EV": -1,
+          "Rule.1.LevelCap": 0,
+          "Rule.1.Mega": 0,
+          "Rule.1.MoveUse": 0,
+          "Rule.1.Nerf": 0,
+          "Rule.1.Status": 1,
+          "Rule.1.ZMove": 0
+        },
+        "Scope": "All",
+        "TemplateSha256": "92AE2C23C0F25CDA01C360AA09E1148FA3D5EBA96A44A9D9670A232B1BFB1F1E"
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [
+        "92AE2C23C0F25CDA01C360AA09E1148FA3D5EBA96A44A9D9670A232B1BFB1F1E"
+      ],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [
+        "10d9763c-b240-89f6-8753-eb63be0ae7b0",
+        "3f770aff-9bfe-8193-b13d-2904c6828c82",
+        "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+        "9387a4e5-a732-8ed0-881f-98c51af15755",
+        "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+        "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+        "6b68dbda-5380-8104-85bf-78db9fdb4f19"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "DD894FEA87E4489C86C1073193390568F1FFEEFDC48EC5A975AE5BA14E6BCBC1",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "196510522CA5E0AF47BBCEE75E5645FB7D6BF920375EB0412203E93F8E6C7602"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/1",
+          "sha256": "3DB7ED2244C2D17DC583DAF89F6E7158299435F71004B6A71605E2A9CC4B83F7"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/2",
+          "sha256": "76CB752A485EC5D856869F0A82AB676E3CCC6C99E327CA7A4390D9A5DB45F992"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/3",
+          "sha256": "36ACC3D4B9D5C84688AF609C2979200330553AB06D26482756D7D0C6A152ED3E"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/4",
+          "sha256": "DB7195F1F6B6349479A6E7CB61B167A0F0299E266D846D44BC7160726D46ECF8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "78B06E3D7CC2D399E08CC5DB5E786C1BED4079CCFF5370903244BD573B4B1F8F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/1/0/5",
+          "sha256": "C841787C4C54CF8924C466F0FECB60C210A7CEF477386237B68BEAF345B4561D"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/1/0/6",
+          "sha256": "354CE241BBAB99324FA2F920A0EE5ACBC25E5B3F5640B6663BD6E7873CB94395"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/1/5/5",
+          "sha256": "56D2C3443F0300EB2F83B7962582690F713E90914A89836CF1F692F1939C29F0"
+        }
+      ]
+    },
+    {
+      "id": "b607e623-cb33-820b-b458-b191868e25e5",
+      "type": "shops.randomize",
+      "algo": "shops.randomize@1",
+      "title": "Aplicar presets de tiendas",
+      "config": {
+        "Kind": "shops7",
+        "Steps": [
+          {
+            "Action": "marts.randomize",
+            "Seed": 2115970468,
+            "IncludeMints": false,
+            "ProtectX": true
+          },
+          {
+            "Action": "marts.randomize-bp",
+            "Seed": 1363105273,
+            "IncludeMints": false
+          }
+        ],
+        "SinglePurchase": false,
+        "SinglePurchaseExempt": [],
+        "CroIntegrity": "preventive"
+      },
+      "rng": {
+        "mode": "explicit",
+        "seed": {
+          "scheme": "dr-seed-1",
+          "master": "16506098684439",
+          "seed32": 2133787225,
+          "isolation": "scoped",
+          "streams": [
+            "shops.regular",
+            "shops.bp"
+          ],
+          "derivation": {
+            "mode": "derived",
+            "rom": null,
+            "romSeed": "16506098684439",
+            "operation": "b607e623-cb33-820b-b458-b191868e25e5",
+            "effective": "14667161506809068535",
+            "generator": "system-random-int32-v1",
+            "streams": [
+              {
+                "name": "shops.regular",
+                "seed": "3699170043880878634",
+                "seed32": 2115970468
+              },
+              {
+                "name": "shops.bp",
+                "seed": "1286992156835382645",
+                "seed32": 1363105273
+              }
+            ]
+          }
+        }
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x20\u002B32",
+          "sha256": "3D8654867BD38B5C7C1075F884242F65261F64573178091F5E29A56CFA5A6D5F"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x50A8\u002B275",
+          "sha256": "494C184084005F351A66B652C73626CEB15CFD59C6628763CE0756EEBC9C6F1C"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x51CC\u002B8",
+          "sha256": "583A3C33D4E050F4F300A1D73C9669EDE0F158F9D0B67B336EC2015F7D33530F"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x51F6\u002B5",
+          "sha256": "4ACF256C9FB5E75E711F8BD01CD9B04F3DA49B2A49C1A097513C9EA4650E62DB"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x520C\u002B5",
+          "sha256": "3925C36B5146632389FE7998683B8014A287C718029281FB6D2DDFBA794C5230"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x5226\u002B12",
+          "sha256": "4166B0AF7BA50B80E74D9C9672E502E7634798A087A6847D87FB48EE542517FA"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x5252\u002B34",
+          "sha256": "9B58A7F9B22C4CB13C47815F3F5269D4338F7DD730687400D6FF5A4F7A4478DC"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x5292\u002B325",
+          "sha256": "4D9F147CD94FDDBB5542ED7D41E92DCE505C54504AC1183AA9F67557DB3C1BEC"
+        }
+      ],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "53D5F056F7899B162AB4F2557B7EC8BA88DCA57E0826D24225C9320787D48EEF",
+      "cro": {
+        "scheme": "cro-integrity-1",
+        "mode": "preventive"
+      },
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/.crr/static.crr",
+          "sha256": "2A88110063312C817AB840B2D81C5C6A52C637AE43015DB7D7E550317AF99275"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/AnaiTest.cro",
+          "sha256": "B996787F2BF5AB6182CBD0470EA1801D5BF0EE7E15E96B49C5B53A785DC66034"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/AppDemo.cro",
+          "sha256": "E301FCBDC0756345C144839772DAC3DC4F057A49F250069DD31E83673AE477BB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/ArakiTest.cro",
+          "sha256": "0C72ECA34D07714833E2E694A76C003BFF2F1528BF07293C980BFD421228FA8C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/AriizumiTest.cro",
+          "sha256": "E4DDB76A67B9B569EA7FDD621E813BE482A4140845187C75A3CF4018E6DB347A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Background.cro",
+          "sha256": "6CEB6B45FEBBEA95BA4DD972939B3738E7BBA0EFEE99ED24ECD9D77D9B890FCD"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Bag.cro",
+          "sha256": "06E2390EB9D855B1CCCAE9C6A4588B8D4B1403213CF3600979BFF4D065CAC587"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Battle.cro",
+          "sha256": "D1BBEA341A2525E424EA7A1263F84AF0A2695997E877284D59DDA1D36F50CD8B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleRoyalResult.cro",
+          "sha256": "D37F941ECEA26E65AF8F233C710EC09BE790A2091B824F76BF5DB0FABA4C906A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleSpot.cro",
+          "sha256": "FC92646643431E5BC2D767DEA66055344CB30E40FE7290C32D48D0C556C91339"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleTree.cro",
+          "sha256": "1F3392F33C0827A6036D798F6E2967802BD7E3EE3A96F40A1CE191997906D022"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleVideoPlayer.cro",
+          "sha256": "9CB0FC9712A8C797694963F25366F48482D0DDEC939BE0647E6E4E7F5A8CF4BB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleVideoRecording.cro",
+          "sha256": "883B03B9C863791D51A2608849136CBF1396957171E694EE5C4262B8DA07E7B6"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Box.cro",
+          "sha256": "997C46E1EE587019FDD93553FE6072199175F9D2DB3C4226C4AA896459B7F04B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BoxSearch.cro",
+          "sha256": "68F7DDD2B31CC69EE9B1584D4E7805C25A5F17744305EDCE9FA7C23BFDDC7906"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/CaptureTutorial.cro",
+          "sha256": "2CCDEAC274E0EFC85689E99E872C707A4FFF3FE1523998D232EFE296D065EFF4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/CharaViewer.cro",
+          "sha256": "C2FE5C496A15B2C0E95271168136731A5F8734B57F9C16B278C0B6B6B438C033"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Config.cro",
+          "sha256": "35603547A15794A749634E8B3215B62B50C2F4DD675ED60E0742058B601CB20A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Connection.cro",
+          "sha256": "A9E9DDA0765B5F597D5C0E4C87AA77E274AC128BF03FEC01D2E00756F1D90215"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugBattle.cro",
+          "sha256": "4D771572EB41BF9EBD70404AE0152385E90A0A3D742985B6BE367A058539F17D"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugItemMake.cro",
+          "sha256": "5E8A21F687893F894AF68317DBF5C12E444E4F4A3DA6C335735F6C93D3EF6E45"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugKeyboard.cro",
+          "sha256": "FEDBBD68089FBEE0C568D4072EE1704FE0E1C9428C32387B93493463ABBD5283"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugNumInput.cro",
+          "sha256": "7FF28D4B75DC3090EA71204DB4CF016FE27383B824A6CEF2D842FEE5AB23AF75"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugPokeMake.cro",
+          "sha256": "A21601E3EB1C2B51602451198504960F3D8749B012366F3E5BFB3B86A84ED6A4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugWordSet.cro",
+          "sha256": "219545DE90A5487A320010373AF02B775447B4BDA676D085A36288E3BD231013"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DendouDemo.cro",
+          "sha256": "562637C56DF94B4420317819DD3360E4051609CE5A5ED230350D11CD6B08BA26"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DrawUtilTextTest.cro",
+          "sha256": "E28312D6FA80388C8DB8F838CC0D5AAD9D36F8816F4B2C8ED1FAAA1FF8B93BED"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/EggHatching.cro",
+          "sha256": "64BEAAB7CCAD11A866F1708F5EBB113BA17FD06019533EA68881350BF9947FC4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/EndRoll.cro",
+          "sha256": "DE9C538F74AB77E078732A5738B3CB263D6CB9D7321DEF56251ED5695F7A9DB1"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Evolution.cro",
+          "sha256": "58B96F363CA5D353FE92B4616244D981A2F3ECF8836C903DACD7E8B10805C2DD"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldBag.cro",
+          "sha256": "9C38959489F1B2FE325AC8D6485CC66A0C417775C48CAAB1E56FAC8A18CA8492"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldBattleInstEvent.cro",
+          "sha256": "9247348331D382655D1600F9ADE713E44032A219F078E7540CFEF6319C9ABC37"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldDebug.cro",
+          "sha256": "CC1028D98BD4430AA35D26B0CA9F7E6F5AEE419FBD71367BEDDD1ED14C825B47"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldDemo.cro",
+          "sha256": "9BF555473F373825A0621AA8BD1C31AC54D2E026ED91FA6A5169FCB5DA008B33"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickBattleInst.cro",
+          "sha256": "24F6049DBECA207F73D6F70DCA440F2803C783A3F91E1EA5891A08A8E706A05E"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickJoinFesta.cro",
+          "sha256": "B29C1ABDFAD70477997B095C28FDF3278A9F1C34B03D3EB1A4779B67DD89D6A9"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickJoinFestaRoom.cro",
+          "sha256": "3502A2FE72C450A326B04B45F9D32A5810EF67486A1C2AE8BB9CD11FD087EE57"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickLift.cro",
+          "sha256": "5F7B0CAEEB2BD3E8889546D251B2DAEA6D388E318C07F2753B1CEDC39CBFC8AB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickPokecen.cro",
+          "sha256": "C01D5456EAC9E3BDA10BD09453FE77AC6386BF0020AC6B1F291B3432E56E2432"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldMenu.cro",
+          "sha256": "41A44E9822D42E2BFC2EA4D921EC25A603343C0F1528FFB2E484459F688BFEED"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldRo.cro",
+          "sha256": "F673B060891104B2EE95BAF5F08DFBD42CB0C94F4E48405C4F83D0BAF3B324F8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Finder.cro",
+          "sha256": "B19E759E225EB3EBD800A96DE0BE0B7B6216F7951311005F4D2F7F98BFDB1E7E"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FinderMenu.cro",
+          "sha256": "0B93A2BCF8A160C293C10F4E47BEB7EAAA3F8E12F221BEAD99802B6DD703845C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FontViewer.cro",
+          "sha256": "D1667209C7E18BD02A05D1C32CC295E851887CD284B1BE15C5125EE770798CE8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FukushimaTest.cro",
+          "sha256": "88F7FDBC9E0148AE05E5BFDB3F5E199C60138FE23D7142E814D1C21FF65FF0CE"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/GTS.cro",
+          "sha256": "3C9C7B5BF63E02884FD0144A564C6C250C35950594CC9962B76D2D4820D9AEF4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/GameClearSave.cro",
+          "sha256": "68DBD8EF3F1C667C117F2390260F217908CCBBE4BA62295C0FDD11D5F68441BB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/GameOver.cro",
+          "sha256": "AB1793652E1C8C44019E4923F4EE05C50529A71D6314FE00CB29D26080159660"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/GameSync.cro",
+          "sha256": "F5AA586808FA671D533176F6B97329751D49FF4655865C7DED78D151BB9C3A02"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/HeroSelect.cro",
+          "sha256": "08511158DCB6C4EDBF873520CE5FF9DA139A295D88AF8F3A83D161EBB74681F1"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/IshiguroTest.cro",
+          "sha256": "C8E6C62C44446372C88FFB907228546739497B46C6AA1A5B1C2B1FA72EF7C1FA"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/IslandTest.cro",
+          "sha256": "C1E9109A2B5A7CF15097267EA2AB1F55DF4F997F21C935A9818991066F1243DB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFesta.cro",
+          "sha256": "C61FF76FF5D1E625ECF7382FC94DE7E38D2C0D439A1B533D3919F6AE08F9BF14"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaAttractionListSelect.cro",
+          "sha256": "50E11609516A2D8A5E1D51BE1CD846DF0E0F5717BCE56E2DDFDE8BE943161525"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaAttractionResult.cro",
+          "sha256": "1635F725C9D97D191DED404AB0A9A57C513A1BD75B3774EF8DE238A7F717A6D8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaBeacon.cro",
+          "sha256": "0CF8939F9DEB51426F8B6FF5DF47BE4E6D90A92884CAFC54A46442454F2EC5B6"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaGlobalAttraction.cro",
+          "sha256": "819F184D4D3D1B66D560DC724C005341FF82EC56227C373805104982C1C41F27"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaOpenList.cro",
+          "sha256": "3C39568D95D444F3DA9B5FBF0E8E5255DCF9E8FC6D86C6BCF96912C9C0A22764"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerDetail.cro",
+          "sha256": "792DBF7D8B6C5D8C668838952FC6BD555AE2155F16BFF36DFD5F075FAA39B4B5"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerListSelect.cro",
+          "sha256": "AD66EAC1A6CC2D98437A546ED01BDA8CE3FDF2722FE731CB3CD17F01643A647A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerListSelectForScript.cro",
+          "sha256": "F3FAB617B3152A1A034362B95205BF969752AA2C43637A573E1E332342169A9C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerListSelectMulti.cro",
+          "sha256": "F5264AF3C5B6F01C57ABE99158EF8D3F16026BDA15F06C5D6C47E4F24BAB77C7"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerListShow.cro",
+          "sha256": "59FD097B702AAC9A0B7A84E84CBA9E8749846B513E5431D09974B3F6D7DFCAFE"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaProfile.cro",
+          "sha256": "FFD8977B6A9CE4AD84D105001CDDF19D2780F7039CD892FD763B781BC03F7AE3"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaSelectWord.cro",
+          "sha256": "024326368D3543D0BC4A5713FEC712887EA68A46CA2D1D87417517188843DD62"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaSubScreen.cro",
+          "sha256": "A8CEBF5E9A788E92353EF8217AEE60276D7821A4B18D8C18AD35B301AF9D27C9"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/KawadaTest.cro",
+          "sha256": "3E5B0F83E39C05CA0C7CB3A587D59D536823849297C085A7B0084713859AD4AD"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Kawaigari.cro",
+          "sha256": "9482A67D3B001390735A92F680637681E016C4096F64F5188AE86F23491A0F63"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Kisekae.cro",
+          "sha256": "45CD7C12C559B65EC08CC30C1F9CD44D2518747659908551287F5338F7C46B5A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/KisekaeData.cro",
+          "sha256": "7A6C3071494F9379D839451E3A11B027E63F3C769E8F6FAFB3F11B2D1A57EB9A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/LangSelect.cro",
+          "sha256": "341DCAF6594376D5DA81299DEAD47C145DC17EBB2BAC29F2B911E80D5876DA02"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/LayoutArcTest.cro",
+          "sha256": "5C9BAA5BE1C1201B5C2352E0F683D805A55EB418FE3C5F464A510565D8C8FF43"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Live.cro",
+          "sha256": "6F822B8922B57438783FA6F3280976506A3E68FA740E4A2453C372C6DA2B25AA"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MenuFrameTest.cro",
+          "sha256": "7364650E712BF6B88DE57A184922F4C62C304BE641E6F976A6C2E39F80CED1D1"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MiracleTrade.cro",
+          "sha256": "9A9EEB11EA641F153EB110720FB7AD541826B9AA94136C164132C4C3BA097E1C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MovieLib.cro",
+          "sha256": "EE0C1FF6502CB68CB92117C763D9915A516C813B08A1C7A1ECF4CE9667956AC1"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MutoTest.cro",
+          "sha256": "D2DE79B95DDCCFD10663C54DCF88032A2945CCFD305D553525D1DA9ADD424820"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MysteryGift.cro",
+          "sha256": "B1BF1F1DE69D3BE5CC3429469BD7C0C35C9FB7427BFB3A022EE096FB1AEA0700"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/NBR.cro",
+          "sha256": "63AD2989BF55094F3A49E6E51D0B85694DA36DB58F6E84E1D228E71338B9421D"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/NakahiroTest.cro",
+          "sha256": "404EA8F64DF4E36955E350A79BBEBEB00E395B4046A810B163F2D28ED488A89C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/NumberInput.cro",
+          "sha256": "6978009634D3BDA2BEE84FDA00935BD4B34CA409FE9EDBEC26AB06E1C62DEEB7"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/ObataTest.cro",
+          "sha256": "A87981ACF7AEBC5E7129449B9B55F6E6323C01F9978D9C00D9302CD257529A4A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Object.cro",
+          "sha256": "4A5C53C04289490930A848D76E03831C1D20254B6267A2D9F4824B312F7931BC"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/P2PTrade.cro",
+          "sha256": "8C53A775676F78425515730C6028B35D360F487A54796D07D51970926DA1242F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/ParurePokeList.cro",
+          "sha256": "C9862163A2DBC0724C583A6330668016F3169076DFE4BCC53894F31009EDFE22"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/PeteTest.cro",
+          "sha256": "0F0BD6BB9BF52B92760E4A20B04F531B8F80A0F35E894065977CF9AF8EA77759"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/PokeIconView.cro",
+          "sha256": "BF06B6786F0E36AEBEF623D6182B3F0254824A5AFB7D816AB91842E4B8B7D876"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/PokeViewer.cro",
+          "sha256": "641673C73874FBF416DBBA90E31E834B8AC49936F99F8E00458DFF5770627043"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/QRReader.cro",
+          "sha256": "8902D244B2F2F67DD0BCEBDDB6DE728B2AACB0BA20E995910E3836E9016E133D"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/QuickMatch.cro",
+          "sha256": "98D4C021C5F1E12EDC46025610EB75B29E36CE154A4EDFBEB7386BDAA2F410F7"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/RaderChart.cro",
+          "sha256": "6ADBCC993435C140CAF8806E20658C5EACC584B291091059E128DCE0D129A46C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/RegulationSelect.cro",
+          "sha256": "520592A1FC9D0EFF29A88F7877FD6B37F64A1232292F0F555A6735E8ECD1C629"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Resort.cro",
+          "sha256": "F408EC7C19BA62C57375F266AFB83F454783FC254F8656A206960178ED95A5E0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/RoTest.cro",
+          "sha256": "789667505CAC438FFC4ECD25FC42EF885C6C3CD811E525121C9222BE1D9C4A05"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SeqEditor.cro",
+          "sha256": "D288A6281606B186ADDD7AF2E6B67C9CDC9C5C530D47622056D2FC8566B94F77"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SequencePlayer.cro",
+          "sha256": "1315FFF7B3E2BD25BD0818643F145754006E256C730622C2AB22544807033154"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Shop.cro",
+          "sha256": "AA931902E88BAA9A2E03B406AB7DAAA5B3A003C39DB181C7850CC1BE83A577F0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SimpleAppTest.cro",
+          "sha256": "745C6ED969C6C71C3627A913B977F615B03DDA974235F5DEF13A175F0DB647F0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SoundTest.cro",
+          "sha256": "D6252FA50FB35FD6FE053E78D439DC01D6ED2A60BB96A543B14C01558DFD3037"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Staffroll.cro",
+          "sha256": "363AD2C01E5B23EFDDA819317FD6CD8FCB0AF54A80AEF26571DB461E8DB72604"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Status.cro",
+          "sha256": "A824F6DC9C1AA816A8A1B4AC2B63C59E25A200D1B20407E9CCCCD6FA750C6206"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/StatusUpper.cro",
+          "sha256": "2C6811E0CF350C10ECC2E11AB028B2B724114DE1BE0E1776AEEE5417A51E87F4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/StrInput.cro",
+          "sha256": "06AE82598C846A2F20F244DD31294CC280A7C1E066B6B7315036B1F6D1E33C37"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SuperTraining.cro",
+          "sha256": "5DA4845ADDBA879C33F9892BD8C9D7FA8DCFAD8F2976F5C860C1CDEA44D474A8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TakedaTest.cro",
+          "sha256": "89A0CD60D21EDC646E48FB255F025F2A6A4CF7D879C2B4D4B858BFA9E546A3C9"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TeamSelect.cro",
+          "sha256": "6B72E7875D1A1980509FA99DC54FC028E2E2458966EAE60D266AE2974CC203E4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Title.cro",
+          "sha256": "531219C2E386BF9C325D42DA7996C6B323055DEC57EB9E81ACBBC3A56B6B0314"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TitleMenu.cro",
+          "sha256": "38F0BC556E4AEFCC2CA2D47FAFA6919EB5FE309E9EF410B61C84C53A019705CE"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TownMap.cro",
+          "sha256": "6825F1E36E6E99D4FD451BB04CEC8904C40D316933CC4D7005C0D94F680079FA"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TownMapParts.cro",
+          "sha256": "06BAE2BD7A5A4DE5E2AD3F9F658A3E601E288408AC2086B5C3C4B1E3CB06CC3C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TrainerPass.cro",
+          "sha256": "152A7023425A567BD491DC1725E9F33C0C9A68D749D4924D77937E259E7830C8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TrainerPhoto.cro",
+          "sha256": "E4840098EBCDD5C7102AE16F1FDDC46A5D4E41753608C8EDF1F91F4DA72B8E11"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/UIUnitTest.cro",
+          "sha256": "A4913FB623CE4699CDC88B1BAAA3E1BA39198C1DBC3659A0AA89768B3057A71F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/WazaOmoidasi.cro",
+          "sha256": "9A9B2678B62BE9F0524761FBD80DC3C0865EDB30ED2FBAA70ED92C4D51E2C971"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/WazaOshie.cro",
+          "sha256": "7E738FDAA1C529AE9E34E92AED867755FADE58AF3F53AC4226E8A60B129AFCC0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Zukan.cro",
+          "sha256": "E209B996ED01A5CDB6B3525779DA6B41173ACD1370C5B2C96C31FAF6DF352987"
+        }
+      ]
+    },
+    {
+      "id": "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
+      "type": "field-items.randomize",
+      "algo": "field-items.randomize@1",
+      "title": "Randomizar Field Items",
+      "config": {
+        "Options": {
+          "ExcludeKey": 1,
+          "ExcludeMachines": 1,
+          "IncludeEB": 1,
+          "IncludeEI": 1
+        },
+        "Scope": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          72,
+          73,
+          75,
+          76,
+          77,
+          78,
+          79,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          112,
+          113,
+          114,
+          115,
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          141,
+          142,
+          143,
+          146,
+          147,
+          148,
+          149,
+          151,
+          152,
+          153,
+          154,
+          155,
+          156,
+          157,
+          158,
+          159,
+          160,
+          161,
+          162,
+          163,
+          165,
+          166,
+          167,
+          168,
+          169,
+          170,
+          171,
+          172,
+          173,
+          174,
+          175,
+          177,
+          178,
+          179,
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          200,
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207,
+          208,
+          209,
+          210,
+          211,
+          212,
+          214,
+          215,
+          216,
+          217,
+          218,
+          219,
+          220,
+          221,
+          222,
+          224,
+          225,
+          226,
+          227,
+          228,
+          229,
+          230,
+          231,
+          233,
+          234,
+          235,
+          236,
+          237,
+          238,
+          239,
+          241,
+          242,
+          243,
+          244,
+          245,
+          246,
+          247,
+          248,
+          249,
+          250,
+          251,
+          252,
+          253,
+          254,
+          255,
+          256,
+          258,
+          259,
+          260,
+          261,
+          262,
+          263,
+          264,
+          265,
+          266,
+          267,
+          268,
+          269,
+          270,
+          271,
+          272,
+          273,
+          274,
+          275,
+          276,
+          277,
+          278,
+          279,
+          280,
+          281,
+          282,
+          283,
+          284,
+          285,
+          286,
+          287,
+          288,
+          289,
+          290,
+          291,
+          292,
+          293,
+          294,
+          295,
+          297,
+          298,
+          299,
+          300,
+          301,
+          302,
+          303,
+          306,
+          307,
+          308,
+          309,
+          310,
+          311,
+          312,
+          313,
+          314,
+          316,
+          317,
+          318,
+          319,
+          320,
+          321,
+          322,
+          323,
+          324,
+          325,
+          327,
+          328,
+          329,
+          330,
+          331,
+          332,
+          333,
+          334,
+          335,
+          336,
+          337,
+          338,
+          340,
+          341,
+          342,
+          343,
+          344,
+          345,
+          346,
+          347,
+          348,
+          349,
+          351,
+          352,
+          353,
+          354,
+          355,
+          356,
+          357,
+          360,
+          361,
+          362,
+          363,
+          365,
+          366,
+          368,
+          369,
+          371,
+          372,
+          373,
+          374,
+          375,
+          376,
+          377,
+          378,
+          379,
+          380,
+          381,
+          383,
+          384,
+          385,
+          386,
+          387,
+          388,
+          389,
+          390,
+          391,
+          392,
+          393,
+          394,
+          395,
+          396,
+          397,
+          398,
+          399,
+          400,
+          402,
+          403,
+          404,
+          405,
+          406,
+          407,
+          408,
+          409,
+          411,
+          412,
+          413,
+          414,
+          415,
+          416,
+          417,
+          419,
+          420,
+          421,
+          423,
+          424,
+          425,
+          426,
+          427,
+          428,
+          429,
+          431,
+          432,
+          433,
+          434,
+          435,
+          436,
+          438,
+          439,
+          440,
+          441,
+          442,
+          443,
+          444,
+          445,
+          446,
+          448,
+          450,
+          452,
+          453,
+          454,
+          455,
+          456,
+          457,
+          458,
+          459,
+          460,
+          461,
+          462,
+          463,
+          464,
+          466,
+          467,
+          469
+        ],
+        "IncludeMints": false,
+        "TemplateSha256": "219F539403287D3FC505BEFB03A56D2035CADABA2E68B3E64AE229A50315648F"
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [
+        "219F539403287D3FC505BEFB03A56D2035CADABA2E68B3E64AE229A50315648F"
+      ],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [
+        "229f58b7-6d6c-8fa5-9a2b-613af8966661"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "3F4114E2E666C6E9C3DDA22231427F671E4F48055AE8A5ADFC3050B8C9383486",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/8/2",
+          "sha256": "3E68E69EECA7B7E7C78517BD85B8871CB0FE9EA01E77319BDFA47734DE44519D"
+        }
+      ]
+    },
+    {
+      "id": "5eec101c-3e5f-89bf-9bce-c73573270119",
+      "type": "pickup.randomize",
+      "algo": "pickup.randomize@1",
+      "title": "Editar Pickup",
+      "config": {
+        "IncludeMints": false,
+        "ManualItems": []
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "6AAB870AC39C50733BD836DD35BD5738EF6FD4155419C5B8C7314FD480811AA9",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/6/7",
+          "sha256": "D0F6EF036C57E94B76211CB00A0C9FD2435A4DFE8C067EBFC9945B65801545E0"
+        }
+      ]
+    }
+  ],
+  "embedded": {
+    "912B4CBC77F029BAB2D9F40BB82BD9FD6314A2D4A4FE42D79CC1761CFD9568D7": {
+      "mediaType": "application/json",
+      "text": "{\r\n  \u0022version\u0022: 1,\r\n  \u0022name\u0022: \u0022SM \\u00B7 Progressive Wild\u0022,\r\n  \u0022game\u0022: \u0022SM\u0022,\r\n  \u0022g1\u0022: true,\r\n  \u0022g2\u0022: true,\r\n  \u0022g3\u0022: true,\r\n  \u0022g4\u0022: true,\r\n  \u0022g5\u0022: true,\r\n  \u0022g6\u0022: true,\r\n  \u0022g7\u0022: true,\r\n  \u0022legendaries\u0022: true,\r\n  \u0022events\u0022: false,\r\n  \u0022megaForms\u0022: false,\r\n  \u0022alolanForms\u0022: true,\r\n  \u0022uniquePerTable\u0022: false,\r\n  \u0022relaxBST\u0022: false,\r\n  \u0022skipInaccessible\u0022: false,\r\n  \u0022preservePlaceholders\u0022: true,\r\n  \u0022similarBST\u0022: false,\r\n  \u0022allCanCallAllies\u0022: false,\r\n  \u0022slotRandomizationOption\u0022: 0,\r\n  \u0022modifyLevel\u0022: true,\r\n  \u0022levelAmplifier\u0022: 1,\r\n  \u0022advancedLevelFlat\u0022: 0,\r\n  \u0022advancedLevelMultiplier\u0022: 100,\r\n  \u0022advancedKeepRange\u0022: true,\r\n  \u0022progressiveBST\u0022: {\r\n    \u0022enabled\u0022: false,\r\n    \u0022ranges\u0022: [\r\n      {\r\n        \u0022minLevel\u0022: 1,\r\n        \u0022maxLevel\u0022: 10,\r\n        \u0022minBST\u0022: 180,\r\n        \u0022maxBST\u0022: 320,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 11,\r\n        \u0022maxLevel\u0022: 20,\r\n        \u0022minBST\u0022: 220,\r\n        \u0022maxBST\u0022: 380,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 21,\r\n        \u0022maxLevel\u0022: 30,\r\n        \u0022minBST\u0022: 280,\r\n        \u0022maxBST\u0022: 450,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 31,\r\n        \u0022maxLevel\u0022: 40,\r\n        \u0022minBST\u0022: 340,\r\n        \u0022maxBST\u0022: 520,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 41,\r\n        \u0022maxLevel\u0022: 50,\r\n        \u0022minBST\u0022: 400,\r\n        \u0022maxBST\u0022: 580,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 51,\r\n        \u0022maxLevel\u0022: 100,\r\n        \u0022minBST\u0022: 480,\r\n        \u0022maxBST\u0022: 680,\r\n        \u0022fullRandom\u0022: false\r\n      }\r\n    ]\r\n  }\r\n}"
+    },
+    "219F539403287D3FC505BEFB03A56D2035CADABA2E68B3E64AE229A50315648F": {
+      "mediaType": "application/json",
+      "text": "{\r\n  \u0022Format\u0022: \u0022DefinitiveRandomizer.FieldItems.v1\u0022,\r\n  \u0022Generation\u0022: 7,\r\n  \u0022BannedItems\u0022: [],\r\n  \u0022AllowedItems\u0022: [],\r\n  \u0022Options\u0022: {\r\n    \u0022IncludeEI\u0022: 1,\r\n    \u0022IncludeEB\u0022: 1,\r\n    \u0022ExcludeMachines\u0022: 1,\r\n    \u0022ExcludeKey\u0022: 1\r\n  }\r\n}"
+    },
+    "92AE2C23C0F25CDA01C360AA09E1148FA3D5EBA96A44A9D9670A232B1BFB1F1E": {
+      "mediaType": "application/json",
+      "text": "{\u0022Version\u0022:1,\u0022Name\u0022:\u0022SM trainer randomizer\u0022,\u0022Game\u0022:\u0022SM\u0022,\u0022ProgressiveBST\u0022:{\u0022Enabled\u0022:false,\u0022Ranges\u0022:[{\u0022MinLevel\u0022:1,\u0022MaxLevel\u0022:10,\u0022MinBST\u0022:180,\u0022MaxBST\u0022:320,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:11,\u0022MaxLevel\u0022:20,\u0022MinBST\u0022:220,\u0022MaxBST\u0022:380,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:21,\u0022MaxLevel\u0022:30,\u0022MinBST\u0022:280,\u0022MaxBST\u0022:450,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:31,\u0022MaxLevel\u0022:40,\u0022MinBST\u0022:340,\u0022MaxBST\u0022:520,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:41,\u0022MaxLevel\u0022:50,\u0022MinBST\u0022:400,\u0022MaxBST\u0022:580,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:51,\u0022MaxLevel\u0022:100,\u0022MinBST\u0022:480,\u0022MaxBST\u0022:680,\u0022FullRandom\u0022:false}]},\u0022MoveSettings\u0022:{\u0022Source\u0022:1,\u0022RandomDoubleBattles\u0022:false,\u0022DoubleBattleChance\u0022:15,\u0022MaxTrainerAI\u0022:true,\u0022RandomHeldItems\u0022:true,\u0022BanBadItems\u0022:true,\u0022ItemClause\u0022:false,\u0022BetterMovesets\u0022:false,\u0022BetterMovesetsIncludeTMs\u0022:false,\u0022BetterMovesetsNormalTrainers\u0022:false,\u0022BetterMovesetsImportantTrainers\u0022:false,\u0022BetterMovesetsBosses\u0022:false,\u0022StrongStat\u0022:false,\u0022StrongStatTolerance\u0022:15,\u0022StrongStatNormalTrainers\u0022:false,\u0022StrongStatImportantTrainers\u0022:false,\u0022StrongStatBosses\u0022:false,\u0022SmartItems\u0022:false,\u0022SmartItemsNormalTrainers\u0022:false,\u0022SmartItemsImportantTrainers\u0022:false,\u0022SmartItemsBosses\u0022:false,\u0022SmartItemMode\u0022:1,\u0022SmartItemModeNormalTrainers\u0022:1,\u0022SmartItemModeImportantTrainers\u0022:1,\u0022SmartItemModeBosses\u0022:1,\u0022ForceHighPower\u0022:false,\u0022HighPowerLevel\u0022:50,\u0022BetterMovesetChance\u0022:null,\u0022NoFixedDamage\u0022:true,\u0022EnsureDamagingMoves\u0022:false,\u0022DamagingMoveCount\u0022:2,\u0022EnsureSTABMoves\u0022:false,\u0022STABMoveCount\u0022:2},\u0022LevelCaps\u0022:{\u0022Enabled\u0022:false,\u0022ApplyToPreviousTrainers\u0022:true,\u0022StoryScaling\u0022:false,\u0022StoryScalingVersion\u0022:null,\u0022CurvePower\u0022:null,\u0022PreviousTrainerGap\u0022:2,\u0022ResetUnlistedTrainers\u0022:true,\u0022Trainers\u0022:[{\u0022TrainerID\u0022:6,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:7,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:8,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:9,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:10,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:11,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:52,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:215,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:216,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:12,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:13,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:14,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:23,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:396,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:74,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:75,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:76,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:77,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:78,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:79,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:82,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:83,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:84,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:185,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:438,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:439,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:440,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:89,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:90,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:144,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:146,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:398,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:217,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:218,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:219,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:167,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:138,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:238,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:235,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:239,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:132,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:154,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:220,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:221,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:222,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:441,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:447,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:448,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:449,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:450,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:451,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:452,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:241,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:131,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:236,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:155,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:158,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:240,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:415,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:416,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:482,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:483,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:484,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:149,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:152,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:153,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:156,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:129,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:413,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:414,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:360,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:401,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:405,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:410,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:412,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:435,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:467,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:481,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:349,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:350,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:351,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:352,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:356,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:357,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:358,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:359,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:400,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:403,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:417,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:418,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:419,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:477,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:478,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:479,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:1,\u0022Use\u0022:false,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false}]},\u0022TrainerMoveRules\u0022:{\u0022ResetUnlistedTrainers\u0022:true,\u0022Trainers\u0022:[{\u0022TrainerID\u0022:6,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:7,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:8,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:9,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:10,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:11,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:52,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:215,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:216,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:12,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:13,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:14,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:23,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:396,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:74,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:75,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:76,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:77,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:78,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:79,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:82,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:83,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:84,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:185,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:438,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:439,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:440,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:89,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:90,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:144,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:146,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:398,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:217,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:218,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:219,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:167,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:138,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:238,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:235,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:239,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:132,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:154,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:220,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:221,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:222,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:441,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:447,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:448,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:449,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:450,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:451,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:452,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:241,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:131,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:236,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:155,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:158,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:240,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:415,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:416,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:482,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:483,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:484,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:149,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:152,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:153,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:156,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:129,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:413,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:414,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:360,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:401,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:405,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:410,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:412,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:435,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:467,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:481,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:349,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:350,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:351,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:352,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:356,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:357,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:358,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:359,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:400,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:403,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:417,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:418,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:419,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:477,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:478,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:479,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:1,\u0022Use\u0022:false,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:false,\u0022SmartItems\u0022:false,\u0022EVs\u0022:-1}]}}"
+    }
+  },
+  "coverage": {
+    "level": "complete",
+    "omitted": []
+  },
+  "reproduction": {
+    "potential": "seeded"
+  },
+  "provenance": {
+    "sourceFormat": "history-v3"
+  },
+  "verifications": [],
+  "integrity": {
+    "canonical": "drc-json-1",
+    "operationsSha256": "C10D410B95F50C0C514D3AF1EB64699965316830C30F293C234F9C5AD5903375",
+    "documentSha256": "C379133E8DC87AF9E0A505BB008178EA11200309F9F27259FF70EE5738AC4F47"
+  }
+}
