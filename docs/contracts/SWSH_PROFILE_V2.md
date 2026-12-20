@@ -1,0 +1,61 @@
+# Espada y Escudo en Profile V2 — borrador de diseño (SWSH-002)
+
+**Estado:** borrador, sin implementar. Ningún lector de esta versión acepta `target.platform="switch"`: un documento con esa plataforma se sigue rechazando con `target-unsupported` (`ProfileV2.cs`). Para ampliar la plataforma, el propietario tiene que autorizarlo expresamente: es un contrato común.
+
+Este documento fija cómo se describirán las capacidades de Espada/Escudo y cómo encajarán en Profile V2, History V3 y `dr-seed-1` sin tocar los formatos 3DS existentes.
+
+## 1. Descriptor de capacidades NX
+
+Hoy `SwordShieldIdentity` separa edición (Title ID) y revisión (Build ID del NSO; solo `1.3.2` es editable). El descriptor añade, por edición y revisión, el estado de cada área sin inferirlo de la navegación:
+
+| Campo | Valores | Uso |
+| --- | --- | --- |
+| `edition` | `SW`, `SH` | Juego del documento (`target.games`). |
+| `revision` | Build ID completo; `1.3.2` si coincide con el fijado | Solo las revisiones fijadas exportan. |
+| `areas[].id` | `personal`, `learnsets`, `evolutions`, `trainers`, `encounters`, `statics`, `gifts`, `shops`, `field-items`, `field-tms`, `raids`, `runtime`… | Una entrada por área editable. |
+| `areas[].state` | `present` < `readable` < `editable` < `exportable` < `accredited` | Cada nivel exige el anterior. `accredited` = probado en juego. |
+| `areas[].dlc` | `base`, `isle-of-armor`, `crown-tundra` | Los DLC quedan bloqueados (`present` como máximo) hasta su propio censo. |
+
+El descriptor se calcula a partir de la identidad y de los recursos presentes, y se guarda junto a cada salida. No se escribe en el contenedor del juego.
+
+## 2. Profile V2
+
+| Elemento | 3DS (hoy) | Switch (propuesta) |
+| --- | --- | --- |
+| `target.platform` | `3ds` | `switch` |
+| `target.family` | `XY`, `ORAS`, `SM`, `USUM` | `SWSH` |
+| `target.generation` | 6, 7 | 8 |
+| `target.games` | `X`, `Y`, `OR`… | `SW`, `SH` |
+| Tipos de operación | `OperationTypeRegistry` con `Platforms=["3ds"]` | Tipos nuevos con prefijo `nx.` (por ejemplo `nx.personal.randomize`, `nx.field-tms.randomize`); ningún tipo 3DS declara `switch`. |
+| Referencias de precondición | `RomFS/…`, `ExeFS/…` con rango | `romfs/<ruta>` y `exefs/main` del juego base, con huella del recurso original y, cuando aplique, posición lógica (registro, campo) en vez de offset físico. |
+| Ejecución | `ProfileRunner` sobre `GameProjectSession` | Un adaptador de contexto NX (archivos, staging del overlay, commit) con ejecutores NX propios. Una sesión NX nunca pasa por una sesión CTR. |
+| Salida | Proyecto extraído | Mod por Title ID con staging de contenedores completos. Sin NSP/XCI ni reconstrucción. |
+
+Reglas:
+
+- Un ejecutor NX reutiliza la operación única de `SwordShieldProject` (propuesta, cambios, metadatos). No duplica el sorteo.
+- `requires` admite `capability:<área>`, que el plan valida contra el descriptor. Un área por debajo de `editable` rechaza el plan con `capability-missing`.
+- Las operaciones del runtime (`runtime.options`, `runtime.remove`) se registran como operaciones de configuración. No se aplican a la SD: instalar sigue siendo una acción aparte y explícita.
+
+## 3. Semillas y History V3
+
+- Cada operación NX deriva su semilla con `dr-seed-1` y un dominio propio (`nx.<tipo>`), igual que las de 3DS. `SwitchSeed.New32/New64` deja de ser la fuente cuando se ejecuta un perfil.
+- History V3 registra cada aplicación NX como una operación con sus parámetros efectivos y la huella de entrada y de salida del overlay.
+- Deshacer y rehacer por operación necesitan límites de transacción sobre el overlay. Se diseñan en SWSH-009 y no se prometen antes.
+
+## 4. Puente desde SwitchGlobal v1
+
+`SwitchGlobal` v1 sigue siendo un contrato propio y no se renombra. La conversión a Profile V2, cuando exista:
+
+- conserva el orden de las acciones del diario, sus repeticiones y los campos desconocidos;
+- declara la reproducción como `per-run`, porque `Replay` renueva las semillas (`personal.random`, `gameplay.random`, `runtime.options`) y el orden por fases de `CaptureGlobal` no es el orden de aplicación original;
+- marca la cobertura `partial` cuando una acción no tiene ejecutor NX.
+
+Una receta convertida nunca se presenta como reproducción exacta.
+
+## 5. Fuera de este diseño
+
+- Implementar el código (SWSH-009, con autorización).
+- Perfiles oficiales de Espada/Escudo (SWSH-010).
+- Los DLC y el intercambio TRADE, que siguen bloqueados.
+- Los cambios al esquema DGD y al consumidor del Tracker.
