@@ -1,0 +1,667 @@
+{
+  "format": "definitive-randomizer-profile",
+  "version": 2,
+  "id": "772c468c-7805-87c2-b209-faf3e83119af",
+  "name": "Metronome Challenge",
+  "author": "Definitive Randomizer",
+  "description": "Perfil oficial OF-08 (UM). Todos los movimientos son Metr\u00F3nomo (los dem\u00E1s quedan sin PP) sobre especies aleatorias de BST similar en salvajes, est\u00E1ticos, intercambios y entrenadores. Semilla nueva en cada ejecuci\u00F3n.",
+  "createdUtc": "2026-12-19T00:00:00Z",
+  "modifiedUtc": "2026-12-19T00:00:00Z",
+  "generator": {
+    "name": "Definitive Randomizer",
+    "version": "2026.12-of05"
+  },
+  "target": {
+    "platform": "3ds",
+    "family": "USUM",
+    "generation": 7,
+    "games": [
+      "US",
+      "UM"
+    ]
+  },
+  "compatibility": {
+    "minApp": "1.1.0-preview.4",
+    "algorithms": {
+      "encounters.randomize": 1,
+      "evolutions.remove-trade": 1,
+      "level-up-moves.metronome": 1,
+      "moves.metronome": 1,
+      "statics.randomize": 1,
+      "trainers.randomize": 1
+    }
+  },
+  "seed": {
+    "scheme": "dr-seed-1",
+    "policy": "per-run"
+  },
+  "operations": [
+    {
+      "id": "ae77456a-0db4-8604-b749-76c55d4148a5",
+      "type": "moves.metronome",
+      "algo": "moves.metronome@1",
+      "title": "Modo Metr\u00F3nomo",
+      "config": {
+        "Action": "Metronome",
+        "Scope": "All"
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:usum"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "2178768E4A8DB5A3799CFC9824407CCD3C9F2661E65CC7B9F94FDA932C1F9586",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/1",
+          "sha256": "F5F2CDC538087AE07F61DA5EA32229E6E4B17AAF4828B07ED8EAF16FDD37F1DA"
+        }
+      ]
+    },
+    {
+      "id": "a4499bae-a83e-864a-8263-e8f5601ebd96",
+      "type": "evolutions.remove-trade",
+      "algo": "evolutions.remove-trade@1",
+      "title": "Evoluciones \u00B7 motor original",
+      "config": {
+        "Options": {
+          "Operation": 3
+        },
+        "Scope": "All"
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:usum"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "0217100ED1012BDE404F035DDE41EA0DC534C7B77532250B9318B15239D2FED4",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/4",
+          "sha256": "E091A5C41D4E626EA3CD7C9A8D1C437190F21418EA693BA0C5D76640B4496B4C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "463069F2EB69EF77D613C67BE6EB7585B0533E5CB32B73DD406FEC92960181B6"
+        }
+      ]
+    },
+    {
+      "id": "111411bc-6131-81ec-b78a-cf158ef8e828",
+      "type": "level-up-moves.metronome",
+      "algo": "level-up-moves.metronome@1",
+      "title": "Modo Metr\u00F3nomo (todos)",
+      "config": {
+        "Scope": "All"
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:usum"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "548508713DBEB8D2920372E1AAD7C3D3AF471573E475587E773F397215F1E808",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/3",
+          "sha256": "77BB831620496B6753C4C92BBD510EDAEA029528A77B51C744C67190235F17CC"
+        }
+      ]
+    },
+    {
+      "id": "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+      "type": "encounters.randomize",
+      "algo": "encounters.randomize@1",
+      "title": "Randomizar Encuentros",
+      "config": {
+        "Options": {
+          "AllCanCallAllies": 0,
+          "AlolanForms": 1,
+          "BST": 30,
+          "BST.0.FullRandom": 0,
+          "BST.0.MaxBST": 320,
+          "BST.0.MaxLevel": 10,
+          "BST.0.MinBST": 180,
+          "BST.0.MinLevel": 1,
+          "BST.1.FullRandom": 0,
+          "BST.1.MaxBST": 380,
+          "BST.1.MaxLevel": 20,
+          "BST.1.MinBST": 220,
+          "BST.1.MinLevel": 11,
+          "BST.2.FullRandom": 0,
+          "BST.2.MaxBST": 450,
+          "BST.2.MaxLevel": 30,
+          "BST.2.MinBST": 280,
+          "BST.2.MinLevel": 21,
+          "BST.3.FullRandom": 0,
+          "BST.3.MaxBST": 520,
+          "BST.3.MaxLevel": 40,
+          "BST.3.MinBST": 340,
+          "BST.3.MinLevel": 31,
+          "BST.4.FullRandom": 0,
+          "BST.4.MaxBST": 580,
+          "BST.4.MaxLevel": 50,
+          "BST.4.MinBST": 400,
+          "BST.4.MinLevel": 41,
+          "BST.5.FullRandom": 0,
+          "BST.5.MaxBST": 680,
+          "BST.5.MaxLevel": 100,
+          "BST.5.MinBST": 480,
+          "BST.5.MinLevel": 51,
+          "Events": 0,
+          "G1": 1,
+          "G2": 1,
+          "G3": 1,
+          "G4": 1,
+          "G5": 1,
+          "G6": 1,
+          "G7": 1,
+          "KeepRange": 1,
+          "Legends": 0,
+          "LevelFlat": 0,
+          "LevelScale": 100,
+          "MegaForms": 0,
+          "ModifyLevel": 1,
+          "PreservePlaceholders": 1,
+          "Progressive": 0,
+          "RelaxBST": 0,
+          "SOS": 1,
+          "SimilarBST": 1,
+          "SkipInaccessible": 0,
+          "SlotMode": 0,
+          "Species": 1,
+          "UniquePerTable": 0,
+          "Weather": 1
+        },
+        "Scope": "All",
+        "TemplateSha256": "7F047FB706ACBBA17CA087E2351B7CDCE4509816B47A0C4DF337FF4381E92DD0"
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [
+        "7F047FB706ACBBA17CA087E2351B7CDCE4509816B47A0C4DF337FF4381E92DD0"
+      ],
+      "requires": [
+        "game:usum"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "7497B725E63412AA5A63D8D49C9371C6FC4F7975556408F7332508FFA2859BB3",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "463069F2EB69EF77D613C67BE6EB7585B0533E5CB32B73DD406FEC92960181B6"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/7/7",
+          "sha256": "66F9E6642ADB34CF5F8CE512D035F843C899E843759FE470515A99DDFB31C279"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/8/3",
+          "sha256": "5AC1DBCB2CFD2D2598DED7C2FE0F8962D3AE8CD0D5ABF95E5CC599E3A42155CA"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/9/1",
+          "sha256": "EE6F73E4CC7C4B19676AC1F5013FD34318FB2666A7812B1179D5721B5DB4332E"
+        }
+      ]
+    },
+    {
+      "id": "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+      "type": "statics.randomize",
+      "algo": "statics.randomize@1",
+      "title": "Randomizar Encuentros est\u00E1ticos",
+      "config": {
+        "Options": {
+          "AllowMega": 0,
+          "BST": 30,
+          "BasicStarter": 1,
+          "Events": 1,
+          "FinalLevel": 36,
+          "ForceFinal": 0,
+          "ForceTotem": 0,
+          "G1": 1,
+          "G2": 1,
+          "G3": 1,
+          "G4": 1,
+          "G5": 1,
+          "G6": 1,
+          "G7": 1,
+          "GiftMoves": 0,
+          "Gifts": 1,
+          "LegendToLegend": 1,
+          "Legends": 1,
+          "LevelFlat": 0,
+          "LevelScale": 100,
+          "Metronome": 1,
+          "NoLegendGifts": 1,
+          "RandomAbilities": 0,
+          "RandomItems": 0,
+          "RemoveLocks": 0,
+          "ScaleLevels": 0,
+          "ShinyLock": 1,
+          "SimilarBST": 1,
+          "Species": 1,
+          "Static": 1,
+          "TotemAura": 0,
+          "Trades": 1
+        },
+        "Scope": "All"
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [
+        "game:usum"
+      ],
+      "after": [
+        "ae77456a-0db4-8604-b749-76c55d4148a5",
+        "111411bc-6131-81ec-b78a-cf158ef8e828"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "DB4728784AF39701EBF9C57D09272E1E29A02F3E9B42B2A7F069D73047308372",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "0AA12056D403A7D747D9C299E1DFBD3C0D5E4CE147675BC8300A8D61E999919B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/1",
+          "sha256": "1C20AF8C9BBD73C3BEE062133009E2294EB435BE79F7C333DA3EDAC629AB623B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/3",
+          "sha256": "4279383E184EF90EADF4652902FF39F543233BEC0F8F20C8E04058458B294948"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "463069F2EB69EF77D613C67BE6EB7585B0533E5CB32B73DD406FEC92960181B6"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/0",
+          "sha256": "A0336C53D28BF81F38429FCD058C2FE5D1F7506E1CA81253B0670FA040F79D23"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/1",
+          "sha256": "AFE955B2C3B2FD9DC1023862826521426E761E8D8993864D0ABA96A097E03C40"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/2",
+          "sha256": "24A27DCF364FAE2B910EF3120C51474BFD567BA9C55150F4EF549A6424938BEA"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/3",
+          "sha256": "7D62CA29BC10D406080419241C9F7F32C1AAF92BE71FCF0068F42C82201DE769"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/4",
+          "sha256": "8DAAEDBBB586D0D93990890167042322E7B06AD5EB48B51756A74B3DB04F93D8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/5",
+          "sha256": "A93840C7E923A8ECCDC39A1D4679C8A5D43F5E196C7904C835E85507D67DC7D2"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/6",
+          "sha256": "5570B9C1C833DBED8A0F363596F5AF913215148BA23E130503A20C252B9A2BB3"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/7",
+          "sha256": "F31818AE86165BEF14D1F57D377997045B98DCDB6A0F4EFBA95C3716EBB6028B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/8",
+          "sha256": "81836724F796F93FC44C1340C5D5559613299FD4B665B6CA5FCBEE6347D81D00"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/9",
+          "sha256": "379F315E8ACA6209240B27EFE1D77DE9C199D2330309F6963136EB08BAC4D9A4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/0",
+          "sha256": "6AC477F0490BABFED8DA74B6D22CE3B733519F5EA6E5190FB0D0132731E36CA8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/1",
+          "sha256": "9336EC25A0ABF403765C7EC4DF0910C764370C1E1C60E755096C560CD8792927"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/2",
+          "sha256": "5C6B30A39D371E01B6823B5D05A996AA28842C25D03AB3C434E6D3327E39FA38"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/3",
+          "sha256": "C9D70700EDC944CCF46FC119A7893B18FD575F8BC842FA851E86BAB4C1111CC2"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/4",
+          "sha256": "2D943B41E4AD219D251E70C5CF39AC8FC63B796E9BC6056998FDA088DBC00885"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/5",
+          "sha256": "628A0B9DB75AE4A442C5261CF7868A3542A30A315992D5EDA1CAB09424411997"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/6",
+          "sha256": "BBEE8C752B74007A767F437CE484171E72553C25BAC35B8EFF3A92FE676D0774"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/7",
+          "sha256": "5E4C6F4A842165242FBE00848D45F8602416084EB800CEA672DC4F254AD6934F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/8",
+          "sha256": "2BFA752D24C8B5FED3732CA11C00AD99AD4402950EE61507EF3C8DCB778BA046"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/9",
+          "sha256": "137627E7317A39C93B72DF7E4AD10558FAF827BA64F4C70B07671A3EF027C0F5"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/1/5/9",
+          "sha256": "1E9DBDA36E2FEE0FCC7CDDACB6FA3F0AB69D713513915C81B00D503A06EF501A"
+        }
+      ]
+    },
+    {
+      "id": "f344d263-efe8-8259-be60-018791b2361a",
+      "type": "trainers.randomize",
+      "algo": "trainers.randomize@1",
+      "title": "Randomizar Entrenadores",
+      "config": {
+        "Controls": {
+          "BST.0.FullRandom": 0,
+          "BST.0.MaxBST": 320,
+          "BST.0.MaxLevel": 10,
+          "BST.0.MinBST": 180,
+          "BST.0.MinLevel": 1,
+          "BST.1.FullRandom": 0,
+          "BST.1.MaxBST": 380,
+          "BST.1.MaxLevel": 20,
+          "BST.1.MinBST": 220,
+          "BST.1.MinLevel": 11,
+          "BST.2.FullRandom": 0,
+          "BST.2.MaxBST": 450,
+          "BST.2.MaxLevel": 30,
+          "BST.2.MinBST": 280,
+          "BST.2.MinLevel": 21,
+          "BST.3.FullRandom": 0,
+          "BST.3.MaxBST": 520,
+          "BST.3.MaxLevel": 40,
+          "BST.3.MinBST": 340,
+          "BST.3.MinLevel": 31,
+          "BST.4.FullRandom": 0,
+          "BST.4.MaxBST": 580,
+          "BST.4.MaxLevel": 50,
+          "BST.4.MinBST": 400,
+          "BST.4.MinLevel": 41,
+          "BST.5.FullRandom": 0,
+          "BST.5.MaxBST": 680,
+          "BST.5.MaxLevel": 100,
+          "BST.5.MinBST": 480,
+          "BST.5.MinLevel": 51,
+          "CB_Moves": 3,
+          "CB_SmartHeldItemModeBoss": 1,
+          "CB_SmartHeldItemModeImportant": 1,
+          "CB_SmartHeldItemModeNormal": 1,
+          "CHK_6PKM": 0,
+          "CHK_BST": 1,
+          "CHK_BanBadItems": 1,
+          "CHK_BetterMovesets": 0,
+          "CHK_BetterMovesetsBosses": 0,
+          "CHK_BetterMovesetsImportantTrainers": 0,
+          "CHK_BetterMovesetsIncludeTMs": 0,
+          "CHK_BetterMovesetsNormalTrainers": 0,
+          "CHK_Damage": 0,
+          "CHK_E": 0,
+          "CHK_ForceFullyEvolved": 0,
+          "CHK_ForceHighPower": 0,
+          "CHK_G1": 1,
+          "CHK_G2": 1,
+          "CHK_G3": 1,
+          "CHK_G4": 1,
+          "CHK_G5": 1,
+          "CHK_G6": 1,
+          "CHK_G7": 1,
+          "CHK_IgnoreSpecialClass": 1,
+          "CHK_ItemClause": 0,
+          "CHK_L": 0,
+          "CHK_Level": 0,
+          "CHK_LevelCaps": 0,
+          "CHK_MaxAI": 1,
+          "CHK_MaxDiffPKM": 1,
+          "CHK_NoFixedDamage": 1,
+          "CHK_ProgressiveBST": 0,
+          "CHK_RandomAbilities": 1,
+          "CHK_RandomClass": 1,
+          "CHK_RandomDoubleBattles": 0,
+          "CHK_RandomItems": 1,
+          "CHK_RandomMegaForm": 0,
+          "CHK_RandomPKM": 1,
+          "CHK_RandomShiny": 1,
+          "CHK_ReplaceMega": 1,
+          "CHK_STAB": 0,
+          "CHK_SmartHeldItems": 0,
+          "CHK_SmartItemsBosses": 0,
+          "CHK_SmartItemsImportantTrainers": 0,
+          "CHK_SmartItemsNormalTrainers": 0,
+          "CHK_StrongStat": 0,
+          "CHK_StrongStatBosses": 0,
+          "CHK_StrongStatImportantTrainers": 0,
+          "CHK_StrongStatNormalTrainers": 0,
+          "CHK_TypeTheme": 0,
+          "GlobalCaps.ApplyPrevious": 1,
+          "GlobalCaps.PreviousGap": 2,
+          "GlobalCaps.ResetUnlisted": 1,
+          "GlobalMoves.MovePower": 0,
+          "GlobalMoves.MovePowerGuarantee": 0,
+          "GlobalMoves.ResetUnlisted": 1,
+          "NUD_Damage": 2,
+          "NUD_DoubleBattleChance": 15,
+          "NUD_ForceFullyEvolved": 50,
+          "NUD_ForceHighPower": 50,
+          "NUD_LevelBoost": 100,
+          "NUD_RMax": 6,
+          "NUD_RMin": 1,
+          "NUD_STAB": 2,
+          "NUD_Shiny": 300,
+          "NUD_StrongStatTolerance": 15,
+          "Rule.1.CapUse": 0,
+          "Rule.1.EV": -1,
+          "Rule.1.LevelCap": 0,
+          "Rule.1.Mega": 0,
+          "Rule.1.MoveUse": 0,
+          "Rule.1.Nerf": 0,
+          "Rule.1.Status": 1,
+          "Rule.1.ZMove": 0
+        },
+        "Scope": "All",
+        "TemplateSha256": "38ACC7C00FB79475F85342ABAF131E986B3BE7945CFC0D1FB91C649A2508B61B"
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [
+        "38ACC7C00FB79475F85342ABAF131E986B3BE7945CFC0D1FB91C649A2508B61B"
+      ],
+      "requires": [
+        "game:usum"
+      ],
+      "after": [
+        "ae77456a-0db4-8604-b749-76c55d4148a5",
+        "111411bc-6131-81ec-b78a-cf158ef8e828",
+        "a4499bae-a83e-864a-8263-e8f5601ebd96",
+        "603ba6fa-05cf-841c-8aa5-0868a45c0c83"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "825E6F32F1D3F6EDA25163006379DD3D97A2F1EE11E29DE588477625D82A01DB",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "0AA12056D403A7D747D9C299E1DFBD3C0D5E4CE147675BC8300A8D61E999919B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/1",
+          "sha256": "1C20AF8C9BBD73C3BEE062133009E2294EB435BE79F7C333DA3EDAC629AB623B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/2",
+          "sha256": "3929F95FE0EFC7C5A92694B4931CF4BCC4364E526C6A3882E25E217843A41CDB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/3",
+          "sha256": "4279383E184EF90EADF4652902FF39F543233BEC0F8F20C8E04058458B294948"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/4",
+          "sha256": "1F7E7405888542B87506A77AFC0963BF38672D878BB3483F2C4E8EF4D0272552"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/7",
+          "sha256": "463069F2EB69EF77D613C67BE6EB7585B0533E5CB32B73DD406FEC92960181B6"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/1/0/6",
+          "sha256": "2B9EC341C19F6957BA830F0AB913B866D44315587A2A9466C902137089FC3D33"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/1/0/7",
+          "sha256": "5191384198BDA6EA4C2E5F3FE7B4E0BF6B78FF1B83F79FA9275505FB1419681B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/1/5/9",
+          "sha256": "E5E9FCE9A3C9020E80093D4AB0BA0E66593559EFF8FAABF6125D8DA731D9EBE3"
+        }
+      ]
+    }
+  ],
+  "embedded": {
+    "7F047FB706ACBBA17CA087E2351B7CDCE4509816B47A0C4DF337FF4381E92DD0": {
+      "mediaType": "application/json",
+      "text": "{\r\n  \u0022version\u0022: 1,\r\n  \u0022name\u0022: \u0022USUM \\u00B7 Progressive Wild\u0022,\r\n  \u0022game\u0022: \u0022USUM\u0022,\r\n  \u0022g1\u0022: true,\r\n  \u0022g2\u0022: true,\r\n  \u0022g3\u0022: true,\r\n  \u0022g4\u0022: true,\r\n  \u0022g5\u0022: true,\r\n  \u0022g6\u0022: true,\r\n  \u0022g7\u0022: true,\r\n  \u0022legendaries\u0022: false,\r\n  \u0022events\u0022: false,\r\n  \u0022megaForms\u0022: false,\r\n  \u0022alolanForms\u0022: true,\r\n  \u0022uniquePerTable\u0022: false,\r\n  \u0022relaxBST\u0022: false,\r\n  \u0022skipInaccessible\u0022: false,\r\n  \u0022preservePlaceholders\u0022: true,\r\n  \u0022similarBST\u0022: true,\r\n  \u0022allCanCallAllies\u0022: false,\r\n  \u0022slotRandomizationOption\u0022: 0,\r\n  \u0022modifyLevel\u0022: true,\r\n  \u0022levelAmplifier\u0022: 1,\r\n  \u0022advancedLevelFlat\u0022: 0,\r\n  \u0022advancedLevelMultiplier\u0022: 100,\r\n  \u0022advancedKeepRange\u0022: true,\r\n  \u0022progressiveBST\u0022: {\r\n    \u0022enabled\u0022: false,\r\n    \u0022ranges\u0022: [\r\n      {\r\n        \u0022minLevel\u0022: 1,\r\n        \u0022maxLevel\u0022: 10,\r\n        \u0022minBST\u0022: 180,\r\n        \u0022maxBST\u0022: 320,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 11,\r\n        \u0022maxLevel\u0022: 20,\r\n        \u0022minBST\u0022: 220,\r\n        \u0022maxBST\u0022: 380,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 21,\r\n        \u0022maxLevel\u0022: 30,\r\n        \u0022minBST\u0022: 280,\r\n        \u0022maxBST\u0022: 450,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 31,\r\n        \u0022maxLevel\u0022: 40,\r\n        \u0022minBST\u0022: 340,\r\n        \u0022maxBST\u0022: 520,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 41,\r\n        \u0022maxLevel\u0022: 50,\r\n        \u0022minBST\u0022: 400,\r\n        \u0022maxBST\u0022: 580,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 51,\r\n        \u0022maxLevel\u0022: 100,\r\n        \u0022minBST\u0022: 480,\r\n        \u0022maxBST\u0022: 680,\r\n        \u0022fullRandom\u0022: false\r\n      }\r\n    ]\r\n  }\r\n}"
+    },
+    "38ACC7C00FB79475F85342ABAF131E986B3BE7945CFC0D1FB91C649A2508B61B": {
+      "mediaType": "application/json",
+      "text": "{\u0022Version\u0022:1,\u0022Name\u0022:\u0022USUM trainer randomizer\u0022,\u0022Game\u0022:\u0022USUM\u0022,\u0022ProgressiveBST\u0022:{\u0022Enabled\u0022:false,\u0022Ranges\u0022:[{\u0022MinLevel\u0022:1,\u0022MaxLevel\u0022:10,\u0022MinBST\u0022:180,\u0022MaxBST\u0022:320,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:11,\u0022MaxLevel\u0022:20,\u0022MinBST\u0022:220,\u0022MaxBST\u0022:380,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:21,\u0022MaxLevel\u0022:30,\u0022MinBST\u0022:280,\u0022MaxBST\u0022:450,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:31,\u0022MaxLevel\u0022:40,\u0022MinBST\u0022:340,\u0022MaxBST\u0022:520,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:41,\u0022MaxLevel\u0022:50,\u0022MinBST\u0022:400,\u0022MaxBST\u0022:580,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:51,\u0022MaxLevel\u0022:100,\u0022MinBST\u0022:480,\u0022MaxBST\u0022:680,\u0022FullRandom\u0022:false}]},\u0022MoveSettings\u0022:{\u0022Source\u0022:3,\u0022RandomDoubleBattles\u0022:false,\u0022DoubleBattleChance\u0022:15,\u0022MaxTrainerAI\u0022:true,\u0022RandomHeldItems\u0022:true,\u0022BanBadItems\u0022:true,\u0022ItemClause\u0022:false,\u0022BetterMovesets\u0022:false,\u0022BetterMovesetsIncludeTMs\u0022:false,\u0022BetterMovesetsNormalTrainers\u0022:false,\u0022BetterMovesetsImportantTrainers\u0022:false,\u0022BetterMovesetsBosses\u0022:false,\u0022StrongStat\u0022:false,\u0022StrongStatTolerance\u0022:15,\u0022StrongStatNormalTrainers\u0022:false,\u0022StrongStatImportantTrainers\u0022:false,\u0022StrongStatBosses\u0022:false,\u0022SmartItems\u0022:false,\u0022SmartItemsNormalTrainers\u0022:false,\u0022SmartItemsImportantTrainers\u0022:false,\u0022SmartItemsBosses\u0022:false,\u0022SmartItemMode\u0022:1,\u0022SmartItemModeNormalTrainers\u0022:1,\u0022SmartItemModeImportantTrainers\u0022:1,\u0022SmartItemModeBosses\u0022:1,\u0022ForceHighPower\u0022:false,\u0022HighPowerLevel\u0022:50,\u0022BetterMovesetChance\u0022:null,\u0022NoFixedDamage\u0022:true,\u0022EnsureDamagingMoves\u0022:false,\u0022DamagingMoveCount\u0022:2,\u0022EnsureSTABMoves\u0022:false,\u0022STABMoveCount\u0022:2},\u0022LevelCaps\u0022:{\u0022Enabled\u0022:false,\u0022ApplyToPreviousTrainers\u0022:true,\u0022StoryScaling\u0022:false,\u0022StoryScalingVersion\u0022:null,\u0022CurvePower\u0022:null,\u0022PreviousTrainerGap\u0022:2,\u0022ResetUnlistedTrainers\u0022:true,\u0022Trainers\u0022:[{\u0022TrainerID\u0022:491,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:492,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:493,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:9,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:10,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:11,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:52,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:215,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:216,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:12,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:13,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:14,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:648,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:649,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:74,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:75,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:23,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:76,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:77,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:78,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:79,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:82,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:83,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:84,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:185,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:651,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:652,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:438,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:439,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:440,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:89,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:90,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:217,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:218,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:219,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:138,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:238,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:235,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:132,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:220,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:221,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:222,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:239,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:447,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:448,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:449,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:154,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:441,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:450,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:451,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:452,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:236,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:241,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:131,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:498,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:500,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:499,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:501,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:502,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:503,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:504,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:505,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:506,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:507,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:508,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:497,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:240,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:415,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:416,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:149,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:153,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:156,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:489,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:144,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:146,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:396,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:398,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:412,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:494,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:495,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:496,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:410,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:561,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:623,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:650,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:558,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:350,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:351,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:352,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:490,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:541,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:580,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:401,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:405,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:542,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:543,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:572,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:573,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:559,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:560,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:644,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:647,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:359,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:477,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:478,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:479,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:356,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:357,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:358,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:417,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:418,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:419,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:562,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:645,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:1,\u0022Use\u0022:false,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false}]},\u0022TrainerMoveRules\u0022:{\u0022ResetUnlistedTrainers\u0022:true,\u0022Trainers\u0022:[{\u0022TrainerID\u0022:491,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:492,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:493,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:9,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:10,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:11,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:52,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:215,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:216,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:12,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:13,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:14,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:648,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:649,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:74,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:75,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:23,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:76,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:77,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:78,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:79,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:82,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:83,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:84,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:185,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:651,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:652,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:438,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:439,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:440,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:89,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:90,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:217,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:218,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:219,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:138,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:238,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:235,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:132,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:220,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:221,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:222,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:239,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:447,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:448,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:449,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:154,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:441,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:450,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:451,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:452,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:236,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:241,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:131,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:498,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:500,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:499,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:501,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:502,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:503,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:504,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:505,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:506,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:507,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:508,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:497,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:240,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:415,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:416,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:149,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:153,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:156,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:489,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:144,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:146,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:396,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:398,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:412,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:494,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:495,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:496,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:410,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:561,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:623,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:650,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:558,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:350,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:351,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:352,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:490,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:541,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:580,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:401,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:405,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:542,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:543,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:572,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:573,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:559,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:560,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:644,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:647,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:359,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:477,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:478,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:479,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:356,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:357,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:358,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:417,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:418,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:419,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:562,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:645,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:1,\u0022Use\u0022:false,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:false,\u0022SmartItems\u0022:false,\u0022EVs\u0022:-1}]}}"
+    }
+  },
+  "coverage": {
+    "level": "complete",
+    "omitted": []
+  },
+  "reproduction": {
+    "potential": "seeded"
+  },
+  "provenance": {
+    "sourceFormat": "history-v3"
+  },
+  "verifications": [],
+  "integrity": {
+    "canonical": "drc-json-1",
+    "operationsSha256": "22B5E48BB6DE5C071F4BA4473D6DACC0855957DAE2B94CF6975776178B0178FB",
+    "documentSha256": "B3DD4EA94C18767E1562085A8F02C8DF7E3BE12FE332BE1CA68690E961C6025C"
+  }
+}

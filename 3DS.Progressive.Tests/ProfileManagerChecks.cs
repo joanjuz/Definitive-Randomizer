@@ -482,7 +482,8 @@ internal static class ProfileManagerChecks
         check(shipped.Catalog is not null&&shipped.Code is null,"Official_EmbeddedCatalogLoads "+shipped.Code+" "+shipped.Error);
         if(shipped.Catalog is null)return;
         var entries=shipped.Catalog.Manifest.Profiles.SelectMany(p=>p.Families).SelectMany(x=>x.Documents).ToArray();
-        check(entries.Length==7&&entries.All(e=>OfficialCatalogResources.Read(e.File) is {} b&&Convert.ToHexString(SHA256.HashData(b))==e.Sha256),
+        int expected=OfficialCatalogAuthoring.Profiles.Sum(p=>p.Docs.Length);
+        check(entries.Length==expected&&entries.All(e=>OfficialCatalogResources.Read(e.File) is {} b&&Convert.ToHexString(SHA256.HashData(b))==e.Sha256),
             "Official_EmbeddedDocumentsHaveTheManifestFingerprints ("+entries.Length+")");
         var names=OfficialCatalogResources.Names;
         check(names.SequenceEqual(entries.Select(e=>e.File).Append(OfficialCatalog.ManifestFile).Order(StringComparer.Ordinal)),"Official_OnlyTheCatalogIsEmbedded ("+string.Join(", ",names)+")");
@@ -499,14 +500,18 @@ internal static class ProfileManagerChecks
         {
             using var f=Titled(version,title);
             var view=Manager(f,new ProfileLibrary(Path.Combine(root,"t"+n++)));Layout(view,1280,800);
-            var only=view.Officials.SingleOrDefault();
+            var only=view.Officials.SingleOrDefault(o=>o.Key=="OF-03");
             check(only is {Key:"OF-03",Problem:null}&&only.Selection?.Entry.File==file&&view.OfficialNotice.Length==0&&view.Current is null,
                 $"Official_Title{title:X16}SelectsItsDocumentInTheManager ({only?.Selection?.Entry.File??only?.Problem})");
+            // P2.2-I: every profile of the catalog is listed with the document of its title.
+            var keys=OfficialCatalogAuthoring.Profiles.Select(p=>p.Key).ToArray();
+            check(view.Officials.Select(o=>o.Key).SequenceEqual(keys)&&view.Officials.All(o=>o.Problem is null&&o.Selection is {} chosen&&(!OfficialCatalog.Titles.TryGetValue(title,out var known)||chosen.Entry.Titles.Contains(known.Title))),
+                $"Official_Title{title:X16}ListsEveryProfileWithItsDocument ("+string.Join(", ",view.Officials.Select(o=>o.Key+"="+(o.Selection?.Entry.File??o.Problem)))+")");
         }
         using var bare=Titled(GameVersion.USUM,null);
         var unknown=Manager(bare,new ProfileLibrary(Path.Combine(root,"t-bare")));
         unknown.OpenOfficial("OF-03");
-        check(unknown.Officials.Single() is {Selection:null,Problem:{Length:>0}}&&unknown.Current is null&&unknown.StatusText.Contains("No se puede abrir"),
+        check(unknown.Officials.Single(o=>o.Key=="OF-03") is {Selection:null,Problem:{Length:>0}}&&unknown.Officials.All(o=>o.Problem is {Length:>0})&&unknown.Current is null&&unknown.StatusText.Contains("No se puede abrir"),
             "Official_WithoutATitleThePerTitleDocumentIsNotGuessed");
     }
 
@@ -637,8 +642,8 @@ internal static class ProfileManagerChecks
     }
 
     /// <summary>
-    /// P2.2-D on real extractions (outside the CI): for each title, a copy of its clean extraction is opened in the manager, which must list
-    /// OF-03 with the title's document; the profile is opened read-only, planned and run from the manager (the production executors, a new
+    /// P2.2-D on real extractions (outside the CI): for each title and each profile of the catalog (P2.2-I: the eight of 2026.12-of05, one
+    /// after the other), a copy of its clean extraction is opened in the manager, which must list the profile with the title's document; the profile is opened read-only, planned and run from the manager (the production executors, a new
     /// seed) with complete coverage, its application and seed are in the history, and «Duplicar para editar» saves a user copy in a library of
     /// the work folder. Each copy is deleted afterwards; the originals are only read.
     /// </summary>
@@ -651,55 +656,62 @@ internal static class ProfileManagerChecks
         check(catalog.Catalog is not null,"The embedded catalog loads "+catalog.Code+" "+catalog.Error);
         if(catalog.Catalog is null)return;
         Directory.CreateDirectory(work);
+        // DR_OFFICIAL_MANAGER_ONLY (keys separated by commas) repeats the pass for some profiles only, after a fix.
+        var only=Environment.GetEnvironmentVariable("DR_OFFICIAL_MANAGER_ONLY") is {Length:>0} keys?keys.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries):null;
+        if(only is not null)note("DR_OFFICIAL_MANAGER_ONLY="+string.Join(",",only)+": solo esos perfiles.");
         foreach(var (title,source) in sources)
-        {
-            string expected=OfficialCatalogAuthoring.Docs.Single(d=>d.Titles.Contains(title)).File;
-            string copy=Path.Combine(work,title);
-            if(Directory.Exists(copy))throw new IOException("La carpeta de trabajo ya contiene "+copy+".");
-            OfficialCatalogAuthoring.CopyTree(source,copy);
-            try
+            foreach(var profileEntry in catalog.Catalog.Manifest.Profiles.Where(p=>only is null||only.Contains(p.Key)))
             {
-                var session=GameProjectSession.Open(copy,false);
-                var library=new ProfileLibrary(Path.Combine(work,"biblioteca-"+title));
-                var view=new ProfileManagerView(session,new GlobalTemplateView(session),null,library,null,()=>DateTime.UtcNow);
-                Layout(view,1280,800);
-                var choice=view.Officials.SingleOrDefault();
-                check(choice?.Selection?.Entry.File==expected,title+": «Oficiales» lists OF-03 with "+expected+" (got "+(choice?.Selection?.Entry.File??choice?.Problem??"nothing")+")");
-                if(choice?.Selection is not {} official)continue;
-                view.OpenOfficial("OF-03");Layout(view,1280,800);
-                check(view.CurrentOfficial?.Entry.File==expected&&view.Selection.SetEquals(official.Selection),title+": opened read-only with the catalog selection ("+official.Selection.Count+" operations)");
-                view.MakePlan();var plan=view.LastPlan;
-                check(plan is {Executable:true,Master:not null},title+": plans from the manager"+(plan is null?" "+view.StatusText:" "+string.Join(" | ",plan.Problems.Select(p=>p.Code+": "+p.Message))));
-                if(plan?.Master is not {} master)continue;
-                var clock=System.Diagnostics.Stopwatch.StartNew();
-                var report=Wait(view.ApplyAsync(),3600);
-                check(report is {Coverage:"complete"}&&report.Master==DrSeed.Format(master)&&report.Units.Sum(u=>u.Operations.Length)==official.Selection.Count,
-                    title+": runs from the manager with complete coverage ["+clock.Elapsed.ToString(@"m\:ss")+"] "+(report is null?view.StatusText:string.Join("; ",report.CoverageReasons)));
-                var application=ProfileApplications.List(session).SingleOrDefault();
-                var masters=session.History.ReadExtended().Applications.Values.Where(a=>a.ProfileId==application?.ProfileId).Select(a=>a.Master).ToArray();
-                check(application is {Applied:true}&&application.ProfileId==official.Document.Id&&report is not null&&masters.SequenceEqual([report.Master]),title+": the application and its seed are in the history");
-                if(report is not null)note(title+": "+report.Units.Count+" steps, "+report.Units.Sum(u=>u.Files.Length)+" files, seed "+report.Master+", reproduction "+report.Potential);
-                // P2.2-G: the level guide written beside the project, checked against the saved tables; kept outside the repositories if asked.
-                if(report is not null)
+                string key=profileEntry.Key;
+                string expected=profileEntry.Families.SelectMany(f=>f.Documents).Single(d=>d.Titles.Contains(title)).File;
+                string copy=Path.Combine(work,title+"-"+key);
+                if(Directory.Exists(copy))throw new IOException("La carpeta de trabajo ya contiene "+copy+".");
+                OfficialCatalogAuthoring.CopyTree(source,copy);
+                string label=title+" "+key;
+                try
                 {
-                    check(view.LastGuideError is null&&view.LastGuide is {} g&&File.Exists(g)&&Path.GetDirectoryName(g)==Path.GetFullPath(copy),title+": the level guide is beside the project "+view.LastGuideError);
-                    if(view.LastGuide is {} guide&&File.Exists(guide))
+                    var session=GameProjectSession.Open(copy,false);
+                    var library=new ProfileLibrary(Path.Combine(work,"biblioteca-"+title+"-"+key));
+                    var view=new ProfileManagerView(session,new GlobalTemplateView(session),null,library,null,()=>DateTime.UtcNow);
+                    Layout(view,1280,800);
+                    var choice=view.Officials.SingleOrDefault(o=>o.Key==key);
+                    check(choice?.Selection?.Entry.File==expected,label+": «Oficiales» lists "+key+" with "+expected+" (got "+(choice?.Selection?.Entry.File??choice?.Problem??"nothing")+")");
+                    if(choice?.Selection is not {} official)continue;
+                    if(official.Reduced)note(label+": "+official.Warnings[0]);
+                    view.OpenOfficial(key);Layout(view,1280,800);
+                    check(view.CurrentOfficial?.Entry.File==expected&&view.Selection.SetEquals(official.Selection),label+": opened read-only with the catalog selection ("+official.Selection.Count+" operations)");
+                    view.MakePlan();var plan=view.LastPlan;
+                    check(plan is {Executable:true,Master:not null},label+": plans from the manager"+(plan is null?" "+view.StatusText:" "+string.Join(" | ",plan.Problems.Select(p=>p.Code+": "+p.Message))));
+                    if(plan?.Master is not {} master)continue;
+                    var clock=System.Diagnostics.Stopwatch.StartNew();
+                    var report=Wait(view.ApplyAsync(),3600);
+                    check(report is {Coverage:"complete"}&&report.Master==DrSeed.Format(master)&&report.Units.Sum(u=>u.Operations.Length)==official.Selection.Count,
+                        label+": runs from the manager with complete coverage ["+clock.Elapsed.ToString(@"m\:ss")+"] "+(report is null?view.StatusText:string.Join("; ",report.CoverageReasons)));
+                    var application=ProfileApplications.List(session).SingleOrDefault();
+                    var masters=session.History.ReadExtended().Applications.Values.Where(a=>a.ProfileId==application?.ProfileId).Select(a=>a.Master).ToArray();
+                    check(application is {Applied:true}&&application.ProfileId==official.Document.Id&&report is not null&&masters.SequenceEqual([report.Master]),label+": the application and its seed are in the history");
+                    if(report is not null)note(label+": "+report.Units.Count+" steps, "+report.Units.Sum(u=>u.Files.Length)+" files, seed "+report.Master+", reproduction "+report.Potential);
+                    // P2.2-G: the level guide written beside the project, checked against the saved tables; kept outside the repositories if asked.
+                    if(report is not null)
                     {
-                        string text=File.ReadAllText(guide);
-                        check(text.Contains("Perfil: "+official.Document.Name+" · catálogo oficial "+catalog.Catalog.Manifest.CatalogVersion,StringComparison.Ordinal)&&
-                            text.Contains("Semilla maestra: "+report.Master,StringComparison.Ordinal),title+": the guide names the official profile, its catalog and the seed");
-                        LevelGuideChecks.CrossCheck(session,text,check,title);
-                        check(!GlobalTemplateApplication.Snapshot(session).Keys.Any(k=>k.Contains("level-caps",StringComparison.OrdinalIgnoreCase)),title+": the guide is not part of RomFS/ExeFS");
-                        if(Environment.GetEnvironmentVariable("DR_LEVEL_GUIDE_EVIDENCE") is {Length:>0} evidence)
-                        {Directory.CreateDirectory(evidence);File.Copy(guide,Path.Combine(evidence,title+"_level-caps.txt"),true);}
+                        check(view.LastGuideError is null&&view.LastGuide is {} g&&File.Exists(g)&&Path.GetDirectoryName(g)==Path.GetFullPath(copy),label+": the level guide is beside the project "+view.LastGuideError);
+                        if(view.LastGuide is {} guide&&File.Exists(guide))
+                        {
+                            string text=File.ReadAllText(guide);
+                            check(text.Contains("Perfil: "+official.Document.Name+" · catálogo oficial "+catalog.Catalog.Manifest.CatalogVersion,StringComparison.Ordinal)&&
+                                text.Contains("Semilla maestra: "+report.Master,StringComparison.Ordinal),label+": the guide names the official profile, its catalog and the seed");
+                            LevelGuideChecks.CrossCheck(session,text,check,label);
+                            check(!GlobalTemplateApplication.Snapshot(session).Keys.Any(k=>k.Contains("level-caps",StringComparison.OrdinalIgnoreCase)),label+": the guide is not part of RomFS/ExeFS");
+                            if(Environment.GetEnvironmentVariable("DR_LEVEL_GUIDE_EVIDENCE") is {Length:>0} evidence)
+                            {Directory.CreateDirectory(evidence);File.Copy(guide,Path.Combine(evidence,title+"_"+key+"_level-caps.txt"),true);}
+                        }
                     }
+                    var duplicate=view.DuplicateOfficial();
+                    check(duplicate is not null&&duplicate.Provenance.DuplicatedFrom==official.Document.Id&&library.Contains(duplicate)&&catalog.Catalog.Official(duplicate) is null&&view.CurrentOfficial is null,
+                        label+": «Duplicar para editar» saves a user profile");
                 }
-                var duplicate=view.DuplicateOfficial();
-                check(duplicate is not null&&duplicate.Provenance.DuplicatedFrom==official.Document.Id&&library.Contains(duplicate)&&catalog.Catalog.Official(duplicate) is null&&view.CurrentOfficial is null,
-                    title+": «Duplicar para editar» saves a user profile");
+                finally{try{Directory.Delete(copy,true);}catch(IOException e){note("No se pudo borrar "+copy+": "+e.Message);}}
             }
-            finally{try{Directory.Delete(copy,true);}catch(IOException e){note("No se pudo borrar "+copy+": "+e.Message);}}
-        }
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------------------

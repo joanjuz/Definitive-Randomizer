@@ -1,9 +1,304 @@
 {
   "format": "definitive-randomizer-official-catalog",
   "version": 1,
-  "catalogVersion": "2026.12-of04",
+  "catalogVersion": "2026.12-of05",
   "appVersion": "1.1.0-preview.4",
   "profiles": [
+    {
+      "key": "OF-01",
+      "name": "Vanilla Plus",
+      "families": [
+        {
+          "family": "XY",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-01.XY.X.drprofile.json",
+              "sha256": "32C7A7FB1DE91A3B8F016BA04431AB6C02051CFE77CB2FB7C5B7A5716B913E5C",
+              "titles": [
+                "X"
+              ],
+              "default": [
+                "0e2bd439-c355-8cd1-bfa7-63718bc76ef6",
+                "e4f0d47e-ba4a-8b7a-b4c6-574b166b6af5",
+                "9a372233-b8f8-83fd-82ad-d945db12b965",
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-01.XY.Y.drprofile.json",
+              "sha256": "E14C25C18B49093879231C29D88E056FE2B760ADBCE750F3018E966AA02A8DFD",
+              "titles": [
+                "Y"
+              ],
+              "default": [
+                "0e2bd439-c355-8cd1-bfa7-63718bc76ef6",
+                "e4f0d47e-ba4a-8b7a-b4c6-574b166b6af5",
+                "9a372233-b8f8-83fd-82ad-d945db12b965",
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "ORAS",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-01.ORAS.OR.drprofile.json",
+              "sha256": "D3FC514DE95CD466584E857031B1CE985804A825ABA10EF976104F12C692D243",
+              "titles": [
+                "OR"
+              ],
+              "default": [
+                "56d7a04e-a66c-8779-8784-d8cc7d775b8d",
+                "e4f0d47e-ba4a-8b7a-b4c6-574b166b6af5",
+                "9a372233-b8f8-83fd-82ad-d945db12b965",
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-01.ORAS.AS.drprofile.json",
+              "sha256": "59CC9AE04F878F5D98747C486BD887E1B754CE50957E3B2A511699BF7AD2E446",
+              "titles": [
+                "AS"
+              ],
+              "default": [
+                "e4f0d47e-ba4a-8b7a-b4c6-574b166b6af5",
+                "9a372233-b8f8-83fd-82ad-d945db12b965",
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "SM",
+          "status": "reduced",
+          "missing": [
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Intercambios que aceptan cualquier Pok\u00E9mon"
+          ],
+          "documents": [
+            {
+              "file": "OF-01.SM.drprofile.json",
+              "sha256": "213E993CA769C50DE3D9A36A133407582AE299A3DEA54086C59FA1067F3FB8A9",
+              "titles": [
+                "S",
+                "M"
+              ],
+              "default": [
+                "6c94620b-6c2a-83c5-82a1-eba3a6569f3d",
+                "9a372233-b8f8-83fd-82ad-d945db12b965",
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "USUM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-01.USUM.US.drprofile.json",
+              "sha256": "E56FCACD0691DA83337AC59C716EDB3CA3516E99A56F10CB95DDA69489749916",
+              "titles": [
+                "US"
+              ],
+              "default": [
+                "63b759b0-2b93-85ba-b57a-43b82e73e61a",
+                "0e2bd439-c355-8cd1-bfa7-63718bc76ef6",
+                "3a3daa42-4ff5-8cd8-a80e-b3e72a05ecd5",
+                "56d7a04e-a66c-8779-8784-d8cc7d775b8d",
+                "cf850f64-0840-8e3e-bff3-87c49e3e8307",
+                "6c94620b-6c2a-83c5-82a1-eba3a6569f3d",
+                "eebe9b97-f9df-8715-b2cc-187ca54916f4",
+                "e4f0d47e-ba4a-8b7a-b4c6-574b166b6af5",
+                "9a372233-b8f8-83fd-82ad-d945db12b965",
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-01.USUM.UM.drprofile.json",
+              "sha256": "CCDB2A0E4BA8AF8C007DF2E34D5474E3D2EBA65AA12799B3D61CE6D2B8006D4D",
+              "titles": [
+                "UM"
+              ],
+              "default": [
+                "63b759b0-2b93-85ba-b57a-43b82e73e61a",
+                "0e2bd439-c355-8cd1-bfa7-63718bc76ef6",
+                "3a3daa42-4ff5-8cd8-a80e-b3e72a05ecd5",
+                "56d7a04e-a66c-8779-8784-d8cc7d775b8d",
+                "cf850f64-0840-8e3e-bff3-87c49e3e8307",
+                "6c94620b-6c2a-83c5-82a1-eba3a6569f3d",
+                "eebe9b97-f9df-8715-b2cc-187ca54916f4",
+                "e4f0d47e-ba4a-8b7a-b4c6-574b166b6af5",
+                "9a372233-b8f8-83fd-82ad-d945db12b965",
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        }
+      ],
+      "addons": []
+    },
+    {
+      "key": "OF-02",
+      "name": "Classic Randomizer",
+      "families": [
+        {
+          "family": "XY",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-02.XY.drprofile.json",
+              "sha256": "BB367A413F68B029B488EB7E73C404AFE11638FB468B679F36E273B6BBDDD6DF",
+              "titles": [
+                "X",
+                "Y"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "550f7620-71c1-8a59-8427-1141b834bcab",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "58e16464-bae0-8c68-b60d-0deb33a75d89",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d",
+                "4e582c7d-f6ae-858d-a0fd-b2bb60bf01ce"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "ORAS",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-02.ORAS.drprofile.json",
+              "sha256": "11B9174894D99F93BBFFF5A587689F527E8EA31000E83105E0FA0A53C225E0D3",
+              "titles": [
+                "OR",
+                "AS"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "550f7620-71c1-8a59-8427-1141b834bcab",
+                "1aac4bb4-d33f-89c2-8db4-9cf5bcee4174",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "58e16464-bae0-8c68-b60d-0deb33a75d89",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d",
+                "4e582c7d-f6ae-858d-a0fd-b2bb60bf01ce"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "SM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-02.SM.drprofile.json",
+              "sha256": "C211F3A6A9753D74C614F8CE8A9C7DF5AFE6056D4DFC38B52B7AF8851FD87E8B",
+              "titles": [
+                "S",
+                "M"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "550f7620-71c1-8a59-8427-1141b834bcab",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d",
+                "4e582c7d-f6ae-858d-a0fd-b2bb60bf01ce"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "USUM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-02.USUM.US.drprofile.json",
+              "sha256": "E8DF6498CA208085ECD83D324A88D85DFF5A51859E996574CDF766DFFFE5B54E",
+              "titles": [
+                "US"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "550f7620-71c1-8a59-8427-1141b834bcab",
+                "1aac4bb4-d33f-89c2-8db4-9cf5bcee4174",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d",
+                "4e582c7d-f6ae-858d-a0fd-b2bb60bf01ce"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-02.USUM.UM.drprofile.json",
+              "sha256": "94B22FAB4AFBA4ED77C7869E9F9C58407BACB810AFC142788894DF20E6C5EBA3",
+              "titles": [
+                "UM"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "550f7620-71c1-8a59-8427-1141b834bcab",
+                "1aac4bb4-d33f-89c2-8db4-9cf5bcee4174",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d",
+                "4e582c7d-f6ae-858d-a0fd-b2bb60bf01ce"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        }
+      ],
+      "addons": []
+    },
     {
       "key": "OF-03",
       "name": "Definitive Progressive",
@@ -215,6 +510,930 @@
                 "5cf7db47-f384-815f-a50c-d52f0beb7cac",
                 "b1ee388f-e25f-8dc3-b72a-00df972a216a",
                 "0e7ed18f-670c-8401-ac85-52119637c6d3"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        }
+      ],
+      "addons": []
+    },
+    {
+      "key": "OF-04",
+      "name": "Progressive Nuzlocke",
+      "families": [
+        {
+          "family": "XY",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-04.XY.X.drprofile.json",
+              "sha256": "9C5870A016BF9BC4643D86246F3E209DEF0D99A160BF4CD4E7840CF5B0087C7D",
+              "titles": [
+                "X"
+              ],
+              "default": [
+                "82d820e4-0fb0-8e34-86ef-181e86911e46",
+                "4b10fdf3-bccc-8e0d-8312-d0a4002e607c",
+                "87d52d93-7e0a-8148-80f1-2aa4f62df8cf",
+                "6c696494-fbe0-84b7-85ea-6afccd5598ae",
+                "11d3409e-698f-80ec-93e1-e8951e4845dd",
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "180f42a3-24cb-8dd7-a1ee-fd8011fa5118",
+                "f5c777cf-a57a-8807-8144-9a43864af934",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "34faa77f-9755-87a6-995a-0e4d0c9ecc28",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-04.XY.Y.drprofile.json",
+              "sha256": "5DE3C81AEE9B2093096DA29CAA90A6DA8BB2F6CBDBB1118A5A349C144DE0DE53",
+              "titles": [
+                "Y"
+              ],
+              "default": [
+                "82d820e4-0fb0-8e34-86ef-181e86911e46",
+                "4b10fdf3-bccc-8e0d-8312-d0a4002e607c",
+                "87d52d93-7e0a-8148-80f1-2aa4f62df8cf",
+                "6c696494-fbe0-84b7-85ea-6afccd5598ae",
+                "11d3409e-698f-80ec-93e1-e8951e4845dd",
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "180f42a3-24cb-8dd7-a1ee-fd8011fa5118",
+                "f5c777cf-a57a-8807-8144-9a43864af934",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "34faa77f-9755-87a6-995a-0e4d0c9ecc28",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "ORAS",
+          "status": "reduced",
+          "missing": [
+            "Player Level Caps"
+          ],
+          "documents": [
+            {
+              "file": "OF-04.ORAS.OR.drprofile.json",
+              "sha256": "9238E35F7A8E9A9A765070C296D4DFF4419B5FE5BE61A5F12492C4EAFA8860E2",
+              "titles": [
+                "OR"
+              ],
+              "default": [
+                "f217716d-aea0-8229-8e18-1041881d7c61",
+                "4b10fdf3-bccc-8e0d-8312-d0a4002e607c",
+                "6c696494-fbe0-84b7-85ea-6afccd5598ae",
+                "11d3409e-698f-80ec-93e1-e8951e4845dd",
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "180f42a3-24cb-8dd7-a1ee-fd8011fa5118",
+                "f5c777cf-a57a-8807-8144-9a43864af934",
+                "3eb7cd1a-195c-8e66-b685-1ac8b0de5a1e",
+                "9596c2db-4f72-89b4-92d5-6b31247b080c",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "34faa77f-9755-87a6-995a-0e4d0c9ecc28",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-04.ORAS.AS.drprofile.json",
+              "sha256": "02324BE6D97E28879D9BA82E1B15B2DC435341050F85EFEEAAFB6CEC172C81F4",
+              "titles": [
+                "AS"
+              ],
+              "default": [
+                "4b10fdf3-bccc-8e0d-8312-d0a4002e607c",
+                "6c696494-fbe0-84b7-85ea-6afccd5598ae",
+                "11d3409e-698f-80ec-93e1-e8951e4845dd",
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "180f42a3-24cb-8dd7-a1ee-fd8011fa5118",
+                "f5c777cf-a57a-8807-8144-9a43864af934",
+                "3eb7cd1a-195c-8e66-b685-1ac8b0de5a1e",
+                "9596c2db-4f72-89b4-92d5-6b31247b080c",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "34faa77f-9755-87a6-995a-0e4d0c9ecc28",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "SM",
+          "status": "reduced",
+          "missing": [
+            "Player Level Caps",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable"
+          ],
+          "documents": [
+            {
+              "file": "OF-04.SM.drprofile.json",
+              "sha256": "DC70CCEE6DAE05EC6BFF89717EDA7D996FBEEA6ECE738F6C79BE022ADCFC8A93",
+              "titles": [
+                "S",
+                "M"
+              ],
+              "default": [
+                "f15f5485-2b35-8705-ab99-ad793bbac14b",
+                "11d3409e-698f-80ec-93e1-e8951e4845dd",
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "USUM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-04.USUM.US.drprofile.json",
+              "sha256": "F50970B09D96944DF91A1954FB7165878F131A82BED386995909F07177AC7BAF",
+              "titles": [
+                "US"
+              ],
+              "default": [
+                "496c6813-115c-81c8-8d36-d6faa8fb5f5a",
+                "82d820e4-0fb0-8e34-86ef-181e86911e46",
+                "09fa0cbd-74a4-8429-9597-5c6e4a7a8f55",
+                "f217716d-aea0-8229-8e18-1041881d7c61",
+                "55c090c5-d376-8949-a8f8-5c38e4e48273",
+                "f15f5485-2b35-8705-ab99-ad793bbac14b",
+                "5283b54d-f6b1-88a1-9877-eb6486e2bfd6",
+                "4b10fdf3-bccc-8e0d-8312-d0a4002e607c",
+                "87d52d93-7e0a-8148-80f1-2aa4f62df8cf",
+                "11d3409e-698f-80ec-93e1-e8951e4845dd",
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "f0ff09f5-fc94-8544-82fa-e6118a7fe5ec",
+                "5aed81de-e877-87e0-ae17-59f5f2ba88b3",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-04.USUM.UM.drprofile.json",
+              "sha256": "D944E59590C4A0EEE617FFE02E3D79B07798DCA40E6C8BDAB922AA5CBBCF6848",
+              "titles": [
+                "UM"
+              ],
+              "default": [
+                "496c6813-115c-81c8-8d36-d6faa8fb5f5a",
+                "82d820e4-0fb0-8e34-86ef-181e86911e46",
+                "09fa0cbd-74a4-8429-9597-5c6e4a7a8f55",
+                "f217716d-aea0-8229-8e18-1041881d7c61",
+                "55c090c5-d376-8949-a8f8-5c38e4e48273",
+                "f15f5485-2b35-8705-ab99-ad793bbac14b",
+                "5283b54d-f6b1-88a1-9877-eb6486e2bfd6",
+                "4b10fdf3-bccc-8e0d-8312-d0a4002e607c",
+                "87d52d93-7e0a-8148-80f1-2aa4f62df8cf",
+                "11d3409e-698f-80ec-93e1-e8951e4845dd",
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "f0ff09f5-fc94-8544-82fa-e6118a7fe5ec",
+                "5aed81de-e877-87e0-ae17-59f5f2ba88b3",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        }
+      ],
+      "addons": []
+    },
+    {
+      "key": "OF-05",
+      "name": "Hardcore Nuzlocke",
+      "families": [
+        {
+          "family": "XY",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-05.XY.X.drprofile.json",
+              "sha256": "90572FADC753E3111A391467DB08165C4E4E86A4692D81002A6E188E821D4BC4",
+              "titles": [
+                "X"
+              ],
+              "default": [
+                "6f528426-55a0-8e3c-b831-b4721893175c",
+                "1d077311-f66f-8fe5-a63e-e2f45ac06f62",
+                "97dce42a-598d-8de3-bced-58007e7c4cf6",
+                "5d2f7e26-ac6c-8c32-93f3-40eae1bcd74d",
+                "37271cd3-6b30-87b5-b3bd-35f0efdff8a3",
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "31d83529-2891-849a-b4aa-6e1788be9e61",
+                "ab920f23-1f9f-836c-bff9-8f6b45c58109",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "71dbc79a-7f2c-8da9-a4a3-60d577f0407a",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "45a4ca52-421d-86db-ac77-2b330084a2d0"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-05.XY.Y.drprofile.json",
+              "sha256": "8BA054504B1990CE17080084FFF0BA3B013702D4428009AA1FF83634C1B9D6FE",
+              "titles": [
+                "Y"
+              ],
+              "default": [
+                "6f528426-55a0-8e3c-b831-b4721893175c",
+                "1d077311-f66f-8fe5-a63e-e2f45ac06f62",
+                "97dce42a-598d-8de3-bced-58007e7c4cf6",
+                "5d2f7e26-ac6c-8c32-93f3-40eae1bcd74d",
+                "37271cd3-6b30-87b5-b3bd-35f0efdff8a3",
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "31d83529-2891-849a-b4aa-6e1788be9e61",
+                "ab920f23-1f9f-836c-bff9-8f6b45c58109",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "71dbc79a-7f2c-8da9-a4a3-60d577f0407a",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "45a4ca52-421d-86db-ac77-2b330084a2d0"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "ORAS",
+          "status": "reduced",
+          "missing": [
+            "Player Level Caps"
+          ],
+          "documents": [
+            {
+              "file": "OF-05.ORAS.OR.drprofile.json",
+              "sha256": "A5326163B5E49F663786B08743C5E1D701C73702F91BEEBF7546E41AF62BC0E4",
+              "titles": [
+                "OR"
+              ],
+              "default": [
+                "7b65de74-fe47-8d7b-beb5-1d1c4ce42008",
+                "1d077311-f66f-8fe5-a63e-e2f45ac06f62",
+                "5d2f7e26-ac6c-8c32-93f3-40eae1bcd74d",
+                "37271cd3-6b30-87b5-b3bd-35f0efdff8a3",
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "31d83529-2891-849a-b4aa-6e1788be9e61",
+                "ab920f23-1f9f-836c-bff9-8f6b45c58109",
+                "6430f564-cf5f-8460-abbe-02a01d4aabef",
+                "448e9a13-18c4-825e-992b-91d2da66f742",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "71dbc79a-7f2c-8da9-a4a3-60d577f0407a",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "45a4ca52-421d-86db-ac77-2b330084a2d0"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-05.ORAS.AS.drprofile.json",
+              "sha256": "9EAA50FA17B0DCAE06E18641532DA85C24DFE120E2FBE2674F892F221D301539",
+              "titles": [
+                "AS"
+              ],
+              "default": [
+                "1d077311-f66f-8fe5-a63e-e2f45ac06f62",
+                "5d2f7e26-ac6c-8c32-93f3-40eae1bcd74d",
+                "37271cd3-6b30-87b5-b3bd-35f0efdff8a3",
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "31d83529-2891-849a-b4aa-6e1788be9e61",
+                "ab920f23-1f9f-836c-bff9-8f6b45c58109",
+                "6430f564-cf5f-8460-abbe-02a01d4aabef",
+                "448e9a13-18c4-825e-992b-91d2da66f742",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "71dbc79a-7f2c-8da9-a4a3-60d577f0407a",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "45a4ca52-421d-86db-ac77-2b330084a2d0"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "SM",
+          "status": "reduced",
+          "missing": [
+            "Player Level Caps",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable"
+          ],
+          "documents": [
+            {
+              "file": "OF-05.SM.drprofile.json",
+              "sha256": "576C7437F7538C345BA12CFB62533EB1F37BE3EA8AD2AA1F04D106B410E65DE2",
+              "titles": [
+                "S",
+                "M"
+              ],
+              "default": [
+                "207666be-fb04-82ca-95ee-fa55a5430950",
+                "37271cd3-6b30-87b5-b3bd-35f0efdff8a3",
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "45a4ca52-421d-86db-ac77-2b330084a2d0"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "USUM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-05.USUM.US.drprofile.json",
+              "sha256": "5674A5FC81CD50B6DFC7C6EA973895EAAD49E11019FC20BEA7A2416D43F5A6BD",
+              "titles": [
+                "US"
+              ],
+              "default": [
+                "1f017d8b-fe6f-8812-9d27-5402c9159178",
+                "6f528426-55a0-8e3c-b831-b4721893175c",
+                "009e718f-a2cf-8c1b-a743-bc19ee829cda",
+                "7b65de74-fe47-8d7b-beb5-1d1c4ce42008",
+                "35924de5-030c-8554-9188-f54209933e51",
+                "207666be-fb04-82ca-95ee-fa55a5430950",
+                "2b6e6247-26db-89c3-a8e2-42c96a15a69d",
+                "1d077311-f66f-8fe5-a63e-e2f45ac06f62",
+                "97dce42a-598d-8de3-bced-58007e7c4cf6",
+                "37271cd3-6b30-87b5-b3bd-35f0efdff8a3",
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "02c9a181-9622-8b72-a30e-2d8ec78e9746",
+                "bde14d96-7430-809b-b387-e9f0b4c4bfcd",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "45a4ca52-421d-86db-ac77-2b330084a2d0"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-05.USUM.UM.drprofile.json",
+              "sha256": "4F37D1D1C60F53E12F45EBF3072C29746514C000820C5F899E66DA8D375656F3",
+              "titles": [
+                "UM"
+              ],
+              "default": [
+                "1f017d8b-fe6f-8812-9d27-5402c9159178",
+                "6f528426-55a0-8e3c-b831-b4721893175c",
+                "009e718f-a2cf-8c1b-a743-bc19ee829cda",
+                "7b65de74-fe47-8d7b-beb5-1d1c4ce42008",
+                "35924de5-030c-8554-9188-f54209933e51",
+                "207666be-fb04-82ca-95ee-fa55a5430950",
+                "2b6e6247-26db-89c3-a8e2-42c96a15a69d",
+                "1d077311-f66f-8fe5-a63e-e2f45ac06f62",
+                "97dce42a-598d-8de3-bced-58007e7c4cf6",
+                "37271cd3-6b30-87b5-b3bd-35f0efdff8a3",
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "02c9a181-9622-8b72-a30e-2d8ec78e9746",
+                "bde14d96-7430-809b-b387-e9f0b4c4bfcd",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "45a4ca52-421d-86db-ac77-2b330084a2d0"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        }
+      ],
+      "addons": []
+    },
+    {
+      "key": "OF-06",
+      "name": "Competitive Challenge",
+      "families": [
+        {
+          "family": "XY",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-06.XY.X.drprofile.json",
+              "sha256": "780EE6DE89AF28FDDAA26C37EF4460BC45E124C9308F1E7DAFA974D31A8D2171",
+              "titles": [
+                "X"
+              ],
+              "default": [
+                "7a5f1673-ea11-8f88-90e2-413f1c623c59",
+                "807a5922-0580-8de8-8cfe-c4a9d3692e31",
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                "e9947a73-03c9-85af-a326-127c2b3ab854"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-06.XY.Y.drprofile.json",
+              "sha256": "5169DD42559DE6F8F620CCC536382BB991DFAB56759563D9323ADEBF4B9B7C86",
+              "titles": [
+                "Y"
+              ],
+              "default": [
+                "7a5f1673-ea11-8f88-90e2-413f1c623c59",
+                "807a5922-0580-8de8-8cfe-c4a9d3692e31",
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                "e9947a73-03c9-85af-a326-127c2b3ab854"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "ORAS",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-06.ORAS.OR.drprofile.json",
+              "sha256": "E41800667BA66DF657F4961A02BDCBF561AC637FBC73DB17CA0ED19E1A7DF65E",
+              "titles": [
+                "OR"
+              ],
+              "default": [
+                "8e6f0946-cb1a-835a-aa5f-0cde79306ab1",
+                "807a5922-0580-8de8-8cfe-c4a9d3692e31",
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                "e9947a73-03c9-85af-a326-127c2b3ab854"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-06.ORAS.AS.drprofile.json",
+              "sha256": "415DCFE62F82CC8768AB5B996EBB95333824D34B80CFC1B74587B3FC0868ADD0",
+              "titles": [
+                "AS"
+              ],
+              "default": [
+                "807a5922-0580-8de8-8cfe-c4a9d3692e31",
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                "e9947a73-03c9-85af-a326-127c2b3ab854"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "SM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-06.SM.drprofile.json",
+              "sha256": "C32C3B8DD4FAE21E6F852423B66DC4326E8A8F37AFFDF67BCD558C32835DC202",
+              "titles": [
+                "S",
+                "M"
+              ],
+              "default": [
+                "4e3b96f7-e3d0-8989-b9dc-0aad4cb7209d",
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "USUM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-06.USUM.US.drprofile.json",
+              "sha256": "9653F4F6E54E14DD29F35F252510F6A308DDF9C7156A413A19F7FF5EBD0E7526",
+              "titles": [
+                "US"
+              ],
+              "default": [
+                "9bf53183-001a-8285-8d47-7e405db13125",
+                "7a5f1673-ea11-8f88-90e2-413f1c623c59",
+                "c08d2152-a969-8d29-b5f2-e9b1714c6ab1",
+                "8e6f0946-cb1a-835a-aa5f-0cde79306ab1",
+                "72944d8e-bba2-8287-ac19-47d9ee386e2c",
+                "4e3b96f7-e3d0-8989-b9dc-0aad4cb7209d",
+                "903cf70a-a295-8b0d-b17b-6c77de3eb057",
+                "807a5922-0580-8de8-8cfe-c4a9d3692e31",
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-06.USUM.UM.drprofile.json",
+              "sha256": "D3F8DB6370BE5D4BEED3960BDF0216B2C77D810BB6B03CF5C092637039C99E6A",
+              "titles": [
+                "UM"
+              ],
+              "default": [
+                "9bf53183-001a-8285-8d47-7e405db13125",
+                "7a5f1673-ea11-8f88-90e2-413f1c623c59",
+                "c08d2152-a969-8d29-b5f2-e9b1714c6ab1",
+                "8e6f0946-cb1a-835a-aa5f-0cde79306ab1",
+                "72944d8e-bba2-8287-ac19-47d9ee386e2c",
+                "4e3b96f7-e3d0-8989-b9dc-0aad4cb7209d",
+                "903cf70a-a295-8b0d-b17b-6c77de3eb057",
+                "807a5922-0580-8de8-8cfe-c4a9d3692e31",
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        }
+      ],
+      "addons": []
+    },
+    {
+      "key": "OF-07",
+      "name": "Chaos Randomizer",
+      "families": [
+        {
+          "family": "XY",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-07.XY.drprofile.json",
+              "sha256": "1DB72E2FFA91576837EAA907ABFEAC959C150FD973559D8C3D287B6A26B70863",
+              "titles": [
+                "X",
+                "Y"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "10d9763c-b240-89f6-8753-eb63be0ae7b0",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "fc319d83-8228-8a79-87fd-d6b9f0672ea0",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
+                "5eec101c-3e5f-89bf-9bce-c73573270119"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "ORAS",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-07.ORAS.drprofile.json",
+              "sha256": "3B1958FA8EE1DFAF53CDAA7F6EA8691340A8259A53EDA25099EB306C8D24A3D4",
+              "titles": [
+                "OR",
+                "AS"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "10d9763c-b240-89f6-8753-eb63be0ae7b0",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "679a7688-8b32-88d3-9d13-162e8b77f0d5",
+                "c628967b-3a4f-83e5-bec8-1ebf4aa25c7d",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "fc319d83-8228-8a79-87fd-d6b9f0672ea0",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
+                "5eec101c-3e5f-89bf-9bce-c73573270119"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "SM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-07.SM.drprofile.json",
+              "sha256": "69FC39FE1F362FD553A839AFBB12F8BCCD149A74F5D63EB2CE3DAF5D231F769F",
+              "titles": [
+                "S",
+                "M"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "10d9763c-b240-89f6-8753-eb63be0ae7b0",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
+                "5eec101c-3e5f-89bf-9bce-c73573270119"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "USUM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-07.USUM.US.drprofile.json",
+              "sha256": "15CB2686EFACBBC54AE3B3C74342DB11070818B7A091B56209D94DAB186E869C",
+              "titles": [
+                "US"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "10d9763c-b240-89f6-8753-eb63be0ae7b0",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "679a7688-8b32-88d3-9d13-162e8b77f0d5",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
+                "5eec101c-3e5f-89bf-9bce-c73573270119"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-07.USUM.UM.drprofile.json",
+              "sha256": "8E8C68C7DD791EF670769A020A6CFD98553E64989BE739B351F3DDA73B8987B3",
+              "titles": [
+                "UM"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "10d9763c-b240-89f6-8753-eb63be0ae7b0",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "679a7688-8b32-88d3-9d13-162e8b77f0d5",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
+                "5eec101c-3e5f-89bf-9bce-c73573270119"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        }
+      ],
+      "addons": []
+    },
+    {
+      "key": "OF-08",
+      "name": "Metronome Challenge",
+      "families": [
+        {
+          "family": "XY",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.XY.drprofile.json",
+              "sha256": "A7B1D73849CAE4F224FD2075E4E456DE94CE5E8E4175C0830B484477DC72443E",
+              "titles": [
+                "X",
+                "Y"
+              ],
+              "default": [
+                "ae77456a-0db4-8604-b749-76c55d4148a5",
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "ORAS",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.ORAS.drprofile.json",
+              "sha256": "7B4017304C3E8C1DAE088C3B45C2960C5D5D7005A42E56C96E230A80E43BCA7E",
+              "titles": [
+                "OR",
+                "AS"
+              ],
+              "default": [
+                "ae77456a-0db4-8604-b749-76c55d4148a5",
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "SM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.SM.drprofile.json",
+              "sha256": "7FE50924CEAA9733FC85517C71E8E6416AA116B56D7EB368C591707EA67C69E6",
+              "titles": [
+                "S",
+                "M"
+              ],
+              "default": [
+                "ae77456a-0db4-8604-b749-76c55d4148a5",
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ]
+        },
+        {
+          "family": "USUM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.USUM.US.drprofile.json",
+              "sha256": "F94212DDF01ACDE7FB85E96DA0432336902431EECC3378A1BB357A264CE7DA0F",
+              "titles": [
+                "US"
+              ],
+              "default": [
+                "ae77456a-0db4-8604-b749-76c55d4148a5",
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-08.USUM.UM.drprofile.json",
+              "sha256": "DC4AE72010DCEBCCBA6EE45AC8B97C3CB7C35CE9B4509C1C74018D9F84F7FBE9",
+              "titles": [
+                "UM"
+              ],
+              "default": [
+                "ae77456a-0db4-8604-b749-76c55d4148a5",
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "f344d263-efe8-8259-be60-018791b2361a"
               ],
               "addons": [],
               "variants": []
