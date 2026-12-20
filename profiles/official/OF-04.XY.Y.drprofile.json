@@ -5,11 +5,11 @@
   "name": "Progressive Nuzlocke",
   "author": "Definitive Randomizer",
   "description": "Perfil oficial OF-04 (Y). Definitive Progressive para Nuzlocke (curva Suave): l\u00EDmites de nivel del jugador sincronizados con los entrenadores donde existen, experiencia al 150 %, Catch Zones en Gen6 y movimientos y objetos de entrenador mejorados solo en los jefes. Los entrenadores Gen6 usan la tabla instalada de entrenadores como evidencia; los movesets mejorados tienen la probabilidad fija (D-04). Semilla nueva en cada ejecuci\u00F3n.",
-  "createdUtc": "2026-12-20T00:00:00Z",
-  "modifiedUtc": "2026-12-20T00:00:00Z",
+  "createdUtc": "2026-12-21T00:00:00Z",
+  "modifiedUtc": "2026-12-21T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of07"
+    "version": "2026.12-of08"
   },
   "target": {
     "platform": "3ds",
@@ -21,7 +21,7 @@
     ]
   },
   "compatibility": {
-    "minApp": "1.1.0-preview.4",
+    "minApp": "1.1.0-preview.5",
     "algorithms": {
       "egg-moves.randomize": 1,
       "encounters.randomize": 1,
@@ -3150,6 +3150,6 @@
   "integrity": {
     "canonical": "drc-json-1",
     "operationsSha256": "6A2DCC1054E2C4777198EB0DF1BCD048A7C673A82D118CE9B84A72C2511CFFF5",
-    "documentSha256": "DC668A11D846730859F0A9AAB67FDA44E51C56B5F32F74BC01920FEA6CAE4010"
+    "documentSha256": "924A8B3386BDE1A418E2BD114FA1AE0FF28686C44877DBDF5A3DE957E993A046"
   }
 }

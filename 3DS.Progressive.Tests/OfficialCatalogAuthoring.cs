@@ -21,7 +21,7 @@ using static ProfileSecondaryChecks;
 /// </summary>
 internal static class OfficialCatalogAuthoring
 {
-    internal const string Key="OF-03",Name="Definitive Progressive",CatalogVersion="2026.12-of07";
+    internal const string Key="OF-03",Name="Definitive Progressive",CatalogVersion="2026.12-of08";
     /// <summary>Only draws the seeds of the capture; every document derives its own per run.</summary>
     private const ulong AuthorMaster=0x0F03_2026_1217UL;
     private static readonly Dictionary<string,int> On=new(){["Enable"]=1};
@@ -37,8 +37,8 @@ internal static class OfficialCatalogAuthoring
     internal static readonly Curve Standard=new("Estándar",null,[55,65,75,85,95,110,120,140,160,250],160,2,0);
     /// <summary>P2.2-K (D-06): from level 31 every BST row is below the Standard one (P2.2-F), as it already was up to level 30.</summary>
     internal static readonly Curve Soft=new("Suave",[(180,300),(200,360),(260,430),(300,480),(340,530),(380,640)],[50,60,70,80,90,100,110,130,150,250],140,3,0);
-    /// <summary>04: «libre por encima de 60 con FullRandom»; the editor has six fixed rows and the last is 51–100, so the row keeps 500–720 (P2.2-I). Row 21–30 starts lower (300–470, it was 310–480) so the step from 11–20 is softer (P2.2-K).</summary>
-    internal static readonly Curve Hard=new("Exigente",[(200,340),(250,410),(300,470),(380,550),(440,610),(500,720)],[60,70,85,95,110,120,140,160,250,250],180,1,110);
+    /// <summary>04: «libre por encima de 60 con FullRandom»; the editor has six fixed rows and the last is 51–100, so the row keeps 500–720 (P2.2-I). Row 21–30 starts lower (300–470, it was 310–480) so the step from 11–20 is softer (P2.2-K), and row 31–40 too (340–510, it was 380–550), so no step stands out (P2.3).</summary>
+    internal static readonly Curve Hard=new("Exigente",[(200,340),(250,410),(300,470),(340,510),(440,610),(500,720)],[60,70,85,95,110,120,140,160,250,250],180,1,110);
     /// <summary>The Move Power table of a curve: the level ranges of the editors' default table with the curve's maximum power.</summary>
     internal static IReadOnlyList<TrainerMovePowerRange> PowerTable(Curve c)
     {
@@ -118,12 +118,15 @@ internal static class OfficialCatalogAuthoring
     private static IReadOnlyDictionary<string,FamilyStatus> AllComplete=>new Dictionary<string,FamilyStatus>{["XY"]=Complete,["ORAS"]=Complete,["SM"]=Complete,["USUM"]=Complete};
     private const string GenSix="Los entrenadores Gen6 usan la tabla instalada de entrenadores como evidencia; los movesets mejorados tienen la probabilidad fija (D-04).";
     private const string FixedSeedGen7="En Sol/Luna y Ultra Sol/Ultra Luna, {0} conservan la semilla registrada (H-01): esa parte sale igual en cada ejecución.";
-    private static readonly DateTime Of03Stamp=new(2026,12,17,0,0,0,DateTimeKind.Utc),Of05Stamp=new(2026,12,19,0,0,0,DateTimeKind.Utc),Of06Stamp=new(2026,12,20,0,0,0,DateTimeKind.Utc);
+    private static readonly DateTime Of03Stamp=new(2026,12,17,0,0,0,DateTimeKind.Utc),Of05Stamp=new(2026,12,19,0,0,0,DateTimeKind.Utc),Of06Stamp=new(2026,12,20,0,0,0,DateTimeKind.Utc),Of08Stamp=new(2026,12,21,0,0,0,DateTimeKind.Utc);
     private const string Of05="2026.12-of05",Of06="2026.12-of06";
+    /// <summary>The application version the documents kept from earlier catalogs name as their minimum (P2.3): their bytes do not change with the application.</summary>
+    private const string KeptMinApp="1.1.0-preview.4";
+    internal static string MinApp(Profile p)=>Authored.ContainsKey(p.Key)?OfficialCatalog.CurrentAppVersion:KeptMinApp;
     /// <summary>The profiles this version authors, with the operations whose configuration may change; every other profile is copied from the repository catalog.</summary>
     internal static readonly IReadOnlyDictionary<string,string[]> Authored=new Dictionary<string,string[]>
     {
-        ["OF-04"]=["encounters.randomize","trainers.randomize"],["OF-05"]=["encounters.randomize","trainers.randomize","patch.player-level-caps"],
+        ["OF-04"]=["patch.player-level-caps"],["OF-05"]=["encounters.randomize","trainers.randomize"],
     };
     /// <summary>An add-on of the manifest (<see cref="OfficialAddon"/>).</summary>
     internal sealed record AddonDef(string Key,string Name,string[] Families,string[] Conflicts,string[] Warnings);
@@ -171,13 +174,13 @@ internal static class OfficialCatalogAuthoring
                 new("gen7-machines-shops","MT, tutores y tiendas aleatorios",["SM","USUM"],["player-level-caps"],
                     ["Las MT, los tutores de Ultra Sol/Ultra Luna y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecución."]),
             ]},
-        new("OF-04","Progressive Nuzlocke",CatalogVersion,Of06Stamp,true,false,
+        new("OF-04","Progressive Nuzlocke",CatalogVersion,Of08Stamp,true,false,
             "Definitive Progressive para Nuzlocke (curva Suave): límites de nivel del jugador sincronizados con los entrenadores donde existen, experiencia al 150 %, Catch Zones en Gen6 y movimientos y objetos de entrenador mejorados solo en los jefes.",
             [GenSix],
             new Dictionary<string,FamilyStatus>{["XY"]=Complete,["USUM"]=Complete,["ORAS"]=new(OfficialCatalog.Reduced,["Player Level Caps"]),
                 ["SM"]=new(OfficialCatalog.Reduced,["Player Level Caps","Objetos persistentes (Persistent Items)","Caramelo Raro reutilizable"])},
             (f,t,a)=>Progressive(f,t,Of04,a)),
-        new("OF-05","Hardcore Nuzlocke",CatalogVersion,Of06Stamp,true,false,
+        new("OF-05","Hardcore Nuzlocke",CatalogVersion,Of08Stamp,true,false,
             "Definitive Progressive para Nuzlocke exigente (curva Exigente): entrenadores con IV máximos, IA máxima, seis Pokémon, movimientos, objetos y estadísticas mejorados en todas las categorías, límites de nivel iguales a los de los entrenadores donde existen y sin Cápsula Habilidad en las tiendas Gen6.",
             [GenSix],
             new Dictionary<string,FamilyStatus>{["XY"]=Complete,["USUM"]=Complete,["ORAS"]=new(OfficialCatalog.Reduced,["Player Level Caps"]),
@@ -189,10 +192,10 @@ internal static class OfficialCatalogAuthoring
             [
                 new("random-species","Especies aleatorias (Competitive Random)",AllFamilies,[],["Los entrenadores pasan a tener especies aleatorias de BST similar, sin legendarios, con los mismos movimientos, objetos y estadísticas de nivel competitivo."]),
             ]},
-        new("OF-07","Chaos Randomizer",CatalogVersion,Of05Stamp,false,false,
+        new("OF-07","Chaos Randomizer",Of05,Of05Stamp,false,false,
             "Todo aleatorio: tipos y categorías de movimientos, estadísticas, tipos, habilidades y compatibilidades de los Pokémon, evoluciones, movimientos por nivel y huevo, MT y tutores, salvajes, estáticos, intercambios, entrenadores, tiendas, objetos de campo y Pickup. Conserva las protecciones técnicas.",
             [string.Format(FixedSeedGen7,"las MT, los tutores de Ultra Sol/Ultra Luna y las tiendas")],AllComplete,(f,t,_)=>Chaos(f,t)){Generator=Of05,FamilyWarnings=Gen7Warning("las MT y las tiendas","las MT, los tutores y las tiendas")},
-        new("OF-08","Metronome Challenge",CatalogVersion,Of05Stamp,false,false,
+        new("OF-08","Metronome Challenge",Of05,Of05Stamp,false,false,
             "Todos los movimientos son Metrónomo (los demás quedan sin PP) sobre especies aleatorias de BST similar en salvajes, estáticos, intercambios y entrenadores.",
             [],AllComplete,(f,t,a)=>Classic(f,t,metronome:true,a)){Generator=Of05},
     ];
@@ -404,7 +407,10 @@ internal static class OfficialCatalogAuthoring
             yield return Caps(new("player-level-caps","patch.player-level-caps",(s,_)=>
             {
                 var e=new GamePlayerLevelCapService(s);
-                e.Apply(e.Preview(p.ScaledCaps?ScaledTable(e.StartingTable(),BossAces(s,family,p)):e.SyncFromTrainerRules(e.StartingTable(),out int _)));return Task.CompletedTask;
+                // OF-05: the aces of the engine; OF-04 (P2.3): those of the clean game; both with the trials held below the next boss. The add-on of OF-03 keeps its table.
+                var table=p.ScaledCaps?BossTable(e.StartingTable(),BossAces(s,family,p)):p.PlayerCaps?BossTable(e.StartingTable(),CapTrainers(family).ToDictionary(id=>id,id=>TrainerAce(s,id))):
+                    e.SyncFromTrainerRules(e.StartingTable(),out int _);
+                e.Apply(e.Preview(table));return Task.CompletedTask;
             }));
         if(p.CatchZones&&gen6)yield return new("catch-zones","patch.catch-zones",(s,_)=>{var e=new GameCatchZoneService(s);e.Apply(e.Preview());return Task.CompletedTask;});
         // 4. Personal.
@@ -558,17 +564,18 @@ internal static class OfficialCatalogAuthoring
         return first;
     }
     /// <summary>
-    /// The USUM table with the bosses' aces. A trial has no trainer and keeps its researched level, but never above the ace of the next boss:
-    /// caps cannot go backwards, so the fixed 66 of the last trial would lift Hapu, Gladion and the Elite Four over their aces. Ultra Necrozma
-    /// keeps its own level (60), which is the floor of what follows.
+    /// The USUM table with the bosses' aces (OF-05 since P2.2-K, OF-04 since P2.3). A trial has no trainer and keeps its researched level, but never
+    /// above the cap of the next boss: caps cannot go backwards, so the fixed 66 of the last trial would lift Hapu, Gladion and the Elite Four over
+    /// their aces. Ultra Necrozma is a boss without a trainer: it keeps its own level (60), which is the floor of what follows.
     /// </summary>
-    internal static pk3DS.Core.Modding.Research.LevelCapTable ScaledTable(pk3DS.Core.Modding.Research.LevelCapTable table,IReadOnlyDictionary<int,int> aces)
+    internal static pk3DS.Core.Modding.Research.LevelCapTable BossTable(pk3DS.Core.Modding.Research.LevelCapTable table,IReadOnlyDictionary<int,int> aces)
     {
         var bosses=GamePlayerLevelCapService.ProvenTrainers.ToDictionary(x=>x.Label,x=>aces[x.Trainer],StringComparer.Ordinal);
         var entries=table.Entries.ToList();int next=100;
         for(int i=entries.Count-1;i>=0;i--)
             if(bosses.TryGetValue(entries[i].Label,out int ace))next=ace;
-            else if(entries[i].Label.StartsWith("Clear ",StringComparison.Ordinal)&&entries[i].Cap>next)entries[i]=entries[i] with {Cap=(byte)next};
+            else if(!entries[i].Label.StartsWith("Clear ",StringComparison.Ordinal))next=entries[i].Cap;
+            else if(entries[i].Cap>next)entries[i]=entries[i] with {Cap=(byte)next};
         return GamePlayerLevelCapService.ApplyTrainerLevels(new(){Entries=entries},aces,out int _);
     }
     /// <summary>After the trainers: every installed cap is the final ace of its boss, or the previous cap when that one is higher (caps never go backwards).</summary>
@@ -819,10 +826,13 @@ internal static class OfficialCatalogAuthoring
             var only=Environment.GetEnvironmentVariable("DR_OFFICIAL_AUTHOR_ONLY") is {Length:>0} keys?keys.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries):null;
             // Authoring aid: documents of an earlier run of the same code are taken from this folder (the authoring is deterministic) and checked again.
             string? reuse=Environment.GetEnvironmentVariable("DR_OFFICIAL_AUTHOR_REUSE") is {Length:>0} r?r:null;
+            // DR_OFFICIAL_AUTHOR_FULL=1 (P2.3): every profile is authored from the extractions; those outside Authored must come out with the published bytes.
+            bool full=Environment.GetEnvironmentVariable("DR_OFFICIAL_AUTHOR_FULL")=="1";
+            if(full)note("DR_OFFICIAL_AUTHOR_FULL=1: los ocho perfiles se generan desde las extracciones.");
             foreach(var profile in Profiles)
             {
                 var published=frozen.Manifest.Profiles.SingleOrDefault(p=>p.Key==profile.Key);
-                if(!Authored.ContainsKey(profile.Key))
+                if(!full&&!Authored.ContainsKey(profile.Key))
                 {
                     var kept=published??throw new InvalidDataException(profile.Key+" no está en el catálogo del repositorio.");
                     foreach(var e in kept.Families.SelectMany(f=>f.Documents))File.Copy(Path.Combine(repository,e.File),Path.Combine(output,e.File));
@@ -840,7 +850,7 @@ internal static class OfficialCatalogAuthoring
                         var clock=System.Diagnostics.Stopwatch.StartNew();
                         byte[] bytes;OfficialDocumentEntry entry;
                         // A family without add-ons of a profile that has them keeps its published document byte for byte (OF-02 and OF-03 in ORAS).
-                        if(profile.Addons.Length>0&&addons.Length==0&&frozen.Manifest.Profiles.SingleOrDefault(p=>p.Key==profile.Key)?.Families.SingleOrDefault(f=>f.Family==family.Key)?
+                        if(!full&&profile.Addons.Length>0&&addons.Length==0&&frozen.Manifest.Profiles.SingleOrDefault(p=>p.Key==profile.Key)?.Families.SingleOrDefault(f=>f.Family==family.Key)?
                             .Documents.SingleOrDefault(e=>e.File==doc.File) is {} kept)
                         {
                             bytes=File.ReadAllBytes(Path.Combine(repository,doc.File));entry=kept;
@@ -854,8 +864,10 @@ internal static class OfficialCatalogAuthoring
                             entry=profile.Addons.Length==0?Entry(doc,bytes,again,[],[]):
                                 JsonSerializer.Deserialize<OfficialDocumentEntry>(File.ReadAllBytes(Path.Combine(reuse,doc.File+".entry.json")),ProfileV2.Options)! with {Sha256=Convert.ToHexString(SHA256.HashData(bytes))};
                         }
-                        else if(profile.Addons.Length==0)
-                            try{bytes=await AuthorOne(profile,doc,sources[doc.Source],Path.Combine(work,WorkName(doc)),Empty,check,note);entry=Entry(doc,bytes,ProfileV2.Read(bytes),[],[]);}
+                        else if(addons.Length==0)
+                            // A document kept from an earlier catalog is authored with the generator and dates it was published with.
+                            try{bytes=await AuthorOne(Authored.ContainsKey(profile.Key)||!frozen.Documents.TryGetValue(doc.File,out var dated)?profile:
+                                    profile with {Generator=dated.Generator.Version,Stamp=DateTime.Parse(dated.ModifiedUtc,System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.AdjustToUniversal|System.Globalization.DateTimeStyles.AssumeUniversal)},doc,sources[doc.Source],Path.Combine(work,WorkName(doc)),Empty,check,note);entry=Entry(doc,bytes,ProfileV2.Read(bytes),[],[]);}
                             catch(InvalidDataException e){check(false,doc.File+": "+e.Message);failed=true;continue;}
                         else
                             try{(bytes,entry)=await AuthorWithAddons(profile,doc,addons,frozen,repository,sources[doc.Source],Path.Combine(work,WorkName(doc)),check,note);}
@@ -907,7 +919,9 @@ internal static class OfficialCatalogAuthoring
                     var a=frozen.Documents[file].Operations;var b=catalog.Documents[file].Operations;
                     bool same=a.Select(o=>o.Id).SequenceEqual(b.Select(o=>o.Id));
                     var changed=same?a.Zip(b).Where(x=>x.First.Config.ToJsonString()!=x.Second.Config.ToJsonString()).Select(x=>x.First.Type).ToArray():[];
-                    check(same&&changed.Length>0&&changed.All(mayChange.Contains),"Author: "+file+" keeps its operations; configuration changed in "+string.Join(", ",changed));
+                    // OF-04 (P2.3) only changes its caps, and only in USUM: the other families have no trials.
+                    bool mustChange=profile.Key!="OF-04"||file.Contains(".USUM.",StringComparison.Ordinal);
+                    check(same&&changed.Length>0==mustChange&&changed.All(mayChange.Contains),"Author: "+file+" keeps its operations; configuration changed in "+string.Join(", ",changed));
                     if(same)note(file+": precondiciones distintas en "+string.Join(", ",a.Zip(b).Where(x=>JsonSerializer.Serialize(x.First.Preconditions,ProfileV2.Options)!=JsonSerializer.Serialize(x.Second.Preconditions,ProfileV2.Options)).Select(x=>x.First.Type).DefaultIfEmpty("ninguna"))+".");
                 }
             }
@@ -917,13 +931,15 @@ internal static class OfficialCatalogAuthoring
 
     /// <summary>
     /// The repository catalog the authoring starts from. A catalog of the earlier format (1, before the family warnings of P2.2-J) is read as
-    /// format 2 without warnings: the field is optional, nothing else changed.
+    /// format 2 without warnings: the field is optional, nothing else changed. It is read
+    /// with its own application version: regenerating is what a new version requires (P2.3).
     /// </summary>
     private static OfficialCatalog Previous(string folder)
     {
         var manifest=JsonNode.Parse(File.ReadAllBytes(Path.Combine(folder,OfficialCatalog.ManifestFile)))!.AsObject();
         if(manifest["version"]?.GetValue<int>()==1)manifest["version"]=OfficialCatalog.Version;
-        return OfficialCatalog.Load(Encoding.UTF8.GetBytes(manifest.ToJsonString()),name=>File.Exists(Path.Combine(folder,name))?File.ReadAllBytes(Path.Combine(folder,name)):null);
+        string version=manifest["appVersion"]!.GetValue<string>();
+        return OfficialCatalog.Load(Encoding.UTF8.GetBytes(manifest.ToJsonString()),name=>File.Exists(Path.Combine(folder,name))?File.ReadAllBytes(Path.Combine(folder,name)):null,version);
     }
     private static string WorkName(Doc doc)=>Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(doc.File));
     private static OfficialDocumentEntry Entry(Doc doc,byte[] bytes,ProfileV2Document read,OfficialAddonOperations[] addons,OfficialVariantSlot[] variants)=>
@@ -953,8 +969,13 @@ internal static class OfficialCatalogAuthoring
         var entryOf=published.Manifest.Profiles.Single(p=>p.Key==profile.Key).Families.Single(f=>f.Family==doc.Family).Documents;
         // A per-title document of this version may come from a family document of the earlier one (OF-02 with «qol»).
         var baseEntry=entryOf.FirstOrDefault(e=>e.File==doc.File)??entryOf.FirstOrDefault(e=>e.Titles.Contains(doc.Titles[0]))??throw new InvalidDataException("No hay documento previo para "+doc.File+".");
+        // A published document that already has add-ons (P2.3) is reduced to its default selection: the captures must give the rest again.
         var baseDoc=published.Documents[baseEntry.File];
-        if(baseEntry.Addons.Length>0||baseEntry.Variants.Length>0)throw new InvalidDataException(baseEntry.File+" ya tiene complementos.");
+        if(baseEntry.Addons.Length>0||baseEntry.Variants.Length>0)
+        {
+            var kept=baseDoc.Operations.Where(o=>baseEntry.Default.Contains(o.Id)).ToArray();var refs=kept.SelectMany(o=>o.Embedded).ToHashSet(StringComparer.Ordinal);
+            baseDoc=baseDoc with {Operations=kept,Embedded=baseDoc.Embedded.Where(e=>refs.Contains(e.Key)).ToDictionary(e=>e.Key,e=>e.Value,StringComparer.Ordinal)};
+        }
         // One capture per add-on, alone (P2.2-J): an add-on's operations record their preconditions without the other add-ons, so each
         // one applies alone; two add-ons whose operations touch the same bytes cannot both hold and must be declared in conflict (Clashes).
         // With a single add-on, the capture is the one with every add-on.
@@ -964,8 +985,12 @@ internal static class OfficialCatalogAuthoring
         var ops=new List<ProfileV2Operation>();var addonOps=new Dictionary<string,List<string>>(StringComparer.Ordinal);var variants=new List<OfficialVariantSlot>();
         var order=new List<string>();
         foreach(var step in profile.Steps(doc.Family,doc.Source,addons.Select(a=>a.Key).ToHashSet(StringComparer.Ordinal)))
+        {
+            // A variant step takes the place of its base: the base is not among the steps and goes right before it.
+            if(step.VariantOf is {} replacedSlot&&OfficialCatalog.OperationId(profile.Key,replacedSlot) is var replacedId&&byId.ContainsKey(replacedId)&&!order.Contains(replacedId))order.Add(replacedId);
             foreach(var id in captures.Values.SelectMany(c=>c.Steps.Where(p=>p.Value.Slot==step.Slot).Select(p=>p.Key)).Concat(byId.Keys.Where(k=>k==OfficialCatalog.OperationId(profile.Key,step.Slot))))
                 if(!order.Contains(id))order.Add(id);
+        }
         foreach(string id in order)
         {
             if(byId.TryGetValue(id,out var same))
@@ -975,7 +1000,7 @@ internal static class OfficialCatalogAuthoring
                 foreach(var (key,(captured,steps)) in captures)
                 {
                     if(captured.Operations.SingleOrDefault(o=>o.Id==id) is not {} op)continue;
-                    if(op.Config.ToJsonString()!=same.Config.ToJsonString())note(doc.File+": «"+same.Title+"» registra otra configuración con "+key+"; se conserva la del documento publicado.");
+                    check(op.Config.ToJsonString()==same.Config.ToJsonString(),doc.File+": the capture with "+key+" records the published configuration of «"+same.Title+"»");
                     if(JsonSerializer.Serialize(op.Preconditions,ProfileV2.Options)==JsonSerializer.Serialize(same.Preconditions,ProfileV2.Options))continue;
                     if(variants.Any(v=>v.Base==id))throw new InvalidDataException(doc.File+": «"+same.Title+"» cambia de precondición con varios complementos.");
                     string optionId=OfficialCatalog.OperationId(profile.Key,steps[id].Slot+"-"+key);
@@ -1093,7 +1118,7 @@ internal static class OfficialCatalogAuthoring
                 }
             }
             var history=ProfileV2FromHistory.FromProject(GameProjectSession.Open(project,false).History,
-                new(profile.Stamp,profile.Name,ProfileId:Guid.Parse(OfficialCatalog.ProfileId(profile.Key,doc.File)),AppVersion:OfficialCatalog.CurrentAppVersion)).Document;
+                new(profile.Stamp,profile.Name,ProfileId:Guid.Parse(OfficialCatalog.ProfileId(profile.Key,doc.File)),AppVersion:MinApp(profile))).Document;
             // The document as the editors captured it, only for the evidence (it carries game values): never written to the catalog.
             var captured=Officialize(profile,history,doc,slots,clean:false);
             Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(work)!,"capturados"));

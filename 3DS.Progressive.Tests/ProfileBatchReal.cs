@@ -64,6 +64,34 @@ internal static class ProfileBatchReal
         check(ProfileBatch.ContentSha256(after)==beforeContent&&historyAfter==historyBefore,"Real_SourceExtractionUnchanged");
         Console.WriteLine($"Tiempo total {clock.Elapsed:mm\\:ss}. Informes: {plan.Manifest} · {Path.Combine(output,"B","repeticion"+ProfileBatch.ManifestSuffix)}");
     }
+    /// <summary>
+    /// <c>--official-batch-real</c> (P2.3): two Trimmed ROMs from an official profile and an add-on, with the request the Batch view makes (the
+    /// catalog's selection, a new batch seed). Both are built with different content, each with its own guide naming the catalog, the add-on and
+    /// its own seed; the source is only read. The ROMs stay in the output folder.
+    /// </summary>
+    internal static async Task Official(string source,string output,string key,string? addon,Action<bool,string> check)
+    {
+        source=Path.GetFullPath(source);output=Path.GetFullPath(output);
+        if(Directory.Exists(output)&&Directory.EnumerateFileSystemEntries(output).Any())throw new IOException("La carpeta de salida debe ser nueva o estar vacía.");
+        var session=GameProjectSession.Open(source,recoverInterruptedSave:false);
+        string before=ProfileBatch.ContentSha256(GlobalTemplateApplication.Snapshot(session));
+        var catalog=OfficialCatalogResources.Current.Catalog??throw new InvalidOperationException("Sin catálogo: "+OfficialCatalogResources.Current.Error);
+        var chosen=catalog.Select(key,session,addon is null?[]:[addon]);
+        string version=catalog.Manifest.CatalogVersion,name=addon is null?"ninguno":chosen.Profile.Addons.Single(a=>a.Key==addon).Name;
+        Console.WriteLine($"{session.GameName} · {key} · {chosen.Entry.File} · {chosen.Selection.Count} operaciones · complementos: {name} · catálogo {version}");
+        var batch=new ProfileBatch(session);var clock=System.Diagnostics.Stopwatch.StartNew();
+        var plan=batch.Plan(new ProfileBatchRequest(chosen.Document,chosen.Selection.ToArray(),2,null,ProfileBatchSeeds.Profile,output,"oficial",true,false){Official=(chosen,version)});
+        check(plan.Executable,"Official_PlanIsExecutable "+string.Join(" | ",plan.Problems.Select(p=>p.Message)));
+        var result=await ProfileBatch_Execute(batch,plan,p=>{if(p.Stage!="Aplicación")Console.WriteLine($"  [{clock.Elapsed:mm\\:ss}] ROM {p.Number:00} · {p.Stage} · {p.Detail}");});
+        foreach(var r in result.Roms)Console.WriteLine($"ROM {r.Number:00} · {r.Status} · {r.Bytes:N0} bytes · .3ds {r.Sha256} · contenido {r.ContentSha256} · {r.Error}");
+        check(result.Completed==2&&result.Roms.Select(r=>r.ContentSha256).Distinct().Count()==2&&result.Roms.Select(r=>r.Sha256).Distinct().Count()==2&&result.Roms.All(r=>r.File is not null&&File.Exists(r.File)),"Official_TwoDifferentRomsAreBuilt");
+        var guides=Directory.GetFiles(output,"*_level-caps.txt").Order(StringComparer.Ordinal).ToArray();
+        string[] Seeds()=>guides.Select(g=>File.ReadLines(g).Single(l=>l.StartsWith("Semilla maestra: ",StringComparison.Ordinal))).ToArray();
+        check(guides.Length==2&&guides.All(g=>File.ReadAllText(g) is var t&&t.Contains("catálogo oficial "+version,StringComparison.Ordinal)&&t.Contains("Complementos: "+name,StringComparison.Ordinal)&&t.Contains("Perfil: "+chosen.Document.Name,StringComparison.Ordinal))&&
+            Seeds().Distinct().Count()==2,"Official_EachRomHasItsGuideWithTheCatalogTheAddonAndItsSeed "+string.Join(" | ",guides.Select(Path.GetFileName)));
+        check(ProfileBatch.ContentSha256(GlobalTemplateApplication.Snapshot(session))==before,"Official_SourceExtractionUnchanged");
+        Console.WriteLine($"Tiempo total {clock.Elapsed:mm\\:ss}.");
+    }
     private static Task<ProfileBatchResult> ProfileBatch_Execute(ProfileBatch batch,ProfileBatchPlan plan,Action<ProfileBatchProgress> progress)=>
         Task.Run(()=>batch.ExecuteAsync(plan,progress));
 }
