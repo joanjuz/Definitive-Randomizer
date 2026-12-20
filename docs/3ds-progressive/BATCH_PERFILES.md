@@ -9,7 +9,7 @@ No hay un motor nuevo. Cada ROM es una copia aislada del proyecto en la que `Pro
 
 ## Flujo
 
-1. **Perfil**: de la biblioteca, importado (Profile V2, Profile V1, Global Template o historial exportado, con los assets guardados junto a la receta incorporados por SHA-256; no se guarda en la biblioteca) o leído del informe de un lote anterior (**Repetir un lote…**). Un perfil de otro juego no se puede usar.
+1. **Perfil**: un perfil oficial de la lista «Oficiales», con sus complementos (selección de solo lectura y semilla nueva por lote; ver [OFFICIAL_CATALOG.md](../contracts/OFFICIAL_CATALOG.md)), de la biblioteca, importado (Profile V2, Profile V1, Global Template o historial exportado, con los assets guardados junto a la receta incorporados por SHA-256; no se guarda en la biblioteca) o leído del informe de un lote anterior (**Repetir un lote…**). Un perfil de otro juego no se puede usar.
 2. **Operaciones**: la selección respeta las dependencias declaradas y los flujos heredados, con la misma regla que el gestor (`ProfileEditing.Toggle`). El plan rechaza una selección que deja fuera una dependencia; una receta convertida de un único flujo se aplica entera.
 3. **ROMs y semillas**: número de ROMs (1–50), semilla del lote, modo de semillas y, opcionalmente, qué ROMs generar.
 4. **Salida**: carpeta fuera del proyecto, nombre base, Trimmed y conservar el proyecto extraído de cada ROM.

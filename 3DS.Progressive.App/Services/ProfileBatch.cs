@@ -20,6 +20,11 @@ internal sealed record ProfileBatchRequest(ProfileV2Document Profile,IReadOnlyCo
 {
     /// <summary>ROM numbers (1-based) to build; null builds all of them. The others keep their seeds and are simply not built.</summary>
     internal IReadOnlyList<int>? Only {get;init;}
+    /// <summary>
+    /// P2.2-J: the official selection (profile, document, add-ons) this batch runs, with its catalog version, for the level guide of each ROM.
+    /// The batch itself runs <see cref="Profile"/> with <see cref="Selection"/> like any profile; null for a user profile.
+    /// </summary>
+    internal (OfficialSelection Selection,string Catalog)? Official {get;init;}
 }
 
 /// <summary>How one operation draws in one ROM: <c>registered</c>, <c>derived</c>, <c>embedded-stream</c>, <c>legacy-stream</c> or <c>none</c>.</summary>
@@ -354,7 +359,8 @@ internal sealed class ProfileBatch
             // P2.2-G: the level guide is read from the copy now (it is deleted after the rebuild) and written beside the ROM once it is
             // published. Read-only; a guide that cannot be made never fails the ROM.
             string? guideText=null,guideError=null;
-            try{var header=new LevelGuideHeader($"Batch por perfil · ROM {rom.Number:00}",rom.Document.Name,null,run.Master);guideText=await Task.Run(()=>LevelGuide.Build(session,header),token).ConfigureAwait(false);}
+            try{var header=plan.Request.Official is {} official?LevelGuideHeader.ForOfficial($"Batch por perfil · ROM {rom.Number:00}",official.Selection,official.Catalog,run.Master):
+                    new LevelGuideHeader($"Batch por perfil · ROM {rom.Number:00}",rom.Document.Name,null,run.Master);guideText=await Task.Run(()=>LevelGuide.Build(session,header),token).ConfigureAwait(false);}
             catch(Exception e)when(e is not OperationCanceledException and not OutOfMemoryException){guideError=e.Message;}
             token.ThrowIfCancellationRequested();
             report("Reconstrucción",r.Trimmed?"Trimmed .3DS":".3DS completo",72);

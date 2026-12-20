@@ -59,7 +59,11 @@ internal static class OfficialCatalogRuntimeChecks
                 entry.Families.All(f=>f.Status==profile.Families[f.Family].Status&&f.Missing.SequenceEqual(profile.Families[f.Family].Missing))&&
                 entry.Families.SelectMany(f=>f.Documents).Select(d=>d.File).SequenceEqual(profile.Docs.Select(d=>d.File)),
                 "Real catalog: "+profile.Key+" "+profile.Name+" with its documents and the status of XY, ORAS, SM and USUM");
-            foreach(var doc in profile.Docs)Document(check,folder,catalog,profile,doc);
+            // P2.2-J: the add-ons and the warnings of the default selection per family.
+            check(entry is not null&&entry.Addons.Select(a=>(a.Key,a.Name,string.Join(",",a.Families),string.Join("|",a.Warnings))).SequenceEqual(profile.Addons.Select(a=>(a.Key,a.Name,string.Join(",",a.Families),string.Join("|",a.Warnings))))&&
+                entry.Families.All(f=>(f.Warnings??[]).SequenceEqual(profile.FamilyWarnings.GetValueOrDefault(f.Family)??[])),
+                "Real catalog: "+profile.Key+" add-ons ("+string.Join(", ",profile.Addons.Select(a=>a.Key))+") and family warnings");
+            foreach(var doc in profile.Docs)Document(check,folder,catalog,profile,doc,entry!.Families.SelectMany(f=>f.Documents).Single(e=>e.File==doc.File));
             foreach(var (title,id) in Ids)
                 check(catalog.Select(profile.Key,profile.Docs.Single(d=>d.Titles.Contains(title)).Family,id,[]).Entry.File==profile.Docs.Single(d=>d.Titles.Contains(title)).File,
                     "Real catalog: "+profile.Key+" title "+title+" selects its document");
@@ -68,17 +72,20 @@ internal static class OfficialCatalogRuntimeChecks
     private static readonly (string Title,ulong Id)[] Ids=[("X",0x0004000000055D00UL),("Y",0x0004000000055E00UL),("OR",0x000400000011C400UL),("AS",0x000400000011C500UL),
         ("S",0x0004000000164800UL),("M",0x0004000000175E00UL),("US",0x00040000001B5000UL),("UM",0x00040000001B5100UL)];
 
-    private static void Document(Action<bool,string> check,string folder,OfficialCatalog catalog,OfficialCatalogAuthoring.Profile profile,OfficialCatalogAuthoring.Doc doc)
+    private static void Document(Action<bool,string> check,string folder,OfficialCatalog catalog,OfficialCatalogAuthoring.Profile profile,OfficialCatalogAuthoring.Doc doc,OfficialDocumentEntry entry)
     {
         string path=Path.Combine(folder,doc.File);
-        var d=catalog.Documents[doc.File];
+        var full=catalog.Documents[doc.File];
+        // The checks of each profile are on its default selection; the add-ons are checked apart.
+        var d=full with {Operations=full.Operations.Where(o=>entry.Default.Contains(o.Id)).ToArray()};
+        Addons(check,full,entry,profile,doc);
         bool gen7=doc.Family is "SM" or "USUM";
-        check(new FileInfo(path).Length<ProfileV2.MaxBytes&&d.Id==OfficialCatalog.ProfileId(profile.Key,doc.File)&&d.Seed.Policy==ProfileV2.PerRun&&catalog.Official(d) is not null&&
-            d.Generator.Version==profile.Generator&&d.Description==OfficialCatalogAuthoring.Description(profile,doc),
-            doc.File+": under 4 MiB, deterministic identity, per-run seed, generator "+profile.Generator+", its description, listed by the catalog");
-        check(OfficialCatalogAuthoring.ContentFindings(d) is {Count:0},doc.File+": configuration, identities, fingerprints and positions only "+string.Join(" | ",OfficialCatalogAuthoring.ContentFindings(d)));
+        check(new FileInfo(path).Length<ProfileV2.MaxBytes&&d.Id==OfficialCatalog.ProfileId(profile.Key,doc.File)&&d.Seed.Policy==ProfileV2.PerRun&&catalog.Official(full) is not null&&
+            d.Generator.Version==profile.GeneratorOf(doc.Family)&&d.Description==OfficialCatalogAuthoring.Description(profile,doc),
+            doc.File+": under 4 MiB, deterministic identity, per-run seed, generator "+profile.GeneratorOf(doc.Family)+", its description, listed by the catalog");
+        check(OfficialCatalogAuthoring.ContentFindings(full) is {Count:0},doc.File+": configuration, identities, fingerprints and positions only "+string.Join(" | ",OfficialCatalogAuthoring.ContentFindings(full)));
         // H-01: only the Gen7 TM, tutor and shop drafts keep their recorded seed.
-        check(d.Operations.All(o=>o.Rng.Mode!=ProfileOperationRegistry.RngExplicit||gen7&&o.Type is "machines.randomize" or "tutors.randomize" or "shops.randomize")&&d.Operations.All(o=>o.Type!="pickup.randomize"||o.Config["Rates"] is null&&o.Config["Rows"] is null),
+        check(full.Operations.All(o=>o.Rng.Mode!=ProfileOperationRegistry.RngExplicit||gen7&&o.Type is "machines.randomize" or "tutors.randomize" or "shops.randomize")&&full.Operations.All(o=>o.Type!="pickup.randomize"||o.Config["Rates"] is null&&o.Config["Rows"] is null),
             doc.File+": derived seeds and pickup without Rates or Rows");
         var types=d.Operations.Select(o=>o.Type).ToHashSet();
         check(types.Contains("evolutions.remove-trade"),doc.File+": no trade evolutions");
@@ -108,7 +115,8 @@ internal static class OfficialCatalogRuntimeChecks
             case "OF-02" or "OF-07":
                 check(types.Contains("machines.randomize")&&types.Contains("trainers.randomize")&&types.Contains("encounters.randomize"),doc.File+": random TMs, trainers and wild encounters");
                 check(types.Contains("tutors.randomize")==(doc.Family is "ORAS" or "USUM"),doc.File+": random tutors in ORAS and USUM");
-                check(!gen7||d.Description.Contains("(H-01)",StringComparison.Ordinal),doc.File+": the description warns that Gen7 drafts keep their recorded seed (H-01)");
+                check(!gen7||d.Description.Contains("(H-01)",StringComparison.Ordinal)&&catalog.Select(profile.Key,doc.Family,OfficialCatalog.Titles.Where(t=>t.Value.Title==doc.Titles[0]).Select(t=>(ulong?)t.Key).FirstOrDefault(),[]) is var chosen&&chosen.Warnings.Any(w=>w.Contains("(H-01)",StringComparison.Ordinal)),
+                    doc.File+": the description and the manifest warn that Gen7 drafts keep their recorded seed (H-01)");
                 check(profile.Key=="OF-02"||types.Contains("moves.randomize")&&types.Contains("personal.randomize")&&types.Contains("evolutions.randomize"),doc.File+": OF-07 randomizes moves, Pokémon and evolutions");
                 break;
             case "OF-08":
@@ -117,6 +125,39 @@ internal static class OfficialCatalogRuntimeChecks
                 break;
         }
         check(profile.Key is "OF-03" or "OF-04" or "OF-05"||!File.ReadAllText(path).Contains("\\u0022StoryGuard\\u0022:true",StringComparison.Ordinal),doc.File+": no story guard outside the progressive profiles");
+    }
+
+    /// <summary>P2.2-J: what each add-on adds in the document, or the variant it composes (D-05).</summary>
+    private static void Addons(Action<bool,string> check,ProfileV2Document d,OfficialDocumentEntry entry,OfficialCatalogAuthoring.Profile profile,OfficialCatalogAuthoring.Doc doc)
+    {
+        string[] Types(string addon)=>entry.Addons.SingleOrDefault(a=>a.Addon==addon)?.Operations.Select(id=>d.Operations.Single(o=>o.Id==id).Type).ToArray()??[];
+        var applicable=profile.Addons.Where(a=>a.Families.Contains(doc.Family)).Select(a=>a.Key).ToArray();
+        // Every combination the manifest allows keeps its recorded preconditions: no add-on changes bytes a later operation records,
+        // unless that one is its own variant or the two add-ons are incompatible.
+        var addonOf=entry.Addons.SelectMany(a=>a.Operations.Select(id=>(id,a.Addon))).Concat(entry.Variants.SelectMany(v=>v.Options.Select(o=>(o.Operation,o.Addons[0]))))
+            .ToDictionary(x=>x.Item1,x=>x.Item2,StringComparer.Ordinal);
+        var clashes=OfficialCatalogAuthoring.Clashes(d.Operations,addonOf,entry.Variants,k=>profile.Addons.Single(a=>a.Key==k).Conflicts).ToArray();
+        check(clashes.Length==0,doc.File+": no add-on breaks a precondition another selection records "+string.Join(" | ",clashes));
+        check(entry.Addons.Select(a=>a.Addon).Concat(entry.Variants.SelectMany(v=>v.Options.SelectMany(o=>o.Addons))).Distinct().Order(StringComparer.Ordinal).SequenceEqual(applicable.Order(StringComparer.Ordinal)),
+            doc.File+": operations for every add-on of "+doc.Family+" ("+string.Join(", ",applicable)+")");
+        foreach(string key in applicable)
+        {
+            var types=Types(key);
+            bool ok=key switch
+            {
+                "catch-zones"=>types.SequenceEqual(["patch.catch-zones"]),
+                "shiny-boost"=>types.SequenceEqual(["patch.shiny-rate"])&&d.Operations.Single(o=>o.Type=="patch.shiny-rate").Config["Settings"]?["Rerolls"]?.GetValue<int>()==4,
+                "player-level-caps"=>types.SequenceEqual(["patch.player-level-caps"]),
+                "gen7-machines-shops"=>types.Contains("machines.randomize")&&types.Contains("shops.randomize")&&types.Contains("tutors.randomize")==(doc.Family=="USUM"),
+                "qol" when doc.Family=="USUM"=>types.Length>0&&entry.Variants.Any(v=>d.Operations.Single(o=>o.Id==v.Base).Type=="tutors.randomize"&&v.Options.Single().Addons.SequenceEqual(["qol"]))&&
+                    types.Contains("patch.persistent-items"),
+                "qol"=>types.Length>0&&types.All(t=>t.StartsWith("patch.",StringComparison.Ordinal))&&types.Contains("patch.persistent-items")==(doc.Family is "XY" or "USUM"),
+                "random-species"=>entry.Variants.Length==1&&d.Operations.Single(o=>o.Id==entry.Variants[0].Options[0].Operation) is var v&&v.Type=="trainers.randomize"&&
+                    v.Config["Controls"]?["CHK_RandomPKM"]?.GetValue<int>()==1&&v.Config["Controls"]?["CHK_BST"]?.GetValue<int>()==1&&v.Conflicts.Contains(entry.Variants[0].Base),
+                _=>false,
+            };
+            check(ok,doc.File+": add-on "+key+" ("+string.Join(", ",types)+")");
+        }
     }
 
     /// <summary>A progressive curve: wild and trainer BST rows, level-up caps with its Move Power table, the same table in the trainer template, and the Gen7 story guard.</summary>

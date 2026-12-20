@@ -20,7 +20,7 @@ Crear, importar, editar, guardar y planificar nunca modifican el proyecto. Solo 
 
 ## Oficiales
 
-Encima de la biblioteca, la sección **Oficiales** lista los perfiles del catálogo que trae la aplicación para el juego abierto. Son de solo lectura: se planifican y se aplican igual que un perfil propio, con una semilla nueva en cada ejecución, y **Duplicar para editar** guarda una copia editable en la biblioteca. Si el catálogo no corresponde a esta versión, la sección lo indica en una línea y no ofrece nada que ejecutar. Contrato y detalles: [OFFICIAL_CATALOG.md](../contracts/OFFICIAL_CATALOG.md).
+Encima de la biblioteca, la sección **Oficiales** lista los perfiles del catálogo que trae la aplicación para el juego abierto. Son de solo lectura: se planifican y se aplican igual que un perfil propio, con una semilla nueva en cada ejecución y los complementos que elijas antes de planificar, y **Duplicar para editar** guarda una copia editable en la biblioteca. Si el catálogo no corresponde a esta versión, la sección lo indica en una línea y no ofrece nada que ejecutar. Contrato y detalles: [OFFICIAL_CATALOG.md](../contracts/OFFICIAL_CATALOG.md).
 
 ## Crear e importar
 

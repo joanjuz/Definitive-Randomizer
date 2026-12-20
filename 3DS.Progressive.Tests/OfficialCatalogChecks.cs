@@ -103,6 +103,9 @@ internal static class OfficialCatalogChecks
             ["H-03: los selectores de entrenadores evalúan con la tabla de tipos original; con la inversa eligen mal."]),
     ];
 
+    /// <summary>The warning of OF-90's default selection in SM (manifest format 2, P2.2-J).</summary>
+    internal const string FamilyWarning="Aviso sintético de la selección por defecto en SM (H-01).";
+
     /// <summary>
     /// OF-90: every family. XY split by Player Level Caps, ORAS by Rare Candy (Omega Ruby only), USUM per title, SM one reduced document.
     /// OF-91: XY and ORAS without title-bound pieces (one document each). OF-92: XY split by Persistent Items.
@@ -123,7 +126,7 @@ internal static class OfficialCatalogChecks
                 c.Add(a,"ORAS",a+".ORAS.OR.drprofile.json",["OR"],Base(new Spec("candy","patch.rare-candy","none")),["candy"],inverse:false),
                 c.Add(a,"ORAS",a+".ORAS.drprofile.json",["AS"],Base(),inverse:false),
             ]),
-            new("SM",OfficialCatalog.Reduced,["Player Level Caps","Persistent Items"],[c.Add(a,"SM",a+".SM.drprofile.json",["S","M"],Base(),inverse:false)]),
+            new("SM",OfficialCatalog.Reduced,["Player Level Caps","Persistent Items"],[c.Add(a,"SM",a+".SM.drprofile.json",["S","M"],Base(),inverse:false)],[FamilyWarning]),
             new("USUM",OfficialCatalog.Complete,[],
             [
                 c.Add(a,"USUM",a+".USUM.US.drprofile.json",["US"],Base()),
@@ -160,6 +163,7 @@ internal static class OfficialCatalogChecks
         Guard("Catalog_Plans",()=>Plans(check));
         Guard("Catalog_Titles",()=>Titles(check));
         Guard("Catalog_Variants",()=>Variants(check));
+        Guard("Catalog_Clashes",()=>Clashes(check));
         Guard("Catalog_Rejections",()=>Rejections(check));
         Guard("Catalog_Selection",()=>SelectionRejections(check));
         Guard("Catalog_Folder",()=>Folder(check));
@@ -266,12 +270,38 @@ internal static class OfficialCatalogChecks
         using(var f=Project("SM",null))
         {
             var s=catalog.Select("OF-90",f.Session,[]);
-            check(s.Reduced&&s.Warnings.Count==1&&s.Warnings[0].Contains("Player Level Caps")&&s.Warnings[0].Contains("reducido"),"Catalog_ReducedFamilyListsItsMissingPieces (D-07)");
+            check(s.Reduced&&s.Warnings.Count==2&&s.Warnings[0].Contains("Player Level Caps")&&s.Warnings[0].Contains("reducido"),"Catalog_ReducedFamilyListsItsMissingPieces (D-07)");
+            // P2.2-J: the family's default warnings come right after the reduced state, then those of the add-ons chosen.
+            var t=catalog.Select("OF-90",f.Session,["boss-moves"]);
+            check(s.Warnings[1]==FamilyWarning&&t.Warnings.SequenceEqual(s.Warnings),"Catalog_FamilyWarningsFollowTheReducedState (format 2)");
+            var usum=catalog.Select("OF-90","USUM",0x00040000001B5000UL,[]);
+            check(usum.Warnings.Count==0,"Catalog_FamiliesWithoutWarningsHaveNone");
         }
         Expect(check,"title-unknown",()=>File_("OF-90","USUM",null),"Catalog_Title_UsumWithoutHeaderIsRefused");
         Expect(check,"title-unknown",()=>File_("OF-90","XY",0x0004000000099900UL),"Catalog_Title_UnknownTitleIdIsRefusedWhenTheFamilyIsSplit");
         Expect(check,"title-mismatch",()=>File_("OF-90","USUM",0x0004000000055D00UL),"Catalog_Title_AnotherFamilysTitleIsRefused");
         Expect(check,"title-mismatch",()=>File_("OF-91","XY",0x00040000001B5000UL),"Catalog_Title_AnotherFamilysTitleIsRefusedEvenWithOneDocument");
+    }
+
+    /// <summary>P2.2-J: an add-on that changes bytes a later operation records needs a variant of that one, or a conflict with its add-on.</summary>
+    private static void Clashes(Action<bool,string> check)
+    {
+        var d=Build().Load().Documents["OF-90.USUM.US.drprofile.json"];
+        ProfileV2Operation Op(int i,params string[] refs)=>d.Operations[i] with {Preconditions=refs.Select(r=>new HistoryReference(r.Contains('@')?"record":"file",r,null)).ToArray()};
+        var a=Op(0,"RomFS/.crr/static.crr@0x4A0+1152","RomFS/Battle.cro@0x20+32");     // add-on «a»
+        var later=Op(1,"RomFS/.crr/static.crr@0x4A0+1152");                           // default operation after it
+        var apart=Op(2,"RomFS/.crr/static.crr@0x2000+32","ExeFS/.code.bin@0x100+4");   // other bytes of the same file
+        var whole=Op(3,"RomFS/Battle.cro");                                            // a file precondition covers the whole file
+        IReadOnlyCollection<string> None(string _)=>[];
+        var addonOf=new Dictionary<string,string>{[a.Id]="a"};
+        check(OfficialCatalogAuthoring.Clashes([a,later],addonOf,[],None).Count()==1,"Catalog_Clash_DefaultOperationAfterAnAddonThatChangesItsBytes");
+        check(!OfficialCatalogAuthoring.Clashes([later,a],addonOf,[],None).Any(),"Catalog_Clash_NoneWhenTheAddonComesAfter");
+        check(!OfficialCatalogAuthoring.Clashes([a,apart],addonOf,[],None).Any(),"Catalog_Clash_NoneForOtherBytesOfTheSameFile");
+        check(OfficialCatalogAuthoring.Clashes([a,whole],addonOf,[],None).Count()==1,"Catalog_Clash_AFilePreconditionCoversTheWholeFile");
+        check(!OfficialCatalogAuthoring.Clashes([a,later],addonOf,[new(later.Id,[new(["a"],a.Id)])],None).Any(),"Catalog_Clash_NoneWithAVariantForThatAddon");
+        var b=new Dictionary<string,string>{[a.Id]="a",[later.Id]="b"};
+        check(OfficialCatalogAuthoring.Clashes([a,later],b,[],None).Count()==1,"Catalog_Clash_TwoAddonsOnTheSameBytes");
+        check(!OfficialCatalogAuthoring.Clashes([a,later],b,[],k=>k=="a"?["b"]:[]).Any(),"Catalog_Clash_NoneWhenTheAddonsAreIncompatible");
     }
 
     private static void Variants(Action<bool,string> check)
@@ -331,6 +361,12 @@ internal static class OfficialCatalogChecks
         string dup=Encoding.UTF8.GetString(Build().Bytes).Replace("\"catalogVersion\"","\"catalogVersion\": \"x\", \"catalogVersion\"");
         Expect(check,"duplicate-property",()=>OfficialCatalog.Load(Encoding.UTF8.GetBytes(dup),_=>null,App),"Catalog_Reject_RepeatedManifestProperty");
         Expect(check,"format-unknown",()=>OfficialCatalog.Load("{\"format\":\"x\",\"version\":1}"u8.ToArray(),_=>null,App),"Catalog_Reject_UnknownFormat");
+        // P2.2-J: format 2 only (family warnings); each warning a short line, never repeated.
+        var v1=JsonNode.Parse(Build().Bytes)!;v1["version"]=1;
+        Expect(check,"version-unsupported",()=>OfficialCatalog.Load(Encoding.UTF8.GetBytes(v1.ToJsonString()),n=>Build().Files.GetValueOrDefault(n),App),"Catalog_Reject_ManifestFormat1");
+        Expect(check,"entry-invalid",()=>Edit(m=>Profile(m,"OF-90",p=>Family(p,"SM",f=>f with {Warnings=[FamilyWarning,FamilyWarning]}))).Load(),"Catalog_Reject_RepeatedFamilyWarning");
+        Expect(check,"entry-invalid",()=>Edit(m=>Profile(m,"OF-90",p=>Family(p,"SM",f=>f with {Warnings=[" "]}))).Load(),"Catalog_Reject_BlankFamilyWarning");
+        Expect(check,"entry-invalid",()=>Edit(m=>Profile(m,"OF-90",p=>Family(p,"SM",f=>f with {Warnings=[new string('x',401)]}))).Load(),"Catalog_Reject_FamilyWarningOver400Characters");
         // Documents: seed, identity and target.
         Expect(check,"seed-policy",()=>Replace(us,Author("OF-90","USUM",us,Base(),policy:ProfileV2.Fixed)).Load(),"Catalog_Reject_FixedSeed (D-02)");
         Expect(check,"profile-id",()=>Replace(us,Author("OF-90","USUM",us,Base(),id:Guid.NewGuid().ToString("D"))).Load(),"Catalog_Reject_NonDeterministicProfileId");

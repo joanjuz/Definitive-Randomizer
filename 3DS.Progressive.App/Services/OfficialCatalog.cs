@@ -13,8 +13,12 @@ namespace ThreeDS.Progressive.Services;
 // document it lists is an ordinary Profile V2 document read with the strict reader. Every object is closed.
 internal sealed record OfficialCatalogManifest(string Format,int Version,string CatalogVersion,string AppVersion,OfficialProfileEntry[] Profiles);
 internal sealed record OfficialProfileEntry(string Key,string Name,OfficialFamilyEntry[] Families,OfficialAddon[] Addons);
-/// <summary><see cref="Status"/>: <c>complete</c> or <c>reduced</c> (D-07), with the pieces the family lacks in <see cref="Missing"/>.</summary>
-internal sealed record OfficialFamilyEntry(string Family,string Status,string[] Missing,OfficialDocumentEntry[] Documents);
+/// <summary>
+/// <see cref="Status"/>: <c>complete</c> or <c>reduced</c> (D-07), with the pieces the family lacks in <see cref="Missing"/>. <see cref="Warnings"/>
+/// (format 2, P2.2-J): what the user must know of the default selection in this family, such as the Gen7 drafts that keep their recorded seed
+/// (H-01); absent or null means none.
+/// </summary>
+internal sealed record OfficialFamilyEntry(string Family,string Status,string[] Missing,OfficialDocumentEntry[] Documents,string[]? Warnings=null);
 /// <summary>One document and the project titles that select it. Operation identities are those of the document.</summary>
 internal sealed record OfficialDocumentEntry(string File,string Sha256,string[] Titles,string[] Default,OfficialAddonOperations[] Addons,OfficialVariantSlot[] Variants);
 internal sealed record OfficialAddonOperations(string Addon,string[] Operations);
@@ -43,7 +47,8 @@ internal sealed record OfficialSelection(OfficialProfileEntry Profile,OfficialFa
 internal sealed class OfficialCatalog
 {
     internal const string Format="definitive-randomizer-official-catalog",ManifestFile="official-profiles.json",Complete="complete",Reduced="reduced";
-    internal const int Version=1;
+    /// <summary>2 since P2.2-J (family <c>warnings</c>). A catalog belongs to one application version (D-12), so only this format is read.</summary>
+    internal const int Version=2;
     private const string IdNamespace="definitive-randomizer-official-catalog-1";
 
     /// <summary>
@@ -157,7 +162,7 @@ internal sealed class OfficialCatalog
             var root=parsed.RootElement;
             if(!root.TryGetProperty("format",out var f)||f.ValueKind!=JsonValueKind.String||f.GetString()!=Format)throw Fail("format-unknown","No es un manifiesto de catálogo oficial.");
             if(!root.TryGetProperty("version",out var v)||v.ValueKind!=JsonValueKind.Number||!v.TryGetInt32(out int version)||version!=Version)
-                throw Fail("version-unsupported","Versión de manifiesto no admitida: esta aplicación lee la versión 1.");
+                throw Fail("version-unsupported","Versión de manifiesto no admitida: esta aplicación lee la versión "+Version+".");
         }
         catch(JsonException){throw Fail("json-invalid","El manifiesto no es JSON válido.");}
         OfficialCatalogManifest? m;
@@ -198,6 +203,8 @@ internal sealed class OfficialCatalog
         if(family.Status==Complete&&family.Missing.Length!=0||family.Status==Reduced&&family.Missing.Length==0||family.Status is not (Complete or Reduced))
             throw Fail("reduced-invalid",where+": «complete» no lleva piezas ausentes y «reduced» las enumera (D-07).");
         foreach(string piece in family.Missing)Text(piece,1,200,"pieza ausente de "+where);
+        Unique(family.Warnings??[],"aviso de "+where);
+        foreach(string warning in family.Warnings??[])Text(warning,1,400,"aviso de "+where);
         if(family.Documents.Length==0)throw Fail("entry-invalid",where+" no tiene documentos.");
         // Titles: every title of the family selects exactly one document.
         var served=family.Documents.SelectMany(d=>d.Titles).ToArray();
@@ -358,6 +365,8 @@ internal sealed class OfficialCatalog
         if(ProfileV2.SelectionProblem(doc,ordered,_registry) is {} problem)
             throw Fail("selection-invalid",entry.File+" con "+(chosen.Length==0?"la selección por defecto":string.Join("+",chosen))+": "+problem);
         var warnings=profile.Addons.Where(a=>chosen.Contains(a.Key)).SelectMany(a=>a.Warnings).ToList();
+        // Order: the reduced state first, then the warnings of the default selection in this family, then those of the add-ons chosen.
+        warnings.InsertRange(0,family.Warnings??[]);
         if(family.Status==Reduced)warnings.Insert(0,profile.Name+" está reducido en "+family.Family+". Falta: "+string.Join("; ",family.Missing)+".");
         return new(profile,family,entry,doc,title,chosen,ordered,warnings);
     }

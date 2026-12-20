@@ -6,10 +6,10 @@
   "author": "Definitive Randomizer",
   "description": "Perfil oficial OF-01 (X). La aventura original con mejoras de calidad de vida, sin evoluci\u00F3n por intercambio, eclosi\u00F3n r\u00E1pida y movimientos mejorados para los jefes. No cambia ninguna especie. Los entrenadores Gen6 usan la tabla instalada de entrenadores como evidencia; los movesets mejorados tienen la probabilidad fija (D-04). Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-19T00:00:00Z",
-  "modifiedUtc": "2026-12-19T00:00:00Z",
+  "modifiedUtc": "2026-12-20T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of05"
+    "version": "2026.12-of06"
   },
   "target": {
     "platform": "3ds",
@@ -24,7 +24,9 @@
     "minApp": "1.1.0-preview.4",
     "algorithms": {
       "evolutions.remove-trade": 1,
+      "patch.catch-zones": 1,
       "patch.persistent-items": 1,
+      "patch.shiny-rate": 1,
       "personal.modify": 1,
       "trades.accept-any": 1,
       "trainers.randomize": 1
@@ -140,6 +142,417 @@
           "kind": "file",
           "ref": "ExeFS/.code.bin",
           "sha256": "0F6D3E1D66CBCD55D46FA453DB4B6AA489E03C3537C6B24026F2A53AF142797A"
+        }
+      ]
+    },
+    {
+      "id": "41432ef6-44b2-8fef-be39-b70f741ad125",
+      "type": "patch.catch-zones",
+      "algo": "patch.catch-zones@1",
+      "title": "Enable Catch Zones \u00B7 XY",
+      "config": {
+        "Instruction": "catchzones.enable",
+        "State": "applied",
+        "Requires": {
+          "Game": "XY",
+          "Capability": "patch.catch-zones"
+        },
+        "Parameters": {
+          "ManifestSHA256": "2A502639CB518D6892D43050AFB7974B65E01B5902164F350E660775877E9D68"
+        }
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:xy"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#12",
+          "sha256": "371B1191E85F5C1DB91BFE4889C5DF84242EA0132E50DF3E05FC0529D626DD26"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#21",
+          "sha256": "B9B377776264BE96E2C5F4BEE9C3E419494CC5E2A05F78A52075D7B479B9774A"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#38",
+          "sha256": "577CE3E3DB3EFC33E35FD1CE481C793A7E1D1D157177C67E9521B329542AED41"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#45",
+          "sha256": "2AE5C89CB50250879D924CF3783BD2CB01438F6A35C6316BE9A87F46163BBF96"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#53",
+          "sha256": "ADBEB7EBFBE54694D352FA7944792641D0E48098A7AEB6BCF3C296C3809C1079"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#157",
+          "sha256": "04E69BB953DD5AB1753691918007E2F30E4B14B5B246D6F1A90FD109A4983953"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#172",
+          "sha256": "D4CF3043C70BA03B8977589884B27ECBF7CEB1641AF238AF0D09A31EEEAD6969"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#200",
+          "sha256": "96BBAA9729D1D7D61723B7127A02503C5E913710507867160697C6FEDBB7DA81"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#259",
+          "sha256": "83CC66D53769EAEE23F8A15153A4A5EC9B6AB1D977067DB76F50A0EE95E7BF95"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#260",
+          "sha256": "4F4FB25AF930146A5612A77014EAFA5A4BB458C21547AC4DA2AF136B74FC2B72"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#261",
+          "sha256": "EBADF1ACD776D74D624FC5B8FC40D69ECB969FF9FB13B00FC47689A6A32BEFB9"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#262",
+          "sha256": "A0ECBFBA2D3E2BB80CC5E8A9819971534B844EE2BBA3CF7FDE3075EBB1060BFC"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#263",
+          "sha256": "D466388A74C34E762C8F0CA1CA13DC0F8FFAF206FA5D606158A126D02523653E"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#264",
+          "sha256": "2E4C0DD5234D740928200C343E9FB3D98C0BEB248F98125B322A08078AA39855"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#266",
+          "sha256": "DDEAFB46CD5988670D0D3745BEFA15627664A0342B27766C49EB7B9B59983446"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#267",
+          "sha256": "D320F501AF514433DE2233EF17C7415844AB6431067E463FEAE5927723D63C6E"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#268",
+          "sha256": "F9DC2341ECE12912633BD96D6C85EB732AD1B7DBFA23589E0A399621228077AA"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#269",
+          "sha256": "146755D206F57ED7A3938A8166E0731709EDF82E30EF476F34EB2CA81B42DBE9"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#270",
+          "sha256": "D013441DE1E38126B3B5CE99780FB6199012F872D97477FE7921E59878B346F8"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#272",
+          "sha256": "A336963EF3AF1014A23FAD1A5BE88D6F60ACF54CD24ED0421911E7CC4BA91B37"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#273",
+          "sha256": "E2886DF59FC821C0F618C97ADDB6A979EDCEBCFAF2B73A84DE948CAF8FB0777A"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#275",
+          "sha256": "8FD9D703B8ECEE311AD4A039823EDE6C52FBA3F2964520CB3D1C0F35F2695C94"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#276",
+          "sha256": "D54B8EEA42907F99F7144A9050CF27210F48092C13D89F26A606EAA24516CE98"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#278",
+          "sha256": "E2F4EFB2462FBF99AA5A722CCD6FB05F0B645602A2F1DFF49142CB268DA8842C"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#279",
+          "sha256": "FC8999B7394A8DFB0E50EFD178CA2EC9BA09499BED3D469E656AC9F411EA655D"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#281",
+          "sha256": "4EB286E1EDF890C3DF1D11BE1870F1949B1C1ED904E27C446B2FEFE82491C314"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#282",
+          "sha256": "1C1864DA52E2F9EB18F87FEAC24BF604F6BD0AC59093E5437603D957E236AFF1"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#283",
+          "sha256": "CCD438A98B67943A947F5E245FACE167559DCB5C6C30872F1295FCC4E0D8C5C0"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#285",
+          "sha256": "06A01A94EBCC5F377FE4A1BBC07DD90776EE7BDD6E2F6E373751D35ED421354D"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#286",
+          "sha256": "7C9497D607FE74DB6E5B0EEBC8D35B4DD7DDC0CCFF7328DBC9C9341E17BF063E"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#302",
+          "sha256": "A02BC3CC5E8B87E86309152CE6C5DB3181E9B9304BAF5C08259135295F5D9B18"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#303",
+          "sha256": "93BC03146F62E03BC50AB6ED7C346F436DA56E0ECEB00BBD206DB52E1D9D898F"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#304",
+          "sha256": "9699889DDEFF22FAA448BABA6782E01611BC4280D04371D202749F52158376E9"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#305",
+          "sha256": "3EDF1DBC14C175C199FA8698CC4F84CE45BC3A78037BF284EE0407834809F39D"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#306",
+          "sha256": "090509A5783E7763499FA32E251A9F87CA5F14E1C39C7E9EE6161D9F553BEB33"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#307",
+          "sha256": "5014C4178391F581AAB2A79D25F3AE2D2A5A0EDEB53D313E97826765CA0B4C4C"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#308",
+          "sha256": "BFDACD1FC66B9B4FB86172EF6BCA0B95C1D13384A58E6E9F2DB3CA05BC3BBCDF"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#313",
+          "sha256": "B84E5E5BAC269B715B3C5915CA4A670BB777AE2501B2709047FB6B9C72CDE4DC"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#314",
+          "sha256": "44239A8773645D2B048C93F0BC232E058A2933709C1649632C654A689B3186DF"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#315",
+          "sha256": "72931ED2ED3DDC870295271FCE7561E316049EF4F108382F4FA1969BD6750621"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#316",
+          "sha256": "E6978C4551DC031D2DEB3D9DA63258B744B5EF31BA8068C57335E90A2C0BF34A"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#317",
+          "sha256": "A9A494EC6FCA51B4F7B6F0B315EE4C5889B2029DA94BA09B4FC8AD8F7732FFA2"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#318",
+          "sha256": "58992B462E991AEAA0AB777941338BED6986E813CE5D1213A06B7B50A40BB98C"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#322",
+          "sha256": "320F80B8E21BBE2AB80DA4B1321B050171748765A60EE51936370BC65EFB2F61"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#324",
+          "sha256": "466F1DB37C7EF559ABB4FD9ADB185C1EE77A7ADF48BDEC5D378F2610F62F8EC6"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#326",
+          "sha256": "36E157FF8C786AB30D11848E3E0FD3971BB748CB362BADDAB86A842FFD64D962"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#327",
+          "sha256": "E81136775153806F8A9FBAEBB2ACA60A223B6922BE854D0B3DFC79D64587B2AB"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#328",
+          "sha256": "709EF2D03FD77E4E5D09932B5DF5C33AB322DC2CBB97AA4FA16F3D83A31E4D44"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#334",
+          "sha256": "37284C2841C0DE816E77E54FB4071205DB04CB59F8F2BB9FD012717410DCCCC9"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#338",
+          "sha256": "F71845D218E0BCD66A6450032C6B694AB839126F2F05FEEEAF269ADFCA59F319"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#343",
+          "sha256": "5B43F55F5CA8851B731DA000419335444C2108EE2601E302B67F2CDB83FCC9D9"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#344",
+          "sha256": "CF4D72EEB0D649B682E3130C9A61F8374068514714775CFAE86E8D864919E77B"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#345",
+          "sha256": "201A5350A57FD8AF03C9D09C8A791684869DD6587922714C7B6DC809B20AE5EA"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#347",
+          "sha256": "A45C99356652B4C5EEDAB30130D22B1F520378DB1B2A9AD47C1457CEACB0FC41"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#348",
+          "sha256": "D62A9BF1F6DBB8DE6D0C6C32EF85BA82202A8614DD6794C1047E794867640866"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#349",
+          "sha256": "78E59EF38E6209BBF970214BC99C6E9315BE1CDF3154587A7FFFE878D6C9D527"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/1/2#357",
+          "sha256": "AF433073925CF760E9E032512731FCA7ED1560563F96AC70517324D5A20810BE"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/4/1#32",
+          "sha256": "98CEF97EFE1A9F6BE9F62E352B604061222BF96D3E1DC4BA7DE092F45FD7EA2C"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/4/1#65",
+          "sha256": "81621E3DD30245CC842F295ADB6697DBDB16C751DF9828BD2FAB80728967212D"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/0/4/1#909",
+          "sha256": "6CC756BA36D74465A663B358533CC605FB20B7C459C983DBCCA34132A5482A4C"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/a/1/4/9#46",
+          "sha256": "D2AD0267966BAF8D7489E402CB59494CE706A2F9EF5270831F3CCD7E73D1BD44"
+        }
+      ],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "0A2E180E26EA689F8E4D9ED464C64BC9F1BF2519FC03549DD4B635F9E1E4D4BE",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/2",
+          "sha256": "DC0B7A0DD2764480EAEBD4C1C057D1FA8E268CCDF8953945713BB091925190D2"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/1",
+          "sha256": "AB5ACD0599C1D31EF03F1FCDF2149127812272CC2C8F53497948FFA1FE513E8B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/1/4/9",
+          "sha256": "BD3924B48AC6A91354A5D6160931B677CD18D40B64B1ACE33DDFF1234BFBF50C"
+        }
+      ]
+    },
+    {
+      "id": "521c0421-3132-8bc3-91da-4d77a5a0a121",
+      "type": "patch.shiny-rate",
+      "algo": "patch.shiny-rate@1",
+      "title": "Editar Shiny Rate",
+      "config": {
+        "Instruction": "shiny-rate.apply",
+        "State": "applied",
+        "Requires": {
+          "Game": "XY",
+          "Capability": "patch.shiny-rate"
+        },
+        "Parameters": {},
+        "Settings": {
+          "Rerolls": 4,
+          "Everything": false,
+          "Restore": false
+        }
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:xy"
+      ],
+      "after": [
+        "e4f0d47e-ba4a-8b7a-b4c6-574b166b6af5"
+      ],
+      "conflicts": [],
+      "preconditions": [
+        {
+          "kind": "record",
+          "ref": "ExeFS/.code.bin@0x4F464\u002B4",
+          "sha256": "9CCA97C8E71177B8212EB36CF072DDCAF3289C65FC097214C87965AEE9E06FD5"
+        }
+      ],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "0D75380BE9CCF285972F3CF6D2E5672409E6E6C27B3DA411F05C3C4D943C23BE",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "2CD1742B6074A53C73C649919906473DD32C4A6C93DF5D71AA2AFF589C9D3274"
         }
       ]
     },
@@ -452,7 +865,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "1563E79EF99BDD946CBE3083D6D04110AE256D399A3B2558C56DDFA2F581039A",
-    "documentSha256": "9D6920096FB9B7AA7CA9B995B3E95F66332A2A906FB0D4E0575D05851464B365"
+    "operationsSha256": "AAF9C95ECA76D72639A7A26D917E0338AC80D182A44F4C755A1624908E9B92F2",
+    "documentSha256": "555B6CADF42E6CAC7C961EEA5C5C72BCFAD34CBF682941408365EFB4C77265A6"
   }
 }

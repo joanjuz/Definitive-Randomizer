@@ -1,4 +1,4 @@
-# Catálogo de perfiles oficiales (`definitive-randomizer-official-catalog`, versión 1)
+# Catálogo de perfiles oficiales (`definitive-randomizer-official-catalog`, versión 2)
 
 Contrato de la aplicación para distribuir perfiles oficiales. No forma parte de [Profile V2](PROFILE_V2.md) ni lo modifica: cada perfil oficial es un documento Profile V2 ordinario, y este manifiesto lo describe, lo protege con su SHA-256 y elige qué documento y qué operaciones corresponden a un proyecto.
 
@@ -16,7 +16,7 @@ Objeto JSON en UTF-8 (se admite BOM), de 4 MiB como máximo, con propiedades en 
 
 | Propiedad | Contenido |
 | --- | --- |
-| `format`, `version` | `definitive-randomizer-official-catalog` y `1`. |
+| `format`, `version` | `definitive-randomizer-official-catalog` y `2`. Solo se lee la versión 2 (`version-unsupported`): la 1 no tenía avisos de familia. |
 | `catalogVersion` | Versión del catálogo, de 1 a 40 caracteres. |
 | `appVersion` | Versión de la aplicación, sin el sufijo `+commit`. |
 | `profiles` | Lista de perfiles. |
@@ -38,6 +38,7 @@ Objeto JSON en UTF-8 (se admite BOM), de 4 MiB como máximo, con propiedades en 
 | `status` | `complete` o `reduced`. |
 | `missing` | Piezas que faltan en esta familia: vacía en `complete` y no vacía en `reduced`. |
 | `documents` | Documentos de la familia. |
+| `warnings` | Opcional. Avisos de la selección por defecto en esta familia, de 1 a 400 caracteres, sin repetir. |
 
 **Documento.**
 
@@ -102,16 +103,16 @@ Los títulos de cada familia se reparten entre sus documentos, cada uno exactame
 4. Se parte de `default` y se añaden las operaciones independientes de los complementos elegidos. En cada variante con algún complemento elegido, la opción con exactamente esa combinación sustituye a la base (`variant-missing` si no existe).
 5. Se comprueba con `ProfileV2.SelectionProblem` (`selection-invalid`).
 
-El resultado es el documento, las identidades seleccionadas en el orden del documento, los complementos y los avisos. Si la familia es `reduced`, el primer aviso nombra sus piezas ausentes. La selección se aplica con `ProfileRunner` o `ProfileBatch` como cualquier selección parcial: no hay otro motor y el informe la declara como cobertura `partial`.
+El resultado es el documento, las identidades seleccionadas en el orden del documento, los complementos y los avisos, en este orden: si la familia es `reduced`, el que nombra sus piezas ausentes; los de la familia (`warnings`), elija o no complementos; los de los complementos elegidos. La selección se aplica con `ProfileRunner` o `ProfileBatch` como cualquier selección parcial: no hay otro motor y el informe la declara como cobertura `partial`.
 
 ## Perfiles incluidos
 
-`profiles/official/` contiene el manifiesto del catálogo `2026.12-of05` y los documentos de ocho perfiles, para la versión de la aplicación del manifiesto. OF-09 y OF-10 (tabla de tipos inversa) quedan fuera hasta la prueba jugable de la tabla de tipos. El catálogo solo publica la selección por defecto: todavía no hay complementos ni variantes.
+`profiles/official/` contiene el manifiesto del catálogo `2026.12-of06` y los documentos de ocho perfiles, para la versión de la aplicación del manifiesto. OF-09 y OF-10 (tabla de tipos inversa) y el complemento de tabla inversa quedan fuera hasta la prueba jugable de la tabla de tipos.
 
 | Perfil | XY | ORAS | SM | USUM |
 | --- | --- | --- | --- | --- |
 | OF-01 Vanilla Plus | X, Y | OR, AS | 1 · `reduced` | US, UM |
-| OF-02 Classic Randomizer | 1 | 1 | 1 | US, UM |
+| OF-02 Classic Randomizer | X, Y | 1 | 1 | US, UM |
 | OF-03 Definitive Progressive | X, Y | OR, AS | 1 | US, UM |
 | OF-04 Progressive Nuzlocke | X, Y | OR, AS · `reduced` | 1 · `reduced` | US, UM |
 | OF-05 Hardcore Nuzlocke | X, Y | OR, AS · `reduced` | 1 · `reduced` | US, UM |
@@ -119,7 +120,7 @@ El resultado es el documento, las identidades seleccionadas en el orden del docu
 | OF-07 Chaos Randomizer | 1 | 1 | 1 | US, UM |
 | OF-08 Metronome Challenge | 1 | 1 | 1 | US, UM |
 
-«X, Y» y «OR, AS» indican un documento por título (`OF-0n.XY.X`, `OF-0n.XY.Y`, `OF-0n.ORAS.OR`, `OF-0n.ORAS.AS`); «1», un documento para la familia (`OF-0n.XY`, `OF-0n.ORAS`, `OF-0n.SM`). Se separan por título los perfiles con piezas de un título: Persistent Items o Player Level Caps en X/Y y el caramelo infinito de Rubí Omega. USUM siempre tiene un documento por título. Las familias `reduced` nombran lo que les falta:
+«X, Y» y «OR, AS» indican un documento por título (`OF-0n.XY.X`, `OF-0n.XY.Y`, `OF-0n.ORAS.OR`, `OF-0n.ORAS.AS`); «1», un documento para la familia (`OF-0n.XY`, `OF-0n.ORAS`, `OF-0n.SM`). Se separan por título los perfiles con piezas de un título, también en un complemento: Persistent Items o Player Level Caps en X/Y y el caramelo infinito de Rubí Omega. USUM siempre tiene un documento por título. Las familias `reduced` nombran lo que les falta:
 
 - OF-01 en SM: Persistent Items, Caramelo Raro reutilizable e intercambios que aceptan cualquier Pokémon.
 - OF-04 y OF-05 en ORAS: Player Level Caps.
@@ -133,7 +134,7 @@ Cada documento solo lleva configuración, identidades, huellas (SHA-256) y posic
 - Quedan fuera las clases de entrenador de X/Y: sobre un juego limpio no cambian nada.
 - Al documento de Zafiro Alfa no le pasa nada si se aplica a Rubí Omega (da Rubí Omega sin caramelo). La selección por título del catálogo es la que lo impide.
 
-OF-03 conserva sus documentos y huellas de `2026.12-of04` (su `generator` sigue siendo `2026.12-of04`). Desde esa versión (calibración P2.2-F, Estándar):
+La selección por defecto de OF-03 es la de `2026.12-of04`, operación por operación y byte a byte; sus documentos cambian solo porque llevan las operaciones de sus complementos (`generator` `2026.12-of06`). Desde `2026.12-of04` (calibración P2.2-F, Estándar):
 - Los tramos de BST desde el nivel 31 son más bajos, en salvajes y entrenadores.
 - Level Up Moves lleva `Settings.PowerCaps` con la tabla Estándar de Progressive Move Power.
 - La plantilla de entrenadores de SM y USUM activa `LevelCaps.StoryGuard`.
@@ -147,17 +148,60 @@ OF-04 (curva Suave) y OF-05 (curva Exigente) son OF-03 con los seis tramos de BS
 
 OF-01 y OF-06 mantienen las especies de los entrenadores (`CHK_RandomPKM=0`, con «Megaevoluciones de historia» desactivado en Gen6) y solo cambian movimientos, objetos y estadísticas. En USUM el motor deja siempre un solo Pokémon en el primer combate de Hau.
 
-En Sol/Luna y Ultra Sol/Ultra Luna, las MT, los tutores y las tiendas de OF-02 y OF-07 conservan la semilla registrada (H-01): esa parte sale igual en cada ejecución. El manifiesto no tiene avisos para la selección por defecto, así que lo dice la descripción del documento.
+En Sol/Luna y Ultra Sol/Ultra Luna, las MT, los tutores y las tiendas de OF-02 y OF-07 conservan la semilla registrada (H-01): esa parte sale igual en cada ejecución. Lo dicen los avisos de familia del manifiesto y, además, la descripción del documento.
+
+### Complementos (`2026.12-of06`)
+
+Cada complemento añade operaciones que ya estaban en el documento; la selección por defecto no cambia. OF-04, OF-05, OF-07 y OF-08 no tienen complementos y conservan sus documentos de `2026.12-of05`.
+
+| Perfil | Complemento | Familias | Qué añade |
+| --- | --- | --- | --- |
+| OF-01 | `catch-zones` Catch Zones | XY, ORAS | `patch.catch-zones`. |
+| OF-01 | `shiny-boost` Shiny Boost | todas | `patch.shiny-rate` con 4 tiradas. |
+| OF-02 | `qol` Calidad de vida | XY, SM, USUM | Los parches de calidad de vida de la familia, salvo los intercambios que aceptan cualquier Pokémon (OF-02 ya aleatoriza los intercambios). Por Persistent Items, OF-02 tiene un documento por título en X/Y. En ORAS no se aplica: la única pieza común sería el caramelo de Rubí Omega. En USUM, los tutores tienen una variante para este complemento (ver abajo). |
+| OF-03 | `player-level-caps` Player Level Caps | XY, USUM | `patch.player-level-caps`, sincronizado con los topes de la curva Estándar. Incompatible con el siguiente. |
+| OF-03 | `gen7-machines-shops` MT, tutores y tiendas aleatorios | SM, USUM | MT y su compatibilidad, tutores de USUM y tiendas normales. Conservan su semilla registrada (H-01): el complemento lo avisa. |
+| OF-06 | `random-species` Especies aleatorias (Competitive Random) | todas | Variante de los entrenadores: la misma operación con especies aleatorias de BST parecido, en lugar de la que mantiene las especies. |
+
+Para generarlos, la autoría parte de los documentos publicados, que conserva byte a byte, y aplica cada complemento por separado en orden canónico. Solo añade las operaciones nuevas, en su posición. Una variante se coloca detrás de su base y declara el conflicto con ella.
+
+**Precondiciones.** Los parches registran los bytes que cambian (`record`) o la huella del archivo (`file`), y se comprueban contra el estado que dejan las operaciones anteriores. Si un complemento cambia bytes que una operación posterior registra, pasa esto:
+- Si la operación posterior es de la selección por defecto, recibe una variante precompuesta para ese complemento, capturada con él. Es el caso de los tutores de OF-02 en USUM: sus parches de calidad de vida cambian `static.crr` antes que ellos.
+- Si es de otro complemento, los dos se declaran incompatibles. Es el caso de OF-03 en USUM: Player Level Caps y «MT, tutores y tiendas» cambian CRO cuyas huellas guarda la misma tabla de `static.crr`, así que una precondición registrada con uno no se cumple con el otro.
+- Cualquier otro caso es un error, tanto en la autoría como en `--official-catalog-only`.
+
+La autoría planifica cada documento en sus títulos con la selección por defecto, con cada complemento por separado y con todos a la vez si son compatibles.
+
+Quedan fuera, con su motivo:
+- Megaevolución temprana: solo existe la variante histórica; no actualiza `static.crr` y su combinación con Persistent Items y Mega Ability Sync en `Battle.cro` no está acreditada.
+- Tabla de tipos inversa: espera a la prueba jugable (D-08).
+- Tipos y habilidades aleatorios como complementos: el diseño no los propone para un perfil, y una segunda aleatorización de datos personales dependería del orden.
+- Smart Items: cambia la operación de entrenadores y el diseño no lo propone como complemento.
+- Enfermera en mapas: necesita una lista de mapas y capturas por mapa; Sol/Luna no tiene editor de mapas.
+- Recordador mejorado en X/Y y ORAS: solo existe como edición de mapa; en Sol/Luna no es viable.
+- Mentas: ya forman parte de la calidad de vida de USUM.
+- Calidad de vida para OF-07 y OF-08, y Mega progresiva para OF-04: el diseño no los propone o no existen.
+- «Metronome aleatorio» para OF-08: ya es la selección por defecto.
 
 ## Sección «Oficiales» del gestor
 
 El gestor de perfiles muestra, encima de la biblioteca, los perfiles del catálogo para la familia del proyecto abierto. Para cada uno elige el documento con `Select` y el Title ID de la cabecera NCCH (`TitleIdOf`). Si la familia tiene un documento por título y el título no se identifica, el perfil aparece como no disponible, con el motivo.
 
 - **Solo lectura (D-11).** Un perfil oficial se abre en el mismo panel que los perfiles de usuario, pero sin editar, guardar, reemplazar ni retirar, y sin marcar operaciones sueltas. La selección la fijan la selección por defecto y los complementos.
-- **Lo que se muestra:** nombre, descripción, documento y título; estado `complete` o `reduced`, con las piezas ausentes como primer aviso; operaciones; complementos con lo que añaden, sus variantes, sus conflictos y sus avisos. Una combinación incompatible se rechaza con su código y la selección no cambia.
+- **Lo que se muestra:** nombre, descripción, documento y título; estado `complete` o `reduced`, con las piezas ausentes como primer aviso; los avisos de la familia; operaciones; complementos con lo que añaden, sus variantes, sus conflictos y sus avisos. Una combinación incompatible se rechaza con su código y la selección no cambia. Los complementos se eligen antes de planificar.
+- **Guía de niveles.** Al aplicar, `level-caps.txt` se lee del proyecto ya modificado, así que sigue lo elegido. La cabecera nombra el perfil, el catálogo, los complementos («ninguno» si no hay) y la semilla.
+- **Deshacer y rehacer.** Tras deshacer o rehacer una aplicación, la guía sigue al historial. Una aplicación que reescribe archivos de más de 256 MiB (en Gen7, los de salvajes y objetos de campo) no tiene todos sus puntos de restauración y no se puede deshacer entera, como cualquier aplicación del gestor. Si sigue vigente alguna aplicación de perfil, se regenera con el estado actual y nombra la más reciente (su perfil y su semilla; los complementos no constan en el historial). Si no queda ninguna, se borra. Un fallo de la guía no deshace el cambio.
 - **Ejecutar.** Planificar y aplicar siguen el mismo camino que un perfil de usuario (`ProfileRunner`): no hay una ruta de ejecución propia. Cada ejecución sortea una semilla maestra nueva (D-02), que aparece en el plan y queda en el historial con la aplicación (`HistoryApplication.Master`).
 - **Duplicar para editar (D-11).** `ProfileV2.Duplicate` crea una copia con identidad nueva, el nombre con «(copia)» y `provenance.duplicatedFrom` igual a la identidad oficial. Se guarda en la biblioteca del usuario, donde es un perfil de usuario: `Official(copia)` devuelve `null`.
 - **Otra versión (D-12).** Si el catálogo no corresponde a la versión de la aplicación, la sección lo dice en una línea y no ofrece nada que ejecutar.
+
+## Batch con perfiles oficiales
+
+La vista «Batch por perfil» lista, encima de la biblioteca, los perfiles oficiales del proyecto con su documento. Al elegir uno:
+- La selección es la del catálogo, de solo lectura, y los complementos se eligen con casillas. Se muestran los avisos de la familia y de los complementos.
+- La semilla del lote es nueva si se deja vacía, como en el gestor. «Nuevas semillas» no está disponible: las MT, los tutores y las tiendas Gen7 conservan su semilla registrada (H-01).
+- La petición lleva la selección oficial y la versión del catálogo. La guía de cada ROM nombra el perfil, el catálogo, los complementos y la semilla de esa ROM. El motor es el mismo que con un perfil de usuario.
+- «Repetir un lote…» de un lote oficial usa el documento, la selección y las semillas del informe, como con cualquier perfil. El informe no registra los complementos, así que la guía de la repetición no los nombra.
 
 ## Herramienta de autoría
 
@@ -170,7 +214,7 @@ Los documentos se generan con el runner, nunca con la aplicación:
 
 Las dos carpetas son nuevas. Cada título es una extracción limpia, que solo se lee.
 
-OF-03 está congelado: la autoría copia sus documentos y su entrada del catálogo del repositorio, byte a byte. Para cada documento de los demás perfiles:
+Los perfiles sin complementos se generan como antes, o se reutilizan con `DR_OFFICIAL_AUTHOR_REUSE`. Los perfiles con complementos parten del catálogo del repositorio (se acepta el formato 1). Para cada documento:
 1. Copia la extracción y aplica el perfil con los editores en orden canónico, con semillas derivadas de una maestra fija.
 2. En OF-01 y OF-06, compara los equipos antes y después: cada ranura original conserva especie, forma y nivel, y los movimientos cambian (D-10).
 3. Construye el perfil desde el historial.
@@ -187,10 +231,10 @@ La evidencia (solo OF-03), sobre copias de los ocho títulos:
 - comprueba que un documento de un solo título se rechaza en el otro;
 - en SM y USUM, comprueba que la plantilla con `CurrentAceLevel` 0 da los mismos bytes que la capturada.
 
-`--official-catalog-manager` aplica los ocho perfiles desde el gestor en X, Rubí Omega, Sol y Ultra Luna.
+`--official-catalog-manager` aplica los ocho perfiles desde el gestor en X, Rubí Omega, Sol y Ultra Luna. Para los perfiles con complementos, aplica también cada complemento por separado y todos a la vez si son compatibles.
 
 ## Límites
 
-- Ocho perfiles, solo con la selección por defecto: los complementos y las variantes llegan después. Batch todavía no ofrece los perfiles oficiales: se ejecutan desde el gestor.
+- Ocho perfiles. Los complementos que no son viables quedan descritos más arriba.
 - `--official-catalog-only` valida el catálogo real sin juego (lectura, identidades, contenido y selección), y `--profile-manager-only`, los recursos incrustados y la sección con datos sintéticos. La planificación y la aplicación sobre extracciones reales (`--official-catalog-evidence`, `--official-catalog-manager`) quedan fuera del CI. Sin pruebas jugadas ni calibración.
 - Un cambio de versión de la aplicación exige volver a generar el catálogo (`catalog-version`).

@@ -61,7 +61,7 @@ internal static class ProfileBatchChecks
     private static readonly ProfileV2Seed PerRun=new(DrSeed.Scheme,ProfileV2.PerRun);
 
     /// <summary>The stand-in rebuild: a 1 KiB file whose bytes depend only on the copy's content manifest (the real rebuild is not under test).</summary>
-    private static readonly ProfileBatch.RebuildRom FakeRebuild=(stage,target,trimmed,progress)=>
+    internal static readonly ProfileBatch.RebuildRom FakeRebuild=(stage,target,trimmed,progress)=>
     {
         progress?.Invoke("RomFS",50);
         byte[] content=Encoding.ASCII.GetBytes(ProfileBatch.ContentSha256(GlobalTemplateApplication.Snapshot(stage))+(trimmed?"T":"F"));

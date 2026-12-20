@@ -1,7 +1,7 @@
 {
   "format": "definitive-randomizer-official-catalog",
-  "version": 1,
-  "catalogVersion": "2026.12-of05",
+  "version": 2,
+  "catalogVersion": "2026.12-of06",
   "appVersion": "1.1.0-preview.4",
   "profiles": [
     {
@@ -15,7 +15,7 @@
           "documents": [
             {
               "file": "OF-01.XY.X.drprofile.json",
-              "sha256": "32C7A7FB1DE91A3B8F016BA04431AB6C02051CFE77CB2FB7C5B7A5716B913E5C",
+              "sha256": "195FB6F3DF9D610404190AF29DF0340765BFEB8B8CEA53F3435508FE759C0F9A",
               "titles": [
                 "X"
               ],
@@ -26,12 +26,25 @@
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
                 "db40105e-71fe-8fb8-84f1-4fae1143cd83"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "catch-zones",
+                  "operations": [
+                    "41432ef6-44b2-8fef-be39-b70f741ad125"
+                  ]
+                },
+                {
+                  "addon": "shiny-boost",
+                  "operations": [
+                    "521c0421-3132-8bc3-91da-4d77a5a0a121"
+                  ]
+                }
+              ],
               "variants": []
             },
             {
               "file": "OF-01.XY.Y.drprofile.json",
-              "sha256": "E14C25C18B49093879231C29D88E056FE2B760ADBCE750F3018E966AA02A8DFD",
+              "sha256": "E8F44962D3333063192E61BDC5B83FD7370A0366CD2A4C7F48C576C6642F37D2",
               "titles": [
                 "Y"
               ],
@@ -42,10 +55,24 @@
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
                 "db40105e-71fe-8fb8-84f1-4fae1143cd83"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "catch-zones",
+                  "operations": [
+                    "41432ef6-44b2-8fef-be39-b70f741ad125"
+                  ]
+                },
+                {
+                  "addon": "shiny-boost",
+                  "operations": [
+                    "521c0421-3132-8bc3-91da-4d77a5a0a121"
+                  ]
+                }
+              ],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "ORAS",
@@ -54,7 +81,7 @@
           "documents": [
             {
               "file": "OF-01.ORAS.OR.drprofile.json",
-              "sha256": "D3FC514DE95CD466584E857031B1CE985804A825ABA10EF976104F12C692D243",
+              "sha256": "10A85E7760DBF12BA7A9012AAF43688D94E89A8528770BBD279319474D3A6915",
               "titles": [
                 "OR"
               ],
@@ -65,12 +92,25 @@
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
                 "db40105e-71fe-8fb8-84f1-4fae1143cd83"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "catch-zones",
+                  "operations": [
+                    "41432ef6-44b2-8fef-be39-b70f741ad125"
+                  ]
+                },
+                {
+                  "addon": "shiny-boost",
+                  "operations": [
+                    "521c0421-3132-8bc3-91da-4d77a5a0a121"
+                  ]
+                }
+              ],
               "variants": []
             },
             {
               "file": "OF-01.ORAS.AS.drprofile.json",
-              "sha256": "59CC9AE04F878F5D98747C486BD887E1B754CE50957E3B2A511699BF7AD2E446",
+              "sha256": "EBCF81A211674FCEB0905006FF31E34217AAF76353BAC10F6828718E1787FCA3",
               "titles": [
                 "AS"
               ],
@@ -80,10 +120,24 @@
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
                 "db40105e-71fe-8fb8-84f1-4fae1143cd83"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "catch-zones",
+                  "operations": [
+                    "41432ef6-44b2-8fef-be39-b70f741ad125"
+                  ]
+                },
+                {
+                  "addon": "shiny-boost",
+                  "operations": [
+                    "521c0421-3132-8bc3-91da-4d77a5a0a121"
+                  ]
+                }
+              ],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "SM",
@@ -96,7 +150,7 @@
           "documents": [
             {
               "file": "OF-01.SM.drprofile.json",
-              "sha256": "213E993CA769C50DE3D9A36A133407582AE299A3DEA54086C59FA1067F3FB8A9",
+              "sha256": "8497E715702A77A14098309ECCF86C54B215CE5CE99EE6E4CDF141FD91512839",
               "titles": [
                 "S",
                 "M"
@@ -107,10 +161,18 @@
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
                 "db40105e-71fe-8fb8-84f1-4fae1143cd83"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "shiny-boost",
+                  "operations": [
+                    "521c0421-3132-8bc3-91da-4d77a5a0a121"
+                  ]
+                }
+              ],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "USUM",
@@ -119,7 +181,7 @@
           "documents": [
             {
               "file": "OF-01.USUM.US.drprofile.json",
-              "sha256": "E56FCACD0691DA83337AC59C716EDB3CA3516E99A56F10CB95DDA69489749916",
+              "sha256": "33227B61F60407820D0B42F7D448AF465F7C99868E91A72DF648E292DF3C27BF",
               "titles": [
                 "US"
               ],
@@ -136,12 +198,19 @@
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
                 "db40105e-71fe-8fb8-84f1-4fae1143cd83"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "shiny-boost",
+                  "operations": [
+                    "521c0421-3132-8bc3-91da-4d77a5a0a121"
+                  ]
+                }
+              ],
               "variants": []
             },
             {
               "file": "OF-01.USUM.UM.drprofile.json",
-              "sha256": "CCDB2A0E4BA8AF8C007DF2E34D5474E3D2EBA65AA12799B3D61CE6D2B8006D4D",
+              "sha256": "3F407DD0DA9BC6117D34C882CD7E99C13CCB416BB37E7C31920495EF22D31AAD",
               "titles": [
                 "UM"
               ],
@@ -158,13 +227,46 @@
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
                 "db40105e-71fe-8fb8-84f1-4fae1143cd83"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "shiny-boost",
+                  "operations": [
+                    "521c0421-3132-8bc3-91da-4d77a5a0a121"
+                  ]
+                }
+              ],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         }
       ],
-      "addons": []
+      "addons": [
+        {
+          "key": "catch-zones",
+          "name": "Catch Zones",
+          "families": [
+            "XY",
+            "ORAS"
+          ],
+          "conflicts": [],
+          "warnings": []
+        },
+        {
+          "key": "shiny-boost",
+          "name": "Shiny Boost",
+          "families": [
+            "XY",
+            "ORAS",
+            "SM",
+            "USUM"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Shiny Rate con 4 intentos: unas cinco veces la probabilidad original de encontrar un Pok\u00E9mon variocolor."
+          ]
+        }
+      ]
     },
     {
       "key": "OF-02",
@@ -176,10 +278,35 @@
           "missing": [],
           "documents": [
             {
-              "file": "OF-02.XY.drprofile.json",
-              "sha256": "BB367A413F68B029B488EB7E73C404AFE11638FB468B679F36E273B6BBDDD6DF",
+              "file": "OF-02.XY.X.drprofile.json",
+              "sha256": "0EF45B3D0894D249CC22DCE8D4292F2C4004D491D645207AB6084055DB55A308",
               "titles": [
-                "X",
+                "X"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "550f7620-71c1-8a59-8427-1141b834bcab",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "58e16464-bae0-8c68-b60d-0deb33a75d89",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d",
+                "4e582c7d-f6ae-858d-a0fd-b2bb60bf01ce"
+              ],
+              "addons": [
+                {
+                  "addon": "qol",
+                  "operations": [
+                    "768ac05b-1f97-8eb1-a0f0-c835131ef0ff"
+                  ]
+                }
+              ],
+              "variants": []
+            },
+            {
+              "file": "OF-02.XY.Y.drprofile.json",
+              "sha256": "2130AE5D0790D701D5B33853EE34D6ECEEAA2A4135DC6E31D01C0FCEC0D8766C",
+              "titles": [
                 "Y"
               ],
               "default": [
@@ -192,10 +319,18 @@
                 "89ad383f-0dff-8b18-9523-9c149341de2d",
                 "4e582c7d-f6ae-858d-a0fd-b2bb60bf01ce"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "qol",
+                  "operations": [
+                    "768ac05b-1f97-8eb1-a0f0-c835131ef0ff"
+                  ]
+                }
+              ],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "ORAS",
@@ -223,7 +358,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "SM",
@@ -232,7 +368,7 @@
           "documents": [
             {
               "file": "OF-02.SM.drprofile.json",
-              "sha256": "C211F3A6A9753D74C614F8CE8A9C7DF5AFE6056D4DFC38B52B7AF8851FD87E8B",
+              "sha256": "B9C04F4204118A65D70B5EEDE860126BA9121A1FC8CE074704476475DF0EA662",
               "titles": [
                 "S",
                 "M"
@@ -246,9 +382,19 @@
                 "89ad383f-0dff-8b18-9523-9c149341de2d",
                 "4e582c7d-f6ae-858d-a0fd-b2bb60bf01ce"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "qol",
+                  "operations": [
+                    "28c5774c-1281-80fd-854b-4e956908c086"
+                  ]
+                }
+              ],
               "variants": []
             }
+          ],
+          "warnings": [
+            "En Sol y Luna, las MT conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n."
           ]
         },
         {
@@ -258,7 +404,7 @@
           "documents": [
             {
               "file": "OF-02.USUM.US.drprofile.json",
-              "sha256": "E8DF6498CA208085ECD83D324A88D85DFF5A51859E996574CDF766DFFFE5B54E",
+              "sha256": "B7BB9F225F47560E26D524271F7712A26E85550D70E3554DFFC6B010DB01B5C2",
               "titles": [
                 "US"
               ],
@@ -272,12 +418,37 @@
                 "89ad383f-0dff-8b18-9523-9c149341de2d",
                 "4e582c7d-f6ae-858d-a0fd-b2bb60bf01ce"
               ],
-              "addons": [],
-              "variants": []
+              "addons": [
+                {
+                  "addon": "qol",
+                  "operations": [
+                    "2c3092cf-fe32-8ada-8af9-e3bec619225b",
+                    "768ac05b-1f97-8eb1-a0f0-c835131ef0ff",
+                    "0095bb10-d0d7-85bb-b010-8bd4506375ca",
+                    "6eda8fef-cdfd-8a1c-9ca2-0e70e22334d6",
+                    "07670ab8-3c60-8152-9cd6-fc2444290439",
+                    "28c5774c-1281-80fd-854b-4e956908c086",
+                    "6d060b69-bda9-8565-8b1d-e6896559a335"
+                  ]
+                }
+              ],
+              "variants": [
+                {
+                  "base": "1aac4bb4-d33f-89c2-8db4-9cf5bcee4174",
+                  "options": [
+                    {
+                      "addons": [
+                        "qol"
+                      ],
+                      "operation": "f7303bba-34db-8f73-9f77-617e114df6e3"
+                    }
+                  ]
+                }
+              ]
             },
             {
               "file": "OF-02.USUM.UM.drprofile.json",
-              "sha256": "94B22FAB4AFBA4ED77C7869E9F9C58407BACB810AFC142788894DF20E6C5EBA3",
+              "sha256": "38D04F95792714EEB70749E76D1A9E046EAC7C8AEF4B4FAE02CAF61CA941ABBA",
               "titles": [
                 "UM"
               ],
@@ -291,13 +462,55 @@
                 "89ad383f-0dff-8b18-9523-9c149341de2d",
                 "4e582c7d-f6ae-858d-a0fd-b2bb60bf01ce"
               ],
-              "addons": [],
-              "variants": []
+              "addons": [
+                {
+                  "addon": "qol",
+                  "operations": [
+                    "2c3092cf-fe32-8ada-8af9-e3bec619225b",
+                    "768ac05b-1f97-8eb1-a0f0-c835131ef0ff",
+                    "0095bb10-d0d7-85bb-b010-8bd4506375ca",
+                    "6eda8fef-cdfd-8a1c-9ca2-0e70e22334d6",
+                    "07670ab8-3c60-8152-9cd6-fc2444290439",
+                    "28c5774c-1281-80fd-854b-4e956908c086",
+                    "6d060b69-bda9-8565-8b1d-e6896559a335"
+                  ]
+                }
+              ],
+              "variants": [
+                {
+                  "base": "1aac4bb4-d33f-89c2-8db4-9cf5bcee4174",
+                  "options": [
+                    {
+                      "addons": [
+                        "qol"
+                      ],
+                      "operation": "f7303bba-34db-8f73-9f77-617e114df6e3"
+                    }
+                  ]
+                }
+              ]
             }
+          ],
+          "warnings": [
+            "En Ultra Sol y Ultra Luna, las MT y los tutores conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n."
           ]
         }
       ],
-      "addons": []
+      "addons": [
+        {
+          "key": "qol",
+          "name": "Calidad de vida",
+          "families": [
+            "XY",
+            "SM",
+            "USUM"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "A\u00F1ade los parches de calidad de vida de la familia (los de Definitive Progressive, sin intercambios abiertos)."
+          ]
+        }
+      ]
     },
     {
       "key": "OF-03",
@@ -310,7 +523,7 @@
           "documents": [
             {
               "file": "OF-03.XY.X.drprofile.json",
-              "sha256": "2784214B650D25B1E225F5EE0035A0A6A856C98820B2FCA7C539A7CE7FB3F097",
+              "sha256": "80C26CC2E8219D581017B1345CD027169AEDD2BA206CBAC1F1175C27D2D1FCB9",
               "titles": [
                 "X"
               ],
@@ -330,12 +543,19 @@
                 "b1ee388f-e25f-8dc3-b72a-00df972a216a",
                 "0e7ed18f-670c-8401-ac85-52119637c6d3"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "player-level-caps",
+                  "operations": [
+                    "80089868-22ae-866d-8152-b437e107bfc7"
+                  ]
+                }
+              ],
               "variants": []
             },
             {
               "file": "OF-03.XY.Y.drprofile.json",
-              "sha256": "B4B5D830AB14AFEAB113B18AEFDE89E835C23C5B5CE4763F73A4A7539CBCB0E9",
+              "sha256": "FF605065A9CA8C69CD693918DAA5EB7E281620FD44D518F349A99AB90B25F75C",
               "titles": [
                 "Y"
               ],
@@ -355,10 +575,18 @@
                 "b1ee388f-e25f-8dc3-b72a-00df972a216a",
                 "0e7ed18f-670c-8401-ac85-52119637c6d3"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "player-level-caps",
+                  "operations": [
+                    "80089868-22ae-866d-8152-b437e107bfc7"
+                  ]
+                }
+              ],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "ORAS",
@@ -418,7 +646,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "SM",
@@ -427,7 +656,7 @@
           "documents": [
             {
               "file": "OF-03.SM.drprofile.json",
-              "sha256": "98095A2E06DE2FC31FFA711AC633FF9A22D0926AAD937696EACB08FA519136A2",
+              "sha256": "C8148E8FF93062FCC7E200063801573E10113E47CB3684D9D8719328D6A29E2B",
               "titles": [
                 "S",
                 "M"
@@ -444,10 +673,20 @@
                 "b1ee388f-e25f-8dc3-b72a-00df972a216a",
                 "0e7ed18f-670c-8401-ac85-52119637c6d3"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "gen7-machines-shops",
+                  "operations": [
+                    "f7b28293-8ab1-8805-bcc8-74a328cee767",
+                    "7b218c4d-d774-8018-a4db-7ba9d9d44a6b",
+                    "f1ad5eb3-6677-8cdf-b253-c20255b56138"
+                  ]
+                }
+              ],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "USUM",
@@ -456,7 +695,7 @@
           "documents": [
             {
               "file": "OF-03.USUM.US.drprofile.json",
-              "sha256": "086C1AAE89721D98A79962A24B395C50035FF0A4156D8EEE0683E5F6EA45BF5A",
+              "sha256": "87A6EF90DDF2D98ADC2A505F489288FF870E0FA299A3ADA743B5208A065B5837",
               "titles": [
                 "US"
               ],
@@ -481,12 +720,28 @@
                 "b1ee388f-e25f-8dc3-b72a-00df972a216a",
                 "0e7ed18f-670c-8401-ac85-52119637c6d3"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "player-level-caps",
+                  "operations": [
+                    "80089868-22ae-866d-8152-b437e107bfc7"
+                  ]
+                },
+                {
+                  "addon": "gen7-machines-shops",
+                  "operations": [
+                    "f7b28293-8ab1-8805-bcc8-74a328cee767",
+                    "7b218c4d-d774-8018-a4db-7ba9d9d44a6b",
+                    "18eeb830-f920-8678-8bfa-2c89dd6ba78c",
+                    "f1ad5eb3-6677-8cdf-b253-c20255b56138"
+                  ]
+                }
+              ],
               "variants": []
             },
             {
               "file": "OF-03.USUM.UM.drprofile.json",
-              "sha256": "66D04137317B0458A3D0B3C9F1587F89903DE865C9339A55315449BF70DEE3EB",
+              "sha256": "E0CC903AF89E3F1E3BB6EB8EEE2BB1BC5086A1519C34F5D263E60475DFB8E4DA",
               "titles": [
                 "UM"
               ],
@@ -511,13 +766,59 @@
                 "b1ee388f-e25f-8dc3-b72a-00df972a216a",
                 "0e7ed18f-670c-8401-ac85-52119637c6d3"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "player-level-caps",
+                  "operations": [
+                    "80089868-22ae-866d-8152-b437e107bfc7"
+                  ]
+                },
+                {
+                  "addon": "gen7-machines-shops",
+                  "operations": [
+                    "f7b28293-8ab1-8805-bcc8-74a328cee767",
+                    "7b218c4d-d774-8018-a4db-7ba9d9d44a6b",
+                    "18eeb830-f920-8678-8bfa-2c89dd6ba78c",
+                    "f1ad5eb3-6677-8cdf-b253-c20255b56138"
+                  ]
+                }
+              ],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         }
       ],
-      "addons": []
+      "addons": [
+        {
+          "key": "player-level-caps",
+          "name": "Player Level Caps",
+          "families": [
+            "XY",
+            "USUM"
+          ],
+          "conflicts": [
+            "gen7-machines-shops"
+          ],
+          "warnings": [
+            "L\u00EDmites de nivel del jugador iguales a los topes de los entrenadores del juego limpio; en X/Y dependen de las medallas."
+          ]
+        },
+        {
+          "key": "gen7-machines-shops",
+          "name": "MT, tutores y tiendas aleatorios",
+          "families": [
+            "SM",
+            "USUM"
+          ],
+          "conflicts": [
+            "player-level-caps"
+          ],
+          "warnings": [
+            "Las MT, los tutores de Ultra Sol/Ultra Luna y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n."
+          ]
+        }
+      ]
     },
     {
       "key": "OF-04",
@@ -582,7 +883,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "ORAS",
@@ -646,7 +948,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "SM",
@@ -679,7 +982,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "USUM",
@@ -748,7 +1052,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         }
       ],
       "addons": []
@@ -816,7 +1121,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "ORAS",
@@ -880,7 +1186,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "SM",
@@ -913,7 +1220,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "USUM",
@@ -982,7 +1290,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         }
       ],
       "addons": []
@@ -998,7 +1307,7 @@
           "documents": [
             {
               "file": "OF-06.XY.X.drprofile.json",
-              "sha256": "780EE6DE89AF28FDDAA26C37EF4460BC45E124C9308F1E7DAFA974D31A8D2171",
+              "sha256": "2D48C34150B5196FF64A13FA9AF2BA48697242A7AC1C5C17F041B5EE88F4EB33",
               "titles": [
                 "X"
               ],
@@ -1011,11 +1320,23 @@
                 "e9947a73-03c9-85af-a326-127c2b3ab854"
               ],
               "addons": [],
-              "variants": []
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
             },
             {
               "file": "OF-06.XY.Y.drprofile.json",
-              "sha256": "5169DD42559DE6F8F620CCC536382BB991DFAB56759563D9323ADEBF4B9B7C86",
+              "sha256": "F2204E4B9D91B1960CFD39A1816835BD60E6C145D587C713E2B45F9999614ED6",
               "titles": [
                 "Y"
               ],
@@ -1028,9 +1349,22 @@
                 "e9947a73-03c9-85af-a326-127c2b3ab854"
               ],
               "addons": [],
-              "variants": []
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "ORAS",
@@ -1039,7 +1373,7 @@
           "documents": [
             {
               "file": "OF-06.ORAS.OR.drprofile.json",
-              "sha256": "E41800667BA66DF657F4961A02BDCBF561AC637FBC73DB17CA0ED19E1A7DF65E",
+              "sha256": "06B4C82DD55BA5C7CE451D43246906BF6FFFC926EBB32E37CAE12FA981644356",
               "titles": [
                 "OR"
               ],
@@ -1052,11 +1386,23 @@
                 "e9947a73-03c9-85af-a326-127c2b3ab854"
               ],
               "addons": [],
-              "variants": []
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
             },
             {
               "file": "OF-06.ORAS.AS.drprofile.json",
-              "sha256": "415DCFE62F82CC8768AB5B996EBB95333824D34B80CFC1B74587B3FC0868ADD0",
+              "sha256": "40FF3CCB7F4C32AD52B5F5E6465AD69083BD12CEC43AF1146FD6677F8B6F2AA5",
               "titles": [
                 "AS"
               ],
@@ -1068,9 +1414,22 @@
                 "e9947a73-03c9-85af-a326-127c2b3ab854"
               ],
               "addons": [],
-              "variants": []
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "SM",
@@ -1079,7 +1438,7 @@
           "documents": [
             {
               "file": "OF-06.SM.drprofile.json",
-              "sha256": "C32C3B8DD4FAE21E6F852423B66DC4326E8A8F37AFFDF67BCD558C32835DC202",
+              "sha256": "2DBEC5D14E83631D14E4EFDCE288FCB825908F21602DCF36605D1818810C768A",
               "titles": [
                 "S",
                 "M"
@@ -1091,9 +1450,22 @@
                 "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
               ],
               "addons": [],
-              "variants": []
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "USUM",
@@ -1102,7 +1474,7 @@
           "documents": [
             {
               "file": "OF-06.USUM.US.drprofile.json",
-              "sha256": "9653F4F6E54E14DD29F35F252510F6A308DDF9C7156A413A19F7FF5EBD0E7526",
+              "sha256": "7AB4C7FD1B32AEAA5987B5B0EF5254650C17E0A11D89EED702EC866A1539E6C1",
               "titles": [
                 "US"
               ],
@@ -1120,11 +1492,23 @@
                 "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
               ],
               "addons": [],
-              "variants": []
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
             },
             {
               "file": "OF-06.USUM.UM.drprofile.json",
-              "sha256": "D3F8DB6370BE5D4BEED3960BDF0216B2C77D810BB6B03CF5C092637039C99E6A",
+              "sha256": "D6491444EE317122BED9AC6666599A6C835F712670B18B5E4CC225019D6CD264",
               "titles": [
                 "UM"
               ],
@@ -1142,12 +1526,40 @@
                 "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
               ],
               "addons": [],
-              "variants": []
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
             }
-          ]
+          ],
+          "warnings": []
         }
       ],
-      "addons": []
+      "addons": [
+        {
+          "key": "random-species",
+          "name": "Especies aleatorias (Competitive Random)",
+          "families": [
+            "XY",
+            "ORAS",
+            "SM",
+            "USUM"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Los entrenadores pasan a tener especies aleatorias de BST similar, sin legendarios, con los mismos movimientos, objetos y estad\u00EDsticas de nivel competitivo."
+          ]
+        }
+      ]
     },
     {
       "key": "OF-07",
@@ -1185,7 +1597,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "ORAS",
@@ -1221,7 +1634,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "SM",
@@ -1254,6 +1668,9 @@
               "addons": [],
               "variants": []
             }
+          ],
+          "warnings": [
+            "En Sol y Luna, las MT y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n."
           ]
         },
         {
@@ -1313,6 +1730,9 @@
               "addons": [],
               "variants": []
             }
+          ],
+          "warnings": [
+            "En Ultra Sol y Ultra Luna, las MT, los tutores y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n."
           ]
         }
       ],
@@ -1346,7 +1766,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "ORAS",
@@ -1372,7 +1793,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "SM",
@@ -1397,7 +1819,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         },
         {
           "family": "USUM",
@@ -1438,7 +1861,8 @@
               "addons": [],
               "variants": []
             }
-          ]
+          ],
+          "warnings": []
         }
       ],
       "addons": []

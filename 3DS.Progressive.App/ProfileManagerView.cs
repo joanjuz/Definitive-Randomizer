@@ -961,8 +961,8 @@ internal sealed class ProfileManagerView : UserControl
         LastReport=report;
         string summary=Summary(report);
         // P2.2-G: the level guide of the project as the application left it. Read-only; a failure here is reported and nothing else.
-        var guideHeader=new LevelGuideHeader("Gestor de perfiles",plan.Document.Name,
-            _official is not null?_catalog.Catalog?.Manifest.CatalogVersion??"(versión no disponible)":null,report.Master);
+        var guideHeader=_official is {} official?LevelGuideHeader.ForOfficial("Gestor de perfiles",official,_catalog.Catalog?.Manifest.CatalogVersion??"(versión no disponible)",report.Master):
+            new LevelGuideHeader("Gestor de perfiles",plan.Document.Name,null,report.Master);
         string guidePath=LevelGuide.ProjectPath(_project.ProjectRoot);
         UiProgress.Begin("Perfil · guía de niveles…");
         try{LastGuideError=await Task.Run(()=>LevelGuide.TryWrite(_project,guideHeader,guidePath));}
@@ -1057,6 +1057,10 @@ internal sealed class ProfileManagerView : UserControl
                 finally{UiProgress.End();}
             }
             _status.Text=a.Applied?"Aplicación deshecha: los archivos volvieron a su estado anterior.":"Aplicación rehecha sin volver a randomizar.";
+            // P2.2-J: the level guide follows the history (regenerated, or removed when no profile is in force).
+            var guide=await Task.Run(()=>LevelGuide.Follow(_project,_catalog.Catalog,id=>_library.List().FirstOrDefault(e=>e.Document?.Id==id)?.Document?.Name));
+            LastGuide=guide.Path;LastGuideError=guide.Error;
+            _status.Text+=" "+guide.Message;
             FillApplications();InvalidatePlan();
             if(_afterApply is not null)await _afterApply();
         }

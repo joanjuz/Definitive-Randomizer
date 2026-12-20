@@ -6,10 +6,10 @@
   "author": "Definitive Randomizer",
   "description": "Perfil oficial OF-02 (S/M). Randomizer cl\u00E1sico: salvajes, est\u00E1ticos, intercambios y entrenadores con especies aleatorias de BST similar, MT y tutores aleatorios, objetos de campo y Pickup. Sin progresi\u00F3n ni mejoras de calidad de vida. En Sol/Luna y Ultra Sol/Ultra Luna, las MT y los tutores conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n. Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-19T00:00:00Z",
-  "modifiedUtc": "2026-12-19T00:00:00Z",
+  "modifiedUtc": "2026-12-20T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of05"
+    "version": "2026.12-of06"
   },
   "target": {
     "platform": "3ds",
@@ -27,6 +27,7 @@
       "evolutions.remove-trade": 1,
       "field-items.randomize": 1,
       "machines.randomize": 1,
+      "patch.gen7-adjustments": 1,
       "pickup.randomize": 1,
       "statics.randomize": 1,
       "trainers.randomize": 1
@@ -37,6 +38,54 @@
     "policy": "per-run"
   },
   "operations": [
+    {
+      "id": "28c5774c-1281-80fd-854b-4e956908c086",
+      "type": "patch.gen7-adjustments",
+      "algo": "patch.gen7-adjustments@1",
+      "title": "Los Pok\u00E9mon intercambiados siempre obedecen",
+      "config": {
+        "Instruction": "player.traded-obedience",
+        "State": "applied",
+        "Requires": {
+          "Game": "SM",
+          "Capability": "patch.gen7-adjustments"
+        },
+        "Parameters": {
+          "Engine": "pk3DS Progressive \u00B7 Gen7Obedience"
+        }
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:sm"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [
+        {
+          "kind": "record",
+          "ref": "ExeFS/.code.bin@0x49E390\u002B5",
+          "sha256": "607D1CB9962A8F097941766E04CC457FF4FDF2740767491647088B2A083A93FF"
+        }
+      ],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "35DE0CE8567F69AEB33BB77B37DDA6695FE288AD8E3B5B09781EA51FF0BD5267",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "CB563BA56ECAEED2A92F91037224AB459C9E1EDA5ECFD5CA6CF3605175B597E3"
+        }
+      ]
+    },
     {
       "id": "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
       "type": "evolutions.remove-trade",
@@ -1199,7 +1248,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "D8FD17B26A358C5856C09065C17F1680D2E9A3A6BA9F1BB5E22E3EC7C8E84EE3",
-    "documentSha256": "527B50486C7F19EA68DF88585B4D4BD177C95A8C84A6C0F63F2E6073E976DB7A"
+    "operationsSha256": "A139925071F012B108441B127155E0F91B462551365BA79C169B5CB2A35380E6",
+    "documentSha256": "741E5C51CBEBA6BE6D1BA8601060CAEE93599579C0CBEC76DD911B6B2D507C87"
   }
 }

@@ -274,10 +274,15 @@ internal static class ProfileManagerChecks
             check(reopened.Current?.Id==d.Id&&!reopened.Dirty&&reopened.LastReport==report&&Texts(reopened).Any(t=>t.Contains("Perfil aplicado")),"Ui_StateSurvivesTheProjectReload");
 
             var applied=Files(f);
+            string guide=LevelGuide.ProjectPath(f.Session.ProjectRoot);
             Wait(view.UndoOrRedo(apps[0]));
             check(Same(before,Files(f))&&!ProfileApplications.List(f.Session)[0].Applied&&reloads==2,"Ui_UndoRestoresTheWholeApplication");
+            // P2.2-J: the guide follows the history: removed when no profile is in force, written again on redo.
+            check(!File.Exists(guide)&&view.LastGuide is null&&view.StatusText.Contains("Guía de niveles retirada",StringComparison.Ordinal),"Ui_UndoRemovesTheLevelGuideOfTheUndoneProfile");
             Wait(view.UndoOrRedo(ProfileApplications.List(f.Session)[0]));
             check(Same(applied,Files(f))&&ProfileApplications.List(f.Session)[0].Applied&&synthetic.Ran.Count==3,"Ui_RedoRestoresWithoutRunningAgain");
+            check(File.Exists(guide)&&view.LastGuide==guide&&File.ReadAllText(guide).Contains("regenerada tras deshacer o rehacer",StringComparison.Ordinal)&&
+                File.ReadAllText(guide).Contains("Perfil: "+d.Name+" · perfil de usuario",StringComparison.Ordinal),"Ui_RedoWritesTheLevelGuideAgain");
 
             // Cancelling a run changes nothing; leaving is refused while it runs.
             view.MakePlan();var current=Files(f);int count=f.Session.History.Read().Entries.Count;
@@ -613,6 +618,10 @@ internal static class ProfileManagerChecks
                   !Same(before,Files(f))&&view.CurrentOfficial is not null&&Idle(view),"Official_RunsLikeAUserProfile");
             var masters=f.Session.History.ReadExtended().Applications.Values.Where(a=>a.ProfileId==app?.ProfileId).Select(a=>a.Master).ToArray();
             check(report is not null&&masters.SequenceEqual([report.Master]),"Official_TheSeedIsRecordedInTheHistory");
+            // P2.2-J: the family's default warning is shown after the reduced state; the guide names the catalog and the add-ons chosen.
+            check(view.CurrentOfficial?.Warnings is [_,OfficialCatalogChecks.FamilyWarning,..]&&Texts(view).Contains("⚠  "+OfficialCatalogChecks.FamilyWarning),"Official_TheFamilyWarningIsShown (format 2)");
+            check(view.LastGuide is {} written&&File.ReadAllText(written) is var text&&text.Contains("catálogo oficial 2026.12-synthetic",StringComparison.Ordinal)&&
+                text.Contains("Complementos: ninguno",StringComparison.Ordinal),"Official_TheLevelGuideNamesTheCatalogAndTheAddons");
             var reopened=Manager(f,new ProfileLibrary(Path.Combine(root,"sm")),executors,catalog);reopened.Restore(view.Snapshot());Layout(reopened,1280,800);
             check(reopened.CurrentOfficial?.Profile.Key=="OF-90"&&!reopened.Dirty&&reopened.LastReport==report,"Official_StateSurvivesTheProjectReload");
             view.MakePlan();
@@ -638,7 +647,46 @@ internal static class ProfileManagerChecks
                 "Official_AVariantReplacesItsBase");
             view.MakePlan();
             check(view.LastPlan is {Executable:true},"Official_AVariantPlans");
+            Wait(view.ApplyAsync());
+            check(view.LastGuide is {} guide&&File.ReadAllText(guide).Contains("Complementos: Tipos aleatorios, Habilidades aleatorias",StringComparison.Ordinal)||
+                view.LastGuide is {} g2&&File.ReadAllText(g2).Contains("Complementos: Habilidades aleatorias, Tipos aleatorios",StringComparison.Ordinal),
+                "Official_TheLevelGuideListsTheAddonsChosen");
         }
+        OfficialBatch(check,root,catalog);
+    }
+
+    /// <summary>
+    /// P2.2-J: Batch with an official profile, on the synthetic catalog. «Oficiales» lists the project's profiles; choosing one takes its
+    /// default selection read-only, the add-ons change it as in the manager (a refused combination keeps it), every batch draws a new seed
+    /// unless one is given, and each ROM's level guide names the catalog and the add-ons.
+    /// </summary>
+    private static void OfficialBatch(Action<bool,string> check,string root,OfficialCatalogState catalog)
+    {
+        using var f=Titled(GameVersion.USUM,0x00040000001B5000UL);
+        var view=new ProfileBatchView(f.Session,new ProfileLibrary(Path.Combine(root,"batch-lib")),new ProfileExecutorRegistry([new Synthetic()]),ProfileBatchChecks.FakeRebuild,catalog);
+        Layout(view,1280,860);
+        check(view.Officials.Select(o=>o.Profile.Key).SequenceEqual(["OF-90"])&&view.Officials[0].Entry.File=="OF-90.USUM.US.drprofile.json","Batch_OfficialsListsTheProjectsProfiles");
+        view.ShowOfficial(view.Officials[0]);Layout(view,1280,860);
+        var s=view.CurrentOfficial!;
+        check(view.Selection.SetEquals(s.Selection)&&!view.NewSeeds.IsEnabled&&view.MasterBox.Text.Length==0&&
+            Descendants<CheckBox>(view).Where(c=>c.Tag is string).All(c=>!c.IsEnabled),"Batch_AnOfficialProfileIsReadOnlyWithItsDefaultSelection");
+        view.SetAddons(["boss-moves","inverse"]);
+        check(view.CurrentOfficial!.Addons.Count==0&&view.StatusText.Contains("addons-conflict"),"Batch_ConflictingAddonsAreRefused");
+        view.SetAddons(["inverse"]);Layout(view,1280,860);
+        check(view.CurrentOfficial!.Addons.SequenceEqual(["inverse"])&&view.Selection.Contains(OfficialCatalog.OperationId("OF-90","inverse"))&&
+            Texts(view).Any(t=>t.Contains("H-03")),"Batch_AnAddonAddsItsOperationsAndWarning");
+        Capture(view,1280,860,"lote-oficial");
+        view.DestinationBox.Text=Path.Combine(root,"batch-out");view.CountBox.Text="2";
+        Wait(view.PlanAsync());
+        var plan=view.LastPlan;
+        check(plan is {Executable:true}&&plan.Request.Official is {} o&&o.Selection.Addons.SequenceEqual(["inverse"])&&plan.Request.Master is null&&
+            plan.Roms.All(r=>r.Plan.Operations.Select(x=>x.Id).ToHashSet().SetEquals(view.Selection)),"Batch_PlansTheOfficialSelectionWithANewSeed");
+        Wait(view.PlanAsync());
+        check(view.LastPlan is {} again&&plan is not null&&again.Master!=plan.Master,"Batch_EveryOfficialBatchDrawsANewSeed");
+        Wait(view.BuildAsync());
+        var guides=view.LastResult?.Roms.Select(r=>r.LevelGuide).ToArray()??[];
+        check(guides.Length==2&&guides.All(g=>g is not null&&File.ReadAllText(g) is var t&&t.Contains("catálogo oficial 2026.12-synthetic",StringComparison.Ordinal)&&
+            t.Contains("Complementos: Combates inversos",StringComparison.Ordinal)),"Batch_EachRomsLevelGuideNamesTheCatalogAndTheAddons");
     }
 
     /// <summary>
@@ -659,34 +707,63 @@ internal static class ProfileManagerChecks
         // DR_OFFICIAL_MANAGER_ONLY (keys separated by commas) repeats the pass for some profiles only, after a fix.
         var only=Environment.GetEnvironmentVariable("DR_OFFICIAL_MANAGER_ONLY") is {Length:>0} keys?keys.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries):null;
         if(only is not null)note("DR_OFFICIAL_MANAGER_ONLY="+string.Join(",",only)+": solo esos perfiles.");
+        // DR_OFFICIAL_MANAGER_TITLES (X, OR, S, UM separated by commas) runs some titles only, to split the pass between processes.
+        if(Environment.GetEnvironmentVariable("DR_OFFICIAL_MANAGER_TITLES") is {Length:>0} titles)
+        {
+            var keep=titles.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries);
+            sources=sources.Where(s=>keep.Contains(s.Title)).ToArray();
+            note("DR_OFFICIAL_MANAGER_TITLES="+string.Join(",",keep)+": solo esos títulos.");
+        }
         foreach(var (title,source) in sources)
             foreach(var profileEntry in catalog.Catalog.Manifest.Profiles.Where(p=>only is null||only.Contains(p.Key)))
             {
+                // P2.2-J: the default selection, each add-on of the title's family alone and all of them together, each on its own copy.
+                string family=profileEntry.Families.Single(f=>f.Documents.Any(d=>d.Titles.Contains(title))).Family;
+                var applicable=profileEntry.Addons.Where(a=>a.Families.Contains(family)).ToArray();
+                var addons=applicable.Select(a=>a.Key).ToArray();
+                var combinations=new List<string[]>{Array.Empty<string>()};
+                combinations.AddRange(addons.Select(a=>new[]{a}));
+                // All together only when none of them is in conflict with another (OF-03 in USUM declares its two add-ons incompatible).
+                if(addons.Length>1&&!applicable.Any(a=>a.Conflicts.Any(addons.Contains)))combinations.Add(addons);
+                foreach(var chosen in combinations)RealOne(work,title,source,profileEntry,chosen,catalog.Catalog,check,note);
+            }
+    }
+
+    private static void RealOne(string work,string title,string source,OfficialProfileEntry profileEntry,string[] chosen,OfficialCatalog catalogLoaded,Action<bool,string> check,Action<string> note)
+    {
+            {
                 string key=profileEntry.Key;
                 string expected=profileEntry.Families.SelectMany(f=>f.Documents).Single(d=>d.Titles.Contains(title)).File;
-                string copy=Path.Combine(work,title+"-"+key);
+                string suffix=chosen.Length==0?"":"+"+string.Join("+",chosen);
+                string copy=Path.Combine(work,title+"-"+key+suffix);
                 if(Directory.Exists(copy))throw new IOException("La carpeta de trabajo ya contiene "+copy+".");
                 OfficialCatalogAuthoring.CopyTree(source,copy);
-                string label=title+" "+key;
+                string label=title+" "+key+(chosen.Length==0?"":" ["+string.Join(", ",chosen)+"]");
                 try
                 {
                     var session=GameProjectSession.Open(copy,false);
-                    var library=new ProfileLibrary(Path.Combine(work,"biblioteca-"+title+"-"+key));
+                    var library=new ProfileLibrary(Path.Combine(work,"biblioteca-"+title+"-"+key+suffix));
                     var view=new ProfileManagerView(session,new GlobalTemplateView(session),null,library,null,()=>DateTime.UtcNow);
                     Layout(view,1280,800);
                     var choice=view.Officials.SingleOrDefault(o=>o.Key==key);
                     check(choice?.Selection?.Entry.File==expected,label+": «Oficiales» lists "+key+" with "+expected+" (got "+(choice?.Selection?.Entry.File??choice?.Problem??"nothing")+")");
-                    if(choice?.Selection is not {} official)continue;
-                    if(official.Reduced)note(label+": "+official.Warnings[0]);
+                    if(choice?.Selection is null)return;
                     view.OpenOfficial(key);Layout(view,1280,800);
+                    if(chosen.Length>0){view.SetAddons(chosen);Layout(view,1280,800);}
+                    var official=view.CurrentOfficial;
+                    check(official is not null&&official.Addons.Order(StringComparer.Ordinal).SequenceEqual(chosen.Order(StringComparer.Ordinal)),label+": the add-ons are chosen "+view.StatusText);
+                    if(official is null)return;
+                    if(official.Warnings.Count>0)note(label+": "+string.Join(" | ",official.Warnings));
                     check(view.CurrentOfficial?.Entry.File==expected&&view.Selection.SetEquals(official.Selection),label+": opened read-only with the catalog selection ("+official.Selection.Count+" operations)");
                     view.MakePlan();var plan=view.LastPlan;
                     check(plan is {Executable:true,Master:not null},label+": plans from the manager"+(plan is null?" "+view.StatusText:" "+string.Join(" | ",plan.Problems.Select(p=>p.Code+": "+p.Message))));
-                    if(plan?.Master is not {} master)continue;
+                    if(plan?.Master is not {} master)return;
                     var clock=System.Diagnostics.Stopwatch.StartNew();
                     var report=Wait(view.ApplyAsync(),3600);
-                    check(report is {Coverage:"complete"}&&report.Master==DrSeed.Format(master)&&report.Units.Sum(u=>u.Operations.Length)==official.Selection.Count,
-                        label+": runs from the manager with complete coverage ["+clock.Elapsed.ToString(@"m\:ss")+"] "+(report is null?view.StatusText:string.Join("; ",report.CoverageReasons)));
+                    // A selection that leaves operations of the document out (add-ons, variants) is reported as partial, as any partial selection.
+                    bool whole=official.Selection.Count==official.Document.Operations.Length;
+                    check(report is not null&&report.Coverage==(whole?"complete":"partial")&&report.Master==DrSeed.Format(master)&&report.Units.Sum(u=>u.Operations.Length)==official.Selection.Count,
+                        label+": runs from the manager with "+(whole?"complete":"partial")+" coverage ["+clock.Elapsed.ToString(@"m\:ss")+"] "+(report is null?view.StatusText:string.Join("; ",report.CoverageReasons)));
                     var application=ProfileApplications.List(session).SingleOrDefault();
                     var masters=session.History.ReadExtended().Applications.Values.Where(a=>a.ProfileId==application?.ProfileId).Select(a=>a.Master).ToArray();
                     check(application is {Applied:true}&&application.ProfileId==official.Document.Id&&report is not null&&masters.SequenceEqual([report.Master]),label+": the application and its seed are in the history");
@@ -698,16 +775,28 @@ internal static class ProfileManagerChecks
                         if(view.LastGuide is {} guide&&File.Exists(guide))
                         {
                             string text=File.ReadAllText(guide);
-                            check(text.Contains("Perfil: "+official.Document.Name+" · catálogo oficial "+catalog.Catalog.Manifest.CatalogVersion,StringComparison.Ordinal)&&
-                                text.Contains("Semilla maestra: "+report.Master,StringComparison.Ordinal),label+": the guide names the official profile, its catalog and the seed");
+                            string addonLine="Complementos: "+(chosen.Length==0?"ninguno":string.Join(", ",official.Addons.Select(k=>profileEntry.Addons.Single(a=>a.Key==k).Name)));
+                            check(text.Contains("Perfil: "+official.Document.Name+" · catálogo oficial "+catalogLoaded.Manifest.CatalogVersion,StringComparison.Ordinal)&&
+                                text.Contains(addonLine,StringComparison.Ordinal)&&text.Contains("Semilla maestra: "+report.Master,StringComparison.Ordinal),label+": the guide names the official profile, its catalog, the add-ons and the seed");
                             LevelGuideChecks.CrossCheck(session,text,check,label);
                             check(!GlobalTemplateApplication.Snapshot(session).Keys.Any(k=>k.Contains("level-caps",StringComparison.OrdinalIgnoreCase)),label+": the guide is not part of RomFS/ExeFS");
                             if(Environment.GetEnvironmentVariable("DR_LEVEL_GUIDE_EVIDENCE") is {Length:>0} evidence)
-                            {Directory.CreateDirectory(evidence);File.Copy(guide,Path.Combine(evidence,title+"_"+key+"_level-caps.txt"),true);}
+                            {Directory.CreateDirectory(evidence);File.Copy(guide,Path.Combine(evidence,title+"_"+key+suffix+"_level-caps.txt"),true);}
+                        }
+                        // P2.2-J: undoing the only profile applied removes the guide; redoing writes it again.
+                        // Only what the manager offers: an application without every restore point cannot be undone at once (the button is off).
+                        if(chosen.Length==0&&ProfileApplications.List(session).SingleOrDefault() is {Irreversible:{} why})note(label+": no se puede deshacer entera ("+why+").");
+                        else if(chosen.Length==0&&ProfileApplications.List(session).SingleOrDefault() is {} applied)
+                        {
+                            string path=LevelGuide.ProjectPath(session.ProjectRoot);
+                            Wait(view.UndoOrRedo(applied),3600);
+                            bool removed=!File.Exists(path);
+                            Wait(view.UndoOrRedo(ProfileApplications.List(session).Single()),3600);
+                            check(removed&&File.Exists(path)&&File.ReadAllText(path).Contains("regenerada tras deshacer o rehacer",StringComparison.Ordinal),label+": undo removes the guide, redo writes it again "+view.StatusText);
                         }
                     }
                     var duplicate=view.DuplicateOfficial();
-                    check(duplicate is not null&&duplicate.Provenance.DuplicatedFrom==official.Document.Id&&library.Contains(duplicate)&&catalog.Catalog.Official(duplicate) is null&&view.CurrentOfficial is null,
+                    check(duplicate is not null&&duplicate.Provenance.DuplicatedFrom==official.Document.Id&&library.Contains(duplicate)&&catalogLoaded.Official(duplicate) is null&&view.CurrentOfficial is null,
                         label+": «Duplicar para editar» saves a user profile");
                 }
                 finally{try{Directory.Delete(copy,true);}catch(IOException e){note("No se pudo borrar "+copy+": "+e.Message);}}
@@ -722,7 +811,7 @@ internal static class ProfileManagerChecks
         v.PlanButton?.IsEnabled==(v.Current is {} c&&v.Compatibility(c).Compatible)&&v.ConfirmLeave();
     private static void Pump(){for(int i=0;i<4;i++){var frame=new DispatcherFrame();Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background,()=>frame.Continue=false);Dispatcher.PushFrame(frame);}}
     private static T Wait<T>(Task<T> task,double seconds=120){var clock=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(clock.Elapsed.TotalSeconds>seconds)throw new TimeoutException();Pump();Thread.Sleep(5);}return task.GetAwaiter().GetResult();}
-    private static void Wait(Task task){var clock=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(clock.Elapsed.TotalSeconds>120)throw new TimeoutException();Pump();Thread.Sleep(5);}task.GetAwaiter().GetResult();}
+    private static void Wait(Task task,double seconds=120){var clock=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(clock.Elapsed.TotalSeconds>seconds)throw new TimeoutException();Pump();Thread.Sleep(5);}task.GetAwaiter().GetResult();}
     private static void Layout(FrameworkElement e,double w,double h){e.Measure(new Size(w,h));e.Arrange(new Rect(0,0,w,h));e.UpdateLayout();Pump();}
     private static void SelectTab(ProfileManagerView view,int index)
     {

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Reflection;
 using System.Text;
+using System.Text.Json;
 using pk3DS.Core.Modding.Research;
 using pk3DS.Core.Randomizers;
 using ThreeDS.Progressive.Services.ProgressiveLegacy;
@@ -11,9 +12,16 @@ namespace ThreeDS.Progressive.Services;
 /// <summary>A trainer as the guide reads it from the project: name, class and team levels in slot order.</summary>
 internal sealed record LevelGuideTrainer(int Id,string Name,string Class,int[] Levels);
 
-/// <summary>Who asked for the guide: the profile applied (name, official catalog version, master seed) or a manual export.</summary>
+/// <summary>
+/// Who asked for the guide: the profile applied (name, official catalog version, master seed) or a manual export. <see cref="Addons"/>: the
+/// names of the official add-ons chosen (P2.2-J), shown beside the profile; null for a user profile.
+/// </summary>
 internal sealed record LevelGuideHeader(string Origin,string? Profile=null,string? Catalog=null,string? Master=null)
 {
+    internal IReadOnlyList<string>? Addons {get;init;}
+    /// <summary>The header of an official selection: its add-ons by name, or «ninguno».</summary>
+    internal static LevelGuideHeader ForOfficial(string origin,OfficialSelection s,string catalog,string? master)=>
+        new(origin,s.Document.Name,catalog,master){Addons=s.Addons.Select(k=>s.Profile.Addons.FirstOrDefault(a=>a.Key==k)?.Name??k).ToArray()};
     internal static LevelGuideHeader Manual=>new("Exportación manual");
 }
 
@@ -118,6 +126,7 @@ internal static class LevelGuide
         text.AppendLine("Juego: "+TitleName(source.Family,source.Title)+" · familia "+ShareableProfile.GameTitle(source.Family));
         text.AppendLine("Generada desde: "+header.Origin);
         text.AppendLine("Perfil: "+(header.Profile is null?"no indicado":header.Profile+(header.Catalog is null?" · perfil de usuario":" · catálogo oficial "+header.Catalog)));
+        if(header.Addons is {} addons)text.AppendLine("Complementos: "+(addons.Count==0?"ninguno":string.Join(", ",addons)));
         text.AppendLine("Semilla maestra: "+(header.Master??(header.Profile is null?"no consta (la guía se generó a mano)":"no aplica: el perfil no usa semilla maestra")));
         text.AppendLine($"Generado: {now:dd/MM/yyyy HH:mm} · aplicación {appVersion}");
         text.AppendLine("Niveles leídos del proyecto tal como está ahora. Solo niveles y nombres de combate: sin especies, movimientos ni objetos.");
@@ -341,6 +350,40 @@ internal static class LevelGuide
         }
         catch(Exception ex) when(ex is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException){}
         return LevelGuideHeader.Manual;
+    }
+
+    /// <summary>What <see cref="Follow"/> did: the guide written (<see cref="Path"/>), removed, or why neither.</summary>
+    internal sealed record FollowResult(string? Path,bool Removed,string? Error,string Message);
+
+    /// <summary>
+    /// P2.2-J: after an application of the history is undone or redone, the guide beside the project follows the history. With a profile
+    /// application still in force it is written again from the project as it is now, naming the most recent one (its profile and seed as the
+    /// history keeps them; the add-ons are not recorded); with none in force it is removed, so it never keeps the levels of an undone profile.
+    /// A failure here never fails the undo or the redo.
+    /// </summary>
+    internal static FollowResult Follow(GameProjectSession project,OfficialCatalog? catalog,Func<string,string?>? userName=null)
+    {
+        string path=ProjectPath(project.ProjectRoot);
+        try
+        {
+            var latest=ProfileApplications.List(project,int.MaxValue).Where(a=>a.Applied).OrderByDescending(a=>a.Time).FirstOrDefault();
+            if(latest is null)
+            {
+                bool existed=File.Exists(path);
+                if(existed)File.Delete(path);
+                return new(null,existed,null,existed?"Guía de niveles retirada: ya no hay ningún perfil aplicado vigente.":"Ningún perfil aplicado sigue vigente: no hay guía de niveles.");
+            }
+            var official=catalog?.Documents.Values.FirstOrDefault(d=>d.Id==latest.ProfileId);
+            string name=official?.Name??userName?.Invoke(latest.ProfileId)??latest.ProfileId;
+            string? master=project.History.ReadExtended().Applications.GetValueOrDefault(latest.ApplicationId)?.Master;
+            var header=new LevelGuideHeader("Gestor de perfiles · regenerada tras deshacer o rehacer; perfil vigente más reciente ("+latest.Time.LocalDateTime.ToString("dd/MM/yyyy HH:mm")+")",
+                name,official is null?null:catalog!.Manifest.CatalogVersion,master);
+            string? error=TryWrite(project,header,path);
+            return error is null?new(path,false,null,"Guía de niveles regenerada con el estado actual del proyecto: «"+name+"».")
+                :new(null,false,error,"No se pudo regenerar la guía de niveles ("+error+").");
+        }
+        catch(Exception ex) when(ex is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException or JsonException)
+        {return new(null,false,ex.Message,"No se pudo actualizar la guía de niveles ("+ex.Message+").");}
     }
 
     internal static string Build(GameProjectSession project,LevelGuideHeader header)=>Compose(Read(project),header,DateTime.Now,AppVersion());
