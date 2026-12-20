@@ -301,6 +301,13 @@ internal static class ModuleChecks
                       wildRoot.GetProperty("uniquePerTable").GetBoolean() &&
                       wildRoot.GetProperty("skipInaccessible").GetBoolean(),
                     version+" Wild template v1 roundtrips unrecognized properties and ranges");
+                // P2.4: «FormBST» exists only in Gen7, is off by default and is written to the template only when on.
+                check(EditorValues.Flatten(wildTemplateEditor.RandomOptions).ContainsKey("FormBST")&&(!wildRoot.TryGetProperty("formBST",out var formBst)||formBst.ValueKind==System.Text.Json.JsonValueKind.Null),
+                    version+" Wild FormBST is a Gen7 option, absent from the template while off");
+                wildOptions["FormBST"]=1;
+                check(System.Text.Json.JsonDocument.Parse(wildTemplateEditor.CaptureOptions(wildOptions)).RootElement.GetProperty("formBST").GetBoolean(),
+                    version+" Wild FormBST is written to the template when on");
+                wildOptions["FormBST"]=0;
                 string withoutLevel=wildSource.Replace(
                     "\"modifyLevel\":true","\"modifyLevel\":false",
                     StringComparison.Ordinal);

@@ -108,6 +108,7 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
                     Field("AlolanForms","Permitir formas de Alola",1,0,1),
                     Field("UniquePerTable","Priorizar especies distintas en cada fila",0,0,1),
                     Field("RelaxBST","Usar BST más cercano si la tolerancia queda vacía",0,0,1),
+                    ..(Config.Generation==7?new[]{Field("FormBST","BST progresivo también en la forma",0,0,1)}:[]),
                     Field("SkipInaccessible","No randomizar tablas inaccesibles (Gen7)",0,0,1),
                     Field("PreservePlaceholders","Proteger tablas internas de Pikipek",0,0,1),
                     Field("BST","Tolerancia BST (%) · 0 = libre",30,0,100),
@@ -247,7 +248,8 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
     private protected override bool UsesOperationSeeds=>true;
     private protected override CapturedOperation CaptureRandomization(IReadOnlyDictionary<string,int> options,int[] ids,RngContext rng)
     {
-        var config=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
+        // «FormBST» (P2.4) is recorded only when on: an operation without it is the earlier behaviour, with the same bytes as before.
+        var config=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options,options.Keys.Where(k=>k!="FormBST"||options[k]!=0)),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
         var embedded=new List<byte[]>();
         // The effective Wild template: the loaded one (with anything this version does not edit) plus the applied options.
         if(SupportsWildTemplate){byte[] template=HistoryCapture.Text(CaptureOptions(options));embedded.Add(template);config["TemplateSha256"]=ProjectHistory.Hash(template);}
@@ -307,11 +309,14 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
             :Config.Generation==7?Math.Max(1,values["Max"]):
                 Math.Max(1,values.GetValueOrDefault("S0.Max",1));
         int[] pool=allowed;
+        Func<int,bool>? formFits=null;
         if(Config.Generation==7&&options["Progressive"]==1)
         {
             var range=ranges.First(r=>level>=r.MinLevel&&level<=r.MaxLevel);
             if(!range.FullRandom)pool=allowed.Where(species=>
                 Config.Personal[species].BST>=range.MinBST&&Config.Personal[species].BST<=range.MaxBST).ToArray();
+            // P2.4: the species is chosen by its base BST; with «FormBST» the form drawn afterwards must fit the same range.
+            if(!range.FullRandom&&options.GetValueOrDefault("FormBST")==1)formFits=bst=>bst>=range.MinBST&&bst<=range.MaxBST;
         }
         // Similar BST is slot-specific, never based on the first species of the area.
         if(pool.Length==0)throw new InvalidDataException("No hay especies válidas con los filtros BST seleccionados.");
@@ -359,14 +364,14 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
             values[key]=chosen;
             values[key[..^7]+"Form"]=Config.Generation==7
                 ?PickWildForm(chosen,random,options["MegaForms"]==1,
-                    options["AlolanForms"]==1):0;
+                    options["AlolanForms"]==1,formFits):0;
         }
         if(Config.Generation==7&&slotMode==3&&options["SOS"]==1)
             WildSosRules.CopyRegularIntoSos(values);
         if(Config.Generation==7&&options["SOS"]==1&&options["AllCanCallAllies"]==1)
             WildSosRules.FillMissingAllies(values,pool,random,
                 species=>PickWildForm(species,random,options["MegaForms"]==1,
-                    options["AlolanForms"]==1),options["UniquePerTable"]==1);
+                    options["AlolanForms"]==1,formFits),options["UniquePerTable"]==1);
         int Scale(int x)=>x==0?0:Math.Clamp((int)Math.Round(x*options["LevelScale"]/100.0)+options["LevelFlat"],1,100);
         if(Config.Generation==7&&options["ModifyLevel"]==0)return values;
         if(Config.Generation==7)

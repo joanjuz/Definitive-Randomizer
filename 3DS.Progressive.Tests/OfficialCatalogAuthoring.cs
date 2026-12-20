@@ -276,7 +276,8 @@ internal static class OfficialCatalogAuthoring
     {
         var e=new GameEncounterService(s);
         var o=Set(e,[("Progressive",1),("Legends",0),("Events",0),("UniquePerTable",1),("RelaxBST",1),("ModifyLevel",1),("LevelScale",100),..BstOptions(e,curve)]);
-        if(!gen6)o["PreservePlaceholders"]=1;
+        // P2.4: in Gen7 the drawn form also keeps to the range (Rotom's appliances, Floette's form 5 above it).
+        if(!gen6){o["PreservePlaceholders"]=1;o["FormBST"]=1;}
         e.Apply(e.PreviewSeeded(o,All(e),r));return Task.CompletedTask;
     });
     /// <summary>The trainer randomizer with its Gen6 or Gen7 option names; <paramref name="template"/> edits the trainer template before the preview.</summary>
