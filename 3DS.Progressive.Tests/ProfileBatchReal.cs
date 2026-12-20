@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json.Nodes;
 using ThreeDS.Progressive.Models;
+using pk3DS.Core.Randomizers;
 using ThreeDS.Progressive.Services;
 
 /// <summary>
@@ -66,8 +67,8 @@ internal static class ProfileBatchReal
     }
     /// <summary>
     /// <c>--official-batch-real</c> (P2.3): two Trimmed ROMs from an official profile and an add-on, with the request the Batch view makes (the
-    /// catalog's selection, a new batch seed). Both are built with different content, each with its own guide naming the catalog, the add-on and
-    /// its own seed; the source is only read. The ROMs stay in the output folder.
+    /// catalog's selection, a new batch seed). Both are built with different content, each with its own guide naming the catalog, the add-on, the
+    /// batch seed and its ROM number; the source is only read. The ROMs stay in the output folder.
     /// </summary>
     internal static async Task Official(string source,string output,string key,string? addon,Action<bool,string> check)
     {
@@ -86,9 +87,9 @@ internal static class ProfileBatchReal
         foreach(var r in result.Roms)Console.WriteLine($"ROM {r.Number:00} · {r.Status} · {r.Bytes:N0} bytes · .3ds {r.Sha256} · contenido {r.ContentSha256} · {r.Error}");
         check(result.Completed==2&&result.Roms.Select(r=>r.ContentSha256).Distinct().Count()==2&&result.Roms.Select(r=>r.Sha256).Distinct().Count()==2&&result.Roms.All(r=>r.File is not null&&File.Exists(r.File)),"Official_TwoDifferentRomsAreBuilt");
         var guides=Directory.GetFiles(output,"*_level-caps.txt").Order(StringComparer.Ordinal).ToArray();
-        string[] Seeds()=>guides.Select(g=>File.ReadLines(g).Single(l=>l.StartsWith("Semilla maestra: ",StringComparison.Ordinal))).ToArray();
-        check(guides.Length==2&&guides.All(g=>File.ReadAllText(g) is var t&&t.Contains("catálogo oficial "+version,StringComparison.Ordinal)&&t.Contains("Complementos: "+name,StringComparison.Ordinal)&&t.Contains("Perfil: "+chosen.Document.Name,StringComparison.Ordinal))&&
-            Seeds().Distinct().Count()==2,"Official_EachRomHasItsGuideWithTheCatalogTheAddonAndItsSeed "+string.Join(" | ",guides.Select(Path.GetFileName)));
+        // The guide names the batch seed and the ROM number; each ROM's own seed is in the batch report.
+        check(guides.Length==2&&guides.Select((g,i)=>File.ReadAllText(g) is var t&&t.Contains($"ROM {i+1:00}",StringComparison.Ordinal)&&t.Contains("Semilla maestra: "+DrSeed.Format(plan.Master),StringComparison.Ordinal)&&t.Contains("catálogo oficial "+version,StringComparison.Ordinal)&&t.Contains("Complementos: "+name,StringComparison.Ordinal)&&t.Contains("Perfil: "+chosen.Document.Name,StringComparison.Ordinal)).All(x=>x)&&
+            plan.Roms.Select(x=>x.RomSeed).Distinct().Count()==2,"Official_EachRomHasItsGuideWithTheCatalogTheAddonTheBatchSeedAndItsNumber "+string.Join(" | ",guides.Select(Path.GetFileName)));
         check(ProfileBatch.ContentSha256(GlobalTemplateApplication.Snapshot(session))==before,"Official_SourceExtractionUnchanged");
         Console.WriteLine($"Tiempo total {clock.Elapsed:mm\\:ss}.");
     }

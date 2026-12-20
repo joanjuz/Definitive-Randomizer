@@ -49,7 +49,7 @@ No todas las mecánicas existen en todos los juegos. El gestor muestra qué falt
 
 ### Batch y guía de niveles
 
-**Batch ROM Builder → Desde un perfil** genera varias ROMs distintas con un perfil oficial, con sus complementos o con un perfil tuyo. Cada ROM tiene su semilla y su guía, `<rom>_level-caps.txt`, con los niveles de los jefes y los límites de nivel. Al aplicar un perfil a un proyecto, la guía se guarda como `level-caps.txt`.
+**Batch ROM Builder → Desde un perfil** genera varias ROMs distintas con un perfil oficial, con sus complementos o con un perfil tuyo. Cada ROM tiene su semilla y su guía, `<rom>_level-caps.txt`, con los niveles de los jefes, los límites de nivel, la semilla del lote y el número de ROM. Al aplicar un perfil a un proyecto, la guía se guarda como `level-caps.txt`.
 
 ### Semillas y perfiles propios
 
