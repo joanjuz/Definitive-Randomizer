@@ -126,7 +126,7 @@ internal static class OfficialCatalogAuthoring
     /// <summary>The profiles this version authors, with the operations whose configuration may change; every other profile is copied from the repository catalog.</summary>
     internal static readonly IReadOnlyDictionary<string,string[]> Authored=new Dictionary<string,string[]>
     {
-        ["OF-04"]=["patch.player-level-caps"],["OF-05"]=["encounters.randomize","trainers.randomize"],
+        ["OF-03"]=["patch.player-level-caps"],["OF-04"]=["patch.player-level-caps"],["OF-05"]=["encounters.randomize","trainers.randomize"],
     };
     /// <summary>An add-on of the manifest (<see cref="OfficialAddon"/>).</summary>
     internal sealed record AddonDef(string Key,string Name,string[] Families,string[] Conflicts,string[] Warnings);
@@ -407,9 +407,10 @@ internal static class OfficialCatalogAuthoring
             yield return Caps(new("player-level-caps","patch.player-level-caps",(s,_)=>
             {
                 var e=new GamePlayerLevelCapService(s);
-                // OF-05: the aces of the engine; OF-04 (P2.3): those of the clean game; both with the trials held below the next boss. The add-on of OF-03 keeps its table.
+                // OF-05: the aces of the engine; OF-04 (P2.3): those of the clean game; the add-on of OF-03 (P2.4): the levels of
+                // the trainer rules (cap, or ace without one). All three with the trials held below the next boss.
                 var table=p.ScaledCaps?BossTable(e.StartingTable(),BossAces(s,family,p)):p.PlayerCaps?BossTable(e.StartingTable(),CapTrainers(family).ToDictionary(id=>id,id=>TrainerAce(s,id))):
-                    e.SyncFromTrainerRules(e.StartingTable(),out int _);
+                    BossTable(e.StartingTable(),new GameTrainerService(s).GetRuleRows().Where(x=>x.CapUse).ToDictionary(x=>x.Id,x=>x.Cap>0?x.Cap:x.Ace));
                 e.Apply(e.Preview(table));return Task.CompletedTask;
             }));
         if(p.CatchZones&&gen6)yield return new("catch-zones","patch.catch-zones",(s,_)=>{var e=new GameCatchZoneService(s);e.Apply(e.Preview());return Task.CompletedTask;});
@@ -570,13 +571,22 @@ internal static class OfficialCatalogAuthoring
     /// </summary>
     internal static pk3DS.Core.Modding.Research.LevelCapTable BossTable(pk3DS.Core.Modding.Research.LevelCapTable table,IReadOnlyDictionary<int,int> aces)
     {
-        var bosses=GamePlayerLevelCapService.ProvenTrainers.ToDictionary(x=>x.Label,x=>aces[x.Trainer],StringComparer.Ordinal);
+        var bosses=GamePlayerLevelCapService.ProvenTrainers.Where(x=>aces.ContainsKey(x.Trainer)).ToDictionary(x=>x.Label,x=>aces[x.Trainer],StringComparer.Ordinal);
+        return GamePlayerLevelCapService.ApplyTrainerLevels(HoldTrials(table,bosses),aces,out int _);
+    }
+    /// <summary>
+    /// The rule of P2.3 on a USUM table: a trial (an entry «Clear …», without trainer) never goes above the level of the next boss, taken from
+    /// <paramref name="bosses"/> by label or, without it, from the table itself. Caps cannot go backwards, so a trial above its next boss lifts
+    /// every boss after it (the fixed 66 of Mina's trial over Hapu, Gladion and the Elite Four).
+    /// </summary>
+    private static pk3DS.Core.Modding.Research.LevelCapTable HoldTrials(pk3DS.Core.Modding.Research.LevelCapTable table,IReadOnlyDictionary<string,int> bosses)
+    {
         var entries=table.Entries.ToList();int next=100;
         for(int i=entries.Count-1;i>=0;i--)
             if(bosses.TryGetValue(entries[i].Label,out int ace))next=ace;
             else if(!entries[i].Label.StartsWith("Clear ",StringComparison.Ordinal))next=entries[i].Cap;
             else if(entries[i].Cap>next)entries[i]=entries[i] with {Cap=(byte)next};
-        return GamePlayerLevelCapService.ApplyTrainerLevels(new(){Entries=entries},aces,out int _);
+        return new(){Entries=entries};
     }
     /// <summary>After the trainers: every installed cap is the final ace of its boss, or the previous cap when that one is higher (caps never go backwards).</summary>
     private static Task CapsFollowBosses(GameProjectSession s,Action<bool,string> check,Action<string> note,string label)
