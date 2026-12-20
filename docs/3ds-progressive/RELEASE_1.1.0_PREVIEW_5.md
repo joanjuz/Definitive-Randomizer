@@ -62,7 +62,7 @@ Un perfil se crea desde cero, desde el historial o importando recetas anteriores
 - **En Sol/Luna y Ultra Sol/Ultra Luna**, las MT, los tutores y las tiendas aleatorias conservan la semilla registrada en el perfil: esa parte sale igual en cada ejecución.
 - **En esos mismos juegos, deshacer** una aplicación completa no siempre es posible desde el gestor, porque no quedan todos los puntos de restauración. Trabaja con una copia.
 - **OF-03 en Ultra Sol/Ultra Luna** no permite combinar los límites de nivel con las MT, los tutores y las tiendas aleatorias.
-- **Salvajes de Sol/Luna y Ultra Sol/Ultra Luna:** alrededor del 0,06 % queda por encima del rango de BST de su nivel, porque la forma se sortea después de elegir la especie.
+- **Salvajes de Sol/Luna y Ultra Sol/Ultra Luna:** alrededor del 0,1 % queda por encima del rango de BST de su nivel, porque la forma se sortea después de elegir la especie.
 - La tabla de tipos inversa no tiene perfil oficial todavía.
 - Los perfiles oficiales no incluyen Nintendo DS ni Espada/Escudo.
 - Siguen vigentes las limitaciones de la preview.4, salvo la semilla de Batch en Sol/Luna y Ultra Sol/Ultra Luna: con un perfil, cada ROM tiene su semilla registrada. Consulta también [LIMITACIONES_ESTABLE.md](LIMITACIONES_ESTABLE.md).
