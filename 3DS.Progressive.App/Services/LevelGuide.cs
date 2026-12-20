@@ -19,6 +19,8 @@ internal sealed record LevelGuideTrainer(int Id,string Name,string Class,int[] L
 internal sealed record LevelGuideHeader(string Origin,string? Profile=null,string? Catalog=null,string? Master=null)
 {
     internal IReadOnlyList<string>? Addons {get;init;}
+    /// <summary>A profile-based Batch (P2.4): the seed of this ROM, <c>S_i</c>, beside the batch master; null outside a Batch.</summary>
+    internal string? RomSeed {get;init;}
     /// <summary>The header of an official selection: its add-ons by name, or «ninguno».</summary>
     internal static LevelGuideHeader ForOfficial(string origin,OfficialSelection s,string catalog,string? master)=>
         new(origin,s.Document.Name,catalog,master){Addons=s.Addons.Select(k=>s.Profile.Addons.FirstOrDefault(a=>a.Key==k)?.Name??k).ToArray()};
@@ -128,6 +130,7 @@ internal static class LevelGuide
         text.AppendLine("Perfil: "+(header.Profile is null?"no indicado":header.Profile+(header.Catalog is null?" · perfil de usuario":" · catálogo oficial "+header.Catalog)));
         if(header.Addons is {} addons)text.AppendLine("Complementos: "+(addons.Count==0?"ninguno":string.Join(", ",addons)));
         text.AppendLine("Semilla maestra: "+(header.Master??(header.Profile is null?"no consta (la guía se generó a mano)":"no aplica: el perfil no usa semilla maestra")));
+        if(header.RomSeed is {Length:>0} romSeed)text.AppendLine("Semilla de esta ROM: "+romSeed);
         text.AppendLine($"Generado: {now:dd/MM/yyyy HH:mm} · aplicación {appVersion}");
         text.AppendLine("Niveles leídos del proyecto tal como está ahora. Solo niveles y nombres de combate: sin especies, movimientos ni objetos.");
         text.AppendLine("As: nivel del último Pokémon del equipo. Máx.: nivel más alto del equipo. [#n]: número del entrenador en el juego.");

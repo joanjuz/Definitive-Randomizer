@@ -87,8 +87,9 @@ internal static class ProfileBatchReal
         foreach(var r in result.Roms)Console.WriteLine($"ROM {r.Number:00} · {r.Status} · {r.Bytes:N0} bytes · .3ds {r.Sha256} · contenido {r.ContentSha256} · {r.Error}");
         check(result.Completed==2&&result.Roms.Select(r=>r.ContentSha256).Distinct().Count()==2&&result.Roms.Select(r=>r.Sha256).Distinct().Count()==2&&result.Roms.All(r=>r.File is not null&&File.Exists(r.File)),"Official_TwoDifferentRomsAreBuilt");
         var guides=Directory.GetFiles(output,"*_level-caps.txt").Order(StringComparer.Ordinal).ToArray();
-        // The guide names the batch seed and the ROM number; each ROM's own seed is in the batch report.
-        check(guides.Length==2&&guides.Select((g,i)=>File.ReadAllText(g) is var t&&t.Contains($"ROM {i+1:00}",StringComparison.Ordinal)&&t.Contains("Semilla maestra: "+DrSeed.Format(plan.Master),StringComparison.Ordinal)&&t.Contains("catálogo oficial "+version,StringComparison.Ordinal)&&t.Contains("Complementos: "+name,StringComparison.Ordinal)&&t.Contains("Perfil: "+chosen.Document.Name,StringComparison.Ordinal)).All(x=>x)&&
+        // The guide names the batch seed, the ROM number and (P2.4) the ROM's own seed.
+        check(guides.Length==2&&guides.Select((g,i)=>File.ReadAllText(g) is var t&&t.Contains($"ROM {i+1:00}",StringComparison.Ordinal)&&t.Contains("Semilla maestra: "+DrSeed.Format(plan.Master),StringComparison.Ordinal)&&
+            t.Contains("Semilla de esta ROM: "+plan.Roms[i].RomSeed,StringComparison.Ordinal)&&t.Contains("catálogo oficial "+version,StringComparison.Ordinal)&&t.Contains("Complementos: "+name,StringComparison.Ordinal)&&t.Contains("Perfil: "+chosen.Document.Name,StringComparison.Ordinal)).All(x=>x)&&
             plan.Roms.Select(x=>x.RomSeed).Distinct().Count()==2,"Official_EachRomHasItsGuideWithTheCatalogTheAddonTheBatchSeedAndItsNumber "+string.Join(" | ",guides.Select(Path.GetFileName)));
         check(ProfileBatch.ContentSha256(GlobalTemplateApplication.Snapshot(session))==before,"Official_SourceExtractionUnchanged");
         Console.WriteLine($"Tiempo total {clock.Elapsed:mm\\:ss}.");
