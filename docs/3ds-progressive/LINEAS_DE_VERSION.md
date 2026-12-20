@@ -35,7 +35,7 @@ Detalle y evidencia de cada función: [RELEASE_1.1.0_PREVIEW_2.md](RELEASE_1.1.0
 
 Desde Preview 5, cada paquete lleva incrustado el catálogo de perfiles oficiales de `profiles/official/`, ligado a la versión exacta de la aplicación ([OFFICIAL_CATALOG.md](../contracts/OFFICIAL_CATALOG.md)). Si la versión sube sin regenerarlo, la aplicación no carga el catálogo y el gestor solo muestra el aviso de versión. Por eso, en el mismo cambio:
 
-1. **Subir la versión** en `3DS.Progressive.App.csproj` y `tools/Publish-Preview.ps1`.
+1. **Subir la versión** en `3DS.Progressive.App.csproj`, el pie de `MainWindow.xaml` y `tools/Publish-Preview.ps1`.
 2. **Regenerar el catálogo** con el runner de esa versión: `--official-catalog-author <salida> <trabajo> <X> <Y> <OR> <AS> <Sol> <Luna> <US> <UM> relearner`, sobre extracciones limpias que solo se leen.
 3. **Verificar huellas y escáner.** Generar dos veces da los mismos bytes. `--official-catalog-evidence` aplica cada documento sobre copias. `--official-catalog-only` y `--profile-manager-only` comprueban el escáner de contenido, los SHA-256 del manifiesto y los recursos incrustados. Ningún documento puede llevar datos del juego.
 4. **Commit** de la versión y de `profiles/official/` juntos, en el mismo PR.

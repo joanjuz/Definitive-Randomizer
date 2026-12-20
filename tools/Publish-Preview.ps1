@@ -1,6 +1,6 @@
 ﻿param(
     [Parameter(Mandatory=$true)][string]$OutputDirectory,
-    [string]$Version = '1.1.0-preview.4',
+    [string]$Version = '1.1.0-preview.5',
     [ValidateSet('PRIVATE','PUBLIC')][string]$DistributionMode = 'PRIVATE',
     [string]$PublicReleaseCommit
 )

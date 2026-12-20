@@ -5,11 +5,11 @@
   "name": "Progressive Nuzlocke",
   "author": "Definitive Randomizer",
   "description": "Perfil oficial OF-04 (UM). Definitive Progressive para Nuzlocke (curva Suave): l\u00EDmites de nivel del jugador sincronizados con los entrenadores donde existen, experiencia al 150 %, Catch Zones en Gen6 y movimientos y objetos de entrenador mejorados solo en los jefes. Semilla nueva en cada ejecuci\u00F3n.",
-  "createdUtc": "2026-12-20T00:00:00Z",
-  "modifiedUtc": "2026-12-20T00:00:00Z",
+  "createdUtc": "2026-12-21T00:00:00Z",
+  "modifiedUtc": "2026-12-21T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of07"
+    "version": "2026.12-of08"
   },
   "target": {
     "platform": "3ds",
@@ -21,7 +21,7 @@
     ]
   },
   "compatibility": {
-    "minApp": "1.1.0-preview.4",
+    "minApp": "1.1.0-preview.5",
     "algorithms": {
       "egg-moves.randomize": 1,
       "encounters.randomize": 1,
@@ -1000,7 +1000,7 @@
           "CroIntegrity": "preventive",
           "CroIntegrityInventory": "132",
           "CroIntegrityUpdate": "static.crr \u00B7 entrada de Battle.cro (tabla 0x360, 132 entradas)",
-          "Flags": "EventFlagSet/0010/0008/Lv14;EventFlagSet/0011/0008/Lv16;EventFlagSet/0010/0010/Lv24;EventFlagSet/0010/0040/Lv26;EventFlagSet/0010/0020/Lv29;EventFlagSet/0011/0010/Lv29;EventFlagSet/0010/0080/Lv40;EventFlagSet/0011/0001/Lv42;EventFlagSet/0198/0080/Lv42;EventFlagSet/0011/0020/Lv44;EventFlagSet/018B/0080/Lv47;EventFlagSet/0011/0002/Lv59;EventWorkAtLeast/0044/0704/Lv60;EventFlagSet/0013/0020/Lv66;EventFlagSet/0011/0040/Lv66;EventWorkAtLeast/0044/073A/Lv66;EventFlagSet/018F/0001/Lv66;EventFlagSet/01B8/0020/Lv66;EventFlagSet/018E/0020/Lv66;EventFlagSet/018E/0002/Lv66;EventWorkAtLeast/0044/07D0/Lv66",
+          "Flags": "EventFlagSet/0010/0008/Lv14;EventFlagSet/0011/0008/Lv16;EventFlagSet/0010/0010/Lv24;EventFlagSet/0010/0040/Lv26;EventFlagSet/0010/0020/Lv28;EventFlagSet/0011/0010/Lv28;EventFlagSet/0010/0080/Lv40;EventFlagSet/0011/0001/Lv41;EventFlagSet/0198/0080/Lv41;EventFlagSet/0011/0020/Lv44;EventFlagSet/018B/0080/Lv47;EventFlagSet/0011/0002/Lv59;EventWorkAtLeast/0044/0704/Lv60;EventFlagSet/0013/0020/Lv60;EventFlagSet/0011/0040/Lv60;EventWorkAtLeast/0044/073A/Lv60;EventFlagSet/018F/0001/Lv60;EventFlagSet/01B8/0020/Lv60;EventFlagSet/018E/0020/Lv60;EventFlagSet/018E/0002/Lv60;EventWorkAtLeast/0044/07D0/Lv60",
           "Scope": "Player Level Caps USUM \u00B7 Battle.cro \u002B code.bin"
         },
         "Settings": {
@@ -1039,14 +1039,14 @@
                 "Kind": 0,
                 "FlagOffset": 16,
                 "FlagBit": 32,
-                "Cap": 29
+                "Cap": 28
               },
               {
                 "Label": "Defeat Olivia - Mayla",
                 "Kind": 0,
                 "FlagOffset": 17,
                 "FlagBit": 16,
-                "Cap": 29
+                "Cap": 28
               },
               {
                 "Label": "Clear Electric Trial - Sophocles (5dom)",
@@ -1060,14 +1060,14 @@
                 "Kind": 0,
                 "FlagOffset": 17,
                 "FlagBit": 1,
-                "Cap": 42
+                "Cap": 41
               },
               {
                 "Label": "Defeat Guzma",
                 "Kind": 0,
                 "FlagOffset": 408,
                 "FlagBit": 128,
-                "Cap": 42
+                "Cap": 41
               },
               {
                 "Label": "Defeat Nanu - Denio",
@@ -1102,56 +1102,56 @@
                 "Kind": 0,
                 "FlagOffset": 19,
                 "FlagBit": 32,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Defeat Hapu - Hela",
                 "Kind": 0,
                 "FlagOffset": 17,
                 "FlagBit": 64,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Defeat Gladion - Mount Lanakila",
                 "Kind": 1,
                 "FlagOffset": 68,
                 "FlagBit": 1850,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Elite Four - Kahili",
                 "Kind": 0,
                 "FlagOffset": 399,
                 "FlagBit": 1,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Elite Four - Molayne (Lario)",
                 "Kind": 0,
                 "FlagOffset": 440,
                 "FlagBit": 32,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Elite Four - Olivia (Mayla)",
                 "Kind": 0,
                 "FlagOffset": 398,
                 "FlagBit": 32,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Elite Four - Acerola (Zarala)",
                 "Kind": 0,
                 "FlagOffset": 398,
                 "FlagBit": 2,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Defeat Champion Hau (Tilo)",
                 "Kind": 1,
                 "FlagOffset": 68,
                 "FlagBit": 2000,
-                "Cap": 66
+                "Cap": 60
               }
             ]
           },
@@ -1189,8 +1189,8 @@
         },
         {
           "kind": "record",
-          "ref": "RomFS/.crr/static.crr@0xC20\u002B608",
-          "sha256": "71A84173EB881E1BB0F20B9B17609B651200701004FE550A17B74B8D81820FE1"
+          "ref": "RomFS/.crr/static.crr@0xC20\u002B224",
+          "sha256": "4807B12512383BC6F038AA8895A124E72EC6B2963413B0F35069ECE9E719AE79"
         },
         {
           "kind": "record",
@@ -1210,7 +1210,7 @@
       "reproduction": {
         "potential": "exact"
       },
-      "fingerprint": "AD73CB09BDD2CFC1485171A62212E7268579030A8AB94A26E057B428150F3F4E",
+      "fingerprint": "7508824F6E70DB5DC52AB4C7EB4F284393F9360DCC50AF7660D1DDDEBBC898A0",
       "cro": {
         "scheme": "cro-integrity-1",
         "mode": "preventive"
@@ -1277,12 +1277,12 @@
       "reproduction": {
         "potential": "exact"
       },
-      "fingerprint": "E5C180990A2ACBF68F06C2DB5D320BC667646B1BF388F76820EF5E3FB16271BF",
+      "fingerprint": "928AE91C3709A1A0B98D2C173FAD20729FF77D95FF157A4E09C8B3786EB847EF",
       "inputs": [
         {
           "kind": "file",
           "ref": "ExeFS/.code.bin",
-          "sha256": "E7CC033C2BF8D21F6B7C682DB1D8807F35840F57BD677BDBB5EE7101BFFBBF1D"
+          "sha256": "D2A7052E8EF893EE77D68471B3B2A8E77DCCD750067F893C1C7EC7D2F32FA78F"
         },
         {
           "kind": "file",
@@ -1795,12 +1795,12 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "853CB7EE425495830455720410918BFF9F1B700460D0193268C88DD622097FB1",
+      "fingerprint": "A4BD18FC851AE989944BEFE1ACABD69B9E855A5604751955975D8F4788ED2D68",
       "inputs": [
         {
           "kind": "file",
           "ref": "ExeFS/.code.bin",
-          "sha256": "E7CC033C2BF8D21F6B7C682DB1D8807F35840F57BD677BDBB5EE7101BFFBBF1D"
+          "sha256": "D2A7052E8EF893EE77D68471B3B2A8E77DCCD750067F893C1C7EC7D2F32FA78F"
         },
         {
           "kind": "file",
@@ -2240,12 +2240,12 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "3A6735F514CB68A34BC88A65271002EFB122AEBAFE32387CC814126C4B908411",
+      "fingerprint": "E03040E286F9CE76A64E5E61F696A0963CA4A326CB18980D351F799D2CB31A58",
       "inputs": [
         {
           "kind": "file",
           "ref": "ExeFS/.code.bin",
-          "sha256": "E7CC033C2BF8D21F6B7C682DB1D8807F35840F57BD677BDBB5EE7101BFFBBF1D"
+          "sha256": "D2A7052E8EF893EE77D68471B3B2A8E77DCCD750067F893C1C7EC7D2F32FA78F"
         },
         {
           "kind": "file",
@@ -2856,17 +2856,17 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "1FF29FE142E71A898FD24F734A7A4EB853AD700E6F970C606CD3EFD36CFDC17D",
+      "fingerprint": "05924656309601C40BA1313F9324C3F4175AC78D54FD63D56A87E71B43836C4E",
       "inputs": [
         {
           "kind": "file",
           "ref": "ExeFS/.code.bin",
-          "sha256": "E7CC033C2BF8D21F6B7C682DB1D8807F35840F57BD677BDBB5EE7101BFFBBF1D"
+          "sha256": "D2A7052E8EF893EE77D68471B3B2A8E77DCCD750067F893C1C7EC7D2F32FA78F"
         },
         {
           "kind": "file",
           "ref": "RomFS/.crr/static.crr",
-          "sha256": "4682D1BF8FD7402C8683BB946FB3C778665C00EDDE8A38FB2082CB114A580D44"
+          "sha256": "D0AC6E4D3ECA91AD50F988C5BE379FD6F9E752C2EDE6A4FF12C00CF9237DA586"
         },
         {
           "kind": "file",
@@ -2896,7 +2896,7 @@
         {
           "kind": "file",
           "ref": "RomFS/Battle.cro",
-          "sha256": "9B9E7748536B307261B87F58F72B7C4C1D50F53D5742204F58FF54107FDC8B0B"
+          "sha256": "ABCA1658DAEF79C0675C766BFCA74B455F7846EE95B2C36C1EE9E336C8EA71FC"
         },
         {
           "kind": "file",
@@ -3633,7 +3633,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "0204976A81975CFE37A89B5A89E62328A894F058DAC207DD85AE8EFDEFAC7720",
-    "documentSha256": "44D8EC4117386A77FA023320F1970C6B7585E43B6F97B88244D1D30EABF52D5E"
+    "operationsSha256": "F4A07F7B4BF411593B60311D8B2491A2320B23AB7DA2EE6EA7237EEA333CDE82",
+    "documentSha256": "88A8B230F6A002055D5CED402363D39FBF41ACFD2A29DC85B7F9F4DDD295D1BF"
   }
 }

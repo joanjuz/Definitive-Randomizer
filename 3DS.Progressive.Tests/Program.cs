@@ -199,6 +199,11 @@ if(args.Length==3&&args[0]=="--profile-batch-real")
     await ProfileBatchReal.Run(args[1],args[2],Check);
     Console.WriteLine($"Completed {checks} profile-based Batch checks on a real extraction (two ROMs, repetition of one ROM, equivalence with the runner, source unchanged; not in game).");return;
 }
+if(args.Length is 4 or 5&&args[0]=="--official-batch-real")
+{
+    await ProfileBatchReal.Official(args[1],args[2],args[3],args.Length==5?args[4]:null,Check);
+    Console.WriteLine($"Completed {checks} checks of a Batch with an official profile on a real extraction (two ROMs and their guides, source unchanged; not in game).");return;
+}
 if(args.Length>=3&&args[0]=="--profile-migration-real")
 {
     // No TestState: the copies keep their history next to them, as in the application. Every check runs; failures are listed at the end.
@@ -406,10 +411,10 @@ if(args.Length==1&&args[0]=="--profile-restore-review-only"){ProfileV2HistoryChe
 if(args.Length==1&&args[0]=="--profile-maps-review-only"){ProfileMapChecks.RunReview(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 map review checks (compressed members read as the map editor reads them, local restorations with incomplete evidence, read dependencies of a proposal; synthetic projects and journals, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-native-review-only"){ProfileNativeChecks.Review(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 native mechanic review checks (R01 read dependencies of runs with and without changes, order kept by the rebuilt profile; R02 Shiny Rate with and without DEFINITIVE_BATCH_REPLAY; synthetic, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-gameplay-review-only"){ProfileGameplayChecks.Review(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 gameplay review checks (R01 registry of the earlier phases, R02 SHA-256 inventory of the relearner stage, R03 cancellation while the engine runs, R04 class name evidence; synthetic, no ROM, not in game).");return;}
-if(args.Length==6&&args[0]=="--official-catalog-manager")
+if(args.Length is 6 or 10&&args[0]=="--official-catalog-manager")
 {
     int fail=0;void Report(bool ok,string m){Console.WriteLine((ok?"PASS ":"FAIL ")+m);if(!ok)fail++;}
-    var sources=new[]{"X","OR","S","UM"}.Select((t,i)=>(t,args[2+i])).ToArray();
+    var sources=(args.Length==10?OfficialCatalogAuthoring.Titles:["X","OR","S","UM"]).Select((t,i)=>(t,args[2+i])).ToArray();
     Exception? failure=null;
     var thread=new Thread(()=>{try{ProfileManagerChecks.Real(args[1],sources,Report,m=>Console.WriteLine("NOTE "+m));}catch(Exception ex){failure=ex;}});
     thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();

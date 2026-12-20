@@ -256,6 +256,8 @@ Sin ROM ni juego.
   - Por cada archivo: detección del formato como el gestor, ida y vuelta estricta, biblioteca privada y assets de su carpeta. Las recetas siguen legibles por la receta clásica.
   - Ninguna semilla registrada ni maestra fija del resultado falta en su origen. Los originales se comparan antes y después.
 
+`--official-batch-real <extracción> <carpeta nueva> <perfil> [complemento]` (datos reales, no CI) genera dos ROMs Trimmed con un perfil oficial, como la vista de Batch, y comprueba que son distintas, que cada una tiene su guía con el catálogo, el complemento, la semilla del lote y su número de ROM, y que la extracción no cambia. Conserva las ROMs.
+
 `--profile-batch-real <extracción> <carpeta nueva>` (Batch desde un perfil; datos reales, no CI) lee la extracción sin modificarla y compara su huella de contenido e historial antes y después. Con un Global Template convertido que randomiza movimientos por el motor heredado: A genera dos ROMs Trimmed con la semilla de lote 16122026; B vuelve a generar la ROM 2 sola desde el informe de A y compara su huella de contenido; C aplica el perfil con `ProfileRunner` a otra copia con las entradas de la ROM 1 y compara su contenido. Para caber en discos pequeños, cada `.3ds` se registra y se borra antes de la siguiente reconstrucción.
 
 `--profile-v2-real <extracción verificada> <carpeta nueva>` (cierre de P1.4; datos reales, no CI) acredita Profile V2 sobre copias privadas de una extracción:
@@ -536,7 +538,8 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--official-catalog-author` | 10 u 11 (salida y trabajo nuevos, 8 extracciones limpias, `relearner`) |  |
 | `--official-catalog-evidence` | 10 u 11 (catálogo, trabajo nuevo, 8 extracciones limpias, capturados) |  |
 | `--official-catalog-relearner` | exactamente 3 (trabajo nuevo, US, UM) |  |
-| `--official-catalog-manager` | exactamente 5 (trabajo nuevo, X, OR, Sol, UM) |  |
+| `--official-catalog-manager` | 5 (trabajo nuevo, X, OR, Sol, UM) o 9 (trabajo nuevo y los ocho títulos) |  |
+| `--official-batch-real` | 3 o 4 (extracción limpia, carpeta nueva, perfil, complemento) |  |
 | `--gen7-adjust-real` | exactamente 2 |  |
 | `--interrupt-save-check` | exactamente 1 |  |
 | `--nds-gen5-probe` | 1 o más |  |

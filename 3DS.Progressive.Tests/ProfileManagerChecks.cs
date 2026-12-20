@@ -707,7 +707,7 @@ internal static class ProfileManagerChecks
         // DR_OFFICIAL_MANAGER_ONLY (keys separated by commas) repeats the pass for some profiles only, after a fix.
         var only=Environment.GetEnvironmentVariable("DR_OFFICIAL_MANAGER_ONLY") is {Length:>0} keys?keys.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries):null;
         if(only is not null)note("DR_OFFICIAL_MANAGER_ONLY="+string.Join(",",only)+": solo esos perfiles.");
-        // DR_OFFICIAL_MANAGER_TITLES (X, OR, S, UM separated by commas) runs some titles only, to split the pass between processes.
+        // DR_OFFICIAL_MANAGER_TITLES (X, OR, S, UM, or any of the eight, separated by commas) runs some titles only, to split the pass between processes.
         if(Environment.GetEnvironmentVariable("DR_OFFICIAL_MANAGER_TITLES") is {Length:>0} titles)
         {
             var keep=titles.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries);
@@ -722,6 +722,8 @@ internal static class ProfileManagerChecks
                 var applicable=profileEntry.Addons.Where(a=>a.Families.Contains(family)).ToArray();
                 var addons=applicable.Select(a=>a.Key).ToArray();
                 var combinations=new List<string[]>{Array.Empty<string>()};
+                // DR_OFFICIAL_MANAGER_DEFAULT=1 (P2.3): the default selection only, for the closing pass over the eight titles.
+                if(Environment.GetEnvironmentVariable("DR_OFFICIAL_MANAGER_DEFAULT")=="1")addons=[];
                 combinations.AddRange(addons.Select(a=>new[]{a}));
                 // All together only when none of them is in conflict with another (OF-03 in USUM declares its two add-ons incompatible).
                 if(addons.Length>1&&!applicable.Any(a=>a.Conflicts.Any(addons.Contains)))combinations.Add(addons);

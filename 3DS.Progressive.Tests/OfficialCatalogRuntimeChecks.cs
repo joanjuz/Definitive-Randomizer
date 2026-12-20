@@ -133,9 +133,8 @@ internal static class OfficialCatalogRuntimeChecks
     }
 
     /// <summary>
-    /// P2.2-K: the player's caps. OF-04 keeps those of the clean game; OF-05 carries the aces the trainer engine gives each boss at +10 % (the
-    /// authoring checks them against the applied trainers), so they are above those of OF-04 at every milestone with a trainer except where a
-    /// trial's fixed level lifted OF-04's.
+    /// The player's caps. OF-04 carries the aces of the clean game; OF-05, those the trainer engine gives each boss at +10 % (P2.2-K, checked by the
+    /// authoring against the applied trainers). In USUM a trial never caps above the next boss in either of them (P2.3 for OF-04).
     /// </summary>
     private static void Caps(Action<bool,string> check,ProfileV2Operation op,OfficialCatalogAuthoring.Doc doc,bool scaled)
     {
@@ -143,7 +142,7 @@ internal static class OfficialCatalogRuntimeChecks
             op.Config["Settings"]!["Table"]!["Entries"]!.AsArray().Select(e=>e!["Cap"]!.GetValue<int>()).ToArray();
         // X/Y: the aces at the engine's rounding (truncated). USUM: the story guard also moves Guzma, Lusamine and Gladion.
         int[] expected=doc.Family=="XY"?GameXYPlayerCapsService.OriginalAces.Select(a=>scaled?(int)(a*1.10m):a).ToArray():
-            scaled?[14,17,24,26,29,30,40,42,46,48,48,59,60,60,60,60,62,62,62,62,66]:[14,16,24,26,29,29,40,42,42,44,47,59,60,66,66,66,66,66,66,66,66];
+            scaled?[14,17,24,26,29,30,40,42,46,48,48,59,60,60,60,60,62,62,62,62,66]:[14,16,24,26,28,28,40,41,41,44,47,59,60,60,60,60,60,60,60,60,60];
         check(caps.SequenceEqual(expected),doc.File+": player caps "+(scaled?"equal to the +10 % aces":"of the clean game")+" ("+string.Join(", ",caps)+")");
     }
 
