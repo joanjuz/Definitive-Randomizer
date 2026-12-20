@@ -1,7 +1,7 @@
 {
   "format": "definitive-randomizer-official-catalog",
   "version": 2,
-  "catalogVersion": "2026.12-of06",
+  "catalogVersion": "2026.12-of07",
   "appVersion": "1.1.0-preview.4",
   "profiles": [
     {
@@ -831,7 +831,7 @@
           "documents": [
             {
               "file": "OF-04.XY.X.drprofile.json",
-              "sha256": "9C5870A016BF9BC4643D86246F3E209DEF0D99A160BF4CD4E7840CF5B0087C7D",
+              "sha256": "F8FBDD99001FEAA4189A3374039F8CA8A703B3FED537E20EE4F0F4E6393EF354",
               "titles": [
                 "X"
               ],
@@ -858,7 +858,7 @@
             },
             {
               "file": "OF-04.XY.Y.drprofile.json",
-              "sha256": "5DE3C81AEE9B2093096DA29CAA90A6DA8BB2F6CBDBB1118A5A349C144DE0DE53",
+              "sha256": "45229350DA21B64CC4AEC758123CD4C26932E875179D63E7B967F09D3E433F61",
               "titles": [
                 "Y"
               ],
@@ -895,7 +895,7 @@
           "documents": [
             {
               "file": "OF-04.ORAS.OR.drprofile.json",
-              "sha256": "9238E35F7A8E9A9A765070C296D4DFF4419B5FE5BE61A5F12492C4EAFA8860E2",
+              "sha256": "27486AA4BC3175119B51B18C3135FC7D3DD5865D10AA29109CEF74E4697B9F80",
               "titles": [
                 "OR"
               ],
@@ -923,7 +923,7 @@
             },
             {
               "file": "OF-04.ORAS.AS.drprofile.json",
-              "sha256": "02324BE6D97E28879D9BA82E1B15B2DC435341050F85EFEEAAFB6CEC172C81F4",
+              "sha256": "A2A3A86E5B1964A54F73FF038BD015F4E76B13EB2C394F4DE5545FB3E6C72718",
               "titles": [
                 "AS"
               ],
@@ -962,7 +962,7 @@
           "documents": [
             {
               "file": "OF-04.SM.drprofile.json",
-              "sha256": "DC70CCEE6DAE05EC6BFF89717EDA7D996FBEEA6ECE738F6C79BE022ADCFC8A93",
+              "sha256": "A627C1217DA8E4DD4FB6385634326E9E9DAA16DF9D475E3818CE72D829FE6088",
               "titles": [
                 "S",
                 "M"
@@ -992,7 +992,7 @@
           "documents": [
             {
               "file": "OF-04.USUM.US.drprofile.json",
-              "sha256": "F50970B09D96944DF91A1954FB7165878F131A82BED386995909F07177AC7BAF",
+              "sha256": "47E0200DAF76316A06869D4CCEFEE347F25DCD0813CF63F0558A257BBA5D9340",
               "titles": [
                 "US"
               ],
@@ -1023,7 +1023,7 @@
             },
             {
               "file": "OF-04.USUM.UM.drprofile.json",
-              "sha256": "D944E59590C4A0EEE617FFE02E3D79B07798DCA40E6C8BDAB922AA5CBBCF6848",
+              "sha256": "925F2CC186979F658BCF72B9ED1299995C1CA0494D89615D2DD4890FA027C07C",
               "titles": [
                 "UM"
               ],
@@ -1069,7 +1069,7 @@
           "documents": [
             {
               "file": "OF-05.XY.X.drprofile.json",
-              "sha256": "90572FADC753E3111A391467DB08165C4E4E86A4692D81002A6E188E821D4BC4",
+              "sha256": "A657C647E02BF7AEAAA74FD791CFCAFC0C5D4F040C9FDBCC48B8FD9C4ACC0ED2",
               "titles": [
                 "X"
               ],
@@ -1096,7 +1096,7 @@
             },
             {
               "file": "OF-05.XY.Y.drprofile.json",
-              "sha256": "8BA054504B1990CE17080084FFF0BA3B013702D4428009AA1FF83634C1B9D6FE",
+              "sha256": "5E08F7D15CE88A0A6AF4E2DBAD3FEC1D5C309550F1C59A676140267BFD0A55B0",
               "titles": [
                 "Y"
               ],
@@ -1133,7 +1133,7 @@
           "documents": [
             {
               "file": "OF-05.ORAS.OR.drprofile.json",
-              "sha256": "A5326163B5E49F663786B08743C5E1D701C73702F91BEEBF7546E41AF62BC0E4",
+              "sha256": "9F11B34F048758F86A512A890450B207DCDCDA6E5CD72C4BCFDA7F28583F854B",
               "titles": [
                 "OR"
               ],
@@ -1161,7 +1161,7 @@
             },
             {
               "file": "OF-05.ORAS.AS.drprofile.json",
-              "sha256": "9EAA50FA17B0DCAE06E18641532DA85C24DFE120E2FBE2674F892F221D301539",
+              "sha256": "FD5B2C255E14F40D19D15C4B18353DF3AF9B4ED9EE893D066B2CC9DEED27E7D8",
               "titles": [
                 "AS"
               ],
@@ -1200,7 +1200,7 @@
           "documents": [
             {
               "file": "OF-05.SM.drprofile.json",
-              "sha256": "576C7437F7538C345BA12CFB62533EB1F37BE3EA8AD2AA1F04D106B410E65DE2",
+              "sha256": "AEE9C8A32EA4C5C6CA46BC9366FA4A7C0F042FCA11220675D6C71B80F2A7E10E",
               "titles": [
                 "S",
                 "M"
@@ -1230,7 +1230,7 @@
           "documents": [
             {
               "file": "OF-05.USUM.US.drprofile.json",
-              "sha256": "5674A5FC81CD50B6DFC7C6EA973895EAAD49E11019FC20BEA7A2416D43F5A6BD",
+              "sha256": "854FEC61B5C71653F64322F0EA4ECBABB7DDF8F358E17197C6449B62F42B7A5E",
               "titles": [
                 "US"
               ],
@@ -1261,7 +1261,7 @@
             },
             {
               "file": "OF-05.USUM.UM.drprofile.json",
-              "sha256": "4F37D1D1C60F53E12F45EBF3072C29746514C000820C5F899E66DA8D375656F3",
+              "sha256": "A45FB38D8352DF60BC4990D8F6495E3F273A6F494ADA5C904E65D5E04345579E",
               "titles": [
                 "UM"
               ],

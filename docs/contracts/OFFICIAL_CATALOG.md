@@ -2,7 +2,7 @@
 
 Contrato de la aplicación para distribuir perfiles oficiales. No forma parte de [Profile V2](PROFILE_V2.md) ni lo modifica: cada perfil oficial es un documento Profile V2 ordinario, y este manifiesto lo describe, lo protege con su SHA-256 y elige qué documento y qué operaciones corresponden a un proyecto.
 
-**Estado:** el servicio de carga, validación y selección, comprobado con datos sintéticos (`--official-catalog-only`); el catálogo real en `profiles/official/`: OF-03 desde P2.2-C y los otros siete perfiles de Preview 5 desde P2.2-I (`2026.12-of05`), y su distribución dentro de la aplicación con la sección «Oficiales» del gestor de perfiles (P2.2-D). Código: `OfficialCatalog.cs` (`3DS.Progressive.App/Services`) y `ProfileManagerView.cs`.
+**Estado:** el servicio de carga, validación y selección, comprobado con datos sintéticos (`--official-catalog-only`); el catálogo real en `profiles/official/`: OF-03 desde P2.2-C y los otros siete perfiles de Preview 5 desde P2.2-I (`2026.12-of05`; complementos en `2026.12-of06`, curvas de OF-04 y OF-05 en `2026.12-of07`), y su distribución dentro de la aplicación con la sección «Oficiales» del gestor de perfiles (P2.2-D). Código: `OfficialCatalog.cs` (`3DS.Progressive.App/Services`) y `ProfileManagerView.cs`.
 
 ## Distribución
 
@@ -107,7 +107,7 @@ El resultado es el documento, las identidades seleccionadas en el orden del docu
 
 ## Perfiles incluidos
 
-`profiles/official/` contiene el manifiesto del catálogo `2026.12-of06` y los documentos de ocho perfiles, para la versión de la aplicación del manifiesto. OF-09 y OF-10 (tabla de tipos inversa) y el complemento de tabla inversa quedan fuera hasta la prueba jugable de la tabla de tipos.
+`profiles/official/` contiene el manifiesto del catálogo `2026.12-of07` y los documentos de ocho perfiles, para la versión de la aplicación del manifiesto. OF-09 y OF-10 (tabla de tipos inversa) y el complemento de tabla inversa quedan fuera hasta la prueba jugable de la tabla de tipos.
 
 | Perfil | XY | ORAS | SM | USUM |
 | --- | --- | --- | --- | --- |
@@ -141,10 +141,19 @@ La selección por defecto de OF-03 es la de `2026.12-of04`, operación por opera
 - En X, Y, Rubí Omega y Zafiro Alfa, el alcance de `field-items.randomize` deja fuera las posiciones con Caramelo Raro, que se conservan.
 
 OF-04 (curva Suave) y OF-05 (curva Exigente) son OF-03 con los seis tramos de BST, la tabla de Move Power (entrenadores y `PowerCaps` de Level Up), la potencia de curva de X/Y y la distancia con los entrenadores anteriores de su curva, la guardia de historia Gen7 y estos cambios:
-- Player Level Caps en X/Y y USUM, en el bloque de calidad de vida (antes de todo lo aleatorio) y sincronizado con los topes que usará el motor de entrenadores, leídos del juego limpio. Detrás de los entrenadores, su precondición sobre `static.crr` en X/Y registraría los CRO de los regalos y estáticos aleatorios y otra semilla la rompería.
+- Player Level Caps en X/Y y USUM, en el bloque de calidad de vida (antes de todo lo aleatorio) y calculado sobre el juego limpio (ver «Topes del jugador»). Detrás de los entrenadores, su precondición sobre `static.crr` en X/Y registraría los CRO de los regalos y estáticos aleatorios y otra semilla la rompería.
 - Catch Zones en X/Y y ORAS.
 - OF-04: experiencia al 150 %; movimientos mejorados y Smart Items solo en jefes; sin seis Pokémon obligatorios.
 - OF-05: IV e IA máximos, seis Pokémon, movimientos, objetos (calidad competitiva) y estadísticas mejorados en todas las categorías, evolución completa desde el nivel 35, niveles +10 % y, en Gen6, tiendas sin Cápsula Habilidad. El último tramo de BST es 51–100 con 500–720: el editor no tiene un séptimo tramo para dejar libre el BST desde el nivel 60.
+
+Desde `2026.12-of07` (D-06):
+- **Suave:** todos sus tramos de BST quedan por debajo de los de Estándar. Cambian los tres últimos: 31–40 con 300–480, 41–50 con 340–530 y 51–100 con 380–640.
+- **Exigente:** el tramo 21–30 empieza más abajo (300–470, antes 310–480) para suavizar el paso desde el nivel 20. El resto no cambia.
+- Cambian solo los documentos de OF-04 y OF-05: los salvajes y los entrenadores y, en OF-05, los topes del jugador. Los demás perfiles, con sus complementos y sus entradas del manifiesto, se copian byte a byte.
+
+**Topes del jugador.** OF-04 usa los ases de los jefes del juego limpio. OF-05 sube los niveles un 10 %, así que cada tope es el nivel más alto del equipo que el motor de entrenadores da a ese jefe con las opciones del perfil: incluye el +10 %, su redondeo (hacia abajo) y, en Gen7, la guardia de historia. La autoría ejecuta el motor sobre el juego limpio, sin escribir nada, con dos semillas que deben dar los mismos niveles: los topes no dependen de la semilla. Después de aplicar los entrenadores, comprueba cada tope con el nivel real del jefe.
+
+En USUM, las pruebas no tienen entrenador y conservan el nivel fijo de la tabla, salvo que supere el del siguiente jefe: como un tope nunca baja, arrastraría a todos los siguientes. Solo ocurre en la última prueba, que pasa de 66 a 60. Ultra Necrozma conserva su nivel, 60, y por eso los dos jefes que le siguen tienen tope 60 con un nivel máximo de 59.
 
 OF-01 y OF-06 mantienen las especies de los entrenadores (`CHK_RandomPKM=0`, con «Megaevoluciones de historia» desactivado en Gen6) y solo cambian movimientos, objetos y estadísticas. En USUM el motor deja siempre un solo Pokémon en el primer combate de Hau.
 
@@ -152,7 +161,7 @@ En Sol/Luna y Ultra Sol/Ultra Luna, las MT, los tutores y las tiendas de OF-02 y
 
 ### Complementos (`2026.12-of06`)
 
-Cada complemento añade operaciones que ya estaban en el documento; la selección por defecto no cambia. OF-04, OF-05, OF-07 y OF-08 no tienen complementos y conservan sus documentos de `2026.12-of05`.
+Cada complemento añade operaciones que ya estaban en el documento; la selección por defecto no cambia. OF-04, OF-05, OF-07 y OF-08 no tienen complementos; OF-07 y OF-08 conservan sus documentos de `2026.12-of05`.
 
 | Perfil | Complemento | Familias | Qué añade |
 | --- | --- | --- | --- |
@@ -214,7 +223,7 @@ Los documentos se generan con el runner, nunca con la aplicación:
 
 Las dos carpetas son nuevas. Cada título es una extracción limpia, que solo se lee.
 
-Los perfiles sin complementos se generan como antes, o se reutilizan con `DR_OFFICIAL_AUTHOR_REUSE`. Los perfiles con complementos parten del catálogo del repositorio (se acepta el formato 1). Para cada documento:
+Cada versión genera solo los perfiles de `OfficialCatalogAuthoring.Authored` (en `2026.12-of07`, OF-04 y OF-05). Los demás se copian del catálogo del repositorio con su entrada del manifiesto, byte a byte, y la autoría lo comprueba. En los generados comprueba que las operaciones y su orden no cambian y que solo cambia la configuración de los tipos previstos. Se pueden reutilizar con `DR_OFFICIAL_AUTHOR_REUSE`. Al generar un perfil con complementos, se parte del catálogo del repositorio (se acepta el formato 1). Para cada documento:
 1. Copia la extracción y aplica el perfil con los editores en orden canónico, con semillas derivadas de una maestra fija.
 2. En OF-01 y OF-06, compara los equipos antes y después: cada ranura original conserva especie, forma y nivel, y los movimientos cambian (D-10).
 3. Construye el perfil desde el historial.
@@ -231,7 +240,7 @@ La evidencia (solo OF-03), sobre copias de los ocho títulos:
 - comprueba que un documento de un solo título se rechaza en el otro;
 - en SM y USUM, comprueba que la plantilla con `CurrentAceLevel` 0 da los mismos bytes que la capturada.
 
-`--official-catalog-manager` aplica los ocho perfiles desde el gestor en X, Rubí Omega, Sol y Ultra Luna. Para los perfiles con complementos, aplica también cada complemento por separado y todos a la vez si son compatibles.
+`--official-catalog-manager` aplica los ocho perfiles desde el gestor en X, Rubí Omega, Sol y Ultra Luna (con `DR_OFFICIAL_MANAGER_ONLY`, solo los indicados). Para los perfiles con complementos, aplica también cada complemento por separado y todos a la vez si son compatibles.
 
 ## Límites
 

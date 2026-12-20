@@ -52,6 +52,10 @@ internal static class OfficialCatalogRuntimeChecks
         var profiles=OfficialCatalogAuthoring.Profiles;
         check(catalog.Manifest.CatalogVersion==OfficialCatalogAuthoring.CatalogVersion&&catalog.Manifest.Profiles.Select(p=>p.Key).SequenceEqual(profiles.Select(p=>p.Key)),
             "Real catalog: "+OfficialCatalogAuthoring.CatalogVersion+" with "+string.Join(", ",profiles.Select(p=>p.Key))+" ("+string.Join(", ",catalog.Manifest.Profiles.Select(p=>p.Key))+")");
+        // P2.2-K (D-06): Soft below Standard and Standard below Hard in every BST row.
+        (int Min,int Max)[] standard=[(180,320),(220,380),(280,450),(320,500),(380,560),(420,680)];
+        check(OfficialCatalogAuthoring.Soft.Bst!.Zip(standard).All(x=>x.First.MinBst<=x.Second.Min&&x.First.MaxBst<x.Second.Max)&&
+            OfficialCatalogAuthoring.Hard.Bst!.Zip(standard).All(x=>x.First.MinBst>x.Second.Min&&x.First.MaxBst>x.Second.Max),"Real catalog: Soft below Standard below Hard in the six BST rows");
         foreach(var profile in profiles)
         {
             var entry=catalog.Manifest.Profiles.SingleOrDefault(p=>p.Key==profile.Key);
@@ -101,6 +105,7 @@ internal static class OfficialCatalogRuntimeChecks
             case "OF-04" or "OF-05":
                 Curve(check,path,d,doc,profile.Key=="OF-04"?OfficialCatalogAuthoring.Soft:OfficialCatalogAuthoring.Hard);
                 check(types.Contains("patch.player-level-caps")==(doc.Family is "XY" or "USUM"),doc.File+": Player Level Caps only in X/Y and USUM");
+                if(types.Contains("patch.player-level-caps"))Caps(check,Op("patch.player-level-caps")!,doc,profile.Key=="OF-05");
                 check(types.Contains("patch.catch-zones")==(doc.Family is "XY" or "ORAS"),doc.File+": Catch Zones only in Gen6");
                 check(types.Contains("patch.rare-candy")==(doc.Family=="USUM"||doc.Source=="OR")&&types.Contains("patch.persistent-items")==(doc.Family is "XY" or "USUM"),
                     doc.File+": Rare Candy and Persistent Items where they are supported");
@@ -125,6 +130,21 @@ internal static class OfficialCatalogRuntimeChecks
                 break;
         }
         check(profile.Key is "OF-03" or "OF-04" or "OF-05"||!File.ReadAllText(path).Contains("\\u0022StoryGuard\\u0022:true",StringComparison.Ordinal),doc.File+": no story guard outside the progressive profiles");
+    }
+
+    /// <summary>
+    /// P2.2-K: the player's caps. OF-04 keeps those of the clean game; OF-05 carries the aces the trainer engine gives each boss at +10 % (the
+    /// authoring checks them against the applied trainers), so they are above those of OF-04 at every milestone with a trainer except where a
+    /// trial's fixed level lifted OF-04's.
+    /// </summary>
+    private static void Caps(Action<bool,string> check,ProfileV2Operation op,OfficialCatalogAuthoring.Doc doc,bool scaled)
+    {
+        int[] caps=doc.Family=="XY"?op.Config["Parameters"]!["Caps"]!.GetValue<string>().Split(',').Select(int.Parse).ToArray():
+            op.Config["Settings"]!["Table"]!["Entries"]!.AsArray().Select(e=>e!["Cap"]!.GetValue<int>()).ToArray();
+        // X/Y: the aces at the engine's rounding (truncated). USUM: the story guard also moves Guzma, Lusamine and Gladion.
+        int[] expected=doc.Family=="XY"?GameXYPlayerCapsService.OriginalAces.Select(a=>scaled?(int)(a*1.10m):a).ToArray():
+            scaled?[14,17,24,26,29,30,40,42,46,48,48,59,60,60,60,60,62,62,62,62,66]:[14,16,24,26,29,29,40,42,42,44,47,59,60,66,66,66,66,66,66,66,66];
+        check(caps.SequenceEqual(expected),doc.File+": player caps "+(scaled?"equal to the +10 % aces":"of the clean game")+" ("+string.Join(", ",caps)+")");
     }
 
     /// <summary>P2.2-J: what each add-on adds in the document, or the variant it composes (D-05).</summary>
