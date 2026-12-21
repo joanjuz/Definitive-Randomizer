@@ -6,7 +6,7 @@ using ThreeDS.Progressive.Models;
 namespace ThreeDS.Progressive.Services.Switch;
 
 /// <summary>Adapts NX storage to the exact editor contract used by CTR. The shared view never writes ROM files.</summary>
-internal sealed partial class SwordShieldRecordEditor:ITemplateProjectEditor,IProjectEditor,IOptionTemplateProjectEditor,IOptionTemplatePresentation,ITrainerEditorPresentation,ITableEditorPresentation,IEconomyEditor,ITrainerTableMetadata,IContextualRecordEditor
+internal sealed partial class SwordShieldRecordEditor:ITrainerMovePowerEditor,ITemplateProjectEditor,IProjectEditor,IOptionTemplateProjectEditor,IOptionTemplatePresentation,ITrainerEditorPresentation,ITableEditorPresentation,IEconomyEditor,ITrainerTableMetadata,IContextualRecordEditor
 {
     // E03/E04: the 3DS «Template de evoluciones», only in the evolution editor (an empty label hides the button elsewhere).
     public string TemplateButton=>_section==SwordShieldDataSection.Evolutions?"Template de evoluciones":"";

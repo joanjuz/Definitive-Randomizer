@@ -4,6 +4,10 @@ using ThreeDS.Progressive.Models;
 namespace ThreeDS.Progressive.Services.Switch;
 internal sealed partial class SwordShieldRecordEditor
 {
+    // Progressive Move Power table of the session (3DS ITrainerMovePowerEditor): edited below the option, kept while the editor lives.
+    private IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> _movePowerRanges=pk3DS.Core.Randomizers.TrainerMovePowerTable.Default;
+    public IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> GetMovePowerRanges()=>_movePowerRanges;
+    public void SetMovePowerRanges(IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> ranges){var errors=pk3DS.Core.Randomizers.TrainerMovePowerTable.Validate(ranges);if(errors.Count>0)throw new ArgumentException(string.Join(" ",errors));_movePowerRanges=ranges.ToArray();}
     public TrainerRuleIdentity TrainerIdentity(int id)=>new(id,_project.TrainerKind(id),_project.TrainerName(id),_cells.Where(c=>c.Entry==id&&c.Field=="Nivel").Max(c=>c.Value));
     internal IReadOnlyDictionary<int,int> CapPreset => DivineSwordCaps.ForTitle(_project.Identity.TitleId);
     private EditorField[] CategoryFields(string prefix)=>new[]{Flag(prefix+"Normal","Normales",true),Flag(prefix+"Important","Importantes",true),Flag(prefix+"Boss","Líderes de gimnasio",true)};
@@ -29,6 +33,9 @@ internal sealed partial class SwordShieldRecordEditor
             new("Better Movesets",new[]{Flag("GlobalMoves.Better","Better Movesets",false),Flag("GlobalMoves.IncludeTMs","Incluir MT y TR compatibles",false)}.Concat(CategoryFields("GlobalMoves.Better")).ToArray()),
             new("Ataque más fuerte",new[]{Flag("GlobalMoves.StrongStat","Usar el ataque más fuerte",false),new EditorField("GlobalMoves.Tolerance","Tolerancia mixto",15,0,255)}.Concat(CategoryFields("GlobalMoves.Strong")).ToArray()),
             new("Movimientos y reglas",new[]{Flag("GlobalMoves.Status","Permitir movimientos de estado",true),Flag("GlobalMoves.STAB","Priorizar STAB",true),new EditorField("GlobalMoves.Ban","Movimiento prohibido · 0 = ninguno",0,0,826)}),
+            // 3DS P4 (same keys and labels as the Gen6/7 trainer editor; the table below the option is the shared one).
+            new("Progressive Move Power",new[]{Flag("GlobalMoves.MovePower","Progressive Move Power · limitar la potencia de los movimientos según el nivel final",false),
+                Flag("GlobalMoves.MovePowerGuarantee","Garantizar al menos un movimiento ofensivo · si un Pokémon se queda sin ataques válidos, se le asigna excepcionalmente un ataque ajeno a su conjunto natural (respeta la potencia máxima)",false)}),
             new("Potencia mínima",new[]{new EditorField("GlobalMoves.Power","Potencia mínima · 0 = sin mínimo",0,0,255)}.Concat(CategoryFields("GlobalMoves.Power")).ToArray()),
             new("Objetos equipados",new[]{Flag("GlobalItems.Smart","Smart Items",false)}.Concat(new[]{"Normal","Important","Boss"}.SelectMany((category,index)=>new[]{Flag("GlobalItems."+category,new[]{"Normales","Importantes","Líderes de gimnasio"}[index],true),new EditorField("GlobalItems.Quality"+category,"Calidad · "+new[]{"Normales","Importantes","Líderes de gimnasio"}[index],2,0,2,new[]{new MoveChoice(0,"Normal"),new(1,"Relevantes"),new(2,"Competitivos")})})).ToArray()),
             new("BST progresivo",new[]{Flag("CHK_BST","Especies con BST similar",true),Flag("CHK_ProgressiveBST","Usar rangos Progressive BST por nivel",false)}),
@@ -60,9 +67,10 @@ internal sealed partial class SwordShieldRecordEditor
         var extras=parity?new SwordShieldTrainerExtras(V("CHK_TypeTheme")==1,V("CHK_6PKM")==1,V("CHK_ForceFullyEvolved")==1,V("NUD_ForceFullyEvolved",50),V("CHK_MaxDiffPKM")==1,V("CHK_RandomAbilities")==1,
             V("CHK_RandomItems")==1,V("CHK_NoFixedDamage")==1,V("CHK_MaxAI")==1,V("CHK_RandomShiny")==1,V("NUD_Shiny",3),V("CHK_RandomClass")==1,V("CHK_IgnoreSpecialClass",1)==1){NoGigantamax=V("CHK_NoGigantamax")==1,NoDynamax=V("CHK_NoDynamax")==1}:null;
         var filter=parity?new SwordShieldSpeciesFilter(Enumerable.Range(1,8).Where(g=>V("CHK_G"+g,1)==1).Aggregate(0,(m,g)=>m|1<<g),V("CHK_L",1)==1,V("CHK_E",1)==1):null;
-        var config=new SwordShieldGameplayOptions(seed,Trainers:extras is not null||V("Species")==1||rules.NeedsMoves||rules.SmartItems||rules.LevelPercent!=100||rules.Levels.Count>0||rules.DoubleBattleChance>0||rules.StoryScaling,SimilarBst:V("CHK_BST")==1){ProgressiveBst=V("CHK_ProgressiveBST")==1,BstRanges=ranges,RandomizeTrainerSpecies=V("Species")==1,TrainerRules=rules,TrainerScope=scope.ToArray(),TrainerExtras=extras,SpeciesFilter=filter,
+        var config=new SwordShieldGameplayOptions(seed,Trainers:extras is not null||V("Species")==1||V("GlobalMoves.MovePower")==1||rules.NeedsMoves||rules.SmartItems||rules.LevelPercent!=100||rules.Levels.Count>0||rules.DoubleBattleChance>0||rules.StoryScaling,SimilarBst:V("CHK_BST")==1){ProgressiveBst=V("CHK_ProgressiveBST")==1,BstRanges=ranges,RandomizeTrainerSpecies=V("Species")==1,TrainerRules=rules,TrainerScope=scope.ToArray(),TrainerExtras=extras,SpeciesFilter=filter,
             // P08: the 3DS trainer randomizer always draws the form of a new species; the option admits battle forms and fusions.
-            Forms=values.ContainsKey("CHK_RandomMegaForm")?new SwordShieldFormOptions(true,true,V("CHK_RandomMegaForm")==1):null};
+            Forms=values.ContainsKey("CHK_RandomMegaForm")?new SwordShieldFormOptions(true,true,V("CHK_RandomMegaForm")==1):null,
+            MovePower=V("GlobalMoves.MovePower")==1?new SwordShieldMovePowerOptions(_movePowerRanges,V("GlobalMoves.MovePowerGuarantee")==1):null};
         var data=_project.PreviewGameplay(config);var changes=data.Result.Changes.Select(c=>new BatchChange(0,c.Location,c.Field,c.Before.ToString(CultureInfo.InvariantCulture),c.After.ToString(CultureInfo.InvariantCulture))).ToArray();
         var proposal=new EditorProposal(_owner,"Randomizar entrenadores",(int)seed,Array.Empty<FileChange>(),changes,new Dictionary<string,string>{{"Platform","SWSH"},{"Seed",seed.ToString(CultureInfo.InvariantCulture)},{"Warnings",string.Join("\n",data.Result.Warnings)},{"WarningCount",data.Result.Warnings.Count.ToString(CultureInfo.InvariantCulture)}});_trainerProposals.Add(proposal,data);return proposal;
     }

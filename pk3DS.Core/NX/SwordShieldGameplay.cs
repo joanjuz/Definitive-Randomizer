@@ -19,6 +19,8 @@ public sealed record SwordShieldGameplayOptions(uint Seed, bool Trainers=false, 
     public SwordShieldFormOptions? Forms { get; init; }
     // W08: Max Raid Battles (nest_hole_encount.bin), as pkNX «Randomize Raids». Null = raids untouched.
     public SwordShieldRaidOptions? Raids { get; init; }
+    // 3DS Progressive Move Power (P4): trainer moves limited by power according to the final level. Null = moves untouched.
+    public SwordShieldMovePowerOptions? MovePower { get; init; }
     public IReadOnlyList<string>? WorldScope {get;init;}
     public IReadOnlyList<int>? TrainerScope { get; init; }
     public bool FillEmptyEncounters {get;init;}
@@ -106,6 +108,8 @@ public static class SwordShieldGameplay
             int[] damaging=extras is {NeedsMoves:true}?SwordShieldDataEditor.Read(SwordShieldDataSection.Moves,source,personal).GroupBy(c=>c.Entry).Where(g=>g.Key is not (SwordShieldTrainerRules.DragonRage or SwordShieldTrainerRules.SonicBoom)&&g.First(c=>c.Field=="Categoría").Value!=0&&g.First(c=>c.Field=="Potencia").Value>0).Select(g=>g.Key).Intersect(SwordShieldDataEditor.UsableMoves(source)).OrderBy(m=>m).ToArray():Array.Empty<int>();
             int[] heldItems=AllowedItems.Where(i=>i>16).OrderBy(i=>i).ToArray();
             int[] classPool=extras is {RandomClass:true}?SwordShieldTrainerRules.ClassPool(paths.Select(p=>(int)BinaryPrimitives.ReadUInt16LittleEndian(Get(p.Replace("/trainer_poke/","/trainer_data/",StringComparison.Ordinal).Replace("trainer_poke_","trainer_data_",StringComparison.Ordinal)))),extras.IgnoreSpecialClasses):Array.Empty<int>();
+            var powerFilter=options.MovePower is {} power?new pk3DS.Core.Randomizers.TrainerMovePowerFilter(power.Ranges,SwordShieldMovePower.MoveData(source)){GuaranteeOffensive=power.GuaranteeOffensive}:null;
+            byte[]? learnTable=powerFilter is null?null:Get(SwordShieldDataEditor.LearnPath);
             int? ConfiguredCap(IReadOnlyList<int> milestones)=>milestones.Select(m=>options.TrainerRules.Levels.FirstOrDefault(l=>l.TrainerId==m)?.Level).Where(l=>l is not null).Min();
             foreach(string path in paths)
             {
@@ -177,9 +181,26 @@ public static class SwordShieldGameplay
                     if(extras.RandomClass&&classPool.Length>0&&!SwordShieldTrainerRules.BlacklistedClasses.Contains(trainerClass)&&!(extras.IgnoreSpecialClasses&&SwordShieldTrainerRules.SpecialClasses.Contains(trainerClass)))
                     {int chosen=classPool[Pick(options.Seed,path+"/class",classPool.Length)];if(chosen!=trainerClass){BinaryPrimitives.WriteUInt16LittleEndian(EditHeader(),(ushort)chosen);Change(headerPath,"Entrenador #"+id,"Clase",trainerClass,chosen);}}
                 }
+                if(powerFilter is not null)
+                {
+                    for(int i=0;i<count;i++)
+                    {
+                        var mon=output.AsSpan(i*32,32);int species=BinaryPrimitives.ReadUInt16LittleEndian(mon[0x0C..]),monForm=BinaryPrimitives.ReadUInt16LittleEndian(mon[0x0E..]),level=BinaryPrimitives.ReadUInt16LittleEndian(mon[0x0A..]);
+                        string where=$"Equipo {Path.GetFileNameWithoutExtension(path)} · Pokémon {i+1}";
+                        int entry=entryMap.TryGetValue((species,monForm),out var e)?e.Index:entryMap.TryGetValue((species,0),out var b)?b.Index:species;
+                        var learned=SwordShieldMovePower.LearnedUpTo(learnTable!,entry,level);
+                        var before=new int[4];for(int m=0;m<4;m++)before[m]=BinaryPrimitives.ReadUInt16LittleEndian(mon[(0x12+m*2)..]);
+                        // Without moves the game uses the last four learned: the filter works on those, so the table also holds for them.
+                        var current=before.All(m=>m==0)?SwordShieldMovePower.Natural(learned):before;
+                        int slot=i;var after=powerFilter.Finalize(current,level,learned.Concat(current),1,null,where,c=>c[Pick(options.Seed,path+"/"+slot+"/emergency",c.Count)]);
+                        if(after.SequenceEqual(current))continue;
+                        for(int m=0;m<4;m++){Change(path,where,"Movimiento "+(m+1),before[m],after[m]);BinaryPrimitives.WriteUInt16LittleEndian(mon[(0x12+m*2)..],(ushort)after[m]);}
+                    }
+                }
                 if(files.TryGetValue(headerPath,out var finalHeader)&&finalHeader.AsSpan().SequenceEqual(header))files.Remove(headerPath);
                 if(!output.AsSpan().SequenceEqual(originalTeam))files.Add(path,output);
             }
+            if(powerFilter is not null){powerFilter.ThrowIfBlocked();foreach(string line in powerFilter.Diagnostics.Details.Take(20))warnings.Add("Progressive Move Power: "+line);}
         }
         if(options.VisibleEncounters||options.HiddenEncounters||options.Raids is not null)
         {
