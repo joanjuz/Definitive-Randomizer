@@ -13,6 +13,7 @@ internal static class SwitchEditorParityChecks
     {
         byte[] personal=SwordShieldChecks.Table();
         Moves(check,personal);
+        Events(check);
     }
 
     // Moves: 3DS «Randomizar movimientos» (types; physical/special only, status kept; Struggle/Curse protected) and «Modo Metrónomo».
@@ -41,6 +42,28 @@ internal static class SwitchEditorParityChecks
             check(proposal.Changes.All(c=>c.Id is not (165 or 174))&&!proposal.Changes.Any(c=>c.Id is 3 or 118&&c.Field=="Categoría"),"SwshMoves_EditorUsesThe3dsRules");
             var metro=editor.PreviewMetronome(editor.Entries.Select(e=>e.Id).ToArray());editor.Apply(metro);
             check(editor.HasMetronomeAction&&metro.Changes.Count>0&&metro.Changes.All(c=>c.Field=="PP"),"SwshMoves_MetronomeActionPreviewsAndApplies");
+        }
+        finally{try{Directory.Delete(temp,true);}catch(IOException){}}
+    }
+    // Statics/gifts/trades: the 3DS groups and choices; old templates (before these fields) still import.
+    private static void Events(Action<bool,string> check)
+    {
+        string temp=Path.Combine(Path.GetTempPath(),"swsh-events-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            string root=SwordShieldChecks.Fixture(temp,"Espada");string path=Path.Combine(root,"romfs",SwordShieldDataEditor.EventPath(SwordShieldDataSection.Gifts));Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllBytes(path,SwitchTableChecks.Gift(1));
+            var editor=new SwordShieldRecordEditor(SwordShieldProject.Open(root),SwordShieldDataSection.Gifts);
+            check(editor.RandomOptions.Select(g=>g.Name).SequenceEqual(["Especies permitidas","Alcance de randomización"]),"SwshEvents_EditorShowsThe3dsGroups");
+            var keys=editor.RandomOptions.SelectMany(g=>g.Fields).Select(f=>f.Key).ToArray();
+            check(new[]{"Enabled","BasicStarter","G1","G8","Legends","Events","SimilarBST","BST","NoLegendGifts","ScaleLevels","LevelScale","LevelFlat"}.All(keys.Contains)&&!keys.Contains("LegendToLegend"),"SwshEvents_GiftsShowTheirChoices");
+            var labels=editor.RandomOptions.SelectMany(g=>g.Fields).ToDictionary(f=>f.Key);
+            check(labels["Legends"].Label=="Permitir Pokémon legendarios"&&labels["BST"].Label=="Tolerancia BST (%) · 0 = libre"&&labels["BST"].Value==30&&labels["Enabled"].Value==1&&labels["LevelScale"].Max==300,"SwshEvents_LabelsAndDefaultsOf3ds");
+            string json=editor.CaptureOptions(EditorValues.Flatten(editor.RandomOptions));
+            var node=System.Text.Json.Nodes.JsonNode.Parse(json)!;node["Options"]=new System.Text.Json.Nodes.JsonObject{["Enabled"]=1,["SimilarBST"]=1,["ThreeStage"]=0};
+            editor.RestoreOptions(node.ToJsonString());var restored=EditorValues.Flatten(editor.RandomOptions);
+            check(restored["SimilarBST"]==1&&restored["G8"]==1&&restored["BST"]==30,"SwshEvents_OldTemplatesStillImport");
+            var proposal=editor.Preview(EditorValues.Flatten(editor.RandomOptions),editor.Entries.Select(e=>e.Id).ToArray());
+            check(proposal.Changes.All(c=>c.Field is "Especie" or "Forma" or "Gigantamax" or "Nivel"),"SwshEvents_EditorPreviewUsesTheEventEngine");
         }
         finally{try{Directory.Delete(temp,true);}catch(IOException){}}
     }

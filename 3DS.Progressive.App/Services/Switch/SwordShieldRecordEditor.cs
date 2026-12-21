@@ -69,13 +69,25 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
     {
         // The 3DS «Randomizar movimientos» choices and rules (status moves keep their category; Struggle and Curse stay).
         SwordShieldDataSection.Moves=>new[]{new EditorGroup("Movimientos",new[]{Flag("Types","Tipos de movimientos",true),Flag("Categories","Categoría física/especial (conservar movimientos de estado)",true)})},
-        SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts=>new[]{new EditorGroup(Title,new[]{Flag("Enabled","Randomizar especies",false),Flag("SimilarBST","Mantener BST similar",false)}),new EditorGroup("Iniciales",_section==SwordShieldDataSection.Gifts?new[]{Flag("ThreeStage","Iniciales con tres etapas evolutivas",false)}:Array.Empty<EditorField>())},
+        // The 3DS static/gift/trade editor groups, with the choices that apply to each Sword/Shield event table.
+        SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades=>EventOptions(_section),
         SwordShieldDataSection.Shops=>new[]{new EditorGroup("Tiendas",new[]{Flag("Enabled","Randomizar tiendas",false),Flag("SpecialShopsOnly","Solo randomizar tiendas especiales",true)})},
         SwordShieldDataSection.Machines=>new[]{new EditorGroup("Compatibilidad",new[]{Flag("Enabled","Randomizar compatibilidad",false),new EditorField("Percent","Probabilidad (%)",50,0,100)})},
         // SWSH-003: the very option groups of the 3DS evolution editor, so randomizing feels the same as in Gen6/7.
         SwordShieldDataSection.Evolutions=>GameEvolutionService.Options,
         _=>new[]{new EditorGroup(Title,new[]{Flag("Enabled","Randomizar "+Title.ToLowerInvariant(),false)})},
     };
+    private static IReadOnlyList<EditorGroup> EventOptions(SwordShieldDataSection section)
+    {
+        var species=new List<EditorField>{Flag("Enabled","Randomizar especies",true)};
+        if(section==SwordShieldDataSection.Gifts){species.Add(Flag("BasicStarter","Iniciales básicos en los tres regalos iniciales",false));species.Add(Flag("ThreeStage","Iniciales con tres etapas evolutivas",false));}
+        for(int g=1;g<=8;g++)species.Add(Flag("G"+g,"Generación "+g,true));
+        species.AddRange([Flag("Legends","Permitir Pokémon legendarios",true),Flag("Events","Permitir Pokémon de evento",true),Flag("SimilarBST","Limitar especies por BST similar",false),new EditorField("BST","Tolerancia BST (%) · 0 = libre",30,0,100)]);
+        species.Add(section==SwordShieldDataSection.Statics?Flag("LegendToLegend","Reemplazar legendarios por legendarios",false):Flag("NoLegendGifts","Bloquear legendarios en regalos e intercambios",true));
+        return [new EditorGroup("Especies permitidas",species),new EditorGroup("Alcance de randomización",[Flag("ScaleLevels","Modificar niveles",false),new EditorField("LevelScale","Multiplicar niveles (%)",100,10,300),new EditorField("LevelFlat","Sumar niveles",0,-100,100)])];
+    }
+    private static SwordShieldEventOptions EventConfig(IReadOnlyDictionary<string,int> o)=>new(o["Enabled"]==1,Enumerable.Range(1,8).Where(g=>o["G"+g]==1).Aggregate(0,(m,g)=>m|1<<g),o["Legends"]==1,o["Events"]==1,
+        o["SimilarBST"]==1,o["BST"],o.GetValueOrDefault("LegendToLegend")==1,o.GetValueOrDefault("NoLegendGifts")==1,o.GetValueOrDefault("BasicStarter")==1,o["ScaleLevels"]==1,o["LevelScale"],o["LevelFlat"]);
     private static SwordShieldEvolutionOptions EvolutionOptions(IReadOnlyDictionary<string,int> o)=>new(o["Operation"],o["OriginalBST"]==1,o["Experience"]==1,o["Type"]==1,o["Legends"]==1,o["Events"]==1,
         o["Species"]==1,o["BST"],o["Trade"]==1,o["TradeLevel"]);
     internal bool HasTradeEvolutionAction=>_section==SwordShieldDataSection.Evolutions;
@@ -98,6 +110,7 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
         if(UsesTrainerLayout)return PreviewTrainers(options,scope);
         EditorValues.Validate(RandomOptions,options);uint seed=SwitchSeed.New32()&int.MaxValue;bool enabled=options.GetValueOrDefault("Enabled")==1||options.GetValueOrDefault("Trade")==1||options.GetValueOrDefault("Types")==1||options.GetValueOrDefault("Categories")==1;
         var config=new SwordShieldDataOptions(seed,options.GetValueOrDefault("Trade")==1,options.GetValueOrDefault("Percent",50),options.GetValueOrDefault("Types")==1,options.GetValueOrDefault("Categories")==1,options.GetValueOrDefault("SimilarBST")==1,options.GetValueOrDefault("ThreeStage")==1,options.GetValueOrDefault("SpecialShopsOnly",1)==1);
+        if(_section is SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades){enabled=true;config=config with{Event=EventConfig(options)};}
         if(_section==SwordShieldDataSection.Moves)config=metronome?new SwordShieldDataOptions(seed){Metronome=true}:config with{ClassicMoves=true};
         enabled|=metronome;
         if(_section==SwordShieldDataSection.Evolutions){enabled=true;config=legacyTrade?new SwordShieldDataOptions(seed,RemoveTradeEvolutions:true):config with{RemoveTradeEvolutions=false,Evolution=EvolutionOptions(options)};}

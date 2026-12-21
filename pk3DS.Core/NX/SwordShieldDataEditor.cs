@@ -24,6 +24,8 @@ public sealed record SwordShieldDataOptions(uint Seed,bool RemoveTradeEvolutions
     public bool ClassicMoves {get;init;}
     // «Modo Metrónomo» of the 3DS editor: Metronome 40 PP, Tackle 1 PP, every other move 0 PP.
     public bool Metronome {get;init;}
+    // SWSH events with the 3DS static/gift/trade options. Null keeps the earlier randomizer (any present species, ±20 % BST).
+    public SwordShieldEventOptions? Event {get;init;}
     // Level Up options of the 3DS view (SwordShieldLearnsets.Randomize). The defaults keep the original randomizer, so old templates replay the same.
     public int LearnStabPercent {get;init;}=-1;
     public int LearnExpandTo {get;init;}
@@ -171,6 +173,24 @@ public static class SwordShieldDataEditor
         // Conservative DLC gift protection until their species-dependent story scripts are validated.
         var protectedGifts=section==SwordShieldDataSection.Gifts?rows.Where(c=>c.Field=="Especie"&&c.Value is 891 or 896 or 897).Select(c=>c.Entry).ToHashSet():new HashSet<int>();
         var specialShops=section==SwordShieldDataSection.Shops&&options.SpecialShopsOnly?(options.SpecialShopEntries??SwordShieldShopClassification.SpecialShopIds(files[ShopPath])).ToHashSet():null;
+        if(options.Event is {} ev&&section is SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades)
+        {
+            // The 3DS static/gift/trade rules: filtered pool per event, form and Gigantamax cleared when the species changes, optional level scaling.
+            var eventEdits=new Dictionary<string,int>();bool received=section!=SwordShieldDataSection.Statics;
+            foreach(var g in rows.GroupBy(c=>c.Entry))
+            {
+                if(protectedGifts.Contains(g.Key))continue;var sp=g.FirstOrDefault(c=>c.Field=="Especie");if(sp is null)continue;
+                if(ev.Species)
+                {
+                    bool starter=section==SwordShieldDataSection.Gifts&&(options.StarterEntries?.Contains(g.Key)??(sp.Value is 810 or 813 or 816));
+                    var pool=options.ThreeStageStarters&&starter&&!ev.BasicStarter?starterPool:SwordShieldEvents.Pool(sp.Value,received,starter,ev,personalEntries);
+                    int species=pool[Pick(sp.Key,pool.Length)];
+                    if(species!=sp.Value){eventEdits[sp.Key]=species;foreach(var extra in g.Where(c=>c.Field is "Forma" or "Gigantamax"&&c.Value!=0))eventEdits[extra.Key]=0;}
+                }
+                var lv=g.FirstOrDefault(c=>c.Field=="Nivel");if(lv is not null){int level=SwordShieldEvents.Level(lv.Value,ev);if(level!=lv.Value)eventEdits[lv.Key]=level;}
+            }
+            return Edit(section,files,personal,eventEdits.Select(p=>new SwordShieldDataEdit(p.Key,p.Value)).ToArray());
+        }
         foreach(var c in rows){if(protectedGifts.Contains(c.Entry)||specialShops is not null&&!specialShops.Contains(c.Entry))continue;int? value=null;switch(section){case SwordShieldDataSection.Moves:if(options.Metronome){if(c.Field=="PP")value=c.Entry==118?40:c.Entry==33?1:0;break;}if(options.ClassicMoves){if(c.Entry is 165 or 174)break;if(c.Field=="Tipo"&&options.RandomTypes)value=Pick(c.Key,c.Max+1);else if(c.Field=="Categoría"&&options.RandomCategories&&c.Value>0)value=1+Pick(c.Key,2);break;}if(c.Field=="Tipo"&&options.RandomTypes||c.Field=="Categoría"&&options.RandomCategories)value=Pick(c.Key,c.Max+1);break;case SwordShieldDataSection.Learnsets:if(c.Field=="Movimiento")value=moves[Pick(c.Key,moves.Length)];break;case SwordShieldDataSection.Evolutions:if(options.RemoveTradeEvolutions){var method=rows.First(x=>x.Resource==c.Resource&&x.Slot==c.Slot&&x.Field=="Método");if(method.Value is 5 or 6 or 7)value=c.Field switch{"Método"=>4,"Argumento"=>0,"Nivel"=>37,_=>(int?)null};}else if(c.Field=="Especie"){var candidates=terminals.Where(s=>s!=c.Entry).ToArray();if(candidates.Length==0)throw new InvalidDataException("Sin destinos de evolución seguros.");value=candidates[Pick(c.Key,candidates.Length)];}else if(c.Field=="Forma")value=0;break;case SwordShieldDataSection.Machines:value=Pick(c.Key,100)<options.CompatibilityPercent?1:0;break;case SwordShieldDataSection.Items:if(c.Value>0&&SwordShieldGameplay.IsAllowedItem(c.Entry))value=1+Pick(c.Key,Math.Min(50000,c.Max));break;case SwordShieldDataSection.Shops:if(SwordShieldGameplay.IsAllowedItem(c.Value)){var candidates=Enumerable.Range(1,1607).Where(SwordShieldGameplay.IsAllowedItem).Where(i=>i!=c.Value).ToArray();value=candidates[Pick(c.Key,candidates.Length)];}break;default:if(c.Field=="Especie")value=EventSpecies(c);else if(c.Field is "Forma" or "Gigantamax")value=0;break;}if(value is int v)edits[c.Key]=v;}
         if(section==SwordShieldDataSection.Learnsets)
         {

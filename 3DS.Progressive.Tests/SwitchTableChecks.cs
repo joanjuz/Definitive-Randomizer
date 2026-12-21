@@ -8,7 +8,7 @@ internal static class SwitchTableChecks
 {
     private static void U16(byte[] b,int at,int v)=>BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(at),(ushort)v);
     private static void I32(byte[] b,int at,int v)=>BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(at),v);
-    private static byte[] Gift(int species)
+    internal static byte[] Gift(int species)
     {var b=new byte[80];I32(b,0,12);U16(b,4,6);U16(b,6,8);U16(b,8,4);I32(b,12,8);I32(b,16,4);I32(b,20,1);I32(b,24,40);U16(b,28,24);U16(b,30,16);U16(b,34,8);U16(b,48,9);U16(b,50,4);I32(b,64,36);I32(b,68,species);b[73]=5;return b;}
     internal static void Run(Action<bool,string> check,Action<Action,string> reject)
     {
