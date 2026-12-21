@@ -18,6 +18,8 @@ public sealed record SwordShieldDataCell(string Resource,int Entry,int Slot,stri
 public sealed record SwordShieldDataEdit(string Key,int Value);
 public sealed record SwordShieldDataChange(string Resource,string Location,string Field,int Before,int After);
 public sealed record SwordShieldDataOptions(uint Seed,bool RemoveTradeEvolutions=false,int CompatibilityPercent=50,bool RandomTypes=true,bool RandomCategories=true,bool SimilarBst=false,bool ThreeStageStarters=false,bool SpecialShopsOnly=false) {public IReadOnlyList<int>? SpecialShopEntries {get;init;}public IReadOnlyList<int>? StarterEntries {get;init;}
+    // SWSH-003: the evolution engines of the 3DS view. Null keeps the earlier randomizer (terminal destinations), so old recipes replay the same.
+    public SwordShieldEvolutionOptions? Evolution {get;init;}
     // Level Up options of the 3DS view (SwordShieldLearnsets.Randomize). The defaults keep the original randomizer, so old templates replay the same.
     public int LearnStabPercent {get;init;}=-1;
     public int LearnExpandTo {get;init;}
@@ -142,6 +144,8 @@ public static class SwordShieldDataEditor
         int Pick(string key,int n){byte[] h=SHA256.HashData(Encoding.UTF8.GetBytes(options.Seed+"|"+key));return (int)(BinaryPrimitives.ReadUInt64LittleEndian(h)%(ulong)n);}
         var evoSources=rows.Where(c=>c.Field=="Método").Select(c=>c.Entry).ToHashSet();int[] terminals=present.Where(s=>!evoSources.Contains(s)).ToArray();
         var personalEntries=new SwordShieldPersonalTable(personal).Entries().Where(e=>e.Form==0&&e.Species>0).ToDictionary(e=>e.Species);
+        if(section==SwordShieldDataSection.Evolutions&&options.Evolution is {} evolution)
+            return Edit(section,files,personal,SwordShieldEvolutions.Randomize(rows,personalEntries,evolution,Pick).Select(p=>new SwordShieldDataEdit(p.Key,p.Value)).ToArray());
         var starterPool=Array.Empty<int>();
         if(options.ThreeStageStarters&&section==SwordShieldDataSection.Gifts)
         {

@@ -10,7 +10,8 @@ public partial class RecordEditorView
         {
             Randomizer_Click(this,new RoutedEventArgs());
             if(_options.TryGetValue("Trade",out var trade)&&trade is System.Windows.Controls.CheckBox check)check.IsChecked=true;
-            if(_options.TryGetValue("Enabled",out var enabled)&&enabled is System.Windows.Controls.CheckBox flag)flag.IsChecked=false;
+            // SWSH-003: the 3DS options (custom settings without new destinations).
+            if(_options.TryGetValue("Species",out var species)&&species is System.Windows.Controls.CheckBox flag)flag.IsChecked=false;
             _proposal=sw.PreviewTradeRemoval();ChangeList.ItemsSource=_proposal.Changes;ProposalText.Text=$"{_proposal.Changes.Count} cambios: métodos de intercambio normal, con objeto y Shelmet/Karrablast → subir de nivel al 37. Destinos y formas se conservan. Revisa y aplica la propuesta.";ApplyButton.IsEnabled=_proposal.Changes.Count>0;
         }
         catch(Exception ex){Invalidate();ProposalText.Text=ex.Message;}

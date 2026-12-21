@@ -281,6 +281,7 @@ internal static class RunnerCatalog
         new("--statics7-batch-only","",RunnerCategory.Synthetic,false),
         new("--swsh-expansion-only","",RunnerCategory.Synthetic,false),
         new("--swsh-field-tms-only","",RunnerCategory.Synthetic,false),
+        new("--swsh-evolutions-only","",RunnerCategory.Synthetic,false),
         new("--swsh-field-tms-probe","exactamente 2",RunnerCategory.Real,false),
         new("--swsh-only","",RunnerCategory.Synthetic,true),
         new("--swsh-parity-only","",RunnerCategory.Synthetic,true),

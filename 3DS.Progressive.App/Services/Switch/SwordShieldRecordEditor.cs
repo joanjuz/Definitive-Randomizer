@@ -71,20 +71,26 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
         SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts=>new[]{new EditorGroup(Title,new[]{Flag("Enabled","Randomizar especies",false),Flag("SimilarBST","Mantener BST similar",false)}),new EditorGroup("Iniciales",_section==SwordShieldDataSection.Gifts?new[]{Flag("ThreeStage","Iniciales con tres etapas evolutivas",false)}:Array.Empty<EditorField>())},
         SwordShieldDataSection.Shops=>new[]{new EditorGroup("Tiendas",new[]{Flag("Enabled","Randomizar tiendas",false),Flag("SpecialShopsOnly","Solo randomizar tiendas especiales",true)})},
         SwordShieldDataSection.Machines=>new[]{new EditorGroup("Compatibilidad",new[]{Flag("Enabled","Randomizar compatibilidad",false),new EditorField("Percent","Probabilidad (%)",50,0,100)})},
-        SwordShieldDataSection.Evolutions=>new[]{new EditorGroup("Evoluciones",new[]{Flag("Enabled","Randomizar destinos",false),Flag("Trade","Eliminar intercambios · nivel 37",false)})},
+        // SWSH-003: the very option groups of the 3DS evolution editor, so randomizing feels the same as in Gen6/7.
+        SwordShieldDataSection.Evolutions=>GameEvolutionService.Options,
         _=>new[]{new EditorGroup(Title,new[]{Flag("Enabled","Randomizar "+Title.ToLowerInvariant(),false)})},
     };
+    private static SwordShieldEvolutionOptions EvolutionOptions(IReadOnlyDictionary<string,int> o)=>new(o["Operation"],o["OriginalBST"]==1,o["Experience"]==1,o["Type"]==1,o["Legends"]==1,o["Events"]==1,
+        o["Species"]==1,o["BST"],o["Trade"]==1,o["TradeLevel"]);
     internal bool HasTradeEvolutionAction=>_section==SwordShieldDataSection.Evolutions;
     internal EditorProposal PreviewTradeRemoval()
     {
         if(!HasTradeEvolutionAction)throw new InvalidOperationException("Se requiere el editor de evoluciones.");
-        var options=EditorValues.Flatten(RandomOptions);options["Enabled"]=0;options["Trade"]=1;return Preview(options,Entries.Select(e=>e.Id).ToArray());
+        // The earlier action (trade → level 37, destinations and forms kept), recorded as before.
+        return Preview(EditorValues.Flatten(RandomOptions),Entries.Select(e=>e.Id).ToArray(),legacyTrade:true);
     }
-    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)
+    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>Preview(options,scope,legacyTrade:false);
+    private EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,bool legacyTrade)
     {
         if(UsesTrainerLayout)return PreviewTrainers(options,scope);
         EditorValues.Validate(RandomOptions,options);uint seed=SwitchSeed.New32()&int.MaxValue;bool enabled=options.GetValueOrDefault("Enabled")==1||options.GetValueOrDefault("Trade")==1||options.GetValueOrDefault("Types")==1||options.GetValueOrDefault("Categories")==1;
         var config=new SwordShieldDataOptions(seed,options.GetValueOrDefault("Trade")==1,options.GetValueOrDefault("Percent",50),options.GetValueOrDefault("Types")==1,options.GetValueOrDefault("Categories")==1,options.GetValueOrDefault("SimilarBST")==1,options.GetValueOrDefault("ThreeStage")==1,options.GetValueOrDefault("SpecialShopsOnly",1)==1);
+        if(_section==SwordShieldDataSection.Evolutions){enabled=true;config=legacyTrade?new SwordShieldDataOptions(seed,RemoveTradeEvolutions:true):config with{RemoveTradeEvolutions=false,Evolution=EvolutionOptions(options)};}
         var data=enabled?_project.PreviewData(_section,null,config,scope):_project.PreviewData(_section,Array.Empty<SwordShieldDataEdit>());
         var changes=data.Result.Changes.Select(c=>new BatchChange(int.Parse(c.Location.Split('/')[0].Trim(),CultureInfo.InvariantCulture),c.Location,c.Field,c.Before.ToString(CultureInfo.InvariantCulture),c.After.ToString(CultureInfo.InvariantCulture))).ToArray();
         var proposal=new EditorProposal(_owner,"Randomizar "+Title,unchecked((int)seed),Array.Empty<FileChange>(),changes,new Dictionary<string,string>{{"Platform","SWSH"},{"Seed",seed.ToString(CultureInfo.InvariantCulture)}});_proposals.Add(proposal,data);return proposal;
