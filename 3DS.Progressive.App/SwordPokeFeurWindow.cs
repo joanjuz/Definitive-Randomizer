@@ -79,9 +79,9 @@ internal sealed class SwordPokeFeurWindow:Window
         // The recipes and the preview are not sections of their own: they stay below every section.
         var packageItem=(TabItem)_tabs.Items[0];var previewItem=(TabItem)_tabs.Items[4];_tabs.Items.Remove(previewItem);_tabs.Items.Remove(packageItem);
         var packageContent=(FrameworkElement)packageItem.Content;var previewContent=(FrameworkElement)previewItem.Content;packageItem.Content=null;previewItem.Content=null;packageContent.MaxHeight=previewContent.MaxHeight=240;
-        var hidden=new Style(typeof(TabItem));hidden.Setters.Add(new Setter(UIElement.VisibilityProperty,Visibility.Collapsed));_tabs.ItemContainerStyle=hidden;_tabs.BorderThickness=new Thickness(0);_tabs.Padding=new Thickness(0);
+        var hidden=new Style(typeof(TabItem));hidden.Setters.Add(new Setter(UIElement.VisibilityProperty,Visibility.Collapsed));hidden.Setters.Add(new Setter(System.Windows.Controls.Control.ForegroundProperty,new DynamicResourceExtension("TextMain")));_tabs.SetResourceReference(ForegroundProperty,"TextMain");_tabs.ItemContainerStyle=hidden;_tabs.BorderThickness=new Thickness(0);_tabs.Padding=new Thickness(0);
         root.Children.Remove(footer);var bottom=new StackPanel();Grid.SetRow(bottom,2);root.Children.Add(bottom);
-        bottom.Children.Add(new Expander{Header="Vista previa de la configuración",Content=previewContent,Margin=new Thickness(0,8,0,0)});
+        bottom.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty,"TextMain");bottom.Children.Add(new Expander{Header="Vista previa de la configuración",Content=previewContent,Margin=new Thickness(0,8,0,0)});
         bottom.Children.Add(new Expander{Header="Runtime y recetas",Content=packageContent,Margin=new Thickness(0,4,0,0)});bottom.Children.Add(footer);
         Grid.SetRow(_status,3);root.Children.Add(_status);AutomationProperties.SetLiveSetting(_status,AutomationLiveSetting.Polite);
         RegisterName("PokePreview",_prepare);RegisterName("PokeApply",_apply);RegisterName("PokeInstallSd",_install);RegisterName("PokeRemove",_remove);
