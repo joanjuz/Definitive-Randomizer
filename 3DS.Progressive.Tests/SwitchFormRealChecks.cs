@@ -98,6 +98,29 @@ internal static class SwitchFormRealChecks
         check(SwordShieldRaidRewardOptions.Members.All(m=>Rewards(randomNoCandies,m).All(a=>!SwordShieldRaidRewardOptions.IsExpCandy(a))),"SwshRaidRewards_RandomWithoutCandies");
         check(SwordShieldRaidRewardOptions.Members.All(m=>new SwitchGfPack(raided.Files()[SwordShieldGameplay.EncountersPath]).Read(pack.Find(m)).AsSpan().SequenceEqual(pack.Read(pack.Find(m)))),"SwshRaidRewards_OldRecipesLeaveRewards");
 
+        // C11: Dynamax Adventures. Legendary bosses stay; the rest are present, safe, not legendary, without Gigantamax and with
+        // the last four level-up moves of their level.
+        var adventureSource=new Dictionary<string,byte[]>(StringComparer.Ordinal){[SwordShieldAdventureOptions.Path]=File.ReadAllBytes(R(SwordShieldAdventureOptions.Path)),[SwordShieldDataEditor.LearnPath]=File.ReadAllBytes(R(SwordShieldDataEditor.LearnPath))};
+        (bool Single,int Species,int Form,int Gmax,int Level,int[] Moves)[] Adventure(byte[] data)
+        {
+            var fb=new SwitchFlatBuffer(data);var list=new List<(bool,int,int,int,int,int[])>();
+            foreach(int e in fb.Tables(fb.Root,0,true)){int s=fb.Field(e,0,1),sp=fb.Field(e,8),fo=fb.Field(e,3,1),gm=fb.Field(e,4),lv=fb.Field(e,7);list.Add((s>=0&&fb.Data[s]!=0,sp<0?0:fb.I32(sp),fo<0?0:fb.Data[fo],gm<0?0:fb.I32(gm),lv<0?0:fb.I32(lv),Enumerable.Range(21,4).Select(f=>fb.Field(e,f) is var a&&a>=0?fb.I32(a):0).ToArray()));}
+            return list.ToArray();
+        }
+        var adventureBefore=Adventure(adventureSource[SwordShieldAdventureOptions.Path]);
+        var adventureFiles=SwordShieldGameplay.Generate(adventureSource,personal,shield,new SwordShieldGameplayOptions(31){Adventures=new(),Forms=new()}).Files();
+        var adventureAfter=Adventure(adventureFiles[SwordShieldAdventureOptions.Path]);
+        byte[] learnTable=adventureSource[SwordShieldDataEditor.LearnPath];
+        int[] Natural(int species,int form,int level)=>SwordShieldMovePower.Natural(SwordShieldMovePower.LearnedUpTo(learnTable,present.TryGetValue((species,form),out var en)?en.Index:present[(species,0)].Index,level));
+        var pairs=adventureBefore.Zip(adventureAfter).ToArray();
+        check(adventureBefore.Length>200&&adventureAfter.Length==adventureBefore.Length&&pairs.Where(p=>p.First.Single).All(p=>p.First.Species==p.Second.Species&&p.First.Moves.SequenceEqual(p.Second.Moves)),"SwshAdventures_LegendaryBossesStay");
+        var rentals=pairs.Where(p=>!p.First.Single).Select(p=>p.Second).ToArray();
+        check(rentals.All(r=>Safe(r.Species,r.Form)&&!SwordShieldEvolutions.IsLegend(r.Species)&&!SwordShieldEvolutions.IsMythical(r.Species)&&r.Gmax==1)&&pairs.Count(p=>!p.First.Single&&p.First.Species!=p.Second.Species)>rentals.Length/2,"SwshAdventures_PresentSafeSpeciesWithoutGigantamax");
+        // A row stored with fewer than four moves (Ditto) has no field for the others and is left as it is.
+        var rentalPairs=pairs.Where(p=>!p.First.Single).ToArray();
+        check(rentalPairs.All(p=>p.First.Moves.Any(m=>m==0)?p.Second.Species==p.First.Species&&p.Second.Moves.SequenceEqual(p.First.Moves):p.Second.Moves.All(m=>m>0)&&p.Second.Moves.SequenceEqual(Natural(p.Second.Species,p.Second.Form,p.Second.Level))),"SwshAdventures_FourLevelUpMovesOfTheirLevel");
+        check(adventureFiles.Keys.SequenceEqual([SwordShieldAdventureOptions.Path])&&!SwordShieldGameplay.Generate(adventureSource,personal,shield,new SwordShieldGameplayOptions(31)).Files().Any(),"SwshAdventures_OnlyTheirTableAndOldRecipesLeaveIt");
+
         // C11: wild levels in percent, alone: only the level bytes change, each one scaled and clamped to 1–100.
         var leveled=new SwitchGfPack(SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(31){WildLevelPercent=150}).Files()[SwordShieldGameplay.EncountersPath]);
         bool levelsScaled=true,onlyLevels=true;int scaledLevels=0;

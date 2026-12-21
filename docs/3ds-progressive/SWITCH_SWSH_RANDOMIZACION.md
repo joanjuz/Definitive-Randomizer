@@ -143,7 +143,7 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
   - habilidad 1, 2 u oculta;
   - género aleatorio;
   - sin Gigamax.
-- No cambian las probabilidades por estrellas, los niveles ni las Aventuras Dinamax de Nieves de la Corona.
+- No cambian las probabilidades por estrellas ni los niveles.
 - Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
 
 ### Recompensas de incursión
@@ -154,6 +154,18 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
   - sin caramelos: los Caramelos Exp. XS a XL y los Caramelos Raros se cambian por otros objetos y nunca salen al randomizar; el resto queda igual.
 - Se conservan las probabilidades y cantidades por estrellas. El Caramelo Dinamax no se considera caramelo de experiencia.
 - Las recetas anteriores no tocan las recompensas. Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
+
+## Aventuras Dinamax
+
+- El editor de encuentros tiene el grupo «Aventuras Dinamax»: «Randomizar Aventuras Dinamax (los legendarios se mantienen)» (0) y «Mantener BST similar en Aventuras Dinamax» (1).
+- Cambia solo `bin/appli/chika/data_table/underground_exploration_poke.bin` (Nieves de la Corona), con las reglas de pkNX y algunas más seguras:
+  - los legendarios del final (captura única) no cambian;
+  - el resto pasa a especies presentes y no legendarias;
+  - forma solo donde la tabla tiene ese campo;
+  - sin Gigamax;
+  - los cuatro movimientos son los últimos que aprende por nivel a su nivel, y no entran especies con menos de cuatro.
+- Una fila guardada con menos de cuatro movimientos (Ditto) no tiene sitio para los otros y se deja como está.
+- Las recetas anteriores no la tocan. Comprobado en los archivos de Espada y Escudo, también exportando con el proyecto; falta probarlo en el juego.
 
 ## Perfiles
 

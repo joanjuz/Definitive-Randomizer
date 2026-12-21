@@ -30,7 +30,7 @@ internal static class SwitchEndToEndProbe
             project.ApplyData(project.PreviewData(section,null,new SwordShieldDataOptions(13)));
         var events=new SwordShieldEventOptions(SimilarBst:true){Forms=forms,ProtectStoryLegends=true};
         foreach(var section in new[]{SwordShieldDataSection.Statics,SwordShieldDataSection.Gifts})project.ApplyData(project.PreviewData(section,null,new SwordShieldDataOptions(14){Event=events}));
-        project.ApplyGameplay(project.PreviewGameplay(new SwordShieldGameplayOptions(15,true,true,true,true,true){ProgressiveBst=true,Forms=forms,Raids=new(),TrainerExtras=new SwordShieldTrainerExtras(){NoGigantamax=true,NoDynamax=true},MovePower=SwordShieldMovePowerOptions.Default with{GuaranteeOffensive=true}}));
+        project.ApplyGameplay(project.PreviewGameplay(new SwordShieldGameplayOptions(15,true,true,true,true,true){ProgressiveBst=true,Forms=forms,Raids=new(),RaidRewards=new(true,true),WildLevelPercent=120,Adventures=new(),TrainerExtras=new SwordShieldTrainerExtras(){NoGigantamax=true,NoDynamax=true},MovePower=SwordShieldMovePowerOptions.Default with{GuaranteeOffensive=true}}));
         var recipe=project.CaptureGlobal();var profile=SwitchProfiles.FromRecipe(recipe,"E2E SWSH",DateTime.UtcNow);
         var kinds=profile.Operations.Select(o=>o.Type).ToArray();
         Check(kinds.Contains("nx.personal.random")&&kinds.Count(k=>k=="nx.data.random")>=8&&kinds.Contains("nx.gameplay.random"),"E2E_ProfileHasEveryEngine",string.Join(",",kinds.GroupBy(k=>k).Select(g=>g.Key+"×"+g.Count())));
@@ -61,6 +61,10 @@ internal static class SwitchEndToEndProbe
         var pack=new SwitchGfPack(F(SwordShieldGameplay.EncountersPath));var nest=new SwitchFlatBuffer(pack.Read(pack.Find(SwordShieldRaidOptions.Member)));
         var raids=nest.Tables(nest.Root,0,true).SelectMany(t=>nest.Tables(t,2,true)).Select(e=>{int g=nest.Field(e,5,1);return g<0?0:nest.Data[g];}).ToArray();
         Check(raids.Length>500&&raids.All(g=>g==0),"E2E_RaidsWithoutGigantamax",raids.Length+" entradas");
+        // C11 through the project: rewards without Exp. Candies, and the Dynamax Adventures table exported.
+        var rewardItems=SwordShieldRaidRewardOptions.Members.SelectMany(m=>{var r=new SwitchFlatBuffer(pack.Read(pack.Find(m)));return r.Tables(r.Root,0,true).SelectMany(t=>r.Tables(t,1,true)).Select(e=>{int a=r.Field(e,1);return a<0?0:r.I32(a);});}).ToArray();
+        Check(rewardItems.Length>400&&!rewardItems.Any(SwordShieldRaidRewardOptions.IsExpCandy),"E2E_RaidRewardsWithoutExpCandies",rewardItems.Length+" objetos");
+        Check(File.Exists(Path.Combine(romfs0,SwordShieldAdventureOptions.Path))&&!F(SwordShieldAdventureOptions.Path).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(source,SwordShieldAdventureOptions.Path))),"E2E_DynamaxAdventuresExported");
         var evo=F(SwordShieldEvolutionTemplate.PathOf(64));
         Check(Enumerable.Range(0,9).Any(s=>BitConverter.ToUInt16(evo,s*8)==4&&BitConverter.ToUInt16(evo,s*8+4)==65),"E2E_EvolutionTemplateKadabraByLevel");
         // Replaying the recipe recorded with ROM 1 gives the same bytes.

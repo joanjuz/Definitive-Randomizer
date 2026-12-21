@@ -24,6 +24,8 @@ public sealed record SwordShieldGameplayOptions(uint Seed, bool Trainers=false, 
     // C11: wild levels in percent (visible and hidden tables, inside the world scope), applied before the species so that
     // Progressive BST follows the final level. Null or 100 = levels untouched.
     public int? WildLevelPercent { get; init; }
+    // C11: Dynamax Adventures. Null = untouched.
+    public SwordShieldAdventureOptions? Adventures { get; init; }
     // 3DS Progressive Move Power (P4): trainer moves limited by power according to the final level. Null = moves untouched.
     public SwordShieldMovePowerOptions? MovePower { get; init; }
     public IReadOnlyList<string>? WorldScope {get;init;}
@@ -328,6 +330,36 @@ public static class SwordShieldGameplay
                 }
             }
             var output=pack.Rewrite(members);if(!output.AsSpan().SequenceEqual(archive))files.Add(EncountersPath,output);
+        }
+        if(options.Adventures is {} adventures)
+        {
+            string path=SwordShieldAdventureOptions.Path;var fb=new SwitchFlatBuffer(Get(path));byte[] learnTable=Get(SwordShieldDataEditor.LearnPath);
+            var byLevel=new Dictionary<int,SwordShieldPersonalEntry[]>();
+            var adventurePool=pool.Where(e=>!SwordShieldEvolutions.IsLegend(e.Species)&&!SwordShieldEvolutions.IsMythical(e.Species)).ToArray();
+            int[] Moves(int species,int form,int level)=>SwordShieldMovePower.Natural(SwordShieldMovePower.LearnedUpTo(learnTable,presentForms.TryGetValue((species,form),out var e)?e.Index:presentForms.TryGetValue((species,0),out var b)?b.Index:species,level));
+            int row=0;
+            foreach(int entry in fb.Tables(fb.Root,0,true))
+            {
+                string location=$"Aventura Dinamax · Pokémon {row}",key=$"adventure/{row}";row++;
+                int singleAt=fb.Field(entry,0,1);if(singleAt>=0&&fb.Data[singleAt]!=0)continue;
+                int speciesAt=fb.Field(entry,8),levelAt=fb.Field(entry,7),gmaxAt=fb.Field(entry,4),formAt=fb.Field(entry,3,1);
+                var moveAt=Enumerable.Range(21,4).Select(f=>fb.Field(entry,f)).ToArray();
+                if(speciesAt<0||levelAt<0||moveAt.Any(a=>a<0))continue;
+                int before=fb.I32(speciesAt),level=fb.I32(levelAt);if(before<=0||before>898||level is <1 or >100)continue;
+                if(!byLevel.TryGetValue(level,out var candidates))byLevel[level]=candidates=adventurePool.Where(e=>Moves(e.Species,0,level).All(m=>m>0)).ToArray();
+                if(adventures.SimilarBst&&personalTable.Read(before) is var original){int distance=candidates.Min(e=>Math.Abs(e.BST-original.BST));int tolerance=Math.Max(distance,Math.Max(1,original.BST/5));candidates=candidates.Where(e=>Math.Abs(e.BST-original.BST)<=tolerance).ToArray();}
+                if(candidates.Length==0)throw new InvalidDataException("No hay especies para las Aventuras Dinamax.");
+                int after=candidates[Pick(options.Seed,key,candidates.Length)].Species;
+                int form=formAt<0?0:SwordShieldForms.Pick(after,presentForms,options.Forms,n=>Pick(options.Seed,key+"/form",n));
+                if(Moves(after,form,level).Any(m=>m==0))form=0;
+                Change(path,location,"Especie",before,after);BinaryPrimitives.WriteInt32LittleEndian(fb.Data.AsSpan(speciesAt),after);
+                if(formAt>=0){Change(path,location,"Forma",fb.Data[formAt],form);fb.Data[formAt]=(byte)form;}
+                if(gmaxAt>=0){Change(path,location,"Gigantamax",fb.I32(gmaxAt),1);BinaryPrimitives.WriteInt32LittleEndian(fb.Data.AsSpan(gmaxAt),1);}
+                int[] moves=Moves(after,form,level);
+                for(int m=0;m<4;m++){Change(path,location,"Movimiento "+(m+1),fb.I32(moveAt[m]),moves[m]);BinaryPrimitives.WriteInt32LittleEndian(fb.Data.AsSpan(moveAt[m]),moves[m]);}
+                slots++;
+            }
+            if(!fb.Data.AsSpan().SequenceEqual(Get(path)))files.Add(path,fb.Data);
         }
         if(options.VisibleItems||options.HiddenItems)
         {
