@@ -106,6 +106,17 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - «Quitar Dinamax a los entrenadores»: también borra la marca de Dinamax (bit 31 de `0x1C`, `CanDynamax` de pkNX), así que ningún entrenador dinamiza.
 - Las dos están desactivadas por defecto y las recetas anteriores no las incluyen. Comprobado en los archivos de Espada y Escudo; falta confirmar en el juego que el combate del estadio funciona sin Dinamax.
 
+### Quitar la mecánica de afecto
+
+- El grupo «Dinamax y Gigamax» del editor de entrenadores tiene «Quitar la mecánica de afecto en combate». La casilla parte del estado del proyecto, y desmarcarla restaura el afecto.
+- Es un parche del ejecutable (solo Espada y Escudo 1.3.2): la función que lee la amistad en combate (`.text` 0x7FA2D0, la misma dirección en los dos juegos, localizada en cada uno por su firma) devuelve siempre 0, como hace el propio juego en los combates donde desactiva el afecto.
+- Desaparecen aguantar un golpe, curarse un estado, esquivar, los críticos por amistad y los mensajes de amistad en combate. Retribución y Frustración no usan esa función.
+- Se exporta como parche IPS32 con el nombre del Build ID:
+  - Ryujinx: `exefs/<BuildId>.ips` dentro del mod;
+  - Atmosphère: `atmosphere/exefs_patches/DefinitiveRandomizer-afecto/<BuildId>.ips`.
+- No modifica `exefs/main` ni el runtime de PokeFeur. Queda en el historial, la receta (`runtime.affection`) y Profile V2 (`nx.runtime.affection`), y se puede deshacer. Si el ejecutable no tiene los bytes esperados, no se aplica.
+- Comprobado en los archivos de Espada y Escudo: bytes originales, diez llamadas, parche que solo cambia dos instrucciones, exportación y reproducción. Falta probarlo en el juego.
+
 ### Naturalezas y EV de los entrenadores
 
 - El editor de entrenadores tiene el grupo «Naturalezas y EV» (de PokeFeur): «Randomizar naturalezas» (0) y «Randomizar EV (508 en total, máximo 252 por estadística)» (0).

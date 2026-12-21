@@ -22,7 +22,7 @@ internal static class SwitchProfiles
     private static readonly (string Kind,string Type)[] Kinds=[("personal.random",OperationTypeRegistry.Random),("data.random",OperationTypeRegistry.Random),
         ("gameplay.random",OperationTypeRegistry.Random),("runtime.options",OperationTypeRegistry.Random),("personal.manual",OperationTypeRegistry.FixedValues),
         ("data.manual",OperationTypeRegistry.FixedValues),("learnset.manual",OperationTypeRegistry.FixedValues),("world.manual",OperationTypeRegistry.FixedValues),
-        ("runtime.remove",OperationTypeRegistry.Deterministic)];
+        ("runtime.remove",OperationTypeRegistry.Deterministic),("runtime.affection",OperationTypeRegistry.Deterministic)];
     private static readonly HashSet<string> Seeded=["personal.random","data.random","gameplay.random","runtime.options"];
 
     internal static string GameOf(string titleId)=>titleId==SwordTitle?"SW":titleId==ShieldTitle?"SH":throw new InvalidDataException("Title ID de Espada/Escudo desconocido: "+titleId);
@@ -97,6 +97,7 @@ internal static class SwitchProfiles
         "gameplay.random"=>"Randomizar entrenadores y mundo",
         "world.manual"=>"Cambios manuales del mundo",
         "runtime.options"=>"Opciones de ejecución (level caps y EXP)",
+        "runtime.affection"=>parameters["Removed"]?.GetValue<bool>()==false?"Restaurar la mecánica de afecto":"Quitar la mecánica de afecto",
         _=>"Retirar el módulo de ejecución",
     };
     private static HashSet<string> Set(params string[] values)=>new(values,StringComparer.Ordinal);
