@@ -58,7 +58,7 @@ internal static class SwitchProfiles
     }
 
     /// <summary>The SwitchGlobal recipe of one run: the profile's operations in order, each random one with its dr-seed-1 seed.</summary>
-    internal static JsonObject ToRecipe(ProfileV2Document d,SwordShieldIdentity identity,ulong master)
+    internal static JsonObject ToRecipe(ProfileV2Document d,SwordShieldIdentity identity,ulong master,int rom=0)
     {
         if(d.Target.Platform!=Platform||d.Target.Family!=Family)throw new ProfileV2Exception("target-unsupported","El perfil no es de Espada/Escudo.");
         if(!d.Target.Games.Contains(GameOf(identity.TitleId)))throw new ProfileV2Exception("family-incompatible","El perfil es de "+string.Join(", ",d.Target.Games)+" y el proyecto abierto es "+GameOf(identity.TitleId)+".");
@@ -68,7 +68,7 @@ internal static class SwitchProfiles
         {
             if(!op.Type.StartsWith(Prefix,StringComparison.Ordinal))throw new ProfileV2Exception("type-unknown","Operación sin ejecutor de Switch: "+op.Type);
             string kind=op.Type[Prefix.Length..];var parameters=op.Config["parameters"]!.DeepClone();
-            if(Seeded.Contains(kind))Reseed(kind,parameters,DrSeed.ForOperation(DrSeed.ForRom(master,0),Guid.ParseExact(op.Id,"D")));
+            if(Seeded.Contains(kind))Reseed(kind,parameters,DrSeed.ForOperation(DrSeed.ForRom(master,rom),Guid.ParseExact(op.Id,"D")));
             actions.Add(new JsonObject{["Kind"]=kind,["Parameters"]=parameters});
         }
         return new JsonObject{["Format"]="DefinitiveRandomizer.SwitchGlobal",["Version"]=1,["Name"]=d.Name,["TitleId"]=identity.TitleId,["BuildId"]=identity.BuildId,
@@ -79,6 +79,12 @@ internal static class SwitchProfiles
     internal static SwitchGlobalPreview Preview(SwordShieldProject project,ProfileV2Document d,ulong master,CancellationToken token=default)=>
         project.PreviewGlobal(ToRecipe(d,project.Identity,master),token,keepSeeds:true);
 
+    /// <summary>A Batch of a profile: mod i (from 0) is the run of ROM i of the master, as the 3DS profile Batch (P1.6).</summary>
+    internal static IReadOnlyList<SwitchBatchOutput> Batch(SwordShieldProject project,ProfileV2Document d,ulong master,int count,string destination,string name,SwitchModLayout layout,IProgress<string>? progress=null,CancellationToken token=default)
+    {
+        if(d.Seed.Policy==ProfileV2.Fixed)master=DrSeed.Parse(d.Seed.Master!);
+        return project.BatchGlobal(ToRecipe(d,project.Identity,master),count,destination,name,layout,progress,token,new(d.Id,d.Integrity.OperationsSha256,DrSeed.Format(master),rom=>ToRecipe(d,project.Identity,master,rom)));
+    }
     private static JsonObject Options(string kind,JsonNode parameters)=>kind=="data.random"?parameters["Options"] as JsonObject??throw new ProfileV2Exception("config-invalid","Faltan las opciones de randomización."):parameters.AsObject();
     private static void Unseed(string kind,JsonNode parameters)=>Options(kind,parameters)["Seed"]=0;
     private static void Reseed(string kind,JsonNode parameters,ulong seed)=>Options(kind,parameters)["Seed"]=kind=="runtime.options"?seed:(uint)DrSeed.ToSeed32(seed);

@@ -31,6 +31,13 @@ internal static class SwitchProfileChecks
             var fixedRecipe=SwitchProfiles.ToRecipe(fixedProfile,SwordShieldProject.Open(Root("e")).Identity,999);
             check(fixedProfile.Seed.Policy=="fixed"&&fixedRecipe.ToJsonString()==SwitchProfiles.ToRecipe(fixedProfile with{Operations=fixedProfile.Operations},SwordShieldProject.Open(Root("f")).Identity,1).ToJsonString(),"SwshProfile_FixedMasterIgnoresTheRunMaster");
             reject(()=>SwitchProfiles.Preview(SwordShieldProject.Open(Root("shield",true)),reread,42),"SwshProfile_SwordProfileRefusedOnShield");
+            // Profile Batch: mod i is ROM i of the master; the same master repeats every mod.
+            string Out(string name){string dir=Path.Combine(temp,"out-"+name);Directory.CreateDirectory(dir);return dir;}
+            var batchProject=SwordShieldProject.Open(Root("batch"));
+            var first=SwitchProfiles.Batch(batchProject,reread,42,2,Out("1"),"perfil",SwitchModLayout.Ryujinx);var second=SwitchProfiles.Batch(batchProject,reread,42,2,Out("2"),"perfil",SwitchModLayout.Ryujinx);
+            string Mod(SwitchBatchOutput o)=>string.Join("|",Directory.GetFiles(o.Folder,"*",SearchOption.AllDirectories).Where(f=>f.Contains("romfs")).OrderBy(f=>f[o.Folder.Length..],StringComparer.Ordinal).Select(f=>f[o.Folder.Length..]+"="+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f)))));
+            var manifest=JsonNode.Parse(File.ReadAllText(Path.Combine(Out("1"),"perfil_switch-batch-manifest.json")))!;
+            check(Mod(first[0])==Mod(second[0])&&Mod(first[1])==Mod(second[1])&&Mod(first[0])!=Mod(first[1])&&manifest["Profile"]?["Master"]?.GetValue<string>()=="42"&&manifest["Outputs"]![1]!["Rom"]!.GetValue<int>()==1,"SwshProfile_BatchModsFollowRomSeeds");
             check(ProfileOperationRegistry.Default.All.Where(c=>c.Id.StartsWith("nx.",StringComparison.Ordinal)).All(c=>c.Platforms.SetEquals(["switch"])&&c.Families.SetEquals(["SWSH"]))
                 &&ProfileOperationRegistry.Default.All.Where(c=>!c.Id.StartsWith("nx.",StringComparison.Ordinal)).All(c=>!c.Platforms.Contains("switch")),"SwshProfile_NxTypesOnlyOnSwitch");
         }
@@ -46,7 +53,8 @@ internal static class SwitchProfileChecks
             var labels=Descendants(view).OfType<System.Windows.Controls.Button>().Select(b=>b.Content as string).ToArray();
             check(labels.Contains("Exportar como perfil…")&&labels.Contains("Cargar perfil…")&&Descendants(view).OfType<System.Windows.Controls.TextBox>().Any(t=>System.Windows.Automation.AutomationProperties.GetName(t)=="Semilla maestra del perfil"),"SwshProfile_GlobalTemplateOffersProfiles");
             var batch=new ThreeDS.Progressive.SwitchAutomationView(project,true,()=>{});
-            check(!Descendants(batch).OfType<System.Windows.Controls.Button>().Any(b=>b.Content as string=="Cargar perfil…"),"SwshProfile_BatchPageUnchanged");
+            var batchLabels=Descendants(batch).OfType<System.Windows.Controls.Button>().Select(b=>b.Content as string).ToArray();
+            check(batchLabels.Contains("Cargar perfil…")&&!batchLabels.Contains("Exportar como perfil…"),"SwshProfile_BatchLoadsProfiles");
         }
         finally{try{Directory.Delete(temp,true);}catch(IOException){}}
     }

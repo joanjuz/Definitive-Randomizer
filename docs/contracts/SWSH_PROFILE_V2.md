@@ -8,7 +8,8 @@ Lo implementado (`Services/Switch/SwitchProfiles.cs`):
 - `config.parameters` son los parámetros de la acción tal como los guarda SwitchGlobal v1. La semilla grabada se pone a 0: no pertenece al perfil.
 - Conversión desde una receta: mismas acciones, mismo orden y mismos parámetros. `provenance.sourceFormat` es `swsh-global-v1`. `target.games` es la edición de la receta (su Title ID). La semilla es por ejecución, salvo que se fije una maestra.
 - Ejecución: la semilla de cada operación aleatoria es `DrSeed.ForOperation(DrSeed.ForRom(maestra, 0), id)`. Los motores de 32 bits la reciben reducida con `ToSeed32` y el runtime con los 64 bits. La receta resultante se reproduce con `PreviewGlobal(..., keepSeeds: true)`: la misma maestra y el mismo perfil dan el mismo mod. Un perfil de una edición se rechaza en la otra (`family-incompatible`).
-- Interfaz: en Global Template de Espada/Escudo, «Exportar como perfil…», «Cargar perfil…» y «Semilla maestra del perfil (dr-seed-1)». La vista previa indica la maestra usada.
+- Batch por perfil: el mod `i` (desde 0) es la ROM `i` de la maestra (`DrSeed.ForRom`), como el Batch de perfiles de 3DS (P1.6). El manifiesto guarda `Profile` (identidad, `operationsSha256` y maestra) y el índice `Rom` de cada salida, y la misma maestra repite cada mod.
+- Interfaz: en Global Template de Espada/Escudo, «Exportar como perfil…», «Cargar perfil…» y «Semilla maestra del perfil (dr-seed-1)». La vista previa indica la maestra usada. En Batch ROM Builder, «Cargar perfil…» y la misma semilla maestra; si está vacía, se usa una nueva y se muestra al terminar.
 
 Lo que sigue es el diseño original.
 
