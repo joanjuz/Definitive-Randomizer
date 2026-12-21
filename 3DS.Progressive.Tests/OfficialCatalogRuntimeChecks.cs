@@ -124,6 +124,10 @@ internal static class OfficialCatalogRuntimeChecks
                     doc.File+": the description and the manifest warn that Gen7 drafts keep their recorded seed (H-01)");
                 check(profile.Key=="OF-02"||types.Contains("moves.randomize")&&types.Contains("personal.randomize")&&types.Contains("evolutions.randomize"),doc.File+": OF-07 randomizes moves, Pokémon and evolutions");
                 break;
+            case "OF-09" or "OF-10":
+                // P2.4: OF-01 or OF-07 with the inverse type chart as the last default operation.
+                check(d.Operations.Last() is {Type:"record.edit"} chart&&chart.Config["Kind"]?.GetValue<string>()=="typechart",doc.File+": the inverse type chart is the last operation");
+                break;
             case "OF-08":
                 check(types.Contains("moves.metronome")&&types.Contains("level-up-moves.metronome")&&Op("trainers.randomize")?.Config["Controls"]?["CB_Moves"]?.GetValue<int>()==3&&
                     Op("trainers.randomize")?.Config["Controls"]?["CHK_RandomPKM"]?.GetValue<int>()==1&&types.Contains("encounters.randomize"),doc.File+": Metronome moves over random species");
@@ -171,7 +175,10 @@ internal static class OfficialCatalogRuntimeChecks
                 "qol" when doc.Family=="USUM"=>types.Length>0&&entry.Variants.Any(v=>d.Operations.Single(o=>o.Id==v.Base).Type=="tutors.randomize"&&v.Options.Single().Addons.SequenceEqual(["qol"]))&&
                     types.Contains("patch.persistent-items"),
                 "qol"=>types.Length>0&&types.All(t=>t.StartsWith("patch.",StringComparison.Ordinal))&&types.Contains("patch.persistent-items")==(doc.Family is "XY" or "USUM"),
-                "random-species"=>entry.Variants.Length==1&&d.Operations.Single(o=>o.Id==entry.Variants[0].Options[0].Operation) is var v&&v.Type=="trainers.randomize"&&
+                // P2.4: the inverse type chart, alone and last.
+                "inverse"=>types.SequenceEqual(["record.edit"])&&d.Operations.Last(o=>entry.Addons.Single(a=>a.Addon==key).Operations.Contains(o.Id)||entry.Default.Contains(o.Id)) is var last&&
+                    last.Config["Kind"]?.GetValue<string>()=="typechart",
+                "random-species"=>entry.Variants.Count(v=>v.Options.Any(o=>o.Addons.SequenceEqual(["random-species"])))==1&&d.Operations.Single(o=>o.Id==entry.Variants[0].Options[0].Operation) is var v&&v.Type=="trainers.randomize"&&
                     v.Config["Controls"]?["CHK_RandomPKM"]?.GetValue<int>()==1&&v.Config["Controls"]?["CHK_BST"]?.GetValue<int>()==1&&v.Conflicts.Contains(entry.Variants[0].Base),
                 _=>false,
             };

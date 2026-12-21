@@ -332,7 +332,7 @@ No añaden ningún motor. Cada ejecutor abre el staging como proyecto, llama a l
 | `level-up-moves.randomize` | Level Up | `Scope` `All`, `Settings` (sin `ScalePowerByLevel`: orden aleatorio, como los registros anteriores; `PowerCaps` opcional, ver abajo), `Exclusions` | sí | seeded |
 | `level-up-moves.metronome` | Level Up | `Scope` `All` | no | exact |
 | `trainers.randomize` | `trdata`, `trpoke` | `Controls`, `Scope`, `TemplateSha256` incorporado (reglas, niveles, escalado, movimientos, objetos, exclusiones; `LevelCaps.StoryGuard` opcional en Gen7, ver abajo) | sí | seeded |
-| `encounters.randomize` | `encdata` | `Options` (incluidos los rangos BST), `Scope`; en SM y USUM `TemplateSha256` incorporado, que XY y ORAS no tienen | sí | seeded |
+| `encounters.randomize` | `encdata` | `Options` (incluidos los rangos BST), `Scope`; en SM y USUM `TemplateSha256` incorporado, que XY y ORAS no tienen. En SM y USUM, `FormBST=1` (desde 1.1.0-preview.6) vuelve a sortear la forma, hasta 8 veces y si no la forma 0, cuando su BST queda fuera del rango del tramo. Se registra solo cuando vale 1; si falta, equivale a 0, el comportamiento anterior | sí | seeded |
 
 Todos en XY, ORAS, SM y USUM. Entrenadores requiere Windows.
 

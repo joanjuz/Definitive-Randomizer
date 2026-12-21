@@ -163,6 +163,7 @@ internal static class OfficialCatalogChecks
         Guard("Catalog_Plans",()=>Plans(check));
         Guard("Catalog_Titles",()=>Titles(check));
         Guard("Catalog_Variants",()=>Variants(check));
+        Guard("Catalog_AddonVariants",()=>AddonVariants(check));
         Guard("Catalog_Clashes",()=>Clashes(check));
         Guard("Catalog_Rejections",()=>Rejections(check));
         Guard("Catalog_Selection",()=>SelectionRejections(check));
@@ -302,6 +303,34 @@ internal static class OfficialCatalogChecks
         var b=new Dictionary<string,string>{[a.Id]="a",[later.Id]="b"};
         check(OfficialCatalogAuthoring.Clashes([a,later],b,[],None).Count()==1,"Catalog_Clash_TwoAddonsOnTheSameBytes");
         check(!OfficialCatalogAuthoring.Clashes([a,later],b,[],k=>k=="a"?["b"]:[]).Any(),"Catalog_Clash_NoneWhenTheAddonsAreIncompatible");
+    }
+
+    /// <summary>
+    /// P2.4: a variant whose base is an add-on operation (the pair a later add-on composes with it, B7b): it counts only with its owner chosen
+    /// and another add-on of its options; the validation refuses an option without the owner or with the owner alone.
+    /// </summary>
+    private static void AddonVariants(Action<bool,string> check)
+    {
+        const string k="OF-93";const ulong us=0x00040000001B5000UL;
+        var c=new Catalog();
+        OfficialProfileEntry Profile_(OfficialVariantSlot[] extra)
+        {
+            OfficialDocumentEntry Doc(string t)=>c.Add(k,"USUM",k+".USUM."+t+".drprofile.json",[t],Base(new Spec("inverse-types","moves.randomize","derived",["inverse"]))) is var e?
+                e with {Variants=[..e.Variants,..extra]}:null!;
+            return new(k,"Sintético con variante de complemento",[new("USUM",OfficialCatalog.Complete,[],[Doc("US"),Doc("UM")])],Addons("USUM"));
+        }
+        string Id(string slot)=>OfficialCatalog.OperationId(k,slot);
+        OfficialCatalog Load(OfficialVariantSlot[] extra){c.Manifest=new(OfficialCatalog.Format,OfficialCatalog.Version,"2026.12-synthetic",App,[Profile_(extra)]);return c.Load();}
+        var catalog=Load([new(Id("inverse"),[new(["inverse","random-types"],Id("inverse-types"))])]);
+        string[] Pick(params string[] addons)=>catalog.Select(k,"USUM",us,addons).Selection.ToArray();
+        check(!Pick().Contains(Id("inverse"))&&!Pick().Contains(Id("inverse-types")),"Catalog_AddonVariant_NotChosenWithoutItsAddon");
+        check(!Pick("random-types").Contains(Id("inverse-types"))&&!Pick("random-types").Contains(Id("inverse")),"Catalog_AddonVariant_TheOtherAddonAloneDoesNotTakeIt");
+        check(Pick("inverse") is var alone&&alone.Contains(Id("inverse"))&&!alone.Contains(Id("inverse-types")),"Catalog_AddonVariant_TheAddonAloneKeepsItsOperation");
+        check(Pick("inverse","random-types") is var pair&&pair.Contains(Id("inverse-types"))&&!pair.Contains(Id("inverse"))&&pair.Contains(Id("personal-types")),
+            "Catalog_AddonVariant_ThePairTakesItsComposedOperation");
+        check(Pick("inverse","random-abilities") is var other&&other.Contains(Id("inverse"))&&!other.Contains(Id("inverse-types")),"Catalog_AddonVariant_AnAddonOutsideItsOptionsKeepsTheBase");
+        Expect(check,"variant-invalid",()=>Load([new(Id("inverse"),[new(["random-types"],Id("inverse-types"))])]),"Catalog_AddonVariant_AnOptionWithoutTheOwnerIsRefused");
+        Expect(check,"variant-invalid",()=>Load([new(Id("inverse"),[new(["inverse"],Id("inverse-types"))])]),"Catalog_AddonVariant_AnOptionWithTheOwnerAloneIsRefused");
     }
 
     private static void Variants(Action<bool,string> check)

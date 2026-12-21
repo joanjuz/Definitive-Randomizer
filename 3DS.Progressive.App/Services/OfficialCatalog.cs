@@ -281,7 +281,11 @@ internal sealed class OfficialCatalog
         foreach(var slot in entry.Variants)
         {
             Known([slot.Base],"una variante");
-            if(!entry.Default.Contains(slot.Base))throw Fail("variant-invalid",name+": la base "+slot.Base+" de una variante debe estar en la selección por defecto.");
+            // P2.4: the base is a default operation or an operation of an add-on; then every option names that add-on with others.
+            string? owner=entry.Addons.FirstOrDefault(a=>a.Operations.Contains(slot.Base))?.Addon;
+            if(!entry.Default.Contains(slot.Base)&&owner is null)throw Fail("variant-invalid",name+": la base "+slot.Base+" de una variante debe estar en la selección por defecto o en un complemento.");
+            if(owner is not null&&slot.Options.Any(o=>!o.Addons.Contains(owner)||o.Addons.Length<2))
+                throw Fail("variant-invalid",name+": las opciones de la variante de "+slot.Base+" deben nombrar "+owner+" y otro complemento.");
             if(slot.Options.Length==0)throw Fail("variant-invalid",name+": la variante de "+slot.Base+" no tiene opciones.");
             var combos=new HashSet<string>(StringComparer.Ordinal);
             foreach(var option in slot.Options)
@@ -354,8 +358,11 @@ internal sealed class OfficialCatalog
         foreach(var a in entry.Addons.Where(a=>chosen.Contains(a.Addon)))selected.UnionWith(a.Operations);
         foreach(var slot in entry.Variants)
         {
+            // P2.4: a variant of an add-on operation counts only when that add-on is chosen, and only with another add-on of its options.
+            string? owner=entry.Addons.FirstOrDefault(a=>a.Operations.Contains(slot.Base))?.Addon;
+            if(owner is not null&&!chosen.Contains(owner))continue;
             var mine=chosen.Where(k=>slot.Options.Any(o=>o.Addons.Contains(k))).Order(StringComparer.Ordinal).ToArray();
-            if(mine.Length==0)continue;
+            if(mine.Length==0||owner is not null&&mine.SequenceEqual([owner]))continue;
             var option=slot.Options.FirstOrDefault(o=>o.Addons.Order(StringComparer.Ordinal).SequenceEqual(mine))
                 ??throw Fail("variant-missing","El catálogo no tiene la variante "+string.Join("+",mine)+" de "+slot.Base+" en "+entry.File+".");
             selected.Remove(slot.Base);selected.Add(option.Operation);

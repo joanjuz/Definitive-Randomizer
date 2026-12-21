@@ -48,6 +48,19 @@ internal sealed class GameTypeChartService
             throw new InvalidDataException("Valores no reconocidos en la tabla de tipos del ejecutable.");
         return start;
     }
+    /// <summary>
+    /// The static.crr change that matches <paramref name="cro"/>, the proposed DllBattle.cro, or null: only when that CRO's own hashes are
+    /// correct (repaired) and the table changes. The other CROs are hashed as they are and never rewritten.
+    /// </summary>
+    private FileChange? Crr(byte[] cro)
+    {
+        string romfs=_project.GameConfiguration.RomFS,crrPath=CroPreventiveIntegrity.CrrPath(romfs);
+        if(!File.Exists(crrPath)||!cro.AsSpan().SequenceEqual(CroIntegrity.Rebuild(cro)))return null;
+        var images=Directory.GetFiles(romfs).Where(p=>Path.GetExtension(p).Equals(".cro",StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)
+            .Select(p=>Path.GetFullPath(p).Equals(Path.GetFullPath(_codePath),StringComparison.OrdinalIgnoreCase)?cro:File.ReadAllBytes(p)).ToArray();
+        byte[] before=File.ReadAllBytes(crrPath),after=CroIntegrity.RebuildCrr(before,images);
+        return before.AsSpan().SequenceEqual(after)?null:new FileChange(crrPath,before,after);
+    }
     internal static byte[] Inverse(byte[] table)
     {
         if(table.Length!=324||table.Any(v=>v is not (0 or 2 or 4 or 8)))throw new ArgumentException("Tabla de tipos inválida.");
@@ -84,7 +97,10 @@ internal sealed class GameTypeChartService
         for(int i=0;i<324;i++)if(previous[old+i]!=proposed[at+i])cells.Add(new System.Text.Json.Nodes.JsonObject{["Record"]=i,["Field"]="Effectiveness",["Value"]=proposed[at+i],["Previous"]=previous[old+i]});
         using var manual=ManualOperationScope.Begin("typechart","typechart",new{Values=proposed.AsSpan(at,324).ToArray()},new System.Text.Json.Nodes.JsonObject{["Cells"]=cells});
         GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
-        _project.History.Commit([file],"Mecánicas y CRO","Editar tabla de tipos",changes,
+        // Gen6 (P2.4): a repaired DllBattle.cro also gets its hash in static.crr, as Persistent Items does, so CRO and CRR stay coherent.
+        var files=new List<FileChange>{file};
+        if(_project.Generation==6&&Crr(proposed) is {} crr)files.Add(crr);
+        _project.History.Commit(files,"Mecánicas y CRO","Editar tabla de tipos",changes,
             new Dictionary<string,string>{{"CellsChanged",changes.Count.ToString()},
                 {"SourceSHA",Convert.ToHexString(_fingerprint)}});
         _fingerprint=SHA256.HashData(File.ReadAllBytes(_codePath));

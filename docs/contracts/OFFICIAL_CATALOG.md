@@ -89,7 +89,7 @@ Los títulos de cada familia se reparten entre sus documentos, cada uno exactame
 ## Complementos y variantes
 
 - Un **complemento independiente** añade operaciones del documento que no están en la selección por defecto.
-- Un complemento que **reconfigura una operación** usa variantes precompuestas. La base está en `default`; cada opción es otra operación del documento con su combinación de complementos, y la base y todas sus opciones son incompatibles entre sí en `conflicts`, al menos en un sentido (`variant-not-exclusive`). Las opciones no están en `default` ni son operaciones independientes; cada combinación aparece una sola vez (`variant-invalid`).
+- Un complemento que **reconfigura una operación** usa variantes precompuestas. La base está en `default` o, desde `2026.12-of09`, entre las operaciones de un complemento; en ese caso cada opción nombra ese complemento y al menos otro, y solo cuenta si ese complemento está elegido. Cada opción es otra operación del documento con su combinación de complementos, y la base y todas sus opciones son incompatibles entre sí en `conflicts`, al menos en un sentido (`variant-not-exclusive`). Las opciones no están en `default` ni son operaciones independientes; cada combinación aparece una sola vez (`variant-invalid`).
 - Cada complemento que se aplica a una familia tiene operaciones en todos sus documentos (`addon-invalid`).
 - La selección por defecto, y la de cada complemento por separado, deben ser selecciones válidas del documento (`ProfileV2.SelectionProblem`), o el catálogo se rechaza (`selection-invalid`).
 
@@ -100,14 +100,14 @@ Los títulos de cada familia se reparten entre sus documentos, cada uno exactame
 1. Perfil y familia (`profile-unknown`, `family-unsupported`).
 2. Documento. Si la familia tiene uno solo, se usa aunque no se conozca el título. Si tiene varios, se exige el título (`title-unknown`). Un título de otra familia siempre se rechaza (`title-mismatch`).
 3. Complementos conocidos, aplicables a la familia y compatibles entre sí (`addon-unknown`, `addon-inapplicable`, `addons-conflict`).
-4. Se parte de `default` y se añaden las operaciones independientes de los complementos elegidos. En cada variante con algún complemento elegido, la opción con exactamente esa combinación sustituye a la base (`variant-missing` si no existe).
+4. Se parte de `default` y se añaden las operaciones independientes de los complementos elegidos. En cada variante con algún complemento elegido, la opción con exactamente esa combinación sustituye a la base (`variant-missing` si no existe). Una variante cuya base es de un complemento se ignora si ese complemento no está elegido o si es el único de sus opciones que lo está.
 5. Se comprueba con `ProfileV2.SelectionProblem` (`selection-invalid`).
 
 El resultado es el documento, las identidades seleccionadas en el orden del documento, los complementos y los avisos, en este orden: si la familia es `reduced`, el que nombra sus piezas ausentes; los de la familia (`warnings`), elija o no complementos; los de los complementos elegidos. La selección se aplica con `ProfileRunner` o `ProfileBatch` como cualquier selección parcial: no hay otro motor y el informe la declara como cobertura `partial`.
 
 ## Perfiles incluidos
 
-`profiles/official/` contiene el manifiesto del catálogo `2026.12-of08` y los documentos de ocho perfiles, para la versión de la aplicación del manifiesto. OF-09 y OF-10 (tabla de tipos inversa) y el complemento de tabla inversa quedan fuera hasta la prueba jugable de la tabla de tipos.
+`profiles/official/` contiene el manifiesto del catálogo `2026.12-of09` y los documentos de diez perfiles, para la versión de la aplicación del manifiesto. OF-09 (Inverse Vanilla) y OF-10 (Inverse Chaos) son OF-01 y OF-07 con la tabla de tipos inversa como última operación; los otros ocho perfiles tienen el complemento `inverse` (Combates inversos), que añade esa misma operación. La tabla se valida analizando los archivos generados: celdas invertidas y, en Gen6, `DllBattle.cro` y su entrada de `static.crr` coherentes.
 
 | Perfil | XY | ORAS | SM | USUM |
 | --- | --- | --- | --- | --- |
@@ -119,10 +119,12 @@ El resultado es el documento, las identidades seleccionadas en el orden del docu
 | OF-06 Competitive Challenge | X, Y | OR, AS | 1 | US, UM |
 | OF-07 Chaos Randomizer | 1 | 1 | 1 | US, UM |
 | OF-08 Metronome Challenge | 1 | 1 | 1 | US, UM |
+| OF-09 Inverse Vanilla | X, Y | OR, AS | 1 · `reduced` | US, UM |
+| OF-10 Inverse Chaos | 1 | 1 | 1 | US, UM |
 
 «X, Y» y «OR, AS» indican un documento por título (`OF-0n.XY.X`, `OF-0n.XY.Y`, `OF-0n.ORAS.OR`, `OF-0n.ORAS.AS`); «1», un documento para la familia (`OF-0n.XY`, `OF-0n.ORAS`, `OF-0n.SM`). Se separan por título los perfiles con piezas de un título, también en un complemento: Persistent Items o Player Level Caps en X/Y y el caramelo infinito de Rubí Omega. USUM siempre tiene un documento por título. Las familias `reduced` nombran lo que les falta:
 
-- OF-01 en SM: Persistent Items, Caramelo Raro reutilizable e intercambios que aceptan cualquier Pokémon.
+- OF-01 y OF-09 en SM: Persistent Items, Caramelo Raro reutilizable e intercambios que aceptan cualquier Pokémon.
 - OF-04 y OF-05 en ORAS: Player Level Caps.
 - OF-04 y OF-05 en SM: Player Level Caps, Persistent Items y Caramelo Raro reutilizable.
 
@@ -169,7 +171,7 @@ En Sol/Luna y Ultra Sol/Ultra Luna, las MT, los tutores y las tiendas de OF-02 y
 
 ### Complementos (`2026.12-of06`)
 
-Cada complemento añade operaciones que ya estaban en el documento; la selección por defecto no cambia. OF-04, OF-05, OF-07 y OF-08 no tienen complementos; OF-07 y OF-08 conservan sus documentos de `2026.12-of05`.
+Cada complemento añade operaciones que ya estaban en el documento; la selección por defecto no cambia. Hasta `2026.12-of08`, OF-04, OF-05, OF-07 y OF-08 no tenían complementos; desde `2026.12-of09` los ocho tienen `inverse`, y OF-09 y OF-10 no tienen complementos.
 
 | Perfil | Complemento | Familias | Qué añade |
 | --- | --- | --- | --- |
@@ -184,14 +186,13 @@ Para generarlos, la autoría parte de los documentos publicados, que conserva by
 
 **Precondiciones.** Los parches registran los bytes que cambian (`record`) o la huella del archivo (`file`), y se comprueban contra el estado que dejan las operaciones anteriores. Si un complemento cambia bytes que una operación posterior registra, pasa esto:
 - Si la operación posterior es de la selección por defecto, recibe una variante precompuesta para ese complemento, capturada con él. Es el caso de los tutores de OF-02 en USUM: sus parches de calidad de vida cambian `static.crr` antes que ellos.
-- Si es de otro complemento, los dos se declaran incompatibles. Es el caso de OF-03 en USUM: Player Level Caps y «MT, tutores y tiendas» cambian CRO cuyas huellas guarda la misma tabla de `static.crr`, así que una precondición registrada con uno no se cumple con el otro.
+- Si es de otro complemento, la autoría captura los dos juntos y la operación posterior recibe una variante para esa pareja (desde `2026.12-of09`). Es el caso de OF-03 en USUM: Player Level Caps y «MT, tutores y tiendas» cambian CRO cuyas huellas guarda la misma tabla de `static.crr`. Dos complementos solo se declaran incompatibles si no se pueden componer.
 - Cualquier otro caso es un error, tanto en la autoría como en `--official-catalog-only`.
 
-La autoría planifica cada documento en sus títulos con la selección por defecto, con cada complemento por separado y con todos a la vez si son compatibles.
+La autoría planifica cada documento en sus títulos con la selección por defecto, con cada complemento por separado y con todos a la vez si son compatibles. Desde `2026.12-of09`, la selección por defecto que cambia en una versión (los salvajes progresivos de Gen7 con `FormBST`) se vuelve a capturar en lugar de conservarse.
 
 Quedan fuera, con su motivo:
 - Megaevolución temprana: solo existe la variante histórica; no actualiza `static.crr` y su combinación con Persistent Items y Mega Ability Sync en `Battle.cro` no está acreditada.
-- Tabla de tipos inversa: espera a la prueba jugable (D-08).
 - Tipos y habilidades aleatorios como complementos: el diseño no los propone para un perfil, y una segunda aleatorización de datos personales dependería del orden.
 - Smart Items: cambia la operación de entrenadores y el diseño no lo propone como complemento.
 - Enfermera en mapas: necesita una lista de mapas y capturas por mapa; Sol/Luna no tiene editor de mapas.
@@ -231,7 +232,7 @@ Los documentos se generan con el runner, nunca con la aplicación:
 
 Las dos carpetas son nuevas. Cada título es una extracción limpia, que solo se lee.
 
-Cada versión genera solo los perfiles de `OfficialCatalogAuthoring.Authored` (en `2026.12-of08`, OF-04 y OF-05). Los demás se copian del catálogo del repositorio con su entrada del manifiesto, byte a byte, y la autoría lo comprueba. En los generados comprueba que las operaciones y su orden no cambian y que solo cambia la configuración de los tipos previstos. Se pueden reutilizar con `DR_OFFICIAL_AUTHOR_REUSE`. Al generar un perfil con complementos, se parte del catálogo del repositorio (se acepta el formato 1). Para cada documento:
+Cada versión genera solo los perfiles de `OfficialCatalogAuthoring.Authored` (en `2026.12-of08`, OF-04 y OF-05; en `2026.12-of09`, los diez). Los demás se copian del catálogo del repositorio con su entrada del manifiesto, byte a byte, y la autoría lo comprueba. En los generados comprueba que las operaciones por defecto y su orden no cambian y que solo cambia la configuración de los tipos previstos; las operaciones nuevas solo pueden ser de complementos o variantes, y un perfil nuevo (OF-09, OF-10) no tiene con qué compararse. Se pueden reutilizar con `DR_OFFICIAL_AUTHOR_REUSE`. Al generar un perfil con complementos, se parte del catálogo del repositorio (se acepta el formato 1). Para cada documento:
 1. Copia la extracción y aplica el perfil con los editores en orden canónico, con semillas derivadas de una maestra fija.
 2. En OF-01 y OF-06, compara los equipos antes y después: cada ranura original conserva especie, forma y nivel, y los movimientos cambian (D-10).
 3. Construye el perfil desde el historial.
@@ -242,7 +243,7 @@ Cada versión genera solo los perfiles de `OfficialCatalogAuthoring.Authored` (e
 
 Al final escribe el manifiesto y lo carga. Las mismas extracciones dan los mismos bytes. `relearner` incluye `patch.move-relearner` en USUM. Dos variables ayudan durante la autoría: `DR_OFFICIAL_AUTHOR_ONLY` (claves separadas por comas) genera solo esos perfiles y no escribe el manifiesto; `DR_OFFICIAL_AUTHOR_REUSE` toma de esa carpeta los documentos de una ejecución anterior del mismo código y los vuelve a comprobar.
 
-`DR_OFFICIAL_AUTHOR_FULL=1` genera los ocho perfiles desde las extracciones, sin copiar ninguno, y exige que los no incluidos en `Authored` salgan con los bytes publicados. El catálogo del repositorio se lee con su propia versión de la aplicación: al subir la versión, siempre es de la anterior.
+`DR_OFFICIAL_AUTHOR_FULL=1` genera todos los perfiles desde las extracciones, sin copiar ninguno, y exige que los no incluidos en `Authored` salgan con los bytes publicados. El catálogo del repositorio se lee con su propia versión de la aplicación: al subir la versión, siempre es de la anterior.
 
 La evidencia (solo OF-03), sobre copias de los ocho títulos:
 - comprueba la selección del catálogo y los tamaños;
