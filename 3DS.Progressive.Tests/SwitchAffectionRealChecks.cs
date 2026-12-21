@@ -36,7 +36,7 @@ internal static class SwitchAffectionRealChecks
             check(project.AffectionRemoved&&project.HasChanges&&project.RevisionHash!=before&&project.AffectionHistory.Count==1,"SwshAffection_ProjectRecordsTheOperation");
             string ryujinx=Path.Combine(temp,"ryujinx"),atmosphere=Path.Combine(temp,"atmosphere");project.Export(ryujinx,SwitchModLayout.Ryujinx);project.Export(atmosphere,SwitchModLayout.Atmosphere);
             string file=SwordShieldAffection.FileName(title);
-            check(File.ReadAllBytes(Path.Combine(ryujinx,"exefs",file)).SequenceEqual(ips)&&File.ReadAllBytes(Path.Combine(atmosphere,"atmosphere/exefs_patches",SwordShieldProject.AffectionPatchFolder,file)).SequenceEqual(ips)&&
+            check(File.ReadAllBytes(Path.Combine(ryujinx,"exefs",file)).SequenceEqual(ips)&&File.ReadAllBytes(Path.Combine(atmosphere,"atmosphere/exefs_patches",SwordShieldProject.ExeFsPatchFolder,file)).SequenceEqual(ips)&&
                 !File.Exists(Path.Combine(ryujinx,"exefs/main"))&&Directory.GetFiles(ryujinx,"*",SearchOption.AllDirectories).Count(f=>f.Contains(Path.DirectorySeparatorChar+"romfs"+Path.DirectorySeparatorChar))==0,"SwshAffection_ExportsOnlyTheIpsForBothLayouts");
             var recipe=project.CaptureGlobal();var profile=SwitchProfiles.FromRecipe(recipe,"Afecto",DateTime.UtcNow);
             check(profile.Operations.Any(o=>o.Type=="nx.runtime.affection"),"SwshAffection_ProfileV2Action");
