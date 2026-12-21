@@ -57,3 +57,14 @@ public sealed record SwordShieldRaidOptions(bool SimilarBst=true,bool Legends=fa
 {
     public const string Member="nest_hole_encount.bin";
 }
+
+// C11: Max Raid rewards (nest_hole_drop_rewards.bin and nest_hole_bonus_rewards.bin), as pkNX «Raid Rewards».
+// Randomize: every item becomes a random allowed item, and a TR stays a TR. NoExpCandies: Exp. Candy XS–XL and Rare Candy
+// leave the rewards (Extreme Shield). Probabilities and quantities per star are kept.
+public sealed record SwordShieldRaidRewardOptions(bool Randomize=true,bool NoExpCandies=false)
+{
+    public static readonly string[] Members={"nest_hole_drop_rewards.bin","nest_hole_bonus_rewards.bin"};
+    public const int FirstTr=1130,LastTr=1229,RareCandy=50;
+    public static bool IsTr(int item)=>item is >=FirstTr and <=LastTr;
+    public static bool IsExpCandy(int item)=>item==RareCandy||item is >=1124 and <=1128;
+}

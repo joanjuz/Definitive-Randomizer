@@ -129,8 +129,17 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
   - habilidad 1, 2 u oculta;
   - género aleatorio;
   - sin Gigamax.
-- No cambian las probabilidades por estrellas, los niveles, las recompensas ni las Aventuras Dinamax de Nieves de la Corona.
+- No cambian las probabilidades por estrellas, los niveles ni las Aventuras Dinamax de Nieves de la Corona.
 - Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
+
+### Recompensas de incursión
+
+- Mismo grupo, dos opciones más: «Randomizar recompensas de incursión (las DT siguen siendo DT)» (0) y «Quitar caramelos Exp. y raros de las recompensas» (0). Se pueden usar sin randomizar las especies.
+- Cambian solo `nest_hole_drop_rewards.bin` y `nest_hole_bonus_rewards.bin`, dentro de `data_table.gfpak`, como «Raid Rewards» de pkNX:
+  - cada objeto pasa a uno de la lista de objetos permitidos, y una DT pasa a otra DT;
+  - sin caramelos: los Caramelos Exp. XS a XL y los Caramelos Raros se cambian por otros objetos y nunca salen al randomizar; el resto queda igual.
+- Se conservan las probabilidades y cantidades por estrellas. El Caramelo Dinamax no se considera caramelo de experiencia.
+- Las recetas anteriores no tocan las recompensas. Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
 
 ## Perfiles
 

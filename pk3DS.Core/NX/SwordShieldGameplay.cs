@@ -19,6 +19,8 @@ public sealed record SwordShieldGameplayOptions(uint Seed, bool Trainers=false, 
     public SwordShieldFormOptions? Forms { get; init; }
     // W08: Max Raid Battles (nest_hole_encount.bin), as pkNX «Randomize Raids». Null = raids untouched.
     public SwordShieldRaidOptions? Raids { get; init; }
+    // C11: Max Raid rewards. Null = rewards untouched.
+    public SwordShieldRaidRewardOptions? RaidRewards { get; init; }
     // 3DS Progressive Move Power (P4): trainer moves limited by power according to the final level. Null = moves untouched.
     public SwordShieldMovePowerOptions? MovePower { get; init; }
     public IReadOnlyList<string>? WorldScope {get;init;}
@@ -203,7 +205,7 @@ public static class SwordShieldGameplay
             }
             if(powerFilter is not null){powerFilter.ThrowIfBlocked();foreach(string line in powerFilter.Diagnostics.Details.Take(20))warnings.Add("Progressive Move Power: "+line);}
         }
-        if(options.VisibleEncounters||options.HiddenEncounters||options.Raids is not null)
+        if(options.VisibleEncounters||options.HiddenEncounters||options.Raids is not null||options.RaidRewards is not null)
         {
             byte[] archive=Get(EncountersPath);var pack=new SwitchGfPack(archive);var members=new Dictionary<int,byte[]>();
             foreach(bool visible in new[]{true,false})
@@ -269,6 +271,32 @@ public static class SwordShieldGameplay
                     table++;
                 }
                 members[nest]=fb.Data;
+            }
+            if(options.RaidRewards is {} rewards&&(rewards.Randomize||rewards.NoExpCandies))
+            {
+                int[] trs=Enumerable.Range(SwordShieldRaidRewardOptions.FirstTr,SwordShieldRaidRewardOptions.LastTr-SwordShieldRaidRewardOptions.FirstTr+1).ToArray();
+                int[] others=AllowedItems.Where(i=>!SwordShieldRaidRewardOptions.IsTr(i)&&!(rewards.NoExpCandies&&SwordShieldRaidRewardOptions.IsExpCandy(i))).OrderBy(i=>i).ToArray();
+                foreach(string member in SwordShieldRaidRewardOptions.Members)
+                {
+                    int index=pack.Find(member);if(index<0)throw new InvalidDataException("No se encontró "+member);
+                    var fb=new SwitchFlatBuffer(pack.Read(index));int table=0;
+                    foreach(int rewardTable in fb.Tables(fb.Root,0,true))
+                    {
+                        int entryIndex=0;
+                        foreach(int entry in fb.Tables(rewardTable,1,true))
+                        {
+                            int at=fb.Field(entry,1);string location=$"{member} · tabla {table} · objeto {entryIndex}",key=$"raid-reward/{member}/{table}/{entryIndex}";entryIndex++;
+                            if(at<0)continue;int before=fb.I32(at);if(before<=0)continue;
+                            bool candy=rewards.NoExpCandies&&SwordShieldRaidRewardOptions.IsExpCandy(before);
+                            if(!rewards.Randomize&&!candy)continue;
+                            int[] choices=SwordShieldRaidRewardOptions.IsTr(before)?trs:others;
+                            int after=choices[Pick(options.Seed,key,choices.Length)];if(after==before)continue;
+                            Change(EncountersPath,location,"Objeto",before,after);BinaryPrimitives.WriteInt32LittleEndian(fb.Data.AsSpan(at),after);
+                        }
+                        table++;
+                    }
+                    members[index]=fb.Data;
+                }
             }
             var output=pack.Rewrite(members);if(!output.AsSpan().SequenceEqual(archive))files.Add(EncountersPath,output);
         }

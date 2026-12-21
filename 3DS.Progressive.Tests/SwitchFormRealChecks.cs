@@ -66,6 +66,38 @@ internal static class SwitchFormRealChecks
         var withLegends=Raids(SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(31){Raids=new(false,true)}).Files()[SwordShieldGameplay.EncountersPath]);
         check(withLegends.Any(r=>SwordShieldEvolutions.IsLegend(r.Species)||SwordShieldEvolutions.IsMythical(r.Species)),"SwshRaids_LegendsOnlyWhenChosen");
 
+        // C11: Max Raid rewards.
+        int[] Rewards(byte[] archive,string member)
+        {
+            var p=new SwitchGfPack(archive);var fb=new SwitchFlatBuffer(p.Read(p.Find(member)));var list=new List<int>();
+            foreach(int t in fb.Tables(fb.Root,0,true))foreach(int e in fb.Tables(t,1,true)){int at=fb.Field(e,1);list.Add(at<0?0:fb.I32(at));}
+            return list.ToArray();
+        }
+        var rewarded=SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(31){RaidRewards=new()}).Files()[SwordShieldGameplay.EncountersPath];
+        bool sameShape=true,trsStay=true,allowed=true;int changedRewards=0,totalRewards=0;
+        foreach(string member in SwordShieldRaidRewardOptions.Members)
+        {
+            int[] before=Rewards(archiveBefore,member),after=Rewards(rewarded,member);sameShape&=before.Length==after.Length&&before.Length>0;totalRewards+=before.Length;
+            foreach(var (b,a) in before.Zip(after)){if(b!=a)changedRewards++;if(SwordShieldRaidRewardOptions.IsTr(b)!=SwordShieldRaidRewardOptions.IsTr(a))trsStay=false;if(b!=a&&!SwordShieldRaidRewardOptions.IsTr(a)&&!SwordShieldGameplay.IsAllowedItem(a))allowed=false;}
+        }
+        check(sameShape&&changedRewards>totalRewards/2,"SwshRaidRewards_RandomizedSameTables");
+        check(trsStay&&allowed,"SwshRaidRewards_TrsStayTrsAndItemsAllowed");
+        var rewardPack=new SwitchGfPack(rewarded);var rewardMembers=SwordShieldRaidRewardOptions.Members.Select(pack.Find).ToHashSet();
+        check(Enumerable.Range(0,pack.Count).Where(i=>!rewardMembers.Contains(i)).All(i=>pack.Read(i).AsSpan().SequenceEqual(rewardPack.Read(i))),"SwshRaidRewards_OnlyTheRewardTablesChange");
+        var noCandies=SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(31){RaidRewards=new(false,true)}).Files()[SwordShieldGameplay.EncountersPath];
+        bool candiesGone=true,restKept=true,hadCandies=false;
+        foreach(string member in SwordShieldRaidRewardOptions.Members)
+            foreach(var (b,a) in Rewards(archiveBefore,member).Zip(Rewards(noCandies,member)))
+            {
+                if(SwordShieldRaidRewardOptions.IsExpCandy(b))hadCandies=true;
+                if(SwordShieldRaidRewardOptions.IsExpCandy(a))candiesGone=false;
+                if(!SwordShieldRaidRewardOptions.IsExpCandy(b)&&a!=b)restKept=false;
+            }
+        check(hadCandies&&candiesGone&&restKept,"SwshRaidRewards_NoCandiesOnlyReplacesCandies");
+        var randomNoCandies=SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(32){RaidRewards=new(true,true)}).Files()[SwordShieldGameplay.EncountersPath];
+        check(SwordShieldRaidRewardOptions.Members.All(m=>Rewards(randomNoCandies,m).All(a=>!SwordShieldRaidRewardOptions.IsExpCandy(a))),"SwshRaidRewards_RandomWithoutCandies");
+        check(SwordShieldRaidRewardOptions.Members.All(m=>new SwitchGfPack(raided.Files()[SwordShieldGameplay.EncountersPath]).Read(pack.Find(m)).AsSpan().SequenceEqual(pack.Read(pack.Find(m)))),"SwshRaidRewards_OldRecipesLeaveRewards");
+
         // Events (statics and gifts); the three starters keep form 0.
         foreach(var section in new[]{SwordShieldDataSection.Statics,SwordShieldDataSection.Gifts})
         {
