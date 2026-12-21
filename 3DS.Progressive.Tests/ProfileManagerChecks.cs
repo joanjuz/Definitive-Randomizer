@@ -727,6 +727,8 @@ internal static class ProfileManagerChecks
                 combinations.AddRange(addons.Select(a=>new[]{a}));
                 // All together only when none of them is in conflict with another (OF-03 in USUM declares its two add-ons incompatible).
                 if(addons.Length>1&&!applicable.Any(a=>a.Conflicts.Any(addons.Contains)))combinations.Add(addons);
+                // DR_OFFICIAL_MANAGER_ALL=1 (P2.4): only the selection with every add-on (the default one when there are none), for a short pass.
+                if(Environment.GetEnvironmentVariable("DR_OFFICIAL_MANAGER_ALL")=="1")combinations=[combinations[^1]];
                 foreach(var chosen in combinations)RealOne(work,title,source,profileEntry,chosen,catalog.Catalog,check,note);
             }
     }
@@ -797,12 +799,48 @@ internal static class ProfileManagerChecks
                             check(removed&&File.Exists(path)&&File.ReadAllText(path).Contains("regenerada tras deshacer o rehacer",StringComparison.Ordinal),label+": undo removes the guide, redo writes it again "+view.StatusText);
                         }
                     }
+                    // P2.4 (D-08 by file analysis): the type chart and the CRO/CRR integrity of every application, before the copy is deleted.
+                    if(report is not null)Analyse(session,source,label,key is "OF-09" or "OF-10"||chosen.Contains(OfficialCatalogAuthoring.InverseKey),report,check,note);
                     var duplicate=view.DuplicateOfficial();
                     check(duplicate is not null&&duplicate.Provenance.DuplicatedFrom==official.Document.Id&&library.Contains(duplicate)&&catalogLoaded.Official(duplicate) is null&&view.CurrentOfficial is null,
                         label+": «Duplicar para editar» saves a user profile");
                 }
                 finally{try{Directory.Delete(copy,true);}catch(IOException e){note("No se pudo borrar "+copy+": "+e.Message);}}
             }
+    }
+
+    /// <summary>
+    /// P2.4, D-08 validated by file analysis instead of play. With the inverse chart chosen, the chart of the copy is the inverse of the
+    /// original's at the same place (0 and 2 become 8, 8 becomes 2, 4 stays) and the operation writes only the chart file (and static.crr in
+    /// Gen6). For every application: each CRO the profile changed keeps its inline hashes, and static.crr lists the header hash of every CRO.
+    /// </summary>
+    private static void Analyse(GameProjectSession session,string source,string label,bool inverse,ProfileRunReport report,Action<bool,string> check,Action<string> note)
+    {
+        string romfs=session.GameConfiguration.RomFS;
+        string Original(string path)=>Path.Combine(source,Path.GetRelativePath(session.ProjectRoot,path));
+        var cros=Directory.GetFiles(romfs).Where(p=>Path.GetExtension(p).Equals(".cro",StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal).ToArray();
+        var changed=cros.Where(p=>!File.Exists(Original(p))||!File.ReadAllBytes(p).AsSpan().SequenceEqual(File.ReadAllBytes(Original(p)))).ToArray();
+        string crrPath=CroPreventiveIntegrity.CrrPath(romfs);
+        if(File.Exists(crrPath))
+        {
+            byte[] crr=File.ReadAllBytes(crrPath);var images=cros.Select(File.ReadAllBytes).ToArray();
+            check(changed.All(p=>File.ReadAllBytes(p) is var b&&b.AsSpan().SequenceEqual(CroIntegrity.Rebuild(b)))&&CroIntegrity.RebuildCrr(crr,images).AsSpan().SequenceEqual(crr),
+                label+": static.crr credits every CRO and the "+changed.Length+" changed CRO keep their hashes ("+string.Join(", ",changed.Select(Path.GetFileName))+")");
+        }
+        else note(label+": sin static.crr.");
+        if(!inverse)return;
+        var chart=new GameTypeChartService(session);byte[] table=chart.Read();
+        string file=session.Generation==6?Path.Combine(romfs,"DllBattle.cro"):
+            new[]{Path.Combine(session.GameConfiguration.ExeFS,".code.bin"),Path.Combine(session.GameConfiguration.ExeFS,"code.bin")}.First(File.Exists);
+        byte[] now=File.ReadAllBytes(file),before=File.ReadAllBytes(Original(file));
+        int at=now.AsSpan().IndexOf(table);
+        bool inverted=at>=0&&before.Length>=at+324&&GameTypeChartService.Inverse(before.AsSpan(at,324).ToArray()).AsSpan().SequenceEqual(table)&&
+            table.Count(v=>v==8)>before.AsSpan(at,324).ToArray().Count(v=>v==8);
+        check(inverted,label+": the type chart of "+Path.GetFileName(file)+" is the inverse of the original at 0x"+at.ToString("X"));
+        var unit=report.Units.LastOrDefault(u=>u.Type=="record.edit");
+        string[] expected=session.Generation==6?["DllBattle.cro","static.crr"]:[Path.GetFileName(file)];
+        check(unit is not null&&unit.Files.Select(Path.GetFileName).Order(StringComparer.Ordinal).SequenceEqual(expected.Order(StringComparer.Ordinal)),
+            label+": the inverse chart writes only "+string.Join(" and ",expected)+" ("+string.Join(", ",unit?.Files??[])+")");
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------------------

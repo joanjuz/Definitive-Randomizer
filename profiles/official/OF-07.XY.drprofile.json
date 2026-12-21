@@ -6,7 +6,7 @@
   "author": "Definitive Randomizer",
   "description": "Perfil oficial OF-07 (X/Y). Todo aleatorio: tipos y categor\u00EDas de movimientos, estad\u00EDsticas, tipos, habilidades y compatibilidades de los Pok\u00E9mon, evoluciones, movimientos por nivel y huevo, MT y tutores, salvajes, est\u00E1ticos, intercambios, entrenadores, tiendas, objetos de campo y Pickup. Conserva las protecciones t\u00E9cnicas. Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-19T00:00:00Z",
-  "modifiedUtc": "2026-12-19T00:00:00Z",
+  "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
     "version": "2026.12-of05"
@@ -34,6 +34,7 @@
       "moves.randomize": 1,
       "personal.randomize": 1,
       "pickup.randomize": 1,
+      "record.edit": 1,
       "shops.randomize": 1,
       "statics.randomize": 1,
       "trades.randomize": 1,
@@ -2615,6 +2616,666 @@
           "sha256": "58D565CACFE7329E56164E07426F9219147C8AE607D96A34EB8BEFD4D54AECEC"
         }
       ]
+    },
+    {
+      "id": "d38a8278-2c20-806d-9fdd-ec5a7601c4c1",
+      "type": "record.edit",
+      "algo": "record.edit@1",
+      "title": "Editar tabla de tipos",
+      "config": {
+        "Kind": "typechart",
+        "Edits": [
+          {
+            "Record": 5,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 7,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 8,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 18,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 20,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 21,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 23,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 24,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 25,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 26,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 31,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 32,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 34,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 35,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 37,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 41,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 42,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 44,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 47,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 48,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 57,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 58,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 59,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 61,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 62,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 65,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 71,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 74,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 75,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 77,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 78,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 80,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 81,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 83,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 84,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 91,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 92,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 94,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 96,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 98,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 99,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 104,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 109,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 110,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 111,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 115,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 116,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 117,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 119,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 121,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 124,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 125,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 126,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 133,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 139,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 142,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 149,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 152,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 153,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 154,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 156,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 158,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 161,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 167,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 168,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 170,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 171,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 172,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 173,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 176,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 177,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 184,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 185,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 189,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 190,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 191,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 195,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 200,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 201,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 202,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 203,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 204,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 206,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 207,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 208,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 209,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 213,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 218,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 220,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 226,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 227,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 228,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 231,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 235,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 237,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 242,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 247,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 250,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 254,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 256,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 260,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 261,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 262,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 263,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 266,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 267,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 278,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 285,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 287,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 289,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 295,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 301,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 304,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 305,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 307,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 309,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 314,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 315,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 321,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 322,
+            "Field": "Effectiveness",
+            "Value": 2
+          }
+        ],
+        "Classification": "absolute",
+        "RequiresPreconditions": false
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:xy"
+      ],
+      "after": [
+        "6b68dbda-5380-8104-85bf-78db9fdb4f19"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "rules"
+      },
+      "fingerprint": "8C4B9A5D0B6A2DBBFAB92C64EC3BD5372EDEA027B6D0DE042D4E3EA944A4A10C",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/.crr/static.crr",
+          "sha256": "CBEC56A6B415D2739F5D50D076896B7E5E2AA6631CF829969033D29377B55DE0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DllBattle.cro",
+          "sha256": "9C07A3342DFBA4ADFC3569271D65FE9FAD88F1E271D5BA650179377E60D0A5A1"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0x20\u002B32",
+          "sha256": "2D9CD1D60195704C7827C2B6CD97970BA73F1FF3A6BE79AB862B24895CBE87D1"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0xD12AD\u002B318",
+          "sha256": "B94D6AB755CE136B1AFE85090BDB77D5AEDAF80855A28ECA011BDE3387F5D1A7"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/.crr/static.crr@0x661\u002B543",
+          "sha256": "889F0BE3683E872F497E08743729B3A53A4AB6459F3248252912A7AEE58E9768"
+        }
+      ]
     }
   ],
   "embedded": {
@@ -2632,7 +3293,7 @@
     "omitted": []
   },
   "reproduction": {
-    "potential": "seeded"
+    "potential": "rules"
   },
   "provenance": {
     "sourceFormat": "history-v3"
@@ -2640,7 +3301,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "3C1DB3D6A19E3097B2FB2493CADAE2D0299DE29CED005503E19FCCF691C800C1",
-    "documentSha256": "2CD260D0D2103FE8FDF0E2FD31A339A35F9699B14082F40003D6CBF0225D7E8F"
+    "operationsSha256": "EB47FF33A6B71DCD6759A719DA28690E7ED88033FC50C696D8CBE863F84AD56B",
+    "documentSha256": "0387DCF9061E1567CE6F8DE8C06F8BE75080F4D8AC2778DD10F7A039388BE74C"
   }
 }

@@ -128,7 +128,7 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
         };
     }
     private static IEnumerable<string> TypeChartFiles(GameProjectSession session)=>
-        session.Generation==6?[RomFile(session,"DllBattle.cro")]:CodeFiles(session);
+        session.Generation==6?[RomFile(session,"DllBattle.cro"),Crr(session)]:CodeFiles(session);
     protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>Kind(op) switch
     {
         "pokemon" or "personal-flags"=>[TablePath(session,"personal")],

@@ -359,8 +359,8 @@ internal sealed class ProfileBatch
             // P2.2-G: the level guide is read from the copy now (it is deleted after the rebuild) and written beside the ROM once it is
             // published. Read-only; a guide that cannot be made never fails the ROM.
             string? guideText=null,guideError=null;
-            try{var header=plan.Request.Official is {} official?LevelGuideHeader.ForOfficial($"Batch por perfil · ROM {rom.Number:00}",official.Selection,official.Catalog,run.Master):
-                    new LevelGuideHeader($"Batch por perfil · ROM {rom.Number:00}",rom.Document.Name,null,run.Master);guideText=await Task.Run(()=>LevelGuide.Build(session,header),token).ConfigureAwait(false);}
+            try{var header=(plan.Request.Official is {} official?LevelGuideHeader.ForOfficial($"Batch por perfil · ROM {rom.Number:00}",official.Selection,official.Catalog,run.Master):
+                    new LevelGuideHeader($"Batch por perfil · ROM {rom.Number:00}",rom.Document.Name,null,run.Master)) with {RomSeed=rom.RomSeed};guideText=await Task.Run(()=>LevelGuide.Build(session,header),token).ConfigureAwait(false);}
             catch(Exception e)when(e is not OperationCanceledException and not OutOfMemoryException){guideError=e.Message;}
             token.ThrowIfCancellationRequested();
             report("Reconstrucción",r.Trimmed?"Trimmed .3DS":".3DS completo",72);

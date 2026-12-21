@@ -526,7 +526,8 @@ internal sealed class ProfileEncountersExecutor:Profile3dsExecutor
         if(template is not null)editor.RestoreOptions(template);
         var options=Integers(config["Options"]);
         editor.RestoreRangeOptions(options);
-        return ProfileControls.CatalogProblem(options,editor.RandomOptions.SelectMany(g=>g.Fields),[]);
+        // «FormBST» (P2.4) is recorded only when on; without it the operation runs as before.
+        return ProfileControls.CatalogProblem(options,editor.RandomOptions.SelectMany(g=>g.Fields),["FormBST"]);
     }
     private static string? Template(JsonObject config,Func<string,byte[]> content)=>
         config["TemplateSha256"] is {} sha?System.Text.Encoding.UTF8.GetString(content(sha.GetValue<string>())):null;

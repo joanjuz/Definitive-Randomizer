@@ -21,7 +21,7 @@ using static ProfileSecondaryChecks;
 /// </summary>
 internal static class OfficialCatalogAuthoring
 {
-    internal const string Key="OF-03",Name="Definitive Progressive",CatalogVersion="2026.12-of08";
+    internal const string Key="OF-03",Name="Definitive Progressive",CatalogVersion="2026.12-of09";
     /// <summary>Only draws the seeds of the capture; every document derives its own per run.</summary>
     private const ulong AuthorMaster=0x0F03_2026_1217UL;
     private static readonly Dictionary<string,int> On=new(){["Enable"]=1};
@@ -126,8 +126,12 @@ internal static class OfficialCatalogAuthoring
     /// <summary>The profiles this version authors, with the operations whose configuration may change; every other profile is copied from the repository catalog.</summary>
     internal static readonly IReadOnlyDictionary<string,string[]> Authored=new Dictionary<string,string[]>
     {
-        ["OF-04"]=["patch.player-level-caps"],["OF-05"]=["encounters.randomize","trainers.randomize"],
+        // P2.4: every profile gains the «inverse» add-on; OF-03 retimes its USUM caps add-on; FormBST in Gen7 progressive wild encounters.
+        ["OF-01"]=[],["OF-02"]=[],["OF-03"]=["patch.player-level-caps","encounters.randomize"],["OF-04"]=["encounters.randomize"],["OF-05"]=["encounters.randomize"],
+        ["OF-06"]=["encounters.randomize"],["OF-07"]=[],["OF-08"]=[],["OF-09"]=[],["OF-10"]=[],
     };
+    /// <summary>P2.4: profiles whose default selection changes in a family (FormBST in Gen7 progressive wild encounters): captured again, not kept.</summary>
+    internal static bool FreshDefault(string key,string family)=>key is "OF-03" or "OF-04" or "OF-05" or "OF-06"&&family is "SM" or "USUM";
     /// <summary>An add-on of the manifest (<see cref="OfficialAddon"/>).</summary>
     internal sealed record AddonDef(string Key,string Name,string[] Families,string[] Conflicts,string[] Warnings);
     private static readonly string[] AllFamilies=["XY","ORAS","SM","USUM"];
@@ -155,49 +159,63 @@ internal static class OfficialCatalogAuthoring
             [GenSix],
             new Dictionary<string,FamilyStatus>{["XY"]=Complete,["ORAS"]=Complete,["USUM"]=Complete,
                 ["SM"]=new(OfficialCatalog.Reduced,["Objetos persistentes (Persistent Items)","Caramelo Raro reutilizable","Intercambios que aceptan cualquier Pokémon"])},
-            VanillaPlus){Addons=
+            Inv(VanillaPlus)){Addons=
             [
                 new("catch-zones","Catch Zones",["XY","ORAS"],[],[]),
                 new("shiny-boost","Shiny Boost",AllFamilies,[],["Shiny Rate con "+ShinyRerolls+" intentos: unas cinco veces la probabilidad original de encontrar un Pokémon variocolor."]),
+                InverseAddon,
             ]},
         new("OF-02","Classic Randomizer",Of06,Of05Stamp,false,false,
             "Randomizer clásico: salvajes, estáticos, intercambios y entrenadores con especies aleatorias de BST similar, MT y tutores aleatorios, objetos de campo y Pickup. Sin progresión ni mejoras de calidad de vida.",
-            [string.Format(FixedSeedGen7,"las MT y los tutores")],AllComplete,(f,t,a)=>Classic(f,t,metronome:false,a)){Generator=Of06,KeptGenerator=Of05,SplitFamilies=["XY"],Addons=
+            [string.Format(FixedSeedGen7,"las MT y los tutores")],AllComplete,Inv((f,t,a)=>Classic(f,t,metronome:false,a))){Generator=Of06,KeptGenerator=Of05,SplitFamilies=["XY"],Addons=
             [
                 // ORAS: Alpha Sapphire's B-QOL is only the open trades, which OF-02 randomizes; Rare Candy alone would split ORAS per title for Omega Ruby.
                 new("qol","Calidad de vida",["XY","SM","USUM"],[],["Añade los parches de calidad de vida de la familia (los de Definitive Progressive, sin intercambios abiertos)."]),
+                InverseAddon,
             ],FamilyWarnings=Gen7Warning("las MT","las MT y los tutores")},
-        new(Key,Name,Of06,Of03Stamp,true,true,"",[],AllComplete,(f,t,a)=>Progressive(f,t,Of03,a)){KeptGenerator="2026.12-of04",Addons=
+        new(Key,Name,Of06,Of03Stamp,true,true,"",[],AllComplete,Inv((f,t,a)=>Progressive(f,t,Of03,a))){KeptGenerator="2026.12-of04",Addons=
             [
-                // USUM: both change CRO whose hashes static.crr keeps in one table, so a precondition recorded with one cannot hold with the other.
-                new("player-level-caps","Player Level Caps",["XY","USUM"],["gen7-machines-shops"],["Límites de nivel del jugador iguales a los topes de los entrenadores del juego limpio; en X/Y dependen de las medallas."]),
-                new("gen7-machines-shops","MT, tutores y tiendas aleatorios",["SM","USUM"],["player-level-caps"],
+                // USUM: both change CRO whose hashes static.crr keeps in one table; since P2.4 the pair is composed with precomposed variants.
+                new("player-level-caps","Player Level Caps",["XY","USUM"],[],["Límites de nivel del jugador iguales a los topes de los entrenadores del juego limpio; en X/Y dependen de las medallas."]),
+                new("gen7-machines-shops","MT, tutores y tiendas aleatorios",["SM","USUM"],[],
                     ["Las MT, los tutores de Ultra Sol/Ultra Luna y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecución."]),
+                InverseAddon,
             ]},
         new("OF-04","Progressive Nuzlocke",CatalogVersion,Of08Stamp,true,false,
             "Definitive Progressive para Nuzlocke (curva Suave): límites de nivel del jugador sincronizados con los entrenadores donde existen, experiencia al 150 %, Catch Zones en Gen6 y movimientos y objetos de entrenador mejorados solo en los jefes.",
             [GenSix],
             new Dictionary<string,FamilyStatus>{["XY"]=Complete,["USUM"]=Complete,["ORAS"]=new(OfficialCatalog.Reduced,["Player Level Caps"]),
                 ["SM"]=new(OfficialCatalog.Reduced,["Player Level Caps","Objetos persistentes (Persistent Items)","Caramelo Raro reutilizable"])},
-            (f,t,a)=>Progressive(f,t,Of04,a)),
+            Inv((f,t,a)=>Progressive(f,t,Of04,a))){Addons=[InverseAddon]},
         new("OF-05","Hardcore Nuzlocke",CatalogVersion,Of08Stamp,true,false,
             "Definitive Progressive para Nuzlocke exigente (curva Exigente): entrenadores con IV máximos, IA máxima, seis Pokémon, movimientos, objetos y estadísticas mejorados en todas las categorías, límites de nivel iguales a los de los entrenadores donde existen y sin Cápsula Habilidad en las tiendas Gen6.",
             [GenSix],
             new Dictionary<string,FamilyStatus>{["XY"]=Complete,["USUM"]=Complete,["ORAS"]=new(OfficialCatalog.Reduced,["Player Level Caps"]),
                 ["SM"]=new(OfficialCatalog.Reduced,["Player Level Caps","Objetos persistentes (Persistent Items)","Caramelo Raro reutilizable"])},
-            (f,t,a)=>Progressive(f,t,Of05Settings,a)),
+            Inv((f,t,a)=>Progressive(f,t,Of05Settings,a))){Addons=[InverseAddon]},
         new("OF-06","Competitive Challenge",Of06,Of05Stamp,true,false,
             "Entrenadores con sus especies originales y movimientos, objetos y estadísticas de nivel competitivo en todas las categorías, IV e IA máximos y seis Pokémon; salvajes progresivos (curva Estándar) y mejoras de calidad de vida. En Gen6 las tiendas venden Caramelos Raros y plumas EV.",
-            [GenSix],AllComplete,Competitive){Generator=Of06,Addons=
+            [GenSix],AllComplete,Inv(Competitive)){Generator=Of06,Addons=
             [
                 new("random-species","Especies aleatorias (Competitive Random)",AllFamilies,[],["Los entrenadores pasan a tener especies aleatorias de BST similar, sin legendarios, con los mismos movimientos, objetos y estadísticas de nivel competitivo."]),
+                InverseAddon,
             ]},
         new("OF-07","Chaos Randomizer",Of05,Of05Stamp,false,false,
             "Todo aleatorio: tipos y categorías de movimientos, estadísticas, tipos, habilidades y compatibilidades de los Pokémon, evoluciones, movimientos por nivel y huevo, MT y tutores, salvajes, estáticos, intercambios, entrenadores, tiendas, objetos de campo y Pickup. Conserva las protecciones técnicas.",
-            [string.Format(FixedSeedGen7,"las MT, los tutores de Ultra Sol/Ultra Luna y las tiendas")],AllComplete,(f,t,_)=>Chaos(f,t)){Generator=Of05,FamilyWarnings=Gen7Warning("las MT y las tiendas","las MT, los tutores y las tiendas")},
+            [string.Format(FixedSeedGen7,"las MT, los tutores de Ultra Sol/Ultra Luna y las tiendas")],AllComplete,Inv((f,t,_)=>Chaos(f,t))){Generator=Of05,Addons=[InverseAddon],FamilyWarnings=Gen7Warning("las MT y las tiendas","las MT, los tutores y las tiendas")},
         new("OF-08","Metronome Challenge",Of05,Of05Stamp,false,false,
             "Todos los movimientos son Metrónomo (los demás quedan sin PP) sobre especies aleatorias de BST similar en salvajes, estáticos, intercambios y entrenadores.",
-            [],AllComplete,(f,t,a)=>Classic(f,t,metronome:true,a)){Generator=Of05},
+            [],AllComplete,Inv((f,t,a)=>Classic(f,t,metronome:true,a))){Generator=Of05,Addons=[InverseAddon]},
+        // P2.4: the inverse profiles (D-08, D-09 A): OF-01 and OF-07 with the inverse type chart as their last operation.
+        new("OF-09","Inverse Vanilla",CatalogVersion,Of09Stamp,true,false,
+            "Vanilla Plus con combates inversos: la tabla de tipos se invierte (las inmunidades y resistencias pasan a ser superefectivas y lo superefectivo pasa a ser poco eficaz).",
+            [GenSix,InverseNote],
+            new Dictionary<string,FamilyStatus>{["XY"]=Complete,["ORAS"]=Complete,["USUM"]=Complete,
+                ["SM"]=new(OfficialCatalog.Reduced,["Objetos persistentes (Persistent Items)","Caramelo Raro reutilizable","Intercambios que aceptan cualquier Pokémon"])},
+            (f,t,a)=>VanillaPlus(f,t,a).Append(InverseTypes)),
+        new("OF-10","Inverse Chaos",CatalogVersion,Of09Stamp,false,false,
+            "Chaos Randomizer con combates inversos: todo aleatorio y la tabla de tipos invertida.",
+            [string.Format(FixedSeedGen7,"las MT, los tutores de Ultra Sol/Ultra Luna y las tiendas")],AllComplete,(f,t,_)=>Chaos(f,t).Append(InverseTypes)){FamilyWarnings=Gen7Warning("las MT y las tiendas","las MT, los tutores y las tiendas")},
     ];
     internal static Profile Of03Profile=>Profiles.Single(p=>p.Key==Key);
     private static readonly IReadOnlySet<string> Empty=new HashSet<string>(StringComparer.Ordinal);
@@ -226,6 +244,24 @@ internal static class OfficialCatalogAuthoring
         internal string? VariantOf {get;init;}
     }
     private static Step Of(string addon,Step step)=>step with {Addon=addon};
+    // ---- inverse battles (P2.4: D-08, D-09 A, D-13) --------------------------------------------------------------------------
+    internal const string InverseKey="inverse";
+    private const string InverseNote="Los movimientos y objetos «inteligentes» de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan.";
+    private static readonly DateTime Of09Stamp=new(2026,12,22,0,0,0,DateTimeKind.Utc);
+    private static AddonDef InverseAddon=>new(InverseKey,"Combates inversos",AllFamilies,[],
+        ["Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. "+InverseNote]);
+    /// <summary>
+    /// The inverse type chart as the last operation: no generator reads the chart (P2/06 §4), so its place does not change any result, and
+    /// nothing after it records the bytes it changes. In Gen6 the editor repairs DllBattle.cro and its static.crr entry.
+    /// </summary>
+    private static Step InverseTypes=>new("inverse-types","record.edit",(s,_)=>
+    {
+        var chart=new GameTypeChartService(s);var preview=chart.Preview(GameTypeChartService.Inverse(chart.Read()),repairCro:true);
+        if(preview.Changes.Count>0)chart.Apply(preview.File,preview.Changes);return Task.CompletedTask;
+    });
+    /// <summary>The steps of a profile with «inverse» as an add-on after the rest when it is chosen.</summary>
+    private static Func<string,string,IReadOnlySet<string>,IEnumerable<Step>> Inv(Func<string,string,IReadOnlySet<string>,IEnumerable<Step>> steps)=>
+        (f,t,a)=>a.Contains(InverseKey)?steps(f,t,a).Append(Of(InverseKey,InverseTypes)):steps(f,t,a);
     private static Step CatchZones=>new("catch-zones","patch.catch-zones",(s,_)=>{var e=new GameCatchZoneService(s);e.Apply(e.Preview());return Task.CompletedTask;});
     private static Step ShinyBoost=>new("shiny-boost","patch.shiny-rate",(s,_)=>{var e=new GameShinyRateService(s);var p=e.Preview(ShinyRerolls,false);e.Apply(p.File,p.Changes,false);return Task.CompletedTask;});
 
@@ -276,7 +312,8 @@ internal static class OfficialCatalogAuthoring
     {
         var e=new GameEncounterService(s);
         var o=Set(e,[("Progressive",1),("Legends",0),("Events",0),("UniquePerTable",1),("RelaxBST",1),("ModifyLevel",1),("LevelScale",100),..BstOptions(e,curve)]);
-        if(!gen6)o["PreservePlaceholders"]=1;
+        // P2.4: in Gen7 the drawn form also keeps to the range (Rotom's appliances, Floette's form 5 above it).
+        if(!gen6){o["PreservePlaceholders"]=1;o["FormBST"]=1;}
         e.Apply(e.PreviewSeeded(o,All(e),r));return Task.CompletedTask;
     });
     /// <summary>The trainer randomizer with its Gen6 or Gen7 option names; <paramref name="template"/> edits the trainer template before the preview.</summary>
@@ -407,9 +444,10 @@ internal static class OfficialCatalogAuthoring
             yield return Caps(new("player-level-caps","patch.player-level-caps",(s,_)=>
             {
                 var e=new GamePlayerLevelCapService(s);
-                // OF-05: the aces of the engine; OF-04 (P2.3): those of the clean game; both with the trials held below the next boss. The add-on of OF-03 keeps its table.
+                // OF-05: the aces of the engine; OF-04 (P2.3): those of the clean game; the add-on of OF-03 (P2.4): the levels of
+                // the trainer rules (cap, or ace without one). All three with the trials held below the next boss.
                 var table=p.ScaledCaps?BossTable(e.StartingTable(),BossAces(s,family,p)):p.PlayerCaps?BossTable(e.StartingTable(),CapTrainers(family).ToDictionary(id=>id,id=>TrainerAce(s,id))):
-                    e.SyncFromTrainerRules(e.StartingTable(),out int _);
+                    BossTable(e.StartingTable(),new GameTrainerService(s).GetRuleRows().Where(x=>x.CapUse).ToDictionary(x=>x.Id,x=>x.Cap>0?x.Cap:x.Ace));
                 e.Apply(e.Preview(table));return Task.CompletedTask;
             }));
         if(p.CatchZones&&gen6)yield return new("catch-zones","patch.catch-zones",(s,_)=>{var e=new GameCatchZoneService(s);e.Apply(e.Preview());return Task.CompletedTask;});
@@ -570,13 +608,22 @@ internal static class OfficialCatalogAuthoring
     /// </summary>
     internal static pk3DS.Core.Modding.Research.LevelCapTable BossTable(pk3DS.Core.Modding.Research.LevelCapTable table,IReadOnlyDictionary<int,int> aces)
     {
-        var bosses=GamePlayerLevelCapService.ProvenTrainers.ToDictionary(x=>x.Label,x=>aces[x.Trainer],StringComparer.Ordinal);
+        var bosses=GamePlayerLevelCapService.ProvenTrainers.Where(x=>aces.ContainsKey(x.Trainer)).ToDictionary(x=>x.Label,x=>aces[x.Trainer],StringComparer.Ordinal);
+        return GamePlayerLevelCapService.ApplyTrainerLevels(HoldTrials(table,bosses),aces,out int _);
+    }
+    /// <summary>
+    /// The rule of P2.3 on a USUM table: a trial (an entry «Clear …», without trainer) never goes above the level of the next boss, taken from
+    /// <paramref name="bosses"/> by label or, without it, from the table itself. Caps cannot go backwards, so a trial above its next boss lifts
+    /// every boss after it (the fixed 66 of Mina's trial over Hapu, Gladion and the Elite Four).
+    /// </summary>
+    private static pk3DS.Core.Modding.Research.LevelCapTable HoldTrials(pk3DS.Core.Modding.Research.LevelCapTable table,IReadOnlyDictionary<string,int> bosses)
+    {
         var entries=table.Entries.ToList();int next=100;
         for(int i=entries.Count-1;i>=0;i--)
             if(bosses.TryGetValue(entries[i].Label,out int ace))next=ace;
             else if(!entries[i].Label.StartsWith("Clear ",StringComparison.Ordinal))next=entries[i].Cap;
             else if(entries[i].Cap>next)entries[i]=entries[i] with {Cap=(byte)next};
-        return GamePlayerLevelCapService.ApplyTrainerLevels(new(){Entries=entries},aces,out int _);
+        return new(){Entries=entries};
     }
     /// <summary>After the trainers: every installed cap is the final ace of its boss, or the previous cap when that one is higher (caps never go backwards).</summary>
     private static Task CapsFollowBosses(GameProjectSession s,Action<bool,string> check,Action<string> note,string label)
@@ -902,11 +949,13 @@ internal static class OfficialCatalogAuthoring
             var catalog=OfficialCatalog.Load(output);
             int expected=Profiles.Sum(p=>p.Docs.Length);
             check(catalog.Documents.Count==expected,"Author: the catalog loads with its "+expected+" documents ("+catalog.Documents.Count+")");
-            // P2.2-K: the profiles outside Authored keep their documents and manifest entry, add-ons included, byte for byte; the authored ones keep
-            // their operations and order, and only the configuration of the listed types changes.
+            // P2.2-K: the profiles outside Authored keep their documents and manifest entry byte for byte. P2.4: an authored profile keeps its
+            // published default selection (same operations and order), and only the configuration of the listed types changes; new operations
+            // belong to add-ons or variants. A profile new in this version has nothing to compare.
             foreach(var profile in Profiles)
             {
-                var old=frozen.Manifest.Profiles.Single(p=>p.Key==profile.Key);var now=catalog.Manifest.Profiles.Single(p=>p.Key==profile.Key);
+                var old=frozen.Manifest.Profiles.SingleOrDefault(p=>p.Key==profile.Key);var now=catalog.Manifest.Profiles.Single(p=>p.Key==profile.Key);
+                if(old is null){note(profile.Key+": perfil nuevo en "+CatalogVersion+".");continue;}
                 var files=old.Families.SelectMany(f=>f.Documents).Select(d=>d.File).ToArray();
                 if(!Authored.TryGetValue(profile.Key,out var mayChange))
                 {
@@ -914,15 +963,17 @@ internal static class OfficialCatalogAuthoring
                         files.All(f=>File.ReadAllBytes(Path.Combine(repository,f)).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(output,f)))),"Author: "+profile.Key+" keeps its documents, add-ons and manifest entry byte for byte");
                     continue;
                 }
-                foreach(string file in files)
+                foreach(var entryOld in old.Families.SelectMany(f=>f.Documents))
                 {
-                    var a=frozen.Documents[file].Operations;var b=catalog.Documents[file].Operations;
-                    bool same=a.Select(o=>o.Id).SequenceEqual(b.Select(o=>o.Id));
-                    var changed=same?a.Zip(b).Where(x=>x.First.Config.ToJsonString()!=x.Second.Config.ToJsonString()).Select(x=>x.First.Type).ToArray():[];
-                    // OF-04 (P2.3) only changes its caps, and only in USUM: the other families have no trials.
-                    bool mustChange=profile.Key!="OF-04"||file.Contains(".USUM.",StringComparison.Ordinal);
-                    check(same&&changed.Length>0==mustChange&&changed.All(mayChange.Contains),"Author: "+file+" keeps its operations; configuration changed in "+string.Join(", ",changed));
-                    if(same)note(file+": precondiciones distintas en "+string.Join(", ",a.Zip(b).Where(x=>JsonSerializer.Serialize(x.First.Preconditions,ProfileV2.Options)!=JsonSerializer.Serialize(x.Second.Preconditions,ProfileV2.Options)).Select(x=>x.First.Type).DefaultIfEmpty("ninguna"))+".");
+                    // A family document may have become one per title: compare with each document of this version for the same titles.
+                    foreach(var entryNew in now.Families.SelectMany(f=>f.Documents).Where(e=>e.Titles.Intersect(entryOld.Titles).Any()))
+                    {
+                        var a=frozen.Documents[entryOld.File].Operations.Where(o=>entryOld.Default.Contains(o.Id)).ToArray();
+                        var b=catalog.Documents[entryNew.File].Operations.Where(o=>entryNew.Default.Contains(o.Id)).ToArray();
+                        bool same=a.Select(o=>o.Id).SequenceEqual(b.Select(o=>o.Id));
+                        var changed=same?a.Zip(b).Where(x=>x.First.Config.ToJsonString()!=x.Second.Config.ToJsonString()).Select(x=>x.First.Type).Distinct().ToArray():[];
+                        check(same&&changed.All(mayChange.Contains),"Author: "+entryNew.File+" keeps its default operations; configuration changed in "+string.Join(", ",changed.DefaultIfEmpty("ninguna")));
+                    }
                 }
             }
         }
@@ -976,6 +1027,13 @@ internal static class OfficialCatalogAuthoring
             var kept=baseDoc.Operations.Where(o=>baseEntry.Default.Contains(o.Id)).ToArray();var refs=kept.SelectMany(o=>o.Embedded).ToHashSet(StringComparer.Ordinal);
             baseDoc=baseDoc with {Operations=kept,Embedded=baseDoc.Embedded.Where(e=>refs.Contains(e.Key)).ToDictionary(e=>e.Key,e=>e.Value,StringComparer.Ordinal)};
         }
+        // P2.4: a default selection this version changes (FreshDefault) is captured again instead of kept from the published document.
+        if(FreshDefault(profile.Key,doc.Family))
+        {
+            var again=(await Capture(profile,doc,source,work+"-base",Empty,check,note)).Document;
+            check(again.Operations.Select(o=>o.Id).SequenceEqual(baseDoc.Operations.Select(o=>o.Id)),doc.File+": the default selection captured again has the published operations");
+            baseDoc=again;
+        }
         // One capture per add-on, alone (P2.2-J): an add-on's operations record their preconditions without the other add-ons, so each
         // one applies alone; two add-ons whose operations touch the same bytes cannot both hold and must be declared in conflict (Clashes).
         // With a single add-on, the capture is the one with every add-on.
@@ -1026,6 +1084,33 @@ internal static class OfficialCatalogAuthoring
             (addonOps.TryGetValue(owner,out var list)?list:addonOps[owner]=[]).Add(id);
         }
         var addonOf=addonOps.SelectMany(p=>p.Value.Select(id=>(id,p.Key))).Concat(variants.SelectMany(v=>v.Options.Select(o=>(o.Operation,o.Addons[0])))).ToDictionary(x=>x.Item1,x=>x.Item2,StringComparer.Ordinal);
+        // P2.4: two add-ons that touch bytes the other records are composed, not declared incompatible: a capture with both, and a
+        // precomposed variant for that pair in every operation whose recorded state changes with it.
+        foreach(var pair in ClashingPairs(ops,addonOf,a=>addons.Single(x=>x.Key==a).Conflicts).ToArray())
+        {
+            var set=new HashSet<string>(pair,StringComparer.Ordinal);
+            var (both,bothSteps)=await Capture(profile,doc,source,work+"-"+string.Join("-",pair),set,check,note);
+            foreach(var op in both.Operations)
+            {
+                // What the selection of the pair runs today in this slot: the option with exactly the chosen add-ons of the slot, or its base.
+                var slot=variants.FirstOrDefault(v=>v.Base==op.Id);
+                string? owner=addonOps.FirstOrDefault(x=>x.Value.Contains(op.Id)).Key;
+                if(!ops.Any(o=>o.Id==op.Id)||owner is not null&&!set.Contains(owner))continue;
+                var mine=slot is null?[]:pair.Where(k=>slot.Options.Any(o=>o.Addons.Contains(k))).ToArray();
+                string current=slot?.Options.FirstOrDefault(o=>o.Addons.Order(StringComparer.Ordinal).SequenceEqual(mine))?.Operation??op.Id;
+                var runs=ops.Single(o=>o.Id==current);
+                check(runs.Config.ToJsonString()==op.Config.ToJsonString(),doc.File+": the capture with "+string.Join("+",pair)+" records the configuration of «"+op.Title+"»");
+                if(JsonSerializer.Serialize(runs.Preconditions,ProfileV2.Options)==JsonSerializer.Serialize(op.Preconditions,ProfileV2.Options))continue;
+                string optionId=OfficialCatalog.OperationId(profile.Key,bothSteps[op.Id].Slot+"-"+string.Join("-",pair));
+                var members=slot is null?[op.Id]:slot.Options.Select(o=>o.Operation).Prepend(op.Id).ToArray();
+                int at=ops.FindLastIndex(o=>members.Contains(o.Id));
+                ops.Insert(at+1,op with {Id=optionId,Conflicts=op.Conflicts.Concat(members).Distinct().ToArray()});
+                var option=new OfficialVariant([..pair],optionId);
+                if(slot is null)variants.Add(new(op.Id,[option]));
+                else variants[variants.IndexOf(slot)]=slot with {Options=[..slot.Options,option]};
+                note(doc.File+": «"+op.Title+"» tiene una variante para "+string.Join("+",pair)+": su precondición registrada cambia con los dos complementos.");
+            }
+        }
         foreach(string clash in Clashes(ops,addonOf,variants,a=>addons.Single(x=>x.Key==a).Conflicts))throw new InvalidDataException(doc.File+": "+clash);
         var missing=baseDoc.Operations.Where(o=>!ops.Contains(o)).Select(o=>o.Title).ToArray();
         if(missing.Length>0)throw new InvalidDataException(doc.File+": la captura con complementos no registró "+string.Join(", ",missing)+" del documento publicado.");
@@ -1036,7 +1121,7 @@ internal static class OfficialCatalogAuthoring
         var merged=baseDoc with
         {
             Id=OfficialCatalog.ProfileId(profile.Key,doc.File),Description=Description(profile,doc),Generator=new("Definitive Randomizer",profile.Generator),
-            ModifiedUtc=ProfileV2.Utc(Of06Stamp),Operations=[..ops],Embedded=embedded,
+            ModifiedUtc=ProfileV2.Utc(Of09Stamp),Operations=[..ops],Embedded=embedded,
         };
         byte[] bytes=ProfileV2.Write(merged);
         var read=ProfileV2.Read(bytes);
@@ -1072,21 +1157,47 @@ internal static class OfficialCatalogAuthoring
     internal static IEnumerable<string> Clashes(IReadOnlyList<ProfileV2Operation> ops,IReadOnlyDictionary<string,string> addonOf,IReadOnlyList<OfficialVariantSlot> variants,
         Func<string,IReadOnlyCollection<string>> conflicts)
     {
+        // An option composed for several add-ons (P2.4) was captured with all of them: it is checked by planning that combination.
+        var composed=variants.SelectMany(v=>v.Options).Where(o=>o.Addons.Length>1).Select(o=>o.Operation).ToHashSet(StringComparer.Ordinal);
+        for(int i=0;i<ops.Count;i++)
+        {
+            if(!addonOf.TryGetValue(ops[i].Id,out var a)||composed.Contains(ops[i].Id))continue;
+            var mine=Covered(ops[i]).ToArray();
+            for(int j=i+1;j<ops.Count;j++)
+            {
+                var other=ops[j];
+                if(composed.Contains(other.Id))continue;
+                if(!Covered(other).Any(c=>mine.Any(m=>m.File==c.File&&m.Start<c.End&&c.Start<m.End)))continue;
+                if(addonOf.TryGetValue(other.Id,out var b))
+                {
+                    if(b==a||conflicts(a).Contains(b)||conflicts(b).Contains(a))continue;
+                    // P2.4: the pair is composed: the later operation has a variant captured with both add-ons.
+                    if(variants.Any(v=>v.Base==other.Id&&v.Options.Any(o=>o.Addons.Contains(a)&&o.Addons.Contains(b))))continue;
+                    yield return "«"+other.Title+"» ("+b+") registra bytes que cambia «"+ops[i].Title+"» ("+a+"): declara "+a+" y "+b+" incompatibles.";
+                }
+                else if(!variants.Any(v=>v.Base==other.Id&&v.Options.Any(o=>o.Addons.SequenceEqual([a]))))
+                    yield return "«"+other.Title+"» (por defecto) registra bytes que cambia «"+ops[i].Title+"» ("+a+") y no tiene variante para "+a+".";
+            }
+        }
+    }
+
+    /// <summary>
+    /// P2.4: the pairs of add-ons, in canonical order, where an operation of the later one records bytes an operation of the earlier one
+    /// changes and the two are not declared incompatible. Each pair is composed with a capture of both (<see cref="AuthorWithAddons"/>).
+    /// </summary>
+    internal static IEnumerable<string[]> ClashingPairs(IReadOnlyList<ProfileV2Operation> ops,IReadOnlyDictionary<string,string> addonOf,Func<string,IReadOnlyCollection<string>> conflicts)
+    {
+        var seen=new HashSet<string>(StringComparer.Ordinal);
         for(int i=0;i<ops.Count;i++)
         {
             if(!addonOf.TryGetValue(ops[i].Id,out var a))continue;
             var mine=Covered(ops[i]).ToArray();
             for(int j=i+1;j<ops.Count;j++)
             {
-                var other=ops[j];
-                if(!Covered(other).Any(c=>mine.Any(m=>m.File==c.File&&m.Start<c.End&&c.Start<m.End)))continue;
-                if(addonOf.TryGetValue(other.Id,out var b))
-                {
-                    if(b==a||conflicts(a).Contains(b)||conflicts(b).Contains(a))continue;
-                    yield return "«"+other.Title+"» ("+b+") registra bytes que cambia «"+ops[i].Title+"» ("+a+"): declara "+a+" y "+b+" incompatibles.";
-                }
-                else if(!variants.Any(v=>v.Base==other.Id&&v.Options.Any(o=>o.Addons.SequenceEqual([a]))))
-                    yield return "«"+other.Title+"» (por defecto) registra bytes que cambia «"+ops[i].Title+"» ("+a+") y no tiene variante para "+a+".";
+                if(!addonOf.TryGetValue(ops[j].Id,out var b)||b==a||conflicts(a).Contains(b)||conflicts(b).Contains(a))continue;
+                if(!Covered(ops[j]).Any(c=>mine.Any(m=>m.File==c.File&&m.Start<c.End&&c.Start<m.End)))continue;
+                string[] pair=[..new[]{a,b}.Order(StringComparer.Ordinal)];
+                if(seen.Add(string.Join(",",pair)))yield return pair;
             }
         }
     }
@@ -1248,6 +1359,15 @@ internal static class OfficialCatalogAuthoring
                 if(!d.Operations.Any(o=>o!=op&&o.Embedded.Contains(sha)))embedded.Remove(sha);
                 var config=(JsonObject)op.Config.DeepClone();config["TemplateSha256"]=zeroed;
                 return op with {Config=config,Embedded=op.Embedded.Select(e=>e==sha?zeroed:e).ToArray()};
+            }
+            // P2.4: the inverse type chart is written whole and nothing before it changes the chart: its cells are absolute values, without the
+            // game's previous values or the (random) history instances the capture classified it after.
+            if(op.Type=="record.edit"&&op.Config["Kind"]?.GetValue<string>()=="typechart")
+            {
+                var config=(JsonObject)op.Config.DeepClone();
+                foreach(var e in config["Edits"]!.AsArray())e!.AsObject().Remove("Previous");
+                config.Remove("AfterRandom");config["Classification"]="absolute";config["RequiresPreconditions"]=false;
+                return op with {Config=config};
             }
             return op;
         }).ToArray();

@@ -32,6 +32,9 @@ internal sealed class WildTemplateV1
     public bool? UniquePerTable { get; set; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public bool? RelaxBST { get; set; }
+    /// <summary>Gen7 Progressive (P2.4): the drawn form must also fit the BST range of the level; absent = off (earlier behaviour).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? FormBST { get; set; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public bool? SkipInaccessible { get; set; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -106,6 +109,7 @@ public sealed partial class GameEncounterService
             ["AlolanForms"]=candidate.AlolanForms.GetValueOrDefault(true)?1:0,
             ["UniquePerTable"]=candidate.UniquePerTable.GetValueOrDefault()?1:0,
             ["RelaxBST"]=candidate.RelaxBST.GetValueOrDefault()?1:0,
+            ["FormBST"]=candidate.FormBST.GetValueOrDefault()?1:0,
             ["SkipInaccessible"]=candidate.SkipInaccessible.GetValueOrDefault()?1:0,
             ["PreservePlaceholders"]=candidate.PreservePlaceholders.GetValueOrDefault()?1:0,
             ["SimilarBST"]=candidate.SimilarBST?1:0,
@@ -152,6 +156,7 @@ public sealed partial class GameEncounterService
         template.AlolanForms=On("AlolanForms",true);
         template.UniquePerTable=On("UniquePerTable");
         template.RelaxBST=On("RelaxBST");
+        template.FormBST=On("FormBST")?true:null;
         template.SkipInaccessible=On("SkipInaccessible");
         template.PreservePlaceholders=On("PreservePlaceholders");
         template.SimilarBST=On("SimilarBST");
@@ -262,8 +267,23 @@ public sealed partial class GameEncounterService
         }
     }
 
+    /// <summary>
+    /// <see cref="DrawWildForm"/>; with <paramref name="fits"/> (option «FormBST», P2.4) a form whose BST is outside the range is drawn again,
+    /// up to <see cref="FormRedraws"/> times, and then the base form, whose BST chose the species. A form that fits keeps the earlier result,
+    /// so without the option, or when the first form fits, the same random draws give the same forms.
+    /// </summary>
+    private int PickWildForm(int species,Random random,bool allowMega,bool allowAlola=true,Func<int,bool>? fits=null)
+    {
+        int form=DrawWildForm(species,random,allowMega,allowAlola);
+        if(fits is null)return form;
+        for(int i=0;i<FormRedraws&&!fits(FormBst(species,form));i++)form=DrawWildForm(species,random,allowMega,allowAlola);
+        return fits(FormBst(species,form))?form:0;
+    }
+    internal const int FormRedraws=8;
+    /// <summary>BST of a form; a form beyond the species' list (Vivillon's pattern 30) has the base one.</summary>
+    private int FormBst(int species,int form)=>form>0&&form<Config.Personal.Table[species].FormeCount?Config.Personal.GetFormEntry(species,form).BST:Config.Personal[species].BST;
     /// <summary>Deterministic equivalent to Gen7 FormRandomizer's wild rules.</summary>
-    private int PickWildForm(int species,Random random,bool allowMega,bool allowAlola=true)
+    private int DrawWildForm(int species,Random random,bool allowMega,bool allowAlola=true)
     {
         var stats=Config.Personal.Table;
         if(species<1||species>=stats.Length)return 0;

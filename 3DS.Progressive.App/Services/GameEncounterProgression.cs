@@ -73,11 +73,15 @@ public sealed partial class GameEncounterService
     }
 
     public override EditorProposal Preview(IReadOnlyDictionary<string,int> options,
-        IReadOnlyList<int> scope)=>WithAreaFallback(options,()=>base.Preview(options,scope));
+        IReadOnlyList<int> scope){options=WithFormBst(options);return WithAreaFallback(options,()=>base.Preview(options,scope));}
 
     /// <summary>The editor's preview with a seed the caller created (a profile operation).</summary>
-    internal EditorProposal PreviewSeeded(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext rng)=>
-        WithAreaFallback(options,()=>PreviewRecords(options,scope,rng));
+    internal EditorProposal PreviewSeeded(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext rng)
+    {options=WithFormBst(options);return WithAreaFallback(options,()=>PreviewRecords(options,scope,rng));}
+
+    /// <summary>Options recorded before P2.4, or with «FormBST» off (never recorded), run with it off: the earlier behaviour.</summary>
+    private IReadOnlyDictionary<string,int> WithFormBst(IReadOnlyDictionary<string,int> options)=>
+        Config.Generation!=7||options.ContainsKey("FormBST")?options:new Dictionary<string,int>(options){["FormBST"]=0};
 
     private EditorProposal WithAreaFallback(IReadOnlyDictionary<string,int> options,Func<EditorProposal> preview)
     {

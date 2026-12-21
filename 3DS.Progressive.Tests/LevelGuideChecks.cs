@@ -91,6 +91,11 @@ internal static class LevelGuideChecks
             check(text.StartsWith("GUÍA DE NIVELES",StringComparison.Ordinal)&&text.Contains("Perfil: OF-03 · prueba · catálogo oficial 2026.12-of04",StringComparison.Ordinal)&&
                 text.Contains("Semilla maestra: 0123456789ABCDEF",StringComparison.Ordinal)&&text.Contains("Generado: 18/12/2026 10:30 · aplicación 9.9.9-test",StringComparison.Ordinal)&&
                 Section(text,"4. TOPES",null).Contains("No hay topes",StringComparison.Ordinal),"Guide_"+family+"_HeaderAndAbsentCaps");
+            // P2.4: a Batch guide also names the seed of its ROM; any other guide has no such line.
+            string batchGuide=LevelGuide.Compose(Source(family,null),header with {RomSeed="13579"},Now,"t");
+            check(batchGuide.Contains("Semilla maestra: 0123456789ABCDEF\r\nSemilla de esta ROM: 13579",StringComparison.Ordinal)||batchGuide.Contains("Semilla maestra: 0123456789ABCDEF\nSemilla de esta ROM: 13579",StringComparison.Ordinal),
+                "Guide_"+family+"_BatchGuideNamesItsRomSeed");
+            check(!text.Contains("Semilla de esta ROM",StringComparison.Ordinal),"Guide_"+family+"_NoRomSeedOutsideABatch");
             // Absent parts: a part that cannot be read says so and the others are still written.
             string broken=LevelGuide.Compose(Source(family,null,trainers:false,statics:false),header,Now,"t");
             check(Section(broken,"1. HITOS","2. ENTRENADORES").Contains("No disponible en este proyecto: tabla de entrenadores ilegible",StringComparison.Ordinal)&&
