@@ -6,7 +6,6 @@ internal sealed record SwitchAffectionReplay(bool Removed);
 /// <summary>«Quitar la mecánica de afecto»: an IPS32 patch for exefs/main by Build ID (see <see cref="SwordShieldAffection"/>).</summary>
 internal sealed partial class SwordShieldProject
 {
-    internal const string AffectionPatchFolder="DefinitiveRandomizer-afecto";
     private byte[]? _affectionPatch;
     private readonly List<SwordShieldAffectionOperation> _affectionHistory=new();
     internal bool AffectionRemoved=>_affectionPatch is not null;
@@ -25,14 +24,6 @@ internal sealed partial class SwordShieldProject
         AppendRecipe(RecipeAction("runtime.affection",new SwitchAffectionReplay(removed)));
     }
     private string AffectionRevision(string revision)=>AffectionRemoved?Hash(System.Text.Encoding.UTF8.GetBytes(revision+"|"+SwordShieldAffection.Algorithm)):revision;
-    // Ryujinx reads IPS patches from the mod's exefs folder; Atmosphère from atmosphere/exefs_patches/<name>/.
-    private string AffectionExportPath(SwitchModLayout layout)=>layout==SwitchModLayout.Ryujinx?"exefs/"+SwordShieldAffection.FileName(Identity.TitleId):$"atmosphere/exefs_patches/{AffectionPatchFolder}/{SwordShieldAffection.FileName(Identity.TitleId)}";
-    private void ExportAffection(string stage,SwitchModLayout layout)
-    {
-        if(_affectionPatch is not {} patch)return;
-        string path=Path.Combine(stage,AffectionExportPath(layout));Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllBytes(path,patch);
-        if(!File.ReadAllBytes(path).AsSpan().SequenceEqual(patch))throw new IOException("Falló la reapertura del parche de afecto.");
-    }
     private void CopyAffectionTo(SwordShieldProject target){target._affectionPatch=_affectionPatch is null?null:(byte[])_affectionPatch.Clone();target._affectionHistory.Clear();target._affectionHistory.AddRange(_affectionHistory);}
     private void ResetAffection(){_affectionPatch=null;_affectionHistory.Clear();}
 }

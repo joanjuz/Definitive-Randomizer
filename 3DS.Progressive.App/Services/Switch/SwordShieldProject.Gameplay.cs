@@ -43,7 +43,7 @@ internal sealed partial class SwordShieldProject
     private string[]? _trainerPaths;
     private readonly List<SwordShieldGameplayOperation> _gameplayHistory=new();
     internal IReadOnlyList<SwordShieldGameplayOperation> GameplayHistory=>_gameplayHistory.AsReadOnly();
-    internal string RevisionHash=>AffectionRevision(BaseRevisionHash);
+    internal string RevisionHash=>TradeAnyRevision(AffectionRevision(BaseRevisionHash));
     private string BaseRevisionHash=>_gameplayDraft.Count==0 && _surpriseDraft.Count==0 && _pokeDraft.Count==0 ? DraftHash : Hash(Encoding.UTF8.GetBytes(DraftHash+string.Join("",_gameplayDraft.Concat(_surpriseDraft).Concat(_pokeDraft).OrderBy(p=>p.Key,StringComparer.Ordinal).Select(p=>p.Key+Hash(p.Value)))));
     private byte[] LoadGameplay(string relative)
     {
@@ -108,8 +108,8 @@ internal sealed partial class SwordShieldProject
         if(!_draft.AsSpan().SequenceEqual(_original))yield return new{Resource="romfs/"+PersonalRelativePath,SourceSha256=SourceHash,ResultSha256=DraftHash};
         foreach(var p in _surpriseDraft.OrderBy(p=>p.Key,StringComparer.Ordinal))yield return new{Resource=p.Key,SourceSha256=p.Key=="exefs/main"?_dependencies["exefs/main"]:null,ResultSha256=Hash(p.Value)};
         foreach(var p in _pokeDraft.OrderBy(p=>p.Key,StringComparer.Ordinal))yield return new{Resource=p.Key,SourceSha256=p.Key=="exefs/main.npdm"?_dependencies["exefs/main.npdm"]:p.Key=="romfs/"+ScriptRegistryRelative?Hash(_gameplayOriginal[ScriptRegistryRelative]):null,ResultSha256=Hash(p.Value)};
-        if(_affectionPatch is {} affection)yield return new{Resource="exefs/"+SwordShieldAffection.FileName(Identity.TitleId),SourceSha256=_dependencies["exefs/main"],ResultSha256=Hash(affection)};
-        foreach(var p in _gameplayDraft.OrderBy(p=>p.Key,StringComparer.Ordinal))yield return new{Resource="romfs/"+p.Key,SourceSha256=Hash(_gameplayOriginal[p.Key]),ResultSha256=Hash(p.Value)};
+        foreach(var r in ExeFsResources())yield return r;
+        foreach(var p in _gameplayDraft.Where(p=>!(TradesAcceptAny&&p.Key==SwordShieldTradeAnyMon.Path)).OrderBy(p=>p.Key,StringComparer.Ordinal))yield return new{Resource="romfs/"+p.Key,SourceSha256=Hash(_gameplayOriginal[p.Key]),ResultSha256=Hash(p.Value)};
     }
     private void ExportGameplay(string stage,SwitchModLayout layout)
     {

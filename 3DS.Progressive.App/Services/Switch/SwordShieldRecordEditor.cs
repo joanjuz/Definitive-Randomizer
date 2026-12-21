@@ -39,6 +39,7 @@ internal sealed partial class SwordShieldRecordEditor:ITrainerMovePowerEditor,IT
     public bool UsesTrainerLayout=>_section==SwordShieldDataSection.TrainerTeams;
     private readonly ConditionalWeakTable<EditorProposal,SwordShieldGameplayPreview> _trainerProposals=new();
     private readonly ConditionalWeakTable<EditorProposal,StrongBox<bool>> _affectionProposals=new();
+    private readonly ConditionalWeakTable<EditorProposal,StrongBox<bool>> _tradeAnyProposals=new();
     private readonly Guid _owner=Guid.NewGuid();
     private readonly ConditionalWeakTable<EditorProposal,SwordShieldDataPreview> _proposals=new();
     private IReadOnlyList<SwordShieldDataCell> _cells;
@@ -90,6 +91,7 @@ internal sealed partial class SwordShieldRecordEditor:ITrainerMovePowerEditor,IT
         // The 3DS «Randomizar movimientos» choices and rules (status moves keep their category; Struggle and Curse stay).
         SwordShieldDataSection.Moves=>new[]{new EditorGroup("Movimientos",new[]{Flag("Types","Tipos de movimientos",true),Flag("Categories","Categoría física/especial (conservar movimientos de estado)",true)})},
         // The 3DS static/gift/trade editor groups, with the choices that apply to each Sword/Shield event table.
+        SwordShieldDataSection.Trades when _project.TradeAnySupported=>EventOptions(_section).Append(new EditorGroup("Pokémon pedido",new[]{Flag("AcceptAny","Aceptar cualquier Pokémon en los intercambios (sin huevos) · parche del ejecutable 1.3.2",_project.TradesAcceptAny)})).ToArray(),
         SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades=>EventOptions(_section),
         // The 3DS shop editor «Randomización» and «Restricciones» choices that exist in Sword/Shield (no BP, candies, vitamins or Mega Stones).
         SwordShieldDataSection.Shops=>new[]{new EditorGroup("Randomización",new[]{Flag("Enabled","Randomizar tiendas",false),Flag("SpecialShopsOnly","Solo tiendas especiales",true),Flag("ProtectX","Conservar objetos X",true)}),
@@ -154,12 +156,17 @@ internal sealed partial class SwordShieldRecordEditor:ITrainerMovePowerEditor,IT
         if(_section==SwordShieldDataSection.Evolutions){enabled=true;config=legacyTrade?new SwordShieldDataOptions(seed,RemoveTradeEvolutions:true):config with{RemoveTradeEvolutions=false,Evolution=EvolutionOptions(options)};}
         var data=enabled?_project.PreviewData(_section,null,config,scope):_project.PreviewData(_section,Array.Empty<SwordShieldDataEdit>());
         var changes=data.Result.Changes.Select(c=>new BatchChange(int.Parse(c.Location.Split('/')[0].Trim(),CultureInfo.InvariantCulture),c.Location,c.Field,c.Before.ToString(CultureInfo.InvariantCulture),c.After.ToString(CultureInfo.InvariantCulture))).ToArray();
-        var proposal=new EditorProposal(_owner,"Randomizar "+Title,unchecked((int)seed),Array.Empty<FileChange>(),changes,new Dictionary<string,string>{{"Platform","SWSH"},{"Seed",seed.ToString(CultureInfo.InvariantCulture)}});_proposals.Add(proposal,data);return proposal;
+        // «Aceptar cualquier Pokémon» travels with the proposal; it is its own recorded action when applied.
+        bool? acceptAny=_section==SwordShieldDataSection.Trades&&options.ContainsKey("AcceptAny")&&(options["AcceptAny"]==1)!=_project.TradesAcceptAny?options["AcceptAny"]==1:null;
+        if(acceptAny is bool any)changes=changes.Append(new BatchChange(0,"Intercambios (field_trade.bin y exefs/main)","Pokémon pedido",any?"Especie fija":"Cualquiera",any?"Cualquiera (sin huevos)":"Especie fija")).ToArray();
+        var proposal=new EditorProposal(_owner,"Randomizar "+Title,unchecked((int)seed),Array.Empty<FileChange>(),changes,new Dictionary<string,string>{{"Platform","SWSH"},{"Seed",seed.ToString(CultureInfo.InvariantCulture)}});_proposals.Add(proposal,data);if(acceptAny is bool pending)_tradeAnyProposals.Add(proposal,new StrongBox<bool>(pending));return proposal;
     }
     public void Apply(EditorProposal proposal)
     {
         if(proposal.Owner==_owner&&_trainerProposals.TryGetValue(proposal,out var trainer)){_project.ApplyGameplay(trainer);_trainerProposals.Remove(proposal);if(_affectionProposals.TryGetValue(proposal,out var affection)){_project.SetAffectionRemoved(affection.Value);_affectionProposals.Remove(proposal);}Refresh();Changed?.Invoke();return;}
         if(proposal.Owner!=_owner||!_proposals.TryGetValue(proposal,out var data))throw new InvalidOperationException("Propuesta ajena a este editor.");
-        _project.ApplyData(data);_proposals.Remove(proposal);Refresh();Changed?.Invoke();
+        if(data.Result.Changes.Count>0||!_tradeAnyProposals.TryGetValue(proposal,out _))_project.ApplyData(data);_proposals.Remove(proposal);
+        if(_tradeAnyProposals.TryGetValue(proposal,out var any)){_project.SetTradesAcceptAny(any.Value);_tradeAnyProposals.Remove(proposal);}
+        Refresh();Changed?.Invoke();
     }
 }
