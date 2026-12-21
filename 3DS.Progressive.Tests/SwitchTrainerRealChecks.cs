@@ -51,6 +51,12 @@ internal static class SwitchTrainerRealChecks
         check(Teams(classes).All(t=>{int before=U16(source[$"bin/trainer/trainer_data/trainer_data_{t.Id:000}.bin"],0),after=U16(t.Header,0);return before==after||pool.Contains(after)&&!SwordShieldTrainerRules.SpecialClasses.Contains(before)&&!SwordShieldTrainerRules.BlacklistedClasses.Contains(before);})
             &&Teams(classes).Any(t=>U16(t.Header,0)!=U16(source[$"bin/trainer/trainer_data/trainer_data_{t.Id:000}.bin"],0)),"SwshTrainers_RandomClassesSafeAndSpecialKept");
 
+        var world=new Dictionary<string,byte[]>(StringComparer.Ordinal){[SwordShieldGameplay.EncountersPath]=File.ReadAllBytes(R(SwordShieldGameplay.EncountersPath))};
+        var wild=SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(21,VisibleEncounters:true,HiddenEncounters:true){SpeciesFilter=new SwordShieldSpeciesFilter(1<<8,false,false)});
+        var wildSpecies=wild.Changes.Where(c=>c.Field=="Especie").Select(c=>c.After).ToArray();
+        check(wildSpecies.Length>100&&wildSpecies.All(x=>SwordShieldEvents.Generation(x)==8&&!SwordShieldEvolutions.IsLegend(x)&&!SwordShieldEvolutions.IsMythical(x)),"SwshWild_GenerationAndLegendFilters");
+        var wildLegacy=SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(21,VisibleEncounters:true,HiddenEncounters:true));
+        check(wildLegacy.Changes.Where(c=>c.Field=="Especie").Select(c=>c.After).Distinct().Count(x=>SwordShieldEvents.Generation(x)!=8)>0,"SwshWild_OldRecipesKeepEverySpecies");
         var legacy=SwordShieldGameplay.Generate(source,personal,shield,new SwordShieldGameplayOptions(21,Trainers:true){RandomizeTrainerSpecies=true});
         check(legacy.Files().Keys.All(k=>k.Contains("trainer_poke")||k.Contains("trainer_data"))&&legacy.Changes.All(c=>c.Field is "Especie" or "Forma" or "Nivel" or "Gigantamax"),"SwshTrainers_OldRecipesKeepTheEarlierRandomizer");
         check(Run(new(),null,true,5).Keys.All(k=>Run(new(),null,true,5)[k].AsSpan().SequenceEqual(Run(new(),null,true,5)[k])),"SwshTrainers_Deterministic");

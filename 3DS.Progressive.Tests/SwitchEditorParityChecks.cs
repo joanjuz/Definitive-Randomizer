@@ -82,6 +82,9 @@ internal static class SwitchEditorParityChecks
             var fields=editor.RandomOptions.SelectMany(g=>g.Fields).ToDictionary(f=>f.Key);
             check(fields["CHK_G8"].Label=="Generación 8"&&fields["CHK_L"].Label=="Legendarios del juego"&&fields["CHK_MaxDiffPKM"].Label=="IV al máximo"&&fields["CHK_MaxDiffPKM"].Value==1&&fields["CHK_RandomClass"].Value==0
                 &&fields["NUD_Shiny"].Value==3&&fields["CHK_RandomAbilities"].Label=="Randomizar habilidades (1, 2 u oculta)","SwshTrainers_EditorShowsThe3dsLabelsAndDefaults");
+            {string encounters=Path.Combine(root,"romfs",SwordShieldGameplay.EncountersPath);Directory.CreateDirectory(Path.GetDirectoryName(encounters)!);File.WriteAllBytes(encounters,SwitchWorldChecks.Pack(("encount_symbol_k.bin",SwordShieldGameplayChecks.Encounter()),("encount_k.bin",SwordShieldGameplayChecks.Encounter())));}
+            var world=new SwordShieldWorldEditor(SwordShieldProject.Open(root),false);var worldFields=world.RandomOptions.SelectMany(g=>g.Fields).ToDictionary(f=>f.Key);
+            check(world.RandomOptions.Any(g=>g.Name=="Especies permitidas")&&worldFields["G8"].Label=="Generación 8"&&worldFields["Legends"].Label=="Incluir legendarios"&&worldFields["Legends"].Value==0,"SwshWild_EditorShowsThe3dsSpeciesSources");
             var values=EditorValues.Flatten(editor.RandomOptions);values["Species"]=0;
             var proposal=editor.Preview(values,editor.Entries.Select(e=>e.Id).ToArray());
             check(!project.HasChanges&&proposal.Changes.Any(c=>c.Field=="IV")&&proposal.Changes.Any(c=>c.Field=="IA"),"SwshTrainers_PreviewUsesThe3dsOptions");
