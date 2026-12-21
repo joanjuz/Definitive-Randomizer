@@ -42,16 +42,19 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
         return new(ProposalOwner,"Template de evoluciones",0,Build(records),changes,parameters,[(path,hash)])
         {Capture=HistoryRegistryCapture.Template(Title,"Template de evoluciones",parameters)};
     }
-    public override IReadOnlyList<EditorGroup> RandomOptions=>[new("Operación",[
-        Field("Operation","Motor de evoluciones",0,0,3,[new(0,"Ajustes personalizados"),new(1,"Randomizador original"),new(2,"Evolucionar en cada nivel · original"),new(3,"Eliminar intercambios · original")])]),
+    public override IReadOnlyList<EditorGroup> RandomOptions=>Options;
+    /// <summary>The evolution options, shared with the Sword/Shield editor (SWSH-003) so both look and behave the same.</summary>
+    internal static IReadOnlyList<EditorGroup> Options=>[new("Operación",[
+        F("Operation","Motor de evoluciones",0,0,3,[new(0,"Ajustes personalizados"),new(1,"Randomizador original"),new(2,"Evolucionar en cada nivel · original"),new(3,"Eliminar intercambios · original")])]),
         new("Filtros del motor original",[
-        Field("OriginalBST","Especies con BST similar",0,0,1),Field("Experience","Mismo crecimiento de experiencia",0,0,1),
-        Field("Type","Compartir tipo con especie previa",0,0,1),Field("Legends","Permitir legendarios",1,0,1),Field("Events","Permitir míticos",1,0,1)]),
+        F("OriginalBST","Especies con BST similar",0,0,1),F("Experience","Mismo crecimiento de experiencia",0,0,1),
+        F("Type","Compartir tipo con especie previa",0,0,1),F("Legends","Permitir legendarios",1,0,1),F("Events","Permitir míticos",1,0,1)]),
         new("Ajustes personalizados",[
-        Field("Species","Randomizar destinos de evolución",1,0,1),
-        Field("BST","Tolerancia BST del destino (%) · 0 = libre",30,0,100),
-        Field("Trade","Cambiar evoluciones por intercambio a nivel",0,0,1),
-        Field("TradeLevel","Nivel para evoluciones por intercambio",37,1,100)])];
+        F("Species","Randomizar destinos de evolución",1,0,1),
+        F("BST","Tolerancia BST del destino (%) · 0 = libre",30,0,100),
+        F("Trade","Cambiar evoluciones por intercambio a nivel",0,0,1),
+        F("TradeLevel","Nivel para evoluciones por intercambio",37,1,100)])];
+    private static EditorField F(string key,string label,int value,int min,int max,IReadOnlyList<MoveChoice>? choices=null)=>new(key,label,value,min,max,choices);
     public override EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>Preview(options,scope,OperationSeeds.ForEditor());
     /// <summary>
     /// <paramref name="rng"/> is the <c>dr-seed-1</c> operation of a direct editor action: the engine is built and run inside its

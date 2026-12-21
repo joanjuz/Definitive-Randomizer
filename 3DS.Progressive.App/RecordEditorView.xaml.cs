@@ -46,6 +46,7 @@ public partial class RecordEditorView : UserControl
             TrainerCapsButton.Visibility=TrainerMovesButton.Visibility=Visibility.Visible;
         if(editor is ThreeDS.Progressive.Services.Switch.SwordShieldRecordEditor)TrainerMovesButton.Visibility=Visibility.Collapsed;
         if(editor is ThreeDS.Progressive.Services.Switch.SwordShieldRecordEditor {HasTradeEvolutionAction:true})AddInspectorAction("Eliminar evoluciones por intercambio · nivel 37",ShowSwitchTradePreview);
+        if(editor is ThreeDS.Progressive.Services.Switch.SwordShieldRecordEditor {HasMetronomeAction:true})AddInspectorAction("Modo Metrónomo",ShowSwitchMetronomePreview);
         if(editor is ThreeDS.Progressive.Services.GameEncounterService wildClipboard && wildClipboard.SupportsWildTemplate)
             WildCopyButton.Visibility=WildPasteButton.Visibility=WildPasteAreaButton.Visibility=
                 WildDumpButton.Visibility=WildAddRangeButton.Visibility=
@@ -60,7 +61,7 @@ public partial class RecordEditorView : UserControl
             if(staticEditor.SupportsTotemRules)
                 TotemCapsButton.Visibility=TotemBstButton.Visibility=TradesAnyButton.Visibility=TradesNamesButton.Visibility=Visibility.Visible;
         }
-        if(editor is ITemplateProjectEditor template){TemplateButton.Visibility=Visibility.Visible;TemplateButton.Content=template.TemplateButton;TemplatePathText.Text=template.DefaultTemplatePath;}
+        if(editor is ITemplateProjectEditor template&&template.TemplateButton.Length>0){TemplateButton.Visibility=Visibility.Visible;TemplateButton.Content=template.TemplateButton;TemplatePathText.Text=template.DefaultTemplatePath;}
         if(editor is ThreeDS.Progressive.Services.GameEncounterService wild&&state is not null)
             wild.RestoreRangeOptions(state.Options);
         if(editor is IOptionTemplateProjectEditor optionTemplate &&
@@ -419,6 +420,8 @@ public partial class RecordEditorView : UserControl
     private static readonly (string Parent,string[] Related)[] OptionDependencies=
     [
         ("CHK_ForceFullyEvolved",["NUD_ForceFullyEvolved"]),
+        ("CHK_RandomShiny",["NUD_Shiny"]),
+        ("CHK_RandomClass",["CHK_IgnoreSpecialClass"]),
         ("CHK_Damage",["NUD_Damage"]),
         ("CHK_STAB",["NUD_STAB"]),
         ("CHK_RandomDoubleBattles",["NUD_DoubleBattleChance"]),

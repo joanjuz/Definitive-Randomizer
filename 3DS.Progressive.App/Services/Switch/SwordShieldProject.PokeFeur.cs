@@ -73,7 +73,8 @@ internal sealed partial class SwordShieldProject
         }
         VerifySource();return new(_id,RevisionHash,options,caps,files);
     }
-    internal void ApplyPokeFeur(PokeFeurPreview preview)
+    internal void ApplyPokeFeur(PokeFeurPreview preview)=>Guarded(()=>ApplyPokeFeurCore(preview));
+    private void ApplyPokeFeurCore(PokeFeurPreview preview)
     {
         CheckPokeProfile();if(preview.Owner!=_id||preview.Revision!=RevisionHash)throw new InvalidOperationException("Vista previa de otro proyecto o desactualizada.");var files=preview.Files();if(files.Count==0&&_pokeDraft.Count==0)return;
         if(files.Count==_pokeDraft.Count&&files.All(p=>_pokeDraft.TryGetValue(p.Key,out var value)&&value.AsSpan().SequenceEqual(p.Value))&&PokeFeurCurrent?.RecipeJson()==preview.Options.RecipeJson())return;
@@ -85,7 +86,8 @@ internal sealed partial class SwordShieldProject
     {
         var result=new Dictionary<string,string>(StringComparer.Ordinal);string section="";foreach(string raw in text.Split('\n')){string line=raw.Trim();if(line.StartsWith('['))section=line;else{int at=line.IndexOf('=');if(at>0&&!line.StartsWith('#'))result[section+"."+line[..at].Trim()]=line[(at+1)..].Trim();}}return result;
     }
-    internal void RemovePokeFeur()
+    internal void RemovePokeFeur()=>Guarded(()=>RemovePokeFeurCore());
+    private void RemovePokeFeurCore()
     {RequireEditable();VerifySource();if(!PokeFeurEnabled)return;string before=RevisionHash;var options=(new PokeFeurOptions()).Normalize(PokeFeurPresentPool());_pokeDraft.Clear();PokeFeurCurrent=null;_pokeCaps=Array.Empty<PokeFeurCapEvidence>();_pokeHistory.Add(new(false,options,Array.AsReadOnly(new[]{new PokeFeurParameterChange("runtime.enabled","true","false")}),Array.Empty<PokeFeurCapEvidence>(),PokeFeurPackage.Commit,before,RevisionHash));AppendRecipe(RecipeAction("runtime.remove",true));}
     private void ResetPokeFeur(){_pokeDraft.Clear();_pokeHistory.Clear();PokeFeurCurrent=null;_pokeCaps=Array.Empty<PokeFeurCapEvidence>();}
     private void ValidatePokeExport()

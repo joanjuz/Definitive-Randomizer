@@ -126,7 +126,7 @@ internal static class TrainerStoryChecks
         var original=Aces();
         var editor=new SwordShieldRecordEditor(project,SwordShieldDataSection.TrainerTeams);
         var values=EditorValues.Flatten(editor.RandomOptions).ToDictionary(p=>p.Key,p=>p.Value);
-        values["Species"]=0;values["StoryScaling"]=1;values["StoryGap"]=2;
+        values["Species"]=0;SwitchParityChecks.NoTrainerExtras(values);values["StoryScaling"]=1;values["StoryGap"]=2;
         editor.Apply(editor.Preview(values,editor.Entries.Select(e=>e.Id).ToArray()));
         return ("SWSH",original,Aces());
     }

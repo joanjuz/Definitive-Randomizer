@@ -30,7 +30,7 @@ internal sealed class SwitchWorkspaceView:UserControl
     internal event Action? ContextChanged;
     internal SwordShieldProject? Project=>_personal.Project;
     internal void PresentProject(SwordShieldProject project)=>_personal.PresentProject(project);
-    internal bool Busy=>_pages.Values.OfType<SwitchAutomationView>().Any(v=>v.Busy)||_loadingPage||_personal.IsWorking||_controllers.Any(w=>w is SwordPokeFeurWindow p?p.IsWorking:w is SwordShieldGameplayWindow g&&g.IsWorking)||_pages.Values.OfType<SwitchDataEditorView>().Any(p=>p.Busy);
+    internal bool Busy=>_pages.Values.OfType<SwitchAutomationView>().Any(v=>v.Busy)||_pages.Values.OfType<SwitchProfilesView>().Any(v=>v.Busy)||_loadingPage||_personal.IsWorking||_controllers.Any(w=>w is SwordPokeFeurWindow p?p.IsWorking:w is SwordShieldGameplayWindow g&&g.IsWorking)||_pages.Values.OfType<SwitchDataEditorView>().Any(p=>p.Busy);
     internal bool HasUnsavedWork=>_personal.HasUnsavedWork;
     internal Task OpenAsync()=>Busy?Task.CompletedTask:_personal.OpenEmbeddedAsync();
     internal Task ExportAsync()=>Busy?Task.CompletedTask:_personal.ExportEmbeddedAsync();
@@ -46,9 +46,9 @@ internal sealed class SwitchWorkspaceView:UserControl
         nav.Children.Add(new TextBlock{Text="Espada/Escudo",FontWeight=FontWeights.SemiBold,Margin=new Thickness(4,8,0,12)});
         void Add(string route,string label){var b=new Button{Content=label,HorizontalContentAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,2,0,2)};b.SetResourceReference(StyleProperty,"SidebarButton");b.SetResourceReference(System.Windows.Controls.ContentControl.ContentTemplateProperty,"SwitchNavigationContent");b.Padding=new Thickness(10,8,10,8);AutomationProperties.SetName(b,label+" · Espada/Escudo");b.Click+=async(_,_)=>await NavigateAsync(route);nav.Children.Add(b);_navigation.Add(route,b);RegisterName("SwitchRoute"+route,b);}
         void Group(string text){var heading=new TextBlock{Text=text,Margin=new Thickness(10,18,0,6),FontSize=11,FontWeight=FontWeights.SemiBold};heading.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");nav.Children.Add(heading);}
-        Add("Home","Inicio");Group("EDICIÓN");Add("Pokemon","Pokémon");Add("Trainers","Entrenadores");Add("Encounters","Encuentros");Add("FieldItems","Field Items");Add("Runtime","Encuentros · combate sorpresa");
+        Add("Home","Inicio");Group("EDICIÓN");Add("Pokemon","Pokémon");Add("Trainers","Entrenadores");Add("Encounters","Encuentros");Add("FieldItems","Field Items");
         foreach(var section in Enum.GetValues<SwordShieldDataSection>().Where(s=>s!=SwordShieldDataSection.TrainerTeams))Add(section.ToString(),SwitchDataEditorView.TitleFor(section));
-        Group("SISTEMAS");Add("Caps","Level caps y EXP");Add("Tools","Mecánicas y herramientas");Add("GlobalTemplate","Global Template");Add("BatchRomBuilder","Batch ROM Builder");Add("History","Historial de cambios");_status.Margin=new Thickness(4,15,0,0);nav.Children.Add(_status);_ = NavigateAsync("Pokemon");
+        Group("SISTEMAS");Add("Caps","Level caps y EXP");Add("Tools","Mecánicas y herramientas");Add("GlobalTemplate","Perfiles");Add("BatchRomBuilder","Batch ROM Builder");Add("History","Historial de cambios");_status.Margin=new Thickness(4,15,0,0);nav.Children.Add(_status);_ = NavigateAsync("Pokemon");
     }
     internal async Task NavigateAsync(string route)
     {
@@ -60,14 +60,15 @@ internal sealed class SwitchWorkspaceView:UserControl
         {
             FrameworkElement content;
             if(route=="Pokemon"){_personal.RefreshSession();content=_personalPage;}
-            else if(route=="History"){content=new SwitchHistoryView(project!);}
+            else if(route=="History"){content=new SwitchHistoryView(project!,()=>{ContextChanged?.Invoke();_ = NavigateAsync("History");});}
 
             else if(route is "Runtime" or "Caps" or "Tools" or "TrainerCaps")
             {
 
-                if(_runtime is null){_runtime=new SwordPokeFeurWindow(project!){EmbeddedClose=()=>_ = NavigateAsync("Pokemon")};if(_owner.IsVisible)_runtime.Owner=_owner;_runtime.Changed+=()=>ContextChanged?.Invoke();_controllers.Add(_runtime);_pages["Runtime"]=_runtime.TakePage();}_runtime.SelectTab(route is "Caps" or "TrainerCaps"?2:route=="Tools"?3:1);if(route=="TrainerCaps")_runtime.UseTrainerCaps();content=_pages["Runtime"];
+                if(_runtime is null){_runtime=new SwordPokeFeurWindow(project!){EmbeddedClose=()=>_ = NavigateAsync("Pokemon")};if(_owner.IsVisible)_runtime.Owner=_owner;_runtime.Changed+=()=>ContextChanged?.Invoke();_controllers.Add(_runtime);_pages["Runtime"]=_runtime.TakePage();}_runtime.SelectTab(route is "Caps" or "TrainerCaps"?1:route=="Tools"?2:0);if(route=="TrainerCaps")_runtime.UseTrainerCaps();content=_pages["Runtime"];
             }
-            else if(route is "GlobalTemplate" or "BatchRomBuilder"){if(!_pages.TryGetValue(route,out var automation)){automation=new SwitchAutomationView(project!,route=="BatchRomBuilder",()=>ContextChanged?.Invoke());_pages.Add(route,automation);}content=automation;}
+            else if(route=="GlobalTemplate"){if(!_pages.TryGetValue(route,out var profiles)){profiles=new SwitchProfilesView(project!,new SwitchAutomationView(project!,false,()=>ContextChanged?.Invoke()),()=>ContextChanged?.Invoke());_pages.Add(route,profiles);}content=profiles;}
+            else if(route is "BatchRomBuilder"){if(!_pages.TryGetValue(route,out var automation)){automation=new SwitchAutomationView(project!,true,()=>ContextChanged?.Invoke());_pages.Add(route,automation);}content=automation;}
             else if(_pages.TryGetValue(route,out var cached)){if(cached is RecordEditorView record)record.RefreshSession();content=cached;}
             else if(route=="Learnsets")
             {

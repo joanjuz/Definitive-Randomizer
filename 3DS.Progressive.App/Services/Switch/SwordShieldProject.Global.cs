@@ -26,7 +26,7 @@ internal sealed partial class SwordShieldProject
     }
     private SwitchRecipeAction CaptureGameplayAction(SwordShieldGameplayPreview preview)
     {
-        var o=preview.Options;if(o.Trainers||o.VisibleEncounters||o.HiddenEncounters||o.VisibleItems||o.HiddenItems)return RecipeAction("gameplay.random",o);
+        var o=preview.Options;if(o.Trainers||o.VisibleEncounters||o.HiddenEncounters||o.VisibleItems||o.HiddenItems||o.FieldTms||o.Raids is not null)return RecipeAction("gameplay.random",o);
         bool items=preview.Result.Changes.All(c=>c.Resource==SwordShieldGameplay.PlacementPath);var rows=ReadWorld(items).ToDictionary(c=>(c.Resource,c.Region+" · "+c.Group,c.Field));var edits=preview.Result.Changes.Select(change=>{var row=rows[(change.Resource,change.Location,change.Field)];return new SwitchWorldEdit(row.Region,row.Group,row.Field,change.After);}).ToArray();return RecipeAction("world.manual",new SwitchWorldReplay(items,edits));
     }
     internal JsonObject CaptureGlobal()
@@ -37,7 +37,7 @@ internal sealed partial class SwordShieldProject
         int Module(SwitchRecipeAction a)
         {
             if(a.Kind=="personal.random")return 1;
-            if(a.Kind=="data.random"){var section=a.Parameters.Deserialize<SwitchDataReplay>()!.Section;return section switch{SwordShieldDataSection.Moves=>0,SwordShieldDataSection.Evolutions=>2,SwordShieldDataSection.Learnsets=>3,SwordShieldDataSection.Machines=>4,SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades=>5,SwordShieldDataSection.Items=>7,SwordShieldDataSection.Shops=>8,_=>9};}
+            if(a.Kind=="data.random"){var section=a.Parameters.Deserialize<SwitchDataReplay>()!.Section;return section switch{SwordShieldDataSection.Moves=>0,SwordShieldDataSection.Evolutions=>2,SwordShieldDataSection.Learnsets or SwordShieldDataSection.EggMoves=>3,SwordShieldDataSection.Machines=>4,SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades=>5,SwordShieldDataSection.Items=>7,SwordShieldDataSection.Shops=>8,_=>9};}
             if(a.Kind=="gameplay.random")return a.Parameters.Deserialize<SwordShieldGameplayOptions>()!.Trainers?9:6;return 0;
         }
         var actions=_recipeJournal.OrderBy(Phase).ThenBy(a=>Phase(a)==0?Module(a):0).Select(a=>(JsonNode?)JsonSerializer.SerializeToNode(a)).ToArray();if(actions.Length==0)throw new InvalidOperationException("El historial no contiene operaciones reproducibles.");
@@ -63,10 +63,11 @@ internal sealed partial class SwordShieldProject
         target._history.Clear();target._history.AddRange(_history);target._randomizations.Clear();target._randomizations.AddRange(_randomizations);target._dataHistory.Clear();target._dataHistory.AddRange(_dataHistory);target._gameplayHistory.Clear();target._gameplayHistory.AddRange(_gameplayHistory);target._pokeHistory.Clear();target._pokeHistory.AddRange(_pokeHistory);target._surpriseHistory.Clear();target._surpriseHistory.AddRange(_surpriseHistory);target._recipeJournal.Clear();target._recipeJournal.AddRange(_recipeJournal);
         target.PokeFeurCurrent=PokeFeurCurrent;target._pokeCaps=_pokeCaps;target._pokeProfileChecked=_pokeProfileChecked;target._surpriseSourceChecked=_surpriseSourceChecked;target._trainerPaths=_trainerPaths?.ToArray();target._dataListings.Clear();foreach(var p in _dataListings)target._dataListings.Add(p.Key,p.Value.ToArray());
     }
-    private SwitchRecipeAction Replay(SwitchRecipeAction action,CancellationToken token)
+    private SwitchRecipeAction Replay(SwitchRecipeAction action,CancellationToken token,bool keepSeeds=false)
     {
         T Read<T>(){try{return action.Parameters.Deserialize<T>(new JsonSerializerOptions{UnmappedMemberHandling=System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow})??throw new InvalidDataException("Parámetros incompletos: "+action.Kind);}catch(JsonException ex){throw new InvalidDataException("Parámetros incompatibles en "+action.Kind+": "+ex.Message,ex);}}
-        switch(action.Kind)
+        // A Profile V2 run brings the seeds it derived (dr-seed-1): they are kept. A Global Template replay draws new ones.
+        if(!keepSeeds)switch(action.Kind)
         {
             case "personal.random":action=RecipeAction(action.Kind,Read<SwordShieldRandomOptions>() with{Seed=SwitchSeed.New32()});break;
             case "data.random":var data=Read<SwitchDataReplay>();if(data.Options is null)throw new InvalidDataException("Faltan opciones de randomización.");action=RecipeAction(action.Kind,data with{Options=data.Options with{Seed=SwitchSeed.New32()}});break;
@@ -88,11 +89,12 @@ internal sealed partial class SwordShieldProject
         }
         return action;
     }
-    internal SwitchGlobalPreview PreviewGlobal(JsonObject document,CancellationToken token=default)
+    internal SwitchGlobalPreview PreviewGlobal(JsonObject document,CancellationToken token=default,bool keepSeeds=false)
     {
-        RequireEditable();VerifySource();if(SurpriseEnabled)throw new NotSupportedException("Retira el prototipo nativo antiguo antes de aplicar Global Template.");var actions=ValidateGlobal((JsonObject)document.DeepClone());string input=RevisionHash;long epoch=_mutationEpoch;int before=ChangeCount;var staged=Open(Root);CopyStateTo(staged);var applied=(JsonObject)document.DeepClone();var nodes=(JsonArray)applied["Actions"]!;for(int i=0;i<actions.Count;i++){token.ThrowIfCancellationRequested();var executed=staged.Replay(actions[i],token);((JsonObject)nodes[i]!)["Parameters"]=JsonSerializer.SerializeToNode(executed.Parameters);}staged.VerifySource();return new(_id,input,staged.RevisionHash,staged,actions.Count,staged.ChangeCount-before,epoch,applied);
+        RequireEditable();VerifySource();if(SurpriseEnabled)throw new NotSupportedException("Retira el prototipo nativo antiguo antes de aplicar Global Template.");var actions=ValidateGlobal((JsonObject)document.DeepClone());string input=RevisionHash;long epoch=_mutationEpoch;int before=ChangeCount;var staged=Open(Root);CopyStateTo(staged);var applied=(JsonObject)document.DeepClone();var nodes=(JsonArray)applied["Actions"]!;for(int i=0;i<actions.Count;i++){token.ThrowIfCancellationRequested();var executed=staged.Replay(actions[i],token,keepSeeds);((JsonObject)nodes[i]!)["Parameters"]=JsonSerializer.SerializeToNode(executed.Parameters);}staged.VerifySource();return new(_id,input,staged.RevisionHash,staged,actions.Count,staged.ChangeCount-before,epoch,applied);
     }
-    internal void ApplyGlobal(SwitchGlobalPreview preview)
+    internal void ApplyGlobal(SwitchGlobalPreview preview)=>Guarded(()=>ApplyGlobalCore(preview));
+    private void ApplyGlobalCore(SwitchGlobalPreview preview)
     {RequireEditable();VerifySource();if(preview.Owner!=_id||preview.InputRevision!=RevisionHash||preview.InputEpoch!=_mutationEpoch||_surpriseHistory.Count!=preview.Staged._surpriseHistory.Count||preview.ResultRevision!=preview.Staged.RevisionHash)throw new InvalidOperationException("La vista previa global quedó desactualizada.");preview.Staged.VerifySource();preview.Staged.CopyStateTo(this);_mutationEpoch++;}
     internal string GlobalHistorySummary(SwordShieldProject? before=null)=>string.Join("\n",_history.Skip(before?._history.Count??0).Select(c=>$"Pokémon #{c.Entry} · {c.Field}: {c.Before} → {c.After}").Concat(_dataHistory.Skip(before?._dataHistory.Count??0).SelectMany(h=>h.Changes.Select(c=>$"{h.Section} · {c.Location} · {c.Field}: {c.Before} → {c.After}"))).Concat(_gameplayHistory.Skip(before?._gameplayHistory.Count??0).SelectMany(h=>h.Changes.Select(c=>$"{c.Location} · {c.Field}: {c.Before} → {c.After}"))).Concat(_pokeHistory.Skip(before?._pokeHistory.Count??0).SelectMany(h=>h.Changes.Select(c=>$"Runtime · {c.Parameter}: {c.Before} → {c.After}"))).Concat(_gameplayHistory.Skip(before?._gameplayHistory.Count??0).SelectMany(h=>(h.Warnings??Array.Empty<string>()).Select(w=>"Aviso · "+w))));
 }

@@ -3,7 +3,7 @@ using System.Text;
 using pk3DS.Core.NX;
 
 namespace ThreeDS.Progressive.Services.Switch;
-internal sealed record SwordShieldGameplayOperation(string Algorithm,SwordShieldGameplayOptions Options,IReadOnlyList<SwordShieldGameplayChange> Changes,int EligibleSlots,int SkippedItems,string InputSha256,string ResultSha256,IReadOnlyList<string>? Warnings=null);
+internal sealed record SwordShieldGameplayOperation(string Algorithm,SwordShieldGameplayOptions Options,IReadOnlyList<SwordShieldGameplayChange> Changes,int EligibleSlots,int SkippedItems,string InputSha256,string ResultSha256,IReadOnlyList<string>? Warnings=null,SwordShieldFieldTmReport? FieldTms=null);
 internal sealed class SwordShieldGameplayPreview
 {
     internal Guid Owner { get; }
@@ -19,6 +19,9 @@ internal sealed partial class SwordShieldProject
     internal string SpeciesName(int id)=>CatalogName("monsname",id);
     internal string AbilityName(int id)=>CatalogName("tokusei",id);
     internal string MoveName(int id)=>CatalogName("wazaname",id);
+    private Dictionary<int,SwordShieldPersonalEntry>? _eggOwners;
+    // Egg-move files keep their form table, so the owner of each file is read once.
+    internal string EggMoveName(int file){_eggOwners??=SwordShieldEggMoves.Owners(LoadData(SwordShieldDataSection.EggMoves),_draft);return _eggOwners.TryGetValue(file,out var owner)?Entries.FirstOrDefault(e=>e.Index==owner.Index)?.Name??"Entrada "+owner.Index:"Tabla "+file;}
     internal string ItemName(int id)=>CatalogName("itemname",id);
     internal string TrainerName(int id)=>CatalogName("trname",id);
     private string CatalogName(string bank,int id)
@@ -75,19 +78,25 @@ internal sealed partial class SwordShieldProject
             if(options.TrainerRules.NeedsMoves)foreach(var pair in LoadData(SwordShieldDataSection.Learnsets))input[pair.Key]=pair.Value;
             if(options.TrainerRules.SmartItems)foreach(var pair in LoadData(SwordShieldDataSection.Items))input[pair.Key]=pair.Value;
         }
-        if(options.VisibleEncounters||options.HiddenEncounters)Load(SwordShieldGameplay.EncountersPath);
-        if(options.VisibleItems||options.HiddenItems){Load(SwordShieldGameplay.PlacementPath);Load(SwordShieldGameplay.ItemHashesPath);}
+        if(options.Trainers&&options.TrainerExtras is {} extras)
+        {
+            if(extras.NeedsEvolutions)foreach(var pair in LoadData(SwordShieldDataSection.Evolutions))input[pair.Key]=pair.Value;
+            if(extras.NeedsMoves)foreach(var pair in LoadData(SwordShieldDataSection.Moves))input.TryAdd(pair.Key,pair.Value);
+        }
+        if(options.VisibleEncounters||options.HiddenEncounters||options.Raids is not null)Load(SwordShieldGameplay.EncountersPath);
+        if(options.VisibleItems||options.HiddenItems||options.FieldTms){Load(SwordShieldGameplay.PlacementPath);Load(SwordShieldGameplay.ItemHashesPath);}
         var result=SwordShieldGameplay.Generate(input,_draft,Identity.TitleId=="01008DB008C2C000",options);VerifySource();
         return new(_id,RevisionHash,options,result);
     }
-    internal void ApplyGameplay(SwordShieldGameplayPreview preview)
+    internal void ApplyGameplay(SwordShieldGameplayPreview preview)=>Guarded(()=>ApplyGameplayCore(preview));
+    private void ApplyGameplayCore(SwordShieldGameplayPreview preview)
     {
         RequireEditable();VerifySource();if(preview.Owner!=_id||preview.Revision!=RevisionHash)throw new InvalidOperationException("Vista previa desactualizada o de otro proyecto.");
         if(preview.Result.Changes.Count==0)return;
         var recipe=CaptureGameplayAction(preview);string before=RevisionHash;
         foreach(var pair in preview.Result.Files())
         {if(pair.Value.AsSpan().SequenceEqual(_gameplayOriginal[pair.Key]))_gameplayDraft.Remove(pair.Key);else _gameplayDraft[pair.Key]=pair.Value;}
-        _gameplayHistory.Add(new(SwordShieldGameplay.Algorithm,preview.Options,preview.Result.Changes,preview.Result.EligibleSlots,preview.Result.SkippedItems,before,RevisionHash,preview.Result.Warnings));AppendRecipe(recipe);
+        _gameplayHistory.Add(new(SwordShieldGameplay.Algorithm,preview.Options,preview.Result.Changes,preview.Result.EligibleSlots,preview.Result.SkippedItems,before,RevisionHash,preview.Result.Warnings,preview.Result.FieldTms));AppendRecipe(recipe);
     }
     private IReadOnlyList<SwordShieldGameplayChange> GameplayNetChanges()=>_gameplayHistory.SelectMany(h=>h.Changes).GroupBy(c=>(c.Resource,c.Location,c.Field)).Select(g=>g.First() with {After=g.Last().After}).Where(c=>c.Before!=c.After).ToArray();
     private IEnumerable<object> ExportResources()

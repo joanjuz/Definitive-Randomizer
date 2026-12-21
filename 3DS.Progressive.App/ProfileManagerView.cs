@@ -51,7 +51,10 @@ internal sealed class ProfileManagerView : UserControl
 
     // official catalog (P2.2-D): read-only profiles shipped with the application
     private readonly OfficialCatalogState _catalog;
-    private readonly ListBox _officialList=new(){BorderThickness=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Stretch,MaxHeight=150};
+    private readonly ListBox _officialList=new(){BorderThickness=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Stretch};
+    // «Mi biblioteca» and «Oficiales» are two tabs of the same height (they used to be a short list above the library).
+    private readonly TabControl _sourceTabs=new(){Margin=new Thickness(0,0,0,0)};
+    internal TabControl SourceTabs=>_sourceTabs;
     private readonly TextBlock _officialNotice=new(){TextWrapping=TextWrapping.NoWrap,TextTrimming=TextTrimming.CharacterEllipsis,FontSize=11.5,Margin=new Thickness(0,0,0,4)};
     private IReadOnlyList<OfficialChoice> _officials=[];
     private OfficialSelection? _official;
@@ -155,7 +158,7 @@ internal sealed class ProfileManagerView : UserControl
     internal State Snapshot()=>new(_doc,_savedPath,_dirty,_origin,_notes,new(_selection,StringComparer.Ordinal),_status.Text,LastReport,_official);
     internal void Restore(State s)
     {
-        _official=s.Official;
+        _official=s.Official;_sourceTabs.SelectedIndex=s.Official is null?0:1;
         _doc=s.Document;_savedPath=s.SavedPath is not null&&File.Exists(s.SavedPath)?s.SavedPath:null;_dirty=s.Dirty||s.Document is not null&&_savedPath is null&&_official is null;
         _origin=s.Origin;_notes=s.Notes;_selection=new(s.Selection,StringComparer.Ordinal);LastReport=s.Report;
         Refresh();ShowDetail();_status.Text=s.Status;
@@ -187,22 +190,23 @@ internal sealed class ProfileManagerView : UserControl
         var open=Act(null,"Abrir carpeta",OpenFolder,EditorPresentation.ActionRole.Tertiary,"Abre la carpeta de la biblioteca de perfiles.");
         DockPanel.SetDock(open,Dock.Right);folder.Children.Add(open);
         var where=Soft("Biblioteca: "+_library.Root,0,0);where.FontSize=11;where.TextTrimming=TextTrimming.CharacterEllipsis;where.TextWrapping=TextWrapping.NoWrap;where.ToolTip=_library.Root;where.VerticalAlignment=VerticalAlignment.Center;folder.Children.Add(where);
-        var officials=new StackPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(officials,Dock.Top);side.Children.Add(officials);
-        var officialHeading=new TextBlock{Text="Oficiales",Margin=new Thickness(0,0,0,4)};officialHeading.SetResourceReference(StyleProperty,"SectionHeading");officials.Children.Add(officialHeading);
-        _officialNotice.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");officials.Children.Add(_officialNotice);
+        side.Children.Add(_sourceTabs);
+        var officials=new DockPanel{Margin=new Thickness(0,8,0,0)};
+        _officialNotice.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");DockPanel.SetDock(_officialNotice,Dock.Top);officials.Children.Add(_officialNotice);
         ScrollViewer.SetHorizontalScrollBarVisibility(_officialList,ScrollBarVisibility.Disabled);
         _officialList.SetResourceReference(BackgroundProperty,"ListSurface");_officialList.SetResourceReference(ForegroundProperty,"TextMain");
         AutomationProperties.SetName(_officialList,"Perfiles oficiales");
         _officialList.SelectionChanged+=(_,_)=>{if(!_syncing&&_officialList.SelectedItem is ListBoxItem {Tag:OfficialChoice choice})OpenOfficial(choice.Key);};
-        side.SizeChanged+=(_,e)=>_officialList.MaxHeight=Math.Clamp(e.NewSize.Height*0.25,48,150);
         var officialPanel=Panel(_officialList);officialPanel.Padding=new Thickness(4);officials.Children.Add(officialPanel);
-        var mine=new TextBlock{Text="Mi biblioteca",Margin=new Thickness(0,0,0,4)};mine.SetResourceReference(StyleProperty,"SectionHeading");DockPanel.SetDock(mine,Dock.Top);side.Children.Add(mine);
         ScrollViewer.SetHorizontalScrollBarVisibility(_list,ScrollBarVisibility.Disabled);
         _list.SetResourceReference(BackgroundProperty,"ListSurface");_list.SetResourceReference(ForegroundProperty,"TextMain");
         AutomationProperties.SetName(_list,"Perfiles de la biblioteca");
         _list.SelectionChanged+=(_,_)=>{if(!_syncing&&_list.SelectedItem is ListBoxItem {Tag:ProfileLibraryEntry entry})Open(entry);};
         var listPanel=Panel(EditorPresentation.EmptyState(_list,"Aún no tienes perfiles","Crea uno desde el historial del proyecto o importa un perfil, un Global Template o un historial exportado."));
-        listPanel.Padding=new Thickness(4);side.Children.Add(listPanel);
+        listPanel.Padding=new Thickness(4);listPanel.Margin=new Thickness(0,8,0,0);
+        _sourceTabs.Items.Add(new TabItem{Header="Mi biblioteca",Style=(Style)FindResource("UnderlineTabItem"),Content=listPanel});
+        _sourceTabs.Items.Add(new TabItem{Header="Oficiales",Style=(Style)FindResource("UnderlineTabItem"),Content=officials});
+        AutomationProperties.SetName(_sourceTabs,"Origen de los perfiles");
         grid.Children.Add(side);
         Grid.SetColumn(_detailHost,2);grid.Children.Add(_detailHost);
         _status.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");Grid.SetRow(_status,1);Grid.SetColumnSpan(_status,3);grid.Children.Add(_status);

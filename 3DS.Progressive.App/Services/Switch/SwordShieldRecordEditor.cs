@@ -1,12 +1,31 @@
 using System.Globalization;
+using System.IO;
 using System.Runtime.CompilerServices;
 using pk3DS.Core.NX;
 using ThreeDS.Progressive.Models;
 namespace ThreeDS.Progressive.Services.Switch;
 
 /// <summary>Adapts NX storage to the exact editor contract used by CTR. The shared view never writes ROM files.</summary>
-internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemplateProjectEditor,IOptionTemplatePresentation,ITrainerEditorPresentation,ITableEditorPresentation,IEconomyEditor,ITrainerTableMetadata,IContextualRecordEditor
+internal sealed partial class SwordShieldRecordEditor:ITrainerMovePowerEditor,ITemplateProjectEditor,IProjectEditor,IOptionTemplateProjectEditor,IOptionTemplatePresentation,ITrainerEditorPresentation,ITableEditorPresentation,IEconomyEditor,ITrainerTableMetadata,IContextualRecordEditor
 {
+    // E03/E04: the 3DS «Template de evoluciones», only in the evolution editor (an empty label hides the button elsewhere).
+    public string TemplateButton=>_section==SwordShieldDataSection.Evolutions?"Template de evoluciones":"";
+    public string DefaultTemplatePath=>Path.Combine(AppContext.BaseDirectory,"custom_balance_templates","evolutions_gen8.csv");
+    public EditorProposal PreviewTemplate(string path,IReadOnlyList<int> scope)
+    {
+        if(_section!=SwordShieldDataSection.Evolutions)throw new InvalidOperationException("El template solo existe en Evoluciones.");
+        int[] ids=scope.Distinct().Order().ToArray();if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene evoluciones válidas.");
+        string Safe(Func<int,string> name,int id){try{return name(id);}catch(Exception ex) when (ex is ArgumentException or InvalidDataException or IndexOutOfRangeException or KeyNotFoundException){return "";}}
+        var species=Enumerable.Range(0,899).Select(i=>Safe(_project.SpeciesName,i)).ToArray();var items=Enumerable.Range(0,1608).Select(i=>Safe(_project.ItemName,i)).ToArray();
+        var rows=EvolutionTemplates.Load(Path.GetFullPath(path),species,items,8).Where(r=>ids.Contains(r.Source)).Select(r=>new SwordShieldEvolutionRoute(r.Source,r.Target,r.Method,r.Level,r.Argument,r.Form)).ToArray();
+        if(rows.Length==0)throw new InvalidDataException("No hay filas del template dentro del alcance elegido.");
+        var present=_project.Entries.Where(e=>e.Form==0).Select(e=>e.Species).ToHashSet();var skipped=rows.Where(r=>!present.Contains(r.Source)||!present.Contains(r.Target)).Select(r=>$"{r.Source} → {r.Target}: la especie no está en este juego.").ToArray();
+        uint seed=SwitchSeed.New32()&int.MaxValue;// The rows are already limited to the scope; the cell scope would drop the routes written in empty slots.
+        var data=_project.PreviewData(_section,null,new SwordShieldDataOptions(seed){EvolutionTemplate=rows});
+        var changes=data.Result.Changes.Select(c=>new BatchChange(int.Parse(c.Location.Split('/')[0].Trim(),CultureInfo.InvariantCulture),c.Location,c.Field,c.Before.ToString(CultureInfo.InvariantCulture),c.After.ToString(CultureInfo.InvariantCulture))).ToArray();
+        var proposal=new EditorProposal(_owner,"Template de evoluciones",0,Array.Empty<FileChange>(),changes,new Dictionary<string,string>{{"Platform","SWSH"},{"Warnings",string.Join("\n",skipped)},{"WarningCount",skipped.Length.ToString(CultureInfo.InvariantCulture)}});
+        _proposals.Add(proposal,data);return proposal;
+    }
     public string ImportOptionsLabel=>"Cargar template de "+Title.ToLowerInvariant();
     public string ExportOptionsLabel=>"Exportar template de "+Title.ToLowerInvariant();
     private readonly SwordShieldProject _project;
@@ -30,7 +49,7 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
     {
         _optionStore=new(section.ToString());_project=project;_section=section;_cells=project.ReadData(section);_revision=project.RevisionHash;Entries=MakeEntries();
     }
-    private IReadOnlyList<RecordEntry> MakeEntries()=>_cells.GroupBy(c=>c.Entry).Select(g=>new RecordEntry(g.Key,_section switch{SwordShieldDataSection.Moves=>_project.MoveName(g.Key),SwordShieldDataSection.Items=>_project.ItemName(g.Key),SwordShieldDataSection.TrainerTeams=>_project.TrainerName(g.Key),SwordShieldDataSection.Learnsets or SwordShieldDataSection.Machines or SwordShieldDataSection.Evolutions=>_project.Entries.FirstOrDefault(e=>e.Index==g.Key)?.Name??"Entrada "+g.Key,_=>Title+" "+g.Key})).ToArray();
+    private IReadOnlyList<RecordEntry> MakeEntries()=>_cells.GroupBy(c=>c.Entry).Select(g=>new RecordEntry(g.Key,_section switch{SwordShieldDataSection.Moves=>_project.MoveName(g.Key),SwordShieldDataSection.Items=>_project.ItemName(g.Key),SwordShieldDataSection.TrainerTeams=>_project.TrainerName(g.Key),SwordShieldDataSection.Learnsets or SwordShieldDataSection.Machines or SwordShieldDataSection.Evolutions=>_project.Entries.FirstOrDefault(e=>e.Index==g.Key)?.Name??"Entrada "+g.Key,SwordShieldDataSection.EggMoves=>_project.EggMoveName(g.Key),_=>Title+" "+g.Key})).ToArray();
     private void Refresh(){_cells=_project.ReadData(_section);_revision=_project.RevisionHash;Entries=MakeEntries();}
     private string UiKey(SwordShieldDataCell cell)
     {
@@ -67,24 +86,70 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
     public IReadOnlyList<EditorGroup> RandomOptions=>_optionStore.Apply(BaseRandomOptions);
     private IReadOnlyList<EditorGroup> BaseRandomOptions=>UsesTrainerLayout?TrainerOptions():_section switch
     {
-        SwordShieldDataSection.Moves=>new[]{new EditorGroup("Movimientos",new[]{Flag("Types","Randomizar tipos",false),Flag("Categories","Randomizar categorías",false)})},
-        SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts=>new[]{new EditorGroup(Title,new[]{Flag("Enabled","Randomizar especies",false),Flag("SimilarBST","Mantener BST similar",false)}),new EditorGroup("Iniciales",_section==SwordShieldDataSection.Gifts?new[]{Flag("ThreeStage","Iniciales con tres etapas evolutivas",false)}:Array.Empty<EditorField>())},
-        SwordShieldDataSection.Shops=>new[]{new EditorGroup("Tiendas",new[]{Flag("Enabled","Randomizar tiendas",false),Flag("SpecialShopsOnly","Solo randomizar tiendas especiales",true)})},
-        SwordShieldDataSection.Machines=>new[]{new EditorGroup("Compatibilidad",new[]{Flag("Enabled","Randomizar compatibilidad",false),new EditorField("Percent","Probabilidad (%)",50,0,100)})},
-        SwordShieldDataSection.Evolutions=>new[]{new EditorGroup("Evoluciones",new[]{Flag("Enabled","Randomizar destinos",false),Flag("Trade","Eliminar intercambios · nivel 37",false)})},
+        // The 3DS «Randomizar movimientos» choices and rules (status moves keep their category; Struggle and Curse stay).
+        SwordShieldDataSection.Moves=>new[]{new EditorGroup("Movimientos",new[]{Flag("Types","Tipos de movimientos",true),Flag("Categories","Categoría física/especial (conservar movimientos de estado)",true)})},
+        // The 3DS static/gift/trade editor groups, with the choices that apply to each Sword/Shield event table.
+        SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades=>EventOptions(_section),
+        // The 3DS shop editor «Randomización» and «Restricciones» choices that exist in Sword/Shield (no BP, candies, vitamins or Mega Stones).
+        SwordShieldDataSection.Shops=>new[]{new EditorGroup("Randomización",new[]{Flag("Enabled","Randomizar tiendas",false),Flag("SpecialShopsOnly","Solo tiendas especiales",true),Flag("ProtectX","Conservar objetos X",true)}),
+            new EditorGroup("Restricciones",new[]{Flag("BanCapsule","Prohibir Cápsula Habilidad",false)})},
+        // The 3DS item editor «Economía» group, plus the earlier Switch price randomizer.
+        SwordShieldDataSection.Items=>new[]{new EditorGroup("Economía",new[]{new EditorField("PriceScale","Multiplicador de precios (%)",100,10,500),Flag("OnlyPaid","Modificar solo objetos con precio mayor que cero",true)}),
+            new EditorGroup("Precios aleatorios",new[]{Flag("Enabled","Randomizar precios (1–50 000)",false)})},
+        // The 3DS «Compatibilidad de MT» and tutor compatibility cards (Sanity, Follow Evolutions), plus the Switch percent randomizer.
+        SwordShieldDataSection.Machines=>new[]{new EditorGroup("Compatibilidad de MT",new[]{Flag("Sanity","TM Sanity · movimientos aprendidos por nivel",false),Flag("Follow","TM Follow Evolutions · heredar compatibilidad",false)}),
+            new EditorGroup("Compatibilidad de tutores",new[]{Flag("TutorSanity","Tutor Sanity · compatibilidad por nivel",false),Flag("TutorFollow","Follow Evolutions · heredar compatibilidad",false)}),
+            new EditorGroup("Randomizar compatibilidad",new[]{Flag("Enabled","Randomizar compatibilidad",false),new EditorField("Percent","Probabilidad (%)",50,0,100)})},
+        // SWSH-003: the very option groups of the 3DS evolution editor, so randomizing feels the same as in Gen6/7.
+        SwordShieldDataSection.Evolutions=>GameEvolutionService.Options,
+        // The 3DS «Opciones originales» of the Egg Moves editor.
+        SwordShieldDataSection.EggMoves=>new[]{new EditorGroup("Opciones originales",new[]{Flag("Expand","Ampliar lista de movimientos",true),new EditorField("Count","Movimientos por especie",18,1,SwordShieldEggMoves.MaxMoves),Flag("STAB","Priorizar movimientos STAB",true),new EditorField("STABPercent","Porcentaje STAB",33,0,100)})},
         _=>new[]{new EditorGroup(Title,new[]{Flag("Enabled","Randomizar "+Title.ToLowerInvariant(),false)})},
     };
+    private static IReadOnlyList<EditorGroup> EventOptions(SwordShieldDataSection section)
+    {
+        var species=new List<EditorField>{Flag("Enabled","Randomizar especies",true)};
+        if(section==SwordShieldDataSection.Gifts){species.Add(Flag("BasicStarter","Iniciales básicos en los tres regalos iniciales",false));species.Add(Flag("ThreeStage","Iniciales con tres etapas evolutivas",false));}
+        for(int g=1;g<=8;g++)species.Add(Flag("G"+g,"Generación "+g,true));
+        species.AddRange([Flag("Legends","Permitir Pokémon legendarios",true),Flag("Events","Permitir Pokémon de evento",true),Flag("SimilarBST","Limitar especies por BST similar",false),new EditorField("BST","Tolerancia BST (%) · 0 = libre",30,0,100)]);
+        if(section==SwordShieldDataSection.Statics)species.Add(Flag("ProtectStory","Conservar Zacian, Zamazenta y Eternatus de la historia",true));
+        species.Add(section==SwordShieldDataSection.Statics?Flag("LegendToLegend","Reemplazar legendarios por legendarios",false):Flag("NoLegendGifts","Bloquear legendarios en regalos e intercambios",true));
+        species.AddRange([Flag("Forms","Randomizar formas",true),Flag("Mega","Permitir formas de combate y fusiones",false)]);
+        return [new EditorGroup("Especies permitidas",species),new EditorGroup("Alcance de randomización",[Flag("ScaleLevels","Modificar niveles",false),new EditorField("LevelScale","Multiplicar niveles (%)",100,10,300),new EditorField("LevelFlat","Sumar niveles",0,-100,100)])];
+    }
+    private static SwordShieldEventOptions EventConfig(IReadOnlyDictionary<string,int> o)=>new(o["Enabled"]==1,Enumerable.Range(1,8).Where(g=>o["G"+g]==1).Aggregate(0,(m,g)=>m|1<<g),o["Legends"]==1,o["Events"]==1,
+        o["SimilarBST"]==1,o["BST"],o.GetValueOrDefault("LegendToLegend")==1,o.GetValueOrDefault("NoLegendGifts")==1,o.GetValueOrDefault("BasicStarter")==1,o["ScaleLevels"]==1,o["LevelScale"],o["LevelFlat"]){Forms=o.GetValueOrDefault("Forms")==1?new SwordShieldFormOptions(true,true,o.GetValueOrDefault("Mega")==1):null,ProtectStoryLegends=o.GetValueOrDefault("ProtectStory")==1};
+    private static SwordShieldEvolutionOptions EvolutionOptions(IReadOnlyDictionary<string,int> o)=>new(o["Operation"],o["OriginalBST"]==1,o["Experience"]==1,o["Type"]==1,o["Legends"]==1,o["Events"]==1,
+        o["Species"]==1,o["BST"],o["Trade"]==1,o["TradeLevel"]);
     internal bool HasTradeEvolutionAction=>_section==SwordShieldDataSection.Evolutions;
     internal EditorProposal PreviewTradeRemoval()
     {
         if(!HasTradeEvolutionAction)throw new InvalidOperationException("Se requiere el editor de evoluciones.");
-        var options=EditorValues.Flatten(RandomOptions);options["Enabled"]=0;options["Trade"]=1;return Preview(options,Entries.Select(e=>e.Id).ToArray());
+        // The earlier action (trade → level 37, destinations and forms kept), recorded as before.
+        return Preview(EditorValues.Flatten(RandomOptions),Entries.Select(e=>e.Id).ToArray(),legacyTrade:true);
     }
-    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)
+    internal bool HasMetronomeAction=>_section==SwordShieldDataSection.Moves;
+    /// <summary>«Modo Metrónomo» of the 3DS move editor, on the given moves.</summary>
+    public EditorProposal PreviewMetronome(IReadOnlyList<int> scope)
+    {
+        if(!HasMetronomeAction)throw new InvalidOperationException("Se requiere el editor de movimientos.");
+        return Preview(EditorValues.Flatten(RandomOptions),scope,legacyTrade:false,metronome:true);
+    }
+    public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>Preview(options,scope,legacyTrade:false);
+    private EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,bool legacyTrade,bool metronome=false)
     {
         if(UsesTrainerLayout)return PreviewTrainers(options,scope);
         EditorValues.Validate(RandomOptions,options);uint seed=SwitchSeed.New32()&int.MaxValue;bool enabled=options.GetValueOrDefault("Enabled")==1||options.GetValueOrDefault("Trade")==1||options.GetValueOrDefault("Types")==1||options.GetValueOrDefault("Categories")==1;
         var config=new SwordShieldDataOptions(seed,options.GetValueOrDefault("Trade")==1,options.GetValueOrDefault("Percent",50),options.GetValueOrDefault("Types")==1,options.GetValueOrDefault("Categories")==1,options.GetValueOrDefault("SimilarBST")==1,options.GetValueOrDefault("ThreeStage")==1,options.GetValueOrDefault("SpecialShopsOnly",1)==1);
+        if(_section is SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades){enabled=true;config=config with{Event=EventConfig(options)};}
+        if(_section==SwordShieldDataSection.Shops){enabled=true;config=config with{Shops=new(options["Enabled"]==1,options["ProtectX"]==1,options["BanCapsule"]==1)};}
+        // Items: the 3DS multiplier, unless the earlier random prices are chosen (they replace every price, as before).
+        if(_section==SwordShieldDataSection.Items&&options["Enabled"]==0){enabled=true;config=config with{Items=new(options["PriceScale"],options["OnlyPaid"]==1)};}
+        if(_section==SwordShieldDataSection.Machines){enabled=true;config=config with{Machines=new(options["Enabled"]==1,options["Sanity"]==1,options["Follow"]==1,options["TutorSanity"]==1,options["TutorFollow"]==1)};}
+        if(_section==SwordShieldDataSection.EggMoves){enabled=true;config=config with{EggMoves=new(options["Expand"]==1,options["Count"],options["STAB"]==1,options["STABPercent"])};}
+        if(_section==SwordShieldDataSection.Moves)config=metronome?new SwordShieldDataOptions(seed){Metronome=true}:config with{ClassicMoves=true};
+        enabled|=metronome;
+        if(_section==SwordShieldDataSection.Evolutions){enabled=true;config=legacyTrade?new SwordShieldDataOptions(seed,RemoveTradeEvolutions:true):config with{RemoveTradeEvolutions=false,Evolution=EvolutionOptions(options)};}
         var data=enabled?_project.PreviewData(_section,null,config,scope):_project.PreviewData(_section,Array.Empty<SwordShieldDataEdit>());
         var changes=data.Result.Changes.Select(c=>new BatchChange(int.Parse(c.Location.Split('/')[0].Trim(),CultureInfo.InvariantCulture),c.Location,c.Field,c.Before.ToString(CultureInfo.InvariantCulture),c.After.ToString(CultureInfo.InvariantCulture))).ToArray();
         var proposal=new EditorProposal(_owner,"Randomizar "+Title,unchecked((int)seed),Array.Empty<FileChange>(),changes,new Dictionary<string,string>{{"Platform","SWSH"},{"Seed",seed.ToString(CultureInfo.InvariantCulture)}});_proposals.Add(proposal,data);return proposal;

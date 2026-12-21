@@ -82,6 +82,90 @@ No se especificaron las especies, habilidades, efectos de combate ni duración e
 
 ## Ampliación posterior: prioridades y estadísticas
 
-Se añadió «Mezclar estadísticas (conservar BST)»: permuta los seis valores de cada entrada elegible mediante un flujo de semilla independiente (dominio `0x53544154`). Si PS es 1 se conserva ese valor. Las protecciones de especies con mecánicas de forma también se mantienen. No genera nuevos BST ni herencia por evolución. El algoritmo anterior para tipos/habilidades conserva sus resultados cuando la opción nueva está desmarcada. La lista muestra nombres del banco de español (inglés si no existe) y BST.
+Se añadió «Barajar estadísticas (preservar BST)» (antes «Mezclar estadísticas (conservar BST)»): permuta los seis valores de cada entrada elegible mediante un flujo de semilla independiente (dominio `0x53544154`). Si PS es 1 se conserva ese valor. Las protecciones de especies con mecánicas de forma también se mantienen. No genera nuevos BST ni herencia por evolución. El algoritmo anterior para tipos/habilidades conserva sus resultados cuando la opción nueva está desmarcada. La lista muestra nombres del banco de español (inglés si no existe) y BST.
 
 Entrenadores, encuentros y Field Items tienen su propio panel, comparten el borrador y la exportación con datos personales. Ver [SWITCH_SWSH_PRIORIDADES.md](SWITCH_SWSH_PRIORIDADES.md). Una operación es reproducible con la misma semilla, opciones **y borrador de entrada**; aplicar otra operación sobre un borrador ya cambiado puede producir otro resultado. El manifiesto registra hashes de entrada/salida y el historial, pero todavía no existe replay de Global Template para Switch.
+
+## Opciones de 3DS en «Randomizar Pokémon»
+
+El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: «Variar estadísticas base» con su variación (%) y las casillas PS, Ataque, Defensa, Velocidad, At. esp. y Def. esp.; «Probabilidad de un solo tipo (%)» cuando no se marca «Conservar uno o dos tipos»; «Permitir Wonder Guard», «Excluir Shadow Tag y Arena Trap» y «Probabilidad de repetir grupo huevo (%)». Las opciones nuevas son propiedades versionadas: las recetas anteriores repiten los mismos sorteos.
+
+## Formas alternativas y Pokémon que se pueden conseguir
+
+- **Entrenadores:** como en el randomizador de 3DS, cada especie nueva recibe una forma sorteada. «Formas de combate y fusiones aleatorias» (desactivada por defecto) admite Kyurem, Necrozma y Calyrex fusionados.
+- **Salvajes:** «Permitir formas de combate y fusiones durante la randomización» (0) y «Permitir formas regionales (Alola y Galar)» (1), las mismas opciones que en 3DS. La forma solo se escribe en las ranuras que la guardan.
+- **Encuentros fijos, regalos e intercambios:** «Randomizar formas» (1) y «Permitir formas de combate y fusiones» (0). Los tres iniciales se quedan en la forma 0, porque el modelo de la escena de elección es el de la especie. En los encuentros fijos, «Conservar Zacian, Zamazenta y Eternatus de la historia» (1): pkNX tampoco los cambia, porque cambiar a Eternatus cuelga el combate final.
+- **Formas que nunca se colocan:** las que solo existen en combate o requieren un objeto (Zen de Darmanitan, Corona de Zacian y Zamazenta, Eternamax, núcleos de Minior, Zygarde completo, Ash-Greninja, Pikachu y Eevee compañeros). Las demás salen de la tabla de datos del juego: solo las formas presentes.
+- **Progressive BST:** la forma también tiene que caer en el tramo de BST del nivel; si ninguna cae, se usa la forma 0.
+- **Pokémon que se pueden conseguir:** la lista de especies sigue siendo la de las presentes en el juego, igual que el resto de opciones. Que una especie esté en la tabla no demuestra que su modelo y su combate funcionen en la partida: eso se queda para los beta testers.
+- **Recetas anteriores:** no llevan estas opciones y conservan la forma 0 y los legendarios de la historia sorteados, como antes.
+
+## Dinamax y Gigamax de los entrenadores
+
+- «Quitar Gigamax a los entrenadores»: borra la marca de Gigamax (byte `0x09` del Pokémon del entrenador, como `CanGigantamax` de pkNX). Los líderes pueden seguir dinamizando, pero sin forma Gigamax.
+- «Quitar Dinamax a los entrenadores»: también borra la marca de Dinamax (bit 31 de `0x1C`, `CanDynamax` de pkNX), así que ningún entrenador dinamiza.
+- Las dos están desactivadas por defecto y las recetas anteriores no las incluyen. Comprobado en los archivos de Espada y Escudo; falta confirmar en el juego que el combate del estadio funciona sin Dinamax.
+
+## Template de evoluciones
+
+- El editor de evoluciones de Espada/Escudo tiene el botón «Template de evoluciones» de 3DS. Por defecto usa `custom_balance_templates/evolutions_gen8.csv`, y acepta cualquier CSV con el mismo formato.
+- Como en 3DS, se conservan las evoluciones originales y se añaden o actualizan las rutas del CSV. Ejemplos:
+  - las evoluciones por intercambio también suben de nivel;
+  - las de intercambio con objeto suben de nivel con ese objeto equipado, de día o de noche;
+  - las que exigen un movimiento o un compañero suben a un nivel fijo.
+- `evolutions_gen8.csv` es el de Gen7 con tres ajustes:
+  - Mime Jr. evoluciona a Mr. Mime de Galar (forma 1);
+  - Magneton, Nosepass y Charjabug no se tocan, porque en Espada/Escudo ya evolucionan con Piedra Trueno;
+  - las especies que no están en el juego se omiten y se avisan.
+- Las rutas viajan con el historial y la receta, así que reproducirlas no necesita el CSV.
+- Las evoluciones por amistad y las nuevas de Gen8 (Sirfetch'd, Runerigus, Alcremie, Urshifu) se mantienen, igual que en el template de 3DS. Tampoco hay en 3DS una opción para conservar familias al randomizar evoluciones.
+
+## Incursiones Dinamax
+
+- El editor de encuentros tiene el grupo «Incursiones Dinamax», con tres opciones: «Randomizar incursiones Dinamax» (0), «Mantener BST similar en incursiones» (1) e «Incluir legendarios en incursiones» (0).
+- Cambia solo `nest_hole_encount.bin`, dentro de `data_table.gfpak`, y edita en su sitio con las reglas de pkNX («Randomize Raids»):
+  - especies presentes, con el filtro de generaciones del editor;
+  - forma sorteada con las opciones de formas;
+  - habilidad 1, 2 u oculta;
+  - género aleatorio;
+  - sin Gigamax.
+- No cambian las probabilidades por estrellas, los niveles, las recompensas ni las Aventuras Dinamax de Nieves de la Corona.
+- Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
+
+## Perfiles
+
+- La entrada «Perfiles» del menú izquierdo sustituye a «Global Template» y tiene el mismo diseño que en 3DS: pestañas «Mis perfiles» y «Receta clásica (Global Template)».
+- «Mis perfiles» usa la misma biblioteca que 3DS y muestra solo los perfiles de Espada/Escudo del juego abierto, con las pestañas «Mi biblioteca» y «Oficiales». El catálogo oficial todavía no incluye Espada/Escudo.
+- Se puede crear un perfil desde el historial, importarlo, planificarlo con su semilla maestra, aplicarlo al proyecto, exportarlo y retirarlo de la biblioteca. Solo «Aplicar al proyecto» cambia el proyecto.
+- «Batch ROM Builder» sigue en su entrada y también acepta perfiles.
+
+## Combate sorpresa y páginas del runtime
+
+- El combate sorpresa está en el editor de Encuentros, en el grupo «Combate sorpresa»: la casilla «Activar randomizado sorpresa» y los modos del Pokémon visible y del Pokémon de combate. Se prepara y se aplica con la misma propuesta que los salvajes.
+- El menú izquierdo ya no tiene la entrada «Encuentros · combate sorpresa».
+- «Level caps y EXP» y «Mecánicas y herramientas» muestran solo su sección, sin pestañas internas. Debajo quedan, plegadas, la vista previa de la configuración y «Runtime y recetas».
+- Las tres partes comparten la configuración del runtime: cada página muestra la que haya en la sesión al entrar.
+
+## Progressive Move Power
+
+- La pestaña «Movimientos y reglas» de Entrenadores tiene las mismas opciones que en 3DS: «Progressive Move Power», con la tabla editable de potencia por nivel, y «Garantizar al menos un movimiento ofensivo».
+- El filtro es el mismo que en 3DS y usa los datos de movimientos de la extracción, con los cambios de la sesión incluidos.
+- Un Pokémon sin movimientos usa en el juego sus cuatro últimos movimientos aprendidos: el filtro trabaja sobre esos y, si alguno se sale de la tabla, escribe el conjunto final.
+- Sin la opción, las recetas anteriores no cambian.
+
+## Estado del cierre (SWSH-010)
+
+Paridad con el randomizador de 3DS que se puede hacer con los datos del juego:
+- personales, movimientos, aprendizajes, MT/DT por especie, evoluciones con su template de Gen8, tiendas e intercambios;
+- encuentros fijos, regalos (con el modelo de los iniciales) y formas;
+- entrenadores con BST progresivo, equipos, formas, Dinamax y Gigamax;
+- salvajes visibles y ocultos, objetos del suelo e incursiones Dinamax;
+- historial con deshacer y rehacer, perfiles V2 de Switch y Batch por perfil.
+
+Fuera de alcance, porque exige cambiar el ejecutable (ExeFS) y no hay método validado: quitar el afecto (la amistad en combate).
+
+No se cambia el movimiento que enseña cada MT o DT (está en el ejecutable). No es necesario: la aleatoriedad ya está en qué disco hay en cada sitio del suelo y en qué Pokémon puede aprender cada MT/DT.
+
+Comprobaciones de cierre, solo con archivos y sin probar en el juego:
+- `--swsh-e2e-real` en Espada y Escudo: todos los motores, exportado como perfil V2, Batch de 2 ROMs y análisis de los archivos; la receta registrada reproduce la ROM byte a byte;
+- `--swsh-legacy-engines` compilado desde `main` y desde la rama da las mismas huellas con las opciones anteriores, salvo el `placement.gfpak` que añade la corrección de los modelos de los iniciales.

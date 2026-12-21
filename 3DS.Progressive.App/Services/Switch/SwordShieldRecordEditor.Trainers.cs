@@ -4,6 +4,10 @@ using ThreeDS.Progressive.Models;
 namespace ThreeDS.Progressive.Services.Switch;
 internal sealed partial class SwordShieldRecordEditor
 {
+    // Progressive Move Power table of the session (3DS ITrainerMovePowerEditor): edited below the option, kept while the editor lives.
+    private IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> _movePowerRanges=pk3DS.Core.Randomizers.TrainerMovePowerTable.Default;
+    public IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> GetMovePowerRanges()=>_movePowerRanges;
+    public void SetMovePowerRanges(IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> ranges){var errors=pk3DS.Core.Randomizers.TrainerMovePowerTable.Validate(ranges);if(errors.Count>0)throw new ArgumentException(string.Join(" ",errors));_movePowerRanges=ranges.ToArray();}
     public TrainerRuleIdentity TrainerIdentity(int id)=>new(id,_project.TrainerKind(id),_project.TrainerName(id),_cells.Where(c=>c.Entry==id&&c.Field=="Nivel").Max(c=>c.Value));
     internal IReadOnlyDictionary<int,int> CapPreset => DivineSwordCaps.ForTitle(_project.Identity.TitleId);
     private EditorField[] CategoryFields(string prefix)=>new[]{Flag(prefix+"Normal","Normales",true),Flag(prefix+"Important","Importantes",true),Flag(prefix+"Boss","Líderes de gimnasio",true)};
@@ -13,7 +17,14 @@ internal sealed partial class SwordShieldRecordEditor
     {
         var groups=new List<EditorGroup>
         {
-            new("Pokémon y equipos",new[]{Flag("Species","Randomizar especies",true)}),
+            // The 3DS trainer randomizer (pk3DS SMTE) groups and labels, with the choices that exist in Sword/Shield.
+            new("Pokémon y equipos",new[]{Flag("Species","Randomizar especies",true)}.Concat(Enumerable.Range(1,8).Select(g=>Flag("CHK_G"+g,"Generación "+g,true)))
+                .Concat(new[]{Flag("CHK_L","Legendarios del juego",true),Flag("CHK_E","Legendarios de evento",true),Flag("CHK_RandomMegaForm","Formas de combate y fusiones aleatorias",false),Flag("CHK_TypeTheme","Un tipo por entrenador",false),Flag("CHK_6PKM","6 Pokémon para entrenadores importantes",false),
+                    Flag("CHK_ForceFullyEvolved","Forzar evolución final desde el nivel",false),new EditorField("NUD_ForceFullyEvolved","Nivel para la evolución final",50,1,100)}).ToArray()),
+            new("Estadísticas y movimientos",new[]{Flag("CHK_MaxDiffPKM","IV al máximo",true),Flag("CHK_RandomAbilities","Randomizar habilidades (1, 2 u oculta)",true),Flag("CHK_RandomItems","Objetos equipados aleatorios",true),
+                Flag("CHK_NoFixedDamage","Sin movimientos de daño fijo (Furia Dragón, Bomba Sónica)",true),Flag("CHK_RandomShiny","Randomizar shinies",true),new EditorField("NUD_Shiny","Probabilidad shiny (%)",3,0,100)}),
+            new("Clase, regalos e IA",new[]{Flag("CHK_MaxAI","IA máxima de entrenador",true),Flag("CHK_RandomClass","Randomizar clases de entrenador",false),Flag("CHK_IgnoreSpecialClass","Ignorar clases especiales",true)}),
+            new("Dinamax y Gigamax",new[]{Flag("CHK_NoGigantamax","Quitar Gigamax a los entrenadores",false),Flag("CHK_NoDynamax","Quitar Dinamax a los entrenadores",false)}),
             // Sword: the story chronology (WikiDex) for trainers without an exact level; Shield keeps the percentage only.
             new("Niveles de entrenadores",new[]{new EditorField("LevelPercent","Nivel de entrenadores (%)",100,1,1000)}.Concat(IsSword
                 ?new[]{Flag("StoryScaling","Escalado según la cronología de la historia (WikiDex)",true),new EditorField("StoryGap","Separación de nivel con el siguiente jefe",2,0,20)}
@@ -22,6 +33,9 @@ internal sealed partial class SwordShieldRecordEditor
             new("Better Movesets",new[]{Flag("GlobalMoves.Better","Better Movesets",false),Flag("GlobalMoves.IncludeTMs","Incluir MT y TR compatibles",false)}.Concat(CategoryFields("GlobalMoves.Better")).ToArray()),
             new("Ataque más fuerte",new[]{Flag("GlobalMoves.StrongStat","Usar el ataque más fuerte",false),new EditorField("GlobalMoves.Tolerance","Tolerancia mixto",15,0,255)}.Concat(CategoryFields("GlobalMoves.Strong")).ToArray()),
             new("Movimientos y reglas",new[]{Flag("GlobalMoves.Status","Permitir movimientos de estado",true),Flag("GlobalMoves.STAB","Priorizar STAB",true),new EditorField("GlobalMoves.Ban","Movimiento prohibido · 0 = ninguno",0,0,826)}),
+            // 3DS P4 (same keys and labels as the Gen6/7 trainer editor; the table below the option is the shared one).
+            new("Progressive Move Power",new[]{Flag("GlobalMoves.MovePower","Progressive Move Power · limitar la potencia de los movimientos según el nivel final",false),
+                Flag("GlobalMoves.MovePowerGuarantee","Garantizar al menos un movimiento ofensivo · si un Pokémon se queda sin ataques válidos, se le asigna excepcionalmente un ataque ajeno a su conjunto natural (respeta la potencia máxima)",false)}),
             new("Potencia mínima",new[]{new EditorField("GlobalMoves.Power","Potencia mínima · 0 = sin mínimo",0,0,255)}.Concat(CategoryFields("GlobalMoves.Power")).ToArray()),
             new("Objetos equipados",new[]{Flag("GlobalItems.Smart","Smart Items",false)}.Concat(new[]{"Normal","Important","Boss"}.SelectMany((category,index)=>new[]{Flag("GlobalItems."+category,new[]{"Normales","Importantes","Líderes de gimnasio"}[index],true),new EditorField("GlobalItems.Quality"+category,"Calidad · "+new[]{"Normales","Importantes","Líderes de gimnasio"}[index],2,0,2,new[]{new MoveChoice(0,"Normal"),new(1,"Relevantes"),new(2,"Competitivos")})})).ToArray()),
             new("BST progresivo",new[]{Flag("CHK_BST","Especies con BST similar",true),Flag("CHK_ProgressiveBST","Usar rangos Progressive BST por nivel",false)}),
@@ -48,7 +62,15 @@ internal sealed partial class SwordShieldRecordEditor
         int[] CategoryScope(string prefix)=>Entries.Select(e=>e.Id).Where(id=>V(prefix+(_project.TrainerKind(id)=="Normal"?"Normal":_project.TrainerKind(id).StartsWith("Jefes",StringComparison.Ordinal)?"Boss":"Important"),1)==1).ToArray();
         uint seed=SwitchSeed.New32()&int.MaxValue;var rules=new SwordShieldTrainerOptions{DoubleBattleChance=V("DoubleBattleChance"),BetterMovesets=V("GlobalMoves.Better")==1,IncludeMachines=V("GlobalMoves.IncludeTMs")==1,StrongestAttackStat=V("GlobalMoves.StrongStat")==1,MixedTolerance=V("GlobalMoves.Tolerance"),AllowStatus=V("GlobalMoves.Status")==1,PreferStab=V("GlobalMoves.STAB")==1,MinMovePower=V("GlobalMoves.Power"),SmartItems=V("GlobalItems.Smart")==1,SmartItemMode=V("GlobalItems.Quality",2),ItemModes=Entries.Select(e=>new SwordShieldTrainerItemMode(e.Id,V("GlobalItems.Quality"+(_project.TrainerKind(e.Id)=="Normal"?"Normal":_project.TrainerKind(e.Id).StartsWith("Jefes",StringComparison.Ordinal)?"Boss":"Important"),V("GlobalItems.Quality",2)))).ToArray(),LevelPercent=V("LevelPercent",100),BannedMoves=V("GlobalMoves.Ban")>0?new[]{V("GlobalMoves.Ban")}:Array.Empty<int>(),Levels=levels,BetterScope=CategoryScope("GlobalMoves.Better"),StrongScope=CategoryScope("GlobalMoves.Strong"),PowerScope=CategoryScope("GlobalMoves.Power"),SmartItemScope=CategoryScope("GlobalItems.")};
         rules=rules with{StoryScaling=IsSword&&V("StoryScaling")==1,StoryGap=IsSword?V("StoryGap",2):2};
-        var config=new SwordShieldGameplayOptions(seed,Trainers:V("Species")==1||rules.NeedsMoves||rules.SmartItems||rules.LevelPercent!=100||rules.Levels.Count>0||rules.DoubleBattleChance>0||rules.StoryScaling,SimilarBst:V("CHK_BST")==1){ProgressiveBst=V("CHK_ProgressiveBST")==1,BstRanges=ranges,RandomizeTrainerSpecies=V("Species")==1,TrainerRules=rules,TrainerScope=scope.ToArray()};
+        // Templates exported before the 3DS trainer options lack these keys: their absence keeps the earlier behaviour.
+        bool parity=values.ContainsKey("CHK_MaxDiffPKM");
+        var extras=parity?new SwordShieldTrainerExtras(V("CHK_TypeTheme")==1,V("CHK_6PKM")==1,V("CHK_ForceFullyEvolved")==1,V("NUD_ForceFullyEvolved",50),V("CHK_MaxDiffPKM")==1,V("CHK_RandomAbilities")==1,
+            V("CHK_RandomItems")==1,V("CHK_NoFixedDamage")==1,V("CHK_MaxAI")==1,V("CHK_RandomShiny")==1,V("NUD_Shiny",3),V("CHK_RandomClass")==1,V("CHK_IgnoreSpecialClass",1)==1){NoGigantamax=V("CHK_NoGigantamax")==1,NoDynamax=V("CHK_NoDynamax")==1}:null;
+        var filter=parity?new SwordShieldSpeciesFilter(Enumerable.Range(1,8).Where(g=>V("CHK_G"+g,1)==1).Aggregate(0,(m,g)=>m|1<<g),V("CHK_L",1)==1,V("CHK_E",1)==1):null;
+        var config=new SwordShieldGameplayOptions(seed,Trainers:extras is not null||V("Species")==1||V("GlobalMoves.MovePower")==1||rules.NeedsMoves||rules.SmartItems||rules.LevelPercent!=100||rules.Levels.Count>0||rules.DoubleBattleChance>0||rules.StoryScaling,SimilarBst:V("CHK_BST")==1){ProgressiveBst=V("CHK_ProgressiveBST")==1,BstRanges=ranges,RandomizeTrainerSpecies=V("Species")==1,TrainerRules=rules,TrainerScope=scope.ToArray(),TrainerExtras=extras,SpeciesFilter=filter,
+            // P08: the 3DS trainer randomizer always draws the form of a new species; the option admits battle forms and fusions.
+            Forms=values.ContainsKey("CHK_RandomMegaForm")?new SwordShieldFormOptions(true,true,V("CHK_RandomMegaForm")==1):null,
+            MovePower=V("GlobalMoves.MovePower")==1?new SwordShieldMovePowerOptions(_movePowerRanges,V("GlobalMoves.MovePowerGuarantee")==1):null};
         var data=_project.PreviewGameplay(config);var changes=data.Result.Changes.Select(c=>new BatchChange(0,c.Location,c.Field,c.Before.ToString(CultureInfo.InvariantCulture),c.After.ToString(CultureInfo.InvariantCulture))).ToArray();
         var proposal=new EditorProposal(_owner,"Randomizar entrenadores",(int)seed,Array.Empty<FileChange>(),changes,new Dictionary<string,string>{{"Platform","SWSH"},{"Seed",seed.ToString(CultureInfo.InvariantCulture)},{"Warnings",string.Join("\n",data.Result.Warnings)},{"WarningCount",data.Result.Warnings.Count.ToString(CultureInfo.InvariantCulture)}});_trainerProposals.Add(proposal,data);return proposal;
     }

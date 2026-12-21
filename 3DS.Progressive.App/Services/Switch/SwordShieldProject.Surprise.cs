@@ -25,7 +25,8 @@ internal sealed partial class SwordShieldProject
         var result=SwordSurpriseMod.Build(main,LoadSurpriseRuntime(),_draft,seed);VerifySource();
         return new(_id,RevisionHash,result);
     }
-    internal void ApplySurprise(SwordSurprisePreview preview)
+    internal void ApplySurprise(SwordSurprisePreview preview)=>Guarded(()=>ApplySurpriseCore(preview));
+    private void ApplySurpriseCore(SwordSurprisePreview preview)
     {
         RequireEditable();VerifySource();
         if(preview.Owner!=_id||preview.Revision!=RevisionHash)throw new InvalidOperationException("Vista previa desactualizada o de otro proyecto.");

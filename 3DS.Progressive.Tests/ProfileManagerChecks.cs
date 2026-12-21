@@ -582,9 +582,10 @@ internal static class ProfileManagerChecks
         using var f=Titled(GameVersion.USUM,0x00040000001B5100UL);
         var state=OfficialCatalogResources.Load("0.0.0-otra");
         check(state is {Catalog:null,OtherVersion:true},"Official_ACatalogOfAnotherVersionDoesNotLoad ("+state.Code+")");
-        var view=Manager(f,new ProfileLibrary(Path.Combine(root,"ver")),catalog:state);Layout(view,1280,800);
+        var view=Manager(f,new ProfileLibrary(Path.Combine(root,"ver")),catalog:state);view.SourceTabs.SelectedIndex=1;Layout(view,1280,800);
         check(view.Officials.Count==0&&view.OfficialNotice.Contains("no corresponde a esta versión")&&Texts(view).Any(t=>t.Contains("no corresponde a esta versión")),
             "Official_AnotherVersionIsExplainedInOneLine");
+        check(view.SourceTabs.Items.OfType<System.Windows.Controls.TabItem>().Select(t=>t.Header as string).SequenceEqual(["Mi biblioteca","Oficiales"])&&view.SourceTabs.ActualHeight>300,"Official_LibraryAndOfficialsAreTabsOfTheSameHeight");
         Capture(view,1280,800,"perfiles-oficial-otra-version");
         view.OpenOfficial("OF-03");
         check(view.Current is null&&view.LastPlan is null&&view.StatusText.Contains("no está disponible"),"Official_AnotherVersionCannotRun");
