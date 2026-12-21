@@ -113,9 +113,26 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - Desaparecen aguantar un golpe, curarse un estado, esquivar, los críticos por amistad y los mensajes de amistad en combate. Retribución y Frustración no usan esa función.
 - Se exporta como parche IPS32 con el nombre del Build ID:
   - Ryujinx: `exefs/<BuildId>.ips` dentro del mod;
-  - Atmosphère: `atmosphere/exefs_patches/DefinitiveRandomizer-afecto/<BuildId>.ips`.
+  - Atmosphère: `atmosphere/exefs_patches/DefinitiveRandomizer/<BuildId>.ips`.
+- Si también está activa «Aceptar cualquier Pokémon en los intercambios», los dos parches van en ese mismo archivo, porque Ryujinx lee un solo `<BuildId>.ips` por mod.
 - No modifica `exefs/main` ni el runtime de PokeFeur. Queda en el historial, la receta (`runtime.affection`) y Profile V2 (`nx.runtime.affection`), y se puede deshacer. Si el ejecutable no tiene los bytes esperados, no se aplica.
 - Comprobado en los archivos de Espada y Escudo: bytes originales, diez llamadas, parche que solo cambia dos instrucciones, exportación y reproducción. Falta probarlo en el juego.
+
+### Intercambios que aceptan cualquier Pokémon
+
+- El editor de intercambios tiene el grupo «Pokémon pedido» con «Aceptar cualquier Pokémon en los intercambios». Parte del estado del proyecto, y desmarcarlo vuelve a pedir la especie original. Solo Espada y Escudo 1.3.2.
+- RomFS: cada registro de `field_trade.bin` pide la especie 0 y la forma 255. Son los comodines del propio filtro del juego: con especie 0 se salta la comparación de especie, y la forma 255 pasa a 28 internamente, que salta la de forma. La naturaleza (25) y el género (0) ya eran comodines y no se tocan, igual que el Pokémon que da el NPC.
+  - Los registros que no tienen alguno de los dos campos se copian al final del archivo con una vtable que sí los tiene (solo contienen escalares).
+  - Se aplica al exportar, sobre el archivo final, así que funciona igual con o sin aleatorizar los intercambios y en cualquier orden.
+- ExeFS: el filtro (`.text` 0xAC8500, la misma dirección y los mismos bytes en los dos juegos) solo rechaza huevos y datos corruptos cuando la especie pedida no es 0. Con el comodín los dejaría pasar. Se intercambian dos instrucciones (`.text` 0xAC872C) para que ese rechazo vaya siempre primero:
+  - con una especie, el resultado es idéntico al original;
+  - con el comodín, los huevos y los datos corruptos siguen rechazados.
+- Queda en el historial, la receta (`runtime.trade-any`) y Profile V2 (`nx.runtime.trade-any`), y se puede deshacer. Si el ejecutable no tiene los bytes esperados, no se aplica.
+- Limitaciones:
+  - los diálogos siguen nombrando la especie original;
+  - los intercambios de los DLC (con grupos dinámicos) no están en este archivo y no cambian;
+  - si otra función del juego activara el mismo filtro sin ningún requisito, ahora también excluiría los huevos.
+- Comprobado en los archivos de Espada y Escudo: instrucciones del filtro, parche que solo cambia el orden de las dos ramas (mismos destinos), 23 registros con comodines y el resto de campos intactos, exportación, IPS combinado con el afecto, reproducción y orden indiferente respecto a la aleatorización. Falta probarlo en el juego.
 
 ### Naturalezas y EV de los entrenadores
 
