@@ -46,6 +46,7 @@ public partial class RecordEditorView : UserControl
             TrainerCapsButton.Visibility=TrainerMovesButton.Visibility=Visibility.Visible;
         if(editor is ThreeDS.Progressive.Services.Switch.SwordShieldRecordEditor)TrainerMovesButton.Visibility=Visibility.Collapsed;
         if(editor is ThreeDS.Progressive.Services.Switch.SwordShieldRecordEditor {HasTradeEvolutionAction:true})AddInspectorAction("Eliminar evoluciones por intercambio · nivel 37",ShowSwitchTradePreview);
+        if(editor is ThreeDS.Progressive.Services.Switch.SwordShieldRecordEditor {HasMetronomeAction:true})AddInspectorAction("Modo Metrónomo",ShowSwitchMetronomePreview);
         if(editor is ThreeDS.Progressive.Services.GameEncounterService wildClipboard && wildClipboard.SupportsWildTemplate)
             WildCopyButton.Visibility=WildPasteButton.Visibility=WildPasteAreaButton.Visibility=
                 WildDumpButton.Visibility=WildAddRangeButton.Visibility=

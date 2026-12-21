@@ -16,4 +16,14 @@ public partial class RecordEditorView
         }
         catch(Exception ex){Invalidate();ProposalText.Text=ex.Message;}
     }
+    private void ShowSwitchMetronomePreview()
+    {
+        if(Editor is not SwordShieldRecordEditor sw)return;
+        try
+        {
+            Randomizer_Click(this,new RoutedEventArgs());
+            _proposal=sw.PreviewMetronome(sw.Entries.Select(e=>e.Id).ToArray());ChangeList.ItemsSource=_proposal.Changes;ProposalText.Text=$"{_proposal.Changes.Count} cambios: Metrónomo (118) tendrá 40 PP; Placaje (33), 1 PP; los demás, 0 PP. Solo modifica PP. Revisa y aplica la propuesta.";ApplyButton.IsEnabled=_proposal.Changes.Count>0;
+        }
+        catch(Exception ex){Invalidate();ProposalText.Text=ex.Message;}
+    }
 }

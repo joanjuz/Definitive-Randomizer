@@ -67,7 +67,8 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
     public IReadOnlyList<EditorGroup> RandomOptions=>_optionStore.Apply(BaseRandomOptions);
     private IReadOnlyList<EditorGroup> BaseRandomOptions=>UsesTrainerLayout?TrainerOptions():_section switch
     {
-        SwordShieldDataSection.Moves=>new[]{new EditorGroup("Movimientos",new[]{Flag("Types","Randomizar tipos",false),Flag("Categories","Randomizar categorías",false)})},
+        // The 3DS «Randomizar movimientos» choices and rules (status moves keep their category; Struggle and Curse stay).
+        SwordShieldDataSection.Moves=>new[]{new EditorGroup("Movimientos",new[]{Flag("Types","Tipos de movimientos",true),Flag("Categories","Categoría física/especial (conservar movimientos de estado)",true)})},
         SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts=>new[]{new EditorGroup(Title,new[]{Flag("Enabled","Randomizar especies",false),Flag("SimilarBST","Mantener BST similar",false)}),new EditorGroup("Iniciales",_section==SwordShieldDataSection.Gifts?new[]{Flag("ThreeStage","Iniciales con tres etapas evolutivas",false)}:Array.Empty<EditorField>())},
         SwordShieldDataSection.Shops=>new[]{new EditorGroup("Tiendas",new[]{Flag("Enabled","Randomizar tiendas",false),Flag("SpecialShopsOnly","Solo randomizar tiendas especiales",true)})},
         SwordShieldDataSection.Machines=>new[]{new EditorGroup("Compatibilidad",new[]{Flag("Enabled","Randomizar compatibilidad",false),new EditorField("Percent","Probabilidad (%)",50,0,100)})},
@@ -84,12 +85,21 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
         // The earlier action (trade → level 37, destinations and forms kept), recorded as before.
         return Preview(EditorValues.Flatten(RandomOptions),Entries.Select(e=>e.Id).ToArray(),legacyTrade:true);
     }
+    internal bool HasMetronomeAction=>_section==SwordShieldDataSection.Moves;
+    /// <summary>«Modo Metrónomo» of the 3DS move editor, on the given moves.</summary>
+    public EditorProposal PreviewMetronome(IReadOnlyList<int> scope)
+    {
+        if(!HasMetronomeAction)throw new InvalidOperationException("Se requiere el editor de movimientos.");
+        return Preview(EditorValues.Flatten(RandomOptions),scope,legacyTrade:false,metronome:true);
+    }
     public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>Preview(options,scope,legacyTrade:false);
-    private EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,bool legacyTrade)
+    private EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,bool legacyTrade,bool metronome=false)
     {
         if(UsesTrainerLayout)return PreviewTrainers(options,scope);
         EditorValues.Validate(RandomOptions,options);uint seed=SwitchSeed.New32()&int.MaxValue;bool enabled=options.GetValueOrDefault("Enabled")==1||options.GetValueOrDefault("Trade")==1||options.GetValueOrDefault("Types")==1||options.GetValueOrDefault("Categories")==1;
         var config=new SwordShieldDataOptions(seed,options.GetValueOrDefault("Trade")==1,options.GetValueOrDefault("Percent",50),options.GetValueOrDefault("Types")==1,options.GetValueOrDefault("Categories")==1,options.GetValueOrDefault("SimilarBST")==1,options.GetValueOrDefault("ThreeStage")==1,options.GetValueOrDefault("SpecialShopsOnly",1)==1);
+        if(_section==SwordShieldDataSection.Moves)config=metronome?new SwordShieldDataOptions(seed){Metronome=true}:config with{ClassicMoves=true};
+        enabled|=metronome;
         if(_section==SwordShieldDataSection.Evolutions){enabled=true;config=legacyTrade?new SwordShieldDataOptions(seed,RemoveTradeEvolutions:true):config with{RemoveTradeEvolutions=false,Evolution=EvolutionOptions(options)};}
         var data=enabled?_project.PreviewData(_section,null,config,scope):_project.PreviewData(_section,Array.Empty<SwordShieldDataEdit>());
         var changes=data.Result.Changes.Select(c=>new BatchChange(int.Parse(c.Location.Split('/')[0].Trim(),CultureInfo.InvariantCulture),c.Location,c.Field,c.Before.ToString(CultureInfo.InvariantCulture),c.After.ToString(CultureInfo.InvariantCulture))).ToArray();

@@ -282,6 +282,7 @@ internal static class RunnerCatalog
         new("--swsh-expansion-only","",RunnerCategory.Synthetic,false),
         new("--swsh-field-tms-only","",RunnerCategory.Synthetic,false),
         new("--swsh-evolutions-only","",RunnerCategory.Synthetic,false),
+        new("--swsh-editors-only","",RunnerCategory.Synthetic,false),
         new("--swsh-starters-real","<extracción de Espada o Escudo>",RunnerCategory.Real,false),
         new("--swsh-field-tms-probe","exactamente 2",RunnerCategory.Real,false),
         new("--swsh-only","",RunnerCategory.Synthetic,true),
