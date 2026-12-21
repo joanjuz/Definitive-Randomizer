@@ -36,6 +36,12 @@ internal static class SwitchTrainerRealChecks
         var noDmax=Teams(Run(new(){NoDynamax=true},species:false)).SelectMany(t=>Mons(t.Team)).ToArray();
         check(noDmax.All(m=>m[0x09]==0&&(BinaryPrimitives.ReadUInt32LittleEndian(m.AsSpan(0x1C))>>31)==0),"SwshTrainers_NoDynamax");
         check(Teams(Run(new(),species:false)).SelectMany(t=>Mons(t.Team)).Count(m=>m[0x09]!=0)==original.Count(m=>m[0x09]!=0),"SwshTrainers_DynamaxKeptByDefault");
+        // C11: natures and EVs.
+        var defaults=Teams(Run(new(),species:false)).SelectMany(t=>Mons(t.Team)).ToArray();
+        check(defaults.Zip(original).All(p=>p.First.AsSpan(0x01,7).SequenceEqual(p.Second.AsSpan(0x01,7))),"SwshTrainers_NaturesAndEvsKeptByDefault");
+        var natured=Teams(Run(new(){RandomNatures=true,RandomEvs=true},species:false)).SelectMany(t=>Mons(t.Team)).ToArray();
+        check(natured.All(m=>m[0x01]<25)&&natured.Select(m=>m[0x01]).Distinct().Count()==25&&natured.Zip(original).Count(p=>p.First[0x01]!=p.Second[0x01])>natured.Length/2,"SwshTrainers_RandomNatures");
+        check(natured.All(m=>Enumerable.Range(0x02,6).Sum(i=>m[i])==SwordShieldTrainerExtras.EvTotal&&Enumerable.Range(0x02,6).All(i=>m[i]<=SwordShieldTrainerExtras.EvMax&&m[i]%4==0))&&natured.Select(m=>Convert.ToHexString(m,0x02,6)).Distinct().Count()>natured.Length/2,"SwshTrainers_RandomEvsWithinLimits");
         var six=Run(new(SixPokemon:true));
         check(Teams(six).Where(t=>SwordShieldTrainerRules.Important.Contains(t.Id)).All(t=>t.Header[3]>=Math.Min(SwordShieldTrainerRules.TeamTarget(t.Id),6)||t.Header[3]>=SwordShieldTrainerRules.TeamTarget(t.Id))
             &&Teams(six).Where(t=>!SwordShieldTrainerRules.Important.Contains(t.Id)).All(t=>t.Header[3]==source[$"bin/trainer/trainer_data/trainer_data_{t.Id:000}.bin"][3]),"SwshTrainers_SixPokemonForImportantOnly");

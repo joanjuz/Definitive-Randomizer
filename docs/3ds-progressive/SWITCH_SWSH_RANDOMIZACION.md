@@ -106,6 +106,13 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - «Quitar Dinamax a los entrenadores»: también borra la marca de Dinamax (bit 31 de `0x1C`, `CanDynamax` de pkNX), así que ningún entrenador dinamiza.
 - Las dos están desactivadas por defecto y las recetas anteriores no las incluyen. Comprobado en los archivos de Espada y Escudo; falta confirmar en el juego que el combate del estadio funciona sin Dinamax.
 
+### Naturalezas y EV de los entrenadores
+
+- El editor de entrenadores tiene el grupo «Naturalezas y EV» (de PokeFeur): «Randomizar naturalezas» (0) y «Randomizar EV (508 en total, máximo 252 por estadística)» (0).
+- La naturaleza es una de las 25. Los EV se reparten de 4 en 4 hasta 508, sin pasar de 252 en ninguna estadística.
+- Las recetas anteriores no cambian. Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
+
+
 ## Template de evoluciones
 
 - El editor de evoluciones de Espada/Escudo tiene el botón «Template de evoluciones» de 3DS. Por defecto usa `custom_balance_templates/evolutions_gen8.csv`, y acepta cualquier CSV con el mismo formato.
