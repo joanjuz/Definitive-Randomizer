@@ -55,6 +55,19 @@ internal static class SwitchProfileChecks
             var batch=new ThreeDS.Progressive.SwitchAutomationView(project,true,()=>{});
             var batchLabels=Descendants(batch).OfType<System.Windows.Controls.Button>().Select(b=>b.Content as string).ToArray();
             check(batchLabels.Contains("Cargar perfil…")&&!batchLabels.Contains("Exportar como perfil…"),"SwshProfile_BatchLoadsProfiles");
+            // «Perfiles» page with the layout of the 3DS manager: shared library (switch profiles of this game), library and official tabs, classic recipe as a tab.
+            project.Apply(project.PreviewRandom(new SwordShieldRandomOptions(11,true,true)));
+            var library=new ThreeDS.Progressive.Services.ProfileLibrary(Path.Combine(temp,"library"));
+            var saved=library.Save(SwitchProfiles.FromRecipe(project.CaptureGlobal(),"Perfil UI",new DateTime(2026,12,21,0,0,0,DateTimeKind.Utc)));
+            var page=new ThreeDS.Progressive.SwitchProfilesView(project,new System.Windows.Controls.Grid(),()=>{},library);
+            check(page.Tabs.Items.OfType<System.Windows.Controls.TabItem>().Select(t=>t.Header as string).SequenceEqual(["Mis perfiles","Receta clásica (Global Template)"])
+                &&page.SourceTabs.Items.OfType<System.Windows.Controls.TabItem>().Select(t=>t.Header as string).SequenceEqual(["Mi biblioteca","Oficiales"]),"SwshProfiles_PageHasTheLayoutOf3ds");
+            check(page.Entries.Count==1&&page.Entries[0].Document?.Id==saved.Id,"SwshProfiles_LibraryListsSwitchProfilesOfThisGame");
+            var list=Descendants(page).OfType<System.Windows.Controls.ListBox>().Single(l=>System.Windows.Automation.AutomationProperties.GetName(l)=="Perfiles de la biblioteca");list.SelectedIndex=0;
+            var detail=Descendants(page).OfType<System.Windows.Controls.Button>().ToArray();
+            check(page.Selected?.Document?.Id==saved.Id&&detail.Any(b=>b.Content as string=="Planificar")&&detail.Single(b=>b.Content as string=="Aplicar al proyecto").IsEnabled==false,"SwshProfiles_ApplyNeedsAPlanFirst");
+            var shieldPage=new ThreeDS.Progressive.SwitchProfilesView(SwordShieldProject.Open(SwordShieldChecks.Fixture(temp,"Escudo",true)),new System.Windows.Controls.Grid(),()=>{},library);
+            check(shieldPage.Entries.Count==0,"SwshProfiles_SwordProfilesNotListedOnShield");
         }
         finally{try{Directory.Delete(temp,true);}catch(IOException){}}
     }

@@ -132,6 +132,13 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - No cambian las probabilidades por estrellas, los niveles, las recompensas ni las Aventuras Dinamax de Nieves de la Corona.
 - Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
 
+## Perfiles
+
+- La entrada «Perfiles» del menú izquierdo sustituye a «Global Template» y tiene el mismo diseño que en 3DS: pestañas «Mis perfiles» y «Receta clásica (Global Template)».
+- «Mis perfiles» usa la misma biblioteca que 3DS y muestra solo los perfiles de Espada/Escudo del juego abierto, con las pestañas «Mi biblioteca» y «Oficiales». El catálogo oficial todavía no incluye Espada/Escudo.
+- Se puede crear un perfil desde el historial, importarlo, planificarlo con su semilla maestra, aplicarlo al proyecto, exportarlo y retirarlo de la biblioteca. Solo «Aplicar al proyecto» cambia el proyecto.
+- «Batch ROM Builder» sigue en su entrada y también acepta perfiles.
+
 ## Combate sorpresa y páginas del runtime
 
 - El combate sorpresa está en el editor de Encuentros, en el grupo «Combate sorpresa»: la casilla «Activar randomizado sorpresa» y los modos del Pokémon visible y del Pokémon de combate. Se prepara y se aplica con la misma propuesta que los salvajes.
