@@ -82,6 +82,10 @@ No se especificaron las especies, habilidades, efectos de combate ni duración e
 
 ## Ampliación posterior: prioridades y estadísticas
 
-Se añadió «Mezclar estadísticas (conservar BST)»: permuta los seis valores de cada entrada elegible mediante un flujo de semilla independiente (dominio `0x53544154`). Si PS es 1 se conserva ese valor. Las protecciones de especies con mecánicas de forma también se mantienen. No genera nuevos BST ni herencia por evolución. El algoritmo anterior para tipos/habilidades conserva sus resultados cuando la opción nueva está desmarcada. La lista muestra nombres del banco de español (inglés si no existe) y BST.
+Se añadió «Barajar estadísticas (preservar BST)» (antes «Mezclar estadísticas (conservar BST)»): permuta los seis valores de cada entrada elegible mediante un flujo de semilla independiente (dominio `0x53544154`). Si PS es 1 se conserva ese valor. Las protecciones de especies con mecánicas de forma también se mantienen. No genera nuevos BST ni herencia por evolución. El algoritmo anterior para tipos/habilidades conserva sus resultados cuando la opción nueva está desmarcada. La lista muestra nombres del banco de español (inglés si no existe) y BST.
 
 Entrenadores, encuentros y Field Items tienen su propio panel, comparten el borrador y la exportación con datos personales. Ver [SWITCH_SWSH_PRIORIDADES.md](SWITCH_SWSH_PRIORIDADES.md). Una operación es reproducible con la misma semilla, opciones **y borrador de entrada**; aplicar otra operación sobre un borrador ya cambiado puede producir otro resultado. El manifiesto registra hashes de entrada/salida y el historial, pero todavía no existe replay de Global Template para Switch.
+
+## Opciones de 3DS en «Randomizar Pokémon»
+
+El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: «Variar estadísticas base» con su variación (%) y las casillas PS, Ataque, Defensa, Velocidad, At. esp. y Def. esp.; «Probabilidad de un solo tipo (%)» cuando no se marca «Conservar uno o dos tipos»; «Permitir Wonder Guard», «Excluir Shadow Tag y Arena Trap» y «Probabilidad de repetir grupo huevo (%)». Las opciones nuevas son propiedades versionadas: las recetas anteriores repiten los mismos sorteos.

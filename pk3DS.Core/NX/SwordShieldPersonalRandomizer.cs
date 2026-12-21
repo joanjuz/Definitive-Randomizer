@@ -18,6 +18,13 @@ public sealed record SwordShieldRandomOptions(uint Seed, bool Types, bool Abilit
     public IReadOnlyList<int> HeldItemPool {get;init;}=Array.Empty<int>();
     public bool EggGroups {get;init;}
     public bool Growth {get;init;}
+    // 3DS «Variar estadísticas base»: each chosen stat (bit i = field i) within ±Deviation %, Shedinja kept.
+    public bool StatVariation {get;init;}
+    public int Deviation {get;init;}=25;
+    public int StatMask {get;init;}=0x3F;
+    // 3DS chances of a single type and of a repeated egg group. Null keeps the earlier draws (type count kept or 50 %, two free groups).
+    public int? SingleTypeChance {get;init;}
+    public int? SameEggChance {get;init;}
 }
 public sealed record SwordShieldRandomChange(int Entry, SwordShieldField Field, int Before, int After);
 public sealed class SwordShieldRandomResult
@@ -59,7 +66,7 @@ public static class SwordShieldPersonalRandomizer
         byte[] output = current.ToArray(); var changes = new List<SwordShieldRandomChange>();
         if(options.CatchRate&&options.MinimumCatchRate is <1 or >255)throw new InvalidDataException("Ratio mínimo fuera de rango.");
         if(options.HeldItems&&(options.HeldItemPool is null||options.HeldItemPool.Count==0||options.HeldItemPool.Any(id=>id!=0&&!SwordShieldGameplay.IsAllowedItem(id))))throw new InvalidDataException("Pool de objetos equipados inválido.");
-        if (!options.Types && !options.Abilities && !options.Stats&&!options.CatchRate&&!options.HeldItems&&!options.EggGroups&&!options.Growth) return new(output, changes, new(), 0);
+        if (!options.Types && !options.Abilities && !options.Stats&&!options.StatVariation&&!options.CatchRate&&!options.HeldItems&&!options.EggGroups&&!options.Growth) return new(output, changes, new(), 0);
         var entries = current.Entries().Where(e => e.Species != 0 && (options.IncludeForms || e.Form == 0)).ToArray();
         if (options.OnlyEntry is int selected)
         {
@@ -73,14 +80,26 @@ public static class SwordShieldPersonalRandomizer
         var targets = entries.Where(e => !protectedIds.Contains(e.Species)).ToArray();
         if (options.Abilities && targets.Length != 0 && pool.Length < required)
             throw new InvalidDataException($"El proyecto no tiene suficientes habilidades candidatas ({required} necesarias).");
-        foreach (var e in targets)
+        foreach (var target in targets)
         {
+            var e = target;
             void Set(SwordShieldField field, int value)
             {
                 int before = e.Values[(int)field];
                 if (before == value) return;
                 SwordShieldPersonalTable.WriteValue(output, e.Index, field, value);
-                changes.Add(new(e.Index, field, before, value));
+                // A stat varied and then shuffled keeps one change from the original value.
+                int earlier = changes.FindIndex(c => c.Entry == e.Index && c.Field == field);
+                if (earlier < 0) changes.Add(new(e.Index, field, before, value));
+                else if (changes[earlier].Before == value) changes.RemoveAt(earlier);
+                else changes[earlier] = changes[earlier] with { After = value };
+            }
+            if(options.StatVariation&&e.Values[0]!=1)
+            {
+                if(options.Deviation is <0 or >100)throw new InvalidDataException("Variación de estadísticas fuera de rango.");
+                var rng=new StableRandom(options.Seed,e.Index,0x56415259);
+                for(int i=0;i<6;i++){if((options.StatMask>>i&1)==0)continue;int v=e.Values[i],low=Math.Clamp(v*(100-options.Deviation)/100,1,255),high=Math.Clamp(v*(100+options.Deviation)/100,1,255);Set((SwordShieldField)i,low+rng.Next(high-low+1));}
+                e=new SwordShieldPersonalTable(output).Read(e.Index);
             }
             if(options.Stats)
             {
@@ -93,13 +112,13 @@ public static class SwordShieldPersonalRandomizer
             }
             if(options.CatchRate){var rng=new StableRandom(options.Seed,e.Index,0x43415443);Set(SwordShieldField.CatchRate,options.MinimumCatchRate+rng.Next(256-options.MinimumCatchRate));}
             if(options.HeldItems){var rng=new StableRandom(options.Seed,e.Index,0x4954454D);for(int slot=0;slot<3;slot++)Set((SwordShieldField)(12+slot),options.HeldItemPool[rng.Next(options.HeldItemPool.Count)]);}
-            if(options.EggGroups){var rng=new StableRandom(options.Seed,e.Index,0x45474753);Set(SwordShieldField.EggGroup1,1+rng.Next(15));Set(SwordShieldField.EggGroup2,1+rng.Next(15));}
+            if(options.EggGroups){var rng=new StableRandom(options.Seed,e.Index,0x45474753);int egg=1+rng.Next(15);Set(SwordShieldField.EggGroup1,egg);Set(SwordShieldField.EggGroup2,options.SameEggChance is int same?(rng.Next(100)<same?egg:1+rng.Next(15)):1+rng.Next(15));}
             if(options.Growth){var rng=new StableRandom(options.Seed,e.Index,0x47524F57);Set(SwordShieldField.Growth,rng.Next(6));}
             if (options.Types)
             {
                 var rng = new StableRandom(options.Seed, e.Index, 0x54595045);
                 int first = rng.Next(18);
-                bool mono = options.PreserveTypeCount ? e.Values[6] == e.Values[7] : rng.Next(2) == 0;
+                bool mono = options.SingleTypeChance is int single ? rng.Next(100) < single : options.PreserveTypeCount ? e.Values[6] == e.Values[7] : rng.Next(2) == 0;
                 int second = first;
                 if (!mono) { second = rng.Next(17); if (second >= first) second++; }
                 Set(SwordShieldField.Type1, first); Set(SwordShieldField.Type2, second);
