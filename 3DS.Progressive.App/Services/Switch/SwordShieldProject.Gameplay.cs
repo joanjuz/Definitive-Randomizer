@@ -88,7 +88,8 @@ internal sealed partial class SwordShieldProject
         var result=SwordShieldGameplay.Generate(input,_draft,Identity.TitleId=="01008DB008C2C000",options);VerifySource();
         return new(_id,RevisionHash,options,result);
     }
-    internal void ApplyGameplay(SwordShieldGameplayPreview preview)
+    internal void ApplyGameplay(SwordShieldGameplayPreview preview)=>Guarded(()=>ApplyGameplayCore(preview));
+    private void ApplyGameplayCore(SwordShieldGameplayPreview preview)
     {
         RequireEditable();VerifySource();if(preview.Owner!=_id||preview.Revision!=RevisionHash)throw new InvalidOperationException("Vista previa desactualizada o de otro proyecto.");
         if(preview.Result.Changes.Count==0)return;

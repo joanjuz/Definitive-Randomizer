@@ -63,3 +63,32 @@ internal static class SwitchProfileChecks
         foreach(var child in System.Windows.LogicalTreeHelper.GetChildren(root).OfType<System.Windows.DependencyObject>()){yield return child;foreach(var inner in Descendants(child))yield return inner;}
     }
 }
+
+/// <summary>SWSH-009 (I08): undo and redo by operation on the project the user works on (synthetic; not gameplay).</summary>
+internal static class SwitchUndoChecks
+{
+    internal static void Run(Action<bool,string> check,Action<Action,string> reject)
+    {
+        string temp=Path.Combine(Path.GetTempPath(),"swsh-undo-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            string root=SwordShieldChecks.Fixture(temp,"Espada");foreach(var p in SwitchParityChecks.Inputs()){string path=Path.Combine(root,"romfs",p.Key);Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllBytes(path,p.Value);}
+            var project=SwordShieldProject.Open(root);project.UndoEnabled=true;string clean=project.RevisionHash;
+            project.Apply(project.PreviewRandom(new SwordShieldRandomOptions(11,true,true)));string afterPersonal=project.RevisionHash;
+            project.ApplyData(project.PreviewData(SwordShieldDataSection.Moves,null,new SwordShieldDataOptions(12){ClassicMoves=true}));string afterMoves=project.RevisionHash;
+            check(project.UndoCount==2&&!project.CanRedo&&afterMoves!=afterPersonal&&afterPersonal!=clean,"SwshUndo_EachOperationIsAStep");
+            project.Undo();check(project.RevisionHash==afterPersonal&&project.DataHistory.Count==0&&project.CanRedo,"SwshUndo_UndoRestoresThePreviousState");
+            project.Undo();check(project.RevisionHash==clean&&project.Randomizations.Count==0&&!project.CanUndo,"SwshUndo_UndoToTheCleanProject");
+            reject(()=>project.Undo(),"SwshUndo_NothingMoreToUndo");
+            project.Redo();project.Redo();check(project.RevisionHash==afterMoves&&project.DataHistory.Count==1&&!project.CanRedo,"SwshUndo_RedoRestoresBoth");
+            var stale=project.PreviewData(SwordShieldDataSection.Moves,null,new SwordShieldDataOptions(13){ClassicMoves=true});project.Undo();
+            reject(()=>project.ApplyData(stale),"SwshUndo_PreviewFromAnotherStateIsRejected");
+            project.Apply(project.PreviewRandom(new SwordShieldRandomOptions(14,true,false)));check(!project.CanRedo,"SwshUndo_NewOperationClearsRedo");
+            var recipe=project.CaptureGlobal();check(recipe["Actions"]!.AsArray().Count==2,"SwshUndo_RecipeFollowsTheUndoneJournal");
+            for(int i=0;i<SwordShieldProject.UndoLimit+2;i++)project.ApplyData(project.PreviewData(SwordShieldDataSection.Moves,null,new SwordShieldDataOptions((uint)(100+i)){ClassicMoves=true}));
+            check(project.UndoCount==SwordShieldProject.UndoLimit,"SwshUndo_KeepsTheLastTenSteps");
+            var isolated=SwordShieldProject.Open(root);isolated.Apply(isolated.PreviewRandom(new SwordShieldRandomOptions(11,true,true)));check(!isolated.CanUndo,"SwshUndo_OnlyTheWorkingProjectKeepsSteps");
+        }
+        finally{try{Directory.Delete(temp,true);}catch(IOException){}}
+    }
+}

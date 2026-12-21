@@ -93,7 +93,8 @@ internal sealed partial class SwordShieldProject
         var result = SwordShieldPersonalRandomizer.Generate(_draft, _original, options);
         return new(_id, Hash(_draft), result, options);
     }
-    internal void Apply(SwordShieldEditPreview preview)
+    internal void Apply(SwordShieldEditPreview preview)=>Guarded(()=>ApplyCore(preview));
+    private void ApplyCore(SwordShieldEditPreview preview)
     {
         RequireEditable(); VerifySource();
         if (preview.Owner != _id || preview.DraftHash != Hash(_draft))
@@ -103,7 +104,8 @@ internal sealed partial class SwordShieldProject
         RecordPersonal(preview);_draft = (byte[])preview.Result.Clone(); _history.AddRange(preview.Changes);
         if(preview.RandomOptions is {} options) _randomizations.Add(new(SwordShieldPersonalRandomizer.Algorithm,options,preview.Changes.Count,preview.EligibleEntries,preview.ProtectedSpecies,preview.DraftHash,Hash(_draft)));
     }
-    internal void Reset() { _draft = (byte[])_original.Clone(); _history.Clear(); _randomizations.Clear(); _gameplayDraft.Clear(); _gameplayHistory.Clear(); _surpriseDraft.Clear(); _surpriseHistory.Clear(); ResetPokeFeur(); _dataHistory.Clear(); _recipeJournal.Clear(); _mutationEpoch++; }
+    internal void Reset()=>Guarded(()=>ResetCore());
+    private void ResetCore() { _draft = (byte[])_original.Clone(); _history.Clear(); _randomizations.Clear(); _gameplayDraft.Clear(); _gameplayHistory.Clear(); _surpriseDraft.Clear(); _surpriseHistory.Clear(); ResetPokeFeur(); _dataHistory.Clear(); _recipeJournal.Clear(); _mutationEpoch++; }
     internal SwitchExportResult Export(string destination, SwitchModLayout layout = SwitchModLayout.Atmosphere)
     {
         RequireEditable(); VerifySource();

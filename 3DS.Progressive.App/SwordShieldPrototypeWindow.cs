@@ -121,6 +121,7 @@ internal sealed partial class SwordShieldPrototypeWindow : Window
         try
         {
             var candidate = await Task.Run(() => SwordShieldProject.Open(root));
+            candidate.UndoEnabled = true; // the project the user works on keeps undo steps (SWSH-009)
             PresentProject(candidate);
         }
         catch (Exception ex) { StudioDialog.Error(DialogOwner, "No se pudo abrir Espada/Escudo", ex.Message); }

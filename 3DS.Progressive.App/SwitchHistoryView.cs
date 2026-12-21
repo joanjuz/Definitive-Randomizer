@@ -19,7 +19,16 @@ internal sealed class SwitchHistoryView:UserControl
     internal IReadOnlyList<SwitchHistoryGroup> Groups {get;}
     internal IReadOnlyList<string> VisibleLines {get;private set;}=Array.Empty<string>();
     internal int Page=>_page;
-    internal SwitchHistoryView(SwordShieldProject project):this(BuildGroups(project)){}
+    internal SwitchHistoryView(SwordShieldProject project,Action? changed=null):this(BuildGroups(project))
+    {
+        // Undo and redo by operation, as the 3DS history (the last ten steps).
+        if(Content is not DockPanel root||root.Children.OfType<WrapPanel>().FirstOrDefault() is not {} bottom)return;
+        var undo=new Button{Content="Deshacer",Margin=new Thickness(12,0,0,0),IsEnabled=project.CanUndo};var redo=new Button{Content="Rehacer",Margin=new Thickness(8,0,0,0),IsEnabled=project.CanRedo};
+        foreach(var b in new[]{undo,redo}){EditorPresentation.StyleAction(b,EditorPresentation.ActionRole.Secondary);bottom.Children.Add(b);}
+        System.Windows.Automation.AutomationProperties.SetHelpText(undo,"Deshace la última operación aplicada; se guardan las "+SwordShieldProject.UndoLimit+" últimas.");
+        void Run(Action action,string title){try{action();changed?.Invoke();}catch(Exception ex){StudioDialog.Error(Window.GetWindow(this),title,ex.Message);}}
+        undo.Click+=(_,_)=>Run(project.Undo,"Deshacer");redo.Click+=(_,_)=>Run(project.Redo,"Rehacer");
+    }
     internal SwitchHistoryView(IReadOnlyList<SwitchHistoryGroup> groups)
     {
         Groups=groups;SetResourceReference(BackgroundProperty,"Bg");SetResourceReference(ForegroundProperty,"TextMain");var root=new DockPanel{Margin=new Thickness(20)};Content=root;var top=new StackPanel();DockPanel.SetDock(top,Dock.Top);root.Children.Add(top);top.Children.Add(new TextBlock{Text="Historial de cambios",FontSize=23,FontWeight=FontWeights.SemiBold});top.Children.Add(new TextBlock{Text="Selecciona una operación. El detalle se muestra por páginas; exportar conserva todos los registros.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,10)});top.Children.Add(_groups);

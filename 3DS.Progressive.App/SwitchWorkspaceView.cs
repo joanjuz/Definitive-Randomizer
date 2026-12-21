@@ -60,7 +60,7 @@ internal sealed class SwitchWorkspaceView:UserControl
         {
             FrameworkElement content;
             if(route=="Pokemon"){_personal.RefreshSession();content=_personalPage;}
-            else if(route=="History"){content=new SwitchHistoryView(project!);}
+            else if(route=="History"){content=new SwitchHistoryView(project!,()=>{ContextChanged?.Invoke();_ = NavigateAsync("History");});}
 
             else if(route is "Runtime" or "Caps" or "Tools" or "TrainerCaps")
             {

@@ -11,6 +11,8 @@ Lo implementado (`Services/Switch/SwitchProfiles.cs`):
 - Batch por perfil: el mod `i` (desde 0) es la ROM `i` de la maestra (`DrSeed.ForRom`), como el Batch de perfiles de 3DS (P1.6). El manifiesto guarda `Profile` (identidad, `operationsSha256` y maestra) y el índice `Rom` de cada salida, y la misma maestra repite cada mod.
 - Interfaz: en Global Template de Espada/Escudo, «Exportar como perfil…», «Cargar perfil…» y «Semilla maestra del perfil (dr-seed-1)». La vista previa indica la maestra usada. En Batch ROM Builder, «Cargar perfil…» y la misma semilla maestra; si está vacía, se usa una nueva y se muestra al terminar.
 
+- Deshacer y rehacer: en el proyecto abierto, cada operación aplicada (edición, randomización, Global Template, runtime o combate sorpresa) es un paso con la instantánea del estado anterior. Se guardan los 10 últimos, y una operación nueva anula el rehacer. Los botones están en «Historial de cambios». Las sesiones aisladas de vista previa, Global Template y Batch no guardan pasos.
+
 Lo que sigue es el diseño original.
 
 Este documento fija cómo se describirán las capacidades de Espada/Escudo y cómo encajarán en Profile V2, History V3 y `dr-seed-1` sin tocar los formatos 3DS existentes.

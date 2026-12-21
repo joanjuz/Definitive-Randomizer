@@ -45,7 +45,8 @@ internal sealed partial class SwordShieldProject
             var scoped=rows.Where(c=>scope.Contains(c.Entry)&&changed[c.Key].Value!=c.Value).Select(c=>new SwordShieldDataEdit(c.Key,changed[c.Key].Value)).ToArray();result=SwordShieldDataEditor.Edit(section,files,_draft,scoped);
         }
         VerifySource();return new(_id,RevisionHash,section,options?.Seed,result,options,recordScope?.ToArray());}
-    internal void ApplyData(SwordShieldDataPreview preview)
+    internal void ApplyData(SwordShieldDataPreview preview)=>Guarded(()=>ApplyDataCore(preview));
+    private void ApplyDataCore(SwordShieldDataPreview preview)
     {
         RequireEditable();VerifySource();if(preview.Owner!=_id||preview.Revision!=RevisionHash)throw new InvalidOperationException("Vista previa desactualizada o ajena a este proyecto.");if(preview.Result.Changes.Count==0)return;
         var recipe=CaptureDataAction(preview);string before=RevisionHash;foreach(var p in preview.Result.Files()){if(p.Key==PersonalRelativePath)_draft=p.Value;else if(p.Value.AsSpan().SequenceEqual(_gameplayOriginal[p.Key]))_gameplayDraft.Remove(p.Key);else _gameplayDraft[p.Key]=p.Value;}
