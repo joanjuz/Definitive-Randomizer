@@ -401,7 +401,9 @@ internal static class ProfileV2Checks
         bad("embedded-orphan","Embedded_Orphan",Sample() with {Embedded=new(){[CsvSha]=new("text/csv",Csv),[ProfileV2.ContentSha256("b")]=new("text/csv","b")}});
         bad("embedded-invalid","Embedded_LowerCaseKey",With(o=>o with {Embedded=[CsvSha.ToLowerInvariant()]},1) with {Embedded=new(){[CsvSha.ToLowerInvariant()]=new("text/csv",Csv)}});
         bad("target-unsupported","Target_Nds",Sample() with {Target=new("nds","Gen4",4,["D"])});
-        bad("target-unsupported","Target_Switch",Sample() with {Target=new("switch","SWSH",8,["SW"])});
+        // Switch is a platform since SWSH-009, but the 3DS operations do not exist there.
+        bad("family-incompatible","Target_SwitchWith3dsOperations",Sample() with {Target=new("switch","SWSH",8,["SW"])});
+        bad("target-unsupported","Target_SwitchUnknownFamily",Sample() with {Target=new("switch","LGPE",7,["P"])});
         bad("target-unsupported","Target_WrongGeneration",Sample() with {Target=new("3ds","USUM",6,["US","UM"])});
         bad("target-unsupported","Target_ForeignGame",Sample() with {Target=new("3ds","USUM",7,["US","M"])});
         bad("target-unsupported","Target_GameOrder",Sample() with {Target=new("3ds","USUM",7,["UM","US"])});
@@ -422,10 +424,10 @@ internal static class ProfileV2Checks
         check(OperationTypeRegistry.All.All(t=>registry.Find(t.Id)?.Type==t),"Registry_ExtendsHistoryRegistry");
         check(registry.Find(ProfileOperationRegistry.LegacyBlock) is {Kind:OperationTypeRegistry.Random} b&&OperationTypeRegistry.Find(b.Id) is null,"Registry_LegacyBlockProfileOnly");
         // P1.4-C2, C3 and C4: the legacy types, the main randomizers and the secondary editors have an executor; every other type still has none.
-        bool Runs(string type)=>ProfileV2Legacy.IsLegacyType(type)||Profile3dsExecutors.Every.Contains(type);
+        bool Runs(string type)=>ProfileV2Legacy.IsLegacyType(type)||Profile3dsExecutors.Every.Contains(type)||type.StartsWith("nx.",StringComparison.Ordinal);
         check(registry.All.All(c=>c.Executable==Runs(c.Id)&&c.Executor==(c.Executable?ProfileOperationRegistry.ExecutorAvailable:ProfileOperationRegistry.ExecutorNone)),
             "Registry_ExecutorsOnlyForImplementedTypes");
-        check(registry.All.All(c=>c.Platforms.SetEquals(["3ds"])),"Registry_Only3ds");
+        check(registry.All.All(c=>c.Platforms.SetEquals(c.Id.StartsWith("nx.",StringComparison.Ordinal)?["switch"]:["3ds"])),"Registry_3dsTypesAndSwitchNxTypes");
         check(registry.All.All(c=>ProfileOperationRegistry.Rank(c.MaxPotential)>=0&&(c.Kind==OperationTypeRegistry.Random)==(c.RngModes.Contains("derived")||c.RngModes.Contains("shared"))),"Registry_ContractsConsistent");
         var d=Sample();
         foreach(var op in d.Operations)

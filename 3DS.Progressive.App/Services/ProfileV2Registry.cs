@@ -109,6 +109,8 @@ internal sealed class ProfileOperationRegistry
         all.Add(new(new OperationType(LegacyValues,OperationTypeRegistry.Random),Set("3ds"),Set(Families3ds),
             new ProfileConfigSchema(1,false,new Dictionary<string,JsonValueKind>(manual){["entries"]=JsonValueKind.Array},[..manual.Keys,"entries"]),
             Set(RngShared),Set(),[],[],[],false,"seeded",ExecutorAvailable,Set(),null));
+        // SWSH-009: Sword/Shield operations (platform switch), one per SwitchGlobal v1 action, run by SwitchProfiles.
+        all.AddRange(Switch.SwitchProfiles.Contracts());
         return new(all);
     }
     private static ProfileOperationContract Contract(OperationType type,string[] families,string maxPotential,bool writesCro,string? notPortable)=>new(type,

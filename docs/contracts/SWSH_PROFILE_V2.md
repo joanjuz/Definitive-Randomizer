@@ -1,6 +1,16 @@
 # Espada y Escudo en Profile V2 — borrador de diseño (SWSH-002)
 
-**Estado:** borrador, sin implementar. Ningún lector de esta versión acepta `target.platform="switch"`: un documento con esa plataforma se sigue rechazando con `target-unsupported` (`ProfileV2.cs`). Para ampliar la plataforma, el propietario tiene que autorizarlo expresamente: es un contrato común.
+**Estado:** primera parte implementada (SWSH-009, autorizada por el propietario). Profile V2 acepta `target.platform="switch"` con la familia `SWSH` (8; `SW`, `SH`). Siguen en diseño el descriptor de capacidades (§1), las precondiciones por recurso y el deshacer por operación.
+
+Lo implementado (`Services/Switch/SwitchProfiles.cs`):
+
+- Un tipo `nx.<acción>` por cada acción de SwitchGlobal v1: `nx.personal.random`, `nx.data.random`, `nx.gameplay.random` y `nx.runtime.options` (aleatorios, `rng.mode: derived`, esquema `dr-seed-1`, potencial `seeded`); `nx.personal.manual`, `nx.data.manual`, `nx.learnset.manual` y `nx.world.manual` (valores fijos, potencial `exact`); `nx.runtime.remove` (determinista). Solo existen en `switch`/`SWSH`, y ningún tipo 3DS declara `switch`.
+- `config.parameters` son los parámetros de la acción tal como los guarda SwitchGlobal v1. La semilla grabada se pone a 0: no pertenece al perfil.
+- Conversión desde una receta: mismas acciones, mismo orden y mismos parámetros. `provenance.sourceFormat` es `swsh-global-v1`. `target.games` es la edición de la receta (su Title ID). La semilla es por ejecución, salvo que se fije una maestra.
+- Ejecución: la semilla de cada operación aleatoria es `DrSeed.ForOperation(DrSeed.ForRom(maestra, 0), id)`. Los motores de 32 bits la reciben reducida con `ToSeed32` y el runtime con los 64 bits. La receta resultante se reproduce con `PreviewGlobal(..., keepSeeds: true)`: la misma maestra y el mismo perfil dan el mismo mod. Un perfil de una edición se rechaza en la otra (`family-incompatible`).
+- Interfaz: en Global Template de Espada/Escudo, «Exportar como perfil…», «Cargar perfil…» y «Semilla maestra del perfil (dr-seed-1)». La vista previa indica la maestra usada.
+
+Lo que sigue es el diseño original.
 
 Este documento fija cómo se describirán las capacidades de Espada/Escudo y cómo encajarán en Profile V2, History V3 y `dr-seed-1` sin tocar los formatos 3DS existentes.
 

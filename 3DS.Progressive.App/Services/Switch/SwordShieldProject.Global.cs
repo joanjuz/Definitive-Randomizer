@@ -63,10 +63,11 @@ internal sealed partial class SwordShieldProject
         target._history.Clear();target._history.AddRange(_history);target._randomizations.Clear();target._randomizations.AddRange(_randomizations);target._dataHistory.Clear();target._dataHistory.AddRange(_dataHistory);target._gameplayHistory.Clear();target._gameplayHistory.AddRange(_gameplayHistory);target._pokeHistory.Clear();target._pokeHistory.AddRange(_pokeHistory);target._surpriseHistory.Clear();target._surpriseHistory.AddRange(_surpriseHistory);target._recipeJournal.Clear();target._recipeJournal.AddRange(_recipeJournal);
         target.PokeFeurCurrent=PokeFeurCurrent;target._pokeCaps=_pokeCaps;target._pokeProfileChecked=_pokeProfileChecked;target._surpriseSourceChecked=_surpriseSourceChecked;target._trainerPaths=_trainerPaths?.ToArray();target._dataListings.Clear();foreach(var p in _dataListings)target._dataListings.Add(p.Key,p.Value.ToArray());
     }
-    private SwitchRecipeAction Replay(SwitchRecipeAction action,CancellationToken token)
+    private SwitchRecipeAction Replay(SwitchRecipeAction action,CancellationToken token,bool keepSeeds=false)
     {
         T Read<T>(){try{return action.Parameters.Deserialize<T>(new JsonSerializerOptions{UnmappedMemberHandling=System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow})??throw new InvalidDataException("Parámetros incompletos: "+action.Kind);}catch(JsonException ex){throw new InvalidDataException("Parámetros incompatibles en "+action.Kind+": "+ex.Message,ex);}}
-        switch(action.Kind)
+        // A Profile V2 run brings the seeds it derived (dr-seed-1): they are kept. A Global Template replay draws new ones.
+        if(!keepSeeds)switch(action.Kind)
         {
             case "personal.random":action=RecipeAction(action.Kind,Read<SwordShieldRandomOptions>() with{Seed=SwitchSeed.New32()});break;
             case "data.random":var data=Read<SwitchDataReplay>();if(data.Options is null)throw new InvalidDataException("Faltan opciones de randomización.");action=RecipeAction(action.Kind,data with{Options=data.Options with{Seed=SwitchSeed.New32()}});break;
@@ -88,9 +89,9 @@ internal sealed partial class SwordShieldProject
         }
         return action;
     }
-    internal SwitchGlobalPreview PreviewGlobal(JsonObject document,CancellationToken token=default)
+    internal SwitchGlobalPreview PreviewGlobal(JsonObject document,CancellationToken token=default,bool keepSeeds=false)
     {
-        RequireEditable();VerifySource();if(SurpriseEnabled)throw new NotSupportedException("Retira el prototipo nativo antiguo antes de aplicar Global Template.");var actions=ValidateGlobal((JsonObject)document.DeepClone());string input=RevisionHash;long epoch=_mutationEpoch;int before=ChangeCount;var staged=Open(Root);CopyStateTo(staged);var applied=(JsonObject)document.DeepClone();var nodes=(JsonArray)applied["Actions"]!;for(int i=0;i<actions.Count;i++){token.ThrowIfCancellationRequested();var executed=staged.Replay(actions[i],token);((JsonObject)nodes[i]!)["Parameters"]=JsonSerializer.SerializeToNode(executed.Parameters);}staged.VerifySource();return new(_id,input,staged.RevisionHash,staged,actions.Count,staged.ChangeCount-before,epoch,applied);
+        RequireEditable();VerifySource();if(SurpriseEnabled)throw new NotSupportedException("Retira el prototipo nativo antiguo antes de aplicar Global Template.");var actions=ValidateGlobal((JsonObject)document.DeepClone());string input=RevisionHash;long epoch=_mutationEpoch;int before=ChangeCount;var staged=Open(Root);CopyStateTo(staged);var applied=(JsonObject)document.DeepClone();var nodes=(JsonArray)applied["Actions"]!;for(int i=0;i<actions.Count;i++){token.ThrowIfCancellationRequested();var executed=staged.Replay(actions[i],token,keepSeeds);((JsonObject)nodes[i]!)["Parameters"]=JsonSerializer.SerializeToNode(executed.Parameters);}staged.VerifySource();return new(_id,input,staged.RevisionHash,staged,actions.Count,staged.ChangeCount-before,epoch,applied);
     }
     internal void ApplyGlobal(SwitchGlobalPreview preview)
     {RequireEditable();VerifySource();if(preview.Owner!=_id||preview.InputRevision!=RevisionHash||preview.InputEpoch!=_mutationEpoch||_surpriseHistory.Count!=preview.Staged._surpriseHistory.Count||preview.ResultRevision!=preview.Staged.RevisionHash)throw new InvalidOperationException("La vista previa global quedó desactualizada.");preview.Staged.VerifySource();preview.Staged.CopyStateTo(this);_mutationEpoch++;}

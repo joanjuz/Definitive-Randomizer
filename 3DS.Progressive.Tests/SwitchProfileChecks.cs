@@ -1,0 +1,57 @@
+using System.IO;
+using System.Text.Json.Nodes;
+using pk3DS.Core.NX;
+using ThreeDS.Progressive.Services;
+using ThreeDS.Progressive.Services.Switch;
+
+/// <summary>SWSH-009: Sword/Shield recipes as Profile V2 documents and their dr-seed-1 runs (synthetic; not gameplay).</summary>
+internal static class SwitchProfileChecks
+{
+    internal static void Run(Action<bool,string> check,Action<Action,string> reject)
+    {
+        string temp=Path.Combine(Path.GetTempPath(),"swsh-profile-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            string Root(string name,bool shield=false){string root=SwordShieldChecks.Fixture(temp,name,shield);foreach(var p in SwitchParityChecks.Inputs()){string path=Path.Combine(root,"romfs",p.Key);Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllBytes(path,p.Value);}return root;}
+            var source=SwordShieldProject.Open(Root("source"));
+            source.Apply(source.PreviewRandom(new SwordShieldRandomOptions(11,true,true)));
+            source.ApplyData(source.PreviewData(SwordShieldDataSection.Moves,null,new SwordShieldDataOptions(12){ClassicMoves=true}));
+            var recipe=source.CaptureGlobal();
+            var profile=SwitchProfiles.FromRecipe(recipe,"Perfil de prueba",new DateTime(2026,12,21,0,0,0,DateTimeKind.Utc));
+            check(profile.Target.Platform=="switch"&&profile.Target.Family=="SWSH"&&profile.Target.Games.SequenceEqual(["SW"])&&profile.Operations.Select(o=>o.Type).SequenceEqual(["nx.data.random","nx.personal.random"])
+                &&profile.Seed.Scheme=="dr-seed-1"&&profile.Seed.Policy=="per-run","SwshProfile_RecipeBecomesProfileV2");
+            var reread=ProfileV2.Read(ProfileV2.Write(profile));
+            check(reread.Integrity.DocumentSha256==profile.Integrity.DocumentSha256&&profile.Operations.All(o=>o.Config["parameters"]!.ToJsonString().Contains("\"Seed\":0")),"SwshProfile_ValidatesAndLeavesSeedsToEachRun");
+            string Run(ulong master,string name){var project=SwordShieldProject.Open(Root(name));var preview=SwitchProfiles.Preview(project,reread,master);project.ApplyGlobal(preview);return project.RevisionHash;}
+            string a=Run(42,"a"),b=Run(42,"b"),c=Run(43,"c");
+            check(a==b&&a!=c,"SwshProfile_SameMasterSameMod");
+            var recipeA=SwitchProfiles.ToRecipe(reread,SwordShieldProject.Open(Root("d")).Identity,42);
+            check(recipeA["Actions"]!.AsArray().Select(n=>n!["Parameters"]!.ToJsonString()).All(p=>!p.Contains("\"Seed\":0")),"SwshProfile_EachOperationGetsItsDerivedSeed");
+            var fixedProfile=SwitchProfiles.FromRecipe(recipe,"Fijo",DateTime.UtcNow,fixedMaster:7);
+            var fixedRecipe=SwitchProfiles.ToRecipe(fixedProfile,SwordShieldProject.Open(Root("e")).Identity,999);
+            check(fixedProfile.Seed.Policy=="fixed"&&fixedRecipe.ToJsonString()==SwitchProfiles.ToRecipe(fixedProfile with{Operations=fixedProfile.Operations},SwordShieldProject.Open(Root("f")).Identity,1).ToJsonString(),"SwshProfile_FixedMasterIgnoresTheRunMaster");
+            reject(()=>SwitchProfiles.Preview(SwordShieldProject.Open(Root("shield",true)),reread,42),"SwshProfile_SwordProfileRefusedOnShield");
+            check(ProfileOperationRegistry.Default.All.Where(c=>c.Id.StartsWith("nx.",StringComparison.Ordinal)).All(c=>c.Platforms.SetEquals(["switch"])&&c.Families.SetEquals(["SWSH"]))
+                &&ProfileOperationRegistry.Default.All.Where(c=>!c.Id.StartsWith("nx.",StringComparison.Ordinal)).All(c=>!c.Platforms.Contains("switch")),"SwshProfile_NxTypesOnlyOnSwitch");
+        }
+        finally{try{Directory.Delete(temp,true);}catch(IOException){}}
+    }
+    // The Global Template page offers the profile actions and the master seed field (off-screen render).
+    internal static void RunUi(Action<bool,string> check)
+    {
+        string temp=Path.Combine(Path.GetTempPath(),"swsh-profile-ui-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            var project=SwordShieldProject.Open(SwordShieldChecks.Fixture(temp,"Espada"));var view=new ThreeDS.Progressive.SwitchAutomationView(project,false,()=>{});
+            var labels=Descendants(view).OfType<System.Windows.Controls.Button>().Select(b=>b.Content as string).ToArray();
+            check(labels.Contains("Exportar como perfil…")&&labels.Contains("Cargar perfil…")&&Descendants(view).OfType<System.Windows.Controls.TextBox>().Any(t=>System.Windows.Automation.AutomationProperties.GetName(t)=="Semilla maestra del perfil"),"SwshProfile_GlobalTemplateOffersProfiles");
+            var batch=new ThreeDS.Progressive.SwitchAutomationView(project,true,()=>{});
+            check(!Descendants(batch).OfType<System.Windows.Controls.Button>().Any(b=>b.Content as string=="Cargar perfil…"),"SwshProfile_BatchPageUnchanged");
+        }
+        finally{try{Directory.Delete(temp,true);}catch(IOException){}}
+    }
+    private static IEnumerable<System.Windows.DependencyObject> Descendants(System.Windows.DependencyObject root)
+    {
+        foreach(var child in System.Windows.LogicalTreeHelper.GetChildren(root).OfType<System.Windows.DependencyObject>()){yield return child;foreach(var inner in Descendants(child))yield return inner;}
+    }
+}
