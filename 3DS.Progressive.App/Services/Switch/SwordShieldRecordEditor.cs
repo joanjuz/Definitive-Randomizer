@@ -38,6 +38,7 @@ internal sealed partial class SwordShieldRecordEditor:ITrainerMovePowerEditor,IT
     public bool UsesRecordTable=>_section is SwordShieldDataSection.Learnsets or SwordShieldDataSection.Evolutions or SwordShieldDataSection.Machines or SwordShieldDataSection.Shops or SwordShieldDataSection.Items;
     public bool UsesTrainerLayout=>_section==SwordShieldDataSection.TrainerTeams;
     private readonly ConditionalWeakTable<EditorProposal,SwordShieldGameplayPreview> _trainerProposals=new();
+    private readonly ConditionalWeakTable<EditorProposal,StrongBox<bool>> _affectionProposals=new();
     private readonly Guid _owner=Guid.NewGuid();
     private readonly ConditionalWeakTable<EditorProposal,SwordShieldDataPreview> _proposals=new();
     private IReadOnlyList<SwordShieldDataCell> _cells;
@@ -157,7 +158,7 @@ internal sealed partial class SwordShieldRecordEditor:ITrainerMovePowerEditor,IT
     }
     public void Apply(EditorProposal proposal)
     {
-        if(proposal.Owner==_owner&&_trainerProposals.TryGetValue(proposal,out var trainer)){_project.ApplyGameplay(trainer);_trainerProposals.Remove(proposal);Refresh();Changed?.Invoke();return;}
+        if(proposal.Owner==_owner&&_trainerProposals.TryGetValue(proposal,out var trainer)){_project.ApplyGameplay(trainer);_trainerProposals.Remove(proposal);if(_affectionProposals.TryGetValue(proposal,out var affection)){_project.SetAffectionRemoved(affection.Value);_affectionProposals.Remove(proposal);}Refresh();Changed?.Invoke();return;}
         if(proposal.Owner!=_owner||!_proposals.TryGetValue(proposal,out var data))throw new InvalidOperationException("Propuesta ajena a este editor.");
         _project.ApplyData(data);_proposals.Remove(proposal);Refresh();Changed?.Invoke();
     }

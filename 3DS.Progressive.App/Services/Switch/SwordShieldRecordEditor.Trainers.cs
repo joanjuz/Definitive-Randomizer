@@ -24,7 +24,8 @@ internal sealed partial class SwordShieldRecordEditor
             new("Estadísticas y movimientos",new[]{Flag("CHK_MaxDiffPKM","IV al máximo",true),Flag("CHK_RandomAbilities","Randomizar habilidades (1, 2 u oculta)",true),Flag("CHK_RandomItems","Objetos equipados aleatorios",true),
                 Flag("CHK_NoFixedDamage","Sin movimientos de daño fijo (Furia Dragón, Bomba Sónica)",true),Flag("CHK_RandomShiny","Randomizar shinies",true),new EditorField("NUD_Shiny","Probabilidad shiny (%)",3,0,100)}),
             new("Clase, regalos e IA",new[]{Flag("CHK_MaxAI","IA máxima de entrenador",true),Flag("CHK_RandomClass","Randomizar clases de entrenador",false),Flag("CHK_IgnoreSpecialClass","Ignorar clases especiales",true)}),
-            new("Dinamax y Gigamax",new[]{Flag("CHK_NoGigantamax","Quitar Gigamax a los entrenadores",false),Flag("CHK_NoDynamax","Quitar Dinamax a los entrenadores",false)}),
+            new("Dinamax y Gigamax",new[]{Flag("CHK_NoGigantamax","Quitar Gigamax a los entrenadores",false),Flag("CHK_NoDynamax","Quitar Dinamax a los entrenadores",false)}
+                .Concat(_project.AffectionSupported?new[]{Flag("NoAffection","Quitar la mecánica de afecto en combate (aguantar, curarse, esquivar y críticos por amistad) · parche del ejecutable 1.3.2",_project.AffectionRemoved)}:[]).ToArray()),
             new("Naturalezas y EV",new[]{Flag("CHK_RandomNature","Randomizar naturalezas",false),Flag("CHK_RandomEVs","Randomizar EV (508 en total, máximo 252 por estadística)",false)}),
             // Sword: the story chronology (WikiDex) for trainers without an exact level; Shield keeps the percentage only.
             new("Niveles de entrenadores",new[]{new EditorField("LevelPercent","Nivel de entrenadores (%)",100,1,1000)}.Concat(IsSword
@@ -73,6 +74,9 @@ internal sealed partial class SwordShieldRecordEditor
             Forms=values.ContainsKey("CHK_RandomMegaForm")?new SwordShieldFormOptions(true,true,V("CHK_RandomMegaForm")==1):null,
             MovePower=V("GlobalMoves.MovePower")==1?new SwordShieldMovePowerOptions(_movePowerRanges,V("GlobalMoves.MovePowerGuarantee")==1):null};
         var data=_project.PreviewGameplay(config);var changes=data.Result.Changes.Select(c=>new BatchChange(0,c.Location,c.Field,c.Before.ToString(CultureInfo.InvariantCulture),c.After.ToString(CultureInfo.InvariantCulture))).ToArray();
-        var proposal=new EditorProposal(_owner,"Randomizar entrenadores",(int)seed,Array.Empty<FileChange>(),changes,new Dictionary<string,string>{{"Platform","SWSH"},{"Seed",seed.ToString(CultureInfo.InvariantCulture)},{"Warnings",string.Join("\n",data.Result.Warnings)},{"WarningCount",data.Result.Warnings.Count.ToString(CultureInfo.InvariantCulture)}});_trainerProposals.Add(proposal,data);return proposal;
+        // The affection patch travels with the proposal; it is its own recorded action when applied.
+        bool? affection=values.ContainsKey("NoAffection")&&_project.AffectionSupported&&(V("NoAffection")==1)!=_project.AffectionRemoved?V("NoAffection")==1:null;
+        if(affection is bool removed)changes=changes.Append(new BatchChange(0,"Ejecutable (exefs/main)","Mecánica de afecto en combate",removed?"Activa":"Quitada",removed?"Quitada":"Activa")).ToArray();
+        var proposal=new EditorProposal(_owner,affection is null?"Randomizar entrenadores":affection.Value?"Randomizar entrenadores · quitar el afecto":"Randomizar entrenadores · restaurar el afecto",(int)seed,Array.Empty<FileChange>(),changes,new Dictionary<string,string>{{"Platform","SWSH"},{"Seed",seed.ToString(CultureInfo.InvariantCulture)},{"Warnings",string.Join("\n",data.Result.Warnings)},{"WarningCount",data.Result.Warnings.Count.ToString(CultureInfo.InvariantCulture)}});_trainerProposals.Add(proposal,data);if(affection is bool pending)_affectionProposals.Add(proposal,new System.Runtime.CompilerServices.StrongBox<bool>(pending));return proposal;
     }
 }

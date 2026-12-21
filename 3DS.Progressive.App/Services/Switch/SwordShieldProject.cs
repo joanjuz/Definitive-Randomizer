@@ -46,7 +46,7 @@ internal sealed partial class SwordShieldProject
     internal SwordShieldIdentity Identity { get; }
     internal string SourceHash => Hash(_original);
     internal string DraftHash => Hash(_draft);
-    internal bool HasChanges => !_draft.AsSpan().SequenceEqual(_original) || _gameplayDraft.Count != 0 || SurpriseEnabled || PokeFeurEnabled;
+    internal bool HasChanges => !_draft.AsSpan().SequenceEqual(_original) || _gameplayDraft.Count != 0 || SurpriseEnabled || PokeFeurEnabled || AffectionRemoved;
     internal IReadOnlyList<SwordShieldChange> History => _history.AsReadOnly();
     internal IReadOnlyList<SwordShieldRandomOperation> Randomizations => _randomizations.AsReadOnly();
     internal IReadOnlyList<SwordShieldPersonalEntry> Entries => new SwordShieldPersonalTable(_draft).Entries().Select(e=>e with {Name=SpeciesName(e.Species)}).ToArray();
@@ -105,7 +105,7 @@ internal sealed partial class SwordShieldProject
         if(preview.RandomOptions is {} options) _randomizations.Add(new(SwordShieldPersonalRandomizer.Algorithm,options,preview.Changes.Count,preview.EligibleEntries,preview.ProtectedSpecies,preview.DraftHash,Hash(_draft)));
     }
     internal void Reset()=>Guarded(()=>ResetCore());
-    private void ResetCore() { _draft = (byte[])_original.Clone(); _history.Clear(); _randomizations.Clear(); _gameplayDraft.Clear(); _gameplayHistory.Clear(); _surpriseDraft.Clear(); _surpriseHistory.Clear(); ResetPokeFeur(); _dataHistory.Clear(); _recipeJournal.Clear(); _mutationEpoch++; }
+    private void ResetCore() { _draft = (byte[])_original.Clone(); _history.Clear(); _randomizations.Clear(); _gameplayDraft.Clear(); _gameplayHistory.Clear(); _surpriseDraft.Clear(); _surpriseHistory.Clear(); ResetPokeFeur(); ResetAffection(); _dataHistory.Clear(); _recipeJournal.Clear(); _mutationEpoch++; }
     internal SwitchExportResult Export(string destination, SwitchModLayout layout = SwitchModLayout.Atmosphere)
     {
         RequireEditable(); VerifySource();
@@ -134,6 +134,7 @@ internal sealed partial class SwordShieldProject
             ExportGameplay(stage, layout);
             ExportSurprise(stage, layout);
             ExportPokeFeur(stage, layout);
+            ExportAffection(stage, layout);
             var net = NetChanges();
             var manifest = new
             {
@@ -143,9 +144,10 @@ internal sealed partial class SwordShieldProject
                 VersionEvidence = "NSO Build ID reconocido; la mezcla base/actualización de RomFS y las licencias DLC no se verifican automáticamente.",
                 SourcePersonalSha256 = SourceHash, ResourceSha256 = Hash(_draft),
                 Resource = "romfs/" + PersonalRelativePath,
-                Dependencies = _dependencies, ChangedValues = net.Count + GameplayNetChanges().Count + DataNetChanges().Count + (SurpriseEnabled?1:0) + (PokeFeurEnabled?1:0),
+                Dependencies = _dependencies, ChangedValues = net.Count + GameplayNetChanges().Count + DataNetChanges().Count + (SurpriseEnabled?1:0) + (PokeFeurEnabled?1:0) + (AffectionRemoved?1:0),
                 Surprise = _surpriseHistory.ToArray(), NativeRuntimeExperimental = SurpriseEnabled,
                 PokeFeur = _pokeHistory.ToArray(), PokeFeurProvider = PokeFeurEnabled?PokeFeurPackage.Commit:null,
+                Affection = _affectionHistory.ToArray(), AffectionPatch = AffectionRemoved?AffectionExportPath(layout):null,
                 DataEditors = _dataHistory.ToArray(), DataChanges = DataNetChanges(), Gameplay = _gameplayHistory.ToArray(), Resources = ExportResources().ToArray(), GameplayChanges = GameplayNetChanges(),
                 Changes = net, Operations = _history.ToArray(), Randomizations = _randomizations.ToArray(),
             };
@@ -158,7 +160,7 @@ internal sealed partial class SwordShieldProject
                 "No se ha certificado la jugabilidad de este prototipo. El manifiesto enumera cada cambio y sus hashes.\n");
             VerifySource(); CheckNoLinks(target);
             Directory.Move(stage, target);
-            return new(target, RevisionHash, net.Count + GameplayNetChanges().Count + DataNetChanges().Count + (SurpriseEnabled?1:0) + (PokeFeurEnabled?1:0));
+            return new(target, RevisionHash, net.Count + GameplayNetChanges().Count + DataNetChanges().Count + (SurpriseEnabled?1:0) + (PokeFeurEnabled?1:0) + (AffectionRemoved?1:0));
         }
         finally { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
     }
