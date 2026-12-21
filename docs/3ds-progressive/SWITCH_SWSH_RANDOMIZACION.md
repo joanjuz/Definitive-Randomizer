@@ -162,9 +162,9 @@ Paridad con el randomizador de 3DS que se puede hacer con los datos del juego:
 - salvajes visibles y ocultos, objetos del suelo e incursiones Dinamax;
 - historial con deshacer y rehacer, perfiles V2 de Switch y Batch por perfil.
 
-Fuera de alcance, porque exigen cambiar el ejecutable (ExeFS) y no hay método validado:
-- quitar el afecto (la amistad en combate);
-- cambiar el movimiento que enseña cada MT o DT.
+Fuera de alcance, porque exige cambiar el ejecutable (ExeFS) y no hay método validado: quitar el afecto (la amistad en combate).
+
+No se cambia el movimiento que enseña cada MT o DT (está en el ejecutable). No es necesario: la aleatoriedad ya está en qué disco hay en cada sitio del suelo y en qué Pokémon puede aprender cada MT/DT.
 
 Comprobaciones de cierre, solo con archivos y sin probar en el juego:
 - `--swsh-e2e-real` en Espada y Escudo: todos los motores, exportado como perfil V2, Batch de 2 ROMs y análisis de los archivos; la receta registrada reproduce la ROM byte a byte;
