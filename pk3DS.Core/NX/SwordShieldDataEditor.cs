@@ -125,6 +125,9 @@ public static class SwordShieldDataEditor
             if(form is not null&&form.Value!=255&&form.Value>=Math.Max(1,(int)personal[species.Value*176+0x20]))throw new InvalidDataException("Forma no disponible para la especie elegida.");
             if(form?.Value==255&&species.Value!=map[species.Key].Value)throw new InvalidDataException("Al cambiar de especie, elige una forma explícita en lugar de 255.");
         }
+        // The starter scene shows placed models apart from the gifts: keep them in step (as pkNX does).
+        if(section==SwordShieldDataSection.Gifts&&files.TryGetValue(SwordShieldGameplay.PlacementPath,out var placement))
+        {var gifts=result.TryGetValue(EventPath(section),out var g)?g:files[EventPath(section)];var synced=SwordShieldStarterModels.Sync(placement,gifts);if(!ReferenceEquals(synced,placement))result[SwordShieldGameplay.PlacementPath]=synced;}
 
         return new(result,changes);
     }
