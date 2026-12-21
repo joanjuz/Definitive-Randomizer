@@ -72,7 +72,10 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
         // The 3DS static/gift/trade editor groups, with the choices that apply to each Sword/Shield event table.
         SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades=>EventOptions(_section),
         SwordShieldDataSection.Shops=>new[]{new EditorGroup("Tiendas",new[]{Flag("Enabled","Randomizar tiendas",false),Flag("SpecialShopsOnly","Solo randomizar tiendas especiales",true)})},
-        SwordShieldDataSection.Machines=>new[]{new EditorGroup("Compatibilidad",new[]{Flag("Enabled","Randomizar compatibilidad",false),new EditorField("Percent","Probabilidad (%)",50,0,100)})},
+        // The 3DS «Compatibilidad de MT» and tutor compatibility cards (Sanity, Follow Evolutions), plus the Switch percent randomizer.
+        SwordShieldDataSection.Machines=>new[]{new EditorGroup("Compatibilidad de MT",new[]{Flag("Sanity","TM Sanity · movimientos aprendidos por nivel",false),Flag("Follow","TM Follow Evolutions · heredar compatibilidad",false)}),
+            new EditorGroup("Compatibilidad de tutores",new[]{Flag("TutorSanity","Tutor Sanity · compatibilidad por nivel",false),Flag("TutorFollow","Follow Evolutions · heredar compatibilidad",false)}),
+            new EditorGroup("Randomizar compatibilidad",new[]{Flag("Enabled","Randomizar compatibilidad",false),new EditorField("Percent","Probabilidad (%)",50,0,100)})},
         // SWSH-003: the very option groups of the 3DS evolution editor, so randomizing feels the same as in Gen6/7.
         SwordShieldDataSection.Evolutions=>GameEvolutionService.Options,
         _=>new[]{new EditorGroup(Title,new[]{Flag("Enabled","Randomizar "+Title.ToLowerInvariant(),false)})},
@@ -111,6 +114,7 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
         EditorValues.Validate(RandomOptions,options);uint seed=SwitchSeed.New32()&int.MaxValue;bool enabled=options.GetValueOrDefault("Enabled")==1||options.GetValueOrDefault("Trade")==1||options.GetValueOrDefault("Types")==1||options.GetValueOrDefault("Categories")==1;
         var config=new SwordShieldDataOptions(seed,options.GetValueOrDefault("Trade")==1,options.GetValueOrDefault("Percent",50),options.GetValueOrDefault("Types")==1,options.GetValueOrDefault("Categories")==1,options.GetValueOrDefault("SimilarBST")==1,options.GetValueOrDefault("ThreeStage")==1,options.GetValueOrDefault("SpecialShopsOnly",1)==1);
         if(_section is SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades){enabled=true;config=config with{Event=EventConfig(options)};}
+        if(_section==SwordShieldDataSection.Machines){enabled=true;config=config with{Machines=new(options["Enabled"]==1,options["Sanity"]==1,options["Follow"]==1,options["TutorSanity"]==1,options["TutorFollow"]==1)};}
         if(_section==SwordShieldDataSection.Moves)config=metronome?new SwordShieldDataOptions(seed){Metronome=true}:config with{ClassicMoves=true};
         enabled|=metronome;
         if(_section==SwordShieldDataSection.Evolutions){enabled=true;config=legacyTrade?new SwordShieldDataOptions(seed,RemoveTradeEvolutions:true):config with{RemoveTradeEvolutions=false,Evolution=EvolutionOptions(options)};}

@@ -26,6 +26,8 @@ public sealed record SwordShieldDataOptions(uint Seed,bool RemoveTradeEvolutions
     public bool Metronome {get;init;}
     // SWSH events with the 3DS static/gift/trade options. Null keeps the earlier randomizer (any present species, ±20 % BST).
     public SwordShieldEventOptions? Event {get;init;}
+    // Machines with the 3DS choices (TM Sanity, Follow Evolutions, for TMs/TRs and tutors). Null keeps the earlier percent randomizer.
+    public SwordShieldMachineOptions? Machines {get;init;}
     // Level Up options of the 3DS view (SwordShieldLearnsets.Randomize). The defaults keep the original randomizer, so old templates replay the same.
     public int LearnStabPercent {get;init;}=-1;
     public int LearnExpandTo {get;init;}
@@ -173,6 +175,18 @@ public static class SwordShieldDataEditor
         // Conservative DLC gift protection until their species-dependent story scripts are validated.
         var protectedGifts=section==SwordShieldDataSection.Gifts?rows.Where(c=>c.Field=="Especie"&&c.Value is 891 or 896 or 897).Select(c=>c.Entry).ToHashSet():new HashSet<int>();
         var specialShops=section==SwordShieldDataSection.Shops&&options.SpecialShopsOnly?(options.SpecialShopEntries??SwordShieldShopClassification.SpecialShopIds(files[ShopPath])).ToHashSet():null;
+        if(options.Machines is {} machine&&section==SwordShieldDataSection.Machines)
+        {
+            var values=rows.ToDictionary(c=>c.Key,c=>c.Value);
+            if(machine.Random)foreach(var c in rows)values[c.Key]=Pick(c.Key,100)<options.CompatibilityPercent?1:0;
+            if(machine.Sanity||machine.Follow||machine.TutorSanity||machine.TutorFollow)
+            {
+                var learned=files.TryGetValue(LearnPath,out var learn)?SwordShieldLearnsets.ReadAll(learn):throw new InvalidDataException("Sanity requiere los movimientos por nivel.");
+                var edges=SwordShieldMachines.Edges(Read(SwordShieldDataSection.Evolutions,files,personal),new SwordShieldPersonalTable(personal));
+                SwordShieldMachines.Complete(rows,values,machine,learned,edges);
+            }
+            return Edit(section,files,personal,rows.Where(c=>values[c.Key]!=c.Value).Select(c=>new SwordShieldDataEdit(c.Key,values[c.Key])).ToArray());
+        }
         if(options.Event is {} ev&&section is SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades)
         {
             // The 3DS static/gift/trade rules: filtered pool per event, form and Gigantamax cleared when the species changes, optional level scaling.

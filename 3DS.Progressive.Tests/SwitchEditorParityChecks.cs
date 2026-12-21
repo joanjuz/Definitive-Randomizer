@@ -14,6 +14,7 @@ internal static class SwitchEditorParityChecks
         byte[] personal=SwordShieldChecks.Table();
         Moves(check,personal);
         Events(check);
+        Machines(check);
     }
 
     // Moves: 3DS «Randomizar movimientos» (types; physical/special only, status kept; Struggle/Curse protected) and «Modo Metrónomo».
@@ -64,6 +65,20 @@ internal static class SwitchEditorParityChecks
             check(restored["SimilarBST"]==1&&restored["G8"]==1&&restored["BST"]==30,"SwshEvents_OldTemplatesStillImport");
             var proposal=editor.Preview(EditorValues.Flatten(editor.RandomOptions),editor.Entries.Select(e=>e.Id).ToArray());
             check(proposal.Changes.All(c=>c.Field is "Especie" or "Forma" or "Gigantamax" or "Nivel"),"SwshEvents_EditorPreviewUsesTheEventEngine");
+        }
+        finally{try{Directory.Delete(temp,true);}catch(IOException){}}
+    }
+    // Machines: the 3DS TM and tutor compatibility cards plus the Switch percent randomizer.
+    private static void Machines(Action<bool,string> check)
+    {
+        string temp=Path.Combine(Path.GetTempPath(),"swsh-machines-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            var editor=new SwordShieldRecordEditor(SwordShieldProject.Open(SwordShieldChecks.Fixture(temp,"Espada")),SwordShieldDataSection.Machines);
+            check(editor.RandomOptions.Select(g=>g.Name+":"+string.Join(",",g.Fields.Select(f=>f.Label))).SequenceEqual(["Compatibilidad de MT:TM Sanity · movimientos aprendidos por nivel,TM Follow Evolutions · heredar compatibilidad",
+                "Compatibilidad de tutores:Tutor Sanity · compatibilidad por nivel,Follow Evolutions · heredar compatibilidad","Randomizar compatibilidad:Randomizar compatibilidad,Probabilidad (%)"]),"SwshMachines_EditorShowsThe3dsCards");
+            var options=EditorValues.Flatten(editor.RandomOptions);
+            check(editor.Preview(options,editor.Entries.Select(e=>e.Id).ToArray()).Changes.Count==0,"SwshMachines_NothingCheckedChangesNothing");
         }
         finally{try{Directory.Delete(temp,true);}catch(IOException){}}
     }
