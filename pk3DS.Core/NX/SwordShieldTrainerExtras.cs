@@ -22,6 +22,11 @@ public sealed record SwordShieldTrainerExtras(bool TypeTheme=false,bool SixPokem
     public bool NoGigantamax {get;init;}
     /// <summary>Clear «can Dynamax» (bit 31 of 0x1C) and Gigantamax: trainers never Dynamax. False in older recipes.</summary>
     public bool NoDynamax {get;init;}
+    /// <summary>C11 (PokeFeur): random nature (byte 0x01, 0–24). False in older recipes.</summary>
+    public bool RandomNatures {get;init;}
+    /// <summary>C11 (PokeFeur): random EV spread (bytes 0x02–0x07), 508 in steps of 4 and at most 252 per stat. False in older recipes.</summary>
+    public bool RandomEvs {get;init;}
+    public const int EvTotal=508,EvMax=252;
     public bool NeedsEvolutions=>ForceFullyEvolved;
     public bool NeedsMoves=>NoFixedDamage;
 }
@@ -75,5 +80,17 @@ public static class SwordShieldTrainerRules
         // pkNX TrainerPoke8: CanGigantamax is byte 0x09, CanDynamax bit 31 of the IV word.
         if(o.NoGigantamax||o.NoDynamax)mon[0x09]=0;
         if(o.NoDynamax)BinaryPrimitives.WriteUInt32LittleEndian(mon[0x1C..],BinaryPrimitives.ReadUInt32LittleEndian(mon[0x1C..])&0x7FFFFFFFu);
+        if(o.RandomNatures)mon[0x01]=(byte)pick(key+"/nature",25);
+        if(o.RandomEvs)
+        {
+            Span<int> ev=stackalloc int[6];
+            for(int step=0;step<SwordShieldTrainerExtras.EvTotal/4;step++)
+            {
+                int stat=pick(key+"/ev/"+step,6);
+                for(int n=0;n<6&&ev[stat]>=SwordShieldTrainerExtras.EvMax;n++)stat=(stat+1)%6;
+                ev[stat]+=4;
+            }
+            for(int stat=0;stat<6;stat++)mon[0x02+stat]=(byte)ev[stat];
+        }
     }
 }

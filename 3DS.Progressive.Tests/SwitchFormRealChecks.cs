@@ -66,6 +66,78 @@ internal static class SwitchFormRealChecks
         var withLegends=Raids(SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(31){Raids=new(false,true)}).Files()[SwordShieldGameplay.EncountersPath]);
         check(withLegends.Any(r=>SwordShieldEvolutions.IsLegend(r.Species)||SwordShieldEvolutions.IsMythical(r.Species)),"SwshRaids_LegendsOnlyWhenChosen");
 
+        // C11: Max Raid rewards.
+        int[] Rewards(byte[] archive,string member)
+        {
+            var p=new SwitchGfPack(archive);var fb=new SwitchFlatBuffer(p.Read(p.Find(member)));var list=new List<int>();
+            foreach(int t in fb.Tables(fb.Root,0,true))foreach(int e in fb.Tables(t,1,true)){int at=fb.Field(e,1);list.Add(at<0?0:fb.I32(at));}
+            return list.ToArray();
+        }
+        var rewarded=SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(31){RaidRewards=new()}).Files()[SwordShieldGameplay.EncountersPath];
+        bool sameShape=true,trsStay=true,allowed=true;int changedRewards=0,totalRewards=0;
+        foreach(string member in SwordShieldRaidRewardOptions.Members)
+        {
+            int[] before=Rewards(archiveBefore,member),after=Rewards(rewarded,member);sameShape&=before.Length==after.Length&&before.Length>0;totalRewards+=before.Length;
+            foreach(var (b,a) in before.Zip(after)){if(b!=a)changedRewards++;if(SwordShieldRaidRewardOptions.IsTr(b)!=SwordShieldRaidRewardOptions.IsTr(a))trsStay=false;if(b!=a&&!SwordShieldRaidRewardOptions.IsTr(a)&&!SwordShieldGameplay.IsAllowedItem(a))allowed=false;}
+        }
+        check(sameShape&&changedRewards>totalRewards/2,"SwshRaidRewards_RandomizedSameTables");
+        check(trsStay&&allowed,"SwshRaidRewards_TrsStayTrsAndItemsAllowed");
+        var rewardPack=new SwitchGfPack(rewarded);var rewardMembers=SwordShieldRaidRewardOptions.Members.Select(pack.Find).ToHashSet();
+        check(Enumerable.Range(0,pack.Count).Where(i=>!rewardMembers.Contains(i)).All(i=>pack.Read(i).AsSpan().SequenceEqual(rewardPack.Read(i))),"SwshRaidRewards_OnlyTheRewardTablesChange");
+        var noCandies=SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(31){RaidRewards=new(false,true)}).Files()[SwordShieldGameplay.EncountersPath];
+        bool candiesGone=true,restKept=true,hadCandies=false;
+        foreach(string member in SwordShieldRaidRewardOptions.Members)
+            foreach(var (b,a) in Rewards(archiveBefore,member).Zip(Rewards(noCandies,member)))
+            {
+                if(SwordShieldRaidRewardOptions.IsExpCandy(b))hadCandies=true;
+                if(SwordShieldRaidRewardOptions.IsExpCandy(a))candiesGone=false;
+                if(!SwordShieldRaidRewardOptions.IsExpCandy(b)&&a!=b)restKept=false;
+            }
+        check(hadCandies&&candiesGone&&restKept,"SwshRaidRewards_NoCandiesOnlyReplacesCandies");
+        var randomNoCandies=SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(32){RaidRewards=new(true,true)}).Files()[SwordShieldGameplay.EncountersPath];
+        check(SwordShieldRaidRewardOptions.Members.All(m=>Rewards(randomNoCandies,m).All(a=>!SwordShieldRaidRewardOptions.IsExpCandy(a))),"SwshRaidRewards_RandomWithoutCandies");
+        check(SwordShieldRaidRewardOptions.Members.All(m=>new SwitchGfPack(raided.Files()[SwordShieldGameplay.EncountersPath]).Read(pack.Find(m)).AsSpan().SequenceEqual(pack.Read(pack.Find(m)))),"SwshRaidRewards_OldRecipesLeaveRewards");
+
+        // C11: Dynamax Adventures. Legendary bosses stay; the rest are present, safe, not legendary, without Gigantamax and with
+        // the last four level-up moves of their level.
+        var adventureSource=new Dictionary<string,byte[]>(StringComparer.Ordinal){[SwordShieldAdventureOptions.Path]=File.ReadAllBytes(R(SwordShieldAdventureOptions.Path)),[SwordShieldDataEditor.LearnPath]=File.ReadAllBytes(R(SwordShieldDataEditor.LearnPath))};
+        (bool Single,int Species,int Form,int Gmax,int Level,int[] Moves)[] Adventure(byte[] data)
+        {
+            var fb=new SwitchFlatBuffer(data);var list=new List<(bool,int,int,int,int,int[])>();
+            foreach(int e in fb.Tables(fb.Root,0,true)){int s=fb.Field(e,0,1),sp=fb.Field(e,8),fo=fb.Field(e,3,1),gm=fb.Field(e,4),lv=fb.Field(e,7);list.Add((s>=0&&fb.Data[s]!=0,sp<0?0:fb.I32(sp),fo<0?0:fb.Data[fo],gm<0?0:fb.I32(gm),lv<0?0:fb.I32(lv),Enumerable.Range(21,4).Select(f=>fb.Field(e,f) is var a&&a>=0?fb.I32(a):0).ToArray()));}
+            return list.ToArray();
+        }
+        var adventureBefore=Adventure(adventureSource[SwordShieldAdventureOptions.Path]);
+        var adventureFiles=SwordShieldGameplay.Generate(adventureSource,personal,shield,new SwordShieldGameplayOptions(31){Adventures=new(),Forms=new()}).Files();
+        var adventureAfter=Adventure(adventureFiles[SwordShieldAdventureOptions.Path]);
+        byte[] learnTable=adventureSource[SwordShieldDataEditor.LearnPath];
+        int[] Natural(int species,int form,int level)=>SwordShieldMovePower.Natural(SwordShieldMovePower.LearnedUpTo(learnTable,present.TryGetValue((species,form),out var en)?en.Index:present[(species,0)].Index,level));
+        var pairs=adventureBefore.Zip(adventureAfter).ToArray();
+        check(adventureBefore.Length>200&&adventureAfter.Length==adventureBefore.Length&&pairs.Where(p=>p.First.Single).All(p=>p.First.Species==p.Second.Species&&p.First.Moves.SequenceEqual(p.Second.Moves)),"SwshAdventures_LegendaryBossesStay");
+        var rentals=pairs.Where(p=>!p.First.Single).Select(p=>p.Second).ToArray();
+        check(rentals.All(r=>Safe(r.Species,r.Form)&&!SwordShieldEvolutions.IsLegend(r.Species)&&!SwordShieldEvolutions.IsMythical(r.Species)&&r.Gmax==1)&&pairs.Count(p=>!p.First.Single&&p.First.Species!=p.Second.Species)>rentals.Length/2,"SwshAdventures_PresentSafeSpeciesWithoutGigantamax");
+        // A row stored with fewer than four moves (Ditto) has no field for the others and is left as it is.
+        var rentalPairs=pairs.Where(p=>!p.First.Single).ToArray();
+        check(rentalPairs.All(p=>p.First.Moves.Any(m=>m==0)?p.Second.Species==p.First.Species&&p.Second.Moves.SequenceEqual(p.First.Moves):p.Second.Moves.All(m=>m>0)&&p.Second.Moves.SequenceEqual(Natural(p.Second.Species,p.Second.Form,p.Second.Level))),"SwshAdventures_FourLevelUpMovesOfTheirLevel");
+        check(adventureFiles.Keys.SequenceEqual([SwordShieldAdventureOptions.Path])&&!SwordShieldGameplay.Generate(adventureSource,personal,shield,new SwordShieldGameplayOptions(31)).Files().Any(),"SwshAdventures_OnlyTheirTableAndOldRecipesLeaveIt");
+
+        // C11: wild levels in percent, alone: only the level bytes change, each one scaled and clamped to 1–100.
+        var leveled=new SwitchGfPack(SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(31){WildLevelPercent=150}).Files()[SwordShieldGameplay.EncountersPath]);
+        bool levelsScaled=true,onlyLevels=true;int scaledLevels=0;
+        foreach(string member in new[]{"encount_symbol_"+(shield?"t":"k")+".bin","encount_"+(shield?"t":"k")+".bin"})
+        {
+            int index=pack.Find(member);var fb=new SwitchFlatBuffer(pack.Read(index));byte[] after=leveled.Read(index);var levelAt=new HashSet<int>();
+            foreach(int zone in fb.Tables(fb.Root,1,true))foreach(int sub in fb.Tables(zone,1,true))foreach(int field in new[]{0,1}){int at=fb.Field(sub,field,1);if(at>=0)levelAt.Add(at);}
+            if(after.Length!=fb.Data.Length){onlyLevels=false;continue;}
+            for(int i=0;i<after.Length;i++)
+            {
+                if(levelAt.Contains(i)){int b=fb.Data[i];int expected=b==0?0:Math.Clamp((int)Math.Round(b*1.5,MidpointRounding.AwayFromZero),1,100);if(after[i]!=expected)levelsScaled=false;else if(b!=0)scaledLevels++;}
+                else if(after[i]!=fb.Data[i])onlyLevels=false;
+            }
+        }
+        check(levelsScaled&&onlyLevels&&scaledLevels>100,"SwshWildLevels_OnlyLevelsScaledAndClamped");
+        check(Enumerable.Range(0,pack.Count).Where(i=>i!=pack.Find("encount_symbol_"+(shield?"t":"k")+".bin")&&i!=pack.Find("encount_"+(shield?"t":"k")+".bin")).All(i=>pack.Read(i).AsSpan().SequenceEqual(leveled.Read(i))),"SwshWildLevels_OtherTablesUntouched");
+
         // Events (statics and gifts); the three starters keep form 0.
         foreach(var section in new[]{SwordShieldDataSection.Statics,SwordShieldDataSection.Gifts})
         {

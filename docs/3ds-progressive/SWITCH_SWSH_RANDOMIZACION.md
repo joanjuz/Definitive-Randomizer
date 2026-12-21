@@ -106,6 +106,13 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - «Quitar Dinamax a los entrenadores»: también borra la marca de Dinamax (bit 31 de `0x1C`, `CanDynamax` de pkNX), así que ningún entrenador dinamiza.
 - Las dos están desactivadas por defecto y las recetas anteriores no las incluyen. Comprobado en los archivos de Espada y Escudo; falta confirmar en el juego que el combate del estadio funciona sin Dinamax.
 
+### Naturalezas y EV de los entrenadores
+
+- El editor de entrenadores tiene el grupo «Naturalezas y EV» (de PokeFeur): «Randomizar naturalezas» (0) y «Randomizar EV (508 en total, máximo 252 por estadística)» (0).
+- La naturaleza es una de las 25. Los EV se reparten de 4 en 4 hasta 508, sin pasar de 252 en ninguna estadística.
+- Las recetas anteriores no cambian. Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
+
+
 ## Template de evoluciones
 
 - El editor de evoluciones de Espada/Escudo tiene el botón «Template de evoluciones» de 3DS. Por defecto usa `custom_balance_templates/evolutions_gen8.csv`, y acepta cualquier CSV con el mismo formato.
@@ -120,6 +127,20 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - Las rutas viajan con el historial y la receta, así que reproducirlas no necesita el CSV.
 - Las evoluciones por amistad y las nuevas de Gen8 (Sirfetch'd, Runerigus, Alcremie, Urshifu) se mantienen, igual que en el template de 3DS. Tampoco hay en 3DS una opción para conservar familias al randomizar evoluciones.
 
+### Evoluciones difíciles
+
+- Debajo de las opciones de 3DS, el editor de evoluciones de Espada/Escudo tiene el grupo «Evoluciones difíciles» (de PokeFeur):
+  - «Evoluciones por amistad → por nivel» (0) con su nivel (20). Amistad pasa a subir de nivel, la de día a nivel de día y la de noche a nivel de noche. Sylveon (afecto y tipo de movimiento) también.
+  - «Evoluciones especiales → por nivel» (0) con su nivel (35). Afecta a Belleza, lugares, consola invertida, Siniestro en el equipo, lluvia, golpes críticos, PS perdidos y girar.
+- Un método que ya tiene su propio nivel lo conserva (Inkay 30, Pancham 32, Goomy 50). No cambian los destinos, las torres de Urshifu, las piedras ni las evoluciones por nivel. No se aplica con «Evolucionar cada nivel».
+- Las recetas anteriores no cambian. Comprobado con la suite sintética; falta probarlo en el juego.
+
+## Niveles de salvajes
+
+- El editor de encuentros tiene el grupo «Niveles de salvajes» con «Nivel de los salvajes (%)» (100, de 1 a 1000), como el porcentaje de entrenadores.
+- Multiplica los niveles mínimo y máximo de las tablas de visibles y ocultos dentro de las zonas elegidas, con redondeo y límite de 1 a 100. Se aplica antes de sortear las especies, así que el BST progresivo usa el nivel final. Funciona también sin randomizar especies.
+- No cambia incursiones, estáticos ni regalos. Las recetas anteriores no tocan los niveles. Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
+
 ## Incursiones Dinamax
 
 - El editor de encuentros tiene el grupo «Incursiones Dinamax», con tres opciones: «Randomizar incursiones Dinamax» (0), «Mantener BST similar en incursiones» (1) e «Incluir legendarios en incursiones» (0).
@@ -129,8 +150,29 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
   - habilidad 1, 2 u oculta;
   - género aleatorio;
   - sin Gigamax.
-- No cambian las probabilidades por estrellas, los niveles, las recompensas ni las Aventuras Dinamax de Nieves de la Corona.
+- No cambian las probabilidades por estrellas ni los niveles.
 - Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
+
+### Recompensas de incursión
+
+- Mismo grupo, dos opciones más: «Randomizar recompensas de incursión (las DT siguen siendo DT)» (0) y «Quitar caramelos Exp. y raros de las recompensas» (0). Se pueden usar sin randomizar las especies.
+- Cambian solo `nest_hole_drop_rewards.bin` y `nest_hole_bonus_rewards.bin`, dentro de `data_table.gfpak`, como «Raid Rewards» de pkNX:
+  - cada objeto pasa a uno de la lista de objetos permitidos, y una DT pasa a otra DT;
+  - sin caramelos: los Caramelos Exp. XS a XL y los Caramelos Raros se cambian por otros objetos y nunca salen al randomizar; el resto queda igual.
+- Se conservan las probabilidades y cantidades por estrellas. El Caramelo Dinamax no se considera caramelo de experiencia.
+- Las recetas anteriores no tocan las recompensas. Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
+
+## Aventuras Dinamax
+
+- El editor de encuentros tiene el grupo «Aventuras Dinamax»: «Randomizar Aventuras Dinamax (los legendarios se mantienen)» (0) y «Mantener BST similar en Aventuras Dinamax» (1).
+- Cambia solo `bin/appli/chika/data_table/underground_exploration_poke.bin` (Nieves de la Corona), con las reglas de pkNX y algunas más seguras:
+  - los legendarios del final (captura única) no cambian;
+  - el resto pasa a especies presentes y no legendarias;
+  - forma solo donde la tabla tiene ese campo;
+  - sin Gigamax;
+  - los cuatro movimientos son los últimos que aprende por nivel a su nivel, y no entran especies con menos de cuatro.
+- Una fila guardada con menos de cuatro movimientos (Ditto) no tiene sitio para los otros y se deja como está.
+- Las recetas anteriores no la tocan. Comprobado en los archivos de Espada y Escudo, también exportando con el proyecto; falta probarlo en el juego.
 
 ## Perfiles
 

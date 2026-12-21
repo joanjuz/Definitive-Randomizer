@@ -19,6 +19,13 @@ public sealed record SwordShieldGameplayOptions(uint Seed, bool Trainers=false, 
     public SwordShieldFormOptions? Forms { get; init; }
     // W08: Max Raid Battles (nest_hole_encount.bin), as pkNX «Randomize Raids». Null = raids untouched.
     public SwordShieldRaidOptions? Raids { get; init; }
+    // C11: Max Raid rewards. Null = rewards untouched.
+    public SwordShieldRaidRewardOptions? RaidRewards { get; init; }
+    // C11: wild levels in percent (visible and hidden tables, inside the world scope), applied before the species so that
+    // Progressive BST follows the final level. Null or 100 = levels untouched.
+    public int? WildLevelPercent { get; init; }
+    // C11: Dynamax Adventures. Null = untouched.
+    public SwordShieldAdventureOptions? Adventures { get; init; }
     // 3DS Progressive Move Power (P4): trainer moves limited by power according to the final level. Null = moves untouched.
     public SwordShieldMovePowerOptions? MovePower { get; init; }
     public IReadOnlyList<string>? WorldScope {get;init;}
@@ -109,6 +116,7 @@ public static class SwordShieldGameplay
             int[] heldItems=AllowedItems.Where(i=>i>16).OrderBy(i=>i).ToArray();
             int[] classPool=extras is {RandomClass:true}?SwordShieldTrainerRules.ClassPool(paths.Select(p=>(int)BinaryPrimitives.ReadUInt16LittleEndian(Get(p.Replace("/trainer_poke/","/trainer_data/",StringComparison.Ordinal).Replace("trainer_poke_","trainer_data_",StringComparison.Ordinal)))),extras.IgnoreSpecialClasses):Array.Empty<int>();
             var powerFilter=options.MovePower is {} power?new pk3DS.Core.Randomizers.TrainerMovePowerFilter(power.Ranges,SwordShieldMovePower.MoveData(source)){GuaranteeOffensive=power.GuaranteeOffensive}:null;
+            if(powerFilter is not null&&!source.Keys.Any(k=>k.StartsWith("bin/pml/waza/",StringComparison.Ordinal)))throw new InvalidDataException("Progressive Move Power necesita los datos de movimientos.");
             byte[]? learnTable=powerFilter is null?null:Get(SwordShieldDataEditor.LearnPath);
             int? ConfiguredCap(IReadOnlyList<int> milestones)=>milestones.Select(m=>options.TrainerRules.Levels.FirstOrDefault(l=>l.TrainerId==m)?.Level).Where(l=>l is not null).Min();
             foreach(string path in paths)
@@ -202,15 +210,41 @@ public static class SwordShieldGameplay
             }
             if(powerFilter is not null){powerFilter.ThrowIfBlocked();foreach(string line in powerFilter.Diagnostics.Details.Take(20))warnings.Add("Progressive Move Power: "+line);}
         }
-        if(options.VisibleEncounters||options.HiddenEncounters||options.Raids is not null)
+        if(options.VisibleEncounters||options.HiddenEncounters||options.Raids is not null||options.RaidRewards is not null||options.WildLevelPercent is not (null or 100))
         {
             byte[] archive=Get(EncountersPath);var pack=new SwitchGfPack(archive);var members=new Dictionary<int,byte[]>();
+            if(options.WildLevelPercent is int percent&&percent!=100)
+            {
+                if(percent is <1 or >1000)throw new InvalidDataException("Porcentaje de nivel de salvajes fuera de rango.");
+                foreach(bool visible in new[]{true,false})
+                {
+                    string member=(visible?"encount_symbol_":"encount_")+(shield?"t":"k")+".bin";int index=pack.Find(member);
+                    if(index<0)throw new InvalidDataException("No se encontró "+member);
+                    var fb=new SwitchFlatBuffer(pack.Read(index));int zoneIndex=0;var seen=new HashSet<int>();
+                    foreach(int zone in fb.Tables(fb.Root,1,true))
+                    {
+                        int weather=0;foreach(int sub in fb.Tables(zone,1,true))
+                        {
+                            if(options.WorldScope is null||options.WorldScope.Contains($"{member}/{zoneIndex}/{weather}"))
+                                foreach(var (field,name) in new[]{(0,"Nivel mínimo"),(1,"Nivel máximo")})
+                                {
+                                    int at=fb.Field(sub,field,1);if(at<0||!seen.Add(at)||fb.Data[at]==0)continue;
+                                    int before=fb.Data[at],after=Math.Clamp((int)Math.Round(before*percent/100.0,MidpointRounding.AwayFromZero),1,100);
+                                    if(after==before)continue;Change(EncountersPath,$"{member} · zona {zoneIndex} · clima {weather}",name,before,after);fb.Data[at]=(byte)after;
+                                }
+                            weather++;
+                        }
+                        zoneIndex++;
+                    }
+                    members[index]=fb.Data;
+                }
+            }
             foreach(bool visible in new[]{true,false})
             {
                 if(visible?!options.VisibleEncounters:!options.HiddenEncounters)continue;
                 string member=(visible?"encount_symbol_":"encount_")+(shield?"t":"k")+".bin";int index=pack.Find(member);
                 if(index<0)throw new InvalidDataException("No se encontró "+member);
-                var memberData=pack.Read(index);var fb=new SwitchFlatBuffer(options.FillEmptyEncounters?SwordShieldEncounterExpansion.Materialize(memberData,member,options.WorldScope):memberData);var visited=new HashSet<int>();int zoneIndex=0;
+                var memberData=members.TryGetValue(index,out var scaled)?scaled:pack.Read(index);var fb=new SwitchFlatBuffer(options.FillEmptyEncounters?SwordShieldEncounterExpansion.Materialize(memberData,member,options.WorldScope):memberData);var visited=new HashSet<int>();int zoneIndex=0;
                 foreach(int zone in fb.Tables(fb.Root,1,true))
                 {
                     int weather=0;foreach(int sub in fb.Tables(zone,1,true))
@@ -269,7 +303,63 @@ public static class SwordShieldGameplay
                 }
                 members[nest]=fb.Data;
             }
+            if(options.RaidRewards is {} rewards&&(rewards.Randomize||rewards.NoExpCandies))
+            {
+                int[] trs=Enumerable.Range(SwordShieldRaidRewardOptions.FirstTr,SwordShieldRaidRewardOptions.LastTr-SwordShieldRaidRewardOptions.FirstTr+1).ToArray();
+                int[] others=AllowedItems.Where(i=>!SwordShieldRaidRewardOptions.IsTr(i)&&!(rewards.NoExpCandies&&SwordShieldRaidRewardOptions.IsExpCandy(i))).OrderBy(i=>i).ToArray();
+                foreach(string member in SwordShieldRaidRewardOptions.Members)
+                {
+                    int index=pack.Find(member);if(index<0)throw new InvalidDataException("No se encontró "+member);
+                    var fb=new SwitchFlatBuffer(pack.Read(index));int table=0;
+                    foreach(int rewardTable in fb.Tables(fb.Root,0,true))
+                    {
+                        int entryIndex=0;
+                        foreach(int entry in fb.Tables(rewardTable,1,true))
+                        {
+                            int at=fb.Field(entry,1);string location=$"{member} · tabla {table} · objeto {entryIndex}",key=$"raid-reward/{member}/{table}/{entryIndex}";entryIndex++;
+                            if(at<0)continue;int before=fb.I32(at);if(before<=0)continue;
+                            bool candy=rewards.NoExpCandies&&SwordShieldRaidRewardOptions.IsExpCandy(before);
+                            if(!rewards.Randomize&&!candy)continue;
+                            int[] choices=SwordShieldRaidRewardOptions.IsTr(before)?trs:others;
+                            int after=choices[Pick(options.Seed,key,choices.Length)];if(after==before)continue;
+                            Change(EncountersPath,location,"Objeto",before,after);BinaryPrimitives.WriteInt32LittleEndian(fb.Data.AsSpan(at),after);
+                        }
+                        table++;
+                    }
+                    members[index]=fb.Data;
+                }
+            }
             var output=pack.Rewrite(members);if(!output.AsSpan().SequenceEqual(archive))files.Add(EncountersPath,output);
+        }
+        if(options.Adventures is {} adventures)
+        {
+            string path=SwordShieldAdventureOptions.Path;var fb=new SwitchFlatBuffer(Get(path));byte[] learnTable=Get(SwordShieldDataEditor.LearnPath);
+            var byLevel=new Dictionary<int,SwordShieldPersonalEntry[]>();
+            var adventurePool=pool.Where(e=>!SwordShieldEvolutions.IsLegend(e.Species)&&!SwordShieldEvolutions.IsMythical(e.Species)).ToArray();
+            int[] Moves(int species,int form,int level)=>SwordShieldMovePower.Natural(SwordShieldMovePower.LearnedUpTo(learnTable,presentForms.TryGetValue((species,form),out var e)?e.Index:presentForms.TryGetValue((species,0),out var b)?b.Index:species,level));
+            int row=0;
+            foreach(int entry in fb.Tables(fb.Root,0,true))
+            {
+                string location=$"Aventura Dinamax · Pokémon {row}",key=$"adventure/{row}";row++;
+                int singleAt=fb.Field(entry,0,1);if(singleAt>=0&&fb.Data[singleAt]!=0)continue;
+                int speciesAt=fb.Field(entry,8),levelAt=fb.Field(entry,7),gmaxAt=fb.Field(entry,4),formAt=fb.Field(entry,3,1);
+                var moveAt=Enumerable.Range(21,4).Select(f=>fb.Field(entry,f)).ToArray();
+                if(speciesAt<0||levelAt<0||moveAt.Any(a=>a<0))continue;
+                int before=fb.I32(speciesAt),level=fb.I32(levelAt);if(before<=0||before>898||level is <1 or >100)continue;
+                if(!byLevel.TryGetValue(level,out var candidates))byLevel[level]=candidates=adventurePool.Where(e=>Moves(e.Species,0,level).All(m=>m>0)).ToArray();
+                if(adventures.SimilarBst&&personalTable.Read(before) is var original){int distance=candidates.Min(e=>Math.Abs(e.BST-original.BST));int tolerance=Math.Max(distance,Math.Max(1,original.BST/5));candidates=candidates.Where(e=>Math.Abs(e.BST-original.BST)<=tolerance).ToArray();}
+                if(candidates.Length==0)throw new InvalidDataException("No hay especies para las Aventuras Dinamax.");
+                int after=candidates[Pick(options.Seed,key,candidates.Length)].Species;
+                int form=formAt<0?0:SwordShieldForms.Pick(after,presentForms,options.Forms,n=>Pick(options.Seed,key+"/form",n));
+                if(Moves(after,form,level).Any(m=>m==0))form=0;
+                Change(path,location,"Especie",before,after);BinaryPrimitives.WriteInt32LittleEndian(fb.Data.AsSpan(speciesAt),after);
+                if(formAt>=0){Change(path,location,"Forma",fb.Data[formAt],form);fb.Data[formAt]=(byte)form;}
+                if(gmaxAt>=0){Change(path,location,"Gigantamax",fb.I32(gmaxAt),1);BinaryPrimitives.WriteInt32LittleEndian(fb.Data.AsSpan(gmaxAt),1);}
+                int[] moves=Moves(after,form,level);
+                for(int m=0;m<4;m++){Change(path,location,"Movimiento "+(m+1),fb.I32(moveAt[m]),moves[m]);BinaryPrimitives.WriteInt32LittleEndian(fb.Data.AsSpan(moveAt[m]),moves[m]);}
+                slots++;
+            }
+            if(!fb.Data.AsSpan().SequenceEqual(Get(path)))files.Add(path,fb.Data);
         }
         if(options.VisibleItems||options.HiddenItems)
         {
