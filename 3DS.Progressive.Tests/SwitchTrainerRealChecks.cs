@@ -59,6 +59,18 @@ internal static class SwitchTrainerRealChecks
             &&Teams(classes).Any(t=>U16(t.Header,0)!=U16(source[$"bin/trainer/trainer_data/trainer_data_{t.Id:000}.bin"],0)),"SwshTrainers_RandomClassesSafeAndSpecialKept");
 
         var world=new Dictionary<string,byte[]>(StringComparer.Ordinal){[SwordShieldGameplay.EncountersPath]=File.ReadAllBytes(R(SwordShieldGameplay.EncountersPath))};
+        // 3DS Progressive Move Power: every damaging move inside the row of the final level; natural moves included.
+        source[SwordShieldDataEditor.LearnPath]=File.ReadAllBytes(R(SwordShieldDataEditor.LearnPath));
+        var moveData=SwordShieldMovePower.MoveData(source);var powerFilter=new pk3DS.Core.Randomizers.TrainerMovePowerFilter(pk3DS.Core.Randomizers.TrainerMovePowerTable.Default,moveData);
+        var powered=SwordShieldGameplay.Generate(source,personal,shield,new SwordShieldGameplayOptions(21,Trainers:true){RandomizeTrainerSpecies=true,MovePower=SwordShieldMovePowerOptions.Default});
+        var poweredTeams=new Dictionary<string,byte[]>(source);foreach(var p in powered.Files())poweredTeams[p.Key]=p.Value;
+        var poweredMons=Teams(poweredTeams).SelectMany(t=>Mons(t.Team)).ToArray();
+        check(moveData.Count>800&&moveData[33]?.Power==40&&moveData[33].Category==1,"SwshMovePower_ReadsMoveData");
+        check(poweredMons.Length>1000&&poweredMons.All(m=>Enumerable.Range(0,4).Select(i=>(int)U16(m,0x12+i*2)).Where(v=>v>0).All(v=>powerFilter.Allows(v,U16(m,0x0A)))),"SwshMovePower_AllMovesInsideTheLevelRow");
+        byte[] learnTable=source[SwordShieldDataEditor.LearnPath];int Entry(byte[] m)=>entries.TryGetValue((U16(m,0x0C),U16(m,0x0E)),out var e)?e.Index:entries[(U16(m,0x0C),0)].Index;
+        var implicitMons=poweredMons.Where(m=>Enumerable.Range(0,4).All(i=>U16(m,0x12+i*2)==0)).ToArray();
+        check(implicitMons.All(m=>SwordShieldMovePower.Natural(SwordShieldMovePower.LearnedUpTo(learnTable,Entry(m),U16(m,0x0A))).Where(v=>v>0).All(v=>powerFilter.Allows(v,U16(m,0x0A)))),"SwshMovePower_NaturalMovesOfEmptySetsInsideTheRow");
+        check(!SwordShieldGameplay.Generate(source,personal,shield,new SwordShieldGameplayOptions(21,Trainers:true){RandomizeTrainerSpecies=true}).Changes.Any(c=>c.Field.StartsWith("Movimiento ",StringComparison.Ordinal)),"SwshMovePower_OffLeavesMoves");
         var wild=SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(21,VisibleEncounters:true,HiddenEncounters:true){SpeciesFilter=new SwordShieldSpeciesFilter(1<<8,false,false)});
         var wildSpecies=wild.Changes.Where(c=>c.Field=="Especie").Select(c=>c.After).ToArray();
         check(wildSpecies.Length>100&&wildSpecies.All(x=>SwordShieldEvents.Generation(x)==8&&!SwordShieldEvolutions.IsLegend(x)&&!SwordShieldEvolutions.IsMythical(x)),"SwshWild_GenerationAndLegendFilters");

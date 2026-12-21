@@ -132,6 +132,13 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - No cambian las probabilidades por estrellas, los niveles, las recompensas ni las Aventuras Dinamax de Nieves de la Corona.
 - Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
 
+## Progressive Move Power
+
+- La pestaña «Movimientos y reglas» de Entrenadores tiene las mismas opciones que en 3DS: «Progressive Move Power», con la tabla editable de potencia por nivel, y «Garantizar al menos un movimiento ofensivo».
+- El filtro es el mismo que en 3DS y usa los datos de movimientos de la extracción, con los cambios de la sesión incluidos.
+- Un Pokémon sin movimientos usa en el juego sus cuatro últimos movimientos aprendidos: el filtro trabaja sobre esos y, si alguno se sale de la tabla, escribe el conjunto final.
+- Sin la opción, las recetas anteriores no cambian.
+
 ## Estado del cierre (SWSH-010)
 
 Paridad con el randomizador de 3DS que se puede hacer con los datos del juego:
