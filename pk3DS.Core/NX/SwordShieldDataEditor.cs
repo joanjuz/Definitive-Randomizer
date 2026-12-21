@@ -17,6 +17,8 @@ public sealed record SwordShieldDataCell(string Resource,int Entry,int Slot,stri
 }
 public sealed record SwordShieldDataEdit(string Key,int Value);
 public sealed record SwordShieldDataChange(string Resource,string Location,string Field,int Before,int After);
+public sealed record SwordShieldShopOptions(bool Random=true,bool ProtectX=true,bool BanCapsule=false);
+public sealed record SwordShieldItemOptions(int PriceScale=100,bool OnlyPaid=true);
 public sealed record SwordShieldDataOptions(uint Seed,bool RemoveTradeEvolutions=false,int CompatibilityPercent=50,bool RandomTypes=true,bool RandomCategories=true,bool SimilarBst=false,bool ThreeStageStarters=false,bool SpecialShopsOnly=false) {public IReadOnlyList<int>? SpecialShopEntries {get;init;}public IReadOnlyList<int>? StarterEntries {get;init;}
     // SWSH-003: the evolution engines of the 3DS view. Null keeps the earlier randomizer (terminal destinations), so old recipes replay the same.
     public SwordShieldEvolutionOptions? Evolution {get;init;}
@@ -28,6 +30,10 @@ public sealed record SwordShieldDataOptions(uint Seed,bool RemoveTradeEvolutions
     public SwordShieldEventOptions? Event {get;init;}
     // Machines with the 3DS choices (TM Sanity, Follow Evolutions, for TMs/TRs and tutors). Null keeps the earlier percent randomizer.
     public SwordShieldMachineOptions? Machines {get;init;}
+    // Shops with the 3DS choices: X items (55–62) kept, Ability Capsule (645) replaced. Null keeps the earlier randomizer.
+    public SwordShieldShopOptions? Shops {get;init;}
+    // Items with the 3DS «Economía» choices: price multiplier rounded to 10, optionally only priced items. Null keeps the earlier randomizer.
+    public SwordShieldItemOptions? Items {get;init;}
     // Level Up options of the 3DS view (SwordShieldLearnsets.Randomize). The defaults keep the original randomizer, so old templates replay the same.
     public int LearnStabPercent {get;init;}=-1;
     public int LearnExpandTo {get;init;}
@@ -175,6 +181,25 @@ public static class SwordShieldDataEditor
         // Conservative DLC gift protection until their species-dependent story scripts are validated.
         var protectedGifts=section==SwordShieldDataSection.Gifts?rows.Where(c=>c.Field=="Especie"&&c.Value is 891 or 896 or 897).Select(c=>c.Entry).ToHashSet():new HashSet<int>();
         var specialShops=section==SwordShieldDataSection.Shops&&options.SpecialShopsOnly?(options.SpecialShopEntries??SwordShieldShopClassification.SpecialShopIds(files[ShopPath])).ToHashSet():null;
+        if(options.Shops is {} shop&&section==SwordShieldDataSection.Shops)
+        {
+            var allowed=Enumerable.Range(1,1607).Where(SwordShieldGameplay.IsAllowedItem).Where(i=>!shop.BanCapsule||i!=645).ToArray();var shopEdits=new Dictionary<string,int>();
+            foreach(var c in rows)
+            {
+                if(specialShops is not null&&!specialShops.Contains(c.Entry)||!SwordShieldGameplay.IsAllowedItem(c.Value))continue;
+                bool banned=shop.BanCapsule&&c.Value==645;
+                if(!banned&&(!shop.Random||shop.ProtectX&&c.Value is >=55 and <=62))continue;
+                var candidates=allowed.Where(i=>i!=c.Value).ToArray();shopEdits[c.Key]=candidates[Pick(c.Key,candidates.Length)];
+            }
+            return Edit(section,files,personal,shopEdits.Select(p=>new SwordShieldDataEdit(p.Key,p.Value)).ToArray());
+        }
+        if(options.Items is {} item&&section==SwordShieldDataSection.Items)
+        {
+            if(item.PriceScale is <10 or >500)throw new ArgumentOutOfRangeException(nameof(options));var itemEdits=new Dictionary<string,int>();
+            foreach(var c in rows.Where(c=>c.Field=="Precio"&&(c.Value>0||!item.OnlyPaid)))
+            {int price=(int)Math.Clamp(Math.Round(c.Value*item.PriceScale/100.0/10)*10,0,c.Max);if(price!=c.Value)itemEdits[c.Key]=price;}
+            return Edit(section,files,personal,itemEdits.Select(p=>new SwordShieldDataEdit(p.Key,p.Value)).ToArray());
+        }
         if(options.Machines is {} machine&&section==SwordShieldDataSection.Machines)
         {
             var values=rows.ToDictionary(c=>c.Key,c=>c.Value);

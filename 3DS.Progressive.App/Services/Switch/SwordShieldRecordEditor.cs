@@ -71,7 +71,12 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
         SwordShieldDataSection.Moves=>new[]{new EditorGroup("Movimientos",new[]{Flag("Types","Tipos de movimientos",true),Flag("Categories","Categoría física/especial (conservar movimientos de estado)",true)})},
         // The 3DS static/gift/trade editor groups, with the choices that apply to each Sword/Shield event table.
         SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades=>EventOptions(_section),
-        SwordShieldDataSection.Shops=>new[]{new EditorGroup("Tiendas",new[]{Flag("Enabled","Randomizar tiendas",false),Flag("SpecialShopsOnly","Solo randomizar tiendas especiales",true)})},
+        // The 3DS shop editor «Randomización» and «Restricciones» choices that exist in Sword/Shield (no BP, candies, vitamins or Mega Stones).
+        SwordShieldDataSection.Shops=>new[]{new EditorGroup("Randomización",new[]{Flag("Enabled","Randomizar tiendas",false),Flag("SpecialShopsOnly","Solo tiendas especiales",true),Flag("ProtectX","Conservar objetos X",true)}),
+            new EditorGroup("Restricciones",new[]{Flag("BanCapsule","Prohibir Cápsula Habilidad",false)})},
+        // The 3DS item editor «Economía» group, plus the earlier Switch price randomizer.
+        SwordShieldDataSection.Items=>new[]{new EditorGroup("Economía",new[]{new EditorField("PriceScale","Multiplicador de precios (%)",100,10,500),Flag("OnlyPaid","Modificar solo objetos con precio mayor que cero",true)}),
+            new EditorGroup("Precios aleatorios",new[]{Flag("Enabled","Randomizar precios (1–50 000)",false)})},
         // The 3DS «Compatibilidad de MT» and tutor compatibility cards (Sanity, Follow Evolutions), plus the Switch percent randomizer.
         SwordShieldDataSection.Machines=>new[]{new EditorGroup("Compatibilidad de MT",new[]{Flag("Sanity","TM Sanity · movimientos aprendidos por nivel",false),Flag("Follow","TM Follow Evolutions · heredar compatibilidad",false)}),
             new EditorGroup("Compatibilidad de tutores",new[]{Flag("TutorSanity","Tutor Sanity · compatibilidad por nivel",false),Flag("TutorFollow","Follow Evolutions · heredar compatibilidad",false)}),
@@ -114,6 +119,9 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
         EditorValues.Validate(RandomOptions,options);uint seed=SwitchSeed.New32()&int.MaxValue;bool enabled=options.GetValueOrDefault("Enabled")==1||options.GetValueOrDefault("Trade")==1||options.GetValueOrDefault("Types")==1||options.GetValueOrDefault("Categories")==1;
         var config=new SwordShieldDataOptions(seed,options.GetValueOrDefault("Trade")==1,options.GetValueOrDefault("Percent",50),options.GetValueOrDefault("Types")==1,options.GetValueOrDefault("Categories")==1,options.GetValueOrDefault("SimilarBST")==1,options.GetValueOrDefault("ThreeStage")==1,options.GetValueOrDefault("SpecialShopsOnly",1)==1);
         if(_section is SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades){enabled=true;config=config with{Event=EventConfig(options)};}
+        if(_section==SwordShieldDataSection.Shops){enabled=true;config=config with{Shops=new(options["Enabled"]==1,options["ProtectX"]==1,options["BanCapsule"]==1)};}
+        // Items: the 3DS multiplier, unless the earlier random prices are chosen (they replace every price, as before).
+        if(_section==SwordShieldDataSection.Items&&options["Enabled"]==0){enabled=true;config=config with{Items=new(options["PriceScale"],options["OnlyPaid"]==1)};}
         if(_section==SwordShieldDataSection.Machines){enabled=true;config=config with{Machines=new(options["Enabled"]==1,options["Sanity"]==1,options["Follow"]==1,options["TutorSanity"]==1,options["TutorFollow"]==1)};}
         if(_section==SwordShieldDataSection.Moves)config=metronome?new SwordShieldDataOptions(seed){Metronome=true}:config with{ClassicMoves=true};
         enabled|=metronome;
