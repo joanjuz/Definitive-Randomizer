@@ -15,6 +15,7 @@ internal static class SwitchEditorParityChecks
         Moves(check,personal);
         Events(check);
         Machines(check);
+        Trainers(check);
     }
 
     // Moves: 3DS «Randomizar movimientos» (types; physical/special only, status kept; Struggle/Curse protected) and «Modo Metrónomo».
@@ -65,6 +66,28 @@ internal static class SwitchEditorParityChecks
             check(restored["SimilarBST"]==1&&restored["G8"]==1&&restored["BST"]==30,"SwshEvents_OldTemplatesStillImport");
             var proposal=editor.Preview(EditorValues.Flatten(editor.RandomOptions),editor.Entries.Select(e=>e.Id).ToArray());
             check(proposal.Changes.All(c=>c.Field is "Especie" or "Forma" or "Gigantamax" or "Nivel"),"SwshEvents_EditorPreviewUsesTheEventEngine");
+        }
+        finally{try{Directory.Delete(temp,true);}catch(IOException){}}
+    }
+    // Trainers: the 3DS (pk3DS SMTE) groups and labels; recipes keep the chosen options for replay.
+    private static void Trainers(Action<bool,string> check)
+    {
+        string temp=Path.Combine(Path.GetTempPath(),"swsh-trainers-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            string root=SwordShieldChecks.Fixture(temp,"Espada");foreach(var p in SwitchParityChecks.Inputs()){string path=Path.Combine(root,"romfs",p.Key);Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllBytes(path,p.Value);}
+            var project=SwordShieldProject.Open(root);var editor=new SwordShieldRecordEditor(project,SwordShieldDataSection.TrainerTeams);
+            var names=editor.RandomOptions.Select(g=>g.Name).ToArray();
+            check(names.Take(3).SequenceEqual(["Pokémon y equipos","Estadísticas y movimientos","Clase, regalos e IA"]),"SwshTrainers_EditorShowsThe3dsGroups");
+            var fields=editor.RandomOptions.SelectMany(g=>g.Fields).ToDictionary(f=>f.Key);
+            check(fields["CHK_G8"].Label=="Generación 8"&&fields["CHK_L"].Label=="Legendarios del juego"&&fields["CHK_MaxDiffPKM"].Label=="IV al máximo"&&fields["CHK_MaxDiffPKM"].Value==1&&fields["CHK_RandomClass"].Value==0
+                &&fields["NUD_Shiny"].Value==3&&fields["CHK_RandomAbilities"].Label=="Randomizar habilidades (1, 2 u oculta)","SwshTrainers_EditorShowsThe3dsLabelsAndDefaults");
+            var values=EditorValues.Flatten(editor.RandomOptions);values["Species"]=0;
+            var proposal=editor.Preview(values,editor.Entries.Select(e=>e.Id).ToArray());
+            check(!project.HasChanges&&proposal.Changes.Any(c=>c.Field=="IV")&&proposal.Changes.Any(c=>c.Field=="IA"),"SwshTrainers_PreviewUsesThe3dsOptions");
+            editor.Apply(proposal);var recipe=project.CaptureGlobal();var fresh=SwordShieldProject.Open(root);fresh.ApplyGlobal(fresh.PreviewGlobal(recipe));
+            var replayed=fresh.GameplayHistory.Single().Options;
+            check(replayed.TrainerExtras is {MaxIVs:true,MaxAI:true,RandomClass:false}&&replayed.SpeciesFilter is {Generations:0x1FE},"SwshTrainers_RecipeKeepsTheOptions");
         }
         finally{try{Directory.Delete(temp,true);}catch(IOException){}}
     }

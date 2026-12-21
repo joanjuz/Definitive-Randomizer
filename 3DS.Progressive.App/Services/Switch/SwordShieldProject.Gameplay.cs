@@ -75,6 +75,11 @@ internal sealed partial class SwordShieldProject
             if(options.TrainerRules.NeedsMoves)foreach(var pair in LoadData(SwordShieldDataSection.Learnsets))input[pair.Key]=pair.Value;
             if(options.TrainerRules.SmartItems)foreach(var pair in LoadData(SwordShieldDataSection.Items))input[pair.Key]=pair.Value;
         }
+        if(options.Trainers&&options.TrainerExtras is {} extras)
+        {
+            if(extras.NeedsEvolutions)foreach(var pair in LoadData(SwordShieldDataSection.Evolutions))input[pair.Key]=pair.Value;
+            if(extras.NeedsMoves)foreach(var pair in LoadData(SwordShieldDataSection.Moves))input.TryAdd(pair.Key,pair.Value);
+        }
         if(options.VisibleEncounters||options.HiddenEncounters)Load(SwordShieldGameplay.EncountersPath);
         if(options.VisibleItems||options.HiddenItems||options.FieldTms){Load(SwordShieldGameplay.PlacementPath);Load(SwordShieldGameplay.ItemHashesPath);}
         var result=SwordShieldGameplay.Generate(input,_draft,Identity.TitleId=="01008DB008C2C000",options);VerifySource();

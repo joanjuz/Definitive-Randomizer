@@ -11,6 +11,10 @@ namespace pk3DS.Core.NX;
 public sealed record SwordShieldGameplayOptions(uint Seed, bool Trainers=false, bool VisibleEncounters=false, bool HiddenEncounters=false, bool VisibleItems=false, bool HiddenItems=false, bool SimilarBst=true)
 {
     public bool FieldTms { get; init; }
+    // 3DS trainer randomizer options (null keeps the earlier Switch behaviour, so old recipes replay the same).
+    public SwordShieldTrainerExtras? TrainerExtras { get; init; }
+    // 3DS species sources (generations, game/event legends) for trainers and encounters. Null = every present species.
+    public SwordShieldSpeciesFilter? SpeciesFilter { get; init; }
     public IReadOnlyList<string>? WorldScope {get;init;}
     public IReadOnlyList<int>? TrainerScope { get; init; }
     public bool FillEmptyEncounters {get;init;}
@@ -51,9 +55,11 @@ public static class SwordShieldGameplay
         var personalTable=new SwordShieldPersonalTable(personal);
         var pool=personalTable.Entries().Where(e=>e.Form==0&&e.Species>0).OrderBy(e=>e.Species).ToArray();
         if(pool.Length==0)throw new InvalidDataException("No hay especies base presentes.");
+        // 3DS species sources (generations, game and event legends), when chosen.
+        if(options.SpeciesFilter is {} filter){pool=pool.Where(e=>filter.Allows(e.Species)).ToArray();if(pool.Length==0)throw new InvalidDataException("El filtro de generaciones y legendarios no deja especies.");}
         var files=new Dictionary<string,byte[]>(StringComparer.Ordinal);var changes=new List<SwordShieldGameplayChange>();var warnings=new List<string>();int slots=0,skipped=0;
         byte[] Get(string path)=>source.TryGetValue(path,out var data)?data:throw new FileNotFoundException("Falta el recurso de esta sección: "+path);
-        int PickSpecies(int before,string key,int level)
+        int PickSpecies(int before,string key,int level,int type=-1)
         {
             var original=before>0?personalTable.Read(before):pool[0];var candidates=pool;
             if(options.ProgressiveBst)
@@ -67,6 +73,7 @@ public static class SwordShieldGameplay
                 int distance=pool.Min(e=>Math.Abs(e.BST-original.BST));int tolerance=Math.Max(distance,Math.Max(1,original.BST/5));
                 candidates=pool.Where(e=>Math.Abs(e.BST-original.BST)<=tolerance).ToArray();
             }
+            if(type>=0){var typed=candidates.Where(e=>e.Values[(int)SwordShieldField.Type1]==type||e.Values[(int)SwordShieldField.Type2]==type).ToArray();if(typed.Length>0)candidates=typed;}
             return candidates[Pick(options.Seed,key,candidates.Length)].Species;
         }
         void Change(string path,string location,string field,int before,int after){if(before!=after)changes.Add(new(path,location,field,before,after));}
@@ -81,19 +88,40 @@ public static class SwordShieldGameplay
             int? OriginalAce(int trainer)=>originalAces.TryGetValue(trainer,out int a)&&a>0?a:null;
             var story=options.TrainerRules.StoryScaling?pk3DS.Core.Randomizers.TrainerStoryProfile.Load("SWSH"):null;
             if(story is not null&&!story.Matches(OriginalAce))story=null;
+            var extras=options.TrainerExtras;
+            var entryMap=personalTable.Entries().GroupBy(e=>(e.Species,e.Form)).ToDictionary(g=>g.Key,g=>g.First());
+            var evolutionMap=extras is {NeedsEvolutions:true}?SwordShieldTrainerRules.EvolutionMap(SwordShieldDataEditor.Read(SwordShieldDataSection.Evolutions,source,personal)):null;
+            int[] damaging=extras is {NeedsMoves:true}?SwordShieldDataEditor.Read(SwordShieldDataSection.Moves,source,personal).GroupBy(c=>c.Entry).Where(g=>g.Key is not (SwordShieldTrainerRules.DragonRage or SwordShieldTrainerRules.SonicBoom)&&g.First(c=>c.Field=="Categoría").Value!=0&&g.First(c=>c.Field=="Potencia").Value>0).Select(g=>g.Key).Intersect(SwordShieldDataEditor.UsableMoves(source)).OrderBy(m=>m).ToArray():Array.Empty<int>();
+            int[] heldItems=AllowedItems.Where(i=>i>16).OrderBy(i=>i).ToArray();
+            int[] classPool=extras is {RandomClass:true}?SwordShieldTrainerRules.ClassPool(paths.Select(p=>(int)BinaryPrimitives.ReadUInt16LittleEndian(Get(p.Replace("/trainer_poke/","/trainer_data/",StringComparison.Ordinal).Replace("trainer_poke_","trainer_data_",StringComparison.Ordinal)))),extras.IgnoreSpecialClasses):Array.Empty<int>();
             int? ConfiguredCap(IReadOnlyList<int> milestones)=>milestones.Select(m=>options.TrainerRules.Levels.FirstOrDefault(l=>l.TrainerId==m)?.Level).Where(l=>l is not null).Min();
             foreach(string path in paths)
             {
                 int id=int.Parse(Path.GetFileNameWithoutExtension(path).Split('_').Last());if(options.TrainerScope is not null&&!options.TrainerScope.Contains(id))continue;
                 var data=Get(path);var header=Get(path.Replace("/trainer_poke/","/trainer_data/",StringComparison.Ordinal).Replace("trainer_poke_","trainer_data_",StringComparison.Ordinal));
                 if(header.Length!=20||data.Length%32!=0||header[3]>6)throw new InvalidDataException("Equipo de entrenador inválido: "+path);
+                string headerPath=path.Replace("/trainer_poke/","/trainer_data/",StringComparison.Ordinal).Replace("trainer_poke_","trainer_data_",StringComparison.Ordinal);
+                byte[] EditHeader(){if(!files.TryGetValue(headerPath,out var edited)){edited=(byte[])header.Clone();files[headerPath]=edited;}return edited;}
                 int count=header[3];if(count==0)continue;
                 if(data.Length!=count*32)throw new InvalidDataException("El tamaño del equipo no coincide con trainer_data: "+path);
                 // Mandatory early Hop variants can start with only the player starter; their scripts do not guard double battles.
                 // Doubles start after the first gym: teams no stronger than the first leader stay single, as the player may still have one Pokémon.
                 if(id is not (>=4 and <=9)&&options.TrainerRules.DoubleBattleChance>0&&header[2]==0&&count>=2&&TeamLevel(data,count)>firstGymLevel&&Pick(options.Seed,path+"/double-battle",100)<options.TrainerRules.DoubleBattleChance)
                 {
-                    string headerPath=path.Replace("/trainer_poke/","/trainer_data/",StringComparison.Ordinal).Replace("trainer_poke_","trainer_data_",StringComparison.Ordinal);var doubleHeader=(byte[])header.Clone();doubleHeader[2]=1;files.Add(headerPath,doubleHeader);Change(headerPath,"Entrenador #"+id,"Combate doble",0,1);
+                    EditHeader()[2]=1;Change(headerPath,"Entrenador #"+id,"Combate doble",0,1);
+                }
+                var originalTeam=data;int theme=extras is {TypeTheme:true}?Pick(options.Seed,path+"/theme",18):-1;
+                // «6 Pokémon para entrenadores importantes» (3 in multi battles): new members at the team's average level, without moves (the game uses level-up moves).
+                if(extras is {SixPokemon:true}&&SwordShieldTrainerRules.Important.Contains(id)&&count<SwordShieldTrainerRules.TeamTarget(id))
+                {
+                    int target=SwordShieldTrainerRules.TeamTarget(id);var grown=new byte[target*32];data.CopyTo(grown,0);
+                    int average=(int)Math.Round(Enumerable.Range(0,count).Average(s=>BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(s*32+10))));int last=BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan((count-1)*32+12));
+                    for(int s=count;s<target;s++)
+                    {
+                        var span=grown.AsSpan(s*32,32);data.AsSpan((count-1)*32,32).CopyTo(span);span[9]=0;for(int m=0;m<4;m++)BinaryPrimitives.WriteUInt16LittleEndian(span[(0x12+m*2)..],0);
+                        BinaryPrimitives.WriteUInt16LittleEndian(span[0x0A..],(ushort)average);BinaryPrimitives.WriteUInt16LittleEndian(span[0x0C..],(ushort)PickSpecies(last,path+"/extra/"+s,average,theme));BinaryPrimitives.WriteUInt16LittleEndian(span[0x0E..],0);
+                    }
+                    data=grown;EditHeader()[3]=(byte)target;Change(headerPath,"Entrenador #"+id,"Pokémon del equipo",count,target);count=target;
                 }
                 var output=(byte[])data.Clone();
                 int teamId=int.Parse(Path.GetFileNameWithoutExtension(path).Split('_').Last());
@@ -107,14 +135,37 @@ public static class SwordShieldGameplay
                     int trainerId=int.Parse(Path.GetFileNameWithoutExtension(path).Split('_').Last());
                     level=storyShift is int shift?Math.Clamp(level+shift,1,100):SwordShieldBattlePolicy.TrainerLevel(trainerId,level,options.TrainerRules);
                     BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+10),(ushort)level);
-                    int after=options.RandomizeTrainerSpecies?PickSpecies(before,path+"/"+i,level):before;slots++;string location=$"Equipo {Path.GetFileNameWithoutExtension(path)} · Pokémon {i+1} · nivel {level}";
+                    int after=options.RandomizeTrainerSpecies?PickSpecies(before,path+"/"+i,level,theme):before;slots++;string location=$"Equipo {Path.GetFileNameWithoutExtension(path)} · Pokémon {i+1} · nivel {level}";
                     BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+12),(ushort)after);BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+14),(ushort)(options.RandomizeTrainerSpecies?0:form));
                     Change(path,location,"Especie",before,after);Change(path,location,"Forma",form,options.RandomizeTrainerSpecies?0:form);
                     Change(path,location,"Nivel",BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(at+10)),level);
                     if(options.RandomizeTrainerSpecies&&(before!=after||form!=0)){Change(path,location,"Gigantamax",data[at+9],0);output[at+9]=0;}
+                    if(extras is {ForceFullyEvolved:true}&&evolutionMap is not null&&level>=extras.EvolveLevel)
+                    {
+                        int species=BinaryPrimitives.ReadUInt16LittleEndian(output.AsSpan(at+12)),current=BinaryPrimitives.ReadUInt16LittleEndian(output.AsSpan(at+14));int slot=i;
+                        var evolved=SwordShieldTrainerRules.Evolve(species,current,entryMap,evolutionMap,n=>Pick(options.Seed,path+"/"+slot+"/evolve",n));
+                        if(evolved!=(species,current)){BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+12),(ushort)evolved.Species);BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+14),(ushort)evolved.Form);Change(path,location,"Especie",before,evolved.Species);Change(path,location,"Forma",form,evolved.Form);if(output[at+9]!=0){Change(path,location,"Gigantamax",data[at+9],0);output[at+9]=0;}}
+                    }
                 }
                 SwordShieldBattlePolicy.ApplyTrainer(output,data,path,trainerContext,options,(field,slot,before,after)=>Change(path,$"Equipo {Path.GetFileNameWithoutExtension(path)} · Pokémon {slot+1}",field,before,after),warnings.Add);
-                if(!output.AsSpan().SequenceEqual(data))files.Add(path,output);
+                if(extras is not null)
+                {
+                    for(int i=0;i<count;i++)
+                    {
+                        var mon=output.AsSpan(i*32,32);string where=$"Equipo {Path.GetFileNameWithoutExtension(path)} · Pokémon {i+1}";uint ivBefore=BinaryPrimitives.ReadUInt32LittleEndian(mon[0x1C..]);int abilityBefore=(mon[0]>>4)&3,itemBefore=BinaryPrimitives.ReadUInt16LittleEndian(mon[0x10..]);
+                        SwordShieldTrainerRules.Stats(mon,extras,options.TrainerRules.SmartItems,(k,n)=>Pick(options.Seed,k,n),path+"/"+i,heldItems);
+                        uint ivAfter=BinaryPrimitives.ReadUInt32LittleEndian(mon[0x1C..]);if((ivBefore&0x3FFFFFFF)!=(ivAfter&0x3FFFFFFF))Change(path,where,"IV",(int)(ivBefore&0x3FFFFFFF),(int)(ivAfter&0x3FFFFFFF));
+                        Change(path,where,"Shiny",(int)(ivBefore>>30&1),(int)(ivAfter>>30&1));Change(path,where,"Habilidad",abilityBefore,(mon[0]>>4)&3);Change(path,where,"Objeto",itemBefore,BinaryPrimitives.ReadUInt16LittleEndian(mon[0x10..]));
+                        if(extras.NoFixedDamage&&damaging.Length>0)for(int m=0;m<4;m++){int move=BinaryPrimitives.ReadUInt16LittleEndian(mon[(0x12+m*2)..]);if(move is not (SwordShieldTrainerRules.DragonRage or SwordShieldTrainerRules.SonicBoom))continue;int replacement=damaging[Pick(options.Seed,path+"/"+i+"/fixed/"+m,damaging.Length)];BinaryPrimitives.WriteUInt16LittleEndian(mon[(0x12+m*2)..],(ushort)replacement);Change(path,where,"Movimiento "+(m+1),move,replacement);}
+                    }
+                    uint ai=BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(0x0C));
+                    if(extras.MaxAI&&(ai|SwordShieldTrainerRules.MaxAiFlags)!=ai){BinaryPrimitives.WriteUInt32LittleEndian(EditHeader().AsSpan(0x0C),ai|SwordShieldTrainerRules.MaxAiFlags);Change(headerPath,"Entrenador #"+id,"IA",(int)ai,(int)(ai|SwordShieldTrainerRules.MaxAiFlags));}
+                    int trainerClass=BinaryPrimitives.ReadUInt16LittleEndian(header);
+                    if(extras.RandomClass&&classPool.Length>0&&!SwordShieldTrainerRules.BlacklistedClasses.Contains(trainerClass)&&!(extras.IgnoreSpecialClasses&&SwordShieldTrainerRules.SpecialClasses.Contains(trainerClass)))
+                    {int chosen=classPool[Pick(options.Seed,path+"/class",classPool.Length)];if(chosen!=trainerClass){BinaryPrimitives.WriteUInt16LittleEndian(EditHeader(),(ushort)chosen);Change(headerPath,"Entrenador #"+id,"Clase",trainerClass,chosen);}}
+                }
+                if(files.TryGetValue(headerPath,out var finalHeader)&&finalHeader.AsSpan().SequenceEqual(header))files.Remove(headerPath);
+                if(!output.AsSpan().SequenceEqual(originalTeam))files.Add(path,output);
             }
         }
         if(options.VisibleEncounters||options.HiddenEncounters)

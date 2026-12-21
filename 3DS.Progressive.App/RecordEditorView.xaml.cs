@@ -420,6 +420,8 @@ public partial class RecordEditorView : UserControl
     private static readonly (string Parent,string[] Related)[] OptionDependencies=
     [
         ("CHK_ForceFullyEvolved",["NUD_ForceFullyEvolved"]),
+        ("CHK_RandomShiny",["NUD_Shiny"]),
+        ("CHK_RandomClass",["CHK_IgnoreSpecialClass"]),
         ("CHK_Damage",["NUD_Damage"]),
         ("CHK_STAB",["NUD_STAB"]),
         ("CHK_RandomDoubleBattles",["NUD_DoubleBattleChance"]),
