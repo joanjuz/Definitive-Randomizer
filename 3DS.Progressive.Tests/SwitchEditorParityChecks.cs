@@ -16,6 +16,7 @@ internal static class SwitchEditorParityChecks
         Events(check);
         Machines(check);
         Trainers(check);
+        EggMoves(check);
     }
 
     // Moves: 3DS «Randomizar movimientos» (types; physical/special only, status kept; Struggle/Curse protected) and «Modo Metrónomo».
@@ -91,6 +92,23 @@ internal static class SwitchEditorParityChecks
             editor.Apply(proposal);var recipe=project.CaptureGlobal();var fresh=SwordShieldProject.Open(root);fresh.ApplyGlobal(fresh.PreviewGlobal(recipe));
             var replayed=fresh.GameplayHistory.Single().Options;
             check(replayed.TrainerExtras is {MaxIVs:true,MaxAI:true,RandomClass:false}&&replayed.SpeciesFilter is {Generations:0x1FE},"SwshTrainers_RecipeKeepsTheOptions");
+        }
+        finally{try{Directory.Delete(temp,true);}catch(IOException){}}
+    }
+    // Egg Moves: the 3DS «Opciones originales»; the editor scope limits the tables even when they grow.
+    private static void EggMoves(Action<bool,string> check)
+    {
+        string temp=Path.Combine(Path.GetTempPath(),"swsh-egg-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            string root=SwordShieldChecks.Fixture(temp,"Espada");foreach(var p in SwitchParityChecks.Inputs()){string path=Path.Combine(root,"romfs",p.Key);Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllBytes(path,p.Value);}
+            string egg=Path.Combine(root,"romfs","bin","pml","tamagowaza");Directory.CreateDirectory(egg);
+            File.WriteAllBytes(Path.Combine(egg,"tamagowaza_0001.bin"),SwordShieldEggMoves.Write(1,[33]));File.WriteAllBytes(Path.Combine(egg,"tamagowaza_0002.bin"),SwordShieldEggMoves.Write(2,[33]));
+            var editor=new SwordShieldRecordEditor(SwordShieldProject.Open(root),SwordShieldDataSection.EggMoves);
+            check(editor.RandomOptions.Select(g=>g.Name+":"+string.Join(",",g.Fields.Select(f=>f.Label+"="+f.Value))).SequenceEqual(["Opciones originales:Ampliar lista de movimientos=1,Movimientos por especie=18,Priorizar movimientos STAB=1,Porcentaje STAB=33"]),"SwshEgg_EditorShowsThe3dsOptions");
+            var values=EditorValues.Flatten(editor.RandomOptions);values["Count"]=1;values["STAB"]=0;
+            var proposal=editor.Preview(values,[1]);
+            check(proposal.Changes.Count>0&&proposal.Changes.All(c=>c.Id==1),"SwshEgg_EditorScopeLimitsTheTables");
         }
         finally{try{Directory.Delete(temp,true);}catch(IOException){}}
     }

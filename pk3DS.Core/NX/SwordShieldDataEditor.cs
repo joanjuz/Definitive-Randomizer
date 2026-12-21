@@ -9,7 +9,7 @@ using System.Security.Cryptography;
 namespace pk3DS.Core.NX;
 // Format reference: kwsch/pkNX d191cd0e5c05f2af81d9a41c1f1d82e6621b351a, GPL-3.0.
 // Scalar patches preserve unknown bytes. Only Waza (known scalar-only schema) is rebuilt when a default field was omitted.
-public enum SwordShieldDataSection { Moves, Learnsets, Evolutions, Machines, Items, Shops, Statics, Gifts, Trades, TrainerTeams }
+public enum SwordShieldDataSection { Moves, Learnsets, Evolutions, Machines, Items, Shops, Statics, Gifts, Trades, TrainerTeams, EggMoves }
 public sealed record SwordShieldDataCell(string Resource,int Entry,int Slot,string Field,int Value,int Min,int Max,int Offset,int Width,int Mask=0)
 {
     public string Key=>Resource+"|"+Entry+"|"+Slot+"|"+Field;
@@ -34,6 +34,8 @@ public sealed record SwordShieldDataOptions(uint Seed,bool RemoveTradeEvolutions
     public SwordShieldShopOptions? Shops {get;init;}
     // Items with the 3DS «Economía» choices: price multiplier rounded to 10, optionally only priced items. Null keeps the earlier randomizer.
     public SwordShieldItemOptions? Items {get;init;}
+    // Egg Moves with the 3DS «Opciones originales».
+    public SwordShieldEggMoveOptions? EggMoves {get;init;}
     // Level Up options of the 3DS view (SwordShieldLearnsets.Randomize). The defaults keep the original randomizer, so old templates replay the same.
     public int LearnStabPercent {get;init;}=-1;
     public int LearnExpandTo {get;init;}
@@ -77,6 +79,10 @@ public static class SwordShieldDataEditor
             case SwordShieldDataSection.Learnsets:
                 var learn=Get(LearnPath);if(learn.Length!=SwordShieldPersonalTable.EntryCount*0x104)throw new InvalidDataException("Tabla de aprendizajes incompatible.");
                 foreach(var e in entries)for(int slot=0;slot<65;slot++){int at=e.Index*0x104+slot*4,m=BinaryPrimitives.ReadUInt16LittleEndian(learn.AsSpan(at)),level=BinaryPrimitives.ReadUInt16LittleEndian(learn.AsSpan(at+2));if(m==65535&&level==65535)break;if(m==65535||level==65535)throw new InvalidDataException("Sentinela de aprendizaje incompleto.");Add(LearnPath,e.Index,slot,"Movimiento",m,1,826,at,2);Add(LearnPath,e.Index,slot,"Nivel",level,0,100,at+2,2);}
+                break;
+            case SwordShieldDataSection.EggMoves:
+                foreach(var p in files.Where(p=>p.Key.StartsWith(SwordShieldEggMoves.Folder,StringComparison.Ordinal)).OrderBy(p=>p.Key,StringComparer.Ordinal))
+                {if(!SwordShieldEggMoves.TryFile(p.Key,out int file))throw new InvalidDataException("Nombre de movimientos huevo inválido.");if(onlyEntry is not null&&file!=onlyEntry)continue;var moves=SwordShieldEggMoves.Parse(p.Value).Moves;for(int i=0;i<moves.Length;i++)Add(p.Key,file,i,"Movimiento",moves[i],0,826,4+i*2,2);}
                 break;
             case SwordShieldDataSection.Evolutions:
                 foreach(var p in files.Where(p=>p.Key.StartsWith("bin/pml/evolution/",StringComparison.Ordinal)).OrderBy(p=>p.Key,StringComparer.Ordinal))
@@ -157,6 +163,7 @@ public static class SwordShieldDataEditor
     public static SwordShieldDataResult Randomize(SwordShieldDataSection section,IReadOnlyDictionary<string,byte[]> files,byte[] personal,SwordShieldDataOptions options)
     {
         if(section==SwordShieldDataSection.Learnsets&&options.LearnExtended)return SwordShieldLearnsets.Randomize(files,personal,options);
+        if(section==SwordShieldDataSection.EggMoves)return SwordShieldEggMoves.Randomize(files,personal,options.Seed,options.EggMoves??new());
         if(options.CompatibilityPercent<0||options.CompatibilityPercent>100)throw new ArgumentOutOfRangeException(nameof(options));var rows=Read(section,files,personal);var edits=new Dictionary<string,int>();var present=new SwordShieldPersonalTable(personal).Entries().Where(e=>e.Form==0&&e.Species>0).Select(e=>e.Species).ToArray();int[] moves=section==SwordShieldDataSection.Learnsets?UsableMoves(files).ToArray():Array.Empty<int>();if(section==SwordShieldDataSection.Learnsets&&moves.Length==0)throw new InvalidDataException("No hay movimientos válidos.");
         int Pick(string key,int n){byte[] h=SHA256.HashData(Encoding.UTF8.GetBytes(options.Seed+"|"+key));return (int)(BinaryPrimitives.ReadUInt64LittleEndian(h)%(ulong)n);}
         var evoSources=rows.Where(c=>c.Field=="Método").Select(c=>c.Entry).ToHashSet();int[] terminals=present.Where(s=>!evoSources.Contains(s)).ToArray();

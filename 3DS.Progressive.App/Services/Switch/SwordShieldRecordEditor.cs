@@ -30,7 +30,7 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
     {
         _optionStore=new(section.ToString());_project=project;_section=section;_cells=project.ReadData(section);_revision=project.RevisionHash;Entries=MakeEntries();
     }
-    private IReadOnlyList<RecordEntry> MakeEntries()=>_cells.GroupBy(c=>c.Entry).Select(g=>new RecordEntry(g.Key,_section switch{SwordShieldDataSection.Moves=>_project.MoveName(g.Key),SwordShieldDataSection.Items=>_project.ItemName(g.Key),SwordShieldDataSection.TrainerTeams=>_project.TrainerName(g.Key),SwordShieldDataSection.Learnsets or SwordShieldDataSection.Machines or SwordShieldDataSection.Evolutions=>_project.Entries.FirstOrDefault(e=>e.Index==g.Key)?.Name??"Entrada "+g.Key,_=>Title+" "+g.Key})).ToArray();
+    private IReadOnlyList<RecordEntry> MakeEntries()=>_cells.GroupBy(c=>c.Entry).Select(g=>new RecordEntry(g.Key,_section switch{SwordShieldDataSection.Moves=>_project.MoveName(g.Key),SwordShieldDataSection.Items=>_project.ItemName(g.Key),SwordShieldDataSection.TrainerTeams=>_project.TrainerName(g.Key),SwordShieldDataSection.Learnsets or SwordShieldDataSection.Machines or SwordShieldDataSection.Evolutions=>_project.Entries.FirstOrDefault(e=>e.Index==g.Key)?.Name??"Entrada "+g.Key,SwordShieldDataSection.EggMoves=>_project.EggMoveName(g.Key),_=>Title+" "+g.Key})).ToArray();
     private void Refresh(){_cells=_project.ReadData(_section);_revision=_project.RevisionHash;Entries=MakeEntries();}
     private string UiKey(SwordShieldDataCell cell)
     {
@@ -83,6 +83,8 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
             new EditorGroup("Randomizar compatibilidad",new[]{Flag("Enabled","Randomizar compatibilidad",false),new EditorField("Percent","Probabilidad (%)",50,0,100)})},
         // SWSH-003: the very option groups of the 3DS evolution editor, so randomizing feels the same as in Gen6/7.
         SwordShieldDataSection.Evolutions=>GameEvolutionService.Options,
+        // The 3DS «Opciones originales» of the Egg Moves editor.
+        SwordShieldDataSection.EggMoves=>new[]{new EditorGroup("Opciones originales",new[]{Flag("Expand","Ampliar lista de movimientos",true),new EditorField("Count","Movimientos por especie",18,1,SwordShieldEggMoves.MaxMoves),Flag("STAB","Priorizar movimientos STAB",true),new EditorField("STABPercent","Porcentaje STAB",33,0,100)})},
         _=>new[]{new EditorGroup(Title,new[]{Flag("Enabled","Randomizar "+Title.ToLowerInvariant(),false)})},
     };
     private static IReadOnlyList<EditorGroup> EventOptions(SwordShieldDataSection section)
@@ -123,6 +125,7 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
         // Items: the 3DS multiplier, unless the earlier random prices are chosen (they replace every price, as before).
         if(_section==SwordShieldDataSection.Items&&options["Enabled"]==0){enabled=true;config=config with{Items=new(options["PriceScale"],options["OnlyPaid"]==1)};}
         if(_section==SwordShieldDataSection.Machines){enabled=true;config=config with{Machines=new(options["Enabled"]==1,options["Sanity"]==1,options["Follow"]==1,options["TutorSanity"]==1,options["TutorFollow"]==1)};}
+        if(_section==SwordShieldDataSection.EggMoves){enabled=true;config=config with{EggMoves=new(options["Expand"]==1,options["Count"],options["STAB"]==1,options["STABPercent"])};}
         if(_section==SwordShieldDataSection.Moves)config=metronome?new SwordShieldDataOptions(seed){Metronome=true}:config with{ClassicMoves=true};
         enabled|=metronome;
         if(_section==SwordShieldDataSection.Evolutions){enabled=true;config=legacyTrade?new SwordShieldDataOptions(seed,RemoveTradeEvolutions:true):config with{RemoveTradeEvolutions=false,Evolution=EvolutionOptions(options)};}

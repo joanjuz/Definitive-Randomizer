@@ -38,7 +38,7 @@ internal sealed class SwitchDataEditorView:UserControl
     private string? _loadedRevision;
     internal bool Busy=>_busy;
     internal event Action? Changed;
-    internal static string TitleFor(SwordShieldDataSection section)=>section switch{SwordShieldDataSection.TrainerTeams=>"Entrenadores · equipos",SwordShieldDataSection.Moves=>"Movimientos",SwordShieldDataSection.Learnsets=>"Level Up Moves",SwordShieldDataSection.Evolutions=>"Evoluciones",SwordShieldDataSection.Machines=>"MT y tutores",SwordShieldDataSection.Items=>"Objetos y economía",SwordShieldDataSection.Shops=>"Tiendas",SwordShieldDataSection.Statics=>"Encuentros estáticos",SwordShieldDataSection.Gifts=>"Regalos",_=>"Intercambios"};
+    internal static string TitleFor(SwordShieldDataSection section)=>section switch{SwordShieldDataSection.TrainerTeams=>"Entrenadores · equipos",SwordShieldDataSection.Moves=>"Movimientos",SwordShieldDataSection.Learnsets=>"Level Up Moves",SwordShieldDataSection.Evolutions=>"Evoluciones",SwordShieldDataSection.Machines=>"MT y tutores",SwordShieldDataSection.Items=>"Objetos y economía",SwordShieldDataSection.Shops=>"Tiendas",SwordShieldDataSection.Statics=>"Encuentros estáticos",SwordShieldDataSection.Gifts=>"Regalos",SwordShieldDataSection.EggMoves=>"Movimientos huevo",_=>"Intercambios"};
     internal SwitchDataEditorView(SwordShieldProject project,SwordShieldDataSection section)
     {
         _project=project;_section=section;NameScope.SetNameScope(this,new NameScope());var root=new Grid{Margin=new Thickness(16)};Content=root;root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});root.RowDefinitions.Add(new(){Height=GridLength.Auto});

@@ -19,6 +19,9 @@ internal sealed partial class SwordShieldProject
     internal string SpeciesName(int id)=>CatalogName("monsname",id);
     internal string AbilityName(int id)=>CatalogName("tokusei",id);
     internal string MoveName(int id)=>CatalogName("wazaname",id);
+    private Dictionary<int,SwordShieldPersonalEntry>? _eggOwners;
+    // Egg-move files keep their form table, so the owner of each file is read once.
+    internal string EggMoveName(int file){_eggOwners??=SwordShieldEggMoves.Owners(LoadData(SwordShieldDataSection.EggMoves),_draft);return _eggOwners.TryGetValue(file,out var owner)?Entries.FirstOrDefault(e=>e.Index==owner.Index)?.Name??"Entrada "+owner.Index:"Tabla "+file;}
     internal string ItemName(int id)=>CatalogName("itemname",id);
     internal string TrainerName(int id)=>CatalogName("trname",id);
     private string CatalogName(string bank,int id)

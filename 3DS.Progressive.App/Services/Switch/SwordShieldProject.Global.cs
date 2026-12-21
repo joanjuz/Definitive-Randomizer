@@ -37,7 +37,7 @@ internal sealed partial class SwordShieldProject
         int Module(SwitchRecipeAction a)
         {
             if(a.Kind=="personal.random")return 1;
-            if(a.Kind=="data.random"){var section=a.Parameters.Deserialize<SwitchDataReplay>()!.Section;return section switch{SwordShieldDataSection.Moves=>0,SwordShieldDataSection.Evolutions=>2,SwordShieldDataSection.Learnsets=>3,SwordShieldDataSection.Machines=>4,SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades=>5,SwordShieldDataSection.Items=>7,SwordShieldDataSection.Shops=>8,_=>9};}
+            if(a.Kind=="data.random"){var section=a.Parameters.Deserialize<SwitchDataReplay>()!.Section;return section switch{SwordShieldDataSection.Moves=>0,SwordShieldDataSection.Evolutions=>2,SwordShieldDataSection.Learnsets or SwordShieldDataSection.EggMoves=>3,SwordShieldDataSection.Machines=>4,SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades=>5,SwordShieldDataSection.Items=>7,SwordShieldDataSection.Shops=>8,_=>9};}
             if(a.Kind=="gameplay.random")return a.Parameters.Deserialize<SwordShieldGameplayOptions>()!.Trainers?9:6;return 0;
         }
         var actions=_recipeJournal.OrderBy(Phase).ThenBy(a=>Phase(a)==0?Module(a):0).Select(a=>(JsonNode?)JsonSerializer.SerializeToNode(a)).ToArray();if(actions.Length==0)throw new InvalidOperationException("El historial no contiene operaciones reproducibles.");
