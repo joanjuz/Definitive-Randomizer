@@ -52,6 +52,18 @@ internal static class SwitchEvolutionChecks
         check(Value(rows,trade,4,0,"Método")==4&&Value(rows,trade,4,0,"Nivel")==42&&Value(rows,trade,5,0,"Método")==4&&Value(rows,trade,4,0,"Especie")==5&&
             Value(rows,trade,1,0,"Método")==4&&Value(rows,trade,1,0,"Argumento")==16,"SwshEvo_Custom_TradeBecomesTheChosenLevelAndDestinationsStay");
 
+        // C11: friendship (day and night kept) and special methods become level-ups; towers, items and plain levels stay.
+        var hard=Rows((1,0,1,0,2,0,0),(2,0,2,0,3,0,0),(4,0,3,0,5,0,0),(5,0,29,18,2,0,0),(588,0,25,0,3,0,0),(616,0,45,0,5,0,0),(1,1,48,0,2,0,0),(2,1,8,80,3,0,0),(4,1,4,0,5,0,30),(5,1,28,0,3,0,30));
+        var easy=SwordShieldEvolutions.Randomize(hard,personal,new(Operation:0,Species:false){Friendship=true,FriendshipLevel=18,Special=true,SpecialLevel=33},Seeded(1));
+        check(Value(hard,easy,1,0,"Método")==4&&Value(hard,easy,2,0,"Método")==32&&Value(hard,easy,4,0,"Método")==33&&Value(hard,easy,5,0,"Método")==4&&Value(hard,easy,5,0,"Argumento")==0&&
+            new[]{(1,0),(2,0),(4,0),(5,0)}.All(p=>Value(hard,easy,p.Item1,p.Item2,"Nivel")==18),"SwshEvo_FriendshipBecomesLevelKeepingDayAndNight");
+        check(Value(hard,easy,588,0,"Método")==4&&Value(hard,easy,616,0,"Método")==4&&Value(hard,easy,588,0,"Nivel")==33&&Value(hard,easy,616,0,"Nivel")==33,"SwshEvo_SpecialMethodsBecomeLevel");
+        check(Value(hard,easy,5,1,"Método")==4&&Value(hard,easy,5,1,"Nivel")==30,"SwshEvo_SpecialKeepsItsOwnLevel");
+        check(Value(hard,easy,1,1,"Método")==48&&Value(hard,easy,2,1,"Método")==8&&Value(hard,easy,4,1,"Nivel")==30&&new[]{(1,0),(2,0),(4,0),(5,0),(588,0),(616,0)}.All(p=>Value(hard,easy,p.Item1,p.Item2,"Especie")==hard.First(r=>r.Entry==p.Item1&&r.Slot==p.Item2&&r.Field=="Especie").Value),
+            "SwshEvo_TowersItemsLevelsAndDestinationsStay");
+        check(SwordShieldEvolutions.Randomize(hard,personal,new(Operation:0,Species:false),Seeded(1)).Count==0&&SwordShieldEvolutions.Randomize(hard,personal,new(Operation:0,Species:false){Special=true},Seeded(1)) is var onlySpecial&&Value(hard,onlySpecial,1,0,"Método")==1,
+            "SwshEvo_ConversionsOnlyWhenChosen");
+
         // Original randomizer: never itself, Shedinja, a filtered legend or mythical; shared type and growth when asked.
         var draws=Enumerable.Range(0,60).Select(seed=>SwordShieldEvolutions.Randomize(rows,personal,new(Operation:1,Legends:false,Mythicals:false),Seeded(seed))).ToArray();
         check(draws.All(e=>rows.Where(r=>r.Field=="Especie").All(r=>Value(rows,e,r.Entry,r.Slot,"Especie") is var s&&s!=r.Value&&s is not (150 or 151 or 292))),
@@ -89,7 +101,8 @@ internal static class SwitchEvolutionChecks
             var project=SwordShieldProject.Open(root);
             var editor=new SwordShieldRecordEditor(project,SwordShieldDataSection.Evolutions);
             static string Shape(IReadOnlyList<EditorGroup> groups)=>string.Join("|",groups.Select(g=>g.Name+":"+string.Join(",",g.Fields.Select(f=>$"{f.Key}/{f.Label}/{f.Value}/{f.Min}/{f.Max}/{string.Join(";",f.Choices?.Select(c=>c.Id+"="+c.Name)??[])}"))));
-            check(Shape(editor.RandomOptions)==Shape(GameEvolutionService.Options),"SwshEvo_EditorShowsThe3dsOptions");
+            check(Shape(editor.RandomOptions.Take(GameEvolutionService.Options.Count).ToArray())==Shape(GameEvolutionService.Options)&&editor.RandomOptions.Count==GameEvolutionService.Options.Count+1&&
+                editor.RandomOptions[^1].Name=="Evoluciones difíciles"&&editor.RandomOptions[^1].Fields.Where(f=>f.Key.EndsWith("ToLevel",StringComparison.Ordinal)).All(f=>f.Value==0),"SwshEvo_EditorShowsThe3dsOptions");
             // E03/E04: the 3DS «Template de evoluciones» only in this editor; it adds a route and keeps the original one.
             check(editor.TemplateButton=="Template de evoluciones"&&File.Exists(editor.DefaultTemplatePath)==File.Exists(SwitchEvolutionTemplateRealChecks.Csv()),"SwshEvo_TemplateOnlyInEvolutions");
             string csv=Path.Combine(temp,"evo.csv");File.WriteAllText(csv,"Source,Target,Method,Level,Argument,Form\n1,2,UsedItem,,80,-1\n");

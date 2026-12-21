@@ -120,6 +120,14 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - Las rutas viajan con el historial y la receta, así que reproducirlas no necesita el CSV.
 - Las evoluciones por amistad y las nuevas de Gen8 (Sirfetch'd, Runerigus, Alcremie, Urshifu) se mantienen, igual que en el template de 3DS. Tampoco hay en 3DS una opción para conservar familias al randomizar evoluciones.
 
+### Evoluciones difíciles
+
+- Debajo de las opciones de 3DS, el editor de evoluciones de Espada/Escudo tiene el grupo «Evoluciones difíciles» (de PokeFeur):
+  - «Evoluciones por amistad → por nivel» (0) con su nivel (20). Amistad pasa a subir de nivel, la de día a nivel de día y la de noche a nivel de noche. Sylveon (afecto y tipo de movimiento) también.
+  - «Evoluciones especiales → por nivel» (0) con su nivel (35). Afecta a Belleza, lugares, consola invertida, Siniestro en el equipo, lluvia, golpes críticos, PS perdidos y girar.
+- Un método que ya tiene su propio nivel lo conserva (Inkay 30, Pancham 32, Goomy 50). No cambian los destinos, las torres de Urshifu, las piedras ni las evoluciones por nivel. No se aplica con «Evolucionar cada nivel».
+- Las recetas anteriores no cambian. Comprobado con la suite sintética; falta probarlo en el juego.
+
 ## Niveles de salvajes
 
 - El editor de encuentros tiene el grupo «Niveles de salvajes» con «Nivel de los salvajes (%)» (100, de 1 a 1000), como el porcentaje de entrenadores.

@@ -11,7 +11,17 @@ namespace pk3DS.Core.NX;
 /// 0 custom settings, 1 original randomizer, 2 evolve every level (original), 3 remove trade evolutions (original).
 /// </summary>
 public sealed record SwordShieldEvolutionOptions(int Operation=0,bool SimilarBst=false,bool SameGrowth=false,bool SharedType=false,bool Legends=true,bool Mythicals=true,
-    bool Species=true,int BstTolerance=30,bool Trade=false,int TradeLevel=37);
+    bool Species=true,int BstTolerance=30,bool Trade=false,int TradeLevel=37)
+{
+    // C11 (PokeFeur): friendship evolutions (and Sylveon's affection) become level-ups, keeping day and night; special methods
+    // (Beauty, places, Inkay, Pancham, rain, critical hits, HP lost, spinning) become plain level-ups; a method with its own level
+    // keeps it. Not with «evolve every level».
+    public bool Friendship {get;init;}
+    public int FriendshipLevel {get;init;}=20;
+    public bool Special {get;init;}
+    public int SpecialLevel {get;init;}=35;
+    public static readonly int[] SpecialMethods={16,25,26,27,28,30,31,39,43,44,45};
+}
 
 /// <summary>
 /// The 3DS evolution engines (EvolutionRandomizer/SpeciesRandomizer and the custom editor) over the Sword/Shield evolution rows: same
@@ -31,7 +41,7 @@ public static class SwordShieldEvolutions
 
     public static Dictionary<string,int> Randomize(IReadOnlyList<SwordShieldDataCell> rows,IReadOnlyDictionary<int,SwordShieldPersonalEntry> species,SwordShieldEvolutionOptions o,Func<string,int,int> pick)
     {
-        if(o.Operation is <0 or >3||o.BstTolerance is <0 or >100||o.TradeLevel is <1 or >100)throw new ArgumentOutOfRangeException(nameof(o));
+        if(o.Operation is <0 or >3||o.BstTolerance is <0 or >100||o.TradeLevel is <1 or >100||o.FriendshipLevel is <1 or >100||o.SpecialLevel is <1 or >100)throw new ArgumentOutOfRangeException(nameof(o));
         var edits=new Dictionary<string,int>();
         var slots=rows.GroupBy(c=>(c.Resource,c.Entry,c.Slot)).Select(g=>g.ToDictionary(c=>c.Field)).OrderBy(g=>g["Método"].Entry).ThenBy(g=>g["Método"].Slot).ToArray();
         int[] present=species.Keys.Order().ToArray();
@@ -67,6 +77,16 @@ public static class SwordShieldEvolutions
                     }
                 break;
         }
+        if(o.Operation!=2&&(o.Friendship||o.Special))
+            foreach(var s in slots)
+            {
+                int method=s["Método"].Value;
+                int target=o.Friendship?method switch{1 or 29=>4,2=>32,3=>33,_=>-1}:-1;
+                if(target<0&&o.Special&&Array.IndexOf(SwordShieldEvolutionOptions.SpecialMethods,method)>=0)target=4;
+                if(target<0)continue;
+                // A method that already has its own level (Inkay 30, Pancham 32, Goomy 50) keeps it.
+                Set(s,"Método",target);Set(s,"Argumento",0);if(s["Nivel"].Value==0)Set(s,"Nivel",method is 1 or 2 or 3 or 29?o.FriendshipLevel:o.SpecialLevel);
+            }
         return edits;
 
         int Custom(int old,string key)
