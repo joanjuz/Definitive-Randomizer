@@ -47,6 +47,25 @@ internal static class SwitchFormRealChecks
         check(Wild(new(true,false,false)).All(m=>!SwordShieldForms.IsRegional(m.Species,m.Form)),"SwshForms_WildWithoutRegionalForms");
         check(Wild(null).All(m=>m.Form==0),"SwshForms_WildOldRecipesKeepFormZero");
 
+        // W08: Max Raid Battles.
+        (int Species,int Form,int Ability,int Gmax)[] Raids(byte[] archive)
+        {
+            var pack=new SwitchGfPack(archive);var fb=new SwitchFlatBuffer(pack.Read(pack.Find(SwordShieldRaidOptions.Member)));var list=new List<(int,int,int,int)>();
+            foreach(int t in fb.Tables(fb.Root,0,true))foreach(int e in fb.Tables(t,2,true)){int sp=fb.Field(e,1),fo=fb.Field(e,2),ab=fb.Field(e,4,1),gm=fb.Field(e,5,1);list.Add((sp<0?0:fb.I32(sp),fo<0?0:fb.I32(fo),ab<0?0:fb.Data[ab],gm<0?0:fb.Data[gm]));}
+            return list.ToArray();
+        }
+        byte[] archiveBefore=world[SwordShieldGameplay.EncountersPath];var raidsBefore=Raids(archiveBefore);
+        var raided=SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(31){Raids=new(),Forms=new()});var raidsAfter=Raids(raided.Files()[SwordShieldGameplay.EncountersPath]);
+        check(raidsBefore.Length>500&&raidsAfter.Length==raidsBefore.Length&&raidsAfter.Count(r=>r.Species!=0)==raidsBefore.Count(r=>r.Species!=0),"SwshRaids_SameTablesAndEntries");
+        check(raidsAfter.Where(r=>r.Species!=0).All(r=>Safe(r.Species,r.Form)&&!SwordShieldEvolutions.IsLegend(r.Species)&&!SwordShieldEvolutions.IsMythical(r.Species))&&raidsAfter.Zip(raidsBefore).Count(z=>z.First.Species!=z.Second.Species)>raidsBefore.Length/2,"SwshRaids_PresentSafeSpeciesWithoutLegends");
+        check(raidsAfter.All(r=>r.Gmax==0)&&raidsBefore.Any(r=>r.Gmax!=0)&&raidsAfter.Where(r=>r.Species!=0).All(r=>r.Ability is 0 or 4),"SwshRaids_NoGigantamaxAndRandomAbility");
+        var pack=new SwitchGfPack(archiveBefore);var afterPack=new SwitchGfPack(raided.Files()[SwordShieldGameplay.EncountersPath]);
+        check(Enumerable.Range(0,pack.Count).Where(i=>i!=pack.Find(SwordShieldRaidOptions.Member)).All(i=>pack.Read(i).AsSpan().SequenceEqual(afterPack.Read(i))),"SwshRaids_OnlyTheRaidTableChanges");
+        var wildOnly=SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(31,VisibleEncounters:true,HiddenEncounters:true));
+        check(new SwitchGfPack(wildOnly.Files()[SwordShieldGameplay.EncountersPath]).Read(pack.Find(SwordShieldRaidOptions.Member)).AsSpan().SequenceEqual(pack.Read(pack.Find(SwordShieldRaidOptions.Member))),"SwshRaids_OldRecipesLeaveRaids");
+        var withLegends=Raids(SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(31){Raids=new(false,true)}).Files()[SwordShieldGameplay.EncountersPath]);
+        check(withLegends.Any(r=>SwordShieldEvolutions.IsLegend(r.Species)||SwordShieldEvolutions.IsMythical(r.Species)),"SwshRaids_LegendsOnlyWhenChosen");
+
         // Events (statics and gifts); the three starters keep form 0.
         foreach(var section in new[]{SwordShieldDataSection.Statics,SwordShieldDataSection.Gifts})
         {

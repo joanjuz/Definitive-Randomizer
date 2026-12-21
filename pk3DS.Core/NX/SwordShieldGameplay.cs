@@ -17,6 +17,8 @@ public sealed record SwordShieldGameplayOptions(uint Seed, bool Trainers=false, 
     public SwordShieldSpeciesFilter? SpeciesFilter { get; init; }
     // 3DS form options for trainers and encounters (P08). Null = form 0, the earlier behaviour.
     public SwordShieldFormOptions? Forms { get; init; }
+    // W08: Max Raid Battles (nest_hole_encount.bin), as pkNX «Randomize Raids». Null = raids untouched.
+    public SwordShieldRaidOptions? Raids { get; init; }
     public IReadOnlyList<string>? WorldScope {get;init;}
     public IReadOnlyList<int>? TrainerScope { get; init; }
     public bool FillEmptyEncounters {get;init;}
@@ -179,7 +181,7 @@ public static class SwordShieldGameplay
                 if(!output.AsSpan().SequenceEqual(originalTeam))files.Add(path,output);
             }
         }
-        if(options.VisibleEncounters||options.HiddenEncounters)
+        if(options.VisibleEncounters||options.HiddenEncounters||options.Raids is not null)
         {
             byte[] archive=Get(EncountersPath);var pack=new SwitchGfPack(archive);var members=new Dictionary<int,byte[]>();
             foreach(bool visible in new[]{true,false})
@@ -217,6 +219,34 @@ public static class SwordShieldGameplay
                     zoneIndex++;
                 }
                 members[index]=fb.Data;
+            }
+            if(options.Raids is {} raids)
+            {
+                int nest=pack.Find(SwordShieldRaidOptions.Member);if(nest<0)throw new InvalidDataException("No se encontró "+SwordShieldRaidOptions.Member);
+                var fb=new SwitchFlatBuffer(pack.Read(nest));var raidPool=pool.Where(e=>raids.Legends||!SwordShieldEvolutions.IsLegend(e.Species)&&!SwordShieldEvolutions.IsMythical(e.Species)).ToArray();
+                if(raidPool.Length==0)throw new InvalidDataException("El filtro no deja especies para las incursiones.");
+                int table=0;
+                foreach(int nestTable in fb.Tables(fb.Root,0,true))
+                {
+                    int entryIndex=0;
+                    foreach(int entry in fb.Tables(nestTable,2,true))
+                    {
+                        int at=fb.Field(entry,1);string location=$"Incursión {table} · Pokémon {entryIndex}",key=$"raid/{table}/{entryIndex}";entryIndex++;
+                        if(at<0)continue;int before=fb.I32(at);if(before<=0||before>898)continue;
+                        var candidates=raidPool;
+                        if(raids.SimilarBst){var original=personalTable.Read(before);int distance=raidPool.Min(e=>Math.Abs(e.BST-original.BST));int tolerance=Math.Max(distance,Math.Max(1,original.BST/5));candidates=raidPool.Where(e=>Math.Abs(e.BST-original.BST)<=tolerance).ToArray();}
+                        int after=candidates[Pick(options.Seed,key,candidates.Length)].Species;
+                        Change(EncountersPath,location,"Especie",before,after);BinaryPrimitives.WriteInt32LittleEndian(fb.Data.AsSpan(at),after);
+                        int formAt=fb.Field(entry,2);if(formAt>=0){int newForm=SwordShieldForms.Pick(after,presentForms,options.Forms,n=>Pick(options.Seed,key+"/form",n));Change(EncountersPath,location,"Forma",fb.I32(formAt),newForm);BinaryPrimitives.WriteInt32LittleEndian(fb.Data.AsSpan(formAt),newForm);}
+                        // pkNX: «A4» (ability 1, 2 or hidden), random gender, never Gigantamax for a species that may lack it.
+                        int abilityAt=fb.Field(entry,4,1);if(abilityAt>=0){Change(EncountersPath,location,"Habilidad",fb.Data[abilityAt],4);fb.Data[abilityAt]=4;}
+                        int gmaxAt=fb.Field(entry,5,1);if(gmaxAt>=0){Change(EncountersPath,location,"Gigantamax",fb.Data[gmaxAt],0);fb.Data[gmaxAt]=0;}
+                        int genderAt=fb.Field(entry,9,1);if(genderAt>=0){Change(EncountersPath,location,"Género",fb.Data[genderAt],0);fb.Data[genderAt]=0;}
+                        slots++;
+                    }
+                    table++;
+                }
+                members[nest]=fb.Data;
             }
             var output=pack.Rewrite(members);if(!output.AsSpan().SequenceEqual(archive))files.Add(EncountersPath,output);
         }

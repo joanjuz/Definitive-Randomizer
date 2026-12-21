@@ -51,3 +51,9 @@ public static class SwordShieldForms
         present.Keys.Where(k=>k.Species==species&&(k.Form==0||!IsUnsafe(species,k.Form)&&(options.Regional||!IsRegional(species,k.Form))&&(options.Battle||!Fusions.Contains(species))))
             .Select(k=>k.Form).OrderBy(f=>f).ToArray();
 }
+
+/// <summary>W08: Max Raid Battle options (pkNX «Randomize Raids»): species similar in BST by default, legends only when chosen.</summary>
+public sealed record SwordShieldRaidOptions(bool SimilarBst=true,bool Legends=false)
+{
+    public const string Member="nest_hole_encount.bin";
+}

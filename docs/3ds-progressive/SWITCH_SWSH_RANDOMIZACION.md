@@ -119,3 +119,15 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
   - las especies que no están en el juego se omiten y se avisan.
 - Las rutas viajan con el historial y la receta, así que reproducirlas no necesita el CSV.
 - Las evoluciones por amistad y las nuevas de Gen8 (Sirfetch'd, Runerigus, Alcremie, Urshifu) se mantienen, igual que en el template de 3DS. Tampoco hay en 3DS una opción para conservar familias al randomizar evoluciones.
+
+## Incursiones Dinamax
+
+- El editor de encuentros tiene el grupo «Incursiones Dinamax», con tres opciones: «Randomizar incursiones Dinamax» (0), «Mantener BST similar en incursiones» (1) e «Incluir legendarios en incursiones» (0).
+- Cambia solo `nest_hole_encount.bin`, dentro de `data_table.gfpak`, y edita en su sitio con las reglas de pkNX («Randomize Raids»):
+  - especies presentes, con el filtro de generaciones del editor;
+  - forma sorteada con las opciones de formas;
+  - habilidad 1, 2 u oculta;
+  - género aleatorio;
+  - sin Gigamax.
+- No cambian las probabilidades por estrellas, los niveles, las recompensas ni las Aventuras Dinamax de Nieves de la Corona.
+- Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
