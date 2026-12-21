@@ -381,6 +381,8 @@ internal static class RunnerCatalog
         new("--swsh-divine-probe","exactamente 1",RunnerCategory.Real,false),
         new("--swsh-expansion-probe","exactamente 2",RunnerCategory.Real,false),
         new("--swsh-gameplay-probe","exactamente 2",RunnerCategory.Real,false),
+        new("--swsh-e2e-real","exactamente 2",RunnerCategory.Real,false),
+        new("--swsh-legacy-engines","exactamente 2",RunnerCategory.Real,false),
         new("--swsh-global-probe","exactamente 2",RunnerCategory.Real,false),
         new("--swsh-parity-probe","exactamente 1",RunnerCategory.Real,false),
         new("--swsh-polish-probe","exactamente 1",RunnerCategory.Real,false),

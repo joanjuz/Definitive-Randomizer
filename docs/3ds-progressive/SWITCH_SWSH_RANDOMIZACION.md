@@ -131,3 +131,20 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
   - sin Gigamax.
 - No cambian las probabilidades por estrellas, los niveles, las recompensas ni las Aventuras Dinamax de Nieves de la Corona.
 - Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
+
+## Estado del cierre (SWSH-010)
+
+Paridad con el randomizador de 3DS que se puede hacer con los datos del juego:
+- personales, movimientos, aprendizajes, MT/DT por especie, evoluciones con su template de Gen8, tiendas e intercambios;
+- encuentros fijos, regalos (con el modelo de los iniciales) y formas;
+- entrenadores con BST progresivo, equipos, formas, Dinamax y Gigamax;
+- salvajes visibles y ocultos, objetos del suelo e incursiones Dinamax;
+- historial con deshacer y rehacer, perfiles V2 de Switch y Batch por perfil.
+
+Fuera de alcance, porque exigen cambiar el ejecutable (ExeFS) y no hay método validado:
+- quitar el afecto (la amistad en combate);
+- cambiar el movimiento que enseña cada MT o DT.
+
+Comprobaciones de cierre, solo con archivos y sin probar en el juego:
+- `--swsh-e2e-real` en Espada y Escudo: todos los motores, exportado como perfil V2, Batch de 2 ROMs y análisis de los archivos; la receta registrada reproduce la ROM byte a byte;
+- `--swsh-legacy-engines` compilado desde `main` y desde la rama da las mismas huellas con las opciones anteriores, salvo el `placement.gfpak` que añade la corrección de los modelos de los iniciales.

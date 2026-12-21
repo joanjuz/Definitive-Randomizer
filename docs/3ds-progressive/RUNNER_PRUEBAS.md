@@ -661,6 +661,8 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--swsh-divine-probe` | exactamente 1 |  |
 | `--swsh-expansion-probe` | exactamente 2 |  |
 | `--swsh-gameplay-probe` | exactamente 2 |  |
+| `--swsh-e2e-real` | exactamente 2 | Extracción (solo lectura) y carpeta vacía. Aplica todos los motores con las opciones de paridad, lo exporta como perfil V2, genera un Batch de 2 ROMs y analiza los archivos (solo archivos del juego, sin ExeFS, sin Gigamax ni Dinamax, plantilla de evoluciones); reproducir la receta registrada da los mismos bytes. Unos 80 s por juego. |
+| `--swsh-legacy-engines` | exactamente 2 | Extracción y archivo de salida. Una huella SHA-256 por motor con opciones anteriores a la paridad; compilado también desde `main`, las dos salidas deben coincidir salvo el `placement.gfpak` de los modelos de los iniciales. |
 | `--swsh-global-probe` | exactamente 2 |  |
 | `--swsh-parity-probe` | exactamente 1 |  |
 | `--swsh-polish-probe` | exactamente 1 |  |

@@ -103,6 +103,8 @@ if(args.Length==1&&args[0]=="--swsh-evolutions-only"){SwitchEvolutionChecks.Run(
 if(args.Length==1&&args[0]=="--swsh-field-tms-only"){SwitchFieldTmChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} field TM checks (synthetic; not gameplay).");return;}
 if(args.Length==3&&args[0]=="--swsh-field-tms-probe"){SwitchFieldTmChecks.Probe(args[1],args[2]);return;}
 if(args.Length==1&&args[0]=="--swsh-parity-only"){SwitchParityChecks.Run(Check,Reject);SwitchWorldChecks.Run(Check,Reject);SwitchTableChecks.Run(Check,Reject);SwitchAutomationChecks.Run(Check,Reject);DivineSwordChecks.Run(Check,Reject);SwitchPolishChecks.Run(Check,Reject);SwitchShieldChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} Switch parity checks (synthetic; not gameplay).");return;}
+if(args.Length==3&&args[0]=="--swsh-e2e-real"){Environment.Exit(SwitchEndToEndProbe.Run(args[1],args[2]));}
+if(args.Length==3&&args[0]=="--swsh-legacy-engines"){SwitchLegacyEngineProbe.Run(args[1],args[2]);return;}
 if(args.Length==3&&args[0]=="--swsh-global-probe"){SwitchAutomationChecks.Probe(args[1],args[2]);return;}
 if(args.Length==3&&args[0]=="--swsh-version-probe"){SwitchShieldChecks.Probe(args[1],args[2]);return;}
 if(args.Length==2&&args[0]=="--swsh-polish-probe"){SwitchPolishChecks.Probe(args[1]);return;}
