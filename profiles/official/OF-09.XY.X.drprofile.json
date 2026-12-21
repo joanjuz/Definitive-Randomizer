@@ -1,0 +1,1119 @@
+{
+  "format": "definitive-randomizer-profile",
+  "version": 2,
+  "id": "b85261dd-010e-862c-ba86-a4403bb9dacd",
+  "name": "Inverse Vanilla",
+  "author": "Definitive Randomizer",
+  "description": "Perfil oficial OF-09 (X). Vanilla Plus con combates inversos: la tabla de tipos se invierte (las inmunidades y resistencias pasan a ser superefectivas y lo superefectivo pasa a ser poco eficaz). Los entrenadores Gen6 usan la tabla instalada de entrenadores como evidencia; los movesets mejorados tienen la probabilidad fija (D-04). Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan. Semilla nueva en cada ejecuci\u00F3n.",
+  "createdUtc": "0001-01-01T06:00:00Z",
+  "modifiedUtc": "0001-01-01T06:00:00Z",
+  "generator": {
+    "name": "Definitive Randomizer",
+    "version": "2026.12-of09"
+  },
+  "target": {
+    "platform": "3ds",
+    "family": "XY",
+    "generation": 6,
+    "games": [
+      "X",
+      "Y"
+    ]
+  },
+  "compatibility": {
+    "minApp": "1.1.0-preview.6",
+    "algorithms": {
+      "evolutions.remove-trade": 1,
+      "patch.persistent-items": 1,
+      "personal.modify": 1,
+      "record.edit": 1,
+      "trades.accept-any": 1,
+      "trainers.randomize": 1
+    }
+  },
+  "seed": {
+    "scheme": "dr-seed-1",
+    "policy": "per-run"
+  },
+  "operations": [
+    {
+      "id": "db180391-e833-8d31-ac4a-a8be315284d5",
+      "type": "patch.persistent-items",
+      "algo": "patch.persistent-items@1",
+      "title": "Instalar Persistent Items X/Y",
+      "config": {
+        "Instruction": "xy.persistent-items",
+        "State": "enabled",
+        "Requires": {
+          "Game": "XY",
+          "Capability": "patch.persistent-items"
+        },
+        "Parameters": {
+          "Enable": "1",
+          "ResultSHA256": "84E125B4DEB74D523DFC742E3A1D46AE3601B5B24A2F9E4D5CF0EA80A7AB7A42",
+          "SourceSHA256": "9C07A3342DFBA4ADFC3569271D65FE9FAD88F1E271D5BA650179377E60D0A5A1",
+          "TitleId": "0004000000055D00"
+        }
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:xy"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0x20\u002B32",
+          "sha256": "2D9CD1D60195704C7827C2B6CD97970BA73F1FF3A6BE79AB862B24895CBE87D1"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0x14857\u002B1",
+          "sha256": "58F7B0780592032E4D8602A3E8690FB2C701B2E1DD546E703445AABD6469734D"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0x148AF\u002B1",
+          "sha256": "01BA4719C80B6FE911B091A7C05124B64EEECE964E09C058EF8F9805DACA546B"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/.crr/static.crr@0x641\u002B383",
+          "sha256": "C161744963CE0B10B3014C3ADF5553ADEE905660493F723B8AE5B21F70F84AA8"
+        }
+      ],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "EA016EB7342D9684F38A1B4407ECA48E18D1C5149C77FFFB967BF20EF3486CAB",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/.crr/static.crr",
+          "sha256": "D9611CA325E149A15D0B97DE5DE6FF1175D0317269CA4D4B2A7EFB6A82C93CEB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DllBattle.cro",
+          "sha256": "9C07A3342DFBA4ADFC3569271D65FE9FAD88F1E271D5BA650179377E60D0A5A1"
+        }
+      ]
+    },
+    {
+      "id": "c3f2be6a-b0f4-89e4-83ad-9907e6141afa",
+      "type": "trades.accept-any",
+      "algo": "trades.accept-any@1",
+      "title": "Habilitar aceptar cualquier Pok\u00E9mon",
+      "config": {
+        "Options": {
+          "Offers": 0
+        },
+        "Scope": "All"
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:xy"
+      ],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "rules"
+      },
+      "fingerprint": "82D7EDEC814B6E00DBE9629A86BDE6DE224D1FAE05E2391FB09269615FD7885B",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "0F6D3E1D66CBCD55D46FA453DB4B6AA489E03C3537C6B24026F2A53AF142797A"
+        }
+      ]
+    },
+    {
+      "id": "0c2d8397-8713-8de2-8e5f-1221bf7a0214",
+      "type": "personal.modify",
+      "algo": "personal.modify@1",
+      "title": "Modificar Pok\u00E9mon",
+      "config": {
+        "Action": "PersonalModify",
+        "Scope": "All",
+        "PersonalTemplate": false,
+        "RemoveEvs": false,
+        "SlowGrowth": false,
+        "ScaleExperience": false,
+        "ExperiencePercent": 100,
+        "ClearCompatibility": false,
+        "FullTms": false,
+        "FullHms": false,
+        "FullTypeTutors": false,
+        "FullSpecialTutors": false,
+        "QuickHatch": true,
+        "SetCatch": false,
+        "CatchValue": 255,
+        "SetCall": false,
+        "CallValue": 15,
+        "BanTraps": false
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:xy"
+      ],
+      "after": [
+        "c3f2be6a-b0f4-89e4-83ad-9907e6141afa"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "0062C18EF2FBB266554347E2893E199797BF5A4D8F8103BE95682CCE99C46133",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "2CD1742B6074A53C73C649919906473DD32C4A6C93DF5D71AA2AFF589C9D3274"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/1/8",
+          "sha256": "D1BFCBC0FB6505210164F329843F29D435CC5ABA9B8E4C77DE68DD3095BF8933"
+        }
+      ]
+    },
+    {
+      "id": "9782e30d-2067-881b-acd1-9c34ac8f9786",
+      "type": "evolutions.remove-trade",
+      "algo": "evolutions.remove-trade@1",
+      "title": "Evoluciones \u00B7 motor original",
+      "config": {
+        "Options": {
+          "Operation": 3
+        },
+        "Scope": "All"
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:xy"
+      ],
+      "after": [
+        "0c2d8397-8713-8de2-8e5f-1221bf7a0214"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "ECB2A73B117768ADCC30E1AF99D2ED88FAA47C6BF8AD4811CF83289BC9E62D45",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/1/5",
+          "sha256": "53644204C89209A40D61B6048258A998490AE02C976F8AAFE37114073F1E74C2"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/1/8",
+          "sha256": "DEE6BB37D2D81775F70A7D7EE7A90D616AB68D1848218F3EEA556C100FF49E44"
+        }
+      ]
+    },
+    {
+      "id": "0a756386-9c07-88d1-973e-f8bf77573e95",
+      "type": "trainers.randomize",
+      "algo": "trainers.randomize@1",
+      "title": "Randomizar Entrenadores",
+      "config": {
+        "Controls": {
+          "BST.0.FullRandom": 0,
+          "BST.0.MaxBST": 320,
+          "BST.0.MaxLevel": 10,
+          "BST.0.MinBST": 180,
+          "BST.0.MinLevel": 1,
+          "BST.1.FullRandom": 0,
+          "BST.1.MaxBST": 380,
+          "BST.1.MaxLevel": 20,
+          "BST.1.MinBST": 220,
+          "BST.1.MinLevel": 11,
+          "BST.2.FullRandom": 0,
+          "BST.2.MaxBST": 450,
+          "BST.2.MaxLevel": 30,
+          "BST.2.MinBST": 280,
+          "BST.2.MinLevel": 21,
+          "BST.3.FullRandom": 0,
+          "BST.3.MaxBST": 520,
+          "BST.3.MaxLevel": 40,
+          "BST.3.MinBST": 340,
+          "BST.3.MinLevel": 31,
+          "BST.4.FullRandom": 0,
+          "BST.4.MaxBST": 580,
+          "BST.4.MaxLevel": 50,
+          "BST.4.MinBST": 400,
+          "BST.4.MinLevel": 41,
+          "BST.5.FullRandom": 0,
+          "BST.5.MaxBST": 680,
+          "BST.5.MaxLevel": 100,
+          "BST.5.MinBST": 480,
+          "BST.5.MinLevel": 51,
+          "CB_Moves": 0,
+          "CHK_6PKM": 0,
+          "CHK_BST": 0,
+          "CHK_BanBadItems": 0,
+          "CHK_BetterMovesets": 1,
+          "CHK_Damage": 1,
+          "CHK_E": 0,
+          "CHK_ForceFullyEvolved": 0,
+          "CHK_ForceHighPower": 1,
+          "CHK_G1": 1,
+          "CHK_G2": 1,
+          "CHK_G3": 1,
+          "CHK_G4": 1,
+          "CHK_G5": 1,
+          "CHK_G6": 1,
+          "CHK_GymE4Only": 0,
+          "CHK_GymTrainers": 0,
+          "CHK_IgnoreSpecialClass": 0,
+          "CHK_ItemClause": 0,
+          "CHK_L": 1,
+          "CHK_Level": 0,
+          "CHK_LevelCaps": 0,
+          "CHK_MaxDiffAI": 0,
+          "CHK_MaxDiffPKM": 0,
+          "CHK_NoFixedDamage": 1,
+          "CHK_OnlySingles": 0,
+          "CHK_ProgressiveBST": 0,
+          "CHK_RandomAbilities": 0,
+          "CHK_RandomClass": 0,
+          "CHK_RandomDoubleBattles": 0,
+          "CHK_RandomGift": 0,
+          "CHK_RandomItems": 0,
+          "CHK_RandomMegaForm": 0,
+          "CHK_RandomPKM": 0,
+          "CHK_STAB": 1,
+          "CHK_StoryMEvos": 0,
+          "CHK_TypeTheme": 0,
+          "GlobalCaps.ApplyPrevious": 1,
+          "GlobalCaps.CurvePower": 160,
+          "GlobalCaps.PreviousGap": 2,
+          "GlobalCaps.ResetUnlisted": 1,
+          "GlobalCaps.Story": 0,
+          "GlobalCaps.StoryVersion": 2,
+          "GlobalItems.Boss": 0,
+          "GlobalItems.Important": 0,
+          "GlobalItems.Normal": 0,
+          "GlobalItems.QualityBoss": 1,
+          "GlobalItems.QualityImportant": 1,
+          "GlobalItems.QualityNormal": 1,
+          "GlobalItems.Smart": 0,
+          "GlobalMoves.BetterBoss": 1,
+          "GlobalMoves.BetterChance": 100,
+          "GlobalMoves.BetterImportant": 0,
+          "GlobalMoves.BetterNormal": 0,
+          "GlobalMoves.IncludeTMs": 1,
+          "GlobalMoves.MovePower": 0,
+          "GlobalMoves.MovePowerGuarantee": 0,
+          "GlobalMoves.ResetUnlisted": 1,
+          "GlobalMoves.StrongBoss": 0,
+          "GlobalMoves.StrongImportant": 0,
+          "GlobalMoves.StrongNormal": 0,
+          "GlobalMoves.StrongStat": 0,
+          "GlobalMoves.Tolerance": 15,
+          "NUD_Damage": 2,
+          "NUD_DoubleBattleChance": 15,
+          "NUD_ForceFullyEvolved": 50,
+          "NUD_ForceHighPower": 50,
+          "NUD_GiftPercent": 15,
+          "NUD_Level": 100,
+          "NUD_RMax": 6,
+          "NUD_RMin": 1,
+          "NUD_STAB": 2,
+          "Rule.1.CapUse": 0,
+          "Rule.1.EV": -1,
+          "Rule.1.LevelCap": 0,
+          "Rule.1.Mega": 0,
+          "Rule.1.MoveUse": 0,
+          "Rule.1.Nerf": 0,
+          "Rule.1.Status": 1
+        },
+        "Scope": "All",
+        "TemplateSha256": "4F7C86C136F29C02424C5469659A5F5AEB6F4520BBEA2EFE1A00BE2D98C99D94"
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [
+        "4F7C86C136F29C02424C5469659A5F5AEB6F4520BBEA2EFE1A00BE2D98C99D94"
+      ],
+      "requires": [
+        "game:xy"
+      ],
+      "after": [
+        "c3f2be6a-b0f4-89e4-83ad-9907e6141afa",
+        "9782e30d-2067-881b-acd1-9c34ac8f9786",
+        "0c2d8397-8713-8de2-8e5f-1221bf7a0214"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "66F6A206001B1786D4D36CDBF1AFDF1FC917CE53E60E37ADA372CAD9485C07F6",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "2CD1742B6074A53C73C649919906473DD32C4A6C93DF5D71AA2AFF589C9D3274"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/3/8",
+          "sha256": "695F08FD2543AACF715816E4A05D2A818938CFB304158C97CBC7121D44005B22"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/4/0",
+          "sha256": "3F4E4987C05D0CF3F0FB669890A246825A8B99F32B4F7AF2247CAC56C043C385"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/1/2",
+          "sha256": "2C47E7AEA1FC9D434FB96F282E478D265D9C34C4CA0481EAE3E4F6E3229FABE4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/1/3",
+          "sha256": "797A9B94FF6846B61527C386537006125E94D59E929D319725E1A03C5CF6961C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/1/4",
+          "sha256": "DB997CCF93EF5520DAC813AF0DEF23BE77FB373D83A211DE80F2E298C59D60B0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/1/5",
+          "sha256": "934A4E28675B478CCE9E3DB876BC11AF52A80FD821F3F829241056EF0EFF614A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/2/1/8",
+          "sha256": "DEE6BB37D2D81775F70A7D7EE7A90D616AB68D1848218F3EEA556C100FF49E44"
+        }
+      ]
+    },
+    {
+      "id": "1f162a47-4bd1-8822-adfa-f0888e5b39a1",
+      "type": "record.edit",
+      "algo": "record.edit@1",
+      "title": "Editar tabla de tipos",
+      "config": {
+        "Kind": "typechart",
+        "Edits": [
+          {
+            "Record": 5,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 7,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 8,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 18,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 20,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 21,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 23,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 24,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 25,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 26,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 31,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 32,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 34,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 35,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 37,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 41,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 42,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 44,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 47,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 48,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 57,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 58,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 59,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 61,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 62,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 65,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 71,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 74,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 75,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 77,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 78,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 80,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 81,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 83,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 84,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 91,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 92,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 94,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 96,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 98,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 99,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 104,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 109,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 110,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 111,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 115,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 116,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 117,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 119,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 121,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 124,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 125,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 126,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 133,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 139,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 142,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 149,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 152,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 153,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 154,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 156,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 158,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 161,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 167,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 168,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 170,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 171,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 172,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 173,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 176,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 177,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 184,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 185,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 189,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 190,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 191,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 195,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 200,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 201,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 202,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 203,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 204,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 206,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 207,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 208,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 209,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 213,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 218,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 220,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 226,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 227,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 228,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 231,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 235,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 237,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 242,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 247,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 250,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 254,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 256,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 260,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 261,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 262,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 263,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 266,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 267,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 278,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 285,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 287,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 289,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 295,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 301,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 304,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 305,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 307,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 309,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 314,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 315,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 321,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 322,
+            "Field": "Effectiveness",
+            "Value": 2
+          }
+        ],
+        "Classification": "absolute",
+        "RequiresPreconditions": false
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:xy"
+      ],
+      "after": [
+        "db180391-e833-8d31-ac4a-a8be315284d5"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "F3935CAB3585F4450D6788BCA27C6FAD535719AD17A9E0222774EEAD32F15105",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "RomFS/.crr/static.crr",
+          "sha256": "5FC01F2730A5427C195CE1F5F302B69E55C82E3066871F1BBF31B802D707F496"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DllBattle.cro",
+          "sha256": "84E125B4DEB74D523DFC742E3A1D46AE3601B5B24A2F9E4D5CF0EA80A7AB7A42"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0x20\u002B32",
+          "sha256": "402CF718C80018E21DD4C072151FFBFA7BEF9AF543B43E62EE01BBA489EAA679"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/DllBattle.cro@0xD12AD\u002B318",
+          "sha256": "B94D6AB755CE136B1AFE85090BDB77D5AEDAF80855A28ECA011BDE3387F5D1A7"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/.crr/static.crr@0x7A0\u002B1600",
+          "sha256": "F14C9199234CFFCA0C70DED301E50BE25C87AE38614FF292751055CFF9E94286"
+        }
+      ]
+    }
+  ],
+  "embedded": {
+    "4F7C86C136F29C02424C5469659A5F5AEB6F4520BBEA2EFE1A00BE2D98C99D94": {
+      "mediaType": "application/json",
+      "text": "{\u0022Version\u0022:1,\u0022Name\u0022:\u0022XY trainer randomizer\u0022,\u0022Game\u0022:\u0022XY\u0022,\u0022ProgressiveBST\u0022:{\u0022Enabled\u0022:false,\u0022Ranges\u0022:[{\u0022MinLevel\u0022:1,\u0022MaxLevel\u0022:10,\u0022MinBST\u0022:180,\u0022MaxBST\u0022:320,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:11,\u0022MaxLevel\u0022:20,\u0022MinBST\u0022:220,\u0022MaxBST\u0022:380,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:21,\u0022MaxLevel\u0022:30,\u0022MinBST\u0022:280,\u0022MaxBST\u0022:450,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:31,\u0022MaxLevel\u0022:40,\u0022MinBST\u0022:340,\u0022MaxBST\u0022:520,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:41,\u0022MaxLevel\u0022:50,\u0022MinBST\u0022:400,\u0022MaxBST\u0022:580,\u0022FullRandom\u0022:false},{\u0022MinLevel\u0022:51,\u0022MaxLevel\u0022:100,\u0022MinBST\u0022:480,\u0022MaxBST\u0022:680,\u0022FullRandom\u0022:false}]},\u0022MoveSettings\u0022:{\u0022Source\u0022:0,\u0022BetterMovesets\u0022:true,\u0022BetterMovesetsIncludeTMs\u0022:true,\u0022BetterMovesetsNormalTrainers\u0022:false,\u0022BetterMovesetsImportantTrainers\u0022:false,\u0022BetterMovesetsBosses\u0022:true,\u0022StrongStat\u0022:false,\u0022StrongStatTolerance\u0022:15,\u0022StrongStatNormalTrainers\u0022:false,\u0022StrongStatImportantTrainers\u0022:false,\u0022StrongStatBosses\u0022:false,\u0022SmartItems\u0022:false,\u0022SmartItemsNormalTrainers\u0022:false,\u0022SmartItemsImportantTrainers\u0022:false,\u0022SmartItemsBosses\u0022:false,\u0022SmartItemMode\u0022:1,\u0022SmartItemModeNormalTrainers\u0022:1,\u0022SmartItemModeImportantTrainers\u0022:1,\u0022SmartItemModeBosses\u0022:1,\u0022ForceHighPower\u0022:true,\u0022HighPowerLevel\u0022:50,\u0022BetterMovesetChance\u0022:null,\u0022NoFixedDamage\u0022:true,\u0022EnsureDamagingMoves\u0022:true,\u0022DamagingMoveCount\u0022:2,\u0022EnsureSTABMoves\u0022:true,\u0022STABMoveCount\u0022:2},\u0022LevelCaps\u0022:{\u0022Enabled\u0022:false,\u0022ApplyToPreviousTrainers\u0022:true,\u0022StoryScaling\u0022:false,\u0022StoryScalingVersion\u0022:2,\u0022CurvePower\u0022:1.6,\u0022PreviousTrainerGap\u0022:2,\u0022ResetUnlistedTrainers\u0022:true,\u0022Trainers\u0022:[{\u0022TrainerID\u0022:137,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:138,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:139,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:327,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:6,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:573,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:439,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:435,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:436,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:437,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:438,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:596,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:597,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:598,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:130,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:131,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:132,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:575,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:576,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:577,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:76,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:329,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:330,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:331,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:581,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:582,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:583,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:21,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:188,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:184,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:185,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:186,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:578,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:579,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:580,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:22,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:174,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:23,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:332,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:333,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:334,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:584,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:585,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:586,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:175,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:304,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:604,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:605,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:606,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:607,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:608,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:609,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:348,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:350,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:24,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:335,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:336,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:337,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:587,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:588,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:589,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:25,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:344,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:345,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:346,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:347,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:349,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:351,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:478,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:479,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:303,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:338,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:339,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:340,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:590,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:591,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:592,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:328,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:470,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:471,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:472,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:473,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:474,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:475,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:476,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:477,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:321,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:322,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:323,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:325,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:525,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:324,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:526,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:26,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:341,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:342,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:343,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:593,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:594,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:595,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:187,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:269,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:270,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:271,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:276,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:519,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:520,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:521,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:599,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:600,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:601,\u0022Use\u0022:true,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false},{\u0022TrainerID\u0022:1,\u0022Use\u0022:false,\u0022LevelCap\u0022:0,\u0022CurrentAceLevel\u0022:0,\u0022NerfTeam\u0022:false,\u0022Mega\u0022:false,\u0022ZMove\u0022:false}]},\u0022TrainerMoveRules\u0022:{\u0022ResetUnlistedTrainers\u0022:true,\u0022Trainers\u0022:[{\u0022TrainerID\u0022:137,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:138,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:139,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:327,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:6,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:573,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:439,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:435,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:436,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:437,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:438,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:596,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:597,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:598,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:130,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:131,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:132,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:575,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:576,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:577,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:76,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:329,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:330,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:331,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:581,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:582,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:583,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:21,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:188,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:184,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:185,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:186,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:578,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:579,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:580,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:22,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:174,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:23,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:332,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:333,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:334,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:584,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:585,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:586,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:175,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:304,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:604,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:605,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:606,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:607,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:608,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:609,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:348,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:350,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:24,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:335,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:336,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:337,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:587,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:588,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:589,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:25,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:344,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:345,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:346,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:347,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:349,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:351,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:478,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:479,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:303,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:338,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:339,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:340,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:590,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:591,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:592,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:328,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:470,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:471,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:472,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:473,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:474,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:475,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:476,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:477,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:321,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:322,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:323,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:325,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:525,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:324,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:526,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:26,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:341,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:342,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:343,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:593,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:594,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:595,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:187,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:269,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:270,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:271,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:276,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:519,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:520,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:521,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:599,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:600,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:601,\u0022Use\u0022:true,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:true,\u0022SmartItems\u0022:true,\u0022EVs\u0022:-1},{\u0022TrainerID\u0022:1,\u0022Use\u0022:false,\u0022MinMovePower\u0022:0,\u0022StrongStat\u0022:false,\u0022MixedTolerance\u0022:15,\u0022AllowStatusMoves\u0022:true,\u0022BetterMovesets\u0022:false,\u0022SmartItems\u0022:false,\u0022EVs\u0022:-1}]}}"
+    }
+  },
+  "coverage": {
+    "level": "complete",
+    "omitted": []
+  },
+  "reproduction": {
+    "potential": "rules"
+  },
+  "provenance": {
+    "sourceFormat": "history-v3"
+  },
+  "verifications": [],
+  "integrity": {
+    "canonical": "drc-json-1",
+    "operationsSha256": "166E978ACD446477FDA7469A94A36EA787674D436E7B3A9F33C3F037024D89B7",
+    "documentSha256": "0FCA5E48C30A58F51E6ECC70CDC2CB867A06FBB5976692E7F28798421D1602AB"
+  }
+}

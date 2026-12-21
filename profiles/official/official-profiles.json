@@ -1,8 +1,8 @@
 {
   "format": "definitive-randomizer-official-catalog",
   "version": 2,
-  "catalogVersion": "2026.12-of08",
-  "appVersion": "1.1.0-preview.5",
+  "catalogVersion": "2026.12-of09",
+  "appVersion": "1.1.0-preview.6",
   "profiles": [
     {
       "key": "OF-01",
@@ -15,7 +15,7 @@
           "documents": [
             {
               "file": "OF-01.XY.X.drprofile.json",
-              "sha256": "195FB6F3DF9D610404190AF29DF0340765BFEB8B8CEA53F3435508FE759C0F9A",
+              "sha256": "62FECCB98169E6364CB2C80B700545C8C78AAC0D4B3E887B0C7CF9A177528F9E",
               "titles": [
                 "X"
               ],
@@ -38,13 +38,19 @@
                   "operations": [
                     "521c0421-3132-8bc3-91da-4d77a5a0a121"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e79aeda7-92f8-8b42-aa78-8aabbde09988"
+                  ]
                 }
               ],
               "variants": []
             },
             {
               "file": "OF-01.XY.Y.drprofile.json",
-              "sha256": "E8F44962D3333063192E61BDC5B83FD7370A0366CD2A4C7F48C576C6642F37D2",
+              "sha256": "0B0E1682F3827C2AEAC099CEDEFED4DA7879E6EAAB1D009A4D91891B04D5AF3C",
               "titles": [
                 "Y"
               ],
@@ -67,6 +73,12 @@
                   "operations": [
                     "521c0421-3132-8bc3-91da-4d77a5a0a121"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e79aeda7-92f8-8b42-aa78-8aabbde09988"
+                  ]
                 }
               ],
               "variants": []
@@ -81,7 +93,7 @@
           "documents": [
             {
               "file": "OF-01.ORAS.OR.drprofile.json",
-              "sha256": "10A85E7760DBF12BA7A9012AAF43688D94E89A8528770BBD279319474D3A6915",
+              "sha256": "3B8F4D4F32EAE395E393ED3E7050E3D40B1D2D46DF4F84DE9A1A7D19815988BF",
               "titles": [
                 "OR"
               ],
@@ -104,13 +116,19 @@
                   "operations": [
                     "521c0421-3132-8bc3-91da-4d77a5a0a121"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e79aeda7-92f8-8b42-aa78-8aabbde09988"
+                  ]
                 }
               ],
               "variants": []
             },
             {
               "file": "OF-01.ORAS.AS.drprofile.json",
-              "sha256": "EBCF81A211674FCEB0905006FF31E34217AAF76353BAC10F6828718E1787FCA3",
+              "sha256": "CD3BD5E53BBAB09B88AA9E35FE431DA274AAE89D2E72EF56AACCF26D77D9374D",
               "titles": [
                 "AS"
               ],
@@ -132,6 +150,12 @@
                   "operations": [
                     "521c0421-3132-8bc3-91da-4d77a5a0a121"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e79aeda7-92f8-8b42-aa78-8aabbde09988"
+                  ]
                 }
               ],
               "variants": []
@@ -150,7 +174,7 @@
           "documents": [
             {
               "file": "OF-01.SM.drprofile.json",
-              "sha256": "8497E715702A77A14098309ECCF86C54B215CE5CE99EE6E4CDF141FD91512839",
+              "sha256": "D1F6F0CDA61C7A1F003049A812A8485EAC06EC6374DE8086C341874E833F5BEA",
               "titles": [
                 "S",
                 "M"
@@ -167,6 +191,12 @@
                   "operations": [
                     "521c0421-3132-8bc3-91da-4d77a5a0a121"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e79aeda7-92f8-8b42-aa78-8aabbde09988"
+                  ]
                 }
               ],
               "variants": []
@@ -181,7 +211,7 @@
           "documents": [
             {
               "file": "OF-01.USUM.US.drprofile.json",
-              "sha256": "33227B61F60407820D0B42F7D448AF465F7C99868E91A72DF648E292DF3C27BF",
+              "sha256": "F4AB213E66837C975A1A0AFDBF4F6A3E36D57394B09FF234281409CC2F2E8B23",
               "titles": [
                 "US"
               ],
@@ -204,13 +234,19 @@
                   "operations": [
                     "521c0421-3132-8bc3-91da-4d77a5a0a121"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e79aeda7-92f8-8b42-aa78-8aabbde09988"
+                  ]
                 }
               ],
               "variants": []
             },
             {
               "file": "OF-01.USUM.UM.drprofile.json",
-              "sha256": "3F407DD0DA9BC6117D34C882CD7E99C13CCB416BB37E7C31920495EF22D31AAD",
+              "sha256": "1D371748171AF559BB82DF60311C7A95DB6D538BD809B55D90001E95BC48CA97",
               "titles": [
                 "UM"
               ],
@@ -232,6 +268,12 @@
                   "addon": "shiny-boost",
                   "operations": [
                     "521c0421-3132-8bc3-91da-4d77a5a0a121"
+                  ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e79aeda7-92f8-8b42-aa78-8aabbde09988"
                   ]
                 }
               ],
@@ -265,6 +307,20 @@
           "warnings": [
             "Shiny Rate con 4 intentos: unas cinco veces la probabilidad original de encontrar un Pok\u00E9mon variocolor."
           ]
+        },
+        {
+          "key": "inverse",
+          "name": "Combates inversos",
+          "families": [
+            "XY",
+            "ORAS",
+            "SM",
+            "USUM"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
         }
       ]
     },
@@ -279,7 +335,7 @@
           "documents": [
             {
               "file": "OF-02.XY.X.drprofile.json",
-              "sha256": "0EF45B3D0894D249CC22DCE8D4292F2C4004D491D645207AB6084055DB55A308",
+              "sha256": "40F0B88F93566D2530BADA5F757CD7FADEDC0DAB4DAE535A1A2AB86AA15EC98D",
               "titles": [
                 "X"
               ],
@@ -299,13 +355,19 @@
                   "operations": [
                     "768ac05b-1f97-8eb1-a0f0-c835131ef0ff"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e1b89552-d904-8ba3-b8c6-1299d9dae9b3"
+                  ]
                 }
               ],
               "variants": []
             },
             {
               "file": "OF-02.XY.Y.drprofile.json",
-              "sha256": "2130AE5D0790D701D5B33853EE34D6ECEEAA2A4135DC6E31D01C0FCEC0D8766C",
+              "sha256": "6EE7A0E604E9D8D5AB743B336E565D9C3EA1D2A516AFC371176D5FC68C72F905",
               "titles": [
                 "Y"
               ],
@@ -325,6 +387,12 @@
                   "operations": [
                     "768ac05b-1f97-8eb1-a0f0-c835131ef0ff"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e1b89552-d904-8ba3-b8c6-1299d9dae9b3"
+                  ]
                 }
               ],
               "variants": []
@@ -339,7 +407,7 @@
           "documents": [
             {
               "file": "OF-02.ORAS.drprofile.json",
-              "sha256": "11B9174894D99F93BBFFF5A587689F527E8EA31000E83105E0FA0A53C225E0D3",
+              "sha256": "56105C62EF5C0A038F5C760C37061AB93E5DD671110A4EEC3C3AAE1F27701B78",
               "titles": [
                 "OR",
                 "AS"
@@ -355,7 +423,14 @@
                 "89ad383f-0dff-8b18-9523-9c149341de2d",
                 "4e582c7d-f6ae-858d-a0fd-b2bb60bf01ce"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e1b89552-d904-8ba3-b8c6-1299d9dae9b3"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -368,7 +443,7 @@
           "documents": [
             {
               "file": "OF-02.SM.drprofile.json",
-              "sha256": "B9C04F4204118A65D70B5EEDE860126BA9121A1FC8CE074704476475DF0EA662",
+              "sha256": "CCC927FD8578FC6E4019F2774F89F1D28C7B6755745AB9CDEBBE97959150F9EE",
               "titles": [
                 "S",
                 "M"
@@ -388,6 +463,12 @@
                   "operations": [
                     "28c5774c-1281-80fd-854b-4e956908c086"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e1b89552-d904-8ba3-b8c6-1299d9dae9b3"
+                  ]
                 }
               ],
               "variants": []
@@ -404,7 +485,7 @@
           "documents": [
             {
               "file": "OF-02.USUM.US.drprofile.json",
-              "sha256": "B7BB9F225F47560E26D524271F7712A26E85550D70E3554DFFC6B010DB01B5C2",
+              "sha256": "DF7D9F3EBC92F36A25831AD69D88B492543FDABC09717B71C47596B86ED5D533",
               "titles": [
                 "US"
               ],
@@ -430,6 +511,12 @@
                     "28c5774c-1281-80fd-854b-4e956908c086",
                     "6d060b69-bda9-8565-8b1d-e6896559a335"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e1b89552-d904-8ba3-b8c6-1299d9dae9b3"
+                  ]
                 }
               ],
               "variants": [
@@ -448,7 +535,7 @@
             },
             {
               "file": "OF-02.USUM.UM.drprofile.json",
-              "sha256": "38D04F95792714EEB70749E76D1A9E046EAC7C8AEF4B4FAE02CAF61CA941ABBA",
+              "sha256": "AD7363FDEFA3723A4672C4CC13C31A184BE00EAB6B29BD7F2A528EA5CAF662E7",
               "titles": [
                 "UM"
               ],
@@ -473,6 +560,12 @@
                     "07670ab8-3c60-8152-9cd6-fc2444290439",
                     "28c5774c-1281-80fd-854b-4e956908c086",
                     "6d060b69-bda9-8565-8b1d-e6896559a335"
+                  ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e1b89552-d904-8ba3-b8c6-1299d9dae9b3"
                   ]
                 }
               ],
@@ -509,6 +602,20 @@
           "warnings": [
             "A\u00F1ade los parches de calidad de vida de la familia (los de Definitive Progressive, sin intercambios abiertos)."
           ]
+        },
+        {
+          "key": "inverse",
+          "name": "Combates inversos",
+          "families": [
+            "XY",
+            "ORAS",
+            "SM",
+            "USUM"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
         }
       ]
     },
@@ -523,7 +630,7 @@
           "documents": [
             {
               "file": "OF-03.XY.X.drprofile.json",
-              "sha256": "80C26CC2E8219D581017B1345CD027169AEDD2BA206CBAC1F1175C27D2D1FCB9",
+              "sha256": "148C8ED43E9BA615A5738B39F7FAB0181F3A76F5272A0D4F3128EFF253A617E7",
               "titles": [
                 "X"
               ],
@@ -549,13 +656,19 @@
                   "operations": [
                     "80089868-22ae-866d-8152-b437e107bfc7"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "abdcc674-0dda-8853-9eab-81e98c291462"
+                  ]
                 }
               ],
               "variants": []
             },
             {
               "file": "OF-03.XY.Y.drprofile.json",
-              "sha256": "FF605065A9CA8C69CD693918DAA5EB7E281620FD44D518F349A99AB90B25F75C",
+              "sha256": "C80D6B7867930780F8D5DA6E2B17F4D62AE2FFDDCD38E48393A16A5C9B6505EC",
               "titles": [
                 "Y"
               ],
@@ -581,6 +694,12 @@
                   "operations": [
                     "80089868-22ae-866d-8152-b437e107bfc7"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "abdcc674-0dda-8853-9eab-81e98c291462"
+                  ]
                 }
               ],
               "variants": []
@@ -595,7 +714,7 @@
           "documents": [
             {
               "file": "OF-03.ORAS.OR.drprofile.json",
-              "sha256": "147F0B48194BB6E1998F8A44E61DE48B140ACB96AF3E420CCD88D2FD243421AC",
+              "sha256": "A1325F098F1DE910347A2F34BA0F41F0A0E60F65046F7202EC35F411CBD63CFF",
               "titles": [
                 "OR"
               ],
@@ -617,12 +736,19 @@
                 "b1ee388f-e25f-8dc3-b72a-00df972a216a",
                 "0e7ed18f-670c-8401-ac85-52119637c6d3"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "abdcc674-0dda-8853-9eab-81e98c291462"
+                  ]
+                }
+              ],
               "variants": []
             },
             {
               "file": "OF-03.ORAS.AS.drprofile.json",
-              "sha256": "50843674AF655C7B51FF1273BEB892EEF682179A047656DACC030ED330EB2AD9",
+              "sha256": "162B0E6225871D20E55B91DF3BBAC88EA73BC50557D3B88858917EAEFBEA2046",
               "titles": [
                 "AS"
               ],
@@ -643,7 +769,14 @@
                 "b1ee388f-e25f-8dc3-b72a-00df972a216a",
                 "0e7ed18f-670c-8401-ac85-52119637c6d3"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "abdcc674-0dda-8853-9eab-81e98c291462"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -656,7 +789,7 @@
           "documents": [
             {
               "file": "OF-03.SM.drprofile.json",
-              "sha256": "C8148E8FF93062FCC7E200063801573E10113E47CB3684D9D8719328D6A29E2B",
+              "sha256": "A67E870A5B8CC74AABCDACA8C43B04CB94B5D265750964B4CF46544556D00FA9",
               "titles": [
                 "S",
                 "M"
@@ -681,6 +814,12 @@
                     "7b218c4d-d774-8018-a4db-7ba9d9d44a6b",
                     "f1ad5eb3-6677-8cdf-b253-c20255b56138"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "abdcc674-0dda-8853-9eab-81e98c291462"
+                  ]
                 }
               ],
               "variants": []
@@ -695,7 +834,7 @@
           "documents": [
             {
               "file": "OF-03.USUM.US.drprofile.json",
-              "sha256": "87A6EF90DDF2D98ADC2A505F489288FF870E0FA299A3ADA743B5208A065B5837",
+              "sha256": "DD93AD6F74CF0B0EC02CEA3D61958E252AE7833AFE9E9391F7A91920E3AC3B65",
               "titles": [
                 "US"
               ],
@@ -735,13 +874,32 @@
                     "18eeb830-f920-8678-8bfa-2c89dd6ba78c",
                     "f1ad5eb3-6677-8cdf-b253-c20255b56138"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "abdcc674-0dda-8853-9eab-81e98c291462"
+                  ]
                 }
               ],
-              "variants": []
+              "variants": [
+                {
+                  "base": "18eeb830-f920-8678-8bfa-2c89dd6ba78c",
+                  "options": [
+                    {
+                      "addons": [
+                        "gen7-machines-shops",
+                        "player-level-caps"
+                      ],
+                      "operation": "aef70833-84cc-8472-a95d-180f659fe798"
+                    }
+                  ]
+                }
+              ]
             },
             {
               "file": "OF-03.USUM.UM.drprofile.json",
-              "sha256": "E0CC903AF89E3F1E3BB6EB8EEE2BB1BC5086A1519C34F5D263E60475DFB8E4DA",
+              "sha256": "6D01972BCCA6229E888BF139BB0A4BC5E7318DDC9E5B8BB2A41D4700D41B682C",
               "titles": [
                 "UM"
               ],
@@ -781,9 +939,28 @@
                     "18eeb830-f920-8678-8bfa-2c89dd6ba78c",
                     "f1ad5eb3-6677-8cdf-b253-c20255b56138"
                   ]
+                },
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "abdcc674-0dda-8853-9eab-81e98c291462"
+                  ]
                 }
               ],
-              "variants": []
+              "variants": [
+                {
+                  "base": "18eeb830-f920-8678-8bfa-2c89dd6ba78c",
+                  "options": [
+                    {
+                      "addons": [
+                        "gen7-machines-shops",
+                        "player-level-caps"
+                      ],
+                      "operation": "aef70833-84cc-8472-a95d-180f659fe798"
+                    }
+                  ]
+                }
+              ]
             }
           ],
           "warnings": []
@@ -797,9 +974,7 @@
             "XY",
             "USUM"
           ],
-          "conflicts": [
-            "gen7-machines-shops"
-          ],
+          "conflicts": [],
           "warnings": [
             "L\u00EDmites de nivel del jugador iguales a los topes de los entrenadores del juego limpio; en X/Y dependen de las medallas."
           ]
@@ -811,11 +986,23 @@
             "SM",
             "USUM"
           ],
-          "conflicts": [
-            "player-level-caps"
-          ],
+          "conflicts": [],
           "warnings": [
             "Las MT, los tutores de Ultra Sol/Ultra Luna y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n."
+          ]
+        },
+        {
+          "key": "inverse",
+          "name": "Combates inversos",
+          "families": [
+            "XY",
+            "ORAS",
+            "SM",
+            "USUM"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
           ]
         }
       ]
@@ -831,7 +1018,7 @@
           "documents": [
             {
               "file": "OF-04.XY.X.drprofile.json",
-              "sha256": "0487F3FBD4248FC47D39D0695178E75865DB9D40AD29A35F789B53C5230C3269",
+              "sha256": "C24DF6FE188E631BF5BD7FBF807B0A23014F179E17EDBC2492E22F6911E0D956",
               "titles": [
                 "X"
               ],
@@ -853,12 +1040,19 @@
                 "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
                 "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "43e882f0-2677-82bf-8974-339696185c75"
+                  ]
+                }
+              ],
               "variants": []
             },
             {
               "file": "OF-04.XY.Y.drprofile.json",
-              "sha256": "4491FBF5AF523CC2ACCC7CFB01F597C30D432CD51A8CD5A7CED1D2E4DFE7EBB5",
+              "sha256": "DBBBC524EEB014F5F6602CC20CC25947B20F373A8D4A431E8B6D10BBC8D19CED",
               "titles": [
                 "Y"
               ],
@@ -880,7 +1074,14 @@
                 "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
                 "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "43e882f0-2677-82bf-8974-339696185c75"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -895,7 +1096,7 @@
           "documents": [
             {
               "file": "OF-04.ORAS.OR.drprofile.json",
-              "sha256": "E61611BB839A2FD4EC69533238091D7A526040348BE189ABD75D28A5D813EC10",
+              "sha256": "863E0F413A7776E44536EF69E7F9689B9181AECC86DB5D6B9E33AAD6D0A647B7",
               "titles": [
                 "OR"
               ],
@@ -918,12 +1119,19 @@
                 "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
                 "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "43e882f0-2677-82bf-8974-339696185c75"
+                  ]
+                }
+              ],
               "variants": []
             },
             {
               "file": "OF-04.ORAS.AS.drprofile.json",
-              "sha256": "7A158FAE3D5932B10A3A505707899A52705580F5F92464B6C96184757929EB55",
+              "sha256": "A790C53AAE824D60601113812A0CBA49CFE9AC6C4DDA0A3AE699293D171BB1D6",
               "titles": [
                 "AS"
               ],
@@ -945,7 +1153,14 @@
                 "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
                 "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "43e882f0-2677-82bf-8974-339696185c75"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -962,7 +1177,7 @@
           "documents": [
             {
               "file": "OF-04.SM.drprofile.json",
-              "sha256": "56BDB89FBE5A1182BD8DBED0BC7E728380ECD5C41131E50A9801C65D5CDCE463",
+              "sha256": "FD840B8C6A7E3EC2D8A9E90BF79D7660953DE0A2C085A4856864E08DFD07167C",
               "titles": [
                 "S",
                 "M"
@@ -979,7 +1194,14 @@
                 "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
                 "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "43e882f0-2677-82bf-8974-339696185c75"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -992,7 +1214,7 @@
           "documents": [
             {
               "file": "OF-04.USUM.US.drprofile.json",
-              "sha256": "423A48B25EEDD9D384757F6E1B2A6FCCA87A45BAAC6D193DA12985D228464C4E",
+              "sha256": "DE32B1C30AE8853BF5519CA0D703D7F2F63018B09EFD8FAFDDC967FCD5393A58",
               "titles": [
                 "US"
               ],
@@ -1018,12 +1240,19 @@
                 "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
                 "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "43e882f0-2677-82bf-8974-339696185c75"
+                  ]
+                }
+              ],
               "variants": []
             },
             {
               "file": "OF-04.USUM.UM.drprofile.json",
-              "sha256": "077CFF439204E9D4595BDC9714448638A9341CC06798ACD916C053507F1BFC3D",
+              "sha256": "7D4E5C9F4ECCABCB8D2F22B518BB999CC9AD906119B39A95240F2F76DB238B5F",
               "titles": [
                 "UM"
               ],
@@ -1049,14 +1278,36 @@
                 "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
                 "0b5d0f0f-ee02-8df7-b549-ab580711c67a"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "43e882f0-2677-82bf-8974-339696185c75"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
           "warnings": []
         }
       ],
-      "addons": []
+      "addons": [
+        {
+          "key": "inverse",
+          "name": "Combates inversos",
+          "families": [
+            "XY",
+            "ORAS",
+            "SM",
+            "USUM"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
+        }
+      ]
     },
     {
       "key": "OF-05",
@@ -1069,7 +1320,7 @@
           "documents": [
             {
               "file": "OF-05.XY.X.drprofile.json",
-              "sha256": "E451D45D44064E1CB5CA66C5D291D93D0F20AECA1B8255ABABF69544A046F3E2",
+              "sha256": "360A2B4F538402068EAF884A42FED1B2A632BE84A689D1A11F8223F368B34C61",
               "titles": [
                 "X"
               ],
@@ -1091,12 +1342,19 @@
                 "6273c8c4-d92d-8686-95ab-d780d1156dbf",
                 "45a4ca52-421d-86db-ac77-2b330084a2d0"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "ddb8c4ef-7b45-890d-ba06-6f8d1bad5f9e"
+                  ]
+                }
+              ],
               "variants": []
             },
             {
               "file": "OF-05.XY.Y.drprofile.json",
-              "sha256": "709F9C5D306DF25BF1DB6F798DA98851221B1860DE5623266E2C34E1B9A2C2CF",
+              "sha256": "452B2477E30BDA5B6413B9BB4E41C3D16662980B8632422D7B6FFD7B8DBCCB08",
               "titles": [
                 "Y"
               ],
@@ -1118,7 +1376,14 @@
                 "6273c8c4-d92d-8686-95ab-d780d1156dbf",
                 "45a4ca52-421d-86db-ac77-2b330084a2d0"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "ddb8c4ef-7b45-890d-ba06-6f8d1bad5f9e"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -1133,7 +1398,7 @@
           "documents": [
             {
               "file": "OF-05.ORAS.OR.drprofile.json",
-              "sha256": "88322A82DB696A78751A277C2ECE3E57E585C6F84A24BCE83352C73B91DA63A3",
+              "sha256": "D9E802557FEE63150BECD1F002916016167947A013D07B69C7A05FF0AA1E20AE",
               "titles": [
                 "OR"
               ],
@@ -1156,12 +1421,19 @@
                 "6273c8c4-d92d-8686-95ab-d780d1156dbf",
                 "45a4ca52-421d-86db-ac77-2b330084a2d0"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "ddb8c4ef-7b45-890d-ba06-6f8d1bad5f9e"
+                  ]
+                }
+              ],
               "variants": []
             },
             {
               "file": "OF-05.ORAS.AS.drprofile.json",
-              "sha256": "37F0BCAA1A94A7F406FD1B138FF973C7372B6E4088BA82223716672FBC923956",
+              "sha256": "79106B453944958AE8D0DA52101E83FAB8288966B30678AD53B3EBA34F885A66",
               "titles": [
                 "AS"
               ],
@@ -1183,7 +1455,14 @@
                 "6273c8c4-d92d-8686-95ab-d780d1156dbf",
                 "45a4ca52-421d-86db-ac77-2b330084a2d0"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "ddb8c4ef-7b45-890d-ba06-6f8d1bad5f9e"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -1200,7 +1479,7 @@
           "documents": [
             {
               "file": "OF-05.SM.drprofile.json",
-              "sha256": "FED0ED794720C8203704CE69DDDCAA4D5E4855EED4414D4CAA471EFEC7F056D1",
+              "sha256": "D63CB1670CFC29B3CDE3C7FF0AA16C1341D790DA4CF7C1346C61EFBB607343A9",
               "titles": [
                 "S",
                 "M"
@@ -1217,7 +1496,14 @@
                 "6273c8c4-d92d-8686-95ab-d780d1156dbf",
                 "45a4ca52-421d-86db-ac77-2b330084a2d0"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "ddb8c4ef-7b45-890d-ba06-6f8d1bad5f9e"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -1230,7 +1516,7 @@
           "documents": [
             {
               "file": "OF-05.USUM.US.drprofile.json",
-              "sha256": "FB738B39FE4FD432C76252D58BF519EC7AC2A76C6B26831CBFF2A943FA78932A",
+              "sha256": "BB47701CD444E60039F88E8560216254D0BFC1BF30CD171098B9F3BCAB6A10CD",
               "titles": [
                 "US"
               ],
@@ -1256,12 +1542,19 @@
                 "6273c8c4-d92d-8686-95ab-d780d1156dbf",
                 "45a4ca52-421d-86db-ac77-2b330084a2d0"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "ddb8c4ef-7b45-890d-ba06-6f8d1bad5f9e"
+                  ]
+                }
+              ],
               "variants": []
             },
             {
               "file": "OF-05.USUM.UM.drprofile.json",
-              "sha256": "5D540C833F2750BFDC4E43D78FBB31FFA2DFECABC0CA17BF58B1E8D15DDDEAFC",
+              "sha256": "7FEDCAF35E5F9D12E4DBD6A477FC20022C8194C7B3C6AB761656C86515BE6D2B",
               "titles": [
                 "UM"
               ],
@@ -1287,14 +1580,36 @@
                 "6273c8c4-d92d-8686-95ab-d780d1156dbf",
                 "45a4ca52-421d-86db-ac77-2b330084a2d0"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "ddb8c4ef-7b45-890d-ba06-6f8d1bad5f9e"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
           "warnings": []
         }
       ],
-      "addons": []
+      "addons": [
+        {
+          "key": "inverse",
+          "name": "Combates inversos",
+          "families": [
+            "XY",
+            "ORAS",
+            "SM",
+            "USUM"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
+        }
+      ]
     },
     {
       "key": "OF-06",
@@ -1307,7 +1622,7 @@
           "documents": [
             {
               "file": "OF-06.XY.X.drprofile.json",
-              "sha256": "2D48C34150B5196FF64A13FA9AF2BA48697242A7AC1C5C17F041B5EE88F4EB33",
+              "sha256": "0CB2313E4E0BD7A6F4C001D627BDFF1CA60EFECCFA0DD6ADD625A6738744FE8F",
               "titles": [
                 "X"
               ],
@@ -1319,7 +1634,14 @@
                 "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
                 "e9947a73-03c9-85af-a326-127c2b3ab854"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "59233389-c271-81bb-a33e-0d85e1fb5942"
+                  ]
+                }
+              ],
               "variants": [
                 {
                   "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
@@ -1336,7 +1658,7 @@
             },
             {
               "file": "OF-06.XY.Y.drprofile.json",
-              "sha256": "F2204E4B9D91B1960CFD39A1816835BD60E6C145D587C713E2B45F9999614ED6",
+              "sha256": "CDE1BBBCAF5EDFB958E521CD3CDB4C8D5249CA72923D47BC8296C4C919FCB4A8",
               "titles": [
                 "Y"
               ],
@@ -1348,7 +1670,14 @@
                 "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
                 "e9947a73-03c9-85af-a326-127c2b3ab854"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "59233389-c271-81bb-a33e-0d85e1fb5942"
+                  ]
+                }
+              ],
               "variants": [
                 {
                   "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
@@ -1373,7 +1702,7 @@
           "documents": [
             {
               "file": "OF-06.ORAS.OR.drprofile.json",
-              "sha256": "06B4C82DD55BA5C7CE451D43246906BF6FFFC926EBB32E37CAE12FA981644356",
+              "sha256": "4D0C4A474FD7AAF90E3A5A0767316D88EDD68AB9C24CED42E9C09B784079F621",
               "titles": [
                 "OR"
               ],
@@ -1385,7 +1714,14 @@
                 "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
                 "e9947a73-03c9-85af-a326-127c2b3ab854"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "59233389-c271-81bb-a33e-0d85e1fb5942"
+                  ]
+                }
+              ],
               "variants": [
                 {
                   "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
@@ -1402,7 +1738,7 @@
             },
             {
               "file": "OF-06.ORAS.AS.drprofile.json",
-              "sha256": "40FF3CCB7F4C32AD52B5F5E6465AD69083BD12CEC43AF1146FD6677F8B6F2AA5",
+              "sha256": "B455E0B24700A6375F1BAC912A0F661C1976B1937BF752E94C2844D8ABFD48A1",
               "titles": [
                 "AS"
               ],
@@ -1413,7 +1749,14 @@
                 "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
                 "e9947a73-03c9-85af-a326-127c2b3ab854"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "59233389-c271-81bb-a33e-0d85e1fb5942"
+                  ]
+                }
+              ],
               "variants": [
                 {
                   "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
@@ -1438,7 +1781,7 @@
           "documents": [
             {
               "file": "OF-06.SM.drprofile.json",
-              "sha256": "2DBEC5D14E83631D14E4EFDCE288FCB825908F21602DCF36605D1818810C768A",
+              "sha256": "1E879678B36D3ECCF5C01D46967BB7712E0DDD9EE8A8D94621ABBFAB4427C507",
               "titles": [
                 "S",
                 "M"
@@ -1449,7 +1792,14 @@
                 "f9ed0c29-ad7d-835d-a53a-5897388ae480",
                 "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "59233389-c271-81bb-a33e-0d85e1fb5942"
+                  ]
+                }
+              ],
               "variants": [
                 {
                   "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
@@ -1474,7 +1824,7 @@
           "documents": [
             {
               "file": "OF-06.USUM.US.drprofile.json",
-              "sha256": "7AB4C7FD1B32AEAA5987B5B0EF5254650C17E0A11D89EED702EC866A1539E6C1",
+              "sha256": "2F1BF817668E33C480AAB5AF25E83CB3D50636F767F74EDBEC934ED934D58515",
               "titles": [
                 "US"
               ],
@@ -1491,7 +1841,14 @@
                 "f9ed0c29-ad7d-835d-a53a-5897388ae480",
                 "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "59233389-c271-81bb-a33e-0d85e1fb5942"
+                  ]
+                }
+              ],
               "variants": [
                 {
                   "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
@@ -1508,7 +1865,7 @@
             },
             {
               "file": "OF-06.USUM.UM.drprofile.json",
-              "sha256": "D6491444EE317122BED9AC6666599A6C835F712670B18B5E4CC225019D6CD264",
+              "sha256": "26B793F0FAA38CB86678649DD7BF3525DAA689AD98EAAF490DBDFBE659ADD495",
               "titles": [
                 "UM"
               ],
@@ -1525,7 +1882,14 @@
                 "f9ed0c29-ad7d-835d-a53a-5897388ae480",
                 "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "59233389-c271-81bb-a33e-0d85e1fb5942"
+                  ]
+                }
+              ],
               "variants": [
                 {
                   "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
@@ -1558,6 +1922,20 @@
           "warnings": [
             "Los entrenadores pasan a tener especies aleatorias de BST similar, sin legendarios, con los mismos movimientos, objetos y estad\u00EDsticas de nivel competitivo."
           ]
+        },
+        {
+          "key": "inverse",
+          "name": "Combates inversos",
+          "families": [
+            "XY",
+            "ORAS",
+            "SM",
+            "USUM"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
         }
       ]
     },
@@ -1572,7 +1950,7 @@
           "documents": [
             {
               "file": "OF-07.XY.drprofile.json",
-              "sha256": "1DB72E2FFA91576837EAA907ABFEAC959C150FD973559D8C3D287B6A26B70863",
+              "sha256": "05B63B8117876D35397D38134FF7A57EFF41FF736D01DDEF111C4AE002355D2E",
               "titles": [
                 "X",
                 "Y"
@@ -1594,7 +1972,14 @@
                 "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
                 "5eec101c-3e5f-89bf-9bce-c73573270119"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "d38a8278-2c20-806d-9fdd-ec5a7601c4c1"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -1607,7 +1992,7 @@
           "documents": [
             {
               "file": "OF-07.ORAS.drprofile.json",
-              "sha256": "3B1958FA8EE1DFAF53CDAA7F6EA8691340A8259A53EDA25099EB306C8D24A3D4",
+              "sha256": "A99E914F7785F715E5DAF5E0E04EA0CC7C0F38B9B7EB2DD32282B7FFD43920FC",
               "titles": [
                 "OR",
                 "AS"
@@ -1631,7 +2016,14 @@
                 "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
                 "5eec101c-3e5f-89bf-9bce-c73573270119"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "d38a8278-2c20-806d-9fdd-ec5a7601c4c1"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -1644,7 +2036,7 @@
           "documents": [
             {
               "file": "OF-07.SM.drprofile.json",
-              "sha256": "69FC39FE1F362FD553A839AFBB12F8BCCD149A74F5D63EB2CE3DAF5D231F769F",
+              "sha256": "6095CBFFF6510FE90BAF39354B5C8E5C372B0064A0142BFD5B09CA0C52609FC5",
               "titles": [
                 "S",
                 "M"
@@ -1664,6 +2056,574 @@
                 "b607e623-cb33-820b-b458-b191868e25e5",
                 "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
                 "5eec101c-3e5f-89bf-9bce-c73573270119"
+              ],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "d38a8278-2c20-806d-9fdd-ec5a7601c4c1"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "En Sol y Luna, las MT y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n."
+          ]
+        },
+        {
+          "family": "USUM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-07.USUM.US.drprofile.json",
+              "sha256": "2F7817D26DA424A97BF2A539852B2BB7F1606D0ABDEB0999F579C6CE472F550A",
+              "titles": [
+                "US"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "10d9763c-b240-89f6-8753-eb63be0ae7b0",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "679a7688-8b32-88d3-9d13-162e8b77f0d5",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
+                "5eec101c-3e5f-89bf-9bce-c73573270119"
+              ],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "d38a8278-2c20-806d-9fdd-ec5a7601c4c1"
+                  ]
+                }
+              ],
+              "variants": []
+            },
+            {
+              "file": "OF-07.USUM.UM.drprofile.json",
+              "sha256": "E5AD7941FD43277259E3D8A8520BB2261C5611108A49A9CEF8167483873367E8",
+              "titles": [
+                "UM"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "10d9763c-b240-89f6-8753-eb63be0ae7b0",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "679a7688-8b32-88d3-9d13-162e8b77f0d5",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
+                "5eec101c-3e5f-89bf-9bce-c73573270119"
+              ],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "d38a8278-2c20-806d-9fdd-ec5a7601c4c1"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "En Ultra Sol y Ultra Luna, las MT, los tutores y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n."
+          ]
+        }
+      ],
+      "addons": [
+        {
+          "key": "inverse",
+          "name": "Combates inversos",
+          "families": [
+            "XY",
+            "ORAS",
+            "SM",
+            "USUM"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
+        }
+      ]
+    },
+    {
+      "key": "OF-08",
+      "name": "Metronome Challenge",
+      "families": [
+        {
+          "family": "XY",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.XY.drprofile.json",
+              "sha256": "B79FB0820533E60EFBEC9237E4B81ADB0C9BA9D717ABF8C990DBC60564DA89E1",
+              "titles": [
+                "X",
+                "Y"
+              ],
+              "default": [
+                "ae77456a-0db4-8604-b749-76c55d4148a5",
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e4be38ae-e271-81b1-abf2-77774cdfd1e0"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "ORAS",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.ORAS.drprofile.json",
+              "sha256": "F4739B2B385185770D1B105AB6AC041D2E8B66DA7D730493271454DC1EA8DB42",
+              "titles": [
+                "OR",
+                "AS"
+              ],
+              "default": [
+                "ae77456a-0db4-8604-b749-76c55d4148a5",
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e4be38ae-e271-81b1-abf2-77774cdfd1e0"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "SM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.SM.drprofile.json",
+              "sha256": "C4F4FDFCFFDE08C4B3AAA50E51607D483118D6D7F78E6898D6EF0C4E2C8C137C",
+              "titles": [
+                "S",
+                "M"
+              ],
+              "default": [
+                "ae77456a-0db4-8604-b749-76c55d4148a5",
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e4be38ae-e271-81b1-abf2-77774cdfd1e0"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "USUM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.USUM.US.drprofile.json",
+              "sha256": "39B1A177580BC657C6D55CEE719DEBEC5118FCD979D0BAC9858C89DFBCC363EE",
+              "titles": [
+                "US"
+              ],
+              "default": [
+                "ae77456a-0db4-8604-b749-76c55d4148a5",
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e4be38ae-e271-81b1-abf2-77774cdfd1e0"
+                  ]
+                }
+              ],
+              "variants": []
+            },
+            {
+              "file": "OF-08.USUM.UM.drprofile.json",
+              "sha256": "55D6FAC1C7655268DFD03F8AD2B67D0DA8D6303C6DF3CC0F53CC99E8DC2270DF",
+              "titles": [
+                "UM"
+              ],
+              "default": [
+                "ae77456a-0db4-8604-b749-76c55d4148a5",
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e4be38ae-e271-81b1-abf2-77774cdfd1e0"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        }
+      ],
+      "addons": [
+        {
+          "key": "inverse",
+          "name": "Combates inversos",
+          "families": [
+            "XY",
+            "ORAS",
+            "SM",
+            "USUM"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
+        }
+      ]
+    },
+    {
+      "key": "OF-09",
+      "name": "Inverse Vanilla",
+      "families": [
+        {
+          "family": "XY",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-09.XY.X.drprofile.json",
+              "sha256": "46589EB96F66C653EC112918E7CD9F6B09D0748C3ED0C7899FC937628CD675E4",
+              "titles": [
+                "X"
+              ],
+              "default": [
+                "db180391-e833-8d31-ac4a-a8be315284d5",
+                "c3f2be6a-b0f4-89e4-83ad-9907e6141afa",
+                "0c2d8397-8713-8de2-8e5f-1221bf7a0214",
+                "9782e30d-2067-881b-acd1-9c34ac8f9786",
+                "0a756386-9c07-88d1-973e-f8bf77573e95",
+                "1f162a47-4bd1-8822-adfa-f0888e5b39a1"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-09.XY.Y.drprofile.json",
+              "sha256": "C69BD092E59E74583FC59261F650962A1C38D90F7306DF6013ACCCD33685AE49",
+              "titles": [
+                "Y"
+              ],
+              "default": [
+                "db180391-e833-8d31-ac4a-a8be315284d5",
+                "c3f2be6a-b0f4-89e4-83ad-9907e6141afa",
+                "0c2d8397-8713-8de2-8e5f-1221bf7a0214",
+                "9782e30d-2067-881b-acd1-9c34ac8f9786",
+                "0a756386-9c07-88d1-973e-f8bf77573e95",
+                "1f162a47-4bd1-8822-adfa-f0888e5b39a1"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "ORAS",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-09.ORAS.OR.drprofile.json",
+              "sha256": "284178936C8D65FAA2CADEB1B84E9AB7ED3544E8FAD3E70586607A29AB6F5C23",
+              "titles": [
+                "OR"
+              ],
+              "default": [
+                "97bafede-7249-83c8-8316-825e05aaa6ba",
+                "c3f2be6a-b0f4-89e4-83ad-9907e6141afa",
+                "0c2d8397-8713-8de2-8e5f-1221bf7a0214",
+                "9782e30d-2067-881b-acd1-9c34ac8f9786",
+                "0a756386-9c07-88d1-973e-f8bf77573e95",
+                "1f162a47-4bd1-8822-adfa-f0888e5b39a1"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-09.ORAS.AS.drprofile.json",
+              "sha256": "ABFCE7A316ACDB494DBFCE4ADA1C1702D2FA035169C273ED363CA21DFD49C27A",
+              "titles": [
+                "AS"
+              ],
+              "default": [
+                "c3f2be6a-b0f4-89e4-83ad-9907e6141afa",
+                "0c2d8397-8713-8de2-8e5f-1221bf7a0214",
+                "9782e30d-2067-881b-acd1-9c34ac8f9786",
+                "0a756386-9c07-88d1-973e-f8bf77573e95",
+                "1f162a47-4bd1-8822-adfa-f0888e5b39a1"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "SM",
+          "status": "reduced",
+          "missing": [
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Intercambios que aceptan cualquier Pok\u00E9mon"
+          ],
+          "documents": [
+            {
+              "file": "OF-09.SM.drprofile.json",
+              "sha256": "C3C1627E5B253A8B5B2CC68862CE158854D99DE3B434E2013EE0DA4258ED7371",
+              "titles": [
+                "S",
+                "M"
+              ],
+              "default": [
+                "de3350ce-1b67-8661-91d3-804447f313ac",
+                "0c2d8397-8713-8de2-8e5f-1221bf7a0214",
+                "9782e30d-2067-881b-acd1-9c34ac8f9786",
+                "0a756386-9c07-88d1-973e-f8bf77573e95",
+                "1f162a47-4bd1-8822-adfa-f0888e5b39a1"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "USUM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-09.USUM.US.drprofile.json",
+              "sha256": "05D05CD3B5A78323563625389EB5CA785AE4BB33591A334ACE31B1499AD22E17",
+              "titles": [
+                "US"
+              ],
+              "default": [
+                "7f08c80c-2474-8269-bcea-23d48198d8ae",
+                "db180391-e833-8d31-ac4a-a8be315284d5",
+                "86ff6823-327e-829d-be0d-88d6983a70a4",
+                "97bafede-7249-83c8-8316-825e05aaa6ba",
+                "d84d951b-98d3-8d0c-896a-a534f90af83d",
+                "de3350ce-1b67-8661-91d3-804447f313ac",
+                "5caaa296-41af-868f-a6f5-b17f6f399060",
+                "c3f2be6a-b0f4-89e4-83ad-9907e6141afa",
+                "0c2d8397-8713-8de2-8e5f-1221bf7a0214",
+                "9782e30d-2067-881b-acd1-9c34ac8f9786",
+                "0a756386-9c07-88d1-973e-f8bf77573e95",
+                "1f162a47-4bd1-8822-adfa-f0888e5b39a1"
+              ],
+              "addons": [],
+              "variants": []
+            },
+            {
+              "file": "OF-09.USUM.UM.drprofile.json",
+              "sha256": "3566AB94FCA54EE9664F12647B4EFFF9326E6F8DBA96C86215C305679E8F051B",
+              "titles": [
+                "UM"
+              ],
+              "default": [
+                "7f08c80c-2474-8269-bcea-23d48198d8ae",
+                "db180391-e833-8d31-ac4a-a8be315284d5",
+                "86ff6823-327e-829d-be0d-88d6983a70a4",
+                "97bafede-7249-83c8-8316-825e05aaa6ba",
+                "d84d951b-98d3-8d0c-896a-a534f90af83d",
+                "de3350ce-1b67-8661-91d3-804447f313ac",
+                "5caaa296-41af-868f-a6f5-b17f6f399060",
+                "c3f2be6a-b0f4-89e4-83ad-9907e6141afa",
+                "0c2d8397-8713-8de2-8e5f-1221bf7a0214",
+                "9782e30d-2067-881b-acd1-9c34ac8f9786",
+                "0a756386-9c07-88d1-973e-f8bf77573e95",
+                "1f162a47-4bd1-8822-adfa-f0888e5b39a1"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        }
+      ],
+      "addons": []
+    },
+    {
+      "key": "OF-10",
+      "name": "Inverse Chaos",
+      "families": [
+        {
+          "family": "XY",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-10.XY.drprofile.json",
+              "sha256": "5C7D00F0329803E5F3A33954724DBE88E9214CCD499D8C6FEF858BD03E3D0484",
+              "titles": [
+                "X",
+                "Y"
+              ],
+              "default": [
+                "0082cae7-18fe-8582-919b-eeb5dc19390e",
+                "6c34e39e-8bde-8823-a55e-c7a55ccdb461",
+                "948af0b2-9d37-81d1-9d32-2dc2ef34c30f",
+                "ae058a42-b53c-807c-bb28-0d55d84915f2",
+                "2fb7613c-7f10-8e70-b836-dbe2e2f056d8",
+                "ad83917b-4d66-86d2-9105-d43f336a0e06",
+                "151da3f0-289f-85c2-9eb3-a75627187241",
+                "16884f28-bb6b-88ed-ac05-7f01b34fad44",
+                "d0a79fb8-0da0-8d03-814f-96bf2c621e24",
+                "29f21dde-88bf-8f28-993c-dd0bcdda01f8",
+                "bfe4badf-2bcf-878d-896e-a257ba372700",
+                "62e73caf-dc26-8e04-824f-388ac79dc142",
+                "c24e924f-593d-8e8d-9b56-45910ea61813",
+                "56d414ea-cb49-8c3e-9156-fbd36bd85c4f",
+                "b3b2034e-48cc-8a62-bec4-068520baed3b",
+                "5a7f5f99-d6a3-81b2-aa43-bc95893561d7"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "ORAS",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-10.ORAS.drprofile.json",
+              "sha256": "4A0F5D43493876CF7FA26A7F74C095ABD14453112931B88A6E9355D48C9CC869",
+              "titles": [
+                "OR",
+                "AS"
+              ],
+              "default": [
+                "0082cae7-18fe-8582-919b-eeb5dc19390e",
+                "6c34e39e-8bde-8823-a55e-c7a55ccdb461",
+                "948af0b2-9d37-81d1-9d32-2dc2ef34c30f",
+                "ae058a42-b53c-807c-bb28-0d55d84915f2",
+                "2fb7613c-7f10-8e70-b836-dbe2e2f056d8",
+                "ad83917b-4d66-86d2-9105-d43f336a0e06",
+                "151da3f0-289f-85c2-9eb3-a75627187241",
+                "16884f28-bb6b-88ed-ac05-7f01b34fad44",
+                "b50ab4e9-8bbb-8323-acb1-cdeaf83c4cc9",
+                "12d06428-f066-8312-ba18-7786905ff633",
+                "d0a79fb8-0da0-8d03-814f-96bf2c621e24",
+                "29f21dde-88bf-8f28-993c-dd0bcdda01f8",
+                "bfe4badf-2bcf-878d-896e-a257ba372700",
+                "62e73caf-dc26-8e04-824f-388ac79dc142",
+                "c24e924f-593d-8e8d-9b56-45910ea61813",
+                "56d414ea-cb49-8c3e-9156-fbd36bd85c4f",
+                "b3b2034e-48cc-8a62-bec4-068520baed3b",
+                "5a7f5f99-d6a3-81b2-aa43-bc95893561d7"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "SM",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-10.SM.drprofile.json",
+              "sha256": "7AD09588A9D80F09623FE6A3E8F9322006C7E13DFC3436610E2CCB6B1C3D95ED",
+              "titles": [
+                "S",
+                "M"
+              ],
+              "default": [
+                "0082cae7-18fe-8582-919b-eeb5dc19390e",
+                "6c34e39e-8bde-8823-a55e-c7a55ccdb461",
+                "948af0b2-9d37-81d1-9d32-2dc2ef34c30f",
+                "ae058a42-b53c-807c-bb28-0d55d84915f2",
+                "2fb7613c-7f10-8e70-b836-dbe2e2f056d8",
+                "ad83917b-4d66-86d2-9105-d43f336a0e06",
+                "151da3f0-289f-85c2-9eb3-a75627187241",
+                "16884f28-bb6b-88ed-ac05-7f01b34fad44",
+                "d0a79fb8-0da0-8d03-814f-96bf2c621e24",
+                "29f21dde-88bf-8f28-993c-dd0bcdda01f8",
+                "62e73caf-dc26-8e04-824f-388ac79dc142",
+                "c24e924f-593d-8e8d-9b56-45910ea61813",
+                "56d414ea-cb49-8c3e-9156-fbd36bd85c4f",
+                "b3b2034e-48cc-8a62-bec4-068520baed3b",
+                "5a7f5f99-d6a3-81b2-aa43-bc95893561d7"
               ],
               "addons": [],
               "variants": []
@@ -1679,53 +2639,55 @@
           "missing": [],
           "documents": [
             {
-              "file": "OF-07.USUM.US.drprofile.json",
-              "sha256": "15CB2686EFACBBC54AE3B3C74342DB11070818B7A091B56209D94DAB186E869C",
+              "file": "OF-10.USUM.US.drprofile.json",
+              "sha256": "ED3CFE6FA7F76049F3DE8108EBA1E010C5C47B0ED4A111A547A80211ED60EBED",
               "titles": [
                 "US"
               ],
               "default": [
-                "3f770aff-9bfe-8193-b13d-2904c6828c82",
-                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
-                "cba09fc8-01e8-8f65-99d5-b299302b964b",
-                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
-                "9387a4e5-a732-8ed0-881f-98c51af15755",
-                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
-                "10d9763c-b240-89f6-8753-eb63be0ae7b0",
-                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
-                "679a7688-8b32-88d3-9d13-162e8b77f0d5",
-                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
-                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
-                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
-                "b607e623-cb33-820b-b458-b191868e25e5",
-                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
-                "5eec101c-3e5f-89bf-9bce-c73573270119"
+                "0082cae7-18fe-8582-919b-eeb5dc19390e",
+                "6c34e39e-8bde-8823-a55e-c7a55ccdb461",
+                "948af0b2-9d37-81d1-9d32-2dc2ef34c30f",
+                "ae058a42-b53c-807c-bb28-0d55d84915f2",
+                "2fb7613c-7f10-8e70-b836-dbe2e2f056d8",
+                "ad83917b-4d66-86d2-9105-d43f336a0e06",
+                "151da3f0-289f-85c2-9eb3-a75627187241",
+                "16884f28-bb6b-88ed-ac05-7f01b34fad44",
+                "b50ab4e9-8bbb-8323-acb1-cdeaf83c4cc9",
+                "d0a79fb8-0da0-8d03-814f-96bf2c621e24",
+                "29f21dde-88bf-8f28-993c-dd0bcdda01f8",
+                "62e73caf-dc26-8e04-824f-388ac79dc142",
+                "c24e924f-593d-8e8d-9b56-45910ea61813",
+                "56d414ea-cb49-8c3e-9156-fbd36bd85c4f",
+                "b3b2034e-48cc-8a62-bec4-068520baed3b",
+                "5a7f5f99-d6a3-81b2-aa43-bc95893561d7"
               ],
               "addons": [],
               "variants": []
             },
             {
-              "file": "OF-07.USUM.UM.drprofile.json",
-              "sha256": "8E8C68C7DD791EF670769A020A6CFD98553E64989BE739B351F3DDA73B8987B3",
+              "file": "OF-10.USUM.UM.drprofile.json",
+              "sha256": "8B245CDEC21F174947D30209BF2BBD532ABCC87587BCEF46495E537464BDB776",
               "titles": [
                 "UM"
               ],
               "default": [
-                "3f770aff-9bfe-8193-b13d-2904c6828c82",
-                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
-                "cba09fc8-01e8-8f65-99d5-b299302b964b",
-                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
-                "9387a4e5-a732-8ed0-881f-98c51af15755",
-                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
-                "10d9763c-b240-89f6-8753-eb63be0ae7b0",
-                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
-                "679a7688-8b32-88d3-9d13-162e8b77f0d5",
-                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
-                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
-                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
-                "b607e623-cb33-820b-b458-b191868e25e5",
-                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
-                "5eec101c-3e5f-89bf-9bce-c73573270119"
+                "0082cae7-18fe-8582-919b-eeb5dc19390e",
+                "6c34e39e-8bde-8823-a55e-c7a55ccdb461",
+                "948af0b2-9d37-81d1-9d32-2dc2ef34c30f",
+                "ae058a42-b53c-807c-bb28-0d55d84915f2",
+                "2fb7613c-7f10-8e70-b836-dbe2e2f056d8",
+                "ad83917b-4d66-86d2-9105-d43f336a0e06",
+                "151da3f0-289f-85c2-9eb3-a75627187241",
+                "16884f28-bb6b-88ed-ac05-7f01b34fad44",
+                "b50ab4e9-8bbb-8323-acb1-cdeaf83c4cc9",
+                "d0a79fb8-0da0-8d03-814f-96bf2c621e24",
+                "29f21dde-88bf-8f28-993c-dd0bcdda01f8",
+                "62e73caf-dc26-8e04-824f-388ac79dc142",
+                "c24e924f-593d-8e8d-9b56-45910ea61813",
+                "56d414ea-cb49-8c3e-9156-fbd36bd85c4f",
+                "b3b2034e-48cc-8a62-bec4-068520baed3b",
+                "5a7f5f99-d6a3-81b2-aa43-bc95893561d7"
               ],
               "addons": [],
               "variants": []
@@ -1734,135 +2696,6 @@
           "warnings": [
             "En Ultra Sol y Ultra Luna, las MT, los tutores y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n."
           ]
-        }
-      ],
-      "addons": []
-    },
-    {
-      "key": "OF-08",
-      "name": "Metronome Challenge",
-      "families": [
-        {
-          "family": "XY",
-          "status": "complete",
-          "missing": [],
-          "documents": [
-            {
-              "file": "OF-08.XY.drprofile.json",
-              "sha256": "A7B1D73849CAE4F224FD2075E4E456DE94CE5E8E4175C0830B484477DC72443E",
-              "titles": [
-                "X",
-                "Y"
-              ],
-              "default": [
-                "ae77456a-0db4-8604-b749-76c55d4148a5",
-                "a4499bae-a83e-864a-8263-e8f5601ebd96",
-                "111411bc-6131-81ec-b78a-cf158ef8e828",
-                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
-                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
-                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
-                "f344d263-efe8-8259-be60-018791b2361a"
-              ],
-              "addons": [],
-              "variants": []
-            }
-          ],
-          "warnings": []
-        },
-        {
-          "family": "ORAS",
-          "status": "complete",
-          "missing": [],
-          "documents": [
-            {
-              "file": "OF-08.ORAS.drprofile.json",
-              "sha256": "7B4017304C3E8C1DAE088C3B45C2960C5D5D7005A42E56C96E230A80E43BCA7E",
-              "titles": [
-                "OR",
-                "AS"
-              ],
-              "default": [
-                "ae77456a-0db4-8604-b749-76c55d4148a5",
-                "a4499bae-a83e-864a-8263-e8f5601ebd96",
-                "111411bc-6131-81ec-b78a-cf158ef8e828",
-                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
-                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
-                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
-                "f344d263-efe8-8259-be60-018791b2361a"
-              ],
-              "addons": [],
-              "variants": []
-            }
-          ],
-          "warnings": []
-        },
-        {
-          "family": "SM",
-          "status": "complete",
-          "missing": [],
-          "documents": [
-            {
-              "file": "OF-08.SM.drprofile.json",
-              "sha256": "7FE50924CEAA9733FC85517C71E8E6416AA116B56D7EB368C591707EA67C69E6",
-              "titles": [
-                "S",
-                "M"
-              ],
-              "default": [
-                "ae77456a-0db4-8604-b749-76c55d4148a5",
-                "a4499bae-a83e-864a-8263-e8f5601ebd96",
-                "111411bc-6131-81ec-b78a-cf158ef8e828",
-                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
-                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
-                "f344d263-efe8-8259-be60-018791b2361a"
-              ],
-              "addons": [],
-              "variants": []
-            }
-          ],
-          "warnings": []
-        },
-        {
-          "family": "USUM",
-          "status": "complete",
-          "missing": [],
-          "documents": [
-            {
-              "file": "OF-08.USUM.US.drprofile.json",
-              "sha256": "F94212DDF01ACDE7FB85E96DA0432336902431EECC3378A1BB357A264CE7DA0F",
-              "titles": [
-                "US"
-              ],
-              "default": [
-                "ae77456a-0db4-8604-b749-76c55d4148a5",
-                "a4499bae-a83e-864a-8263-e8f5601ebd96",
-                "111411bc-6131-81ec-b78a-cf158ef8e828",
-                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
-                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
-                "f344d263-efe8-8259-be60-018791b2361a"
-              ],
-              "addons": [],
-              "variants": []
-            },
-            {
-              "file": "OF-08.USUM.UM.drprofile.json",
-              "sha256": "DC4AE72010DCEBCCBA6EE45AC8B97C3CB7C35CE9B4509C1C74018D9F84F7FBE9",
-              "titles": [
-                "UM"
-              ],
-              "default": [
-                "ae77456a-0db4-8604-b749-76c55d4148a5",
-                "a4499bae-a83e-864a-8263-e8f5601ebd96",
-                "111411bc-6131-81ec-b78a-cf158ef8e828",
-                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
-                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
-                "f344d263-efe8-8259-be60-018791b2361a"
-              ],
-              "addons": [],
-              "variants": []
-            }
-          ],
-          "warnings": []
         }
       ],
       "addons": []

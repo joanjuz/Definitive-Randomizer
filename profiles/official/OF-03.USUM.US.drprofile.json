@@ -6,7 +6,7 @@
   "author": "Definitive Randomizer",
   "description": "Perfil oficial OF-03 (US). Aventura aleatoria con progresi\u00F3n de poder, recursos y dificultad (curva Est\u00E1ndar). Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-17T00:00:00Z",
-  "modifiedUtc": "2026-12-20T00:00:00Z",
+  "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
     "version": "2026.12-of06"
@@ -21,7 +21,7 @@
     ]
   },
   "compatibility": {
-    "minApp": "1.1.0-preview.4",
+    "minApp": "1.1.0-preview.6",
     "algorithms": {
       "egg-moves.randomize": 1,
       "encounters.randomize": 1,
@@ -39,6 +39,7 @@
       "patch.rare-candy": 1,
       "personal.modify": 1,
       "pickup.randomize": 1,
+      "record.edit": 1,
       "shops.randomize": 1,
       "statics.randomize": 1,
       "statics.totem-bst": 1,
@@ -1004,7 +1005,7 @@
           "CroIntegrity": "preventive",
           "CroIntegrityInventory": "132",
           "CroIntegrityUpdate": "static.crr \u00B7 entrada de Battle.cro (tabla 0x360, 132 entradas)",
-          "Flags": "EventFlagSet/0010/0008/Lv14;EventFlagSet/0011/0008/Lv16;EventFlagSet/0010/0010/Lv24;EventFlagSet/0010/0040/Lv26;EventFlagSet/0010/0020/Lv29;EventFlagSet/0011/0010/Lv29;EventFlagSet/0010/0080/Lv40;EventFlagSet/0011/0001/Lv42;EventFlagSet/0198/0080/Lv42;EventFlagSet/0011/0020/Lv44;EventFlagSet/018B/0080/Lv47;EventFlagSet/0011/0002/Lv59;EventWorkAtLeast/0044/0704/Lv60;EventFlagSet/0013/0020/Lv66;EventFlagSet/0011/0040/Lv66;EventWorkAtLeast/0044/073A/Lv66;EventFlagSet/018F/0001/Lv66;EventFlagSet/01B8/0020/Lv66;EventFlagSet/018E/0020/Lv66;EventFlagSet/018E/0002/Lv66;EventWorkAtLeast/0044/07D0/Lv66",
+          "Flags": "EventFlagSet/0010/0008/Lv14;EventFlagSet/0011/0008/Lv16;EventFlagSet/0010/0010/Lv24;EventFlagSet/0010/0040/Lv26;EventFlagSet/0010/0020/Lv28;EventFlagSet/0011/0010/Lv28;EventFlagSet/0010/0080/Lv40;EventFlagSet/0011/0001/Lv41;EventFlagSet/0198/0080/Lv41;EventFlagSet/0011/0020/Lv44;EventFlagSet/018B/0080/Lv47;EventFlagSet/0011/0002/Lv59;EventWorkAtLeast/0044/0704/Lv60;EventFlagSet/0013/0020/Lv60;EventFlagSet/0011/0040/Lv60;EventWorkAtLeast/0044/073A/Lv60;EventFlagSet/018F/0001/Lv60;EventFlagSet/01B8/0020/Lv60;EventFlagSet/018E/0020/Lv60;EventFlagSet/018E/0002/Lv60;EventWorkAtLeast/0044/07D0/Lv60",
           "Scope": "Player Level Caps USUM \u00B7 Battle.cro \u002B code.bin"
         },
         "Settings": {
@@ -1043,14 +1044,14 @@
                 "Kind": 0,
                 "FlagOffset": 16,
                 "FlagBit": 32,
-                "Cap": 29
+                "Cap": 28
               },
               {
                 "Label": "Defeat Olivia - Mayla",
                 "Kind": 0,
                 "FlagOffset": 17,
                 "FlagBit": 16,
-                "Cap": 29
+                "Cap": 28
               },
               {
                 "Label": "Clear Electric Trial - Sophocles (5dom)",
@@ -1064,14 +1065,14 @@
                 "Kind": 0,
                 "FlagOffset": 17,
                 "FlagBit": 1,
-                "Cap": 42
+                "Cap": 41
               },
               {
                 "Label": "Defeat Guzma",
                 "Kind": 0,
                 "FlagOffset": 408,
                 "FlagBit": 128,
-                "Cap": 42
+                "Cap": 41
               },
               {
                 "Label": "Defeat Nanu - Denio",
@@ -1106,56 +1107,56 @@
                 "Kind": 0,
                 "FlagOffset": 19,
                 "FlagBit": 32,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Defeat Hapu - Hela",
                 "Kind": 0,
                 "FlagOffset": 17,
                 "FlagBit": 64,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Defeat Gladion - Mount Lanakila",
                 "Kind": 1,
                 "FlagOffset": 68,
                 "FlagBit": 1850,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Elite Four - Kahili",
                 "Kind": 0,
                 "FlagOffset": 399,
                 "FlagBit": 1,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Elite Four - Molayne (Lario)",
                 "Kind": 0,
                 "FlagOffset": 440,
                 "FlagBit": 32,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Elite Four - Olivia (Mayla)",
                 "Kind": 0,
                 "FlagOffset": 398,
                 "FlagBit": 32,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Elite Four - Acerola (Zarala)",
                 "Kind": 0,
                 "FlagOffset": 398,
                 "FlagBit": 2,
-                "Cap": 66
+                "Cap": 60
               },
               {
                 "Label": "Defeat Champion Hau (Tilo)",
                 "Kind": 1,
                 "FlagOffset": 68,
                 "FlagBit": 2000,
-                "Cap": 66
+                "Cap": 60
               }
             ]
           },
@@ -1193,8 +1194,8 @@
         },
         {
           "kind": "record",
-          "ref": "RomFS/.crr/static.crr@0x740\u002B2368",
-          "sha256": "9B9D1636B43B31749A6413CB66F2086CA3D183FCD0FEF29CE3CA6D713C5FA726"
+          "ref": "RomFS/.crr/static.crr@0x1061\u002B319",
+          "sha256": "9BA76183C5991EADE868DC060722C741D9CF0406343D91B50F5ACB9BE16FEB4B"
         },
         {
           "kind": "record",
@@ -1214,7 +1215,7 @@
       "reproduction": {
         "potential": "exact"
       },
-      "fingerprint": "F81AE15C28E0DEC025666A6C3EC8EDBD76BE0AA57076427E6D44E551997F19BB",
+      "fingerprint": "BF00C147315BDBDE09875F27C5617617D24FEE6FDB286E8333E4D6910EB84F23",
       "cro": {
         "scheme": "cro-integrity-1",
         "mode": "preventive"
@@ -2559,6 +2560,792 @@
       ]
     },
     {
+      "id": "aef70833-84cc-8472-a95d-180f659fe798",
+      "type": "tutors.randomize",
+      "algo": "tutors.randomize@1",
+      "title": "Editar movimientos y BP de tutores USUM",
+      "config": {
+        "Seeds": [
+          109847892
+        ],
+        "Excluded": [
+          165,
+          621,
+          166,
+          226
+        ],
+        "ExcludeZMoves": true,
+        "ManualAfter": {
+          "Action": "manual",
+          "Edits": [],
+          "Classification": "after-random",
+          "RequiresPreconditions": true,
+          "AfterRandom": []
+        },
+        "Draws": [
+          {
+            "Scheme": "dr-seed-1",
+            "Master": "16506098684439",
+            "Seed32": 109847892,
+            "Isolation": "scoped",
+            "Streams": [],
+            "Derivation": {
+              "Mode": "derived",
+              "Rom": null,
+              "RomSeed": "16506098684439",
+              "Operation": "18eeb830-f920-8678-8bfa-2c89dd6ba78c",
+              "Effective": "6431210825067554175",
+              "Generator": "system-random-int32-v1",
+              "Streams": []
+            }
+          }
+        ],
+        "CroIntegrity": "preventive"
+      },
+      "rng": {
+        "mode": "explicit",
+        "seed": {
+          "scheme": "dr-seed-1",
+          "master": "16506098684439",
+          "seed32": 109847892,
+          "isolation": "scoped",
+          "streams": [],
+          "derivation": {
+            "mode": "derived",
+            "rom": null,
+            "romSeed": "16506098684439",
+            "operation": "18eeb830-f920-8678-8bfa-2c89dd6ba78c",
+            "effective": "6431210825067554175",
+            "generator": "system-random-int32-v1",
+            "streams": []
+          }
+        }
+      },
+      "embedded": [],
+      "requires": [
+        "game:usum"
+      ],
+      "after": [
+        "f7b28293-8ab1-8805-bcc8-74a328cee767",
+        "80089868-22ae-866d-8152-b437e107bfc7",
+        "7870bd36-1dc6-8db1-bd5b-c518eecc9b6f"
+      ],
+      "conflicts": [
+        "18eeb830-f920-8678-8bfa-2c89dd6ba78c"
+      ],
+      "preconditions": [
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x20\u002B32",
+          "sha256": "3FF8BFFA0971D688DFE165F16F9FA040CAB4BBBA29F03C163F918F08C90B21F4"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/Shop.cro@0x54DE\u002B266",
+          "sha256": "09CF08AE69E4BBB37F9709FFE9D7D35FCC7BA624412E6B1F2B8E2E6BBD22472A"
+        },
+        {
+          "kind": "record",
+          "ref": "ExeFS/.code.bin@0x4E6860\u002B133",
+          "sha256": "07E1A342648007B598788C3FEBA7A475EE9A4B9C4DBC7EEED921B076CA8F0772"
+        },
+        {
+          "kind": "record",
+          "ref": "RomFS/.crr/static.crr@0x4A0\u002B3840",
+          "sha256": "D724D90006814BA627C3B22B08CF62AD12FCFCA0C9DD6F97E78A352A1F4A5F28"
+        }
+      ],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "7B33CA9D757A0140B349A1C3E3094448E3827EA416C305B39F786E4EB01A99FD",
+      "cro": {
+        "scheme": "cro-integrity-1",
+        "mode": "preventive"
+      },
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "7BE6184B7B328CBD54DE684424AD8320C103A192DD8697BDAA9D0CAFFA0EB2C5"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/.crr/static.crr",
+          "sha256": "12B2D740C300DE65E68386838B3829F0F7B6EEF24CE0963A6DC6CCF139CB3447"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/AnaiTest.cro",
+          "sha256": "B996787F2BF5AB6182CBD0470EA1801D5BF0EE7E15E96B49C5B53A785DC66034"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/AppDemo.cro",
+          "sha256": "3FCB17F0B307AB14927C73C9EFF893104817895CF708262FCCE9EF8033826911"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/ArakiTest.cro",
+          "sha256": "0C72ECA34D07714833E2E694A76C003BFF2F1528BF07293C980BFD421228FA8C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/AriizumiTest.cro",
+          "sha256": "E4DDB76A67B9B569EA7FDD621E813BE482A4140845187C75A3CF4018E6DB347A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Bag.cro",
+          "sha256": "6761CC19F6E716F918E246AE5F529FE934B204E7A217D0528DAE146FCF4BFB93"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Battle.cro",
+          "sha256": "C46F942A43FE94749BB9138F792339C6BBA3EAF73DCD2A459DE128C03729F2AB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleDebug.cro",
+          "sha256": "E08E93767049A5C8636DE00F09E91E3B13B1D495A81A1CB57060396D718B4592"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleFontTest.cro",
+          "sha256": "3A2CBE72F181C6B900C9EEAC8A3E0D4E53497D622F50C3A521FCA025902324C6"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleRoyalResult.cro",
+          "sha256": "B9EC4283B8774CEB894738469DD2EC68113A0A2368951F5E9743B3F7C52E0CA5"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleSpot.cro",
+          "sha256": "5EC41CF88CACC704685FF9F5299DBC2483FBC0EBF5E7AE84FA384FA7DB633BF7"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleTree.cro",
+          "sha256": "4C211A5877D2D431DA72F63934E711FF9DA150AF3F292EE580427FBD0D4A9BA4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleVideoPlayer.cro",
+          "sha256": "47C424DC45E40207D9CF7101780AA1D037B333722EE3B0D57C6FCED32E3A0B34"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BattleVideoRecording.cro",
+          "sha256": "A35E35852F3B3ACE4F62877B20405267C37E6F32AD4C2BDDE400EEDC64811007"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Box.cro",
+          "sha256": "0526141C1D53123C36C1D1CDC11F0C72221194416331BC8272C1D9981DD29B9F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/BoxSearch.cro",
+          "sha256": "A082FE74D5714F85F2D64547BF3C93C1B205C07E89A8BCD44D39FA6DCB466699"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/CaptureTutorial.cro",
+          "sha256": "6F4E57BBFF3FF05E5F089A80BA16CAA5023CECC89AA07FE9EF52424B0F0CAC89"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/CharaViewer.cro",
+          "sha256": "C2FE5C496A15B2C0E95271168136731A5F8734B57F9C16B278C0B6B6B438C033"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Config.cro",
+          "sha256": "D8F216C16B890EF01F281D0E15BE1BC3E74A15E28C6E32878C07E501B551BE8B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Connection.cro",
+          "sha256": "FCD31EC84F1404C8B489A394A544E79120DA6CEC14659AE0C4E272615D6417CB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugBattle.cro",
+          "sha256": "4D771572EB41BF9EBD70404AE0152385E90A0A3D742985B6BE367A058539F17D"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugItemMake.cro",
+          "sha256": "5E8A21F687893F894AF68317DBF5C12E444E4F4A3DA6C335735F6C93D3EF6E45"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugKeyboard.cro",
+          "sha256": "FEDBBD68089FBEE0C568D4072EE1704FE0E1C9428C32387B93493463ABBD5283"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugNumInput.cro",
+          "sha256": "7FF28D4B75DC3090EA71204DB4CF016FE27383B824A6CEF2D842FEE5AB23AF75"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugPokeMake.cro",
+          "sha256": "A21601E3EB1C2B51602451198504960F3D8749B012366F3E5BFB3B86A84ED6A4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DebugWordSet.cro",
+          "sha256": "219545DE90A5487A320010373AF02B775447B4BDA676D085A36288E3BD231013"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DendouDemo.cro",
+          "sha256": "50A3D6A1AE80B7DE5AAFB156CFEB2FD8D52D911FEBD0AF853650BD5830B18201"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/DrawUtilTextTest.cro",
+          "sha256": "E28312D6FA80388C8DB8F838CC0D5AAD9D36F8816F4B2C8ED1FAAA1FF8B93BED"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/EggHatching.cro",
+          "sha256": "17722954A964101910EFD45840B8D08C00611E2407B61E8A01385E8FE6FAFFA7"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/EndRoll.cro",
+          "sha256": "3D102C433BB23D9215E31126790C07AF71FBB1E20D576F220C336F6D29D608BD"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Evolution.cro",
+          "sha256": "77500B6CB3279A4F84352CD59A1622131A58B782CCACA54CCF37AF6FDF1546FF"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FStudioDecoTest.cro",
+          "sha256": "2C7D6B2D3BCD192FFA384025BA61EDD0DC44BA8A96205234A4A10341C7C86A08"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldBag.cro",
+          "sha256": "49E7772E45EB7AEF8896D1CE53444A70FC20D0D25F88DD4A87C727EA1A9C9155"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldBattleInstEvent.cro",
+          "sha256": "C4A10367D8805ADCAE5329F151E0AF0E77BE53858107A094D0180DB57AA562B8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldDebug.cro",
+          "sha256": "239A7CA6244C8C05EBD97EF928C6C6F7A58119DE88B37AC984F478FFFAFE1F69"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldDemo.cro",
+          "sha256": "B236DA6B39A235F62D2DB3F7514E46F22ACA7888EBD00D77E8D2656C3C8C050E"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldEffectCommon.cro",
+          "sha256": "8734095B86E450D9F749D2C3F81E17DBE504C48BC458FDE3532537E014B54E4E"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldEffectJoinFesta.cro",
+          "sha256": "5CC263019B667B4F7E9A3A44D2E704BAB3D4306552C73ACD1605B400EF07C990"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldEffectUnique.cro",
+          "sha256": "43F6A8CD370DB3DB9C292704F27D1B1C250B9F79C880AA063FD0E59A56AF3500"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickBattleFes.cro",
+          "sha256": "C6EC4C32799C1DA53D260F153EB486AAC6D1CB22C63196F23314F3BEC9AE4E82"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickBattleInst.cro",
+          "sha256": "79DEB5D7B6EB8E6694C73B2F8127246959A285CBE81C3397FE23CF7EDC185501"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickJoinFesta.cro",
+          "sha256": "C22C9B46CE5350BBF0CF615FE6CE4821ACE3824B758750389BCFC0A8A8494799"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickJoinFestaRoom.cro",
+          "sha256": "B60F1770DB760A5D12A0C660ED138C6AADB12521B66481BBB1F1AD6C1DFC28FA"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickLift.cro",
+          "sha256": "8898D0A03345DE52E1C785749EABFDAC0C8ED5662F468BA96A91C6AABF7F7E29"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickPokecen.cro",
+          "sha256": "56046D57EC7D04A56FE6F8A2CB4EB551957F4D3832B12D4CF46B68DF02527216"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickShirenDenki.cro",
+          "sha256": "CEFE5FC473AC1BA47A5282080850C93A4BA985DBD1716635ABF0C92A5C1586B9"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldGimmickTriggerPos.cro",
+          "sha256": "E367F6B861E1D64390D17C01E07F375F9A6E770909141028BE077928878B38C0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldMenu.cro",
+          "sha256": "D859E61889DC70E8972D841535623838A45A046B8C6C4EC94F66E4E17CE5BBA4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FieldRo.cro",
+          "sha256": "A5C1B8409061D0C60D7ADF65815DD5615382E22BAE1158D81532BB4E922F1313"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Finder.cro",
+          "sha256": "003A875F5A513C9F104904C126492576BA3EFB7D6D844F1A673591A41D8FC986"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FinderMenu.cro",
+          "sha256": "DBBFE75786D40208131E794D960F94D31531448B0EFB92D3075536668AF41BAE"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FinderStudioCapture.cro",
+          "sha256": "D780B36094E5A68976994A51770283199C62F0D19BC3B5EEDBC3DA2B3CE6AF1D"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FinderStudioDecoration.cro",
+          "sha256": "A62121C6F8E93AC26F6D7E36B5454AB0C047F2AFFB229D11BFA3A8A1DC227593"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FinderStudioViewer.cro",
+          "sha256": "DE954E347516029F67A691CA6222FC021F43C839C6586B36A66E200096EA4562"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FontViewer.cro",
+          "sha256": "D1667209C7E18BD02A05D1C32CC295E851887CD284B1BE15C5125EE770798CE8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/FukushimaTest.cro",
+          "sha256": "88F7FDBC9E0148AE05E5BFDB3F5E199C60138FE23D7142E814D1C21FF65FF0CE"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/GTS.cro",
+          "sha256": "9C65E3B20ECD78473F55BCA47999CBDA4CAD784018BAC05D52BE9F8C3C4059A7"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/GameClearSave.cro",
+          "sha256": "632E8BF6FB06D7F4DC90369CABB9EB71FD3A6135644628B2BB1D0488B05DA4BD"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/GameOver.cro",
+          "sha256": "01E63F128262D67567204F86A2A65F6ED65355F8285EDB2013A0972C7C582F83"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/GameSync.cro",
+          "sha256": "2E0EFFC74B84B66E32A6896BBFEFB84173FC81ABBF77754C644242CC605D9739"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/HaradaTest.cro",
+          "sha256": "027CF4F7ABA5FE296DDBF5D89B153C6B60BF5CFD19B2E48C1FB8A318DBFA842E"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/HeroSelect.cro",
+          "sha256": "8278BA2E07015571E64EECE0C50A7BFD845B2466053BBA748CB2FB6A12B01972"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/ImageDBTest.cro",
+          "sha256": "857CEDCEE9CD050E18238DA760BA2BC2A51330AAB3B3E0A1CB40CCA1D345D81B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/IshiguroTest.cro",
+          "sha256": "C8E6C62C44446372C88FFB907228546739497B46C6AA1A5B1C2B1FA72EF7C1FA"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/IslandTest.cro",
+          "sha256": "C1E9109A2B5A7CF15097267EA2AB1F55DF4F997F21C935A9818991066F1243DB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFesta.cro",
+          "sha256": "4FC08CE5098696E4F597FC5094022B2DE62DC355B262A5B318BCEE8552CD438B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaAttractionListSelect.cro",
+          "sha256": "CF2116B8939152E6FA7EFC9B9522BF74399E95AC7D9BF8210D0D6571873ACB75"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaAttractionResult.cro",
+          "sha256": "F0C342708CB5F0B1FA1A810CCA863EF3B4BF90A96AA4DBE81C06EEA67D0CED98"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaBeacon.cro",
+          "sha256": "F8F44360089598CA2FC50187E7FCCCF6607B03524EB7E7C692179D8BA857DAE1"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaGlobalAttraction.cro",
+          "sha256": "D69CC4A97927C72052BABD078548921B7035EBE79905F13F084B7F2750D54064"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaOpenList.cro",
+          "sha256": "B0E3FD878A2937A0EBF9919529F13945380A70F2C2A8CA7A40535A476EA78217"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerDetail.cro",
+          "sha256": "34D293E754A24DD146139464DD5BBD803041D980F44EF3DA61CD320D8A6B1C9F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerListSelect.cro",
+          "sha256": "EA72AB15C398AC69D796975B687140FEF623D709FA5D3AB82F359D62AF4CCDF8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerListSelectForScript.cro",
+          "sha256": "46B42ACB297625FEA39611D91CFDC8F9FB7BE8CB70EEDCC0CAC63819127B3708"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerListSelectMulti.cro",
+          "sha256": "04F0C23B0D466A3CD55126273CAC3622E8A4EE4ED6712587570F3B3CF5B065A9"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaPlayerListShow.cro",
+          "sha256": "BB55264195BB75A31DB29D1C9F0AF3977F96D93DE6191C9B48D285AE998A54FF"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaProfile.cro",
+          "sha256": "78F3D9D7B8A66E8B815EA7E373BC68624F45A8067AB06B5D8FC3A7F820F9A84B"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaSelectWord.cro",
+          "sha256": "760B1F9E970F6C91924A9D2B00AA0D36F83883C235CD5AF2F4B5AD92140CA5D1"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/JoinFestaSubScreen.cro",
+          "sha256": "A35901029C6DCF2C271A47C175B8EE4CC141E6BFF864D9282E01415339C654EB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/KawadaTest.cro",
+          "sha256": "3E5B0F83E39C05CA0C7CB3A587D59D536823849297C085A7B0084713859AD4AD"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Kawaigari.cro",
+          "sha256": "FCB5984287A04BD458078A58146E5B4AD0938E074FB479BDD135F863CF4F727E"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Kisekae.cro",
+          "sha256": "E1BFE1F330366097849ED8D0A286EB2A2313B681ACEC126673781D85803A1F7F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/KisekaeData.cro",
+          "sha256": "D4973403D9B16D4C4DA1AE1CDF4FE1FF2F127E245838FE3AFFC9DAF5C6F5D615"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/LangSelect.cro",
+          "sha256": "6CB74E3C64BECF3D25085A1A20E46566783400BFA048DDBBE35BC35597E84F4D"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/LayoutArcTest.cro",
+          "sha256": "5C9BAA5BE1C1201B5C2352E0F683D805A55EB418FE3C5F464A510565D8C8FF43"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Live.cro",
+          "sha256": "CA1FB48414762F0B6FB41B8E673CF8C8FD667C654559182F972D019AC0609D68"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/LunaSolDive.cro",
+          "sha256": "9C31F0B55F4C827C6715AD5F551AE0E0A3FCFC9B7F1E2862ABC1F454A9860774"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MantainSurf.cro",
+          "sha256": "1FE84B2A3569FCFFC00CFA376A4FE5101C0EADC7CC8A99CB6CD0F46ECFD48CB8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MenuFrameTest.cro",
+          "sha256": "7364650E712BF6B88DE57A184922F4C62C304BE641E6F976A6C2E39F80CED1D1"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MiracleTrade.cro",
+          "sha256": "BEC455BE5E4DF97A311B4D8EDB157D579BD5AF4CCCAE4E36F2C97B23A9F5A887"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MovieLib.cro",
+          "sha256": "A2ED2CDAA19ABA4ECE85B743AD0D4EA6FED8C82562ECA08E4EC5CCD69444747F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MutoTest.cro",
+          "sha256": "FB67011E5837A92D292AD048D13C38B5A34CF077972C5AF2F613374A7B5D5891"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MyAlbum.cro",
+          "sha256": "DAE85820F4999690371E789A542E5BBB125669812E2EE5E46A9488008254D0F4"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/MysteryGift.cro",
+          "sha256": "7557932EAA8111A9990D5E8985951827C587F9DE2D4DCD5CA82FA454637D99DA"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/NBR.cro",
+          "sha256": "8F50EBCF2B6822C2D3D527A3315AF511FFEB9AD523CFE954D162F50339F3EA1D"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/NakahiroTest.cro",
+          "sha256": "404EA8F64DF4E36955E350A79BBEBEB00E395B4046A810B163F2D28ED488A89C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/NumberInput.cro",
+          "sha256": "E3F3E64CF4307D5FD764E9350DF81CA17E15AF283174818FF9C643386FDD64AB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/ObataTest.cro",
+          "sha256": "A87981ACF7AEBC5E7129449B9B55F6E6323C01F9978D9C00D9302CD257529A4A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Object.cro",
+          "sha256": "633D6B773B6740BFA17C2BA2AFE00734F3B39B4281FB5E620431EB1B061BD1FC"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/P2PTrade.cro",
+          "sha256": "B761674BE2CF728028A6B6D2B7C98DBE8F562AAC71C9DF8763571090427BF5AB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/ParurePokeList.cro",
+          "sha256": "76E8D963353CBE8DEE18B4083265EF0973C4B03032AF2EBB09A5E0B30A6A931C"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/PeteTest.cro",
+          "sha256": "0F0BD6BB9BF52B92760E4A20B04F531B8F80A0F35E894065977CF9AF8EA77759"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/PhotoView.cro",
+          "sha256": "7B741FD30C0FC33CEE6633A4AACD13DF3349DA1A2C7E1373E240ED60D3D776C8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/PokeIconView.cro",
+          "sha256": "BF06B6786F0E36AEBEF623D6182B3F0254824A5AFB7D816AB91842E4B8B7D876"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/PokeViewer.cro",
+          "sha256": "641673C73874FBF416DBBA90E31E834B8AC49936F99F8E00458DFF5770627043"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/QRReader.cro",
+          "sha256": "28D788D635AFB83D50C50004FFADEFD5F9D33DF0B72410B1B3540219C519FF22"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/QuickMatch.cro",
+          "sha256": "37D007EC7F1FAF37A0B32B78A6C20522C880AA25EB8E82A62A433F4E26B4CADE"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/RaderChart.cro",
+          "sha256": "33DA33360E7294117DF354D23F142CBB0E27F4849190F2027A43BF061CA9DA3A"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/RegulationSelect.cro",
+          "sha256": "7863A84CBE538FB1829A60A0052510DE23D8F9FAD5655089FA905DCB10E47F50"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Resort.cro",
+          "sha256": "47DDD3A6A3AB4F070C54C9A8EF3C5B481F84B6F79E252AACF2740CDF8CE4A729"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/RoTest.cro",
+          "sha256": "789667505CAC438FFC4ECD25FC42EF885C6C3CD811E525121C9222BE1D9C4A05"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SequencePlayer.cro",
+          "sha256": "1EA5EBAF782A5F36A9E7D86ECF93A0003A8BDD83416B08D2552E9099E484ED67"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Shop.cro",
+          "sha256": "E7E8E9066B117485441949B9B15652623A1576C018C36E8BBB3BE361F52BDE38"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SimpleAppTest.cro",
+          "sha256": "745C6ED969C6C71C3627A913B977F615B03DDA974235F5DEF13A175F0DB647F0"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SoundTest.cro",
+          "sha256": "D6252FA50FB35FD6FE053E78D439DC01D6ED2A60BB96A543B14C01558DFD3037"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/StaffList.cro",
+          "sha256": "419C78BAC84FC03BCD25FA0A5908050AD00D83D873A81BE2BC5DD705B8C2C6D8"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Staffroll.cro",
+          "sha256": "260F0F8B4A4BA40AB096383873328114248E1C3AB70D72764B60E9AD737DAD9F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Status.cro",
+          "sha256": "51922C6225CF79070455C555E88F2FA950AC3D378381CCB594C6916803C12D53"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/StatusUpper.cro",
+          "sha256": "26A7D4E2B0C98CC9AACE7A460439AA7245DFF8C20BC86E32B7DFD68F98EA9718"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/StrInput.cro",
+          "sha256": "981B6386A962596F6A6E485E1F85951A25A7C8EA4275E365881FAB560257E7EC"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/SuperTraining.cro",
+          "sha256": "A92A2F430802F6BA1CA5C707CBD48AE587D5575D006258EE305586276B3A1178"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TakedaTest.cro",
+          "sha256": "89A0CD60D21EDC646E48FB255F025F2A6A4CF7D879C2B4D4B858BFA9E546A3C9"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TeamSelect.cro",
+          "sha256": "82F550369C64B3A4B8983C8CCF12F8FABBECDFF9EFFD2CAFA2346D703B547F77"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Title.cro",
+          "sha256": "98D1E5C14432B18B539B596F15805CDE5BA77176C55E6D621F51C029EFF4D333"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TitleMenu.cro",
+          "sha256": "D2DEA820C647DCCB98A60C527279660AE40E2E89C6AA9D0EADAD360A91A395BD"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TownMap.cro",
+          "sha256": "AB85E7194E827B53B9529628CEF1AB93BC6BEA4D41C656AABF5C862AF06D374E"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TownMapParts.cro",
+          "sha256": "B6CB55835A010B9364A9BA65B2798289C7CA08FDCA6C38D59A6240743A727318"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TrainerPass.cro",
+          "sha256": "812A2EA09BEEEFAB51603726D109845929703B8D1E630E0AC6DCE83BA05CD6CB"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/TrainerPhoto.cro",
+          "sha256": "0F957AE4D4A6363ABD7453383530DE985CB8C309EA2B964356EA7BE6455D2B10"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/UIUnitTest.cro",
+          "sha256": "A4913FB623CE4699CDC88B1BAAA3E1BA39198C1DBC3659A0AA89768B3057A71F"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/WazaOmoidasi.cro",
+          "sha256": "882375A2C2617E304BB50BC69B096A92BCE76843595F7A65D7960C11A6D24511"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/WazaOshie.cro",
+          "sha256": "7FCF3ADEBDA30EBE5F1EAB987B3E9352B7AA9FC5E9AE1D9DA96A4F719EBA5508"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/Zukan.cro",
+          "sha256": "066AB3CF4DFE871239F33BC998B77BE137E17B36475BBBE2C21EA413476FEB2E"
+        },
+        {
+          "kind": "file",
+          "ref": "RomFS/a/0/1/1",
+          "sha256": "F5F2CDC538087AE07F61DA5EA32229E6E4B17AAF4828B07ED8EAF16FDD37F1DA"
+        }
+      ]
+    },
+    {
       "id": "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
       "type": "encounters.randomize",
       "algo": "encounters.randomize@1",
@@ -2599,6 +3386,7 @@
           "BST.5.MinBST": 420,
           "BST.5.MinLevel": 51,
           "Events": 0,
+          "FormBST": 1,
           "G1": 1,
           "G2": 1,
           "G3": 1,
@@ -2624,13 +3412,13 @@
           "Weather": 1
         },
         "Scope": "All",
-        "TemplateSha256": "404A2FBB01B743493B6025B515CB356D10178049288F3A3C8644FA97EB9DDFBF"
+        "TemplateSha256": "0219FB6F906B6F220BA29831E8E059474E0157432168AFFD62FB13C00B9FC45D"
       },
       "rng": {
         "mode": "derived"
       },
       "embedded": [
-        "404A2FBB01B743493B6025B515CB356D10178049288F3A3C8644FA97EB9DDFBF"
+        "0219FB6F906B6F220BA29831E8E059474E0157432168AFFD62FB13C00B9FC45D"
       ],
       "requires": [
         "game:usum"
@@ -2647,7 +3435,7 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "A9848A1FE684E2FC225137F5E36C7714C9000C2F8D421A800BCD87913B7B168A",
+      "fingerprint": "A4E5958AB33D15405A7AAE09D18BB288A77F8B5022B5F35A1B56A063878C07FD",
       "inputs": [
         {
           "kind": "file",
@@ -4501,12 +5289,12 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "691E60636A585AF8C7D49419D4DFB7DC1122821632C57FE0A3AD0A5CB5B1D126",
+      "fingerprint": "91A6A9977AC28D6D4EDFE6193E2819819BD2264E67C724F7DB14F3ABC5AD9519",
       "inputs": [
         {
           "kind": "file",
           "ref": "RomFS/a/0/8/2",
-          "sha256": "01FF3CE550D77AA1775BACC56A062F5794C0C08385A53443C6FFDBB3C088D687"
+          "sha256": "4C007C162352831058249E8A340B070F62B7C4AFF3F3D75BF922B327B1BD8B59"
         }
       ]
     },
@@ -5289,12 +6077,657 @@
           "sha256": "9BD3034B4D0F9766678B7D1556228A0562D37B11DC66F9AF367987DEC9E76299"
         }
       ]
+    },
+    {
+      "id": "abdcc674-0dda-8853-9eab-81e98c291462",
+      "type": "record.edit",
+      "algo": "record.edit@1",
+      "title": "Editar tabla de tipos",
+      "config": {
+        "Kind": "typechart",
+        "Edits": [
+          {
+            "Record": 5,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 7,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 8,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 18,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 20,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 21,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 23,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 24,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 25,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 26,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 31,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 32,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 34,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 35,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 37,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 41,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 42,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 44,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 47,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 48,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 57,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 58,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 59,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 61,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 62,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 65,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 71,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 74,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 75,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 77,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 78,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 80,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 81,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 83,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 84,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 91,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 92,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 94,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 96,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 98,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 99,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 104,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 109,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 110,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 111,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 115,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 116,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 117,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 119,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 121,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 124,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 125,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 126,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 133,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 139,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 142,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 149,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 152,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 153,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 154,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 156,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 158,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 161,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 167,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 168,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 170,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 171,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 172,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 173,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 176,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 177,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 184,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 185,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 189,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 190,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 191,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 195,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 200,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 201,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 202,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 203,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 204,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 206,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 207,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 208,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 209,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 213,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 218,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 220,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 226,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 227,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 228,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 231,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 235,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 237,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 242,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 247,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 250,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 254,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 256,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 260,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 261,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 262,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 263,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 266,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 267,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 278,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 285,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 287,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 289,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 295,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 301,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 304,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 305,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 307,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 309,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 314,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 315,
+            "Field": "Effectiveness",
+            "Value": 8
+          },
+          {
+            "Record": 321,
+            "Field": "Effectiveness",
+            "Value": 2
+          },
+          {
+            "Record": 322,
+            "Field": "Effectiveness",
+            "Value": 2
+          }
+        ],
+        "Classification": "absolute",
+        "RequiresPreconditions": false
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [
+        "game:usum"
+      ],
+      "after": [
+        "4038c74f-ad5b-8a56-82f9-3422f76038d6"
+      ],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "6BBBF1C356A3D9D22A904AA1D4FBD57DF2B790A8DC7D9968F00A9BEE6AEAB353",
+      "inputs": [
+        {
+          "kind": "file",
+          "ref": "ExeFS/.code.bin",
+          "sha256": "ABE82F861254ADEDA1F552CEB3873D5BC6C7B140BFFC81B7620AEBE6CEFDAC4E"
+        },
+        {
+          "kind": "record",
+          "ref": "ExeFS/.code.bin@0x4BB55D\u002B318",
+          "sha256": "B94D6AB755CE136B1AFE85090BDB77D5AEDAF80855A28ECA011BDE3387F5D1A7"
+        }
+      ]
     }
   ],
   "embedded": {
-    "404A2FBB01B743493B6025B515CB356D10178049288F3A3C8644FA97EB9DDFBF": {
+    "0219FB6F906B6F220BA29831E8E059474E0157432168AFFD62FB13C00B9FC45D": {
       "mediaType": "application/json",
-      "text": "{\r\n  \u0022version\u0022: 1,\r\n  \u0022name\u0022: \u0022USUM \\u00B7 Progressive Wild\u0022,\r\n  \u0022game\u0022: \u0022USUM\u0022,\r\n  \u0022g1\u0022: true,\r\n  \u0022g2\u0022: true,\r\n  \u0022g3\u0022: true,\r\n  \u0022g4\u0022: true,\r\n  \u0022g5\u0022: true,\r\n  \u0022g6\u0022: true,\r\n  \u0022g7\u0022: true,\r\n  \u0022legendaries\u0022: false,\r\n  \u0022events\u0022: false,\r\n  \u0022megaForms\u0022: false,\r\n  \u0022alolanForms\u0022: true,\r\n  \u0022uniquePerTable\u0022: true,\r\n  \u0022relaxBST\u0022: true,\r\n  \u0022skipInaccessible\u0022: false,\r\n  \u0022preservePlaceholders\u0022: true,\r\n  \u0022similarBST\u0022: false,\r\n  \u0022allCanCallAllies\u0022: false,\r\n  \u0022slotRandomizationOption\u0022: 0,\r\n  \u0022modifyLevel\u0022: true,\r\n  \u0022levelAmplifier\u0022: 1,\r\n  \u0022advancedLevelFlat\u0022: 0,\r\n  \u0022advancedLevelMultiplier\u0022: 100,\r\n  \u0022advancedKeepRange\u0022: true,\r\n  \u0022progressiveBST\u0022: {\r\n    \u0022enabled\u0022: true,\r\n    \u0022ranges\u0022: [\r\n      {\r\n        \u0022minLevel\u0022: 1,\r\n        \u0022maxLevel\u0022: 10,\r\n        \u0022minBST\u0022: 180,\r\n        \u0022maxBST\u0022: 320,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 11,\r\n        \u0022maxLevel\u0022: 20,\r\n        \u0022minBST\u0022: 220,\r\n        \u0022maxBST\u0022: 380,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 21,\r\n        \u0022maxLevel\u0022: 30,\r\n        \u0022minBST\u0022: 280,\r\n        \u0022maxBST\u0022: 450,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 31,\r\n        \u0022maxLevel\u0022: 40,\r\n        \u0022minBST\u0022: 320,\r\n        \u0022maxBST\u0022: 500,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 41,\r\n        \u0022maxLevel\u0022: 50,\r\n        \u0022minBST\u0022: 380,\r\n        \u0022maxBST\u0022: 560,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 51,\r\n        \u0022maxLevel\u0022: 100,\r\n        \u0022minBST\u0022: 420,\r\n        \u0022maxBST\u0022: 680,\r\n        \u0022fullRandom\u0022: false\r\n      }\r\n    ]\r\n  }\r\n}"
+      "text": "{\r\n  \u0022version\u0022: 1,\r\n  \u0022name\u0022: \u0022USUM \\u00B7 Progressive Wild\u0022,\r\n  \u0022game\u0022: \u0022USUM\u0022,\r\n  \u0022g1\u0022: true,\r\n  \u0022g2\u0022: true,\r\n  \u0022g3\u0022: true,\r\n  \u0022g4\u0022: true,\r\n  \u0022g5\u0022: true,\r\n  \u0022g6\u0022: true,\r\n  \u0022g7\u0022: true,\r\n  \u0022legendaries\u0022: false,\r\n  \u0022events\u0022: false,\r\n  \u0022megaForms\u0022: false,\r\n  \u0022alolanForms\u0022: true,\r\n  \u0022uniquePerTable\u0022: true,\r\n  \u0022relaxBST\u0022: true,\r\n  \u0022formBST\u0022: true,\r\n  \u0022skipInaccessible\u0022: false,\r\n  \u0022preservePlaceholders\u0022: true,\r\n  \u0022similarBST\u0022: false,\r\n  \u0022allCanCallAllies\u0022: false,\r\n  \u0022slotRandomizationOption\u0022: 0,\r\n  \u0022modifyLevel\u0022: true,\r\n  \u0022levelAmplifier\u0022: 1,\r\n  \u0022advancedLevelFlat\u0022: 0,\r\n  \u0022advancedLevelMultiplier\u0022: 100,\r\n  \u0022advancedKeepRange\u0022: true,\r\n  \u0022progressiveBST\u0022: {\r\n    \u0022enabled\u0022: true,\r\n    \u0022ranges\u0022: [\r\n      {\r\n        \u0022minLevel\u0022: 1,\r\n        \u0022maxLevel\u0022: 10,\r\n        \u0022minBST\u0022: 180,\r\n        \u0022maxBST\u0022: 320,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 11,\r\n        \u0022maxLevel\u0022: 20,\r\n        \u0022minBST\u0022: 220,\r\n        \u0022maxBST\u0022: 380,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 21,\r\n        \u0022maxLevel\u0022: 30,\r\n        \u0022minBST\u0022: 280,\r\n        \u0022maxBST\u0022: 450,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 31,\r\n        \u0022maxLevel\u0022: 40,\r\n        \u0022minBST\u0022: 320,\r\n        \u0022maxBST\u0022: 500,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 41,\r\n        \u0022maxLevel\u0022: 50,\r\n        \u0022minBST\u0022: 380,\r\n        \u0022maxBST\u0022: 560,\r\n        \u0022fullRandom\u0022: false\r\n      },\r\n      {\r\n        \u0022minLevel\u0022: 51,\r\n        \u0022maxLevel\u0022: 100,\r\n        \u0022minBST\u0022: 420,\r\n        \u0022maxBST\u0022: 680,\r\n        \u0022fullRandom\u0022: false\r\n      }\r\n    ]\r\n  }\r\n}"
     },
     "219F539403287D3FC505BEFB03A56D2035CADABA2E68B3E64AE229A50315648F": {
       "mediaType": "application/json",
@@ -5318,7 +6751,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "05737D420CCE734A45F3E012F1644DFC43FB6F4F4F5D35DE0894EA0851C4775F",
-    "documentSha256": "77C24060BBE4A88F6F6574D9F93E6CDDB9144514896B33D4A2B54C9BAA5BC808"
+    "operationsSha256": "CE2D0286B70FCC8735FDB24AFF95878584D151F8FAD363D56D92169DB77B0FE3",
+    "documentSha256": "0AC7A3C1D41DA7E42F2AD99A0C39F4A2D0D75C3EC943B933A534CFBA4CCEDCB6"
   }
 }
