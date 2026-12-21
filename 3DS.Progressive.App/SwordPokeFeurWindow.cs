@@ -30,7 +30,17 @@ internal sealed class SwordPokeFeurWindow:Window
     private Window DialogOwner=>IsVisible?this:Owner??this;
     private void CloseEditor(){if(EmbeddedClose is not null)EmbeddedClose();else Close();}
     internal FrameworkElement TakePage(){var page=(FrameworkElement)Content;void ClearCancel(DependencyObject node){if(node is Button b)b.IsCancel=false;foreach(var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())ClearCancel(child);}ClearCancel(page);Content=null;return page;}
-    internal void SelectTab(int index){_tabs.SelectedIndex=index;}
+    // No submenu: the workspace sidebar chooses the section (0 runtime encounters, 1 level caps and EXP, 2 tools).
+    private static readonly string[] SectionTitles={"Encuentros del runtime","Level caps y EXP","Mecánicas y herramientas"};
+    private readonly TextBlock _sectionTitle=new(){FontSize=22,TextWrapping=TextWrapping.Wrap};
+    private PokeFeurOptions? _synced;
+    internal void SelectTab(int index)
+    {
+        _tabs.SelectedIndex=index;_sectionTitle.Text=_game+" · "+SectionTitles[Math.Clamp(index,0,SectionTitles.Length-1)];
+        // Another page (encounters) may have changed the shared runtime configuration: show it, unless a preview is pending here.
+        if(!_busy&&_pending is null&&!ReferenceEquals(_synced,_project.PokeFeurCurrent)){_synced=_project.PokeFeurCurrent;SetOptions(_synced??new PokeFeurOptions());}
+    }
+    private readonly string _game;
     private readonly SwordShieldProject _project;
     private PokeFeurPackage? _package;
     private PokeFeurPreview? _pending;
@@ -48,10 +58,10 @@ internal sealed class SwordPokeFeurWindow:Window
     private readonly Button _prepare=new(){Content="Previsualizar"},_apply=new(){Content="Añadir al mod",IsEnabled=false},_remove=new(){Content="Retirar runtime"},_install=new(){Content="Instalar configuración SD…"},_close=new(){Content="Cerrar",IsCancel=true};
     internal SwordPokeFeurWindow(SwordShieldProject project)
     {
-        _project=project;string game=project.Identity.TitleId=="01008DB008C2C000"?"Escudo":"Espada";Title=game+" · encuentros, EXP y herramientas";Width=1000;Height=790;MinWidth=560;MinHeight=420;MaxWidth=SystemParameters.WorkArea.Width;MaxHeight=SystemParameters.WorkArea.Height;WindowStartupLocation=WindowStartupLocation.CenterOwner;
+        _project=project;string game=project.Identity.TitleId=="01008DB008C2C000"?"Escudo":"Espada";_game=game;Title=game+" · encuentros, EXP y herramientas";Width=1000;Height=790;MinWidth=560;MinHeight=420;MaxWidth=SystemParameters.WorkArea.Width;MaxHeight=SystemParameters.WorkArea.Height;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty,"Bg");SetResourceReference(ForegroundProperty,"TextMain");NameScope.SetNameScope(this,new NameScope());
         var root=new Grid{Margin=new Thickness(16)};Content=root;root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new(){Height=GridLength.Auto});
-        var header=new StackPanel();root.Children.Add(header);header.Children.Add(new TextBlock{Text=game+" · encuentros, level caps y herramientas",FontSize=22,TextWrapping=TextWrapping.Wrap});
+        var header=new StackPanel();root.Children.Add(header);_sectionTitle.Text=game+" · encuentros, level caps y herramientas";header.Children.Add(_sectionTitle);
         header.Children.Add(new TextBlock{Text=(game=="Escudo"?"Escudo: validaciones automáticas; combate sorpresa, captura, menús y herramientas pendientes de prueba jugable. ":"Combate sorpresa, captura y menús validados por el usuario en Espada. Level caps y demás funciones: pendientes de prueba jugable. ")+"Previsualizar o añadir no escribe en la extracción ni en la SD.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,10)});
         Grid.SetRow(_tabs,1);root.Children.Add(_tabs);var package=Tab("Runtime y recetas");Field(package,"Runtime integrado y verificado (GPL-3.0)",_packagePath,"PokePackagePath");
         package.Children.Add(new TextBlock{Text="El runtime y sus scripts están integrados en la aplicación: no necesitas descargar ni importar un paquete. Se verifica su integridad antes de usarlos. La configuración SD es compartida entre mods PokeFeur; cierra el juego antes de instalarla.",TextWrapping=TextWrapping.Wrap});
@@ -66,6 +76,13 @@ internal sealed class SwordPokeFeurWindow:Window
         Field(tools,"Bonificación shiny (0–100)",_shiny,"PokeShinyBoost");Field(tools,"Spawns de Bosque Lumirinto (1–20)",_spawns,"PokeSpawns");Check(tools,_fully,"PokeFullyUncap");Check(tools,_chain,"PokeFishingChain");
         var preview=Tab("Vista previa");preview.Children.Add(_details);AutomationProperties.SetName(_details,"Configuración y recursos preparados, de solo lectura");RegisterName("PokeDetails",_details);
         var footer=new WrapPanel{Margin=new Thickness(0,10,0,6)};Grid.SetRow(footer,2);root.Children.Add(footer);foreach(var b in new[]{_prepare,_apply,_remove,_install,_close}){b.Margin=new Thickness(0,0,8,6);EditorPresentation.StyleAction(b,b==_apply?EditorPresentation.ActionRole.Primary:EditorPresentation.ActionRole.Secondary);footer.Children.Add(b);}
+        // The recipes and the preview are not sections of their own: they stay below every section.
+        var packageItem=(TabItem)_tabs.Items[0];var previewItem=(TabItem)_tabs.Items[4];_tabs.Items.Remove(previewItem);_tabs.Items.Remove(packageItem);
+        var packageContent=(FrameworkElement)packageItem.Content;var previewContent=(FrameworkElement)previewItem.Content;packageItem.Content=null;previewItem.Content=null;packageContent.MaxHeight=previewContent.MaxHeight=240;
+        var hidden=new Style(typeof(TabItem));hidden.Setters.Add(new Setter(UIElement.VisibilityProperty,Visibility.Collapsed));_tabs.ItemContainerStyle=hidden;_tabs.BorderThickness=new Thickness(0);_tabs.Padding=new Thickness(0);
+        root.Children.Remove(footer);var bottom=new StackPanel();Grid.SetRow(bottom,2);root.Children.Add(bottom);
+        bottom.Children.Add(new Expander{Header="Vista previa de la configuración",Content=previewContent,Margin=new Thickness(0,8,0,0)});
+        bottom.Children.Add(new Expander{Header="Runtime y recetas",Content=packageContent,Margin=new Thickness(0,4,0,0)});bottom.Children.Add(footer);
         Grid.SetRow(_status,3);root.Children.Add(_status);AutomationProperties.SetLiveSetting(_status,AutomationLiveSetting.Polite);
         RegisterName("PokePreview",_prepare);RegisterName("PokeApply",_apply);RegisterName("PokeInstallSd",_install);RegisterName("PokeRemove",_remove);
         _prepare.Click+=async(_,_)=>await PreviewAsync();_apply.Click+=(_,_)=>Apply();_remove.Click+=(_,_)=>{try{_project.RemovePokeFeur();Changed?.Invoke();Invalidate();_status.Text="Runtime retirado de la sesión; los cambios de Pokémon y ROMFS se conservan.";}catch(Exception e){Error(e);}};_install.Click+=(_,_)=>InstallSd();_close.Click+=(_,_)=>CloseEditor();Closing+=(_,e)=>{if(_busy)e.Cancel=true;};

@@ -19,6 +19,10 @@ internal sealed class SwordShieldWorldEditor:IProjectEditor,IOptionTemplateProje
     private IReadOnlyList<MoveChoice>? _itemChoices;
     private readonly Guid _owner=Guid.NewGuid();
     private readonly ConditionalWeakTable<EditorProposal,SwordShieldGameplayPreview> _proposals=new();
+    // Surprise battles (PokeFeur runtime encounters) prepared with a proposal of this page.
+    private readonly ConditionalWeakTable<EditorProposal,PokeFeurPreview> _surprise=new();
+    private static readonly MoveChoice[] SurpriseVisible=new[]{"Vanilla · conservar modelos","Random · sorteo","Zone · por zona","Global · global","Descubrimiento · vanilla hasta revelar","Descubrimiento · señuelo aleatorio"}.Select((n,i)=>new MoveChoice(i,n)).ToArray();
+    private static readonly MoveChoice[] SurpriseBattle=new[]{"Vanilla","Random · sorteo","Zone · por zona","Global · global"}.Select((n,i)=>new MoveChoice(i,n)).ToArray();
     private Dictionary<int,string> _regions=new();
     private readonly Dictionary<string,int> _regionIds=new(StringComparer.Ordinal);
     internal event Action? Changed;
@@ -64,6 +68,10 @@ internal sealed class SwordShieldWorldEditor:IProjectEditor,IOptionTemplateProje
             // Species sources of the 3DS wild encounter randomizer (same labels and defaults).
             groups.Add(new("Especies permitidas",Enumerable.Range(1,8).Select(g=>new EditorField("G"+g,"Generación "+g,1,0,1)).Concat(new[]{new EditorField("Legends","Incluir legendarios",0,0,1),new EditorField("Events","Incluir legendarios de evento",0,0,1),
                 new EditorField("MegaForms","Permitir formas de combate y fusiones durante la randomización",0,0,1),new EditorField("AlolanForms","Permitir formas regionales (Alola y Galar)",1,0,1)}).ToArray()));
+            var runtime=_project.PokeFeurCurrent;
+            groups.Add(new("Combate sorpresa",new[]{new EditorField("Surprise","Activar randomizado sorpresa · el Pokémon que aparece en combate se sortea al iniciarlo (runtime en el ejecutable)",runtime?.Randomizer==true?1:0,0,1),
+                new EditorField("SurpriseVisible","Pokémon visible",(int)(runtime?.Visible??PokeFeurVisibleMode.Vanilla),0,SurpriseVisible.Length-1,SurpriseVisible),
+                new EditorField("SurpriseBattle","Pokémon de combate",(int)(runtime?.Battle??PokeFeurBattleMode.Random),0,SurpriseBattle.Length-1,SurpriseBattle)}));
             groups.Add(new("Incursiones Dinamax",new[]{new EditorField("Raids","Randomizar incursiones Dinamax",0,0,1),new EditorField("RaidSimilarBST","Mantener BST similar en incursiones",1,0,1),new EditorField("RaidLegends","Incluir legendarios en incursiones",0,0,1)}));
             groups.Add(new("Especies",new[]{new EditorField("SimilarBST","Mantener BST similar",0,0,1),new EditorField("Progressive","BST progresivo por nivel",0,0,1),new EditorField("FillEmpty","Llenar ranuras vacías existentes",0,0,1),new EditorField("EmptyMin","Tablas sin nivel · nivel mínimo",1,1,100),new EditorField("EmptyMax","Tablas sin nivel · nivel máximo",5,1,100)}));
             for(int i=0;i<SwordShieldBstRange.Defaults.Count;i++){var r=SwordShieldBstRange.Defaults[i];string key="BST."+i+".";groups.Add(new("Rango "+(i+1),new[]{new EditorField(key+"MinLevel","Nivel mínimo",r.MinLevel,1,100),new EditorField(key+"MaxLevel","Nivel máximo",r.MaxLevel,1,100),new EditorField(key+"MinBST","BST mínimo",r.MinBst,0,1530),new EditorField(key+"MaxBST","BST máximo",r.MaxBst,0,1530),new EditorField(key+"FullRandom","Full Random",0,0,1)}));}return groups;
@@ -71,7 +79,7 @@ internal sealed class SwordShieldWorldEditor:IProjectEditor,IOptionTemplateProje
     }
     public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)
     {
-        EditorValues.Validate(RandomOptions.Select(g=>g with{Fields=g.Fields.Where(f=>!f.Key.StartsWith("BST.",StringComparison.Ordinal)&&((f.Key is not ("FieldTms" or "TmSeed" or "Legends" or "Events" or "MegaForms" or "AlolanForms" or "Raids" or "RaidSimilarBST" or "RaidLegends")&&!System.Text.RegularExpressions.Regex.IsMatch(f.Key,"^G[1-8]$"))||options.ContainsKey(f.Key))).ToArray()}),options);if(scope.Count==0||scope.Any(id=>!_regions.ContainsKey(id)))throw new ArgumentException("Alcance de áreas inválido.");
+        EditorValues.Validate(RandomOptions.Select(g=>g with{Fields=g.Fields.Where(f=>!f.Key.StartsWith("BST.",StringComparison.Ordinal)&&((f.Key is not ("FieldTms" or "TmSeed" or "Legends" or "Events" or "MegaForms" or "AlolanForms" or "Raids" or "RaidSimilarBST" or "RaidLegends" or "Surprise" or "SurpriseVisible" or "SurpriseBattle")&&!System.Text.RegularExpressions.Regex.IsMatch(f.Key,"^G[1-8]$"))||options.ContainsKey(f.Key))).ToArray()}),options);if(scope.Count==0||scope.Any(id=>!_regions.ContainsKey(id)))throw new ArgumentException("Alcance de áreas inválido.");
         int V(string key)=>options.GetValueOrDefault(key);var ranges=options.Where(p=>p.Key.StartsWith("BST.",StringComparison.Ordinal)).GroupBy(p=>p.Key.Split('.')[1]).Select(g=>{string key="BST."+g.Key+".";return new SwordShieldBstRange(V(key+"MinLevel"),V(key+"MaxLevel"),V(key+"MinBST"),V(key+"MaxBST"),V(key+"FullRandom")==1);}).ToArray();uint seed=_items&&V("FieldTms")==1&&V("TmSeed")>0?(uint)V("TmSeed"):SwitchSeed.New32()&int.MaxValue;
         // Options saved before the 3DS species filter lack its keys: their absence keeps every species, as before.
         var filter=!_items&&options.ContainsKey("G8")?new SwordShieldSpeciesFilter(Enumerable.Range(1,8).Where(g=>V("G"+g)==1).Aggregate(0,(m,g)=>m|1<<g),V("Legends")==1,V("Events")==1):null;
@@ -82,7 +90,15 @@ internal sealed class SwordShieldWorldEditor:IProjectEditor,IOptionTemplateProje
             try{_project.ReadFieldTms();}
             catch(System.IO.InvalidDataException ex){throw new InvalidOperationException(FieldTmUnavailable,ex);}
         }
-        var data=_project.PreviewGameplay(config);var summary=data.Result.FieldTms is {} t?$" | MT: {t.Eligible} elegibles, {t.Modified} modificadas, {t.Protected} protegidas | DLC no habilitado":"";var proposal=new EditorProposal(_owner,"Randomizar "+Title+summary,(int)seed,Array.Empty<FileChange>(),data.Result.Changes.Select(c=>new BatchChange(0,c.Location,c.Field,c.Field=="MT del suelo"?SwordShieldFieldTms.Label(c.Before):c.Before.ToString(CultureInfo.InvariantCulture),c.Field=="MT del suelo"?SwordShieldFieldTms.Label(c.After):c.After.ToString(CultureInfo.InvariantCulture))),data.Result.FieldTms is null?new Dictionary<string,string>{{"Platform","SWSH"}}:new Dictionary<string,string>{{"Platform","SWSH"},{"Warnings",summary},{"WarningCount","1"}});_proposals.Add(proposal,data);return proposal;
+        // Surprise battles share the runtime configuration with the level caps and tools: only its encounter fields change here.
+        PokeFeurPreview? surprise=null;string surpriseText="";
+        if(!_items&&options.ContainsKey("Surprise")&&(V("Surprise")==1||_project.PokeFeurCurrent?.Randomizer==true))
+        {
+            var current=_project.PokeFeurCurrent??new PokeFeurOptions();
+            surprise=_project.PreviewPokeFeur(PokeFeurPackage.BuiltIn(_project.Identity.TitleId),current with{Randomizer=V("Surprise")==1,Visible=(PokeFeurVisibleMode)V("SurpriseVisible"),Battle=(PokeFeurBattleMode)V("SurpriseBattle"),Seed=SwitchSeed.New64()});
+            surpriseText=V("Surprise")==1?" | Combate sorpresa activado":" | Combate sorpresa desactivado";
+        }
+        var data=_project.PreviewGameplay(config);var summary=data.Result.FieldTms is {} t?$" | MT: {t.Eligible} elegibles, {t.Modified} modificadas, {t.Protected} protegidas | DLC no habilitado":"";var proposal=new EditorProposal(_owner,"Randomizar "+Title+summary+surpriseText,(int)seed,Array.Empty<FileChange>(),data.Result.Changes.Select(c=>new BatchChange(0,c.Location,c.Field,c.Field=="MT del suelo"?SwordShieldFieldTms.Label(c.Before):c.Before.ToString(CultureInfo.InvariantCulture),c.Field=="MT del suelo"?SwordShieldFieldTms.Label(c.After):c.After.ToString(CultureInfo.InvariantCulture))),data.Result.FieldTms is null?new Dictionary<string,string>{{"Platform","SWSH"}}:new Dictionary<string,string>{{"Platform","SWSH"},{"Warnings",summary},{"WarningCount","1"}});_proposals.Add(proposal,data);if(surprise is not null)_surprise.Add(proposal,surprise);return proposal;
     }
-    public void Apply(EditorProposal proposal){if(proposal.Owner!=_owner||!_proposals.TryGetValue(proposal,out var preview))throw new InvalidOperationException("Propuesta ajena a este editor.");_project.ApplyGameplay(preview);_proposals.Remove(proposal);Refresh();Changed?.Invoke();}
+    public void Apply(EditorProposal proposal){if(proposal.Owner!=_owner||!_proposals.TryGetValue(proposal,out var preview))throw new InvalidOperationException("Propuesta ajena a este editor.");_project.ApplyGameplay(preview);if(_surprise.TryGetValue(proposal,out var runtime)){_project.ApplyPokeFeur(runtime);_surprise.Remove(proposal);}_proposals.Remove(proposal);Refresh();Changed?.Invoke();}
 }

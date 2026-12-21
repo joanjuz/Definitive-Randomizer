@@ -132,6 +132,13 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - No cambian las probabilidades por estrellas, los niveles, las recompensas ni las Aventuras Dinamax de Nieves de la Corona.
 - Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
 
+## Combate sorpresa y páginas del runtime
+
+- El combate sorpresa está en el editor de Encuentros, en el grupo «Combate sorpresa»: la casilla «Activar randomizado sorpresa» y los modos del Pokémon visible y del Pokémon de combate. Se prepara y se aplica con la misma propuesta que los salvajes.
+- El menú izquierdo ya no tiene la entrada «Encuentros · combate sorpresa».
+- «Level caps y EXP» y «Mecánicas y herramientas» muestran solo su sección, sin pestañas internas. Debajo quedan, plegadas, la vista previa de la configuración y «Runtime y recetas».
+- Las tres partes comparten la configuración del runtime: cada página muestra la que haya en la sesión al entrar.
+
 ## Progressive Move Power
 
 - La pestaña «Movimientos y reglas» de Entrenadores tiene las mismas opciones que en 3DS: «Progressive Move Power», con la tabla editable de potencia por nivel, y «Garantizar al menos un movimiento ofensivo».
