@@ -21,7 +21,7 @@ internal static class EvolutionTemplates
                 argument=ID(Get(6),items);if(argument<=0&&Get(7).Length>0)argument=ID(Get(7),items);
                 if(argument<=0)throw new InvalidDataException("No se encontró el objeto de evolución: "+Get(6));
             }
-            if(source<=0||source>=species.Length||target<=0||target>=species.Length||method<0||method>(generation==7?42:33)||level<0||level>100||argument<0||argument>65535||form< -1||form>127)
+            if(source<=0||source>=species.Length||target<=0||target>=species.Length||method<0||method>(generation==8?49:generation==7?42:33)||level<0||level>100||argument<0||argument>65535||form< -1||form>127)
                 throw new InvalidDataException("Fila de evolución fuera de rango: "+first);
             if(method==8&&argument<=0)throw new InvalidDataException("La evolución por objeto necesita un objeto válido: "+first);
             result.Add(new(source,target,method,level,argument,form));

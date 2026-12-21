@@ -90,6 +90,12 @@ internal static class SwitchEvolutionChecks
             var editor=new SwordShieldRecordEditor(project,SwordShieldDataSection.Evolutions);
             static string Shape(IReadOnlyList<EditorGroup> groups)=>string.Join("|",groups.Select(g=>g.Name+":"+string.Join(",",g.Fields.Select(f=>$"{f.Key}/{f.Label}/{f.Value}/{f.Min}/{f.Max}/{string.Join(";",f.Choices?.Select(c=>c.Id+"="+c.Name)??[])}"))));
             check(Shape(editor.RandomOptions)==Shape(GameEvolutionService.Options),"SwshEvo_EditorShowsThe3dsOptions");
+            // E03/E04: the 3DS «Template de evoluciones» only in this editor; it adds a route and keeps the original one.
+            check(editor.TemplateButton=="Template de evoluciones"&&File.Exists(editor.DefaultTemplatePath)==File.Exists(SwitchEvolutionTemplateRealChecks.Csv()),"SwshEvo_TemplateOnlyInEvolutions");
+            string csv=Path.Combine(temp,"evo.csv");File.WriteAllText(csv,"Source,Target,Method,Level,Argument,Form\n1,2,UsedItem,,80,-1\n");
+            var proposal=editor.PreviewTemplate(csv,editor.Entries.Select(e=>e.Id).ToArray());editor.Apply(proposal);
+            var after=File.ReadAllBytes(Path.Combine(evo,"evo_001.bin"));var routes=editor.Read(1).SelectMany(g=>g.Fields).ToArray();
+            check(proposal.Changes.Any(c=>c.Field=="Método"&&c.After=="8")&&project.CaptureGlobal()["Actions"]!.AsArray().Any(x=>x!["Parameters"]?["Options"]?["EvolutionTemplate"] is System.Text.Json.Nodes.JsonArray {Count:1}),"SwshEvo_TemplateAppliedAndRecordedWithItsRoutes");
         }
         finally{try{Directory.Delete(temp,true);}catch(IOException){}}
     }

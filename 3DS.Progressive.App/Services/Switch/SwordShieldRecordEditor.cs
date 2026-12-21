@@ -1,12 +1,31 @@
 using System.Globalization;
+using System.IO;
 using System.Runtime.CompilerServices;
 using pk3DS.Core.NX;
 using ThreeDS.Progressive.Models;
 namespace ThreeDS.Progressive.Services.Switch;
 
 /// <summary>Adapts NX storage to the exact editor contract used by CTR. The shared view never writes ROM files.</summary>
-internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemplateProjectEditor,IOptionTemplatePresentation,ITrainerEditorPresentation,ITableEditorPresentation,IEconomyEditor,ITrainerTableMetadata,IContextualRecordEditor
+internal sealed partial class SwordShieldRecordEditor:ITemplateProjectEditor,IProjectEditor,IOptionTemplateProjectEditor,IOptionTemplatePresentation,ITrainerEditorPresentation,ITableEditorPresentation,IEconomyEditor,ITrainerTableMetadata,IContextualRecordEditor
 {
+    // E03/E04: the 3DS «Template de evoluciones», only in the evolution editor (an empty label hides the button elsewhere).
+    public string TemplateButton=>_section==SwordShieldDataSection.Evolutions?"Template de evoluciones":"";
+    public string DefaultTemplatePath=>Path.Combine(AppContext.BaseDirectory,"custom_balance_templates","evolutions_gen8.csv");
+    public EditorProposal PreviewTemplate(string path,IReadOnlyList<int> scope)
+    {
+        if(_section!=SwordShieldDataSection.Evolutions)throw new InvalidOperationException("El template solo existe en Evoluciones.");
+        int[] ids=scope.Distinct().Order().ToArray();if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene evoluciones válidas.");
+        string Safe(Func<int,string> name,int id){try{return name(id);}catch(Exception ex) when (ex is ArgumentException or InvalidDataException or IndexOutOfRangeException or KeyNotFoundException){return "";}}
+        var species=Enumerable.Range(0,899).Select(i=>Safe(_project.SpeciesName,i)).ToArray();var items=Enumerable.Range(0,1608).Select(i=>Safe(_project.ItemName,i)).ToArray();
+        var rows=EvolutionTemplates.Load(Path.GetFullPath(path),species,items,8).Where(r=>ids.Contains(r.Source)).Select(r=>new SwordShieldEvolutionRoute(r.Source,r.Target,r.Method,r.Level,r.Argument,r.Form)).ToArray();
+        if(rows.Length==0)throw new InvalidDataException("No hay filas del template dentro del alcance elegido.");
+        var present=_project.Entries.Where(e=>e.Form==0).Select(e=>e.Species).ToHashSet();var skipped=rows.Where(r=>!present.Contains(r.Source)||!present.Contains(r.Target)).Select(r=>$"{r.Source} → {r.Target}: la especie no está en este juego.").ToArray();
+        uint seed=SwitchSeed.New32()&int.MaxValue;// The rows are already limited to the scope; the cell scope would drop the routes written in empty slots.
+        var data=_project.PreviewData(_section,null,new SwordShieldDataOptions(seed){EvolutionTemplate=rows});
+        var changes=data.Result.Changes.Select(c=>new BatchChange(int.Parse(c.Location.Split('/')[0].Trim(),CultureInfo.InvariantCulture),c.Location,c.Field,c.Before.ToString(CultureInfo.InvariantCulture),c.After.ToString(CultureInfo.InvariantCulture))).ToArray();
+        var proposal=new EditorProposal(_owner,"Template de evoluciones",0,Array.Empty<FileChange>(),changes,new Dictionary<string,string>{{"Platform","SWSH"},{"Warnings",string.Join("\n",skipped)},{"WarningCount",skipped.Length.ToString(CultureInfo.InvariantCulture)}});
+        _proposals.Add(proposal,data);return proposal;
+    }
     public string ImportOptionsLabel=>"Cargar template de "+Title.ToLowerInvariant();
     public string ExportOptionsLabel=>"Exportar template de "+Title.ToLowerInvariant();
     private readonly SwordShieldProject _project;

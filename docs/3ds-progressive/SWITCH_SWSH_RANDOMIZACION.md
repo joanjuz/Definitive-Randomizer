@@ -105,3 +105,17 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - «Quitar Gigamax a los entrenadores»: borra la marca de Gigamax (byte `0x09` del Pokémon del entrenador, como `CanGigantamax` de pkNX). Los líderes pueden seguir dinamizando, pero sin forma Gigamax.
 - «Quitar Dinamax a los entrenadores»: también borra la marca de Dinamax (bit 31 de `0x1C`, `CanDynamax` de pkNX), así que ningún entrenador dinamiza.
 - Las dos están desactivadas por defecto y las recetas anteriores no las incluyen. Comprobado en los archivos de Espada y Escudo; falta confirmar en el juego que el combate del estadio funciona sin Dinamax.
+
+## Template de evoluciones
+
+- El editor de evoluciones de Espada/Escudo tiene el botón «Template de evoluciones» de 3DS. Por defecto usa `custom_balance_templates/evolutions_gen8.csv`, y acepta cualquier CSV con el mismo formato.
+- Como en 3DS, se conservan las evoluciones originales y se añaden o actualizan las rutas del CSV. Ejemplos:
+  - las evoluciones por intercambio también suben de nivel;
+  - las de intercambio con objeto suben de nivel con ese objeto equipado, de día o de noche;
+  - las que exigen un movimiento o un compañero suben a un nivel fijo.
+- `evolutions_gen8.csv` es el de Gen7 con tres ajustes:
+  - Mime Jr. evoluciona a Mr. Mime de Galar (forma 1);
+  - Magneton, Nosepass y Charjabug no se tocan, porque en Espada/Escudo ya evolucionan con Piedra Trueno;
+  - las especies que no están en el juego se omiten y se avisan.
+- Las rutas viajan con el historial y la receta, así que reproducirlas no necesita el CSV.
+- Las evoluciones por amistad y las nuevas de Gen8 (Sirfetch'd, Runerigus, Alcremie, Urshifu) se mantienen, igual que en el template de 3DS. Tampoco hay en 3DS una opción para conservar familias al randomizar evoluciones.

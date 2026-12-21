@@ -22,6 +22,8 @@ public sealed record SwordShieldItemOptions(int PriceScale=100,bool OnlyPaid=tru
 public sealed record SwordShieldDataOptions(uint Seed,bool RemoveTradeEvolutions=false,int CompatibilityPercent=50,bool RandomTypes=true,bool RandomCategories=true,bool SimilarBst=false,bool ThreeStageStarters=false,bool SpecialShopsOnly=false) {public IReadOnlyList<int>? SpecialShopEntries {get;init;}public IReadOnlyList<int>? StarterEntries {get;init;}
     // SWSH-003: the evolution engines of the 3DS view. Null keeps the earlier randomizer (terminal destinations), so old recipes replay the same.
     public SwordShieldEvolutionOptions? Evolution {get;init;}
+    // E03/E04: the routes of the 3DS «Template de evoluciones»; they travel with the recipe, so it never needs the CSV.
+    public IReadOnlyList<SwordShieldEvolutionRoute>? EvolutionTemplate {get;init;}
     // Move rules of the 3DS editor: status moves keep their category, Struggle (165) and Curse (174) stay. False keeps the earlier randomizer.
     public bool ClassicMoves {get;init;}
     // «Modo Metrónomo» of the 3DS editor: Metronome 40 PP, Tackle 1 PP, every other move 0 PP.
@@ -163,6 +165,7 @@ public static class SwordShieldDataEditor
     public static SwordShieldDataResult Randomize(SwordShieldDataSection section,IReadOnlyDictionary<string,byte[]> files,byte[] personal,SwordShieldDataOptions options)
     {
         if(section==SwordShieldDataSection.Learnsets&&options.LearnExtended)return SwordShieldLearnsets.Randomize(files,personal,options);
+        if(section==SwordShieldDataSection.Evolutions&&options.EvolutionTemplate is {} template)return SwordShieldEvolutionTemplate.Apply(files,personal,template);
         if(section==SwordShieldDataSection.EggMoves)return SwordShieldEggMoves.Randomize(files,personal,options.Seed,options.EggMoves??new());
         if(options.CompatibilityPercent<0||options.CompatibilityPercent>100)throw new ArgumentOutOfRangeException(nameof(options));var rows=Read(section,files,personal);var edits=new Dictionary<string,int>();var present=new SwordShieldPersonalTable(personal).Entries().Where(e=>e.Form==0&&e.Species>0).Select(e=>e.Species).ToArray();int[] moves=section==SwordShieldDataSection.Learnsets?UsableMoves(files).ToArray():Array.Empty<int>();if(section==SwordShieldDataSection.Learnsets&&moves.Length==0)throw new InvalidDataException("No hay movimientos válidos.");
         int Pick(string key,int n){byte[] h=SHA256.HashData(Encoding.UTF8.GetBytes(options.Seed+"|"+key));return (int)(BinaryPrimitives.ReadUInt64LittleEndian(h)%(ulong)n);}
