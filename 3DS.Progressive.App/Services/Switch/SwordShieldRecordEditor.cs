@@ -93,11 +93,13 @@ internal sealed partial class SwordShieldRecordEditor:IProjectEditor,IOptionTemp
         if(section==SwordShieldDataSection.Gifts){species.Add(Flag("BasicStarter","Iniciales básicos en los tres regalos iniciales",false));species.Add(Flag("ThreeStage","Iniciales con tres etapas evolutivas",false));}
         for(int g=1;g<=8;g++)species.Add(Flag("G"+g,"Generación "+g,true));
         species.AddRange([Flag("Legends","Permitir Pokémon legendarios",true),Flag("Events","Permitir Pokémon de evento",true),Flag("SimilarBST","Limitar especies por BST similar",false),new EditorField("BST","Tolerancia BST (%) · 0 = libre",30,0,100)]);
+        if(section==SwordShieldDataSection.Statics)species.Add(Flag("ProtectStory","Conservar Zacian, Zamazenta y Eternatus de la historia",true));
         species.Add(section==SwordShieldDataSection.Statics?Flag("LegendToLegend","Reemplazar legendarios por legendarios",false):Flag("NoLegendGifts","Bloquear legendarios en regalos e intercambios",true));
+        species.AddRange([Flag("Forms","Randomizar formas",true),Flag("Mega","Permitir formas de combate y fusiones",false)]);
         return [new EditorGroup("Especies permitidas",species),new EditorGroup("Alcance de randomización",[Flag("ScaleLevels","Modificar niveles",false),new EditorField("LevelScale","Multiplicar niveles (%)",100,10,300),new EditorField("LevelFlat","Sumar niveles",0,-100,100)])];
     }
     private static SwordShieldEventOptions EventConfig(IReadOnlyDictionary<string,int> o)=>new(o["Enabled"]==1,Enumerable.Range(1,8).Where(g=>o["G"+g]==1).Aggregate(0,(m,g)=>m|1<<g),o["Legends"]==1,o["Events"]==1,
-        o["SimilarBST"]==1,o["BST"],o.GetValueOrDefault("LegendToLegend")==1,o.GetValueOrDefault("NoLegendGifts")==1,o.GetValueOrDefault("BasicStarter")==1,o["ScaleLevels"]==1,o["LevelScale"],o["LevelFlat"]);
+        o["SimilarBST"]==1,o["BST"],o.GetValueOrDefault("LegendToLegend")==1,o.GetValueOrDefault("NoLegendGifts")==1,o.GetValueOrDefault("BasicStarter")==1,o["ScaleLevels"]==1,o["LevelScale"],o["LevelFlat"]){Forms=o.GetValueOrDefault("Forms")==1?new SwordShieldFormOptions(true,true,o.GetValueOrDefault("Mega")==1):null,ProtectStoryLegends=o.GetValueOrDefault("ProtectStory")==1};
     private static SwordShieldEvolutionOptions EvolutionOptions(IReadOnlyDictionary<string,int> o)=>new(o["Operation"],o["OriginalBST"]==1,o["Experience"]==1,o["Type"]==1,o["Legends"]==1,o["Events"]==1,
         o["Species"]==1,o["BST"],o["Trade"]==1,o["TradeLevel"]);
     internal bool HasTradeEvolutionAction=>_section==SwordShieldDataSection.Evolutions;

@@ -89,3 +89,13 @@ Entrenadores, encuentros y Field Items tienen su propio panel, comparten el borr
 ## Opciones de 3DS en «Randomizar Pokémon»
 
 El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: «Variar estadísticas base» con su variación (%) y las casillas PS, Ataque, Defensa, Velocidad, At. esp. y Def. esp.; «Probabilidad de un solo tipo (%)» cuando no se marca «Conservar uno o dos tipos»; «Permitir Wonder Guard», «Excluir Shadow Tag y Arena Trap» y «Probabilidad de repetir grupo huevo (%)». Las opciones nuevas son propiedades versionadas: las recetas anteriores repiten los mismos sorteos.
+
+## Formas alternativas y Pokémon que se pueden conseguir
+
+- **Entrenadores:** como en el randomizador de 3DS, cada especie nueva recibe una forma sorteada. «Formas de combate y fusiones aleatorias» (desactivada por defecto) admite Kyurem, Necrozma y Calyrex fusionados.
+- **Salvajes:** «Permitir formas de combate y fusiones durante la randomización» (0) y «Permitir formas regionales (Alola y Galar)» (1), las mismas opciones que en 3DS. La forma solo se escribe en las ranuras que la guardan.
+- **Encuentros fijos, regalos e intercambios:** «Randomizar formas» (1) y «Permitir formas de combate y fusiones» (0). Los tres iniciales se quedan en la forma 0, porque el modelo de la escena de elección es el de la especie. En los encuentros fijos, «Conservar Zacian, Zamazenta y Eternatus de la historia» (1): pkNX tampoco los cambia, porque cambiar a Eternatus cuelga el combate final.
+- **Formas que nunca se colocan:** las que solo existen en combate o requieren un objeto (Zen de Darmanitan, Corona de Zacian y Zamazenta, Eternamax, núcleos de Minior, Zygarde completo, Ash-Greninja, Pikachu y Eevee compañeros). Las demás salen de la tabla de datos del juego: solo las formas presentes.
+- **Progressive BST:** la forma también tiene que caer en el tramo de BST del nivel; si ninguna cae, se usa la forma 0.
+- **Pokémon que se pueden conseguir:** la lista de especies sigue siendo la de las presentes en el juego, igual que el resto de opciones. Que una especie esté en la tabla no demuestra que su modelo y su combate funcionen en la partida: eso se queda para los beta testers.
+- **Recetas anteriores:** no llevan estas opciones y conservan la forma 0 y los legendarios de la historia sorteados, como antes.

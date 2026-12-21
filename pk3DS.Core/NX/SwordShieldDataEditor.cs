@@ -187,6 +187,8 @@ public static class SwordShieldDataEditor
         }
         // Conservative DLC gift protection until their species-dependent story scripts are validated.
         var protectedGifts=section==SwordShieldDataSection.Gifts?rows.Where(c=>c.Field=="Especie"&&c.Value is 891 or 896 or 897).Select(c=>c.Entry).ToHashSet():new HashSet<int>();
+        // P09: the story battles of Zacian, Zamazenta and Eternatus stay as they are (pkNX: changing Eternatus crashes the final battle).
+        if(section==SwordShieldDataSection.Statics&&options.Event is {ProtectStoryLegends:true})protectedGifts.UnionWith(rows.Where(c=>c.Field=="Especie"&&c.Value is 888 or 889 or 890).Select(c=>c.Entry));
         var specialShops=section==SwordShieldDataSection.Shops&&options.SpecialShopsOnly?(options.SpecialShopEntries??SwordShieldShopClassification.SpecialShopIds(files[ShopPath])).ToHashSet():null;
         if(options.Shops is {} shop&&section==SwordShieldDataSection.Shops)
         {
@@ -222,7 +224,7 @@ public static class SwordShieldDataEditor
         if(options.Event is {} ev&&section is SwordShieldDataSection.Statics or SwordShieldDataSection.Gifts or SwordShieldDataSection.Trades)
         {
             // The 3DS static/gift/trade rules: filtered pool per event, form and Gigantamax cleared when the species changes, optional level scaling.
-            var eventEdits=new Dictionary<string,int>();bool received=section!=SwordShieldDataSection.Statics;
+            Dictionary<(int Species,int Form),SwordShieldPersonalEntry>? eventForms=null;var eventEdits=new Dictionary<string,int>();bool received=section!=SwordShieldDataSection.Statics;
             foreach(var g in rows.GroupBy(c=>c.Entry))
             {
                 if(protectedGifts.Contains(g.Key))continue;var sp=g.FirstOrDefault(c=>c.Field=="Especie");if(sp is null)continue;
@@ -231,7 +233,9 @@ public static class SwordShieldDataEditor
                     bool starter=section==SwordShieldDataSection.Gifts&&(options.StarterEntries?.Contains(g.Key)??(sp.Value is 810 or 813 or 816));
                     var pool=options.ThreeStageStarters&&starter&&!ev.BasicStarter?starterPool:SwordShieldEvents.Pool(sp.Value,received,starter,ev,personalEntries);
                     int species=pool[Pick(sp.Key,pool.Length)];
-                    if(species!=sp.Value){eventEdits[sp.Key]=species;foreach(var extra in g.Where(c=>c.Field is "Forma" or "Gigantamax"&&c.Value!=0))eventEdits[extra.Key]=0;}
+                    if(species!=sp.Value){eventEdits[sp.Key]=species;foreach(var extra in g.Where(c=>c.Field is "Forma" or "Gigantamax"&&c.Value!=0))eventEdits[extra.Key]=0;
+                        // P08: with the 3DS form options the event receives one of the forms the game has; never Gigantamax. The three starters keep form 0 (their scene model is the species).
+                        if(ev.Forms is {} forms&&!starter&&g.FirstOrDefault(c=>c.Field=="Forma") is {} formCell){eventForms??=new SwordShieldPersonalTable(personal).Entries().GroupBy(e=>(e.Species,e.Form)).ToDictionary(x=>x.Key,x=>x.First());int form=SwordShieldForms.Pick(species,eventForms,forms,n=>Pick(sp.Key+"/form",n));if(form!=formCell.Value)eventEdits[formCell.Key]=form;else eventEdits.Remove(formCell.Key);}}
                 }
                 var lv=g.FirstOrDefault(c=>c.Field=="Nivel");if(lv is not null){int level=SwordShieldEvents.Level(lv.Value,ev);if(level!=lv.Value)eventEdits[lv.Key]=level;}
             }

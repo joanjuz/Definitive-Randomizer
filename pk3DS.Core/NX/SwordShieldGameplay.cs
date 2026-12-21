@@ -15,6 +15,8 @@ public sealed record SwordShieldGameplayOptions(uint Seed, bool Trainers=false, 
     public SwordShieldTrainerExtras? TrainerExtras { get; init; }
     // 3DS species sources (generations, game/event legends) for trainers and encounters. Null = every present species.
     public SwordShieldSpeciesFilter? SpeciesFilter { get; init; }
+    // 3DS form options for trainers and encounters (P08). Null = form 0, the earlier behaviour.
+    public SwordShieldFormOptions? Forms { get; init; }
     public IReadOnlyList<string>? WorldScope {get;init;}
     public IReadOnlyList<int>? TrainerScope { get; init; }
     public bool FillEmptyEncounters {get;init;}
@@ -76,6 +78,14 @@ public static class SwordShieldGameplay
             if(type>=0){var typed=candidates.Where(e=>e.Values[(int)SwordShieldField.Type1]==type||e.Values[(int)SwordShieldField.Type2]==type).ToArray();if(typed.Length>0)candidates=typed;}
             return candidates[Pick(options.Seed,key,candidates.Length)].Species;
         }
+        var presentForms=personalTable.Entries().GroupBy(e=>(e.Species,e.Form)).ToDictionary(g=>g.Key,g=>g.First());
+        // The form of a replacement; Progressive BST also bounds the form, as the 3DS «BST progresivo también en la forma».
+        int PickForm(int species,string key,int level)
+        {
+            Func<SwordShieldPersonalEntry,bool>? fits=null;
+            if(options.ProgressiveBst){var range=options.BstRanges.Single(r=>level>=r.MinLevel&&level<=r.MaxLevel);if(!range.FullRandom)fits=e=>e.BST>=range.MinBst&&e.BST<=range.MaxBst;}
+            return SwordShieldForms.Pick(species,presentForms,options.Forms,n=>Pick(options.Seed,key+"/form",n),fits);
+        }
         void Change(string path,string location,string field,int before,int after){if(before!=after)changes.Add(new(path,location,field,before,after));}
         if(options.Trainers)
         {
@@ -136,8 +146,9 @@ public static class SwordShieldGameplay
                     level=storyShift is int shift?Math.Clamp(level+shift,1,100):SwordShieldBattlePolicy.TrainerLevel(trainerId,level,options.TrainerRules);
                     BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+10),(ushort)level);
                     int after=options.RandomizeTrainerSpecies?PickSpecies(before,path+"/"+i,level,theme):before;slots++;string location=$"Equipo {Path.GetFileNameWithoutExtension(path)} · Pokémon {i+1} · nivel {level}";
-                    BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+12),(ushort)after);BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+14),(ushort)(options.RandomizeTrainerSpecies?0:form));
-                    Change(path,location,"Especie",before,after);Change(path,location,"Forma",form,options.RandomizeTrainerSpecies?0:form);
+                    int newForm=options.RandomizeTrainerSpecies?PickForm(after,path+"/"+i,level):form;
+                    BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+12),(ushort)after);BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+14),(ushort)newForm);
+                    Change(path,location,"Especie",before,after);Change(path,location,"Forma",form,newForm);
                     Change(path,location,"Nivel",BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(at+10)),level);
                     if(options.RandomizeTrainerSpecies&&(before!=after||form!=0)){Change(path,location,"Gigantamax",data[at+9],0);output[at+9]=0;}
                     if(extras is {ForceFullyEvolved:true}&&evolutionMap is not null&&level>=extras.EvolveLevel)
@@ -193,7 +204,7 @@ public static class SwordShieldGameplay
                             int after=PickSpecies(before,$"{member}/{zoneIndex}/{weather}/{slot}",level);slots++;
                             string location=$"{member} · zona {zoneIndex} · clima {weather} · ranura {slot}";
                             Change(EncountersPath,location,"Especie",before,after);BinaryPrimitives.WriteInt32LittleEndian(fb.Data.AsSpan(at),after);
-                            int formAt=fb.Field(entry,2,1);if(formAt>=0){Change(EncountersPath,location,"Forma",fb.Data[formAt],0);fb.Data[formAt]=0;}slot++;
+                            int formAt=fb.Field(entry,2,1);if(formAt>=0){int newForm=PickForm(after,$"{member}/{zoneIndex}/{weather}/{slot}",level);Change(EncountersPath,location,"Forma",fb.Data[formAt],newForm);fb.Data[formAt]=(byte)newForm;}slot++;
                         }
                         if(filled)
                         {

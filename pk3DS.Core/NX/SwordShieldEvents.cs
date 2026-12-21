@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,7 +9,13 @@ namespace pk3DS.Core.NX;
 /// <summary>Species filters and level scaling of the 3DS static/gift/trade editor, for Sword/Shield events.</summary>
 /// <param name="Generations">Bit g (1–8) set = generation g allowed.</param>
 public sealed record SwordShieldEventOptions(bool Species=true,int Generations=0x1FE,bool Legends=true,bool Mythicals=true,bool SimilarBst=false,int BstTolerance=30,
-    bool LegendToLegend=false,bool NoLegendGifts=true,bool BasicStarter=false,bool ScaleLevels=false,int LevelScale=100,int LevelFlat=0);
+    bool LegendToLegend=false,bool NoLegendGifts=true,bool BasicStarter=false,bool ScaleLevels=false,int LevelScale=100,int LevelFlat=0)
+{
+    /// <summary>3DS «Randomizar formas» and «Permitir formas de combate» (P08). Null = form 0, the earlier behaviour.</summary>
+    public SwordShieldFormOptions? Forms {get;init;}
+    /// <summary>Keep the story Zacian, Zamazenta and Eternatus (P09). False in recipes made before the option, as they were.</summary>
+    public bool ProtectStoryLegends {get;init;}
+}
 
 public static class SwordShieldEvents
 {
