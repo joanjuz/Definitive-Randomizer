@@ -72,6 +72,8 @@ internal sealed partial class SwordShieldProject
                 Load(path.Replace("/trainer_poke/","/trainer_data/",StringComparison.Ordinal).Replace("trainer_poke_","trainer_data_",StringComparison.Ordinal));
             }
         }
+        // Progressive Move Power reads the move data and the level-up sets of the session.
+        if(options.Trainers&&options.MovePower is not null){foreach(var pair in LoadData(SwordShieldDataSection.Moves))input[pair.Key]=pair.Value;foreach(var pair in LoadData(SwordShieldDataSection.Learnsets))input[pair.Key]=pair.Value;}
         if(options.Trainers&&(options.TrainerRules.NeedsMoves||options.TrainerRules.SmartItems))
         {
             foreach(var pair in LoadData(SwordShieldDataSection.Moves))input[pair.Key]=pair.Value;

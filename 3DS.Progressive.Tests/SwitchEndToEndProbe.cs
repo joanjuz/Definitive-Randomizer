@@ -30,7 +30,7 @@ internal static class SwitchEndToEndProbe
             project.ApplyData(project.PreviewData(section,null,new SwordShieldDataOptions(13)));
         var events=new SwordShieldEventOptions(SimilarBst:true){Forms=forms,ProtectStoryLegends=true};
         foreach(var section in new[]{SwordShieldDataSection.Statics,SwordShieldDataSection.Gifts})project.ApplyData(project.PreviewData(section,null,new SwordShieldDataOptions(14){Event=events}));
-        project.ApplyGameplay(project.PreviewGameplay(new SwordShieldGameplayOptions(15,true,true,true,true,true){ProgressiveBst=true,Forms=forms,Raids=new(),TrainerExtras=new SwordShieldTrainerExtras(){NoGigantamax=true,NoDynamax=true}}));
+        project.ApplyGameplay(project.PreviewGameplay(new SwordShieldGameplayOptions(15,true,true,true,true,true){ProgressiveBst=true,Forms=forms,Raids=new(),TrainerExtras=new SwordShieldTrainerExtras(){NoGigantamax=true,NoDynamax=true},MovePower=SwordShieldMovePowerOptions.Default with{GuaranteeOffensive=true}}));
         var recipe=project.CaptureGlobal();var profile=SwitchProfiles.FromRecipe(recipe,"E2E SWSH",DateTime.UtcNow);
         var kinds=profile.Operations.Select(o=>o.Type).ToArray();
         Check(kinds.Contains("nx.personal.random")&&kinds.Count(k=>k=="nx.data.random")>=8&&kinds.Contains("nx.gameplay.random"),"E2E_ProfileHasEveryEngine",string.Join(",",kinds.GroupBy(k=>k).Select(g=>g.Key+"×"+g.Count())));
@@ -55,6 +55,9 @@ internal static class SwitchEndToEndProbe
         string romfs0=Directory.GetDirectories(outputs[0].Folder,"romfs",SearchOption.AllDirectories).Single();byte[] F(string p)=>File.Exists(Path.Combine(romfs0,p))?File.ReadAllBytes(Path.Combine(romfs0,p)):File.ReadAllBytes(Path.Combine(source,p));
         var pokes=Directory.GetFiles(Path.Combine(romfs0,"bin/trainer/trainer_poke")).Select(File.ReadAllBytes).SelectMany(b=>Enumerable.Range(0,b.Length/32).Select(n=>b.AsSpan(n*32,32).ToArray())).ToArray();
         Check(pokes.Length>1000&&pokes.All(p=>p[9]==0&&(p[0x1F]&0x80)==0),"E2E_TrainersWithoutGigantamaxOrDynamax",pokes.Length+" Pokémon");
+        // Progressive Move Power through the project: every explicit move inside the row of the final level.
+        var moveFilter=new pk3DS.Core.Randomizers.TrainerMovePowerFilter(pk3DS.Core.Randomizers.TrainerMovePowerTable.Default,SwordShieldMovePower.MoveData(Directory.GetFiles(Path.Combine(source,"bin/pml/waza")).ToDictionary(f=>"bin/pml/waza/"+Path.GetFileName(f),f=>F("bin/pml/waza/"+Path.GetFileName(f)))));
+        Check(pokes.All(p=>Enumerable.Range(0,4).Select(i=>(int)BitConverter.ToUInt16(p,0x12+i*2)).Where(v=>v>0).All(v=>moveFilter.Allows(v,BitConverter.ToUInt16(p,0x0A))))&&pokes.Count(p=>BitConverter.ToUInt16(p,0x12)>0)>pokes.Length/2,"E2E_MovePowerThroughTheProject",pokes.Count(p=>Enumerable.Range(0,4).Select(i=>(int)BitConverter.ToUInt16(p,0x12+i*2)).Where(v=>v>0).Any(v=>!moveFilter.Allows(v,BitConverter.ToUInt16(p,0x0A))))+" fuera de rango; "+pokes.Count(p=>BitConverter.ToUInt16(p,0x12)>0)+"/"+pokes.Length+" con movimientos");
         var pack=new SwitchGfPack(F(SwordShieldGameplay.EncountersPath));var nest=new SwitchFlatBuffer(pack.Read(pack.Find(SwordShieldRaidOptions.Member)));
         var raids=nest.Tables(nest.Root,0,true).SelectMany(t=>nest.Tables(t,2,true)).Select(e=>{int g=nest.Field(e,5,1);return g<0?0:nest.Data[g];}).ToArray();
         Check(raids.Length>500&&raids.All(g=>g==0),"E2E_RaidsWithoutGigantamax",raids.Length+" entradas");

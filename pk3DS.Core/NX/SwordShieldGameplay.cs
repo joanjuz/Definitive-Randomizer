@@ -109,6 +109,7 @@ public static class SwordShieldGameplay
             int[] heldItems=AllowedItems.Where(i=>i>16).OrderBy(i=>i).ToArray();
             int[] classPool=extras is {RandomClass:true}?SwordShieldTrainerRules.ClassPool(paths.Select(p=>(int)BinaryPrimitives.ReadUInt16LittleEndian(Get(p.Replace("/trainer_poke/","/trainer_data/",StringComparison.Ordinal).Replace("trainer_poke_","trainer_data_",StringComparison.Ordinal)))),extras.IgnoreSpecialClasses):Array.Empty<int>();
             var powerFilter=options.MovePower is {} power?new pk3DS.Core.Randomizers.TrainerMovePowerFilter(power.Ranges,SwordShieldMovePower.MoveData(source)){GuaranteeOffensive=power.GuaranteeOffensive}:null;
+            if(powerFilter is not null&&!source.Keys.Any(k=>k.StartsWith("bin/pml/waza/",StringComparison.Ordinal)))throw new InvalidDataException("Progressive Move Power necesita los datos de movimientos.");
             byte[]? learnTable=powerFilter is null?null:Get(SwordShieldDataEditor.LearnPath);
             int? ConfiguredCap(IReadOnlyList<int> milestones)=>milestones.Select(m=>options.TrainerRules.Levels.FirstOrDefault(l=>l.TrainerId==m)?.Level).Where(l=>l is not null).Min();
             foreach(string path in paths)
