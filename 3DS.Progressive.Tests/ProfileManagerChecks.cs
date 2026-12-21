@@ -727,6 +727,8 @@ internal static class ProfileManagerChecks
                 combinations.AddRange(addons.Select(a=>new[]{a}));
                 // All together only when none of them is in conflict with another (OF-03 in USUM declares its two add-ons incompatible).
                 if(addons.Length>1&&!applicable.Any(a=>a.Conflicts.Any(addons.Contains)))combinations.Add(addons);
+                // DR_OFFICIAL_MANAGER_ALL=1 (P2.4): only the selection with every add-on (the default one when there are none), for a short pass.
+                if(Environment.GetEnvironmentVariable("DR_OFFICIAL_MANAGER_ALL")=="1")combinations=[combinations[^1]];
                 foreach(var chosen in combinations)RealOne(work,title,source,profileEntry,chosen,catalog.Catalog,check,note);
             }
     }
