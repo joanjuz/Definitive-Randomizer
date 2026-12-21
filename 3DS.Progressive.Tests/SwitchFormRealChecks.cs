@@ -98,6 +98,23 @@ internal static class SwitchFormRealChecks
         check(SwordShieldRaidRewardOptions.Members.All(m=>Rewards(randomNoCandies,m).All(a=>!SwordShieldRaidRewardOptions.IsExpCandy(a))),"SwshRaidRewards_RandomWithoutCandies");
         check(SwordShieldRaidRewardOptions.Members.All(m=>new SwitchGfPack(raided.Files()[SwordShieldGameplay.EncountersPath]).Read(pack.Find(m)).AsSpan().SequenceEqual(pack.Read(pack.Find(m)))),"SwshRaidRewards_OldRecipesLeaveRewards");
 
+        // C11: wild levels in percent, alone: only the level bytes change, each one scaled and clamped to 1–100.
+        var leveled=new SwitchGfPack(SwordShieldGameplay.Generate(world,personal,shield,new SwordShieldGameplayOptions(31){WildLevelPercent=150}).Files()[SwordShieldGameplay.EncountersPath]);
+        bool levelsScaled=true,onlyLevels=true;int scaledLevels=0;
+        foreach(string member in new[]{"encount_symbol_"+(shield?"t":"k")+".bin","encount_"+(shield?"t":"k")+".bin"})
+        {
+            int index=pack.Find(member);var fb=new SwitchFlatBuffer(pack.Read(index));byte[] after=leveled.Read(index);var levelAt=new HashSet<int>();
+            foreach(int zone in fb.Tables(fb.Root,1,true))foreach(int sub in fb.Tables(zone,1,true))foreach(int field in new[]{0,1}){int at=fb.Field(sub,field,1);if(at>=0)levelAt.Add(at);}
+            if(after.Length!=fb.Data.Length){onlyLevels=false;continue;}
+            for(int i=0;i<after.Length;i++)
+            {
+                if(levelAt.Contains(i)){int b=fb.Data[i];int expected=b==0?0:Math.Clamp((int)Math.Round(b*1.5,MidpointRounding.AwayFromZero),1,100);if(after[i]!=expected)levelsScaled=false;else if(b!=0)scaledLevels++;}
+                else if(after[i]!=fb.Data[i])onlyLevels=false;
+            }
+        }
+        check(levelsScaled&&onlyLevels&&scaledLevels>100,"SwshWildLevels_OnlyLevelsScaledAndClamped");
+        check(Enumerable.Range(0,pack.Count).Where(i=>i!=pack.Find("encount_symbol_"+(shield?"t":"k")+".bin")&&i!=pack.Find("encount_"+(shield?"t":"k")+".bin")).All(i=>pack.Read(i).AsSpan().SequenceEqual(leveled.Read(i))),"SwshWildLevels_OtherTablesUntouched");
+
         // Events (statics and gifts); the three starters keep form 0.
         foreach(var section in new[]{SwordShieldDataSection.Statics,SwordShieldDataSection.Gifts})
         {

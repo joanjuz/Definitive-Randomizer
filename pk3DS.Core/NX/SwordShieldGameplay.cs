@@ -21,6 +21,9 @@ public sealed record SwordShieldGameplayOptions(uint Seed, bool Trainers=false, 
     public SwordShieldRaidOptions? Raids { get; init; }
     // C11: Max Raid rewards. Null = rewards untouched.
     public SwordShieldRaidRewardOptions? RaidRewards { get; init; }
+    // C11: wild levels in percent (visible and hidden tables, inside the world scope), applied before the species so that
+    // Progressive BST follows the final level. Null or 100 = levels untouched.
+    public int? WildLevelPercent { get; init; }
     // 3DS Progressive Move Power (P4): trainer moves limited by power according to the final level. Null = moves untouched.
     public SwordShieldMovePowerOptions? MovePower { get; init; }
     public IReadOnlyList<string>? WorldScope {get;init;}
@@ -205,15 +208,41 @@ public static class SwordShieldGameplay
             }
             if(powerFilter is not null){powerFilter.ThrowIfBlocked();foreach(string line in powerFilter.Diagnostics.Details.Take(20))warnings.Add("Progressive Move Power: "+line);}
         }
-        if(options.VisibleEncounters||options.HiddenEncounters||options.Raids is not null||options.RaidRewards is not null)
+        if(options.VisibleEncounters||options.HiddenEncounters||options.Raids is not null||options.RaidRewards is not null||options.WildLevelPercent is not (null or 100))
         {
             byte[] archive=Get(EncountersPath);var pack=new SwitchGfPack(archive);var members=new Dictionary<int,byte[]>();
+            if(options.WildLevelPercent is int percent&&percent!=100)
+            {
+                if(percent is <1 or >1000)throw new InvalidDataException("Porcentaje de nivel de salvajes fuera de rango.");
+                foreach(bool visible in new[]{true,false})
+                {
+                    string member=(visible?"encount_symbol_":"encount_")+(shield?"t":"k")+".bin";int index=pack.Find(member);
+                    if(index<0)throw new InvalidDataException("No se encontró "+member);
+                    var fb=new SwitchFlatBuffer(pack.Read(index));int zoneIndex=0;var seen=new HashSet<int>();
+                    foreach(int zone in fb.Tables(fb.Root,1,true))
+                    {
+                        int weather=0;foreach(int sub in fb.Tables(zone,1,true))
+                        {
+                            if(options.WorldScope is null||options.WorldScope.Contains($"{member}/{zoneIndex}/{weather}"))
+                                foreach(var (field,name) in new[]{(0,"Nivel mínimo"),(1,"Nivel máximo")})
+                                {
+                                    int at=fb.Field(sub,field,1);if(at<0||!seen.Add(at)||fb.Data[at]==0)continue;
+                                    int before=fb.Data[at],after=Math.Clamp((int)Math.Round(before*percent/100.0,MidpointRounding.AwayFromZero),1,100);
+                                    if(after==before)continue;Change(EncountersPath,$"{member} · zona {zoneIndex} · clima {weather}",name,before,after);fb.Data[at]=(byte)after;
+                                }
+                            weather++;
+                        }
+                        zoneIndex++;
+                    }
+                    members[index]=fb.Data;
+                }
+            }
             foreach(bool visible in new[]{true,false})
             {
                 if(visible?!options.VisibleEncounters:!options.HiddenEncounters)continue;
                 string member=(visible?"encount_symbol_":"encount_")+(shield?"t":"k")+".bin";int index=pack.Find(member);
                 if(index<0)throw new InvalidDataException("No se encontró "+member);
-                var memberData=pack.Read(index);var fb=new SwitchFlatBuffer(options.FillEmptyEncounters?SwordShieldEncounterExpansion.Materialize(memberData,member,options.WorldScope):memberData);var visited=new HashSet<int>();int zoneIndex=0;
+                var memberData=members.TryGetValue(index,out var scaled)?scaled:pack.Read(index);var fb=new SwitchFlatBuffer(options.FillEmptyEncounters?SwordShieldEncounterExpansion.Materialize(memberData,member,options.WorldScope):memberData);var visited=new HashSet<int>();int zoneIndex=0;
                 foreach(int zone in fb.Tables(fb.Root,1,true))
                 {
                     int weather=0;foreach(int sub in fb.Tables(zone,1,true))

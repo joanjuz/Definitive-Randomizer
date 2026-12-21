@@ -120,6 +120,12 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - Las rutas viajan con el historial y la receta, así que reproducirlas no necesita el CSV.
 - Las evoluciones por amistad y las nuevas de Gen8 (Sirfetch'd, Runerigus, Alcremie, Urshifu) se mantienen, igual que en el template de 3DS. Tampoco hay en 3DS una opción para conservar familias al randomizar evoluciones.
 
+## Niveles de salvajes
+
+- El editor de encuentros tiene el grupo «Niveles de salvajes» con «Nivel de los salvajes (%)» (100, de 1 a 1000), como el porcentaje de entrenadores.
+- Multiplica los niveles mínimo y máximo de las tablas de visibles y ocultos dentro de las zonas elegidas, con redondeo y límite de 1 a 100. Se aplica antes de sortear las especies, así que el BST progresivo usa el nivel final. Funciona también sin randomizar especies.
+- No cambia incursiones, estáticos ni regalos. Las recetas anteriores no tocan los niveles. Comprobado en los archivos de Espada y Escudo; falta probarlo en el juego.
+
 ## Incursiones Dinamax
 
 - El editor de encuentros tiene el grupo «Incursiones Dinamax», con tres opciones: «Randomizar incursiones Dinamax» (0), «Mantener BST similar en incursiones» (1) e «Incluir legendarios en incursiones» (0).
