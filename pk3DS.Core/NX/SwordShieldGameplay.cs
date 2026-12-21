@@ -163,10 +163,10 @@ public static class SwordShieldGameplay
                 {
                     for(int i=0;i<count;i++)
                     {
-                        var mon=output.AsSpan(i*32,32);string where=$"Equipo {Path.GetFileNameWithoutExtension(path)} · Pokémon {i+1}";uint ivBefore=BinaryPrimitives.ReadUInt32LittleEndian(mon[0x1C..]);int abilityBefore=(mon[0]>>4)&3,itemBefore=BinaryPrimitives.ReadUInt16LittleEndian(mon[0x10..]);
+                        var mon=output.AsSpan(i*32,32);string where=$"Equipo {Path.GetFileNameWithoutExtension(path)} · Pokémon {i+1}";uint ivBefore=BinaryPrimitives.ReadUInt32LittleEndian(mon[0x1C..]);int abilityBefore=(mon[0]>>4)&3,itemBefore=BinaryPrimitives.ReadUInt16LittleEndian(mon[0x10..]),gmaxBefore=mon[0x09];
                         SwordShieldTrainerRules.Stats(mon,extras,options.TrainerRules.SmartItems,(k,n)=>Pick(options.Seed,k,n),path+"/"+i,heldItems);
                         uint ivAfter=BinaryPrimitives.ReadUInt32LittleEndian(mon[0x1C..]);if((ivBefore&0x3FFFFFFF)!=(ivAfter&0x3FFFFFFF))Change(path,where,"IV",(int)(ivBefore&0x3FFFFFFF),(int)(ivAfter&0x3FFFFFFF));
-                        Change(path,where,"Shiny",(int)(ivBefore>>30&1),(int)(ivAfter>>30&1));Change(path,where,"Habilidad",abilityBefore,(mon[0]>>4)&3);Change(path,where,"Objeto",itemBefore,BinaryPrimitives.ReadUInt16LittleEndian(mon[0x10..]));
+                        Change(path,where,"Shiny",(int)(ivBefore>>30&1),(int)(ivAfter>>30&1));Change(path,where,"Habilidad",abilityBefore,(mon[0]>>4)&3);Change(path,where,"Objeto",itemBefore,BinaryPrimitives.ReadUInt16LittleEndian(mon[0x10..]));Change(path,where,"Gigantamax",gmaxBefore,mon[0x09]);Change(path,where,"Dinamax",(int)(ivBefore>>31),(int)(ivAfter>>31));
                         if(extras.NoFixedDamage&&damaging.Length>0)for(int m=0;m<4;m++){int move=BinaryPrimitives.ReadUInt16LittleEndian(mon[(0x12+m*2)..]);if(move is not (SwordShieldTrainerRules.DragonRage or SwordShieldTrainerRules.SonicBoom))continue;int replacement=damaging[Pick(options.Seed,path+"/"+i+"/fixed/"+m,damaging.Length)];BinaryPrimitives.WriteUInt16LittleEndian(mon[(0x12+m*2)..],(ushort)replacement);Change(path,where,"Movimiento "+(m+1),move,replacement);}
                     }
                     uint ai=BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(0x0C));

@@ -20,6 +20,7 @@ internal sealed partial class SwordShieldRecordEditor
             new("Estadísticas y movimientos",new[]{Flag("CHK_MaxDiffPKM","IV al máximo",true),Flag("CHK_RandomAbilities","Randomizar habilidades (1, 2 u oculta)",true),Flag("CHK_RandomItems","Objetos equipados aleatorios",true),
                 Flag("CHK_NoFixedDamage","Sin movimientos de daño fijo (Furia Dragón, Bomba Sónica)",true),Flag("CHK_RandomShiny","Randomizar shinies",true),new EditorField("NUD_Shiny","Probabilidad shiny (%)",3,0,100)}),
             new("Clase, regalos e IA",new[]{Flag("CHK_MaxAI","IA máxima de entrenador",true),Flag("CHK_RandomClass","Randomizar clases de entrenador",false),Flag("CHK_IgnoreSpecialClass","Ignorar clases especiales",true)}),
+            new("Dinamax y Gigamax",new[]{Flag("CHK_NoGigantamax","Quitar Gigamax a los entrenadores",false),Flag("CHK_NoDynamax","Quitar Dinamax a los entrenadores",false)}),
             // Sword: the story chronology (WikiDex) for trainers without an exact level; Shield keeps the percentage only.
             new("Niveles de entrenadores",new[]{new EditorField("LevelPercent","Nivel de entrenadores (%)",100,1,1000)}.Concat(IsSword
                 ?new[]{Flag("StoryScaling","Escalado según la cronología de la historia (WikiDex)",true),new EditorField("StoryGap","Separación de nivel con el siguiente jefe",2,0,20)}
@@ -57,7 +58,7 @@ internal sealed partial class SwordShieldRecordEditor
         // Templates exported before the 3DS trainer options lack these keys: their absence keeps the earlier behaviour.
         bool parity=values.ContainsKey("CHK_MaxDiffPKM");
         var extras=parity?new SwordShieldTrainerExtras(V("CHK_TypeTheme")==1,V("CHK_6PKM")==1,V("CHK_ForceFullyEvolved")==1,V("NUD_ForceFullyEvolved",50),V("CHK_MaxDiffPKM")==1,V("CHK_RandomAbilities")==1,
-            V("CHK_RandomItems")==1,V("CHK_NoFixedDamage")==1,V("CHK_MaxAI")==1,V("CHK_RandomShiny")==1,V("NUD_Shiny",3),V("CHK_RandomClass")==1,V("CHK_IgnoreSpecialClass",1)==1):null;
+            V("CHK_RandomItems")==1,V("CHK_NoFixedDamage")==1,V("CHK_MaxAI")==1,V("CHK_RandomShiny")==1,V("NUD_Shiny",3),V("CHK_RandomClass")==1,V("CHK_IgnoreSpecialClass",1)==1){NoGigantamax=V("CHK_NoGigantamax")==1,NoDynamax=V("CHK_NoDynamax")==1}:null;
         var filter=parity?new SwordShieldSpeciesFilter(Enumerable.Range(1,8).Where(g=>V("CHK_G"+g,1)==1).Aggregate(0,(m,g)=>m|1<<g),V("CHK_L",1)==1,V("CHK_E",1)==1):null;
         var config=new SwordShieldGameplayOptions(seed,Trainers:extras is not null||V("Species")==1||rules.NeedsMoves||rules.SmartItems||rules.LevelPercent!=100||rules.Levels.Count>0||rules.DoubleBattleChance>0||rules.StoryScaling,SimilarBst:V("CHK_BST")==1){ProgressiveBst=V("CHK_ProgressiveBST")==1,BstRanges=ranges,RandomizeTrainerSpecies=V("Species")==1,TrainerRules=rules,TrainerScope=scope.ToArray(),TrainerExtras=extras,SpeciesFilter=filter,
             // P08: the 3DS trainer randomizer always draws the form of a new species; the option admits battle forms and fusions.

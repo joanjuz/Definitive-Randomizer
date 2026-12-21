@@ -18,6 +18,10 @@ public sealed record SwordShieldSpeciesFilter(int Generations=0x1FE,bool Legends
 public sealed record SwordShieldTrainerExtras(bool TypeTheme=false,bool SixPokemon=false,bool ForceFullyEvolved=false,int EvolveLevel=50,bool MaxIVs=true,
     bool RandomAbilities=true,bool RandomItems=true,bool NoFixedDamage=true,bool MaxAI=true,bool RandomShinies=true,int ShinyChance=3,bool RandomClass=false,bool IgnoreSpecialClasses=true)
 {
+    /// <summary>Clear «can Gigantamax» (byte 0x09) of every trainer Pokémon; they may still Dynamax. False in older recipes.</summary>
+    public bool NoGigantamax {get;init;}
+    /// <summary>Clear «can Dynamax» (bit 31 of 0x1C) and Gigantamax: trainers never Dynamax. False in older recipes.</summary>
+    public bool NoDynamax {get;init;}
     public bool NeedsEvolutions=>ForceFullyEvolved;
     public bool NeedsMoves=>NoFixedDamage;
 }
@@ -68,5 +72,8 @@ public static class SwordShieldTrainerRules
         BinaryPrimitives.WriteUInt32LittleEndian(mon[0x1C..],iv);
         if(o.RandomAbilities)mon[0]=(byte)((mon[0]&0xCF)|((1+pick(key+"/ability",3))<<4));
         if(o.RandomItems&&!smartItems&&heldItems.Length>0)BinaryPrimitives.WriteUInt16LittleEndian(mon[0x10..],(ushort)heldItems[pick(key+"/item",heldItems.Length)]);
+        // pkNX TrainerPoke8: CanGigantamax is byte 0x09, CanDynamax bit 31 of the IV word.
+        if(o.NoGigantamax||o.NoDynamax)mon[0x09]=0;
+        if(o.NoDynamax)BinaryPrimitives.WriteUInt32LittleEndian(mon[0x1C..],BinaryPrimitives.ReadUInt32LittleEndian(mon[0x1C..])&0x7FFFFFFFu);
     }
 }

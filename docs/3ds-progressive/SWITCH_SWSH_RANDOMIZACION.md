@@ -99,3 +99,9 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - **Progressive BST:** la forma también tiene que caer en el tramo de BST del nivel; si ninguna cae, se usa la forma 0.
 - **Pokémon que se pueden conseguir:** la lista de especies sigue siendo la de las presentes en el juego, igual que el resto de opciones. Que una especie esté en la tabla no demuestra que su modelo y su combate funcionen en la partida: eso se queda para los beta testers.
 - **Recetas anteriores:** no llevan estas opciones y conservan la forma 0 y los legendarios de la historia sorteados, como antes.
+
+## Dinamax y Gigamax de los entrenadores
+
+- «Quitar Gigamax a los entrenadores»: borra la marca de Gigamax (byte `0x09` del Pokémon del entrenador, como `CanGigantamax` de pkNX). Los líderes pueden seguir dinamizando, pero sin forma Gigamax.
+- «Quitar Dinamax a los entrenadores»: también borra la marca de Dinamax (bit 31 de `0x1C`, `CanDynamax` de pkNX), así que ningún entrenador dinamiza.
+- Las dos están desactivadas por defecto y las recetas anteriores no las incluyen. Comprobado en los archivos de Espada y Escudo; falta confirmar en el juego que el combate del estadio funciona sin Dinamax.

@@ -29,6 +29,13 @@ internal static class SwitchTrainerRealChecks
         check(shiny>0&&shiny*100<all*8,"SwshTrainers_ShinyChanceAroundThreePercent");
         check(Teams(d).All(t=>U16(t.Header,0)==U16(source["bin/trainer/trainer_data/"+$"trainer_data_{t.Id:000}.bin"],0)),"SwshTrainers_ClassesKeptByDefault");
 
+        var original=Teams(new Dictionary<string,byte[]>(source)).SelectMany(t=>Mons(t.Team)).ToArray();
+        check(original.Any(m=>m[0x09]!=0)&&original.Any(m=>(BinaryPrimitives.ReadUInt32LittleEndian(m.AsSpan(0x1C))>>31)!=0),"SwshTrainers_OriginalTeamsDynamaxAndGigantamax");
+        var noGmax=Teams(Run(new(){NoGigantamax=true},species:false)).SelectMany(t=>Mons(t.Team)).ToArray();
+        check(noGmax.All(m=>m[0x09]==0)&&noGmax.Any(m=>(BinaryPrimitives.ReadUInt32LittleEndian(m.AsSpan(0x1C))>>31)!=0),"SwshTrainers_NoGigantamaxKeepsDynamax");
+        var noDmax=Teams(Run(new(){NoDynamax=true},species:false)).SelectMany(t=>Mons(t.Team)).ToArray();
+        check(noDmax.All(m=>m[0x09]==0&&(BinaryPrimitives.ReadUInt32LittleEndian(m.AsSpan(0x1C))>>31)==0),"SwshTrainers_NoDynamax");
+        check(Teams(Run(new(),species:false)).SelectMany(t=>Mons(t.Team)).Count(m=>m[0x09]!=0)==original.Count(m=>m[0x09]!=0),"SwshTrainers_DynamaxKeptByDefault");
         var six=Run(new(SixPokemon:true));
         check(Teams(six).Where(t=>SwordShieldTrainerRules.Important.Contains(t.Id)).All(t=>t.Header[3]>=Math.Min(SwordShieldTrainerRules.TeamTarget(t.Id),6)||t.Header[3]>=SwordShieldTrainerRules.TeamTarget(t.Id))
             &&Teams(six).Where(t=>!SwordShieldTrainerRules.Important.Contains(t.Id)).All(t=>t.Header[3]==source[$"bin/trainer/trainer_data/trainer_data_{t.Id:000}.bin"][3]),"SwshTrainers_SixPokemonForImportantOnly");
