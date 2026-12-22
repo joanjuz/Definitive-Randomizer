@@ -7,7 +7,7 @@ using ThreeDS.Progressive.Services;
 using ThreeDS.Progressive.Services.RomAnalysis;
 
 /// <summary>
-/// <c>--rom-analysis-only</c>: the ROM analysis over synthetic X/Y projects. The «ROM» is a copy of the clean project with bytes changed
+/// <c>--rom-analysis-only</c>: the ROM analysis over synthetic X/Y and ORAS projects. The «ROM» is a copy of the clean project with bytes changed
 /// directly in its archives, so the comparison is not checked against the code that writes it. Real ROMs: <c>--rom-analysis-real</c>.
 /// </summary>
 internal static class RomAnalysisChecks
@@ -52,6 +52,7 @@ internal static class RomAnalysisChecks
         }
         finally{Directory.Delete(rom,true);}
         Mega(check);
+        await Oras(check);
     }
     private static Fixture Project(){var f=new Fixture(GameVersion.XY);ModuleChecks.CreateArchives(f);GlobalApplicationChecks.PrepareOpenable(f);return f;}
     private static GameProjectSession Open(string root)=>GameProjectSession.Open(root,recoverInterruptedSave:false,historyStorage:root);
@@ -155,9 +156,50 @@ internal static class RomAnalysisChecks
         finally{if(Directory.Exists(root))Directory.Delete(root,true);}
         using var usum=Usum();
         var other=new ProfileManagerView(usum.Session,new GlobalTemplateView(usum.Session),null,new ProfileLibrary(root),null,()=>Now);ProfileManagerChecks.Layout(other,1280,800);
-        check(other.SideActions is System.Windows.Controls.WrapPanel bar&&!bar.Children.OfType<System.Windows.Controls.Button>().Any(b=>(b.Content as string)?.Contains("ROM")==true),"Panel_OnlyForXY");
+        check(other.SideActions is System.Windows.Controls.WrapPanel bar&&!bar.Children.OfType<System.Windows.Controls.Button>().Any(b=>(b.Content as string)?.Contains("ROM")==true),"Panel_OnlyForCoveredGames");
         if(Directory.Exists(root))Directory.Delete(root,true);
         static Fixture Usum(){var f=new Fixture(GameVersion.USUM);ModuleChecks.CreateArchives(f);GlobalApplicationChecks.PrepareOpenable(f);return f;}
+    }
+    /// <summary>ORAS: its own profile target, the tutors only it has, and no mixing with X/Y.</summary>
+    private static async Task Oras(Action<bool,string> check)
+    {
+        static Fixture Make()
+        {
+            var f=new Fixture(GameVersion.ORAS);ModuleChecks.CreateArchives(f);GlobalApplicationChecks.PrepareOpenable(f);
+            // One code.bin with both tables: the machines of the openable project over the one of the tutors.
+            string code=Path.Combine(f.Game.ExeFS,"code.bin");byte[] machines=File.ReadAllBytes(code)[0x400100..0x400300];Tutor6Checks.Setup(f);
+            byte[] both=File.ReadAllBytes(code);machines.CopyTo(both,0x400100);File.WriteAllBytes(code,both);return f;
+        }
+        using var clean=Make();string rom=Path.Combine(Path.GetTempPath(),"progressive-rom-analysis-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            OfficialCatalogAuthoring.CopyTree(clean.Root,rom);File.WriteAllBytes(Path.Combine(rom,"HeaderNCCH0.bin"),ProfileGameplayChecks.Ncch(0x000400000011C400));
+            // Here the moves are packed in one file, with the offset of each one at the start.
+            Moves(clean,rom,g=>g[0][BitConverter.ToInt32(g[0],4+4*33)+3]=99);
+            // The move and the price of a tutor, written where the game keeps them: the shop and the list of its venue.
+            string code=new[]{".code.bin","code.bin"}.Select(n=>Path.Combine(clean.Game.ExeFS,n)).First(File.Exists),copy=Path.Combine(rom,Path.GetRelativePath(clean.Root,code));
+            byte[] bytes=File.ReadAllBytes(copy);var layout=Gen6TutorLayout.Read(bytes,clean.Session.MoveNames.Count);
+            int was=BitConverter.ToUInt16(bytes,layout.Shop+5*8),move=was==44?45:44;
+            BitConverter.GetBytes((ushort)move).CopyTo(bytes,layout.Shop+5*8);BitConverter.GetBytes((ushort)move).CopyTo(bytes,layout.List+2*Gen6TutorLayout.ListSlots[5]);bytes[layout.Shop+7*8+4]=0;File.WriteAllBytes(copy,bytes);
+            var report=RomAnalyzer.Run(clean.Session,Open(rom),declaredClean:true);var tutors=report.Tables.Single(t=>t.Table.Key=="tutors");
+            check(report is {Game:"OR",Family:"ORAS"}&&tutors.Changes.Records.Keys.SequenceEqual([5,7])&&tutors.Changes.Records[5]["Move"]==move.ToString()&&tutors.Changes.Records[7]["Price"]=="0","Oras_FindsTheTutors "+string.Join(",",tutors.Changes.Records.Keys)+tutors.Problem);
+            var traits=RuleInference.Deduce(report,clean.Session,Open(rom));
+            check(traits.Single(t=>t.Table=="tutors") is {Default:TraitChoice.Keep,Rule:not null} trait&&trait.Kept.Any(k=>k.Contains("Precios")),"Oras_DeducesTheTutors");
+            var profile=ProfileV2.Read(ProfileV2.Write(AnalysisProfile.Faithful(report,"Copia",Now)));
+            check(profile.Target is {Family:"ORAS"}&&profile.Target.Games.SequenceEqual(["OR","AS"])&&profile.Operations.Length==2,"Oras_Profile");
+            var drawn=AnalysisProfile.Structure(report,clean.Session,traits,new Dictionary<string,TraitChoice>{["tutors"]=TraitChoice.Randomize,["moves"]=TraitChoice.Omit},"Estructura",Now);
+            check(drawn.Target.Games.SequenceEqual(["OR","AS"])&&drawn.Operations.Select(o=>o.Type).SequenceEqual(["analysis.values","tutors.randomize"]),"Oras_StructureDrawsTheTutors "+string.Join(",",drawn.Operations.Select(o=>o.Type)));
+            using var made=Make();var plan=ProfileRunner.Plan(profile,made.Session,new());check(plan.Executable,"Oras_Plans "+string.Join(" ",plan.Problems.Select(p=>p.Message)));
+            if(plan.Executable)
+            {
+                await ProfileRunner.ExecuteAsync(plan,made.Session);
+                check(File.ReadAllBytes(Path.Combine(made.Root,Path.GetRelativePath(clean.Root,code))).AsSpan().SequenceEqual(bytes)&&File.ReadAllBytes(made.MovePath).AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(rom,Path.GetRelativePath(clean.Root,clean.MovePath)))),"Oras_LeavesTheFilesOfTheRom");
+            }
+            using var xy=Project();
+            check(Refuses(()=>RomAnalyzer.Run(xy.Session,Open(rom),true),"mismo juego"),"Oras_RefusesTheBaseOfAnotherGame");
+            check(!ProfileRunner.Plan(profile,xy.Session,new()).Executable&&AnalysisTable.For(xy.Session).All(t=>t.Key!="tutors"),"Oras_ProfileIsNotForXY");
+        }
+        finally{if(Directory.Exists(rom))Directory.Delete(rom,true);}
     }
     /// <summary>The Mega Evolution records of X/Y hold three slots; an earlier reader refused every species.</summary>
     private static void Mega(Action<bool,string> check)

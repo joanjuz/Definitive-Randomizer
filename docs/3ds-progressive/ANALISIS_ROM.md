@@ -1,6 +1,6 @@
 # Análisis de una ROM ya hecha
 
-Perfiles → «Crear desde una ROM…». Compara una ROM terminada de Pokémon X o Y, hecha con cualquier herramienta, con el mismo juego limpio y crea un perfil para repetirla. La ROM y el juego limpio solo se leen.
+Perfiles → «Crear desde una ROM…». Compara una ROM terminada de Pokémon X, Y, Rubí Omega o Zafiro Alfa, hecha con cualquier herramienta, con el mismo juego limpio y crea un perfil para repetirla. La ROM y el juego limpio solo se leen.
 
 ## Entradas
 
@@ -20,8 +20,10 @@ Modelos, textos, mapas, scripts y código son contenido del juego y no viajan en
 
 ## Límites
 
-- El perfil solo se aplica a un juego limpio de la misma edición.
-- ORAS, Sol/Luna y Ultrasol/Ultraluna no están incluidos.
+- El perfil solo se aplica a un juego limpio de la misma edición, y la ROM y la base tienen que ser de la misma pareja de juegos.
+- Los tutores (movimientos y precios) solo existen en ORAS.
+- En ORAS, la ROM puede abrir los intercambios sin cambiar la lista del PC. La copia fiel la repite tal cual y el informe lo avisa.
+- Sol/Luna, Ultrasol/Ultraluna, Espada/Escudo y DS no están incluidos.
 - Se valida por archivos, no en el juego.
 
 Pruebas: `--rom-analysis-only` y `--rom-analysis-real` en [RUNNER_PRUEBAS.md](RUNNER_PRUEBAS.md).

@@ -25,6 +25,7 @@ internal sealed record AnalysisTableResult(AnalysisTable Table,AnalysisValues Cl
 internal sealed record RomAnalysisReport(string Game,string GameName,string CleanRoot,string TargetRoot,bool DeclaredClean,
     IReadOnlyList<AnalysisTableResult> Tables,IReadOnlyList<AnalysisFile> Files,IReadOnlyList<string> Notes)
 {
+    internal string Family=>CleanReference.FamilyOfGame(Game);
     internal bool HasChanges=>Tables.Any(t=>t.Records>0);
     /// <summary>True when the copy leaves every file of the ROM with the same content.</summary>
     internal bool Complete=>Files.All(f=>f.State==AnalysisFileState.Same)&&Tables.All(t=>t.Problem is null&&t.Excluded.Count==0);
@@ -40,18 +41,19 @@ internal static class RomAnalyzer
     /// <param name="declaredClean">The user says <paramref name="clean"/> is clean although its fingerprints are unknown.</param>
     internal static RomAnalysisReport Run(GameProjectSession clean,GameProjectSession target,bool declaredClean=false,Action<string>? progress=null,CancellationToken token=default,bool filesToo=true)
     {
-        if(!clean.GameConfiguration.XY||!target.GameConfiguration.XY)throw new NotSupportedException("El análisis de ROM solo admite Pokémon X e Y por ahora.");
+        if(CleanReference.FamilyOf(clean) is not {} family||CleanReference.FamilyOf(target) is not {} other)throw new NotSupportedException("El análisis de ROM solo admite Pokémon X, Y, Rubí Omega y Zafiro Alfa por ahora.");
+        if(family!=other)throw new InvalidDataException("La ROM es de "+CleanReference.TextOf(other)+" y la base limpia, de "+CleanReference.TextOf(family)+". Usa la base del mismo juego.");
         var check=CleanReference.Check(clean,token);
         if(check.State==CleanState.Modified||check.State==CleanState.Unknown&&!declaredClean)
             throw new InvalidDataException(check.State==CleanState.Modified?"La base no está limpia: cambian "+string.Join(", ",check.Changed)+".":"No se reconoce la base como un juego limpio.");
         string? game=CleanReference.GameOf(target);
         if(check.Game is not null&&game is not null&&check.Game!=game)
             throw new InvalidDataException("La ROM es "+CleanReference.Names[game]+" y la base limpia es "+check.GameName+". Usa la base del mismo juego.");
-        game??=check.Game??throw new InvalidDataException("No se pudo saber si la ROM es Pokémon X o Y.");
+        game??=check.Game??throw new InvalidDataException("No se pudo saber si la ROM es "+CleanReference.TextOf(family)+".");
         var notes=new List<string>();
         if(CleanReference.GameOf(target) is null)notes.Add("La ROM no identifica su título; se compara con "+check.GameName+".");
         var tables=new List<AnalysisTableResult>();
-        foreach(var table in AnalysisTable.All)
+        foreach(var table in AnalysisTable.For(clean))
         {
             token.ThrowIfCancellationRequested();progress?.Invoke("Comparando: "+table.Title);
             tables.Add(Compare(table,clean,target));

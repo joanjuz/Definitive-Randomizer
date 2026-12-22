@@ -184,7 +184,7 @@ internal sealed class ProfileManagerView : UserControl
         var side=new DockPanel();
         var create=_sideActions=new WrapPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(create,Dock.Top);side.Children.Add(create);
         Act(create,"Crear desde el historial",CreateFromHistory,EditorPresentation.ActionRole.Primary,"Crea un perfil con las operaciones registradas en el historial de este proyecto.");
-        if(_project.GameConfiguration.XY)Act(create,"Crear desde una ROM…",OpenRomAnalysis,tip:"Analiza una ROM ya hecha de Pokémon X o Y, la compara con el juego limpio y crea un perfil para repetirla. Solo lee la ROM.");
+        if(Services.RomAnalysis.CleanReference.FamilyOf(_project) is not null)Act(create,"Crear desde una ROM…",OpenRomAnalysis,tip:"Analiza una ROM ya hecha de este juego, la compara con el juego limpio y crea un perfil para repetirla. Solo lee la ROM.");
         Act(create,"Importar…",Import,tip:"Importa un perfil (versión 1 o 2), un Global Template o un historial exportado. El archivo original no cambia.");
         // The library folder row is docked before the sections above, so the DockPanel reserves its height first and short windows
         // (1093×614) never clip «Abrir carpeta»; the official list gives way instead (its maximum follows the side panel's height).

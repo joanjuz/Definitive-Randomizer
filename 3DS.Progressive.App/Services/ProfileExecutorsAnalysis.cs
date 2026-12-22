@@ -38,8 +38,9 @@ internal sealed class ProfileAnalysisValuesExecutor:ProfileSecondaryExecutor
     }
     protected override string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
-        if(!session.GameConfiguration.XY)return "Los valores de una ROM analizada solo se aplican a Pokémon X e Y.";
-        var table=Table(op);_=Values(op,ProfileV2Legacy.Bytes(d.Embedded[Str(op.Config["ValuesSha256"])]));
+        var table=Table(op);
+        if(CleanReference.FamilyOf(session) is null||!AnalysisTable.For(session).Contains(table))return "«"+table.Title+"» de una ROM analizada no se puede aplicar a este juego.";
+        _=Values(op,ProfileV2Legacy.Bytes(d.Embedded[Str(op.Config["ValuesSha256"])]));
         return table.Read(session).Sha256()==Str(op.Config["BaseSha256"])?null:
             NotClean(table);
     }
