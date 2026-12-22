@@ -45,6 +45,8 @@ internal sealed partial class SwordShieldProject
     internal IReadOnlyList<SwordShieldGameplayOperation> GameplayHistory=>_gameplayHistory.AsReadOnly();
     internal string RevisionHash=>TradeAnyRevision(AffectionRevision(BaseRevisionHash));
     private string BaseRevisionHash=>_gameplayDraft.Count==0 && _surpriseDraft.Count==0 && _pokeDraft.Count==0 ? DraftHash : Hash(Encoding.UTF8.GetBytes(DraftHash+string.Join("",_gameplayDraft.Concat(_surpriseDraft).Concat(_pokeDraft).OrderBy(p=>p.Key,StringComparer.Ordinal).Select(p=>p.Key+Hash(p.Value)))));
+    /// <summary>A romfs file with the edits of the session, or null when nothing changed it (ROM analysis).</summary>
+    internal byte[]? CurrentFile(string relative)=>relative==PersonalRelativePath?(byte[])_draft.Clone():_gameplayDraft.TryGetValue(relative,out var draft)?(byte[])draft.Clone():null;
     private byte[] LoadGameplay(string relative)
     {
         if(!_gameplayOriginal.TryGetValue(relative,out var data))

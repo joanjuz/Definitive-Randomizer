@@ -128,6 +128,24 @@ public sealed partial class GameFieldItemsService : IProjectEditor,IOptionTempla
             lazy[file]=Mini.PackMini(ed,"ED");
         }
     }
+    /// <summary>Where an item is stored: its position in the list moves when a ROM empties or adds one (ROM analysis).</summary>
+    internal int PlaceOf(int id)
+    {
+        var s=_locations[id];if(s.SubFile>=64||s.Offset>=32768)throw new InvalidDataException("Recogible fuera del formato conocido.");
+        return checked(((s.Area*2+(s.Source=="EB"?1:0))*64+s.SubFile)*32768+s.Offset);
+    }
+    /// <summary>The file that leaves the given items with those values, in one rewrite (ROM analysis). Nothing is written.</summary>
+    internal IReadOnlyList<FileChange> PrepareValues(IReadOnlyDictionary<int,int> edits)
+    {
+        foreach(var (id,item) in edits)
+        {
+            if(!_locations.ContainsKey(id))throw new ArgumentException("No existe el recogible "+id+".");
+            if(item<1||item>=_project.ItemNames.Count)throw new InvalidDataException("El objeto "+item+" no existe en el juego.");
+        }
+        byte[] source=Original();var lazy=new GARC.LazyGARC(source);ChangeMany(lazy,edits);byte[] output=lazy.Save();var verify=new GARC.LazyGARC(output);
+        if(edits.Any(e=>ReadValue(e.Key,verify)!=e.Value))throw new InvalidDataException("La relectura de los recogibles no coincide.");
+        return [new FileChange(_path,source,output)];
+    }
     public void Save(int id,IReadOnlyDictionary<string,int> values)
     {
         using var manual=ManualOperationScope.Record(this,id,values);

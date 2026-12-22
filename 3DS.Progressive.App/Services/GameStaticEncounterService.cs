@@ -180,6 +180,8 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
     private static bool HasBytes(byte[] bytes,int offset,byte[] expected)=>
         offset>=0&&offset+expected.Length<=bytes.Length
             &&bytes.AsSpan(offset,expected.Length).SequenceEqual(expected);
+    /// <summary>The caller installs the code of «Accept any Pokémon» together with the values (ROM analysis).</summary>
+    internal bool OpensTrades {private get;init;}
     private bool HasTradePatch()
     {
         if(!Config.USUM)return false;
@@ -386,7 +388,7 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
         {
             var trade=new EncounterTrade7(bytes);
             trade.Species=v["Species"];trade.Form=v["Form"];trade.Level=v["Level"];
-            if(v["Request"]==0&&trade.TradeRequestSpecies!=0&&!HasTradePatch())
+            if(v["Request"]==0&&trade.TradeRequestSpecies!=0&&!OpensTrades&&!HasTradePatch())
                 throw new NotSupportedException("Para aceptar cualquier Pokémon, aplica primero el parche del selector de intercambios USUM.");
             trade.TradeRequestSpecies=v["Request"];
             if(v["Item"]!=trade.HeldItem)trade.HeldItem=v["Item"];

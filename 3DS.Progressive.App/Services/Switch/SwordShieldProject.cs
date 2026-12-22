@@ -86,6 +86,18 @@ internal sealed partial class SwordShieldProject
         for(int f=0;f<SwordShieldPersonalTable.FieldCount;f++){var table=new SwordShieldPersonalTable(data);int before=table.Read(index).Values[f];data=table.WithValue(index,(SwordShieldField)f,values[f]);if(before!=values[f])changes.Add(new(index,((SwordShieldField)f).ToString(),before,values[f]));}
         return new(_id,DraftHash,data,changes);
     }
+    /// <summary>Edits of many entries as one change: a recipe replays them without checking the whole source once per Pokémon.</summary>
+    internal SwordShieldEditPreview PreviewPersonalEdits(IReadOnlyList<SwitchPersonalEdit> edits)
+    {
+        RequireEditable();VerifySource();var table=new SwordShieldPersonalTable(_draft);var changes=new List<SwordShieldChange>();
+        foreach(var group in edits.GroupBy(e=>e.Entry))
+        {
+            var values=table.Read(group.Key).Values;
+            foreach(var (field,value) in group.GroupBy(e=>Enum.Parse<SwordShieldField>(e.Field)).Select(g=>(g.Key,g.Last().Value)).OrderBy(e=>e.Key))
+                if(values[(int)field]!=value)changes.Add(new(group.Key,field.ToString(),values[(int)field],value));
+        }
+        return new(_id,DraftHash,table.WithEdits(changes.Select(c=>(c.Entry,Enum.Parse<SwordShieldField>(c.Field),c.After))),changes);
+    }
     internal SwordShieldEditPreview PreviewRandom(SwordShieldRandomOptions options)
     {
         RequireEditable(); VerifySource();
@@ -179,8 +191,11 @@ internal sealed partial class SwordShieldProject
     }
     private void RequireEditable()
     { if (!Identity.CanEdit) throw new InvalidOperationException("Build ID desconocido: solo lectura. Este prototipo admite el perfil 1.3.2 de Espada/Escudo."); }
+    /// <summary>The root is a temporary copy that only its owner opens (ROM analysis): reading thousands of files again before each step proves nothing.</summary>
+    internal bool OwnCopy {get;set;}
     private void VerifySource()
     {
+        if(OwnCopy)return;
         VerifyDataListings();
         if(_surpriseSourceChecked||_pokeProfileChecked)VerifyNoSubsdk9();
         if(_trainerPaths is not null)

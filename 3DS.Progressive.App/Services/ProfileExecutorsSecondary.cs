@@ -51,10 +51,43 @@ internal abstract class ProfileSecondaryExecutor:Profile3dsExecutor
         HistoryRngRecord[] draws;
         try{draws=Draws(op.Config);}
         catch(Exception e)when(e is JsonException or InvalidDataException or InvalidOperationException){return "«Draws» no es una lista de sorteos: "+e.Message;}
-        if(draws.Length is 0 or >64)return "«Draws» debe tener de 1 a 64 sorteos.";
+        // A profile made from the analysis of a ROM declares a draft without draws: it draws once, with the seed of each run.
+        if(draws.Length==0)return Ints(op.Config["Seeds"]).Length>0?"«Seeds» no corresponde a las semillas de «Draws».":
+            op.Rng.Mode==ProfileOperationRegistry.RngExplicit?"Un borrador sin sorteos registrados no admite una semilla registrada.":null;
+        if(draws.Length>64)return "«Draws» debe tener de 1 a 64 sorteos.";
         if(draws.Select(RngContext.Problem).FirstOrDefault(p=>p is not null) is {} invalid)return "Sorteo no válido: "+invalid;
         if(!draws.Select(d=>d.Seed32).SequenceEqual(Ints(op.Config["Seeds"])))return "«Seeds» no corresponde a las semillas de «Draws».";
         return SameSeed(op,draws[^1])?null:"La semilla de la operación debe ser la de su último sorteo registrado: no admite una semilla nueva.";
+    }
+    protected static bool HasDraws(ProfileV2Operation op)=>op.Config["Draws"] is JsonArray {Count:>0};
+    /// <summary>The random sources of a draft, in order: the recorded ones, or the one of this run when it declares none.</summary>
+    protected static RngContext[] DrawsOf(ProfileUnitContext context)=>HasDraws(context.Operation)?Draws(context.Operation.Config).Select(RngContext.Reproduce).ToArray():[Rng(context)];
+    /// <summary>What a draft without recorded draws asked for, with the draw of this run in its place: only that may differ from what ran.</summary>
+    protected static JsonObject Drawn(ProfileV2Operation op,CapturedOperation? capture)
+    {
+        if(HasDraws(op)||capture is null)return op.Config;
+        var declared=op.Config.DeepClone().AsObject();foreach(string key in new[]{"Seeds","Draws"})declared[key]=capture.Config[key]?.DeepClone();
+        return declared;
+    }
+    /// <summary>
+    /// A Gen7 draft with the same rules and a new draw in each run, instead of the recorded one it would repeat. Null when it cannot: hand
+    /// edits made between draws, several draws or a rule that depends on what it drew.
+    /// </summary>
+    internal static ProfileV2Operation? Fresh(ProfileV2Operation op)
+    {
+        var config=op.Config.DeepClone().AsObject();
+        if(op.Type is "machines.randomize" or "tutors.randomize"&&config["Draws"] is JsonArray draws)
+        {
+            if(draws.Count>1||config["ManualBefore"] is JsonArray {Count:>0})return null;
+            config["Draws"]=new JsonArray();config["Seeds"]=new JsonArray();
+        }
+        else if(op.Type=="shops.randomize"&&config["Kind"]?.GetValue<string>()=="shops7")
+        {
+            var steps=Objects(config["Steps"]).ToArray();if(steps.Any(s=>Str(s["Action"])=="marts.ban-ability-capsule"))return null;
+            foreach(var step in steps)step.Remove("Seed");
+        }
+        else return null;
+        return op with {Config=config,Rng=new(ProfileOperationRegistry.RngDerived)};
     }
     protected static bool SameSeed(ProfileV2Operation op,HistoryRngRecord recorded)=>op.Rng.Seed is {} seed&&seed.Scheme==recorded.Scheme&&seed.Seed32==recorded.Seed32&&
         seed.Master==recorded.Master&&seed.Derivation?.Operation==recorded.Derivation?.Operation&&seed.Derivation?.Rom==recorded.Derivation?.Rom;
@@ -90,7 +123,7 @@ internal sealed class ProfileMachinesExecutor:ProfileSecondaryExecutor
     internal override IReadOnlyCollection<string> Types=>["machines.randomize","machines.presets","machines.compatibility"];
     /// <summary>The Gen7 draft: several draws and the rows edited by hand around them.</summary>
     private static bool Draft(ProfileV2Operation op)=>op.Type=="machines.randomize"&&Has(op.Config,"Draws");
-    internal override bool RequiresRecordedSeed(ProfileV2Operation op)=>Draft(op);
+    internal override bool RequiresRecordedSeed(ProfileV2Operation op)=>Draft(op)&&HasDraws(op);
     protected override string? Validate(ProfileV2Operation op)
     {
         var c=new ProfileConfigCheck(op.Config);
@@ -139,12 +172,12 @@ internal sealed class ProfileMachinesExecutor:ProfileSecondaryExecutor
             var accredited=described&&proposal.Capture is {} c?c with {Potential=ProfileOperationRegistry.Min([c.Potential,"rules"]),Reason=TextLanguage}:proposal.Capture;
             return Result(context,accredited,proposal.Files.Select(f=>(f.Path,f.Proposed())),described?[TextLanguage]:null);
         }
-        var machines=new GameMachineTutorService(staged);var draws=Draws(config);
+        var machines=new GameMachineTutorService(staged);var draws=DrawsOf(context);
         void Set(JsonObject edit)=>machines.Machines[Int(edit["Record"])-1].MoveId=Int(edit["Value"]);
         for(int i=0;i<draws.Length;i++)
         {
             foreach(var edit in Objects(config["ManualBefore"]).Where(e=>Int(e["BeforeDraw"])==i))Set(edit);
-            machines.RandomizeMachines(RngContext.Reproduce(draws[i]));
+            machines.RandomizeMachines(draws[i]);
         }
         foreach(var edit in Objects(config["ManualAfter"]!["Edits"]))Set(edit);
         bool synchronize=Bool(config["SynchronizeDescriptions"]);
@@ -154,7 +187,7 @@ internal sealed class ProfileMachinesExecutor:ProfileSecondaryExecutor
         // The text bank is the one of the active language: the descriptions it rewrites are not accredited.
         bool text=files.Any(f=>f.Changed&&ProjectFileNames.Same(Path.GetRelativePath(staged.ProjectRoot,f.Path),Path.GetRelativePath(staged.ProjectRoot,TablePath(staged,"gametext"))));
         if(text&&capture is not null)capture=capture with {Potential=ProfileOperationRegistry.Min([capture.Potential,"rules"]),Reason=TextLanguage};
-        return Result(context,capture,files.Select(f=>(f.Path,f.Proposed())),text?[TextLanguage]:null);
+        return Result(context,capture,files.Select(f=>(f.Path,f.Proposed())),text?[TextLanguage]:null,Drawn(op,capture));
     }
 }
 
@@ -162,7 +195,7 @@ internal sealed class ProfileTutorsExecutor:ProfileSecondaryExecutor
 {
     internal override IReadOnlyCollection<string> Types=>["tutors.randomize","tutors.presets","tutors.compatibility"];
     private static bool Draft(ProfileV2Operation op)=>op.Type!="tutors.compatibility"&&Has(op.Config,"Draws");
-    internal override bool RequiresRecordedSeed(ProfileV2Operation op)=>Draft(op);
+    internal override bool RequiresRecordedSeed(ProfileV2Operation op)=>Draft(op)&&HasDraws(op);
     protected override string? Validate(ProfileV2Operation op)
     {
         var c=CroMarker(new ProfileConfigCheck(op.Config));
@@ -219,7 +252,7 @@ internal sealed class ProfileTutorsExecutor:ProfileSecondaryExecutor
             return Result(context,editor.Preview(Integers(config["Options"]),Scope(config,editor.Entries.Select(e=>e.Id)),op.Type=="tutors.presets"?Unused:Rng(context)));
         }
         var tutors=new GameMachineTutorService(staged);
-        foreach(var draw in Draws(config))tutors.RandomizeTutorMoves(RngContext.Reproduce(draw));
+        foreach(var draw in DrawsOf(context))tutors.RandomizeTutorMoves(draw);
         foreach(var edit in Objects(config["ManualAfter"]!["Edits"]))
         {
             if(Int(edit["Record"])>tutors.Tutors.Count)throw new ProfileRunException("executor-incompatible","El proyecto no tiene el tutor "+Int(edit["Record"])+". No se ha escrito nada.");
@@ -228,7 +261,7 @@ internal sealed class ProfileTutorsExecutor:ProfileSecondaryExecutor
         }
         using var mode=CroPreventiveIntegrity.Use(CroMode(op));
         var preview=tutors.PreviewTutorEdits();
-        return Result(context,preview.Capture,[(tutors.ShopPath,preview.ShopOutput),(tutors.CodePath,preview.CodeOutput),..preview.IntegrityFiles.Select(f=>(f.Path,f.Proposed()))]);
+        return Result(context,preview.Capture,[(tutors.ShopPath,preview.ShopOutput),(tutors.CodePath,preview.CodeOutput),..preview.IntegrityFiles.Select(f=>(f.Path,f.Proposed()))],declared:Drawn(op,preview.Capture));
     }
 }
 
@@ -241,7 +274,9 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
         "marts.add-ev-items:SM-fixed-slots","marts.free-mega-stones",UsumMintItemPolicy.AddGeneralAction,GameMartService.SinglePurchaseAction];
     internal override IReadOnlyCollection<string> Types=>["shops.randomize","shops.presets"];
     private static string? Kind(JsonObject config)=>config["Kind"] is JsonValue v&&v.TryGetValue(out string? kind)?kind:null;
-    internal override bool RequiresRecordedSeed(ProfileV2Operation op)=>op.Type=="shops.randomize"&&Kind(op.Config)=="shops7";
+    internal override bool RequiresRecordedSeed(ProfileV2Operation op)=>op.Type=="shops.randomize"&&Kind(op.Config)=="shops7"&&!Unseeded(op);
+    /// <summary>A shop draft whose random steps carry no seed: each run draws them, every step from its own stream.</summary>
+    private static bool Unseeded(ProfileV2Operation op)=>Objects(op.Config["Steps"]).Where(s=>Randoms.Contains(Action(s))).ToArray() is {Length:>0} random&&random.All(s=>s["Seed"] is null);
     private static string Action(JsonObject step)=>step["Action"] is JsonValue v&&v.TryGetValue(out string? action)?action:"";
 
     protected override string? Validate(ProfileV2Operation op)
@@ -300,6 +335,7 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
             return "La lista blanca y el paso de compra única solo existen con «SinglePurchase» activado.";
         if(steps.Count(s=>Action(s)==GameMartService.SinglePurchaseAction)>1)return "La compra única se activa una sola vez por operación.";
         if(whiteListOnly)return null;
+        bool unseeded=op.Type=="shops.randomize"&&op.Rng.Mode!=ProfileOperationRegistry.RngExplicit&&Unseeded(op)&&steps.All(s=>Action(s)!="marts.ban-ability-capsule");
         for(int i=0;i<steps.Length;i++)
         {
             string action=Action(steps[i]);var step=new ProfileConfigCheck(steps[i],"Steps["+i+"].");
@@ -309,7 +345,7 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
                     .Number("Value",0,ushort.MaxValue,optional:true).Number("Previous",0,ushort.MaxValue,optional:true),allowEmpty:false);
             else if(Randoms.Contains(action))
             {
-                step.Literal("Action",action).Number("Seed",int.MinValue,int.MaxValue).Flag("IncludeMints").List("CustomPool",0,ushort.MaxValue,optional:true).List("Banned",0,ushort.MaxValue,optional:true);
+                step.Literal("Action",action).Number("Seed",int.MinValue,int.MaxValue,optional:unseeded).Flag("IncludeMints").List("CustomPool",0,ushort.MaxValue,optional:true).List("Banned",0,ushort.MaxValue,optional:true);
                 if(action is "marts.randomize" or "marts.randomize:special-only")step.Flag("ProtectX");
                 if(action=="marts.ban-ability-capsule")step.Number("Draws",0,4096);
             }
@@ -327,6 +363,7 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
         if(op.Type=="shops.presets")return seeded.Length>0?"Con pasos aleatorios la operación es shops.randomize.":
             steps.Any(s=>Presets.Contains(Action(s)))?null:"Solo hay ediciones manuales: eso es una edición, no un preset.";
         if(seeded.Length==0)return "Sin ningún paso aleatorio la operación es shops.presets.";
+        if(unseeded)return null;
         // Each random step keeps the seed it drew with: they are never merged into one.
         if(op.Rng.Seed is not {} recorded)return "Cada paso aleatorio usa su semilla registrada: la operación no admite una semilla nueva.";
         if(recorded.Derivation is null)return Int(seeded[0]["Seed"])==recorded.Seed32?null:"La semilla de la operación debe ser la del primer paso aleatorio.";
@@ -426,7 +463,9 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
             // Asked by name so the record lists the streams the steps used.
             foreach(var step in Objects(op.Config["Steps"]).Where(s=>Randoms.Contains(Action(s))))context.Rng!.Stream(Stream(Action(step)));
         }
-        foreach(var step in Objects(op.Config["Steps"]))
+        bool unseeded=op.Type=="shops.randomize"&&Unseeded(op);var steps=Objects(op.Config["Steps"]!.DeepClone()).ToArray();
+        if(unseeded)foreach(var step in steps.Where(s=>Randoms.Contains(Action(s))))step["Seed"]=Rng(context).Scheme==RngContext.DerivedScheme?Rng(context).Stream(Stream(Action(step))).Seed32:Rng(context).Seed32;
+        foreach(var step in steps)
         {
             string action=Action(step);
             if(step["IncludeMints"] is {} mints)editor.MintInclusion=Bool(mints);
@@ -457,7 +496,9 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
         if(preview.Capture?.Config["Steps"] is JsonArray handSteps)
             foreach(var hand in handSteps.OfType<JsonObject>().Where(h=>h["Action"]?.GetValue<string>()=="manual"))
                 AfterEarlier(context,hand,[context.Stage.NameOf(Path.GetRelativePath(staged.ProjectRoot,editor.ShopPath)).Replace('\\','/')]);
-        var result=Result(context,preview.Capture,files);
+        var declared=op.Config;
+        if(unseeded){declared=op.Config.DeepClone().AsObject();declared["Steps"]=new JsonArray(steps.Select(s=>(JsonNode)s.DeepClone()).ToArray());}
+        var result=Result(context,preview.Capture,files,declared:declared);
         // What the purchase limit read without changing it (the text banks that already had the message; in legacy mode, the CRO inventory that
         // rebuilds static.crr) is evidence of the run, with the fingerprints it read.
         var kept=preview.ExtraFiles.Where(f=>!f.Changed).Select(f=>(f.Path,f.Fingerprint)).ToArray();

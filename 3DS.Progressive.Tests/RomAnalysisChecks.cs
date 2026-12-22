@@ -1,3 +1,4 @@
+using pk3DS.Core.Modding.Research;
 using System.IO;
 using System.Text.Json.Nodes;
 using pk3DS.Core;
@@ -53,6 +54,8 @@ internal static class RomAnalysisChecks
         finally{Directory.Delete(rom,true);}
         Mega(check);
         await Oras(check);
+        await Usum(check);
+        await ProfileSecondaryChecks.FreshDraws(check);
     }
     private static Fixture Project(){var f=new Fixture(GameVersion.XY);ModuleChecks.CreateArchives(f);GlobalApplicationChecks.PrepareOpenable(f);return f;}
     private static GameProjectSession Open(string root)=>GameProjectSession.Open(root,recoverInterruptedSave:false,historyStorage:root);
@@ -122,7 +125,7 @@ internal static class RomAnalysisChecks
         check(Refuses(()=>RomAnalyzer.Run(clean.Session,Open(rom)),"No se reconoce"),"Reference_UnknownMustBeDeclared");
         check(Refuses(()=>RomAnalyzer.Run(Open(rom),clean.Session,true),"no está limpia"),"Reference_ModifiedIsRefusedEvenDeclared");
         using var usum=new Fixture(GameVersion.USUM);
-        check(Refuses(()=>RomAnalyzer.Run(usum.Session,usum.Session,true),"solo admite"),"Reference_OtherGamesRefused");
+        check(Refuses(()=>RomAnalyzer.Run(usum.Session,clean.Session,true),"mismo juego"),"Reference_OtherGamesRefused");
         var report=RomAnalyzer.Run(clean.Session,Open(rom),declaredClean:true);var d=AnalysisProfile.Faithful(report,"Copia",Now);var executor=new ProfileAnalysisValuesExecutor();
         foreach(var (key,value,name) in new (string,JsonNode,string)[]{("Table","nope","table"),("Records",9,"count"),("ValuesSha256",new string('0',64),"content")})
         {
@@ -156,7 +159,7 @@ internal static class RomAnalysisChecks
         finally{if(Directory.Exists(root))Directory.Delete(root,true);}
         using var usum=Usum();
         var other=new ProfileManagerView(usum.Session,new GlobalTemplateView(usum.Session),null,new ProfileLibrary(root),null,()=>Now);ProfileManagerChecks.Layout(other,1280,800);
-        check(other.SideActions is System.Windows.Controls.WrapPanel bar&&!bar.Children.OfType<System.Windows.Controls.Button>().Any(b=>(b.Content as string)?.Contains("ROM")==true),"Panel_OnlyForCoveredGames");
+        check(other.SideActions is System.Windows.Controls.WrapPanel bar&&bar.Children.OfType<System.Windows.Controls.Button>().Any(b=>(b.Content as string)?.Contains("ROM")==true),"Panel_OfferedInGen7");
         if(Directory.Exists(root))Directory.Delete(root,true);
         static Fixture Usum(){var f=new Fixture(GameVersion.USUM);ModuleChecks.CreateArchives(f);GlobalApplicationChecks.PrepareOpenable(f);return f;}
     }
@@ -198,6 +201,38 @@ internal static class RomAnalysisChecks
             using var xy=Project();
             check(Refuses(()=>RomAnalyzer.Run(xy.Session,Open(rom),true),"mismo juego"),"Oras_RefusesTheBaseOfAnotherGame");
             check(!ProfileRunner.Plan(profile,xy.Session,new()).Executable&&AnalysisTable.For(xy.Session).All(t=>t.Key!="tutors"),"Oras_ProfileIsNotForXY");
+        }
+        finally{if(Directory.Exists(rom))Directory.Delete(rom,true);}
+    }
+    /// <summary>USUM: its own target, the values Gen7 keeps in other places and a shop module whose stock another tool shortened in place.</summary>
+    private static async Task Usum(Action<bool,string> check)
+    {
+        static Fixture Make()=>ProfileSecondaryChecks.Project(GameVersion.USUM,ProfileSecondaryChecks.UsumShopSetup);
+        using var clean=Make();var session=Open(clean.Root);string rom=Path.Combine(Path.GetTempPath(),"progressive-rom-analysis-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            OfficialCatalogAuthoring.CopyTree(clean.Root,rom);File.WriteAllBytes(Path.Combine(rom,"HeaderNCCH0.bin"),ProfileGameplayChecks.Ncch(0x00040000001B5000));
+            string shop=Path.Combine(rom,"RomFS","Shop.cro");byte[] cro=File.ReadAllBytes(shop);
+            check(Gen7ShopCroLayout.TryRead(cro,out var layout,out string why)&&Gen7ShopValues.TryRead(cro,out var whole,out _)&&whole.Regular.Length==28&&whole.BattlePoints.Length==7&&whole.Tutors.Length==4,"Usum_ReadsTheShops "+why);
+            // One slot fewer in the first shop and another item in the second one, with every pointer where it was.
+            cro[layout.RegularMarts.CountTableAddress]-=1;int second=checked((int)layout.RegularMarts.DataStart)+layout.RegularMarts.Inventories[0].Length*2;
+            BitConverter.GetBytes((ushort)50).CopyTo(cro,second);File.WriteAllBytes(shop,cro);
+            bool read=Gen7ShopValues.TryRead(cro,out var shorter,out _);
+            check(!Gen7ShopCroLayout.TryRead(cro,out _,out _)&&read&&shorter.Regular[0].Length==layout.RegularMarts.Inventories[0].Length-1&&shorter.Regular[1][0]==50,"Usum_ReadsShortenedShops");
+            byte[] broken=[..cro];broken[layout.RegularMarts.CountTableAddress+1]=0x7F;check(!Gen7ShopValues.TryRead(broken,out _,out string refused)&&refused.Length>0,"Usum_RefusesShopsThatDoNotFit");
+            var report=RomAnalyzer.Run(session,Open(rom),declaredClean:true);var shops=report.Tables.Single(t=>t.Table.Key=="shops7");
+            check(report is {Game:"US",Family:"USUM"}&&shops.Changes.Records.Keys.SequenceEqual([1,2]),"Usum_FindsTheShops "+string.Join(",",shops.Changes.Records.Keys)+shops.Problem);
+            var profile=ProfileV2.Read(ProfileV2.Write(AnalysisProfile.Faithful(report,"Copia",Now)));
+            check(profile.Target is {Family:"USUM",Generation:7}&&profile.Target.Games.SequenceEqual(["US","UM"])&&profile.Operations.Length==1,"Usum_Profile");
+            using var made=Make();var target=Open(made.Root);var plan=ProfileRunner.Plan(profile,target,new());check(plan.Executable,"Usum_Plans "+string.Join(" ",plan.Problems.Select(p=>p.Message)));
+            if(plan.Executable)
+            {
+                await ProfileRunner.ExecuteAsync(plan,target);
+                check(Gen7ShopValues.TryRead(File.ReadAllBytes(Path.Combine(made.Root,"RomFS","Shop.cro")),out var now,out _)&&now.Regular[0].SequenceEqual(shorter.Regular[0])&&now.Regular[1].SequenceEqual(shorter.Regular[1])&&
+                      now.Tutors.SelectMany(t=>t).SequenceEqual(shorter.Tutors.SelectMany(t=>t)),"Usum_LeavesTheShopsOfTheRom");
+            }
+            using var oras=new Fixture(GameVersion.ORAS);
+            check(!ProfileRunner.Plan(profile,oras.Session,new()).Executable&&AnalysisTable.For(oras.Session).All(t=>t.Key!="shops7"),"Usum_ProfileIsNotForORAS");
         }
         finally{if(Directory.Exists(rom))Directory.Delete(rom,true);}
     }

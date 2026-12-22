@@ -48,6 +48,8 @@ internal static class AnalysisProfile
         var made=ProfileV2FromHistory.FromProject(stage.Session().History,new(utcNow,name,Description:description)).Document;
         if(made.Coverage.Omitted.Length>0)throw new InvalidOperationException("Alguna regla no se pudo describir en el perfil: "+string.Join("; ",made.Coverage.Omitted.Select(o=>o.Reason)));
         made=ProfileEditing.Regenerate(made with {Seed=new(DrSeed.Scheme,ProfileV2.PerRun),Verifications=[]},utcNow);
+        // The Gen7 drafts would repeat the draw made here to describe them: they draw in each run instead.
+        made=made with {Operations=made.Operations.Select(o=>ProfileSecondaryExecutor.Fresh(o)??o).ToArray()};
         made=made with {Target=made.Target with {Games=CleanReference.GamesOf(CleanReference.FamilyOf(clean)!)}};
         if(tables.Length==0)return ProfileEditing.Check(made);
         var values=Values(tables,made.Embedded);
@@ -80,6 +82,6 @@ internal static class AnalysisProfile
         if(string.IsNullOrWhiteSpace(name))throw new InvalidOperationException("Escribe un nombre para el perfil.");
         string now=ProfileV2.Utc(utcNow);
         return ProfileEditing.Check(new(ProfileV2.Format,ProfileV2.Version,Guid.NewGuid().ToString("D"),name.Trim(),"",description,now,now,new("Definitive Randomizer",App),
-            new("3ds",report.Family,6,CleanReference.GamesOf(report.Family)),new(App,[]),new(DrSeed.Scheme,ProfileV2.PerRun),values.Operations,values.Embedded,new("complete",[]),new("none"),new(Source),[],new("","","")));
+            new("3ds",report.Family,ProfileV2.Platforms["3ds"][report.Family].Generation,CleanReference.GamesOf(report.Family)),new(App,[]),new(DrSeed.Scheme,ProfileV2.PerRun),values.Operations,values.Embedded,new("complete",[]),new("none"),new(Source),[],new("","","")));
     }
 }

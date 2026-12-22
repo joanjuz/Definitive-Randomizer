@@ -20,17 +20,19 @@ internal sealed record CleanCheck(CleanState State,string? Game,string GameName,
 }
 
 /// <summary>
-/// The clean reference of the ROM analysis: fingerprints (SHA-256) of the original tables of X, Y, Omega Ruby and Alpha Sapphire, never their content. It only
+/// The clean reference of the ROM analysis: fingerprints (SHA-256) of the original tables of the 3DS games, never their content. It only
 /// reads. «Clean» speaks of the tables the analysis compares, not of maps, models or texts.
 /// </summary>
 internal static class CleanReference
 {
-    internal static readonly IReadOnlyDictionary<string,string> Names=new Dictionary<string,string>{["X"]="Pokémon X",["Y"]="Pokémon Y",["OR"]="Pokémon Rubí Omega",["AS"]="Pokémon Zafiro Alfa"};
+    internal static readonly IReadOnlyDictionary<string,string> Names=new Dictionary<string,string>{["X"]="Pokémon X",["Y"]="Pokémon Y",["OR"]="Pokémon Rubí Omega",["AS"]="Pokémon Zafiro Alfa",
+        ["S"]="Pokémon Sol",["M"]="Pokémon Luna",["US"]="Pokémon Ultrasol",["UM"]="Pokémon Ultraluna"};
     /// <summary>The families the analysis covers, with their titles. A profile names both titles of the family: a project only says its family.</summary>
     private static readonly IReadOnlyDictionary<string,(string[] Games,string Text)> Families=new Dictionary<string,(string[],string)>
-        {["XY"]=(["X","Y"],"Pokémon X o Y"),["ORAS"]=(["OR","AS"],"Pokémon Rubí Omega o Zafiro Alfa")};
+        {["XY"]=(["X","Y"],"Pokémon X o Y"),["ORAS"]=(["OR","AS"],"Pokémon Rubí Omega o Zafiro Alfa"),
+         ["SM"]=(["S","M"],"Pokémon Sol o Luna"),["USUM"]=(["US","UM"],"Pokémon Ultrasol o Ultraluna")};
     /// <summary>The family of a project the analysis covers; null for any other game.</summary>
-    internal static string? FamilyOf(GameProjectSession session)=>session.GameConfiguration.XY?"XY":session.GameConfiguration.ORAS?"ORAS":null;
+    internal static string? FamilyOf(GameProjectSession session)=>session.GameConfiguration.XY?"XY":session.GameConfiguration.ORAS?"ORAS":session.GameConfiguration.USUM?"USUM":session.GameConfiguration.SM?"SM":null;
     internal static string[] GamesOf(string family)=>Families[family].Games;
     internal static string TextOf(string family)=>Families[family].Text;
     internal static string FamilyOfGame(string game)=>Families.Single(f=>f.Value.Games.Contains(game)).Key;
@@ -62,7 +64,37 @@ internal static class CleanReference
             ["RomFS/a/1/9/5"]="24160782E12E3DA8F9F4572A2D3C1DDF9AF5821DEBA9D834B43846ADE8F9313A",
             ["RomFS/a/1/9/7"]="07CAB3D36AFBC0498E7290C2C5CAD3D3EF20BD9EA0E806FBE951760B01340F37",
     };
-    private static Dictionary<string,string> Shared(string game)=>FamilyOfGame(game)=="ORAS"?SharedOras:SharedXy;
+    private static readonly Dictionary<string,string> SharedSm=new(StringComparer.OrdinalIgnoreCase)
+    {
+            ["RomFS/a/0/1/1"]="F33C14306E46028FB8AB54E6A88E3D42E79F7D2539765FF5A7D0FB8192D4EE3C",
+            ["RomFS/a/0/1/2"]="E5296AB51467E6687011F2EF4035FB48B5D8B4D0E5CE91D013A9FAA755EE9801",
+            ["RomFS/a/0/1/3"]="BFC48C3856C9A08B64605E0EDB0109A8461FAF9620D81B1CCC4BD23475BB90B2",
+            ["RomFS/a/0/1/4"]="6DA137D43494146C0EEB9A8309E918DEA058D71A5D55B50B1C959E8690B6C249",
+            ["RomFS/a/0/1/5"]="A65FCC095FEE4F9A7EBCC11288955A11C9662C4CED96D5630DE3801A55DE6A67",
+            ["RomFS/a/0/1/7"]="EE1A908349B65155FF21C01FFEB9C30AAAA50A85F12882BB74FC249201245487",
+            ["RomFS/a/0/1/9"]="2F932F66C1AE8A748D68B05B2A1C6CC3F89372CFAF301C74B8F004FD2E71E7C1",
+            ["RomFS/a/1/0/5"]="C841787C4C54CF8924C466F0FECB60C210A7CEF477386237B68BEAF345B4561D",
+            ["RomFS/a/1/0/6"]="354CE241BBAB99324FA2F920A0EE5ACBC25E5B3F5640B6663BD6E7873CB94395",
+            ["RomFS/a/1/5/5"]="1C97262280279C5A6FF1B737A98775EF4CEF42FA7338F4B0ED668EA4488EC13E",
+            ["RomFS/a/2/6/7"]="D0F6EF036C57E94B76211CB00A0C9FD2435A4DFE8C067EBFC9945B65801545E0",
+            ["RomFS/Shop.cro"]="AA931902E88BAA9A2E03B406AB7DAAA5B3A003C39DB181C7850CC1BE83A577F0",
+    };
+    private static readonly Dictionary<string,string> SharedUsum=new(StringComparer.OrdinalIgnoreCase)
+    {
+            ["RomFS/a/0/1/1"]="F5F2CDC538087AE07F61DA5EA32229E6E4B17AAF4828B07ED8EAF16FDD37F1DA",
+            ["RomFS/a/0/1/2"]="3929F95FE0EFC7C5A92694B4931CF4BCC4364E526C6A3882E25E217843A41CDB",
+            ["RomFS/a/0/1/3"]="77BB831620496B6753C4C92BBD510EDAEA029528A77B51C744C67190235F17CC",
+            ["RomFS/a/0/1/4"]="E091A5C41D4E626EA3CD7C9A8D1C437190F21418EA693BA0C5D76640B4496B4C",
+            ["RomFS/a/0/1/5"]="DF87E20EC62105786B968E417DDFC3CD630EE64251B0543F11DC05EA25B8B58D",
+            ["RomFS/a/0/1/7"]="463069F2EB69EF77D613C67BE6EB7585B0533E5CB32B73DD406FEC92960181B6",
+            ["RomFS/a/0/1/9"]="225DD1DCA45EEE88901803B5DC6013B0BA4B1627790C8E62324CF0D78512D4CA",
+            ["RomFS/a/1/0/6"]="2B9EC341C19F6957BA830F0AB913B866D44315587A2A9466C902137089FC3D33",
+            ["RomFS/a/1/0/7"]="5191384198BDA6EA4C2E5F3FE7B4E0BF6B78FF1B83F79FA9275505FB1419681B",
+            ["RomFS/a/1/5/9"]="1E9DBDA36E2FEE0FCC7CDDACB6FA3F0AB69D713513915C81B00D503A06EF501A",
+            ["RomFS/a/2/7/1"]="D0F6EF036C57E94B76211CB00A0C9FD2435A4DFE8C067EBFC9945B65801545E0",
+            ["RomFS/Shop.cro"]="E7E8E9066B117485441949B9B15652623A1576C018C36E8BBB3BE361F52BDE38",
+    };
+    private static Dictionary<string,string> Shared(string game)=>FamilyOfGame(game) switch{"XY"=>SharedXy,"ORAS"=>SharedOras,"SM"=>SharedSm,_=>SharedUsum};
     private static readonly Dictionary<string,Dictionary<string,string>> Own=new()
     {
         ["X"]=new(StringComparer.OrdinalIgnoreCase)
@@ -93,6 +125,26 @@ internal static class CleanReference
             ["RomFS/DllBattle.cro"]="0C6E2889079C1DB64977784585F6549764F0FAF686F59FC7692BDBC259F62BF7",
             ["RomFS/DllPoke3Select.cro"]="3E32BD9EABA44DE96F06246EA9900C2FF7E8211AE55487D26B59BAD98A94A3CB",
         },
+        ["S"]=new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ExeFS/code.bin"]="CB563BA56ECAEED2A92F91037224AB459C9E1EDA5ECFD5CA6CF3605175B597E3",
+            ["RomFS/a/0/8/2"]="A4534D1E8EDEFE8ABF19B276CA9013068D64DE7341717D0FB76F7EA55289BB06",
+        },
+        ["M"]=new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ExeFS/code.bin"]="FBE0CE6DA21542542F49645FFF78BA1B7E5E7CC172CE4DACEEB5C26AB54ADBA1",
+            ["RomFS/a/0/8/3"]="9CCC80B8081521E8BE3E1C94227EFF633BB66E9462B2259A08F8FE14BC1C9C73",
+        },
+        ["US"]=new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ExeFS/code.bin"]="B5388F7500D91BE01499A99CA007C98212068608ED7C83C43952E1D5148E9E09",
+            ["RomFS/a/0/8/2"]="863DC9D22132369E1F09C2BDD76996D625D11B38CF6C9A894CACD4C30AF786D7",
+        },
+        ["UM"]=new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ExeFS/code.bin"]="0AA12056D403A7D747D9C299E1DFBD3C0D5E4CE147675BC8300A8D61E999919B",
+            ["RomFS/a/0/8/3"]="5AC1DBCB2CFD2D2598DED7C2FE0F8962D3AE8CD0D5ABF95E5CC599E3A42155CA",
+        },
     };
     /// <summary>Modules that only differ between the two titles of a family: they tell the title when the extraction has no NCCH header.</summary>
     private static readonly Dictionary<string,Dictionary<string,string>> Markers=new()
@@ -121,15 +173,44 @@ internal static class CleanReference
             ["RomFS/DllUSGymFire.cro"]="583F1587E0A16A61AC49BA0E78E9CBC013202730EA0B14AA6DD23216BB3F26B8",
             ["RomFS/DllUSShrine.cro"]="7A7B08913B884791DC2CFFB7D64CD7D2991DC72ACDCA1FBDAE4A86CA396900DF",
         },
+        ["S"]=new()
+        {
+            ["RomFS/Title.cro"]="531219C2E386BF9C325D42DA7996C6B323055DEC57EB9E81ACBBC3A56B6B0314",
+            ["RomFS/Live.cro"]="6F822B8922B57438783FA6F3280976506A3E68FA740E4A2453C372C6DA2B25AA",
+            ["RomFS/KisekaeData.cro"]="7A6C3071494F9379D839451E3A11B027E63F3C769E8F6FAFB3F11B2D1A57EB9A",
+        },
+        ["M"]=new()
+        {
+            ["RomFS/Title.cro"]="864542DDAEB92B2BFA37F87D57C3A64AB988D4256B84B893F9FE279D7E5926AE",
+            ["RomFS/Live.cro"]="EAF8DBC98CBEB4DEEDA4B2C42D4AA3BB6E101FEC71A1D2BA45A8CD5FD585EE44",
+            ["RomFS/KisekaeData.cro"]="ED1357ED6437F92E88E71CA1110849DF1D579FE2024BA52202534212E837DF6C",
+        },
+        ["US"]=new()
+        {
+            ["RomFS/Title.cro"]="98D1E5C14432B18B539B596F15805CDE5BA77176C55E6D621F51C029EFF4D333",
+            ["RomFS/Live.cro"]="CA1FB48414762F0B6FB41B8E673CF8C8FD667C654559182F972D019AC0609D68",
+            ["RomFS/KisekaeData.cro"]="D4973403D9B16D4C4DA1AE1CDF4FE1FF2F127E245838FE3AFFC9DAF5C6F5D615",
+        },
+        ["UM"]=new()
+        {
+            ["RomFS/Title.cro"]="6F446A57DA7602CAB32F85331288D720034B2A3EA424680D8F39166441C07E59",
+            ["RomFS/Live.cro"]="E9B74AE590DAED7EAAD4C3086BA7D0B8F3E8688B01EB416BDA5F98300306B181",
+            ["RomFS/KisekaeData.cro"]="E47A16DA5524D9E190D9C8DD7184DF46BD0C8CFB2234348DDB9BCC410B7DFBB7",
+        },
     };
     internal static IEnumerable<string> Tables(string game)=>Shared(game).Keys.Concat(Own[game].Keys);
 
+    /// <summary>What the title of an update adds to the one of its game.</summary>
+    private const ulong UpdateTitle=0x0000000E00000000UL;
+    /// <summary>The extraction has a game update merged in: its code and modules are another version, although nobody edited them.</summary>
+    internal static bool HasUpdate(GameProjectSession session)=>OfficialCatalog.TitleIdOf(session) is {} id&&(id&UpdateTitle)==UpdateTitle;
     /// <summary>The title of an extraction: its NCCH header, or the modules only one of the two games has. Null when neither says it.</summary>
     internal static string? GameOf(GameProjectSession session)
     {
         if(FamilyOf(session) is not {} family)return null;
-        switch(OfficialCatalog.TitleIdOf(session)){case 0x0004000000055D00UL:return "X";case 0x0004000000055E00UL:return "Y";
-            case 0x000400000011C400UL:return "OR";case 0x000400000011C500UL:return "AS";}
+        switch(OfficialCatalog.TitleIdOf(session)&~UpdateTitle){case 0x0004000000055D00UL:return "X";case 0x0004000000055E00UL:return "Y";
+            case 0x000400000011C400UL:return "OR";case 0x000400000011C500UL:return "AS";
+            case 0x0004000000164800UL:return "S";case 0x0004000000175E00UL:return "M";case 0x00040000001B5000UL:return "US";case 0x00040000001B5100UL:return "UM";}
         string[] fits=Markers.Where(g=>GamesOf(family).Contains(g.Key)&&g.Value.All(m=>Hash(Physical(session,m.Key))==m.Value)).Select(g=>g.Key).ToArray();
         return fits.Length==1?fits[0]:null;
     }
@@ -143,6 +224,8 @@ internal static class CleanReference
             token.ThrowIfCancellationRequested();
             if(Hash(Physical(session,relative))!=sha)changed.Add(relative);
         }
+        // Another version of the game cannot be told from an edited one by its fingerprints: the user decides.
+        if(changed.Count>0&&HasUpdate(session))return new(CleanState.Unknown,game,Names[game]+" con una actualización",changed);
         return new(changed.Count==0?CleanState.Clean:CleanState.Modified,game,Names[game],changed);
     }
     /// <summary>The file of a reference path in an extraction, whatever its folders and code.bin are called.</summary>

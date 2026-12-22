@@ -50,6 +50,7 @@ internal static class RomAnalysisProbe
     }
     internal static async Task<int> Run(string cleanRoot,string romRoot,string output,string part="")
     {
+        string? only=null;if(part.StartsWith("estructura:",StringComparison.Ordinal))(part,only)=("estructura",part["estructura:".Length..]);
         Console.OutputEncoding=System.Text.Encoding.UTF8;
         if(Directory.Exists(output)&&Directory.EnumerateFileSystemEntries(output).Any()){Console.Error.WriteLine("La carpeta de salida debe estar vacía.");return 2;}
         Directory.CreateDirectory(output);int failures=0,checks=0;var clock=System.Diagnostics.Stopwatch.StartNew();
@@ -89,19 +90,26 @@ internal static class RomAnalysisProbe
         {
         var traits=RuleInference.Deduce(report,clean,rom);
         foreach(var t in traits)Console.WriteLine($"  {t.Title} → {t.Default}"+string.Concat(t.Kept.Select(e=>"\n      se conserva: "+e))+(t.Rule is null?"":$"\n    ({t.Rule.Confidence}) {t.Rule.Title}"+string.Concat(t.Rule.Evidence.Select(e=>"\n      "+e))));
-        var structure=AnalysisProfile.Structure(report,clean,traits,new Dictionary<string,TraitChoice>(),"Misma estructura",now);byte[] bytes=ProfileV2.Write(structure);File.WriteAllBytes(Path.Combine(output,"estructura.drprofile"),bytes);
+        // «estructura:<tabla>» draws that table alone: a quick look at one rule.
+        if(only is not null)traits=traits.Where(t=>t.Table==only).Concat(traits.Where(t=>t.Table!=only)).ToArray();
+        var structure=AnalysisProfile.Structure(report,clean,traits,only is null?new Dictionary<string,TraitChoice>():traits.Where(t=>t.Table!=only).ToDictionary(t=>t.Table,_=>TraitChoice.Omit),"Misma estructura",now);byte[] bytes=ProfileV2.Write(structure);File.WriteAllBytes(Path.Combine(output,"estructura.drprofile"),bytes);
         Console.WriteLine("  "+bytes.Length+" bytes: "+string.Join(", ",structure.Operations.Select(o=>o.Type)));
         using(var stage=new AnalysisStage(clean))
         {
             await Apply(structure,stage,Check,"Structure");
             var result=stage.Session();
-            foreach(var trait in traits)
+            foreach(var trait in traits.Where(t=>only is null||t.Table==only))
             {
                 var t=report.Tables.SingleOrDefault(x=>x.Table.Key==trait.Table)!;var values=t.Table.Read(result);
                 // Everything the clean record used; empty team slots say nothing.
                 var differ=t.Changes.Records.SelectMany(r=>r.Value.Keys.Where(k=>values.Records[r.Key][k]!=t.Target.Records[r.Key][k]).Select(k=>k[(k.IndexOf('.')+1)..])).GroupBy(k=>k).ToDictionary(g=>g.Key,g=>g.Count());
                 if(trait.Default==TraitChoice.Keep)Check(differ.Count==0,"Structure_Kept_"+trait.Table);
                 else Console.WriteLine("      vuelve a sortear en "+trait.Table+": "+string.Join(", ",differ.OrderByDescending(d=>d.Value).Take(14).Select(d=>d.Key+" "+d.Value)));
+                if(trait.Table=="trainers"&&differ.ContainsKey("Level"))
+                    foreach(var r in t.Changes.Records)foreach(string k in r.Value.Keys.Where(k=>k.EndsWith("Level",StringComparison.Ordinal)&&values.Records[r.Key][k]!=t.Target.Records[r.Key][k]).Take(3))
+                        Console.WriteLine($"      nivel distinto: {r.Key} {k} limpio {t.Clean.Records[r.Key].GetValueOrDefault(k)} ROM {t.Target.Records[r.Key][k]} ahora {values.Records[r.Key][k]} equipo {t.Target.Records[r.Key]["Count"]}/{values.Records[r.Key]["Count"]}");
+                // The USUM engine leaves one Pokémon to the first battle with the rival (its own protection), as its editor does.
+                if(trait.Table=="trainers"&&clean.GameConfiguration.USUM)differ=t.Changes.Records.Where(r=>r.Key is not (9 or 10 or 11 or 491 or 492 or 493)).SelectMany(r=>r.Value.Keys.Where(k=>values.Records[r.Key][k]!=t.Target.Records[r.Key][k]).Select(k=>k[(k.IndexOf('.')+1)..])).GroupBy(k=>k).ToDictionary(g=>g.Key,g=>g.Count());
                 if(trait.Table=="trainers")Check(!new[]{"Level","Count","AI","IVs","HasItems","Prize","Money"}.Any(differ.ContainsKey),"Structure_TrainersKeepLevelsTeamsAndAi");
                 if(trait.Table=="encounters")Check(!differ.ContainsKey("Min")&&!differ.ContainsKey("Max"),"Structure_WildKeepsLevels");
                 if(trait.Table=="learnsets")Check(t.Changes.Records.Keys.All(id=>Levels(values,id)==Levels(t.Target,id)),"Structure_LearnsetsKeepLevels");
@@ -120,10 +128,10 @@ internal static class RomAnalysisProbe
         view.OpenRomAnalysis();var panel=view.Analysis!;ProfileManagerChecks.Wait(panel.Started);
         check(panel.CleanText.Contains("se usa como base"),"Panel_FindsTheOpenProjectClean: "+panel.CleanText);
         ProfileManagerChecks.Capture(view,1280,800,"analisis-rom-inicio");
-        ProfileManagerChecks.Wait(panel.SetRomAsync(rom.ProjectRoot));ProfileManagerChecks.Wait(panel.AnalyzeAsync());
+        ProfileManagerChecks.Wait(panel.SetRomAsync(rom.ProjectRoot));ProfileManagerChecks.Wait(panel.AnalyzeAsync(),420);
         check(panel.Report is {HasChanges:true},"Panel_Analyses "+panel.ProgressText);
         ProfileManagerChecks.Capture(view,1280,1700,"analisis-rom-fiel");panel.SetMode(false);ProfileManagerChecks.Capture(view,1280,2600,"analisis-rom-estructura");ProfileManagerChecks.Capture(view,1093,614,"analisis-rom-pequena");
-        ProfileManagerChecks.Wait(panel.CreateAsync());check(view.Current is {Operations.Length:>1},"Panel_Creates "+view.StatusText);
+        ProfileManagerChecks.Wait(panel.CreateAsync(),420);check(view.Current is {Operations.Length:>1},"Panel_Creates "+view.StatusText);
         ProfileManagerChecks.Capture(view,1280,800,"analisis-rom-perfil");if(Directory.Exists(library))Directory.Delete(library,true);
     }
     private static async Task Apply(ProfileV2Document d,AnalysisStage stage,Action<bool,string> check,string label)

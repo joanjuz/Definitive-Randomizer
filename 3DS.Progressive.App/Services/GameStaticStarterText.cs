@@ -11,6 +11,12 @@ public sealed partial class GameStaticEncounterService
     private readonly List<StarterTextBank> _starterTextBanks=[];
     private EncounterGift7[] _starterBaseline=[];
     public int StarterTextLanguages=>_starterTextBanks.Count;
+    /// <summary>The text banks a new starter renames, one per language the game has.</summary>
+    internal static IEnumerable<string> StarterTextFiles(GameConfig config)
+    {
+        var story=config.GetGARCReference("storytext");
+        return (story.LanguageVariant?Enumerable.Range(0,10).Select(i=>story.GetRelativeGARC(i).Reference):[story.Reference]).Select(r=>Path.Combine(config.RomFS,r)).Where(File.Exists);
+    }
     private void CaptureStarterText()
     {
         byte[] gifts=Records()["encounterstatic"][0];

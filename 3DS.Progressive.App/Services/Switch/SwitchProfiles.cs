@@ -21,7 +21,7 @@ internal static class SwitchProfiles
     // Random actions draw with a seed; the others replay recorded values.
     private static readonly (string Kind,string Type)[] Kinds=[("personal.random",OperationTypeRegistry.Random),("data.random",OperationTypeRegistry.Random),
         ("gameplay.random",OperationTypeRegistry.Random),("runtime.options",OperationTypeRegistry.Random),("personal.manual",OperationTypeRegistry.FixedValues),
-        ("data.manual",OperationTypeRegistry.FixedValues),("learnset.manual",OperationTypeRegistry.FixedValues),("world.manual",OperationTypeRegistry.FixedValues),
+        ("data.manual",OperationTypeRegistry.FixedValues),("learnset.manual",OperationTypeRegistry.FixedValues),("tables.layout",OperationTypeRegistry.FixedValues),("tables.manual",OperationTypeRegistry.FixedValues),("world.manual",OperationTypeRegistry.FixedValues),
         ("runtime.remove",OperationTypeRegistry.Deterministic),("runtime.affection",OperationTypeRegistry.Deterministic),("runtime.trade-any",OperationTypeRegistry.Deterministic)];
     private static readonly HashSet<string> Seeded=["personal.random","data.random","gameplay.random","runtime.options"];
 
@@ -123,6 +123,7 @@ internal static class SwitchProfiles
         "personal.manual"=>"Cambios manuales de Pokémon",
         "data.random" or "data.manual"=>(kind=="data.random"?"Randomizar ":"Editar ")+(parameters["Section"]?.GetValueKind()==JsonValueKind.Number?((SwordShieldDataSection)parameters["Section"]!.GetValue<int>()).ToString():parameters["Section"]?.ToString()),
         "learnset.manual"=>"Level Up manual",
+        "tables.layout" or "tables.manual"=>parameters["Trainers"] is not null?"Entrenadores: equipos, niveles y objetos":parameters["Machines"] is not null?"Compatibilidad de MT, DT y tutores":"Evoluciones",
         "gameplay.random"=>"Randomizar entrenadores y mundo",
         "world.manual"=>"Cambios manuales del mundo",
         "runtime.options"=>"Opciones de ejecución (level caps y EXP)",

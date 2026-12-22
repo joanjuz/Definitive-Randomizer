@@ -87,7 +87,9 @@ public sealed class GameLevelUpService:ILevelUpSource
         foreach(var (species,rows) in edits)
         {
             if(!Entries.Any(e=>e.Index==species))throw new ArgumentException("No existe el aprendizaje "+species+".");
-            if(rows.Length>100||rows.Any(row=>row.Level is <1 or >100||row.Move<1||row.Move>=Moves.Count))throw new ArgumentException("El aprendizaje "+species+" tiene niveles o movimientos fuera del catálogo.");
+            // Gen7 keeps the moves learnt on evolving at level 0.
+            int first=_config.Generation==7?0:1;
+            if(rows.Length>100||rows.Any(row=>row.Level<first||row.Level>100||row.Move<1||row.Move>=Moves.Count))throw new ArgumentException("El aprendizaje "+species+" tiene niveles o movimientos fuera del catálogo.");
             files[species]=new Learnset6([255,255,255,255]){Moves=rows.Select(r=>r.Move).ToArray(),Levels=rows.Select(r=>r.Level).ToArray()}.Write();
         }
         return [new FileChange(_path,source,GarcTransaction.Build(source,_config.GetGARCReference("levelup"),files,preserveRecordSize:false))];
