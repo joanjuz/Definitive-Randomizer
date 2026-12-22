@@ -777,7 +777,7 @@ Sin ROM real ni juego (P1.4-E).
 
 ## Valores de una ROM analizada
 
-`analysis.values` escribe los valores que cambia una tabla de una ROM analizada (Perfiles → «Crear desde una ROM», [ANALISIS_ROM.md](../3ds-progressive/ANALISIS_ROM.md)). Solo X e Y. No sortea: `Rng` es `none`.
+`analysis.values` escribe los valores que cambia una tabla de una ROM analizada (Perfiles → «Crear desde una ROM», [ANALISIS_ROM.md](../3ds-progressive/ANALISIS_ROM.md)). Solo las familias `XY` y `ORAS`; la tabla `tutors`, solo `ORAS`. No sortea: `Rng` es `none`.
 
 | Campo de `Config` | Contenido |
 |---|---|

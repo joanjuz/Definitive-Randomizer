@@ -50,7 +50,7 @@ internal static class RuleInference
             var c=new Context(table,clean,target);
             var rule=table.Table.Key switch
             {
-                "pokemon"=>Pokemon(c),"moves"=>Moves(c),"evolutions"=>Evolutions(c),"learnsets"=>Learnsets(c),"egg-moves"=>EggMoves(c),"machines"=>Machines(c),
+                "pokemon"=>Pokemon(c),"moves"=>Moves(c),"evolutions"=>Evolutions(c),"learnsets"=>Learnsets(c),"egg-moves"=>EggMoves(c),"machines"=>Machines(c),"tutors"=>Tutors(c),
                 "encounters"=>Encounters(c),"statics"=>Statics(c),"trades"=>Trades(c),"trainers"=>Trainers(c),"field-items"=>FieldItems(c),"pickup"=>Pickup(c),"shops"=>Shops(c),_=>null,
             };
             if(table.Table.Key=="type-chart")TypeChart(c);
@@ -259,10 +259,10 @@ internal static class RuleInference
     private static DeducedRule? Trades(Context c)
     {
         var clean=c.Table.Clean.Records[1];var found=c.Table.Target.Records[1];
-        bool open=clean.Keys.Where(k=>k.StartsWith("Request",StringComparison.Ordinal)).All(k=>found[k]=="0"),offers=clean.Keys.Where(k=>k.StartsWith("Offer",StringComparison.Ordinal)).All(k=>found[k]!=clean[k]);
-        if(open)c.Kept.Add("Los intercambios aceptan cualquier Pokémon.");
+        bool open=clean.Keys.Where(k=>k.StartsWith("Request",StringComparison.Ordinal)).All(k=>found[k]=="0");double offers=Share(clean.Keys.Where(k=>k.StartsWith("Offer",StringComparison.Ordinal)).ToArray(),k=>found[k]!=clean[k]);
+        if(open)c.Kept.Add("Los intercambios aceptan cualquier Pokémon."+(found.Any(k=>k.Key.StartsWith("Selector",StringComparison.Ordinal)&&k.Value=="0")?" La ROM no cambia la lista del PC, que puede seguir ofreciendo solo la especie original.":""));
         if(!open)return null;
-        return new("Ofertas de los intercambios",offers?RuleConfidence.High:RuleConfidence.Undetermined,[offers?"Cambian todas las ofertas.":"Las ofertas no parecen aleatorias."],
+        return new("Ofertas de los intercambios",Level(offers),[Percent(offers)+" de las ofertas cambian."],
             (s,r)=>{var e=new GameTrade6Service(s);e.Apply(e.Preview(Options(e,new Dictionary<string,int>{["Offers"]=1}),All(e),r));});
     }
 
@@ -324,6 +324,16 @@ internal static class RuleInference
         double tms=Share(tm,k=>clean[k]!=found[k]),hms=Share(hm,k=>clean[k]!=found[k]);
         return new("Movimientos de las MT",Level(tms),[Percent(tms)+" de las MT enseñan otro movimiento.",..hms>=Most?new[]{"También las MO."}:[]],
             (s,r)=>{var e=new GameMachine6Service(s);e.Apply(e.Preview(Options(e,new Dictionary<string,int>{["Tms"]=1,["Hms"]=hms>=Most?1:0,["Field"]=0}),All(e),r));});
+    }
+
+    /// <summary>The ORAS tutors: the moves can be drawn again; the prices are a decision of the ROM.</summary>
+    private static DeducedRule? Tutors(Context c)
+    {
+        int prices=c.Pairs("Price").Count(p=>p.Old!=p.New);if(prices>0)c.Kept.Add(c.Pairs("Price").All(p=>p.New==0)?"Todos los tutores son gratis.":"Precios de los tutores ("+prices+" cambian).");
+        double moves=Share(c.Pairs("Move").ToArray(),p=>p.Old!=p.New);if(moves==0)return null;
+        bool hms=c.Pairs("Move").Any(p=>p.New is 15 or 19 or 57 or 70 or 127 or 249 or 291);
+        return new("Movimientos de los tutores",Level(moves),[Percent(moves)+" de los tutores enseñan otro movimiento."],
+            (s,r)=>{var e=new GameTutor6Service(s);e.Apply(e.Preview(Options(e,new Dictionary<string,int>{["Moves"]=1,["Hms"]=hms?1:0,["Prices"]=0}),All(e),r));});
     }
 
     private static DeducedRule? Pokemon(Context c)
@@ -410,16 +420,17 @@ internal static class RuleInference
 
     private static DeducedRule? Shops(Context c)
     {
+        int regularShops=c.Target.GameConfiguration.ORAS?10:9;
         var rows=c.Table.Clean.Records.Keys.Where(c.Table.Target.Records.ContainsKey).Select(id=>(Id:id,Old:Items(c.Table.Clean,id),New:Items(c.Table.Target,id))).ToArray();
         static int[] Items(AnalysisValues v,int id)=>v.Records[id]["Items"].Split(',').Select(Context.N).ToArray();
-        (int Id,int Item,int Was)[] Slots(bool special)=>rows.Where(r=>r.Id>9==special).SelectMany(r=>r.New.Select((item,i)=>(r.Id,item,i<r.Old.Length?r.Old[i]:0))).ToArray();
+        (int Id,int Item,int Was)[] Slots(bool special)=>rows.Where(r=>r.Id>regularShops==special).SelectMany(r=>r.New.Select((item,i)=>(r.Id,item,i<r.Old.Length?r.Old[i]:0))).ToArray();
         double special=Share(Slots(true),s=>!rows.First(r=>r.Id==s.Id).Old.Contains(s.Item)),regular=Share(Slots(false),s=>!rows.First(r=>r.Id==s.Id).Old.Contains(s.Item));
-        var changed=rows.Where(r=>!r.Old.SequenceEqual(r.New)).ToArray();int kinds=changed.Where(r=>r.Id>9).SelectMany(r=>r.New).Distinct().Count(),places=changed.Where(r=>r.Id>9).Sum(r=>r.New.Length);
+        var changed=rows.Where(r=>!r.Old.SequenceEqual(r.New)).ToArray();int kinds=changed.Where(r=>r.Id>regularShops).SelectMany(r=>r.New).Distinct().Count(),places=changed.Where(r=>r.Id>regularShops).Sum(r=>r.New.Length);
         // A random stock hardly repeats items; the same few in many shops is a choice.
         bool drawn=special>=Most&&kinds>=places*.6;
         if(rows.Any(r=>r.Old.Length!=r.New.Length))c.Kept.Add("Cantidad de objetos de cada tienda.");
-        if(rows.Where(r=>r.Id<=9).All(r=>r.New.Contains(RareCandy))&&!rows.Any(r=>r.Id<=9&&r.Old.Contains(RareCandy)))c.Kept.Add("Las tiendas normales venden Caramelo Raro.");
-        if(!drawn)c.Kept.Add("Surtido elegido en "+changed.Length+" tiendas.");else if(regular<Most&&changed.Any(r=>r.Id<=9))c.Kept.Add("Surtido de las tiendas normales.");
+        if(rows.Where(r=>r.Id<=regularShops).All(r=>r.New.Contains(RareCandy))&&!rows.Any(r=>r.Id<=regularShops&&r.Old.Contains(RareCandy)))c.Kept.Add("Las tiendas normales venden Caramelo Raro.");
+        if(!drawn)c.Kept.Add("Surtido elegido en "+changed.Length+" tiendas.");else if(regular<Most&&changed.Any(r=>r.Id<=regularShops))c.Kept.Add("Surtido de las tiendas normales.");
         return new("Surtido de las tiendas especiales",drawn?Level(special):RuleConfidence.Undetermined,[Percent(special)+" de los objetos de las tiendas especiales son nuevos.",..drawn&&regular>=Most?new[]{"También cambian las tiendas normales."}:[]],
             (s,r)=>{var e=new GameMart6Service(s);e.Apply(e.Preview(Options(e,new Dictionary<string,int>{["Operation"]=0,["SpecialOnly"]=drawn&&regular>=Most?0:1,["KeepX"]=1}),All(e),r));});
     }

@@ -385,6 +385,8 @@ internal static class RunnerCatalog
         new("--swsh-e2e-real","exactamente 2",RunnerCategory.Real,false),
         new("--swsh-official-author","<catálogo> <salida nueva> (sin juegos)",RunnerCategory.Synthetic,false),
         new("--rom-analysis-real","<limpia> <ROM extraída> <salida nueva> [fiel|estructura|panel]",RunnerCategory.Real,false),
+        new("--nds-romhack-survey","<ROM DS limpia> <romhack>",RunnerCategory.Real,false),
+        new("--rom-extraction-real","<ROM descifrada> <carpeta nueva>",RunnerCategory.Real,false),
         new("--swsh-official-real","<extracción> <salida nueva> [OF-xx,…]",RunnerCategory.Real,false),
         new("--swsh-legacy-engines","exactamente 2",RunnerCategory.Real,false),
         new("--swsh-global-probe","exactamente 2",RunnerCategory.Real,false),

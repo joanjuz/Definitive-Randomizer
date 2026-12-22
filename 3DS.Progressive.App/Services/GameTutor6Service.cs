@@ -44,6 +44,18 @@ public sealed class GameTutor6Service : IProjectEditor
         }
         _=Gen6TutorLayout.Read(output,_moveCount);return new(_owner,action,seed,[new FileChange(_path,source,output)],changes,parameters);
     }
+    /// <summary>The files that leave the tutors with those moves and prices (ROM analysis).</summary>
+    internal IReadOnlyList<FileChange> PrepareValues(IReadOnlyDictionary<int,IReadOnlyDictionary<string,int>> edits)
+    {
+        byte[] source=Code();var whole=new Dictionary<int,IReadOnlyDictionary<string,int>>();
+        foreach(var (id,fields) in edits)
+        {
+            var row=EditorValues.Flatten(Read(id,source));
+            foreach(var (key,value) in fields){if(!row.ContainsKey(key))throw new InvalidDataException($"{Title}: no existe «{key}».");row[key]=value;}
+            whole[id]=row;
+        }
+        return Build(whole,0,"Valores de una ROM",new Dictionary<string,string>()).Files;
+    }
     public void Save(int id,IReadOnlyDictionary<string,int> values){using var manual=ManualOperationScope.Record(this,id,values);Apply(Build(new Dictionary<int,IReadOnlyDictionary<string,int>>{{id,values}},0,"Editar tutor ORAS",new Dictionary<string,string>{{"Scope",id.ToString()}}));}
     public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>Preview(options,scope,OperationSeeds.ForLocalEditor(options.GetValueOrDefault("Moves")==1));
     internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)=>Preview(options,scope,RngContext.Legacy(seed,RngContext.LocalRandom));

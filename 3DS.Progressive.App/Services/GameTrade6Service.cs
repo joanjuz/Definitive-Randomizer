@@ -56,7 +56,7 @@ public sealed class GameTrade6Service : IProjectEditor
     }
     public IReadOnlyList<EditorGroup> Read(int id)
     {if(id!=1)throw new ArgumentOutOfRangeException(nameof(id));return Read(Source());}
-    private EditorProposal Build(IReadOnlyDictionary<string,int> values,int seed,string action,bool acceptAny=true)
+    private EditorProposal Build(IReadOnlyDictionary<string,int> values,int seed,string action,bool acceptAny=true,bool selectors=true)
     {
         byte[] original=Source();Validate(original);var before=Read(original);EditorValues.Validate(before,values);byte[] output=(byte[])original.Clone();
         for(int i=0;i<_offers.Length;i++)
@@ -66,7 +66,7 @@ public sealed class GameTrade6Service : IProjectEditor
             BitConverter.GetBytes((ushort)value).CopyTo(output,_offers[i]);
         }
         if(acceptAny)foreach(int at in _requests)output.AsSpan(at,2).Clear();
-        if(acceptAny&&_project.GameConfiguration.ORAS)for(int i=0;i<2;i++)SelectorPatched[i].CopyTo(output,_selectors[i]);
+        if(acceptAny&&selectors&&_project.GameConfiguration.ORAS)for(int i=0;i<2;i++)SelectorPatched[i].CopyTo(output,_selectors[i]);
         Validate(output);
         return new(_owner,action,seed,[new FileChange(_path,original,output)],EditorValues.Diff(1,"Intercambios",before,Read(output)),
             new Dictionary<string,string>{{"ActionId","trades6.acceptany"},{"Profile",_project.GameConfiguration.ORAS?"ORAS":"XY"}});
@@ -81,9 +81,11 @@ public sealed class GameTrade6Service : IProjectEditor
         foreach(var (key,value) in fields){if(!values.ContainsKey(key))throw new InvalidDataException($"{Title}: no existe «{key}».");values[key]=value;}
         string[] locked=values.Keys.Where(k=>!k.StartsWith("Offer",StringComparison.Ordinal)).ToArray();
         bool open=locked.Any(k=>values[k]!=before[k]);
-        if(open&&locked.Any(k=>values[k]!=(k.StartsWith("Selector",StringComparison.Ordinal)?1:0)))throw new InvalidDataException("Los intercambios piden otra especie: no hay un editor para esa solicitud.");
+        // Some tools open the requests and leave the PC list of ORAS as it was: that ROM is repeated as it is.
+        string[] lists=locked.Where(k=>k.StartsWith("Selector",StringComparison.Ordinal)).ToArray();bool selectors=lists.All(k=>values[k]==1);
+        if(open&&(locked.Except(lists).Any(k=>values[k]!=0)||!selectors&&lists.Any(k=>values[k]!=before[k])))throw new InvalidDataException("Los intercambios piden otra especie: no hay un editor para esa solicitud.");
         foreach(string key in locked)values[key]=before[key];
-        return Build(values,0,"Valores de una ROM",open).Files;
+        return Build(values,0,"Valores de una ROM",open,selectors).Files;
     }
     public void Save(int id,IReadOnlyDictionary<string,int> values)
     {

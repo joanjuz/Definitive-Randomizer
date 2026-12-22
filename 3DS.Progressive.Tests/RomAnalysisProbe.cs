@@ -4,12 +4,50 @@ using ThreeDS.Progressive.Services;
 using ThreeDS.Progressive.Services.RomAnalysis;
 
 /// <summary>
-/// <c>--rom-analysis-real &lt;limpia&gt; &lt;ROM extraída&gt; &lt;salida nueva&gt;</c>: analyses a real ROM of X/Y against the clean game (both
+/// <c>--rom-analysis-real &lt;limpia&gt; &lt;ROM extraída&gt; &lt;salida nueva&gt;</c>: analyses a real ROM of X/Y or ORAS against the clean game (both
 /// only read), writes the two profiles to the output folder and applies them to private copies: the faithful one must leave every included
 /// value as in the ROM; the other must keep what characterizes it and draw the rest again. Files, not gameplay.
 /// </summary>
 internal static class RomAnalysisProbe
 {
+    /// <summary><c>--rom-extraction-real &lt;ROM&gt; &lt;carpeta nueva&gt;</c>: the application's extraction of a decrypted ROM, which is only read.</summary>
+    internal static async Task<int> Extract(string rom,string folder)
+    {
+        var clock=System.Diagnostics.Stopwatch.StartNew();var result=await new GameRomExtractionService(Path.GetDirectoryName(rom)!).ExtractAsync(rom,folder);
+        Console.WriteLine($"PASS Extraction {result.Files} archivos en {clock.Elapsed.TotalSeconds:0} s");return 0;
+    }
+    /// <summary>
+    /// <c>--nds-romhack-survey &lt;limpia&gt; &lt;romhack&gt;</c>: what the DS editors read in a romhack, section by section, against the clean
+    /// game: values changed, values only the romhack has and what cannot be read. Both ROMs are only read; it creates nothing.
+    /// </summary>
+    internal static int NdsSurvey(string cleanPath,string hackPath)
+    {
+        Console.OutputEncoding=System.Text.Encoding.UTF8;
+        using var clean=ThreeDS.Progressive.Services.Nds.NdsProject.Open(cleanPath,false);using var hack=ThreeDS.Progressive.Services.Nds.NdsProject.Open(hackPath,true);
+        Console.WriteLine($"  {clean.Game} → {hack.Game}{(hack.IsRomhack?" (romhack)":"")}");
+        foreach(var (key,why) in hack.Unavailable)Console.WriteLine($"  No disponible: {key}: {why}");
+        foreach(var section in Enum.GetValues<pk3DS.Core.NDS.NdsSection>())
+        {
+            string name=ThreeDS.Progressive.Services.Nds.NdsProject.SectionName(section);
+            if(clean.SectionProblem(section) is {} a){Console.WriteLine($"  {name}: el juego limpio no lo ofrece: {a}");continue;}
+            if(hack.SectionProblem(section) is {} b){Console.WriteLine($"  {name}: no se lee: {b}");continue;}
+            try
+            {
+                Dictionary<string,(int Value,string Entry,string Field)> Of(ThreeDS.Progressive.Services.Nds.NdsProject p)
+                {
+                    if(section==pk3DS.Core.NDS.NdsSection.Learnsets)return p.ReadAllLearnsets().SelectMany(l=>l.Value.Select((m,i)=>(Key:l.Key+"."+i,V:(m.Level*1000+m.Move,p.SpeciesNames.ElementAtOrDefault(l.Key)??"","Fila")))).ToDictionary(x=>x.Key,x=>x.V);
+                    var cells=section==pk3DS.Core.NDS.NdsSection.Trainers?p.ReadTrainerFields():p.Read(section);
+                    return cells.ToDictionary(c=>c.Key,c=>(c.Value,c.EntryName,c.Field));
+                }
+                var x=Of(clean);var y=Of(hack);var changed=x.Where(p=>y.TryGetValue(p.Key,out var v)&&v.Value!=p.Value.Value).ToArray();
+                var added=y.Where(p=>!x.ContainsKey(p.Key)).ToArray();int gone=x.Keys.Count(k=>!y.ContainsKey(k));
+                Console.WriteLine($"  {name}: {x.Count} valores; {changed.Length} cambian en {changed.Select(c=>c.Value.Entry).Distinct().Count()} registros; {added.Length} solo en el romhack ({added.Select(c=>c.Value.Entry).Distinct().Count()} registros); {gone} solo en el limpio");
+                Console.WriteLine("      "+string.Join(", ",changed.GroupBy(c=>c.Value.Field).OrderByDescending(g=>g.Count()).Take(12).Select(g=>g.Key+" "+g.Count())));
+            }
+            catch(Exception e)when(e is InvalidDataException or ArgumentException or InvalidOperationException or IndexOutOfRangeException){Console.WriteLine($"  {name}: no se lee: {e.Message}");}
+        }
+        return 0;
+    }
     internal static async Task<int> Run(string cleanRoot,string romRoot,string output,string part="")
     {
         Console.OutputEncoding=System.Text.Encoding.UTF8;
@@ -18,7 +56,7 @@ internal static class RomAnalysisProbe
         void Check(bool ok,string what){checks++;if(!ok)failures++;Console.WriteLine((ok?"PASS ":"FAIL ")+what+" ["+clock.Elapsed.TotalSeconds.ToString("0")+" s]");}
         var clean=GameProjectSession.Open(cleanRoot,false);var rom=GameProjectSession.Open(romRoot,false);
         Check(CleanReference.Check(clean).IsClean,"Reference_IsClean");
-        Check(AnalysisTable.All.All(t=>{var v=t.Read(clean);return v.Records.Count>0&&AnalysisValues.Parse(v.Text()).Sha256()==v.Sha256();}),"CleanTables_ReadAndRoundTrip");
+        Check(AnalysisTable.For(clean).All(t=>{var v=t.Read(clean);return v.Records.Count>0&&AnalysisValues.Parse(v.Text()).Sha256()==v.Sha256();}),"CleanTables_ReadAndRoundTrip");
         if(part=="panel"){RomAnalysisChecks.Ui(()=>{Panel(clean,rom,Check);return Task.CompletedTask;});Console.WriteLine($"Completed {checks} ROM analysis checks, {failures} failures.");return failures==0?0:1;}
         var report=RomAnalyzer.Run(clean,rom,filesToo:part!="estructura",progress:m=>Console.WriteLine("  ["+clock.Elapsed.TotalSeconds.ToString("0")+" s] "+m));
         foreach(var t in report.Tables)

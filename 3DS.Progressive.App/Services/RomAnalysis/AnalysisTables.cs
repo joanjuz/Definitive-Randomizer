@@ -84,7 +84,7 @@ internal abstract class AnalysisTable(string key,string title)
         var ids=editor.Entries.ToDictionary(e=>place(editor,e.Id),e=>e.Id);
         return edits.ToDictionary(p=>ids.TryGetValue(p.Key,out int id)?id:throw new InvalidDataException("La base no tiene el registro "+p.Key+"."),p=>p.Value);
     }
-    /// <summary>The tables of X and Y, in the order a profile applies them.</summary>
+    /// <summary>The tables of the Gen6 games, in the order a profile applies them. <see cref="For"/>: the ones a game has.</summary>
     internal static readonly IReadOnlyList<AnalysisTable> All=
     [
         new JsonTable("moves","Movimientos",moves:true),
@@ -95,6 +95,7 @@ internal abstract class AnalysisTable(string key,string title)
         new ArchiveTable("egg-moves","Movimientos huevo",["eggmove"],s=>new GameEggMoveService(s)),
         new ArchiveTable("items","Datos de objetos",["item"],s=>new GameItemService(s)),
         new SingleTable("machines","MT y MO",s=>new GameMachine6Service(s),(e,v)=>((GameMachine6Service)e).PrepareValues(v),s=>[..Code(s),Table(s,"gametext")]),
+        new RecordTable("tutors","Tutores: movimientos y precios",s=>new GameTutor6Service(s),(e,v)=>((GameTutor6Service)e).PrepareValues(v),Code),
         new ArchiveTable("encounters","Pokémon salvajes",["encdata"],s=>new GameEncounterService(s),(e,id)=>((GameEncounterService)e).FileOf(id)),
         new RecordTable("statics","Estáticos, regalos e iniciales",s=>new GameStaticEncounter6Service(s),(e,v)=>{using var mode=CroPreventiveIntegrity.Use(CroIntegrityMode.Preventive);return((GameStaticEncounter6Service)e).PrepareValues(v);},
             s=>[Rom(s,"DllField.cro"),Rom(s,"DllPoke3Select.cro"),CroPreventiveIntegrity.CrrPath(s.GameConfiguration.RomFS)]),
@@ -106,6 +107,7 @@ internal abstract class AnalysisTable(string key,string title)
         new PickupTable(),
         new TypeChartTable(),
     ];
+    internal static IReadOnlyList<AnalysisTable> For(GameProjectSession s)=>All.Where(t=>t.Key!="tutors"||s.GameConfiguration.ORAS).ToArray();
     internal static AnalysisTable? Find(string? key)=>All.FirstOrDefault(t=>t.Key==key);
 
     // ---- one class per shape of editor ---------------------------------------------------------------------------------------

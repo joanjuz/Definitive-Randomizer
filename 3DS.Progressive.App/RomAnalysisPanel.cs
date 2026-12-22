@@ -21,6 +21,7 @@ namespace ThreeDS.Progressive;
 internal sealed class RomAnalysisPanel:UserControl
 {
     private readonly GameProjectSession _project;
+    private readonly string _family;
     private readonly Func<DateTime> _clock;
     private readonly Action<ProfileV2Document,IReadOnlyList<string>> _created;
     private readonly TextBlock _romText=Text(""),_cleanText=Text(""),_progress=Text("");
@@ -50,11 +51,11 @@ internal sealed class RomAnalysisPanel:UserControl
 
     internal RomAnalysisPanel(GameProjectSession project,Func<DateTime> clock,Action<ProfileV2Document,IReadOnlyList<string>> created)
     {
-        _project=project;_clock=clock;_created=created;
+        _project=project;_family=CleanReference.FamilyOf(project)??throw new NotSupportedException("Este juego no admite el análisis de una ROM.");_clock=clock;_created=created;
         var root=new StackPanel{Margin=new Thickness(0,0,12,0)};
         Content=new ScrollViewer{Content=root,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Focusable=false};
         root.Children.Add(Heading("Crear un perfil desde una ROM",18));
-        root.Children.Add(Text("Compara una ROM ya hecha de Pokémon X o Y con el juego limpio y crea un perfil para repetirla cuando quieras. Sirve cualquier ROM descifrada, la haya hecho quien la haya hecho."));
+        root.Children.Add(Text("Compara una ROM ya hecha de "+CleanReference.TextOf(_family)+" con el juego limpio y crea un perfil para repetirla cuando quieras. Sirve cualquier ROM descifrada, la haya hecho quien la haya hecho."));
         root.Children.Add(_inputs);
         _inputs.Children.Add(Heading("1. La ROM que quieres analizar"));_inputs.Children.Add(_romText);
         var rom=new WrapPanel();_inputs.Children.Add(rom);
@@ -92,13 +93,15 @@ internal sealed class RomAnalysisPanel:UserControl
         }
         _cleanText.Text=own.State==CleanState.Modified?"El proyecto abierto es "+own.GameName+" con cambios, así que no sirve de base. Elige una copia limpia del juego.":"No se reconoce el proyecto abierto como un juego limpio. Elige una copia limpia.";
     }
+    /// <summary>The base and the ROM are of the open project's family: the profile is for it.</summary>
+    private void Same(GameProjectSession s){if(CleanReference.FamilyOf(s)!=_family)throw new InvalidDataException("La carpeta no es de "+CleanReference.TextOf(_family)+".");}
     private static GameProjectSession Open(string folder)=>GameProjectSession.Open(folder,recoverInterruptedSave:false);
     private void Clean(GameProjectSession session,CleanCheck check,string text){_clean=session;_cleanCheck=check;_cleanText.Text=text;_declare.Visibility=check.State==CleanState.Unknown?Visibility.Visible:Visibility.Collapsed;Ready();}
     internal async Task SetCleanAsync(string folder)
     {
         _cleanText.Text="Comprobando…";_clean=null;Ready();
         (GameProjectSession Session,CleanCheck Check) read;
-        try{read=await Task.Run(()=>{var s=Open(folder);if(!s.GameConfiguration.XY)throw new InvalidDataException("La carpeta no es de Pokémon X o Y.");return(s,CleanReference.Check(s));});}
+        try{read=await Task.Run(()=>{var s=Open(folder);Same(s);return(s,CleanReference.Check(s));});}
         catch{_cleanText.Text="Elige una copia limpia del juego.";throw;}
         var (session,check)=read;
         if(check.State==CleanState.Modified){_cleanText.Text="Esa copia de "+check.GameName+" no está limpia: "+check.Changed.Count+" tablas tienen cambios. Elige otra.";return;}
@@ -115,8 +118,8 @@ internal sealed class RomAnalysisPanel:UserControl
         _romText.Text="Comprobando…";_rom=null;Ready();
         try
         {
-            var (session,check)=await Task.Run(()=>{var s=Open(folder);if(!s.GameConfiguration.XY)throw new InvalidDataException("La carpeta no es de Pokémon X o Y.");return(s,CleanReference.Check(s));});
-            _rom=session;_romText.Text=(check.Game is null?"Pokémon X o Y (título sin identificar)":check.GameName)+(check.IsClean?" sin cambios en las tablas que se analizan":"")+": "+folder;Ready();
+            var (session,check)=await Task.Run(()=>{var s=Open(folder);Same(s);return(s,CleanReference.Check(s));});
+            _rom=session;_romText.Text=(check.Game is null?CleanReference.TextOf(_family)+" (título sin identificar)":check.GameName)+(check.IsClean?" sin cambios en las tablas que se analizan":"")+": "+folder;Ready();
         }
         catch{_romText.Text="Todavía no has elegido una ROM.";throw;}
     }

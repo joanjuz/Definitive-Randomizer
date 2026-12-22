@@ -12,8 +12,6 @@ namespace ThreeDS.Progressive.Services.RomAnalysis;
 internal static class AnalysisProfile
 {
     internal const string Source="rom-analysis";
-    /// <summary>A project only says it is X/Y, so the profile names both: the fingerprint of each clean table refuses the other game where they differ.</summary>
-    private static readonly string[] Games=["X","Y"];
     private static string App=>typeof(AnalysisProfile).Assembly.GetName().Version?.ToString()??"0";
 
     /// <summary>A profile that leaves a clean game with the values of the ROM in the chosen tables (all of them by default).</summary>
@@ -50,7 +48,7 @@ internal static class AnalysisProfile
         var made=ProfileV2FromHistory.FromProject(stage.Session().History,new(utcNow,name,Description:description)).Document;
         if(made.Coverage.Omitted.Length>0)throw new InvalidOperationException("Alguna regla no se pudo describir en el perfil: "+string.Join("; ",made.Coverage.Omitted.Select(o=>o.Reason)));
         made=ProfileEditing.Regenerate(made with {Seed=new(DrSeed.Scheme,ProfileV2.PerRun),Verifications=[]},utcNow);
-        made=made with {Target=made.Target with {Games=Games}};
+        made=made with {Target=made.Target with {Games=CleanReference.GamesOf(CleanReference.FamilyOf(clean)!)}};
         if(tables.Length==0)return ProfileEditing.Check(made);
         var values=Values(tables,made.Embedded);
         return ProfileEditing.Check(made with {Operations=[..values.Operations,..made.Operations],Embedded=values.Embedded,Provenance=new(Source)});
@@ -82,6 +80,6 @@ internal static class AnalysisProfile
         if(string.IsNullOrWhiteSpace(name))throw new InvalidOperationException("Escribe un nombre para el perfil.");
         string now=ProfileV2.Utc(utcNow);
         return ProfileEditing.Check(new(ProfileV2.Format,ProfileV2.Version,Guid.NewGuid().ToString("D"),name.Trim(),"",description,now,now,new("Definitive Randomizer",App),
-            new("3ds","XY",6,Games),new(App,[]),new(DrSeed.Scheme,ProfileV2.PerRun),values.Operations,values.Embedded,new("complete",[]),new("none"),new(Source),[],new("","","")));
+            new("3ds",report.Family,6,CleanReference.GamesOf(report.Family)),new(App,[]),new(DrSeed.Scheme,ProfileV2.PerRun),values.Operations,values.Embedded,new("complete",[]),new("none"),new(Source),[],new("","","")));
     }
 }
