@@ -133,7 +133,7 @@ internal static class ProfileNativeChecks
     {
         check(Profile3dsNative.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true,Kind:OperationTypeRegistry.NativePatch})&&
               Profile3dsNative.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsNative.Types.Order(StringComparer.Ordinal)),"Registry_EveryD4ATypeHasOneExecutor");
-        int executable=ProfileOperationRegistry.Default.All.Count(c=>c.Executable);
+        int executable=ProfileOperationRegistry.Default.All.Count(c=>c.Executable&&c.Platforms.Contains("3ds"));
         // 48 after D4-A; D4-B adds its seven (ProfileGameplayChecks) and D4-C its six (ProfileAddonChecks).
         check(executable==48+Profile3dsGameplay.Types.Length+Profile3dsAddons.Types.Length&&Profile3dsExecutors.Every.Distinct().Count()==Profile3dsExecutors.Every.Length,"Registry_48ExecutableTypesPlusD4BAndD4C ["+executable+"]");
         string[] later=["template.stats","patch.cro-recipes"];

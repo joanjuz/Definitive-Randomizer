@@ -254,14 +254,21 @@ internal static class Gen6PersistentItemsChecks
         foreach(string companion in new[]{"TypeChart","KingShield"})foreach(bool itemsFirst in new[]{false,true})
         {
             using var f=new Fixture(GameVersion.XY);var profile=Setup(f,false);string path=PathFor(f,"ExtractedRomFS/DllBattle.cro");
-            byte[] source=File.ReadAllBytes(path);string name=companion+"_"+(itemsFirst?"ItemsFirst":"CompanionFirst");
-            void Items()=>new GameGen6PersistentItemsService(f.Session,profile).Save(1,Enable(true));
+            // The type chart also credits DllBattle.cro in static.crr (P2.4), so this project carries a complete CRR of valid CROs.
+            const string field="ExtractedRomFS/DllField.cro",crrKey="ExtractedRomFS/.crr/static.crr";string crrPath=PathFor(f,crrKey);
+            File.WriteAllBytes(PathFor(f,field),CroIntegrityChecks.Cro(6));SyntheticCrr.Credit(f.Game.RomFS);
+            // The explicit profile pins every dependency: pin the CRR the project has now, original or already credited by the companion.
+            void Pin(){var pins=profile.Pins.ToDictionary(p=>p.Key,p=>p.Value);foreach(string key in new[]{field,crrKey})pins[key]=Hash(File.ReadAllBytes(PathFor(f,key)));profile=profile with{Pins=pins};}
+            bool Coherent(){byte[] crr=File.ReadAllBytes(crrPath);return CroIntegrity.RebuildCrr(crr,Directory.GetFiles(f.Game.RomFS,"*.cro").Select(File.ReadAllBytes).ToArray()).SequenceEqual(crr);}
+            byte[] source=File.ReadAllBytes(path),sourceCrr=File.ReadAllBytes(crrPath);check(Coherent(),"Gen6PersistentItems_CoexistenceStartsWithCoherentCrr_"+companion+itemsFirst);string name=companion+"_"+(itemsFirst?"ItemsFirst":"CompanionFirst");
+            void Items(){Pin();new GameGen6PersistentItemsService(f.Session,profile).Save(1,Enable(true));}
             void Companion()
             {
                 if(companion=="TypeChart")
                 {
                     var chart=new GameTypeChartService(f.Session);var values=chart.Read();values[17]=8;
                     var p=chart.Preview(values,repairCro:!itemsFirst);chart.Apply(p.File,p.Changes);
+                    check(Coherent()&&!File.ReadAllBytes(crrPath).SequenceEqual(sourceCrr),"Gen6PersistentItems_TypeChartCreditsCrr_"+name);
                 }
                 else
                 {
@@ -274,7 +281,7 @@ internal static class Gen6PersistentItemsChecks
             check(Gen6PersistentItemsPatcher.Inspect(both,profile.ShapeHash)==Gen6PersistentItemsPatcher.State.Installed
                 &&(companion=="TypeChart"?both[Gen6PersistentItemsPatcher.TypeChart+17]==8:both[Gen6PersistentItemsPatcher.KingShield+4]==0xFF)
                 &&CroIntegrity.Rebuild(both).SequenceEqual(both)&&ExactName(f),"Gen6PersistentItems_BothOrdersKeepCompanionAndValidCro_"+name);
-            var service=new GameGen6PersistentItemsService(f.Session,profile);var remove=service.Preview(Enable(false),[1]);service.Apply(remove);
+            Pin();var service=new GameGen6PersistentItemsService(f.Session,profile);var remove=service.Preview(Enable(false),[1]);service.Apply(remove);
             byte[] removed=File.ReadAllBytes(path);
             check(Gen6PersistentItemsPatcher.Inspect(removed,profile.ShapeHash)==Gen6PersistentItemsPatcher.State.Original
                 &&(companion=="TypeChart"?removed[Gen6PersistentItemsPatcher.TypeChart+17]==8:removed[Gen6PersistentItemsPatcher.KingShield+4]==0xFF),
@@ -282,7 +289,7 @@ internal static class Gen6PersistentItemsChecks
             var removal=f.Session.History.Read().Entries.Last();RestorePoints.Undo(f.Session.History,f.Session.ProjectRoot,removal.Id);
             check(File.ReadAllBytes(path).SequenceEqual(both),"Gen6PersistentItems_UndoRemovalRestoresBothPatches_"+name);
             foreach(var entry in operations.Reverse())RestorePoints.Undo(f.Session.History,f.Session.ProjectRoot,entry.Id);
-            check(File.ReadAllBytes(path).SequenceEqual(source)&&ExactName(f),"Gen6PersistentItems_LifoUndoRestoresExactSource_"+name);
+            check(File.ReadAllBytes(path).SequenceEqual(source)&&File.ReadAllBytes(crrPath).SequenceEqual(sourceCrr)&&Coherent()&&ExactName(f),"Gen6PersistentItems_LifoUndoRestoresExactSource_"+name);
         }
     }
 

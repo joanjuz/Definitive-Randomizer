@@ -142,7 +142,7 @@ internal static class ProfileAddonChecks
         ProfileNativeChecks.Registry(check);ProfileGameplayChecks.Registry(check);
         check(Profile3dsAddons.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true,Kind:OperationTypeRegistry.NativePatch})&&
               Profile3dsAddons.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsAddons.Types.Order(StringComparer.Ordinal)),"Registry_EveryD4CTypeHasOneExecutor");
-        int executable=ProfileOperationRegistry.Default.All.Count(c=>c.Executable);
+        int executable=ProfileOperationRegistry.Default.All.Count(c=>c.Executable&&c.Platforms.Contains("3ds"));
         check(executable==61&&Profile3dsExecutors.Every.Distinct().Count()==Profile3dsExecutors.Every.Length,"Registry_61ExecutableTypes ["+executable+"]");
         check(new[]{"template.stats","patch.cro-recipes"}.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),
             "Registry_StatsAndCroRecipesStayWithoutExecutor");
