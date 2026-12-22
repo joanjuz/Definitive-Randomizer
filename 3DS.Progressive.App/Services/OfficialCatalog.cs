@@ -60,6 +60,7 @@ internal sealed class OfficialCatalog
         [Gen6MoveReminderProfile.XTitleId]=("XY","X"),[0x0004000000055E00UL]=("XY","Y"),
         [RareCandyMultiUsePatch.OmegaRubyTitleId]=("ORAS","OR"),[RareCandyMultiUsePatch.AlphaSapphireTitleId]=("ORAS","AS"),
         [0x00040000001B5000UL]=("USUM","US"),[0x00040000001B5100UL]=("USUM","UM"),
+        [Switch.SwitchProfiles.TitleIdOf("SW")]=(Switch.SwitchProfiles.Family,"SW"),[Switch.SwitchProfiles.TitleIdOf("SH")]=(Switch.SwitchProfiles.Family,"SH"),
     };
     /// <summary>Operation types whose recorded result depends on the title inside the family (10 §3): a document with one serves one title.</summary>
     private static readonly IReadOnlyDictionary<string,IReadOnlyDictionary<string,string[]>> TitleBound=new Dictionary<string,IReadOnlyDictionary<string,string[]>>
@@ -199,7 +200,10 @@ internal sealed class OfficialCatalog
         ProfileOperationRegistry registry)
     {
         string where=profile.Key+"/"+family.Family;
-        if(!ProfileV2.Platforms["3ds"].TryGetValue(family.Family,out var spec))throw Fail("entry-invalid","Familia desconocida: "+where+".");
+        // A family belongs to one platform: 3ds (XY, ORAS, SM, USUM) or switch (SWSH).
+        string? platform=ProfileV2.Platforms.FirstOrDefault(p=>p.Value.ContainsKey(family.Family)).Key;
+        if(platform is null)throw Fail("entry-invalid","Familia desconocida: "+where+".");
+        var spec=ProfileV2.Platforms[platform][family.Family];
         if(family.Status==Complete&&family.Missing.Length!=0||family.Status==Reduced&&family.Missing.Length==0||family.Status is not (Complete or Reduced))
             throw Fail("reduced-invalid",where+": «complete» no lleva piezas ausentes y «reduced» las enumera (D-07).");
         foreach(string piece in family.Missing)Text(piece,1,200,"pieza ausente de "+where);
@@ -224,7 +228,7 @@ internal sealed class OfficialCatalog
             ProfileV2Document doc;
             try{doc=ProfileV2.Read(bytes,registry);}
             catch(ProfileV2Exception e){throw Fail("document-invalid","El lector estricto rechaza "+name+" ("+e.Code+"): "+e.Message);}
-            if(doc.Target.Platform!="3ds"||doc.Target.Family!=family.Family||!doc.Target.Games.SequenceEqual(spec.Games))
+            if(doc.Target.Platform!=platform||doc.Target.Family!=family.Family||!doc.Target.Games.SequenceEqual(spec.Games))
                 throw Fail("document-target",name+" debe declarar la familia "+family.Family+" con todos sus títulos: el título lo elige el manifiesto.");
             if(doc.Seed.Scheme!=DrSeed.Scheme||doc.Seed.Policy!=ProfileV2.PerRun)
                 throw Fail("seed-policy",name+" debe usar semilla dr-seed-1 «per-run» (D-02); fijarla es una acción del usuario.");
@@ -245,6 +249,8 @@ internal sealed class OfficialCatalog
                 throw Fail("title-policy",Why("Ultra Sol y Ultra Luna llevan un documento cada uno"));
             case "SM" when loaded.Count!=1:
                 throw Fail("title-policy",Why("Sol y Luna comparten un solo documento"));
+            case Switch.SwitchProfiles.Family when loaded.Count!=1:
+                throw Fail("title-policy",Why("Espada y Escudo comparten un solo documento"));
         }
         if(!TitleBound.TryGetValue(family.Family,out var bound))return;
         bool any=false;

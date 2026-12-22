@@ -26,7 +26,8 @@ public sealed record SwordShieldDataOptions(uint Seed,bool RemoveTradeEvolutions
     public IReadOnlyList<SwordShieldEvolutionRoute>? EvolutionTemplate {get;init;}
     // Move rules of the 3DS editor: status moves keep their category, Struggle (165) and Curse (174) stay. False keeps the earlier randomizer.
     public bool ClassicMoves {get;init;}
-    // «Modo Metrónomo» of the 3DS editor: Metronome 40 PP, Tackle 1 PP, every other move 0 PP.
+    // «Modo Metrónomo» of the 3DS editor: Metronome 40 PP, Tackle 1 PP, every other move 0 PP. In Level Up, every Pokémon with a list
+    // only learns Metronome at level 1 (earlier recipes never carry it in that section).
     public bool Metronome {get;init;}
     // SWSH events with the 3DS static/gift/trade options. Null keeps the earlier randomizer (any present species, ±20 % BST).
     public SwordShieldEventOptions? Event {get;init;}
@@ -164,6 +165,7 @@ public static class SwordShieldDataEditor
     }
     public static SwordShieldDataResult Randomize(SwordShieldDataSection section,IReadOnlyDictionary<string,byte[]> files,byte[] personal,SwordShieldDataOptions options)
     {
+        if(section==SwordShieldDataSection.Learnsets&&options.Metronome)return SwordShieldLearnsets.Metronome(files);
         if(section==SwordShieldDataSection.Learnsets&&options.LearnExtended)return SwordShieldLearnsets.Randomize(files,personal,options);
         if(section==SwordShieldDataSection.Evolutions&&options.EvolutionTemplate is {} template)return SwordShieldEvolutionTemplate.Apply(files,personal,template);
         if(section==SwordShieldDataSection.EggMoves)return SwordShieldEggMoves.Randomize(files,personal,options.Seed,options.EggMoves??new());

@@ -1,0 +1,1890 @@
+{
+  "format": "definitive-randomizer-profile",
+  "version": 2,
+  "id": "c2dff3dd-4dea-8226-9723-bafcb046163a",
+  "name": "Progressive Nuzlocke",
+  "author": "Definitive Randomizer",
+  "description": "Perfil oficial OF-04 (Espada/Escudo). Definitive Progressive para Nuzlocke (curva Suave): l\u00EDmites de nivel del jugador iguales a los de los jefes, experiencia al 150 % y movimientos y objetos de entrenador mejorados solo en los l\u00EDderes. Semilla nueva en cada ejecuci\u00F3n.",
+  "createdUtc": "2026-12-22T00:00:00Z",
+  "modifiedUtc": "2026-12-22T00:00:00Z",
+  "generator": {
+    "name": "Definitive Randomizer",
+    "version": "2026.12-of10"
+  },
+  "target": {
+    "platform": "switch",
+    "family": "SWSH",
+    "generation": 8,
+    "games": [
+      "SW",
+      "SH"
+    ]
+  },
+  "compatibility": {
+    "minApp": "1.1.0-preview.8",
+    "algorithms": {
+      "nx.data.random": 1,
+      "nx.gameplay.random": 1,
+      "nx.runtime.affection": 1,
+      "nx.runtime.options": 1,
+      "nx.runtime.remove": 1,
+      "nx.runtime.trade-any": 1
+    }
+  },
+  "seed": {
+    "scheme": "dr-seed-1",
+    "policy": "per-run"
+  },
+  "operations": [
+    {
+      "id": "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+      "type": "nx.data.random",
+      "algo": "nx.data.random@1",
+      "title": "Evoluciones sin intercambio",
+      "config": {
+        "parameters": {
+          "Section": 2,
+          "Options": {
+            "Seed": 0,
+            "RemoveTradeEvolutions": false,
+            "CompatibilityPercent": 50,
+            "RandomTypes": true,
+            "RandomCategories": true,
+            "SimilarBst": false,
+            "ThreeStageStarters": false,
+            "SpecialShopsOnly": false,
+            "SpecialShopEntries": null,
+            "StarterEntries": null,
+            "Evolution": {
+              "Operation": 3,
+              "SimilarBst": false,
+              "SameGrowth": false,
+              "SharedType": false,
+              "Legends": true,
+              "Mythicals": true,
+              "Species": true,
+              "BstTolerance": 30,
+              "Trade": false,
+              "TradeLevel": 37,
+              "Friendship": false,
+              "FriendshipLevel": 20,
+              "Special": false,
+              "SpecialLevel": 35
+            },
+            "EvolutionTemplate": null,
+            "ClassicMoves": false,
+            "Metronome": false,
+            "Event": null,
+            "Machines": null,
+            "Shops": null,
+            "Items": null,
+            "EggMoves": null,
+            "LearnStabPercent": -1,
+            "LearnExpandTo": 0,
+            "LearnStartWithFour": false,
+            "LearnSpreadTo": 0,
+            "LearnExcludeFixedDamage": false
+          },
+          "Edits": null,
+          "Scope": null
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "B6122E8077E46B6EAE120FEF031188D8C5B7C90B630EB446F1BEB1428E9B1420"
+    },
+    {
+      "id": "20a62438-f90d-8d53-b4c0-474716c835e4",
+      "type": "nx.data.random",
+      "algo": "nx.data.random@1",
+      "title": "Movimientos por nivel",
+      "config": {
+        "parameters": {
+          "Section": 1,
+          "Options": {
+            "Seed": 0,
+            "RemoveTradeEvolutions": false,
+            "CompatibilityPercent": 50,
+            "RandomTypes": true,
+            "RandomCategories": true,
+            "SimilarBst": false,
+            "ThreeStageStarters": false,
+            "SpecialShopsOnly": false,
+            "SpecialShopEntries": null,
+            "StarterEntries": null,
+            "Evolution": null,
+            "EvolutionTemplate": null,
+            "ClassicMoves": false,
+            "Metronome": false,
+            "Event": null,
+            "Machines": null,
+            "Shops": null,
+            "Items": null,
+            "EggMoves": null,
+            "LearnStabPercent": 50,
+            "LearnExpandTo": 0,
+            "LearnStartWithFour": true,
+            "LearnSpreadTo": 60,
+            "LearnExcludeFixedDamage": true
+          },
+          "Edits": null,
+          "Scope": null
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "8B97C65EA84DAC1700AEF5F468FF2BA875BBF6D83532276696D7F53A88C6B63A"
+    },
+    {
+      "id": "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+      "type": "nx.data.random",
+      "algo": "nx.data.random@1",
+      "title": "Movimientos huevo",
+      "config": {
+        "parameters": {
+          "Section": 10,
+          "Options": {
+            "Seed": 0,
+            "RemoveTradeEvolutions": false,
+            "CompatibilityPercent": 50,
+            "RandomTypes": true,
+            "RandomCategories": true,
+            "SimilarBst": false,
+            "ThreeStageStarters": false,
+            "SpecialShopsOnly": false,
+            "SpecialShopEntries": null,
+            "StarterEntries": null,
+            "Evolution": null,
+            "EvolutionTemplate": null,
+            "ClassicMoves": false,
+            "Metronome": false,
+            "Event": null,
+            "Machines": null,
+            "Shops": null,
+            "Items": null,
+            "EggMoves": {
+              "Expand": false,
+              "Count": 18,
+              "Stab": true,
+              "StabPercent": 50,
+              "Entries": null
+            },
+            "LearnStabPercent": -1,
+            "LearnExpandTo": 0,
+            "LearnStartWithFour": false,
+            "LearnSpreadTo": 0,
+            "LearnExcludeFixedDamage": false
+          },
+          "Edits": null,
+          "Scope": null
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "1A32023DC150ACE4D2DACAA7B5653066976E8515E6473EBF7DD7E381739B91B0"
+    },
+    {
+      "id": "f5c777cf-a57a-8807-8144-9a43864af934",
+      "type": "nx.data.random",
+      "algo": "nx.data.random@1",
+      "title": "Compatibilidad de MT, DT y tutores con los movimientos aprendidos",
+      "config": {
+        "parameters": {
+          "Section": 3,
+          "Options": {
+            "Seed": 0,
+            "RemoveTradeEvolutions": false,
+            "CompatibilityPercent": 50,
+            "RandomTypes": true,
+            "RandomCategories": true,
+            "SimilarBst": false,
+            "ThreeStageStarters": false,
+            "SpecialShopsOnly": false,
+            "SpecialShopEntries": null,
+            "StarterEntries": null,
+            "Evolution": null,
+            "EvolutionTemplate": null,
+            "ClassicMoves": false,
+            "Metronome": false,
+            "Event": null,
+            "Machines": {
+              "Random": false,
+              "Sanity": true,
+              "Follow": true,
+              "TutorSanity": true,
+              "TutorFollow": true
+            },
+            "Shops": null,
+            "Items": null,
+            "EggMoves": null,
+            "LearnStabPercent": -1,
+            "LearnExpandTo": 0,
+            "LearnStartWithFour": false,
+            "LearnSpreadTo": 0,
+            "LearnExcludeFixedDamage": false
+          },
+          "Edits": null,
+          "Scope": null
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "E5C3820B16FF00288DE1C13A3ACD3FDD6B701FD46B9AC12D807CFCB22444737C"
+    },
+    {
+      "id": "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+      "type": "nx.data.random",
+      "algo": "nx.data.random@1",
+      "title": "Pok\u00E9mon est\u00E1ticos",
+      "config": {
+        "parameters": {
+          "Section": 6,
+          "Options": {
+            "Seed": 0,
+            "RemoveTradeEvolutions": false,
+            "CompatibilityPercent": 50,
+            "RandomTypes": true,
+            "RandomCategories": true,
+            "SimilarBst": false,
+            "ThreeStageStarters": false,
+            "SpecialShopsOnly": false,
+            "SpecialShopEntries": null,
+            "StarterEntries": null,
+            "Evolution": null,
+            "EvolutionTemplate": null,
+            "ClassicMoves": false,
+            "Metronome": false,
+            "Event": {
+              "Species": true,
+              "Generations": 510,
+              "Legends": false,
+              "Mythicals": false,
+              "SimilarBst": true,
+              "BstTolerance": 30,
+              "LegendToLegend": true,
+              "NoLegendGifts": true,
+              "BasicStarter": true,
+              "ScaleLevels": false,
+              "LevelScale": 100,
+              "LevelFlat": 0,
+              "Forms": {
+                "Random": true,
+                "Regional": true,
+                "Battle": false
+              },
+              "ProtectStoryLegends": true
+            },
+            "Machines": null,
+            "Shops": null,
+            "Items": null,
+            "EggMoves": null,
+            "LearnStabPercent": -1,
+            "LearnExpandTo": 0,
+            "LearnStartWithFour": false,
+            "LearnSpreadTo": 0,
+            "LearnExcludeFixedDamage": false
+          },
+          "Edits": null,
+          "Scope": null
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "601A56BDDB5039890D42A8BAF1916D194664D0D134958A1BA6151E0DDDF1B833"
+    },
+    {
+      "id": "d756b7fd-3a53-8b9d-a205-320072a6950a",
+      "type": "nx.data.random",
+      "algo": "nx.data.random@1",
+      "title": "Pok\u00E9mon regalados e iniciales",
+      "config": {
+        "parameters": {
+          "Section": 7,
+          "Options": {
+            "Seed": 0,
+            "RemoveTradeEvolutions": false,
+            "CompatibilityPercent": 50,
+            "RandomTypes": true,
+            "RandomCategories": true,
+            "SimilarBst": false,
+            "ThreeStageStarters": false,
+            "SpecialShopsOnly": false,
+            "SpecialShopEntries": null,
+            "StarterEntries": null,
+            "Evolution": null,
+            "EvolutionTemplate": null,
+            "ClassicMoves": false,
+            "Metronome": false,
+            "Event": {
+              "Species": true,
+              "Generations": 510,
+              "Legends": false,
+              "Mythicals": false,
+              "SimilarBst": true,
+              "BstTolerance": 30,
+              "LegendToLegend": true,
+              "NoLegendGifts": true,
+              "BasicStarter": true,
+              "ScaleLevels": false,
+              "LevelScale": 100,
+              "LevelFlat": 0,
+              "Forms": {
+                "Random": true,
+                "Regional": true,
+                "Battle": false
+              },
+              "ProtectStoryLegends": true
+            },
+            "Machines": null,
+            "Shops": null,
+            "Items": null,
+            "EggMoves": null,
+            "LearnStabPercent": -1,
+            "LearnExpandTo": 0,
+            "LearnStartWithFour": false,
+            "LearnSpreadTo": 0,
+            "LearnExcludeFixedDamage": false
+          },
+          "Edits": null,
+          "Scope": null
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "69CC99DA19C852683FCCAC03FDDC15D155EE10BF3B5C5CC65FEF54084EA408DB"
+    },
+    {
+      "id": "9491d920-b039-8a65-83b8-2df9dedde9c5",
+      "type": "nx.data.random",
+      "algo": "nx.data.random@1",
+      "title": "Intercambios del juego",
+      "config": {
+        "parameters": {
+          "Section": 8,
+          "Options": {
+            "Seed": 0,
+            "RemoveTradeEvolutions": false,
+            "CompatibilityPercent": 50,
+            "RandomTypes": true,
+            "RandomCategories": true,
+            "SimilarBst": false,
+            "ThreeStageStarters": false,
+            "SpecialShopsOnly": false,
+            "SpecialShopEntries": null,
+            "StarterEntries": null,
+            "Evolution": null,
+            "EvolutionTemplate": null,
+            "ClassicMoves": false,
+            "Metronome": false,
+            "Event": {
+              "Species": true,
+              "Generations": 510,
+              "Legends": false,
+              "Mythicals": false,
+              "SimilarBst": true,
+              "BstTolerance": 30,
+              "LegendToLegend": true,
+              "NoLegendGifts": true,
+              "BasicStarter": true,
+              "ScaleLevels": false,
+              "LevelScale": 100,
+              "LevelFlat": 0,
+              "Forms": {
+                "Random": true,
+                "Regional": true,
+                "Battle": false
+              },
+              "ProtectStoryLegends": true
+            },
+            "Machines": null,
+            "Shops": null,
+            "Items": null,
+            "EggMoves": null,
+            "LearnStabPercent": -1,
+            "LearnExpandTo": 0,
+            "LearnStartWithFour": false,
+            "LearnSpreadTo": 0,
+            "LearnExcludeFixedDamage": false
+          },
+          "Edits": null,
+          "Scope": null
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "41301F3183610637258128784234D70EDE365AAED4BB45BE135A3520D4C1B54D"
+    },
+    {
+      "id": "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+      "type": "nx.gameplay.random",
+      "algo": "nx.gameplay.random@1",
+      "title": "Salvajes con BST progresivo",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Trainers": false,
+          "VisibleEncounters": true,
+          "HiddenEncounters": true,
+          "VisibleItems": false,
+          "HiddenItems": false,
+          "SimilarBst": true,
+          "FieldTms": false,
+          "TrainerExtras": null,
+          "SpeciesFilter": {
+            "Generations": 510,
+            "Legends": false,
+            "Mythicals": false
+          },
+          "Forms": {
+            "Random": true,
+            "Regional": true,
+            "Battle": false
+          },
+          "Raids": null,
+          "RaidRewards": null,
+          "WildLevelPercent": null,
+          "Adventures": null,
+          "MovePower": null,
+          "WorldScope": null,
+          "TrainerScope": null,
+          "FillEmptyEncounters": false,
+          "EmptyMinLevel": 1,
+          "EmptyMaxLevel": 5,
+          "ProgressiveBst": true,
+          "BstRanges": [
+            {
+              "MinLevel": 1,
+              "MaxLevel": 10,
+              "MinBst": 180,
+              "MaxBst": 300,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 11,
+              "MaxLevel": 20,
+              "MinBst": 200,
+              "MaxBst": 360,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 21,
+              "MaxLevel": 30,
+              "MinBst": 260,
+              "MaxBst": 430,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 31,
+              "MaxLevel": 40,
+              "MinBst": 300,
+              "MaxBst": 480,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 41,
+              "MaxLevel": 50,
+              "MinBst": 340,
+              "MaxBst": 530,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 51,
+              "MaxLevel": 100,
+              "MinBst": 380,
+              "MaxBst": 640,
+              "FullRandom": false
+            }
+          ],
+          "RandomizeTrainerSpecies": true,
+          "TrainerRules": {
+            "DoubleBattleChance": 0,
+            "IncludeMachines": false,
+            "ItemModes": [],
+            "BetterMovesets": false,
+            "StrongestAttackStat": false,
+            "MixedTolerance": 15,
+            "PreferStab": true,
+            "AllowStatus": true,
+            "MinMovePower": 0,
+            "SmartItems": false,
+            "SmartItemMode": 2,
+            "LevelPercent": 100,
+            "StoryScaling": false,
+            "StoryGap": 2,
+            "BannedMoves": [],
+            "Levels": [],
+            "MoveRules": [],
+            "BetterScope": null,
+            "StrongScope": null,
+            "PowerScope": null,
+            "SmartItemScope": null,
+            "NeedsMoves": false
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "647190F2FA4C84963C12501447976853C69AF831F1562420254FC78AE45BAD01"
+    },
+    {
+      "id": "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+      "type": "nx.gameplay.random",
+      "algo": "nx.gameplay.random@1",
+      "title": "Entrenadores con BST, niveles y potencia progresivos",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Trainers": true,
+          "VisibleEncounters": false,
+          "HiddenEncounters": false,
+          "VisibleItems": false,
+          "HiddenItems": false,
+          "SimilarBst": true,
+          "FieldTms": false,
+          "TrainerExtras": {
+            "TypeTheme": false,
+            "SixPokemon": false,
+            "ForceFullyEvolved": true,
+            "EvolveLevel": 45,
+            "MaxIVs": true,
+            "RandomAbilities": true,
+            "RandomItems": true,
+            "NoFixedDamage": true,
+            "MaxAI": true,
+            "RandomShinies": true,
+            "ShinyChance": 3,
+            "RandomClass": false,
+            "IgnoreSpecialClasses": true,
+            "NoGigantamax": false,
+            "NoDynamax": false,
+            "RandomNatures": false,
+            "RandomEvs": false,
+            "NeedsEvolutions": true,
+            "NeedsMoves": true
+          },
+          "SpeciesFilter": {
+            "Generations": 510,
+            "Legends": false,
+            "Mythicals": false
+          },
+          "Forms": {
+            "Random": true,
+            "Regional": true,
+            "Battle": false
+          },
+          "Raids": null,
+          "RaidRewards": null,
+          "WildLevelPercent": null,
+          "Adventures": null,
+          "MovePower": {
+            "Ranges": [
+              {
+                "MinLevel": 1,
+                "MaxLevel": 10,
+                "MinPower": 1,
+                "MaxPower": 50
+              },
+              {
+                "MinLevel": 11,
+                "MaxLevel": 16,
+                "MinPower": 1,
+                "MaxPower": 60
+              },
+              {
+                "MinLevel": 17,
+                "MaxLevel": 23,
+                "MinPower": 1,
+                "MaxPower": 70
+              },
+              {
+                "MinLevel": 24,
+                "MaxLevel": 30,
+                "MinPower": 1,
+                "MaxPower": 80
+              },
+              {
+                "MinLevel": 31,
+                "MaxLevel": 37,
+                "MinPower": 1,
+                "MaxPower": 90
+              },
+              {
+                "MinLevel": 38,
+                "MaxLevel": 47,
+                "MinPower": 1,
+                "MaxPower": 100
+              },
+              {
+                "MinLevel": 48,
+                "MaxLevel": 52,
+                "MinPower": 1,
+                "MaxPower": 110
+              },
+              {
+                "MinLevel": 53,
+                "MaxLevel": 65,
+                "MinPower": 1,
+                "MaxPower": 130
+              },
+              {
+                "MinLevel": 66,
+                "MaxLevel": 78,
+                "MinPower": 1,
+                "MaxPower": 150
+              },
+              {
+                "MinLevel": 79,
+                "MaxLevel": 100,
+                "MinPower": 1,
+                "MaxPower": 250
+              }
+            ],
+            "GuaranteeOffensive": true
+          },
+          "WorldScope": null,
+          "TrainerScope": null,
+          "FillEmptyEncounters": false,
+          "EmptyMinLevel": 1,
+          "EmptyMaxLevel": 5,
+          "ProgressiveBst": true,
+          "BstRanges": [
+            {
+              "MinLevel": 1,
+              "MaxLevel": 10,
+              "MinBst": 180,
+              "MaxBst": 300,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 11,
+              "MaxLevel": 20,
+              "MinBst": 200,
+              "MaxBst": 360,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 21,
+              "MaxLevel": 30,
+              "MinBst": 260,
+              "MaxBst": 430,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 31,
+              "MaxLevel": 40,
+              "MinBst": 300,
+              "MaxBst": 480,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 41,
+              "MaxLevel": 50,
+              "MinBst": 340,
+              "MaxBst": 530,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 51,
+              "MaxLevel": 100,
+              "MinBst": 380,
+              "MaxBst": 640,
+              "FullRandom": false
+            }
+          ],
+          "RandomizeTrainerSpecies": true,
+          "TrainerRules": {
+            "DoubleBattleChance": 0,
+            "IncludeMachines": true,
+            "ItemModes": [],
+            "BetterMovesets": true,
+            "StrongestAttackStat": true,
+            "MixedTolerance": 15,
+            "PreferStab": true,
+            "AllowStatus": true,
+            "MinMovePower": 1,
+            "SmartItems": true,
+            "SmartItemMode": 1,
+            "LevelPercent": 100,
+            "StoryScaling": true,
+            "StoryGap": 3,
+            "BannedMoves": [],
+            "Levels": [],
+            "MoveRules": [],
+            "BetterScope": [
+              32,
+              36,
+              37,
+              66,
+              77,
+              78,
+              107,
+              108,
+              109,
+              110,
+              111,
+              112,
+              135,
+              136,
+              144,
+              146,
+              147,
+              148,
+              164,
+              210,
+              211,
+              212,
+              213,
+              217,
+              218,
+              219,
+              220,
+              258,
+              259,
+              260,
+              261,
+              262,
+              263,
+              264,
+              265,
+              266,
+              267,
+              288,
+              289,
+              293,
+              344,
+              345,
+              346,
+              347,
+              348,
+              349,
+              357,
+              358,
+              363,
+              364,
+              365,
+              387,
+              388,
+              389,
+              390,
+              391,
+              392,
+              393,
+              394,
+              395,
+              413
+            ],
+            "StrongScope": [
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              32,
+              36,
+              37,
+              66,
+              77,
+              78,
+              107,
+              108,
+              109,
+              110,
+              111,
+              112,
+              121,
+              122,
+              123,
+              124,
+              125,
+              126,
+              127,
+              128,
+              129,
+              130,
+              131,
+              132,
+              133,
+              134,
+              135,
+              136,
+              138,
+              143,
+              144,
+              145,
+              146,
+              147,
+              148,
+              149,
+              153,
+              154,
+              155,
+              156,
+              157,
+              158,
+              164,
+              175,
+              189,
+              190,
+              191,
+              192,
+              193,
+              195,
+              196,
+              197,
+              198,
+              199,
+              202,
+              203,
+              204,
+              210,
+              211,
+              212,
+              213,
+              214,
+              215,
+              216,
+              217,
+              218,
+              219,
+              220,
+              221,
+              222,
+              223,
+              224,
+              225,
+              226,
+              227,
+              228,
+              229,
+              230,
+              231,
+              232,
+              233,
+              234,
+              235,
+              236,
+              237,
+              238,
+              239,
+              240,
+              248,
+              249,
+              250,
+              251,
+              252,
+              253,
+              254,
+              255,
+              256,
+              257,
+              258,
+              259,
+              260,
+              261,
+              262,
+              263,
+              264,
+              265,
+              266,
+              267,
+              268,
+              269,
+              288,
+              289,
+              293,
+              312,
+              313,
+              314,
+              315,
+              316,
+              317,
+              318,
+              319,
+              320,
+              321,
+              322,
+              323,
+              328,
+              329,
+              330,
+              339,
+              340,
+              341,
+              342,
+              343,
+              344,
+              345,
+              346,
+              347,
+              348,
+              349,
+              350,
+              351,
+              352,
+              353,
+              354,
+              355,
+              356,
+              357,
+              358,
+              359,
+              360,
+              361,
+              362,
+              363,
+              364,
+              365,
+              368,
+              369,
+              371,
+              372,
+              373,
+              374,
+              375,
+              376,
+              377,
+              378,
+              379,
+              380,
+              381,
+              382,
+              383,
+              384,
+              385,
+              386,
+              387,
+              388,
+              389,
+              390,
+              391,
+              392,
+              393,
+              394,
+              395,
+              396,
+              397,
+              413,
+              414,
+              415,
+              416,
+              417,
+              418,
+              419,
+              420,
+              429,
+              430,
+              431,
+              432,
+              433,
+              434
+            ],
+            "PowerScope": null,
+            "SmartItemScope": [
+              32,
+              36,
+              37,
+              66,
+              77,
+              78,
+              107,
+              108,
+              109,
+              110,
+              111,
+              112,
+              135,
+              136,
+              144,
+              146,
+              147,
+              148,
+              164,
+              210,
+              211,
+              212,
+              213,
+              217,
+              218,
+              219,
+              220,
+              258,
+              259,
+              260,
+              261,
+              262,
+              263,
+              264,
+              265,
+              266,
+              267,
+              288,
+              289,
+              293,
+              344,
+              345,
+              346,
+              347,
+              348,
+              349,
+              357,
+              358,
+              363,
+              364,
+              365,
+              387,
+              388,
+              389,
+              390,
+              391,
+              392,
+              393,
+              394,
+              395,
+              413
+            ],
+            "NeedsMoves": true
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "CB6F3365F5AF62DB6E8435105632A92121B7F44BB21C9D7F737E1D3FEE99A17A"
+    },
+    {
+      "id": "55ccfca4-e637-8cc6-9163-40e1ab06c01b",
+      "type": "nx.gameplay.random",
+      "algo": "nx.gameplay.random@1",
+      "title": "Entrenadores sin Dinamax ni Gigamax",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Trainers": true,
+          "VisibleEncounters": false,
+          "HiddenEncounters": false,
+          "VisibleItems": false,
+          "HiddenItems": false,
+          "SimilarBst": true,
+          "FieldTms": false,
+          "TrainerExtras": {
+            "TypeTheme": false,
+            "SixPokemon": false,
+            "ForceFullyEvolved": false,
+            "EvolveLevel": 50,
+            "MaxIVs": false,
+            "RandomAbilities": false,
+            "RandomItems": false,
+            "NoFixedDamage": false,
+            "MaxAI": false,
+            "RandomShinies": false,
+            "ShinyChance": 3,
+            "RandomClass": false,
+            "IgnoreSpecialClasses": true,
+            "NoGigantamax": false,
+            "NoDynamax": true,
+            "RandomNatures": false,
+            "RandomEvs": false,
+            "NeedsEvolutions": false,
+            "NeedsMoves": false
+          },
+          "SpeciesFilter": {
+            "Generations": 510,
+            "Legends": false,
+            "Mythicals": false
+          },
+          "Forms": {
+            "Random": true,
+            "Regional": true,
+            "Battle": false
+          },
+          "Raids": null,
+          "RaidRewards": null,
+          "WildLevelPercent": null,
+          "Adventures": null,
+          "MovePower": null,
+          "WorldScope": null,
+          "TrainerScope": null,
+          "FillEmptyEncounters": false,
+          "EmptyMinLevel": 1,
+          "EmptyMaxLevel": 5,
+          "ProgressiveBst": false,
+          "BstRanges": [
+            {
+              "MinLevel": 1,
+              "MaxLevel": 10,
+              "MinBst": 180,
+              "MaxBst": 320,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 11,
+              "MaxLevel": 20,
+              "MinBst": 220,
+              "MaxBst": 380,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 21,
+              "MaxLevel": 30,
+              "MinBst": 280,
+              "MaxBst": 450,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 31,
+              "MaxLevel": 40,
+              "MinBst": 340,
+              "MaxBst": 520,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 41,
+              "MaxLevel": 50,
+              "MinBst": 400,
+              "MaxBst": 580,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 51,
+              "MaxLevel": 100,
+              "MinBst": 480,
+              "MaxBst": 680,
+              "FullRandom": false
+            }
+          ],
+          "RandomizeTrainerSpecies": false,
+          "TrainerRules": {
+            "DoubleBattleChance": 0,
+            "IncludeMachines": false,
+            "ItemModes": [],
+            "BetterMovesets": false,
+            "StrongestAttackStat": false,
+            "MixedTolerance": 15,
+            "PreferStab": true,
+            "AllowStatus": true,
+            "MinMovePower": 0,
+            "SmartItems": false,
+            "SmartItemMode": 2,
+            "LevelPercent": 100,
+            "StoryScaling": false,
+            "StoryGap": 2,
+            "BannedMoves": [],
+            "Levels": [],
+            "MoveRules": [],
+            "BetterScope": null,
+            "StrongScope": null,
+            "PowerScope": null,
+            "SmartItemScope": null,
+            "NeedsMoves": false
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "F7876CF3163845E32E56D9112D2CBF00DBCAA8DB66B445B13CBF7C655E3CFD8B"
+    },
+    {
+      "id": "34faa77f-9755-87a6-995a-0e4d0c9ecc28",
+      "type": "nx.data.random",
+      "algo": "nx.data.random@1",
+      "title": "Tiendas especiales",
+      "config": {
+        "parameters": {
+          "Section": 5,
+          "Options": {
+            "Seed": 0,
+            "RemoveTradeEvolutions": false,
+            "CompatibilityPercent": 50,
+            "RandomTypes": true,
+            "RandomCategories": true,
+            "SimilarBst": false,
+            "ThreeStageStarters": false,
+            "SpecialShopsOnly": true,
+            "SpecialShopEntries": null,
+            "StarterEntries": null,
+            "Evolution": null,
+            "EvolutionTemplate": null,
+            "ClassicMoves": false,
+            "Metronome": false,
+            "Event": null,
+            "Machines": null,
+            "Shops": {
+              "Random": true,
+              "ProtectX": true,
+              "BanCapsule": false
+            },
+            "Items": null,
+            "EggMoves": null,
+            "LearnStabPercent": -1,
+            "LearnExpandTo": 0,
+            "LearnStartWithFour": false,
+            "LearnSpreadTo": 0,
+            "LearnExcludeFixedDamage": false
+          },
+          "Edits": null,
+          "Scope": null
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "A50D2D68812F0B750C11838BFF6A8FC520F4037A3EF7027CBA0CC75C135D1580"
+    },
+    {
+      "id": "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+      "type": "nx.gameplay.random",
+      "algo": "nx.gameplay.random@1",
+      "title": "Objetos y MT del suelo",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Trainers": false,
+          "VisibleEncounters": false,
+          "HiddenEncounters": false,
+          "VisibleItems": true,
+          "HiddenItems": true,
+          "SimilarBst": true,
+          "FieldTms": true,
+          "TrainerExtras": null,
+          "SpeciesFilter": null,
+          "Forms": null,
+          "Raids": null,
+          "RaidRewards": null,
+          "WildLevelPercent": null,
+          "Adventures": null,
+          "MovePower": null,
+          "WorldScope": null,
+          "TrainerScope": null,
+          "FillEmptyEncounters": false,
+          "EmptyMinLevel": 1,
+          "EmptyMaxLevel": 5,
+          "ProgressiveBst": false,
+          "BstRanges": [
+            {
+              "MinLevel": 1,
+              "MaxLevel": 10,
+              "MinBst": 180,
+              "MaxBst": 320,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 11,
+              "MaxLevel": 20,
+              "MinBst": 220,
+              "MaxBst": 380,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 21,
+              "MaxLevel": 30,
+              "MinBst": 280,
+              "MaxBst": 450,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 31,
+              "MaxLevel": 40,
+              "MinBst": 340,
+              "MaxBst": 520,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 41,
+              "MaxLevel": 50,
+              "MinBst": 400,
+              "MaxBst": 580,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 51,
+              "MaxLevel": 100,
+              "MinBst": 480,
+              "MaxBst": 680,
+              "FullRandom": false
+            }
+          ],
+          "RandomizeTrainerSpecies": true,
+          "TrainerRules": {
+            "DoubleBattleChance": 0,
+            "IncludeMachines": false,
+            "ItemModes": [],
+            "BetterMovesets": false,
+            "StrongestAttackStat": false,
+            "MixedTolerance": 15,
+            "PreferStab": true,
+            "AllowStatus": true,
+            "MinMovePower": 0,
+            "SmartItems": false,
+            "SmartItemMode": 2,
+            "LevelPercent": 100,
+            "StoryScaling": false,
+            "StoryGap": 2,
+            "BannedMoves": [],
+            "Levels": [],
+            "MoveRules": [],
+            "BetterScope": null,
+            "StrongScope": null,
+            "PowerScope": null,
+            "SmartItemScope": null,
+            "NeedsMoves": false
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "3713DCD0D1DC82185F9F6FA91DE968215D36CEFD21469C80EC93C7206685CA28"
+    },
+    {
+      "id": "f2bd7603-9e3c-8dfb-9b63-68571c3a7660",
+      "type": "nx.gameplay.random",
+      "algo": "nx.gameplay.random@1",
+      "title": "Incursiones Dinamax y sus recompensas",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Trainers": false,
+          "VisibleEncounters": false,
+          "HiddenEncounters": false,
+          "VisibleItems": false,
+          "HiddenItems": false,
+          "SimilarBst": true,
+          "FieldTms": false,
+          "TrainerExtras": null,
+          "SpeciesFilter": null,
+          "Forms": null,
+          "Raids": {
+            "SimilarBst": true,
+            "Legends": false
+          },
+          "RaidRewards": {
+            "Randomize": true,
+            "NoExpCandies": false
+          },
+          "WildLevelPercent": null,
+          "Adventures": null,
+          "MovePower": null,
+          "WorldScope": null,
+          "TrainerScope": null,
+          "FillEmptyEncounters": false,
+          "EmptyMinLevel": 1,
+          "EmptyMaxLevel": 5,
+          "ProgressiveBst": false,
+          "BstRanges": [
+            {
+              "MinLevel": 1,
+              "MaxLevel": 10,
+              "MinBst": 180,
+              "MaxBst": 320,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 11,
+              "MaxLevel": 20,
+              "MinBst": 220,
+              "MaxBst": 380,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 21,
+              "MaxLevel": 30,
+              "MinBst": 280,
+              "MaxBst": 450,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 31,
+              "MaxLevel": 40,
+              "MinBst": 340,
+              "MaxBst": 520,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 41,
+              "MaxLevel": 50,
+              "MinBst": 400,
+              "MaxBst": 580,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 51,
+              "MaxLevel": 100,
+              "MinBst": 480,
+              "MaxBst": 680,
+              "FullRandom": false
+            }
+          ],
+          "RandomizeTrainerSpecies": true,
+          "TrainerRules": {
+            "DoubleBattleChance": 0,
+            "IncludeMachines": false,
+            "ItemModes": [],
+            "BetterMovesets": false,
+            "StrongestAttackStat": false,
+            "MixedTolerance": 15,
+            "PreferStab": true,
+            "AllowStatus": true,
+            "MinMovePower": 0,
+            "SmartItems": false,
+            "SmartItemMode": 2,
+            "LevelPercent": 100,
+            "StoryScaling": false,
+            "StoryGap": 2,
+            "BannedMoves": [],
+            "Levels": [],
+            "MoveRules": [],
+            "BetterScope": null,
+            "StrongScope": null,
+            "PowerScope": null,
+            "SmartItemScope": null,
+            "NeedsMoves": false
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "CAF7A01206CEBF406A3E8971AF974FB7DBD4FBA317925013E735351F6FFC9833"
+    },
+    {
+      "id": "801a6c2f-5d80-857a-8af2-185e47ff9ec1",
+      "type": "nx.gameplay.random",
+      "algo": "nx.gameplay.random@1",
+      "title": "Aventuras Dinamax",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Trainers": false,
+          "VisibleEncounters": false,
+          "HiddenEncounters": false,
+          "VisibleItems": false,
+          "HiddenItems": false,
+          "SimilarBst": true,
+          "FieldTms": false,
+          "TrainerExtras": null,
+          "SpeciesFilter": null,
+          "Forms": null,
+          "Raids": null,
+          "RaidRewards": null,
+          "WildLevelPercent": null,
+          "Adventures": {
+            "SimilarBst": true
+          },
+          "MovePower": null,
+          "WorldScope": null,
+          "TrainerScope": null,
+          "FillEmptyEncounters": false,
+          "EmptyMinLevel": 1,
+          "EmptyMaxLevel": 5,
+          "ProgressiveBst": false,
+          "BstRanges": [
+            {
+              "MinLevel": 1,
+              "MaxLevel": 10,
+              "MinBst": 180,
+              "MaxBst": 320,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 11,
+              "MaxLevel": 20,
+              "MinBst": 220,
+              "MaxBst": 380,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 21,
+              "MaxLevel": 30,
+              "MinBst": 280,
+              "MaxBst": 450,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 31,
+              "MaxLevel": 40,
+              "MinBst": 340,
+              "MaxBst": 520,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 41,
+              "MaxLevel": 50,
+              "MinBst": 400,
+              "MaxBst": 580,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 51,
+              "MaxLevel": 100,
+              "MinBst": 480,
+              "MaxBst": 680,
+              "FullRandom": false
+            }
+          ],
+          "RandomizeTrainerSpecies": true,
+          "TrainerRules": {
+            "DoubleBattleChance": 0,
+            "IncludeMachines": false,
+            "ItemModes": [],
+            "BetterMovesets": false,
+            "StrongestAttackStat": false,
+            "MixedTolerance": 15,
+            "PreferStab": true,
+            "AllowStatus": true,
+            "MinMovePower": 0,
+            "SmartItems": false,
+            "SmartItemMode": 2,
+            "LevelPercent": 100,
+            "StoryScaling": false,
+            "StoryGap": 2,
+            "BannedMoves": [],
+            "Levels": [],
+            "MoveRules": [],
+            "BetterScope": null,
+            "StrongScope": null,
+            "PowerScope": null,
+            "SmartItemScope": null,
+            "NeedsMoves": false
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "C6ECE82EAC5EA6132DBB7DF6292E161368D0291AEEED46F686875790BA7B2E0D"
+    },
+    {
+      "id": "4b10fdf3-bccc-8e0d-8312-d0a4002e607c",
+      "type": "nx.runtime.trade-any",
+      "algo": "nx.runtime.trade-any@1",
+      "title": "Intercambios que aceptan cualquier Pok\u00E9mon",
+      "config": {
+        "parameters": {
+          "Enabled": true
+        }
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "6A28CABB942F4DF05618297F81A9CFB569D9CCCD0E1D9B4DB646E2F77399F415"
+    },
+    {
+      "id": "87d52d93-7e0a-8148-80f1-2aa4f62df8cf",
+      "type": "nx.runtime.options",
+      "algo": "nx.runtime.options@1",
+      "title": "L\u00EDmites de nivel del jugador y experiencia al 150 %",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Randomizer": false,
+          "Visible": 0,
+          "Battle": 1,
+          "VisiblePool": [],
+          "BattlePool": [],
+          "Caps": true,
+          "CapMode": 0,
+          "CapsFromTrainers": true,
+          "StoryCaps": [
+            20,
+            24,
+            27,
+            36,
+            38,
+            42,
+            46,
+            48,
+            65
+          ],
+          "ExpRuntime": true,
+          "ExpMultiplier": 1.5,
+          "ExpShare": true,
+          "Features": [],
+          "ShinyBoost": 0,
+          "FullyUncap": true,
+          "GlimwoodSpawns": 1,
+          "KeepFishingChain": true,
+          "Enabled": true
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [
+        "9af659c5-9416-8180-b5a0-beeed01bd892"
+      ],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "ABF957A953806D19A8FBB75B1EAD97CBE83F252C07A89F6077E14AE8E28EE7AC"
+    },
+    {
+      "id": "9af659c5-9416-8180-b5a0-beeed01bd892",
+      "type": "nx.runtime.remove",
+      "algo": "nx.runtime.remove@1",
+      "title": "Sin m\u00F3dulo de ejecuci\u00F3n",
+      "config": {
+        "parameters": true
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [
+        "87d52d93-7e0a-8148-80f1-2aa4f62df8cf"
+      ],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "06B20A94C4EC7B675537B06990121290C738B3E40F805C2F79936521E7D90155"
+    },
+    {
+      "id": "6f8e54d9-d6fe-80a1-a7e8-d29aa03ead5e",
+      "type": "nx.runtime.affection",
+      "algo": "nx.runtime.affection@1",
+      "title": "Sin mec\u00E1nica de afecto en combate",
+      "config": {
+        "parameters": {
+          "Removed": true
+        }
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "123B6CC37830FE5B2023FC156AA5910943E34A33F180694F3EDAF1F723E16519"
+    }
+  ],
+  "embedded": {},
+  "coverage": {
+    "level": "complete",
+    "omitted": []
+  },
+  "reproduction": {
+    "potential": "seeded"
+  },
+  "provenance": {
+    "sourceFormat": "profile-v2"
+  },
+  "verifications": [],
+  "integrity": {
+    "canonical": "drc-json-1",
+    "operationsSha256": "45426E42958AF72F0E50A70278572B96C9ECC8800D1935209F4E239FEF28D7C5",
+    "documentSha256": "57F5DF0072A0041995E48C6B329F090189874842FD7A280FEEB89BDADC6718D6"
+  }
+}

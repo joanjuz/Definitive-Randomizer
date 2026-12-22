@@ -2,7 +2,7 @@
 
 Contrato de la aplicación para distribuir perfiles oficiales. No forma parte de [Profile V2](PROFILE_V2.md) ni lo modifica: cada perfil oficial es un documento Profile V2 ordinario, y este manifiesto lo describe, lo protege con su SHA-256 y elige qué documento y qué operaciones corresponden a un proyecto.
 
-**Estado:** el servicio de carga, validación y selección, comprobado con datos sintéticos (`--official-catalog-only`); el catálogo real en `profiles/official/`: OF-03 desde P2.2-C y los otros siete perfiles de Preview 5 desde P2.2-I (`2026.12-of05`; complementos en `2026.12-of06`, curvas de OF-04 y OF-05 en `2026.12-of07` y `2026.12-of08`), y su distribución dentro de la aplicación con la sección «Oficiales» del gestor de perfiles (P2.2-D). Código: `OfficialCatalog.cs` (`3DS.Progressive.App/Services`) y `ProfileManagerView.cs`.
+**Estado:** el servicio de carga, validación y selección, comprobado con datos sintéticos (`--official-catalog-only`); el catálogo real en `profiles/official/`: OF-03 desde P2.2-C y los otros siete perfiles de Preview 5 desde P2.2-I (`2026.12-of05`; complementos en `2026.12-of06`, curvas de OF-04 y OF-05 en `2026.12-of07` y `2026.12-of08`), los ocho perfiles de Espada/Escudo (`2026.12-of10`), y su distribución dentro de la aplicación con la sección «Oficiales» del gestor de perfiles (P2.2-D). Código: `OfficialCatalog.cs` (`3DS.Progressive.App/Services`) y `ProfileManagerView.cs`.
 
 ## Distribución
 
@@ -27,7 +27,7 @@ Objeto JSON en UTF-8 (se admite BOM), de 4 MiB como máximo, con propiedades en 
 | --- | --- |
 | `key` | `OF-` y dos dígitos. Única en el catálogo. |
 | `name` | Nombre, de 1 a 120 caracteres. |
-| `families` | Lista de familias (`XY`, `ORAS`, `SM`, `USUM`), sin repetir. |
+| `families` | Lista de familias (`XY`, `ORAS`, `SM`, `USUM`, `SWSH`), sin repetir. |
 | `addons` | Complementos del perfil. |
 
 **Familia.**
@@ -80,11 +80,11 @@ Los títulos de cada familia se reparten entre sus documentos, cada uno exactame
 | Familia | Regla |
 | --- | --- |
 | USUM | Un documento por título. |
-| SM | Un solo documento. |
+| SM, SWSH | Un solo documento. |
 | XY | Dos documentos si y solo si alguno lleva `patch.player-level-caps` o `patch.persistent-items`. Un documento con esos tipos sirve a un solo título. |
 | ORAS | `patch.rare-candy` solo en el documento de Rubí Omega. Se separa en dos solo si lo lleva. |
 
-**Título del proyecto.** Se lee el Title ID de la cabecera NCCH del proyecto (`ncchheader.bin`, `HeaderNCCH0.bin` o `HeaderNCCH.bin`, excluido el contenedor NCSD), como hacen los instaladores. Los títulos reconocidos son X/Y, Rubí Omega/Zafiro Alfa y Ultra Sol/Ultra Luna. Sol y Luna no necesitan título porque tienen un solo documento.
+**Título del proyecto.** Se lee el Title ID de la cabecera NCCH del proyecto (`ncchheader.bin`, `HeaderNCCH0.bin` o `HeaderNCCH.bin`, excluido el contenedor NCSD), como hacen los instaladores. Los títulos reconocidos son X/Y, Rubí Omega/Zafiro Alfa y Ultra Sol/Ultra Luna. Sol y Luna no necesitan título porque tienen un solo documento. En Espada/Escudo, el Title ID sale de la identidad del proyecto (`main.npdm`).
 
 ## Complementos y variantes
 
@@ -107,7 +107,7 @@ El resultado es el documento, las identidades seleccionadas en el orden del docu
 
 ## Perfiles incluidos
 
-`profiles/official/` contiene el manifiesto del catálogo `2026.12-of09` y los documentos de diez perfiles, para la versión de la aplicación del manifiesto. OF-09 (Inverse Vanilla) y OF-10 (Inverse Chaos) son OF-01 y OF-07 con la tabla de tipos inversa como última operación; los otros ocho perfiles tienen el complemento `inverse` (Combates inversos), que añade esa misma operación. La tabla se valida analizando los archivos generados: celdas invertidas y, en Gen6, `DllBattle.cro` y su entrada de `static.crr` coherentes.
+`profiles/official/` contiene el manifiesto del catálogo `2026.12-of10` y los documentos de diez perfiles. Los de 3DS son los de `2026.12-of09`, sin cambios; los de Espada/Escudo se describen en «Espada/Escudo». Todos son para la versión de la aplicación del manifiesto. OF-09 (Inverse Vanilla) y OF-10 (Inverse Chaos) son OF-01 y OF-07 con la tabla de tipos inversa como última operación; los otros ocho perfiles tienen el complemento `inverse` (Combates inversos), que añade esa misma operación. La tabla se valida analizando los archivos generados: celdas invertidas y, en Gen6, `DllBattle.cro` y su entrada de `static.crr` coherentes.
 
 | Perfil | XY | ORAS | SM | USUM |
 | --- | --- | --- | --- | --- |
@@ -212,6 +212,27 @@ El gestor de perfiles muestra, encima de la biblioteca, los perfiles del catálo
 - **Ejecutar.** Planificar y aplicar siguen el mismo camino que un perfil de usuario (`ProfileRunner`): no hay una ruta de ejecución propia. Cada ejecución sortea una semilla maestra nueva (D-02), que aparece en el plan y queda en el historial con la aplicación (`HistoryApplication.Master`).
 - **Duplicar para editar (D-11).** `ProfileV2.Duplicate` crea una copia con identidad nueva, el nombre con «(copia)» y `provenance.duplicatedFrom` igual a la identidad oficial. Se guarda en la biblioteca del usuario, donde es un perfil de usuario: `Official(copia)` devuelve `null`.
 - **Otra versión (D-12).** Si el catálogo no corresponde a la versión de la aplicación, la sección lo dice en una línea y no ofrece nada que ejecutar.
+
+## Espada/Escudo (`2026.12-of10`)
+
+Un documento por perfil (`OF-0n.SWSH`) sirve a las dos ediciones: las opciones no dependen de la edición y las reglas por entrenador nombran a los líderes de ambas. Solo usa tipos `nx.*` ([SWSH_PROFILE_V2.md](SWSH_PROFILE_V2.md)), en el orden que exige la receta: aleatorias y, al final, `nx.runtime.*`.
+
+| Perfil | Estado | Complementos |
+| --- | --- | --- |
+| OF-01 | `reduced` | `no-affection`, `no-dynamax` |
+| OF-02 | `complete` | `no-affection`, `no-dynamax` |
+| OF-03 | `reduced` | `no-affection`, `no-dynamax`, `raids`, `dynamax-adventures`, `runtime-caps` |
+| OF-04, OF-05 | `reduced` | `no-affection`, `no-dynamax`, `raids`, `dynamax-adventures`, `no-runtime` |
+| OF-06 | `complete` | `no-affection`, `no-dynamax`, `raids`, `dynamax-adventures`, `random-species` |
+| OF-07, OF-08 | `complete` | `no-affection`, `no-dynamax` |
+
+- **Sin OF-09, OF-10 ni `inverse`:** no hay editor de la tabla de tipos en esta familia.
+- **Movimientos de entrenador.** Casi todos los Pokémon de entrenador llevan cuatro movimientos explícitos. Los perfiles que cambian especies usan `MinMovePower=1` para que el motor los saque de la lista de la especie nueva.
+- **Módulo de ejecución.** OF-04 y OF-05 llevan `nx.runtime.options` por defecto y solo se exportan para Ryujinx. `no-runtime` es una variante que lo sustituye por `nx.runtime.remove`, para poder exportar con el formato de Atmosphère.
+- **OF-08.** `nx.data.random` con `Metronome` en la sección Level Up deja una sola entrada, Metrónomo a nivel 1, en cada lista existente. Va antes de los entrenadores.
+- **Copias.** «Duplicar para editar» guarda solo las operaciones seleccionadas, porque las variantes se excluyen entre sí. Conserva sus identidades: con la misma maestra, la copia da el mismo mod.
+- **Batch.** El manifiesto del lote registra las operaciones elegidas en `Profile.Operations`.
+- **Autoría.** `--swsh-official-author` genera los documentos solo con opciones, sin extracciones; `--official-catalog-only` y `--swsh-profiles-only` comprueban que coinciden con los del repositorio y que los de 3DS conservan sus bytes. `--swsh-official-real` los aplica y analiza en una extracción.
 
 ## Batch con perfiles oficiales
 

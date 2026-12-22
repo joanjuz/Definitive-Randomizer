@@ -1,8 +1,8 @@
 {
   "format": "definitive-randomizer-official-catalog",
   "version": 2,
-  "catalogVersion": "2026.12-of09",
-  "appVersion": "1.1.0-preview.7",
+  "catalogVersion": "2026.12-of10",
+  "appVersion": "1.1.0-preview.8",
   "profiles": [
     {
       "key": "OF-01",
@@ -281,6 +281,48 @@
             }
           ],
           "warnings": []
+        },
+        {
+          "family": "SWSH",
+          "status": "reduced",
+          "missing": [
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-01.SWSH.drprofile.json",
+              "sha256": "4B6A89868EC4F68E428804CDB5020FE9442AB45C1457F6F7E1716A4593715F91",
+              "titles": [
+                "SW",
+                "SH"
+              ],
+              "default": [
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83",
+                "e4f0d47e-ba4a-8b7a-b4c6-574b166b6af5"
+              ],
+              "addons": [
+                {
+                  "addon": "no-dynamax",
+                  "operations": [
+                    "d2fd32bf-08d7-8519-931a-8050fd7496f0"
+                  ]
+                },
+                {
+                  "addon": "no-affection",
+                  "operations": [
+                    "1d9cee1c-95ac-8594-b43c-99d7577168f8"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Los intercambios abiertos usan un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos."
+          ]
         }
       ],
       "addons": [
@@ -320,6 +362,28 @@
           "conflicts": [],
           "warnings": [
             "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
+        },
+        {
+          "key": "no-affection",
+          "name": "Sin afecto en combate",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Quita del combate los efectos del afecto (aguantar, curarse, esquivar y cr\u00EDticos). Es un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos y todav\u00EDa sin confirmar en juego."
+          ]
+        },
+        {
+          "key": "no-dynamax",
+          "name": "Entrenadores sin Dinamax ni Gigamax",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Ning\u00FAn entrenador usa Dinamax ni Gigamax. El jugador y las incursiones no cambian."
           ]
         }
       ]
@@ -587,6 +651,53 @@
           "warnings": [
             "En Ultra Sol y Ultra Luna, las MT y los tutores conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n."
           ]
+        },
+        {
+          "family": "SWSH",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-02.SWSH.drprofile.json",
+              "sha256": "7BBFA6BE31031FCF9B466217191B06D9FE6C4F336E131B0F13D3409CA49F2749",
+              "titles": [
+                "SW",
+                "SH"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "4e52d84a-5925-8153-b2d5-417a792235be",
+                "58e16464-bae0-8c68-b60d-0deb33a75d89",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d",
+                "19833e69-dfce-873b-8130-61320e52b845"
+              ],
+              "addons": [
+                {
+                  "addon": "no-dynamax",
+                  "operations": [
+                    "1f77b928-dc7f-8b34-8857-0dbd60c77af0"
+                  ]
+                },
+                {
+                  "addon": "dynamax-adventures",
+                  "operations": [
+                    "0cceb43d-9ff9-848a-a5b5-8ace332589ec"
+                  ]
+                },
+                {
+                  "addon": "no-affection",
+                  "operations": [
+                    "b5b951d7-c38d-8c3b-9829-692fdc89343a"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
         }
       ],
       "addons": [
@@ -615,6 +726,39 @@
           "conflicts": [],
           "warnings": [
             "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
+        },
+        {
+          "key": "no-affection",
+          "name": "Sin afecto en combate",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Quita del combate los efectos del afecto (aguantar, curarse, esquivar y cr\u00EDticos). Es un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos y todav\u00EDa sin confirmar en juego."
+          ]
+        },
+        {
+          "key": "no-dynamax",
+          "name": "Entrenadores sin Dinamax ni Gigamax",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Ning\u00FAn entrenador usa Dinamax ni Gigamax. El jugador y las incursiones no cambian."
+          ]
+        },
+        {
+          "key": "dynamax-adventures",
+          "name": "Aventuras Dinamax aleatorias",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Los legendarios del final de cada Aventura no cambian."
           ]
         }
       ]
@@ -964,6 +1108,76 @@
             }
           ],
           "warnings": []
+        },
+        {
+          "family": "SWSH",
+          "status": "reduced",
+          "missing": [
+            "Potencia progresiva en los movimientos por nivel",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-03.SWSH.drprofile.json",
+              "sha256": "EE9D40F1406D87E6ACE6C628C449D903211B6FCAD7F09D9A5118C44670CE5F79",
+              "titles": [
+                "SW",
+                "SH"
+              ],
+              "default": [
+                "abe8038d-fcda-8b14-8ee8-4c0714661f53",
+                "06624560-7219-8875-bdb0-5d48089a3ad5",
+                "39b95e5a-d77a-88e6-bdc9-48dbed504985",
+                "7b218c4d-d774-8018-a4db-7ba9d9d44a6b",
+                "4a0948de-d262-8724-b2ea-ef220a37f906",
+                "603485ab-28ad-8a67-9f91-939d4fc93921",
+                "7de4571e-77b5-81ab-a9ba-9899c439ecfd",
+                "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
+                "5cf7db47-f384-815f-a50c-d52f0beb7cac",
+                "f1ad5eb3-6677-8cdf-b253-c20255b56138",
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a",
+                "4038c74f-ad5b-8a56-82f9-3422f76038d6"
+              ],
+              "addons": [
+                {
+                  "addon": "no-dynamax",
+                  "operations": [
+                    "e4abeec3-5dd7-8b59-8414-0a5675ccbdf0"
+                  ]
+                },
+                {
+                  "addon": "raids",
+                  "operations": [
+                    "b789df84-2969-8f7f-bf6d-e7f16c21f2ea"
+                  ]
+                },
+                {
+                  "addon": "dynamax-adventures",
+                  "operations": [
+                    "ea67fb6d-d49b-8482-a55b-58d1453ecdc3"
+                  ]
+                },
+                {
+                  "addon": "runtime-caps",
+                  "operations": [
+                    "80089868-22ae-866d-8152-b437e107bfc7"
+                  ]
+                },
+                {
+                  "addon": "no-affection",
+                  "operations": [
+                    "4281d839-9616-8158-bdaa-998bd253acae"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Los intercambios abiertos usan un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos."
+          ]
         }
       ],
       "addons": [
@@ -1003,6 +1217,59 @@
           "conflicts": [],
           "warnings": [
             "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
+        },
+        {
+          "key": "no-affection",
+          "name": "Sin afecto en combate",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Quita del combate los efectos del afecto (aguantar, curarse, esquivar y cr\u00EDticos). Es un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos y todav\u00EDa sin confirmar en juego."
+          ]
+        },
+        {
+          "key": "no-dynamax",
+          "name": "Entrenadores sin Dinamax ni Gigamax",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Ning\u00FAn entrenador usa Dinamax ni Gigamax. El jugador y las incursiones no cambian."
+          ]
+        },
+        {
+          "key": "raids",
+          "name": "Incursiones y recompensas aleatorias",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": []
+        },
+        {
+          "key": "dynamax-adventures",
+          "name": "Aventuras Dinamax aleatorias",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Los legendarios del final de cada Aventura no cambian."
+          ]
+        },
+        {
+          "key": "runtime-caps",
+          "name": "L\u00EDmites de nivel del jugador",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "L\u00EDmites de nivel iguales a los de los jefes. Usan el m\u00F3dulo de ejecuci\u00F3n PokeFeur: el mod se exporta solo para Ryujinx y la configuraci\u00F3n se copia aparte a la SD."
           ]
         }
       ]
@@ -1290,6 +1557,84 @@
             }
           ],
           "warnings": []
+        },
+        {
+          "family": "SWSH",
+          "status": "reduced",
+          "missing": [
+            "Potencia progresiva en los movimientos por nivel",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-04.SWSH.drprofile.json",
+              "sha256": "A963A9D6594F5C246E9C8E0D5429BB791F1E43CC3FB2D76F921F6E7C8EAF04F6",
+              "titles": [
+                "SW",
+                "SH"
+              ],
+              "default": [
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "f5c777cf-a57a-8807-8144-9a43864af934",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "d756b7fd-3a53-8b9d-a205-320072a6950a",
+                "9491d920-b039-8a65-83b8-2df9dedde9c5",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "34faa77f-9755-87a6-995a-0e4d0c9ecc28",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "4b10fdf3-bccc-8e0d-8312-d0a4002e607c",
+                "87d52d93-7e0a-8148-80f1-2aa4f62df8cf"
+              ],
+              "addons": [
+                {
+                  "addon": "no-dynamax",
+                  "operations": [
+                    "55ccfca4-e637-8cc6-9163-40e1ab06c01b"
+                  ]
+                },
+                {
+                  "addon": "raids",
+                  "operations": [
+                    "f2bd7603-9e3c-8dfb-9b63-68571c3a7660"
+                  ]
+                },
+                {
+                  "addon": "dynamax-adventures",
+                  "operations": [
+                    "801a6c2f-5d80-857a-8af2-185e47ff9ec1"
+                  ]
+                },
+                {
+                  "addon": "no-affection",
+                  "operations": [
+                    "6f8e54d9-d6fe-80a1-a7e8-d29aa03ead5e"
+                  ]
+                }
+              ],
+              "variants": [
+                {
+                  "base": "87d52d93-7e0a-8148-80f1-2aa4f62df8cf",
+                  "options": [
+                    {
+                      "addons": [
+                        "no-runtime"
+                      ],
+                      "operation": "9af659c5-9416-8180-b5a0-beeed01bd892"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": [
+            "Los l\u00EDmites de nivel y la experiencia usan el m\u00F3dulo de ejecuci\u00F3n PokeFeur: el mod se exporta solo para Ryujinx y la configuraci\u00F3n se copia aparte a la SD. Con Atmosph\u00E8re elige \u00ABSin m\u00F3dulo de ejecuci\u00F3n\u00BB.",
+            "Los intercambios abiertos usan un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos."
+          ]
         }
       ],
       "addons": [
@@ -1305,6 +1650,59 @@
           "conflicts": [],
           "warnings": [
             "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
+        },
+        {
+          "key": "no-affection",
+          "name": "Sin afecto en combate",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Quita del combate los efectos del afecto (aguantar, curarse, esquivar y cr\u00EDticos). Es un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos y todav\u00EDa sin confirmar en juego."
+          ]
+        },
+        {
+          "key": "no-dynamax",
+          "name": "Entrenadores sin Dinamax ni Gigamax",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Ning\u00FAn entrenador usa Dinamax ni Gigamax. El jugador y las incursiones no cambian."
+          ]
+        },
+        {
+          "key": "raids",
+          "name": "Incursiones y recompensas aleatorias",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": []
+        },
+        {
+          "key": "dynamax-adventures",
+          "name": "Aventuras Dinamax aleatorias",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Los legendarios del final de cada Aventura no cambian."
+          ]
+        },
+        {
+          "key": "no-runtime",
+          "name": "Sin m\u00F3dulo de ejecuci\u00F3n (Atmosph\u00E8re)",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Quita los l\u00EDmites de nivel del jugador y los cambios de experiencia, para poder exportar el mod con el formato de Atmosph\u00E8re."
           ]
         }
       ]
@@ -1592,6 +1990,84 @@
             }
           ],
           "warnings": []
+        },
+        {
+          "family": "SWSH",
+          "status": "reduced",
+          "missing": [
+            "Potencia progresiva en los movimientos por nivel",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-05.SWSH.drprofile.json",
+              "sha256": "01B72DBC764F75736BF17FAFD686A346396EE00398DED238BE103C69205F5CB1",
+              "titles": [
+                "SW",
+                "SH"
+              ],
+              "default": [
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "ab920f23-1f9f-836c-bff9-8f6b45c58109",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "bd21553a-9db7-8b8c-8ce0-71f1a01466c1",
+                "c0416079-780e-88f0-aaf2-ae6aca71e8d8",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "71dbc79a-7f2c-8da9-a4a3-60d577f0407a",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "1d077311-f66f-8fe5-a63e-e2f45ac06f62",
+                "97dce42a-598d-8de3-bced-58007e7c4cf6"
+              ],
+              "addons": [
+                {
+                  "addon": "no-dynamax",
+                  "operations": [
+                    "e952958e-85b7-804d-af0a-1794780aed26"
+                  ]
+                },
+                {
+                  "addon": "raids",
+                  "operations": [
+                    "14c7b4b7-f07f-8215-b9cc-34827ffe5875"
+                  ]
+                },
+                {
+                  "addon": "dynamax-adventures",
+                  "operations": [
+                    "1c3c9cdd-2ed9-88fd-8bd2-36d2d467297d"
+                  ]
+                },
+                {
+                  "addon": "no-affection",
+                  "operations": [
+                    "0e32cd3c-2b85-8dc0-90b1-9689f6a1f94f"
+                  ]
+                }
+              ],
+              "variants": [
+                {
+                  "base": "97dce42a-598d-8de3-bced-58007e7c4cf6",
+                  "options": [
+                    {
+                      "addons": [
+                        "no-runtime"
+                      ],
+                      "operation": "58f87c62-898a-89ad-a47d-656e44bb4705"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": [
+            "Los l\u00EDmites de nivel y la experiencia usan el m\u00F3dulo de ejecuci\u00F3n PokeFeur: el mod se exporta solo para Ryujinx y la configuraci\u00F3n se copia aparte a la SD. Con Atmosph\u00E8re elige \u00ABSin m\u00F3dulo de ejecuci\u00F3n\u00BB.",
+            "Los intercambios abiertos usan un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos."
+          ]
         }
       ],
       "addons": [
@@ -1607,6 +2083,59 @@
           "conflicts": [],
           "warnings": [
             "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
+        },
+        {
+          "key": "no-affection",
+          "name": "Sin afecto en combate",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Quita del combate los efectos del afecto (aguantar, curarse, esquivar y cr\u00EDticos). Es un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos y todav\u00EDa sin confirmar en juego."
+          ]
+        },
+        {
+          "key": "no-dynamax",
+          "name": "Entrenadores sin Dinamax ni Gigamax",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Ning\u00FAn entrenador usa Dinamax ni Gigamax. El jugador y las incursiones no cambian."
+          ]
+        },
+        {
+          "key": "raids",
+          "name": "Incursiones y recompensas aleatorias",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": []
+        },
+        {
+          "key": "dynamax-adventures",
+          "name": "Aventuras Dinamax aleatorias",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Los legendarios del final de cada Aventura no cambian."
+          ]
+        },
+        {
+          "key": "no-runtime",
+          "name": "Sin m\u00F3dulo de ejecuci\u00F3n (Atmosph\u00E8re)",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Quita los l\u00EDmites de nivel del jugador y los cambios de experiencia, para poder exportar el mod con el formato de Atmosph\u00E8re."
           ]
         }
       ]
@@ -1906,6 +2435,69 @@
             }
           ],
           "warnings": []
+        },
+        {
+          "family": "SWSH",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-06.SWSH.drprofile.json",
+              "sha256": "6D7B5F978F551D50D2281935319E6F824D3A22BB1229ACDEA159ABFA65B05328",
+              "titles": [
+                "SW",
+                "SH"
+              ],
+              "default": [
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                "807a5922-0580-8de8-8cfe-c4a9d3692e31"
+              ],
+              "addons": [
+                {
+                  "addon": "no-dynamax",
+                  "operations": [
+                    "4624b157-f868-86b7-a099-fab17e61fd1a"
+                  ]
+                },
+                {
+                  "addon": "raids",
+                  "operations": [
+                    "65ed13ef-e144-82bf-9671-81df37fe91e6"
+                  ]
+                },
+                {
+                  "addon": "dynamax-adventures",
+                  "operations": [
+                    "2d46cf4d-1b78-8091-a2f4-1051de161ee5"
+                  ]
+                },
+                {
+                  "addon": "no-affection",
+                  "operations": [
+                    "7712b1f5-5428-8f2a-bb02-0e759b5fd6c6"
+                  ]
+                }
+              ],
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": [
+            "Los intercambios abiertos usan un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos."
+          ]
         }
       ],
       "addons": [
@@ -1916,7 +2508,8 @@
             "XY",
             "ORAS",
             "SM",
-            "USUM"
+            "USUM",
+            "SWSH"
           ],
           "conflicts": [],
           "warnings": [
@@ -1935,6 +2528,48 @@
           "conflicts": [],
           "warnings": [
             "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
+        },
+        {
+          "key": "no-affection",
+          "name": "Sin afecto en combate",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Quita del combate los efectos del afecto (aguantar, curarse, esquivar y cr\u00EDticos). Es un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos y todav\u00EDa sin confirmar en juego."
+          ]
+        },
+        {
+          "key": "no-dynamax",
+          "name": "Entrenadores sin Dinamax ni Gigamax",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Ning\u00FAn entrenador usa Dinamax ni Gigamax. El jugador y las incursiones no cambian."
+          ]
+        },
+        {
+          "key": "raids",
+          "name": "Incursiones y recompensas aleatorias",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": []
+        },
+        {
+          "key": "dynamax-adventures",
+          "name": "Aventuras Dinamax aleatorias",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Los legendarios del final de cada Aventura no cambian."
           ]
         }
       ]
@@ -2147,6 +2782,55 @@
           "warnings": [
             "En Ultra Sol y Ultra Luna, las MT, los tutores y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n."
           ]
+        },
+        {
+          "family": "SWSH",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-07.SWSH.drprofile.json",
+              "sha256": "8F193A5A6F796F759764CC98DBCF88D029C784FB127FA9F7E7D8F3A50AAC3BCA",
+              "titles": [
+                "SW",
+                "SH"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "7ea2e2a7-cd4c-83b2-940b-3c533f71bb9f",
+                "fc319d83-8228-8a79-87fd-d6b9f0672ea0",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e",
+                "c65b0ba1-37f3-83b6-b969-e7bfdf798446",
+                "0d1727ea-5f6b-8e1f-a69d-a2add7ce5294"
+              ],
+              "addons": [
+                {
+                  "addon": "no-dynamax",
+                  "operations": [
+                    "384f4922-a673-803a-a052-e31fe8a0c654"
+                  ]
+                },
+                {
+                  "addon": "no-affection",
+                  "operations": [
+                    "0e9b3cb2-d03d-84a1-9fc6-283a37c45d50"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
         }
       ],
       "addons": [
@@ -2162,6 +2846,28 @@
           "conflicts": [],
           "warnings": [
             "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
+        },
+        {
+          "key": "no-affection",
+          "name": "Sin afecto en combate",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Quita del combate los efectos del afecto (aguantar, curarse, esquivar y cr\u00EDticos). Es un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos y todav\u00EDa sin confirmar en juego."
+          ]
+        },
+        {
+          "key": "no-dynamax",
+          "name": "Entrenadores sin Dinamax ni Gigamax",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Ning\u00FAn entrenador usa Dinamax ni Gigamax. El jugador y las incursiones no cambian."
           ]
         }
       ]
@@ -2326,6 +3032,48 @@
             }
           ],
           "warnings": []
+        },
+        {
+          "family": "SWSH",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.SWSH.drprofile.json",
+              "sha256": "D68451257FD943904E776AEA3506B935CBC8D55759C79B6BA7D8B30BD85DD10F",
+              "titles": [
+                "SW",
+                "SH"
+              ],
+              "default": [
+                "ae77456a-0db4-8604-b749-76c55d4148a5",
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "72b18f86-db77-81d6-ae06-2ca504717871",
+                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
+                "f344d263-efe8-8259-be60-018791b2361a",
+                "a880d330-8f4b-8996-bde0-f76a3a4be566"
+              ],
+              "addons": [
+                {
+                  "addon": "no-dynamax",
+                  "operations": [
+                    "a4621fea-7325-824a-aacf-92dd92526cc3"
+                  ]
+                },
+                {
+                  "addon": "no-affection",
+                  "operations": [
+                    "d9a70c42-df0d-84e2-92d5-c9355271ef6f"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
         }
       ],
       "addons": [
@@ -2341,6 +3089,28 @@
           "conflicts": [],
           "warnings": [
             "Invierte la tabla de tipos: inmunidades y resistencias pasan a ser superefectivas, y lo superefectivo, poco eficaz. Los movimientos y objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal (H-03): con la inversa no optimizan."
+          ]
+        },
+        {
+          "key": "no-affection",
+          "name": "Sin afecto en combate",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Quita del combate los efectos del afecto (aguantar, curarse, esquivar y cr\u00EDticos). Es un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos y todav\u00EDa sin confirmar en juego."
+          ]
+        },
+        {
+          "key": "no-dynamax",
+          "name": "Entrenadores sin Dinamax ni Gigamax",
+          "families": [
+            "SWSH"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Ning\u00FAn entrenador usa Dinamax ni Gigamax. El jugador y las incursiones no cambian."
           ]
         }
       ]

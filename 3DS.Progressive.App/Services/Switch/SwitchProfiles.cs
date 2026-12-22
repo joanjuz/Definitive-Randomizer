@@ -27,6 +27,8 @@ internal static class SwitchProfiles
 
     internal static string GameOf(string titleId)=>titleId==SwordTitle?"SW":titleId==ShieldTitle?"SH":throw new InvalidDataException("Title ID de Espada/Escudo desconocido: "+titleId);
 
+    internal static ulong TitleIdOf(string game)=>ulong.Parse(game=="SW"?SwordTitle:game=="SH"?ShieldTitle:throw new InvalidDataException("Edición desconocida: "+game),System.Globalization.NumberStyles.HexNumber,System.Globalization.CultureInfo.InvariantCulture);
+
     internal static IEnumerable<ProfileOperationContract> Contracts()=>Kinds.Select(k=>new ProfileOperationContract(new OperationType(Prefix+k.Kind,k.Type),
         Set(Platform),Set(Family),ProfileConfigSchema.OpenV1,
         Seeded.Contains(k.Kind)?Set(ProfileOperationRegistry.RngDerived):Set(ProfileOperationRegistry.RngNone),Seeded.Contains(k.Kind)?Set(DrSeed.Scheme):Set(),
@@ -57,14 +59,21 @@ internal static class SwitchProfiles
         return ProfileV2.Read(ProfileV2.Write(d));
     }
 
-    /// <summary>The SwitchGlobal recipe of one run: the profile's operations in order, each random one with its dr-seed-1 seed.</summary>
-    internal static JsonObject ToRecipe(ProfileV2Document d,SwordShieldIdentity identity,ulong master,int rom=0)
+    /// <summary>
+    /// The SwitchGlobal recipe of one run: the profile's operations in order, each random one with its dr-seed-1 seed. <paramref name="selection"/>
+    /// limits it to some operations (an official profile with its add-ons); null means all of them. The seeds do not depend on the selection.
+    /// </summary>
+    internal static JsonObject ToRecipe(ProfileV2Document d,SwordShieldIdentity identity,ulong master,int rom=0,IReadOnlyCollection<string>? selection=null)
     {
         if(d.Target.Platform!=Platform||d.Target.Family!=Family)throw new ProfileV2Exception("target-unsupported","El perfil no es de Espada/Escudo.");
         if(!d.Target.Games.Contains(GameOf(identity.TitleId)))throw new ProfileV2Exception("family-incompatible","El perfil es de "+string.Join(", ",d.Target.Games)+" y el proyecto abierto es "+GameOf(identity.TitleId)+".");
         if(d.Seed.Policy==ProfileV2.Fixed)master=DrSeed.Parse(d.Seed.Master!);
+        var chosen=(selection??d.Operations.Select(o=>o.Id)).ToHashSet(StringComparer.Ordinal);
+        if(chosen.Count==0)throw new ProfileV2Exception("operations-empty","La selección no contiene operaciones.");
+        if(ProfileV2.SelectionProblem(d,chosen) is {} problem)throw new ProfileV2Exception("selection-invalid",problem);
+        var operations=d.Operations.Where(o=>chosen.Contains(o.Id)).ToArray();
         var actions=new JsonArray();
-        foreach(var op in d.Operations)
+        foreach(var op in operations)
         {
             if(!op.Type.StartsWith(Prefix,StringComparison.Ordinal))throw new ProfileV2Exception("type-unknown","Operación sin ejecutor de Switch: "+op.Type);
             string kind=op.Type[Prefix.Length..];var parameters=op.Config["parameters"]!.DeepClone();
@@ -72,22 +81,42 @@ internal static class SwitchProfiles
             actions.Add(new JsonObject{["Kind"]=kind,["Parameters"]=parameters});
         }
         return new JsonObject{["Format"]="DefinitiveRandomizer.SwitchGlobal",["Version"]=1,["Name"]=d.Name,["TitleId"]=identity.TitleId,["BuildId"]=identity.BuildId,
-            ["RuntimeProvider"]=d.Operations.Any(o=>o.Type==Prefix+"runtime.options")?PokeFeurPackage.Commit:null,["Actions"]=actions};
+            ["RuntimeProvider"]=operations.Any(o=>o.Type==Prefix+"runtime.options")?PokeFeurPackage.Commit:null,["Actions"]=actions};
     }
 
     /// <summary>Applies a profile to the project with the run master: the recipe preview, never a write until the caller applies it.</summary>
-    internal static SwitchGlobalPreview Preview(SwordShieldProject project,ProfileV2Document d,ulong master,CancellationToken token=default)=>
-        project.PreviewGlobal(ToRecipe(d,project.Identity,master),token,keepSeeds:true);
+    internal static SwitchGlobalPreview Preview(SwordShieldProject project,ProfileV2Document d,ulong master,CancellationToken token=default,IReadOnlyCollection<string>? selection=null)=>
+        project.PreviewGlobal(ToRecipe(d,project.Identity,master,selection:selection),token,keepSeeds:true);
+
+    /// <summary>The official profile of the catalog for the edition of a project, with the add-ons chosen.</summary>
+    internal static OfficialSelection Select(OfficialCatalog catalog,string key,SwordShieldIdentity identity,IReadOnlyCollection<string> addons)=>
+        catalog.Select(key,Family,TitleIdOf(GameOf(identity.TitleId)),addons);
+
+    /// <summary>
+    /// A user profile with the operations an official selection runs, and only those: precomposed variants exclude each other, and the
+    /// library applies whole profiles. Operation identities are kept, so the same master gives the same mod as the official one.
+    /// </summary>
+    internal static ProfileV2Document CopyOf(OfficialSelection s,DateTime utcNow)
+    {
+        var chosen=s.Selection.ToHashSet(StringComparer.Ordinal);string name=s.Document.Name+" (copia)";
+        var operations=s.Document.Operations.Where(o=>chosen.Contains(o.Id)).Select(o=>o with{Conflicts=o.Conflicts.Where(chosen.Contains).ToArray()}).ToArray();
+        return ProfileV2.Duplicate(s.Document with{Operations=operations},Guid.NewGuid(),name.Length>120?name[..120]:name,utcNow);
+    }
+
+    /// <summary>Whether a selection prepares the runtime module, which this version only exports for Ryujinx.</summary>
+    internal static bool NeedsRuntime(ProfileV2Document d,IReadOnlyCollection<string>? selection=null)=>
+        d.Operations.Any(o=>o.Type==Prefix+"runtime.options"&&(selection is null||selection.Contains(o.Id)));
 
     /// <summary>A Batch of a profile: mod i (from 0) is the run of ROM i of the master, as the 3DS profile Batch (P1.6).</summary>
-    internal static IReadOnlyList<SwitchBatchOutput> Batch(SwordShieldProject project,ProfileV2Document d,ulong master,int count,string destination,string name,SwitchModLayout layout,IProgress<string>? progress=null,CancellationToken token=default)
+    internal static IReadOnlyList<SwitchBatchOutput> Batch(SwordShieldProject project,ProfileV2Document d,ulong master,int count,string destination,string name,SwitchModLayout layout,IProgress<string>? progress=null,CancellationToken token=default,IReadOnlyCollection<string>? selection=null)
     {
         if(d.Seed.Policy==ProfileV2.Fixed)master=DrSeed.Parse(d.Seed.Master!);
-        return project.BatchGlobal(ToRecipe(d,project.Identity,master),count,destination,name,layout,progress,token,new(d.Id,d.Integrity.OperationsSha256,DrSeed.Format(master),rom=>ToRecipe(d,project.Identity,master,rom)));
+        return project.BatchGlobal(ToRecipe(d,project.Identity,master,selection:selection),count,destination,name,layout,progress,token,new(d.Id,d.Integrity.OperationsSha256,DrSeed.Format(master),rom=>ToRecipe(d,project.Identity,master,rom,selection),selection?.ToArray()));
     }
     private static JsonObject Options(string kind,JsonNode parameters)=>kind=="data.random"?parameters["Options"] as JsonObject??throw new ProfileV2Exception("config-invalid","Faltan las opciones de randomización."):parameters.AsObject();
     private static void Unseed(string kind,JsonNode parameters)=>Options(kind,parameters)["Seed"]=0;
-    private static void Reseed(string kind,JsonNode parameters,ulong seed)=>Options(kind,parameters)["Seed"]=kind=="runtime.options"?seed:(uint)DrSeed.ToSeed32(seed);
+    // The runtime writes its seed as a signed 64-bit TOML integer: the derived seed drops its top bit (those already below keep their value).
+    private static void Reseed(string kind,JsonNode parameters,ulong seed)=>Options(kind,parameters)["Seed"]=kind=="runtime.options"?seed&long.MaxValue:(uint)DrSeed.ToSeed32(seed);
     private static string Title(string kind,JsonNode parameters)=>kind switch
     {
         "personal.random"=>"Randomizar Pokémon",
