@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 namespace ThreeDS.Progressive.Services.Switch;
 internal sealed record SwitchBatchOutput(string Folder,string ManifestSha256);
 /// <summary>The recipes of a profile Batch: one per ROM index, with its dr-seed-1 seeds kept (SWSH-009).</summary>
-internal sealed record SwitchProfileBatch(string ProfileId,string OperationsSha256,string Master,Func<int,JsonObject> RecipeFor);
+internal sealed record SwitchProfileBatch(string ProfileId,string OperationsSha256,string Master,Func<int,JsonObject> RecipeFor,IReadOnlyList<string>? Selection=null);
 internal sealed partial class SwordShieldProject
 {
     internal IReadOnlyList<SwitchBatchOutput> BatchGlobal(JsonObject document,int count,string destination,string name,SwitchModLayout layout,IProgress<string>? progress=null,CancellationToken token=default,SwitchProfileBatch? profile=null)
@@ -14,7 +14,7 @@ internal sealed partial class SwordShieldProject
         string folder=Path.GetFullPath(destination);CheckNoLinks(folder);if(!Directory.Exists(folder)||Contains(Root,folder))throw new IOException("Selecciona una carpeta existente fuera de la extracción.");
         if(layout is not SwitchModLayout.Atmosphere and not SwitchModLayout.Ryujinx)throw new ArgumentOutOfRangeException(nameof(layout));
         var targets=Enumerable.Range(1,count).Select(i=>Path.Combine(folder,name+"_"+i.ToString("00"))).ToArray();string manifest=Path.Combine(folder,name+"_switch-batch-manifest.json");if(File.Exists(manifest)||Directory.Exists(manifest)||targets.Any(p=>File.Exists(p)||Directory.Exists(p)))throw new IOException("El destino contiene salidas con esos nombres. No se sobrescribirá nada.");
-        var recipe=(JsonObject)document.DeepClone();var outputs=new List<SwitchBatchOutput>();var entries=new JsonArray();bool ownsManifest=false;foreach(string target in targets)entries.Add(new JsonObject{["Folder"]=target,["Status"]="pending"});var log=new JsonObject{["Format"]="DefinitiveRandomizer.SwitchBatch",["Version"]=1,["TitleId"]=Identity.TitleId,["BuildId"]=Identity.BuildId,["Recipe"]=recipe.DeepClone(),["Status"]="running",["Outputs"]=entries};if(profile is not null)log["Profile"]=new JsonObject{["Id"]=profile.ProfileId,["OperationsSha256"]=profile.OperationsSha256,["Master"]=profile.Master,["SeedScheme"]="dr-seed-1"};
+        var recipe=(JsonObject)document.DeepClone();var outputs=new List<SwitchBatchOutput>();var entries=new JsonArray();bool ownsManifest=false;foreach(string target in targets)entries.Add(new JsonObject{["Folder"]=target,["Status"]="pending"});var log=new JsonObject{["Format"]="DefinitiveRandomizer.SwitchBatch",["Version"]=1,["TitleId"]=Identity.TitleId,["BuildId"]=Identity.BuildId,["Recipe"]=recipe.DeepClone(),["Status"]="running",["Outputs"]=entries};if(profile is not null)log["Profile"]=new JsonObject{["Id"]=profile.ProfileId,["OperationsSha256"]=profile.OperationsSha256,["Master"]=profile.Master,["SeedScheme"]="dr-seed-1"};if(profile?.Selection is {} selected)log["Profile"]!["Operations"]=new JsonArray(selected.Select(id=>(JsonNode?)id).ToArray());
         void Save(){string temp=manifest+"."+Guid.NewGuid().ToString("N")+".tmp";try{File.WriteAllText(temp,log.ToJsonString(new JsonSerializerOptions{WriteIndented=true}));File.Move(temp,manifest,ownsManifest);ownsManifest=true;}finally{if(File.Exists(temp))File.Delete(temp);}}
         Save();try
         {

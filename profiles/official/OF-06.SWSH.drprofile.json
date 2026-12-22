@@ -1,0 +1,985 @@
+{
+  "format": "definitive-randomizer-profile",
+  "version": 2,
+  "id": "11a35397-e6fe-89bb-80b7-3ac91472e677",
+  "name": "Competitive Challenge",
+  "author": "Definitive Randomizer",
+  "description": "Perfil oficial OF-06 (Espada/Escudo). Entrenadores con sus especies originales y movimientos, objetos y estad\u00EDsticas de nivel competitivo en todas las categor\u00EDas, IV e IA m\u00E1ximos y seis Pok\u00E9mon para rivales y jefes; salvajes progresivos (curva Est\u00E1ndar), evoluciones sin intercambio e intercambios abiertos. Semilla nueva en cada ejecuci\u00F3n.",
+  "createdUtc": "2026-12-22T00:00:00Z",
+  "modifiedUtc": "2026-12-22T00:00:00Z",
+  "generator": {
+    "name": "Definitive Randomizer",
+    "version": "2026.12-of10"
+  },
+  "target": {
+    "platform": "switch",
+    "family": "SWSH",
+    "generation": 8,
+    "games": [
+      "SW",
+      "SH"
+    ]
+  },
+  "compatibility": {
+    "minApp": "1.1.0-preview.8",
+    "algorithms": {
+      "nx.data.random": 1,
+      "nx.gameplay.random": 1,
+      "nx.runtime.affection": 1,
+      "nx.runtime.trade-any": 1
+    }
+  },
+  "seed": {
+    "scheme": "dr-seed-1",
+    "policy": "per-run"
+  },
+  "operations": [
+    {
+      "id": "8848fffc-892a-8771-ab06-0db5645a06d7",
+      "type": "nx.data.random",
+      "algo": "nx.data.random@1",
+      "title": "Evoluciones sin intercambio",
+      "config": {
+        "parameters": {
+          "Section": 2,
+          "Options": {
+            "Seed": 0,
+            "RemoveTradeEvolutions": false,
+            "CompatibilityPercent": 50,
+            "RandomTypes": true,
+            "RandomCategories": true,
+            "SimilarBst": false,
+            "ThreeStageStarters": false,
+            "SpecialShopsOnly": false,
+            "SpecialShopEntries": null,
+            "StarterEntries": null,
+            "Evolution": {
+              "Operation": 3,
+              "SimilarBst": false,
+              "SameGrowth": false,
+              "SharedType": false,
+              "Legends": true,
+              "Mythicals": true,
+              "Species": true,
+              "BstTolerance": 30,
+              "Trade": false,
+              "TradeLevel": 37,
+              "Friendship": false,
+              "FriendshipLevel": 20,
+              "Special": false,
+              "SpecialLevel": 35
+            },
+            "EvolutionTemplate": null,
+            "ClassicMoves": false,
+            "Metronome": false,
+            "Event": null,
+            "Machines": null,
+            "Shops": null,
+            "Items": null,
+            "EggMoves": null,
+            "LearnStabPercent": -1,
+            "LearnExpandTo": 0,
+            "LearnStartWithFour": false,
+            "LearnSpreadTo": 0,
+            "LearnExcludeFixedDamage": false
+          },
+          "Edits": null,
+          "Scope": null
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "3BD9AEA52E1E4CAD9DC7CCB000EF61726F224E49AFC48458B1AF5A6C5525DA51"
+    },
+    {
+      "id": "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+      "type": "nx.gameplay.random",
+      "algo": "nx.gameplay.random@1",
+      "title": "Salvajes con BST progresivo",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Trainers": false,
+          "VisibleEncounters": true,
+          "HiddenEncounters": true,
+          "VisibleItems": false,
+          "HiddenItems": false,
+          "SimilarBst": true,
+          "FieldTms": false,
+          "TrainerExtras": null,
+          "SpeciesFilter": {
+            "Generations": 510,
+            "Legends": false,
+            "Mythicals": false
+          },
+          "Forms": {
+            "Random": true,
+            "Regional": true,
+            "Battle": false
+          },
+          "Raids": null,
+          "RaidRewards": null,
+          "WildLevelPercent": null,
+          "Adventures": null,
+          "MovePower": null,
+          "WorldScope": null,
+          "TrainerScope": null,
+          "FillEmptyEncounters": false,
+          "EmptyMinLevel": 1,
+          "EmptyMaxLevel": 5,
+          "ProgressiveBst": true,
+          "BstRanges": [
+            {
+              "MinLevel": 1,
+              "MaxLevel": 10,
+              "MinBst": 180,
+              "MaxBst": 320,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 11,
+              "MaxLevel": 20,
+              "MinBst": 220,
+              "MaxBst": 380,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 21,
+              "MaxLevel": 30,
+              "MinBst": 280,
+              "MaxBst": 450,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 31,
+              "MaxLevel": 40,
+              "MinBst": 320,
+              "MaxBst": 500,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 41,
+              "MaxLevel": 50,
+              "MinBst": 380,
+              "MaxBst": 560,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 51,
+              "MaxLevel": 100,
+              "MinBst": 420,
+              "MaxBst": 680,
+              "FullRandom": false
+            }
+          ],
+          "RandomizeTrainerSpecies": true,
+          "TrainerRules": {
+            "DoubleBattleChance": 0,
+            "IncludeMachines": false,
+            "ItemModes": [],
+            "BetterMovesets": false,
+            "StrongestAttackStat": false,
+            "MixedTolerance": 15,
+            "PreferStab": true,
+            "AllowStatus": true,
+            "MinMovePower": 0,
+            "SmartItems": false,
+            "SmartItemMode": 2,
+            "LevelPercent": 100,
+            "StoryScaling": false,
+            "StoryGap": 2,
+            "BannedMoves": [],
+            "Levels": [],
+            "MoveRules": [],
+            "BetterScope": null,
+            "StrongScope": null,
+            "PowerScope": null,
+            "SmartItemScope": null,
+            "NeedsMoves": false
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "886568570D0305DE3CA88D04A913D36D0E394A6B1116715F48958C1C47A792F3"
+    },
+    {
+      "id": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+      "type": "nx.gameplay.random",
+      "algo": "nx.gameplay.random@1",
+      "title": "Entrenadores competitivos con sus especies originales",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Trainers": true,
+          "VisibleEncounters": false,
+          "HiddenEncounters": false,
+          "VisibleItems": false,
+          "HiddenItems": false,
+          "SimilarBst": true,
+          "FieldTms": false,
+          "TrainerExtras": {
+            "TypeTheme": false,
+            "SixPokemon": true,
+            "ForceFullyEvolved": false,
+            "EvolveLevel": 50,
+            "MaxIVs": true,
+            "RandomAbilities": false,
+            "RandomItems": false,
+            "NoFixedDamage": true,
+            "MaxAI": true,
+            "RandomShinies": true,
+            "ShinyChance": 3,
+            "RandomClass": false,
+            "IgnoreSpecialClasses": true,
+            "NoGigantamax": false,
+            "NoDynamax": false,
+            "RandomNatures": false,
+            "RandomEvs": false,
+            "NeedsEvolutions": false,
+            "NeedsMoves": true
+          },
+          "SpeciesFilter": {
+            "Generations": 510,
+            "Legends": false,
+            "Mythicals": false
+          },
+          "Forms": {
+            "Random": true,
+            "Regional": true,
+            "Battle": false
+          },
+          "Raids": null,
+          "RaidRewards": null,
+          "WildLevelPercent": null,
+          "Adventures": null,
+          "MovePower": null,
+          "WorldScope": null,
+          "TrainerScope": null,
+          "FillEmptyEncounters": false,
+          "EmptyMinLevel": 1,
+          "EmptyMaxLevel": 5,
+          "ProgressiveBst": false,
+          "BstRanges": [
+            {
+              "MinLevel": 1,
+              "MaxLevel": 10,
+              "MinBst": 180,
+              "MaxBst": 320,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 11,
+              "MaxLevel": 20,
+              "MinBst": 220,
+              "MaxBst": 380,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 21,
+              "MaxLevel": 30,
+              "MinBst": 280,
+              "MaxBst": 450,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 31,
+              "MaxLevel": 40,
+              "MinBst": 340,
+              "MaxBst": 520,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 41,
+              "MaxLevel": 50,
+              "MinBst": 400,
+              "MaxBst": 580,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 51,
+              "MaxLevel": 100,
+              "MinBst": 480,
+              "MaxBst": 680,
+              "FullRandom": false
+            }
+          ],
+          "RandomizeTrainerSpecies": false,
+          "TrainerRules": {
+            "DoubleBattleChance": 0,
+            "IncludeMachines": true,
+            "ItemModes": [],
+            "BetterMovesets": true,
+            "StrongestAttackStat": true,
+            "MixedTolerance": 15,
+            "PreferStab": true,
+            "AllowStatus": true,
+            "MinMovePower": 0,
+            "SmartItems": true,
+            "SmartItemMode": 2,
+            "LevelPercent": 100,
+            "StoryScaling": false,
+            "StoryGap": 2,
+            "BannedMoves": [],
+            "Levels": [],
+            "MoveRules": [],
+            "BetterScope": null,
+            "StrongScope": null,
+            "PowerScope": null,
+            "SmartItemScope": null,
+            "NeedsMoves": true
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [
+        "42652e29-f97f-817e-9938-00742dfbaf5d"
+      ],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "83C44E34975742536F5349C3965DCAF95ACE6E13C47C8D825B0ADEBF69E46DC6"
+    },
+    {
+      "id": "42652e29-f97f-817e-9938-00742dfbaf5d",
+      "type": "nx.gameplay.random",
+      "algo": "nx.gameplay.random@1",
+      "title": "Entrenadores competitivos con especies aleatorias",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Trainers": true,
+          "VisibleEncounters": false,
+          "HiddenEncounters": false,
+          "VisibleItems": false,
+          "HiddenItems": false,
+          "SimilarBst": true,
+          "FieldTms": false,
+          "TrainerExtras": {
+            "TypeTheme": false,
+            "SixPokemon": true,
+            "ForceFullyEvolved": false,
+            "EvolveLevel": 50,
+            "MaxIVs": true,
+            "RandomAbilities": false,
+            "RandomItems": false,
+            "NoFixedDamage": true,
+            "MaxAI": true,
+            "RandomShinies": true,
+            "ShinyChance": 3,
+            "RandomClass": false,
+            "IgnoreSpecialClasses": true,
+            "NoGigantamax": false,
+            "NoDynamax": false,
+            "RandomNatures": false,
+            "RandomEvs": false,
+            "NeedsEvolutions": false,
+            "NeedsMoves": true
+          },
+          "SpeciesFilter": {
+            "Generations": 510,
+            "Legends": false,
+            "Mythicals": false
+          },
+          "Forms": {
+            "Random": true,
+            "Regional": true,
+            "Battle": false
+          },
+          "Raids": null,
+          "RaidRewards": null,
+          "WildLevelPercent": null,
+          "Adventures": null,
+          "MovePower": null,
+          "WorldScope": null,
+          "TrainerScope": null,
+          "FillEmptyEncounters": false,
+          "EmptyMinLevel": 1,
+          "EmptyMaxLevel": 5,
+          "ProgressiveBst": false,
+          "BstRanges": [
+            {
+              "MinLevel": 1,
+              "MaxLevel": 10,
+              "MinBst": 180,
+              "MaxBst": 320,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 11,
+              "MaxLevel": 20,
+              "MinBst": 220,
+              "MaxBst": 380,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 21,
+              "MaxLevel": 30,
+              "MinBst": 280,
+              "MaxBst": 450,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 31,
+              "MaxLevel": 40,
+              "MinBst": 340,
+              "MaxBst": 520,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 41,
+              "MaxLevel": 50,
+              "MinBst": 400,
+              "MaxBst": 580,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 51,
+              "MaxLevel": 100,
+              "MinBst": 480,
+              "MaxBst": 680,
+              "FullRandom": false
+            }
+          ],
+          "RandomizeTrainerSpecies": true,
+          "TrainerRules": {
+            "DoubleBattleChance": 0,
+            "IncludeMachines": true,
+            "ItemModes": [],
+            "BetterMovesets": true,
+            "StrongestAttackStat": true,
+            "MixedTolerance": 15,
+            "PreferStab": true,
+            "AllowStatus": true,
+            "MinMovePower": 0,
+            "SmartItems": true,
+            "SmartItemMode": 2,
+            "LevelPercent": 100,
+            "StoryScaling": false,
+            "StoryGap": 2,
+            "BannedMoves": [],
+            "Levels": [],
+            "MoveRules": [],
+            "BetterScope": null,
+            "StrongScope": null,
+            "PowerScope": null,
+            "SmartItemScope": null,
+            "NeedsMoves": true
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [
+        "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+      ],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "7836010931F951505DA6D26FC99478A4A9D901352F700251F1652E4FFE80D2F4"
+    },
+    {
+      "id": "4624b157-f868-86b7-a099-fab17e61fd1a",
+      "type": "nx.gameplay.random",
+      "algo": "nx.gameplay.random@1",
+      "title": "Entrenadores sin Dinamax ni Gigamax",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Trainers": true,
+          "VisibleEncounters": false,
+          "HiddenEncounters": false,
+          "VisibleItems": false,
+          "HiddenItems": false,
+          "SimilarBst": true,
+          "FieldTms": false,
+          "TrainerExtras": {
+            "TypeTheme": false,
+            "SixPokemon": false,
+            "ForceFullyEvolved": false,
+            "EvolveLevel": 50,
+            "MaxIVs": false,
+            "RandomAbilities": false,
+            "RandomItems": false,
+            "NoFixedDamage": false,
+            "MaxAI": false,
+            "RandomShinies": false,
+            "ShinyChance": 3,
+            "RandomClass": false,
+            "IgnoreSpecialClasses": true,
+            "NoGigantamax": false,
+            "NoDynamax": true,
+            "RandomNatures": false,
+            "RandomEvs": false,
+            "NeedsEvolutions": false,
+            "NeedsMoves": false
+          },
+          "SpeciesFilter": {
+            "Generations": 510,
+            "Legends": false,
+            "Mythicals": false
+          },
+          "Forms": {
+            "Random": true,
+            "Regional": true,
+            "Battle": false
+          },
+          "Raids": null,
+          "RaidRewards": null,
+          "WildLevelPercent": null,
+          "Adventures": null,
+          "MovePower": null,
+          "WorldScope": null,
+          "TrainerScope": null,
+          "FillEmptyEncounters": false,
+          "EmptyMinLevel": 1,
+          "EmptyMaxLevel": 5,
+          "ProgressiveBst": false,
+          "BstRanges": [
+            {
+              "MinLevel": 1,
+              "MaxLevel": 10,
+              "MinBst": 180,
+              "MaxBst": 320,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 11,
+              "MaxLevel": 20,
+              "MinBst": 220,
+              "MaxBst": 380,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 21,
+              "MaxLevel": 30,
+              "MinBst": 280,
+              "MaxBst": 450,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 31,
+              "MaxLevel": 40,
+              "MinBst": 340,
+              "MaxBst": 520,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 41,
+              "MaxLevel": 50,
+              "MinBst": 400,
+              "MaxBst": 580,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 51,
+              "MaxLevel": 100,
+              "MinBst": 480,
+              "MaxBst": 680,
+              "FullRandom": false
+            }
+          ],
+          "RandomizeTrainerSpecies": false,
+          "TrainerRules": {
+            "DoubleBattleChance": 0,
+            "IncludeMachines": false,
+            "ItemModes": [],
+            "BetterMovesets": false,
+            "StrongestAttackStat": false,
+            "MixedTolerance": 15,
+            "PreferStab": true,
+            "AllowStatus": true,
+            "MinMovePower": 0,
+            "SmartItems": false,
+            "SmartItemMode": 2,
+            "LevelPercent": 100,
+            "StoryScaling": false,
+            "StoryGap": 2,
+            "BannedMoves": [],
+            "Levels": [],
+            "MoveRules": [],
+            "BetterScope": null,
+            "StrongScope": null,
+            "PowerScope": null,
+            "SmartItemScope": null,
+            "NeedsMoves": false
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "446AC1AE8181802D2EAC5E48C919CDC9A4A839BBAA2BCF68CE1D2A686C4C01E9"
+    },
+    {
+      "id": "65ed13ef-e144-82bf-9671-81df37fe91e6",
+      "type": "nx.gameplay.random",
+      "algo": "nx.gameplay.random@1",
+      "title": "Incursiones Dinamax y sus recompensas",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Trainers": false,
+          "VisibleEncounters": false,
+          "HiddenEncounters": false,
+          "VisibleItems": false,
+          "HiddenItems": false,
+          "SimilarBst": true,
+          "FieldTms": false,
+          "TrainerExtras": null,
+          "SpeciesFilter": null,
+          "Forms": null,
+          "Raids": {
+            "SimilarBst": true,
+            "Legends": false
+          },
+          "RaidRewards": {
+            "Randomize": true,
+            "NoExpCandies": false
+          },
+          "WildLevelPercent": null,
+          "Adventures": null,
+          "MovePower": null,
+          "WorldScope": null,
+          "TrainerScope": null,
+          "FillEmptyEncounters": false,
+          "EmptyMinLevel": 1,
+          "EmptyMaxLevel": 5,
+          "ProgressiveBst": false,
+          "BstRanges": [
+            {
+              "MinLevel": 1,
+              "MaxLevel": 10,
+              "MinBst": 180,
+              "MaxBst": 320,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 11,
+              "MaxLevel": 20,
+              "MinBst": 220,
+              "MaxBst": 380,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 21,
+              "MaxLevel": 30,
+              "MinBst": 280,
+              "MaxBst": 450,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 31,
+              "MaxLevel": 40,
+              "MinBst": 340,
+              "MaxBst": 520,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 41,
+              "MaxLevel": 50,
+              "MinBst": 400,
+              "MaxBst": 580,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 51,
+              "MaxLevel": 100,
+              "MinBst": 480,
+              "MaxBst": 680,
+              "FullRandom": false
+            }
+          ],
+          "RandomizeTrainerSpecies": true,
+          "TrainerRules": {
+            "DoubleBattleChance": 0,
+            "IncludeMachines": false,
+            "ItemModes": [],
+            "BetterMovesets": false,
+            "StrongestAttackStat": false,
+            "MixedTolerance": 15,
+            "PreferStab": true,
+            "AllowStatus": true,
+            "MinMovePower": 0,
+            "SmartItems": false,
+            "SmartItemMode": 2,
+            "LevelPercent": 100,
+            "StoryScaling": false,
+            "StoryGap": 2,
+            "BannedMoves": [],
+            "Levels": [],
+            "MoveRules": [],
+            "BetterScope": null,
+            "StrongScope": null,
+            "PowerScope": null,
+            "SmartItemScope": null,
+            "NeedsMoves": false
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "6DA5EAFF47557DD2581B29196ABFADD03D6E5956C711189BA1B07F13009F6964"
+    },
+    {
+      "id": "2d46cf4d-1b78-8091-a2f4-1051de161ee5",
+      "type": "nx.gameplay.random",
+      "algo": "nx.gameplay.random@1",
+      "title": "Aventuras Dinamax",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Trainers": false,
+          "VisibleEncounters": false,
+          "HiddenEncounters": false,
+          "VisibleItems": false,
+          "HiddenItems": false,
+          "SimilarBst": true,
+          "FieldTms": false,
+          "TrainerExtras": null,
+          "SpeciesFilter": null,
+          "Forms": null,
+          "Raids": null,
+          "RaidRewards": null,
+          "WildLevelPercent": null,
+          "Adventures": {
+            "SimilarBst": true
+          },
+          "MovePower": null,
+          "WorldScope": null,
+          "TrainerScope": null,
+          "FillEmptyEncounters": false,
+          "EmptyMinLevel": 1,
+          "EmptyMaxLevel": 5,
+          "ProgressiveBst": false,
+          "BstRanges": [
+            {
+              "MinLevel": 1,
+              "MaxLevel": 10,
+              "MinBst": 180,
+              "MaxBst": 320,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 11,
+              "MaxLevel": 20,
+              "MinBst": 220,
+              "MaxBst": 380,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 21,
+              "MaxLevel": 30,
+              "MinBst": 280,
+              "MaxBst": 450,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 31,
+              "MaxLevel": 40,
+              "MinBst": 340,
+              "MaxBst": 520,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 41,
+              "MaxLevel": 50,
+              "MinBst": 400,
+              "MaxBst": 580,
+              "FullRandom": false
+            },
+            {
+              "MinLevel": 51,
+              "MaxLevel": 100,
+              "MinBst": 480,
+              "MaxBst": 680,
+              "FullRandom": false
+            }
+          ],
+          "RandomizeTrainerSpecies": true,
+          "TrainerRules": {
+            "DoubleBattleChance": 0,
+            "IncludeMachines": false,
+            "ItemModes": [],
+            "BetterMovesets": false,
+            "StrongestAttackStat": false,
+            "MixedTolerance": 15,
+            "PreferStab": true,
+            "AllowStatus": true,
+            "MinMovePower": 0,
+            "SmartItems": false,
+            "SmartItemMode": 2,
+            "LevelPercent": 100,
+            "StoryScaling": false,
+            "StoryGap": 2,
+            "BannedMoves": [],
+            "Levels": [],
+            "MoveRules": [],
+            "BetterScope": null,
+            "StrongScope": null,
+            "PowerScope": null,
+            "SmartItemScope": null,
+            "NeedsMoves": false
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "3739DF2808C65D58791F8B33D4F7D0C9469BCEF831D2CDB9C8F2F3330EBBABC1"
+    },
+    {
+      "id": "807a5922-0580-8de8-8cfe-c4a9d3692e31",
+      "type": "nx.runtime.trade-any",
+      "algo": "nx.runtime.trade-any@1",
+      "title": "Intercambios que aceptan cualquier Pok\u00E9mon",
+      "config": {
+        "parameters": {
+          "Enabled": true
+        }
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "C05CAEA17883722450211C493907F311596EBA792DC00D0C62338F224F8974C5"
+    },
+    {
+      "id": "7712b1f5-5428-8f2a-bb02-0e759b5fd6c6",
+      "type": "nx.runtime.affection",
+      "algo": "nx.runtime.affection@1",
+      "title": "Sin mec\u00E1nica de afecto en combate",
+      "config": {
+        "parameters": {
+          "Removed": true
+        }
+      },
+      "rng": {
+        "mode": "none"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "exact"
+      },
+      "fingerprint": "79B05EA3E926F76BD6B04EAAF0B9F5E8C237FD7E3FB2721A7111BD3E8E08D4F4"
+    }
+  ],
+  "embedded": {},
+  "coverage": {
+    "level": "complete",
+    "omitted": []
+  },
+  "reproduction": {
+    "potential": "seeded"
+  },
+  "provenance": {
+    "sourceFormat": "profile-v2"
+  },
+  "verifications": [],
+  "integrity": {
+    "canonical": "drc-json-1",
+    "operationsSha256": "A9BB68B24F81606311A9D9CD0A12AC55D9C654785912811701409F6B2B1822CD",
+    "documentSha256": "5F4E07F0CDFFC4F3DFDDD7273E65BD491D9A1E5190CE3E017099180F188496A8"
+  }
+}

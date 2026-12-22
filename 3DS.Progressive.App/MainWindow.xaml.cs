@@ -80,7 +80,7 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
-        InitializeComponent();
+        InitializeComponent();FooterVersion.Text="DEFINITIVE RANDOMIZER · V"+OfficialCatalog.CurrentAppVersion.ToUpperInvariant();
         InitializeDrop();
         InitializeStartupPath();
         Closed+=OnWindowClosed;

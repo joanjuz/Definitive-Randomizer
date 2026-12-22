@@ -37,7 +37,7 @@ internal sealed class ShareableProfile
     /// <summary>The games a profile can target, each with its generation. Recipes of different games are never mixed.</summary>
     internal static readonly IReadOnlyDictionary<string, int> Games = new Dictionary<string, int> { ["XY"] = 6, ["ORAS"] = 6, ["SM"] = 7, ["USUM"] = 7 };
     internal static string GameTitle(string game) => game switch
-    { "USUM" => "Ultra Sol / Ultra Luna", "SM" => "Sol / Luna", "ORAS" => "Rubí Omega / Zafiro Alfa", "XY" => "X / Y", _ => game };
+    { "USUM" => "Ultra Sol / Ultra Luna", "SM" => "Sol / Luna", "ORAS" => "Rubí Omega / Zafiro Alfa", "XY" => "X / Y", "SWSH" => "Espada / Escudo", _ => game };
     private static string GameRequirement(string game) => GamePrefix + game.ToLowerInvariant();
 
     /// <summary>Manual operations a profile may carry: final values chosen by the author, never bytes or text of the game.</summary>

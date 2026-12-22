@@ -50,8 +50,10 @@ internal static class OfficialCatalogRuntimeChecks
         if(folder is null)return;
         var catalog=OfficialCatalog.Load(folder);
         var profiles=OfficialCatalogAuthoring.Profiles;
-        check(catalog.Manifest.CatalogVersion==OfficialCatalogAuthoring.CatalogVersion&&catalog.Manifest.Profiles.Select(p=>p.Key).SequenceEqual(profiles.Select(p=>p.Key)),
-            "Real catalog: "+OfficialCatalogAuthoring.CatalogVersion+" with "+string.Join(", ",profiles.Select(p=>p.Key))+" ("+string.Join(", ",catalog.Manifest.Profiles.Select(p=>p.Key))+")");
+        // The 3DS families come from 2026.12-of09; the catalog is versioned by its last family, Sword/Shield, checked by its own authoring.
+        SwitchOfficialAuthoring.Check(check);
+        check(catalog.Manifest.CatalogVersion==SwitchOfficialAuthoring.CatalogVersion&&catalog.Manifest.Profiles.Select(p=>p.Key).SequenceEqual(profiles.Select(p=>p.Key)),
+            "Real catalog: "+SwitchOfficialAuthoring.CatalogVersion+" with "+string.Join(", ",profiles.Select(p=>p.Key))+" ("+string.Join(", ",catalog.Manifest.Profiles.Select(p=>p.Key))+")");
         // P2.2-K (D-06): Soft below Standard and Standard below Hard in every BST row.
         (int Min,int Max)[] standard=[(180,320),(220,380),(280,450),(320,500),(380,560),(420,680)];
         check(OfficialCatalogAuthoring.Soft.Bst!.Zip(standard).All(x=>x.First.MinBst<=x.Second.Min&&x.First.MaxBst<x.Second.Max)&&
@@ -59,6 +61,8 @@ internal static class OfficialCatalogRuntimeChecks
         foreach(var profile in profiles)
         {
             var entry=catalog.Manifest.Profiles.SingleOrDefault(p=>p.Key==profile.Key);
+            if(entry is not null)entry=entry with{Families=[..entry.Families.Where(f=>f.Family!=SwitchOfficialAuthoring.Family)],
+                Addons=[..entry.Addons.Select(a=>a with{Families=[..a.Families.Where(f=>f!=SwitchOfficialAuthoring.Family)]}).Where(a=>a.Families.Length>0)]};
             check(entry is not null&&entry.Name==profile.Name&&entry.Families.Select(f=>f.Family).SequenceEqual(["XY","ORAS","SM","USUM"])&&
                 entry.Families.All(f=>f.Status==profile.Families[f.Family].Status&&f.Missing.SequenceEqual(profile.Families[f.Family].Missing))&&
                 entry.Families.SelectMany(f=>f.Documents).Select(d=>d.File).SequenceEqual(profile.Docs.Select(d=>d.File)),

@@ -119,6 +119,11 @@ public static class SwordShieldLearnsets
         return Replace(files, sets);
     }
 
+    /// <summary>«Modo Metrónomo» of Level Up: every entry with a list only learns Metronome, at level 1; empty entries stay empty.</summary>
+    internal static SwordShieldDataResult Metronome(IReadOnlyDictionary<string, byte[]> files) =>
+        Replace(files, ReadAll(files[SwordShieldDataEditor.LearnPath]).Where(p => p.Value.Count > 0)
+            .ToDictionary(p => p.Key, p => (IReadOnlyList<SwordShieldLearnMove>)[new(118, 1)]));
+
     private static void Check(byte[] learn, int entry)
     {
         if (learn.Length % RecordSize != 0 || entry < 0 || (entry + 1) * RecordSize > learn.Length)

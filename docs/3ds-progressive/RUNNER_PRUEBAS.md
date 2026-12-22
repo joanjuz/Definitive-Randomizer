@@ -662,6 +662,8 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--swsh-expansion-probe` | exactamente 2 |  |
 | `--swsh-gameplay-probe` | exactamente 2 |  |
 | `--swsh-e2e-real` | exactamente 2 | Extracción (solo lectura) y carpeta vacía. Aplica todos los motores con las opciones de paridad, lo exporta como perfil V2, genera un Batch de 2 ROMs y analiza los archivos (solo archivos del juego, sin ExeFS, sin Gigamax ni Dinamax, plantilla de evoluciones, Progressive Move Power, recompensas de incursión sin caramelos y Aventuras Dinamax exportadas); reproducir la receta registrada da los mismos bytes. Unos 80 s por juego. |
+| `--swsh-official-author` | `<catálogo> <salida nueva>` | Sin juegos. Genera los documentos SWSH del catálogo oficial y el manifiesto, y copia byte a byte los de 3DS. |
+| `--swsh-official-real` | `<extracción> <salida nueva> [OF-xx,…]` | Extracción (solo lectura) y carpeta vacía. Aplica cada perfil oficial SWSH, solo y con sus complementos (en Escudo, solo todos juntos), exporta y analiza los mods: determinismo, archivos previstos, especies, BST, niveles, potencia, movimientos propios, límites de nivel y parches. Entre 1 y 5 min por perfil. |
 | `--swsh-legacy-engines` | exactamente 2 | Extracción y archivo de salida. Una huella SHA-256 por motor con opciones anteriores a la paridad; compilado también desde `main`, las dos salidas deben coincidir salvo el `placement.gfpak` de los modelos de los iniciales. |
 | `--swsh-global-probe` | exactamente 2 |  |
 | `--swsh-parity-probe` | exactamente 1 |  |

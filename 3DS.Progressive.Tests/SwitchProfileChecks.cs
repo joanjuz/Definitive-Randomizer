@@ -27,6 +27,12 @@ internal static class SwitchProfileChecks
             check(a==b&&a!=c,"SwshProfile_SameMasterSameMod");
             var recipeA=SwitchProfiles.ToRecipe(reread,SwordShieldProject.Open(Root("d")).Identity,42);
             check(recipeA["Actions"]!.AsArray().Select(n=>n!["Parameters"]!.ToJsonString()).All(p=>!p.Contains("\"Seed\":0")),"SwshProfile_EachOperationGetsItsDerivedSeed");
+            // The runtime seed is a signed 64-bit TOML integer: every master must give a valid one.
+            var runtime=profile with{Operations=[profile.Operations[0] with{Type="nx.runtime.options",Algo="nx.runtime.options@1",Config=new JsonObject{["parameters"]=System.Text.Json.JsonSerializer.SerializeToNode(new PokeFeurOptions{Caps=true})}}]};var identity=SwordShieldProject.Open(Root("runtime")).Identity;
+            check(Enumerable.Range(1,64).Select(m=>SwitchProfiles.ToRecipe(runtime,identity,(ulong)m)["Actions"]![0]!["Parameters"]!["Seed"]!.GetValue<ulong>()).All(s=>s is >0 and <=long.MaxValue),"SwshProfile_RuntimeSeedsFitTheConfiguration");
+            var chosen=new[]{reread.Operations[1].Id};var partial=SwitchProfiles.ToRecipe(reread,identity,42,selection:chosen)["Actions"]!.AsArray();var whole=SwitchProfiles.ToRecipe(reread,identity,42)["Actions"]!.AsArray();
+            check(partial.Count==1&&partial[0]!.ToJsonString()==whole[1]!.ToJsonString(),"SwshProfile_SelectionKeepsOperationsAndSeeds");
+            reject(()=>SwitchProfiles.ToRecipe(reread,identity,42,selection:["otra"]),"SwshProfile_UnknownSelectionRefused");
             var fixedProfile=SwitchProfiles.FromRecipe(recipe,"Fijo",DateTime.UtcNow,fixedMaster:7);
             var fixedRecipe=SwitchProfiles.ToRecipe(fixedProfile,SwordShieldProject.Open(Root("e")).Identity,999);
             check(fixedProfile.Seed.Policy=="fixed"&&fixedRecipe.ToJsonString()==SwitchProfiles.ToRecipe(fixedProfile with{Operations=fixedProfile.Operations},SwordShieldProject.Open(Root("f")).Identity,1).ToJsonString(),"SwshProfile_FixedMasterIgnoresTheRunMaster");
@@ -70,11 +76,28 @@ internal static class SwitchProfileChecks
             list.SelectedIndex=-1;list.SelectedIndex=0;SwitchVisualChecks.Pump(page.PlanAsync());
             bool planned=Descendants(page).OfType<System.Windows.Controls.Button>().Single(b=>b.Content as string=="Aplicar al proyecto").IsEnabled;int before=project.CaptureGlobal()["Actions"]!.AsArray().Count;page.Apply();
             check(planned&&project.CaptureGlobal()["Actions"]!.AsArray().Count==before+1&&page.StatusText.StartsWith("Perfil aplicado",StringComparison.Ordinal),"SwshProfiles_PlanAndApplyFromTheLibrary");
+            // «Oficiales»: the catalog of this build, its add-ons, a refused combination, the copy of a selection and the batch.
+            check(page.Officials.Select(o=>o.Profile.Key).SequenceEqual(Enumerable.Range(1,8).Select(n=>"OF-0"+n))&&Descendants(page).OfType<System.Windows.Controls.ListBox>().Single(l=>System.Windows.Automation.AutomationProperties.GetName(l)=="Perfiles oficiales").Items.Count==8,"SwshOfficial_PageOffersEightProfiles");
+            page.ShowOfficial(page.Officials[3]);var texts=Descendants(page).OfType<System.Windows.Controls.TextBlock>().Select(t=>t.Text).ToArray();var boxes=Descendants(page).OfType<System.Windows.Controls.CheckBox>().Select(b=>b.Content as string).ToArray();
+            check(page.Selected is null&&texts.Contains("Oficial · solo lectura")&&texts.Any(t=>t.StartsWith("• Falta: ",StringComparison.Ordinal))&&boxes.SequenceEqual(["Sin afecto en combate","Entrenadores sin Dinamax ni Gigamax","Incursiones y recompensas aleatorias","Aventuras Dinamax aleatorias","Sin módulo de ejecución (Atmosphère)"])
+                &&!Descendants(page).OfType<System.Windows.Controls.Button>().Any(b=>b.Content as string=="Retirar de la biblioteca…"),"SwshOfficial_DetailIsReadOnlyWithStateAndAddons ("+string.Join(", ",boxes)+")");
+            page.SetAddons(["no-runtime"]);var noRuntime=page.CurrentOfficial!;
+            check(SwitchProfiles.NeedsRuntime(page.Officials[3].Document,page.Officials[3].Selection)&&!SwitchProfiles.NeedsRuntime(noRuntime.Document,noRuntime.Selection)&&noRuntime.Selection.Count==page.Officials[3].Selection.Count,"SwshOfficial_VariantReplacesTheRuntime");
+            page.SetAddons(["otro"]);check(page.CurrentOfficial==noRuntime&&page.StatusText.StartsWith("No se puede usar esa combinación",StringComparison.Ordinal),"SwshOfficial_RefusedAddonsKeepTheSelection");
+            page.DuplicateOfficial();var copy=page.Selected!.Document!;
+            check(page.CurrentOfficial is null&&copy.Id!=noRuntime.Document.Id&&copy.Operations.Select(o=>o.Id).SequenceEqual(noRuntime.Document.Operations.Where(o=>noRuntime.Selection.Contains(o.Id)).Select(o=>o.Id))
+                &&SwitchProfiles.ToRecipe(copy,project.Identity,9)["Actions"]!.ToJsonString()==SwitchProfiles.ToRecipe(noRuntime.Document,project.Identity,9,selection:noRuntime.Selection)["Actions"]!.ToJsonString(),"SwshOfficial_CopyRunsTheSameRecipe");
+            check(Descendants(batch).OfType<System.Windows.Controls.ComboBox>().Single(c=>System.Windows.Automation.AutomationProperties.GetName(c)=="Perfil oficial para el lote").Items.Count==9,"SwshOfficial_BatchOffersTheCatalog");
+            batch.ChooseOfficial("OF-05",[]);var five=batch.CurrentOfficial!;
+            check(LayoutProblem(five,SwitchModLayout.Atmosphere) is not null&&LayoutProblem(five,SwitchModLayout.Ryujinx) is null,"SwshOfficial_BatchChecksTheFormatFirst");
+            batch.ChooseOfficial("OF-05",["no-runtime"]);check(LayoutProblem(batch.CurrentOfficial!,SwitchModLayout.Atmosphere) is null&&Descendants(batch).OfType<System.Windows.Controls.CheckBox>().Single(b=>b.IsChecked==true).Content as string=="Sin módulo de ejecución (Atmosphère)","SwshOfficial_BatchTakesTheAddons");
+            var broken=new ThreeDS.Progressive.SwitchProfilesView(project,new System.Windows.Controls.Grid(),()=>{},library,new(null,"document-hash-mismatch","dañado"));check(broken.Officials.Count==0&&broken.Entries.Count==2,"SwshOfficial_WithoutCatalogTheLibraryStillWorks");
             var shieldPage=new ThreeDS.Progressive.SwitchProfilesView(SwordShieldProject.Open(SwordShieldChecks.Fixture(temp,"Escudo",true)),new System.Windows.Controls.Grid(),()=>{},library);
-            check(shieldPage.Entries.Count==0,"SwshProfiles_SwordProfilesNotListedOnShield");
+            check(shieldPage.Entries.Select(e=>e.Document!.Id).SequenceEqual([copy.Id]),"SwshProfiles_ShieldListsOnlyProfilesOfBothEditions");
         }
         finally{try{Directory.Delete(temp,true);}catch(IOException){}}
     }
+    private static string? LayoutProblem(ThreeDS.Progressive.Services.OfficialSelection s,SwitchModLayout layout)=>ThreeDS.Progressive.SwitchAutomationView.LayoutProblem(s.Document,s.Selection,layout);
     private static IEnumerable<System.Windows.DependencyObject> Descendants(System.Windows.DependencyObject root)
     {
         foreach(var child in System.Windows.LogicalTreeHelper.GetChildren(root).OfType<System.Windows.DependencyObject>()){yield return child;foreach(var inner in Descendants(child))yield return inner;}
