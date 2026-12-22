@@ -2,7 +2,7 @@
   "format": "definitive-randomizer-official-catalog",
   "version": 2,
   "catalogVersion": "2026.12-of11",
-  "appVersion": "1.1.0-preview.8",
+  "appVersion": "1.1.0-preview.9",
   "profiles": [
     {
       "key": "OF-01",
@@ -336,7 +336,7 @@
           "documents": [
             {
               "file": "OF-01.D.drprofile.json",
-              "sha256": "35DC531F82CF706BFCE109E9D94AAEDF4828E88F7823FB8BD35EAD30A65765EC",
+              "sha256": "E96DBF2581D8EB969FDA6D1C83A06B1E6A963E0D633ABCDE750744173C0F153B",
               "titles": [
                 "D"
               ],
@@ -369,7 +369,7 @@
           "documents": [
             {
               "file": "OF-01.PT.drprofile.json",
-              "sha256": "E9196B503E1DE90DB6B89E8E04EA944E85AF88AFA51CD61DF38F45A288228F69",
+              "sha256": "29C38428DB58F7A11379A04DF405E078D22C744A6E5AE165CD588586FF9E7465",
               "titles": [
                 "PT"
               ],
@@ -402,7 +402,7 @@
           "documents": [
             {
               "file": "OF-01.HG.drprofile.json",
-              "sha256": "5DC405FAB4102540F269C281F688322C67200C1D781A30E06F31B349462FF5DD",
+              "sha256": "C4997E1EE50FEC7FB54DDC58E3D0023422819BB10916EB167AA3C69525BD3275",
               "titles": [
                 "HG"
               ],
@@ -435,7 +435,7 @@
           "documents": [
             {
               "file": "OF-01.B.drprofile.json",
-              "sha256": "BAD907B5E1060AB97862DC1EEC440D421A0080B230FCA171A371D6227AD2B3D0",
+              "sha256": "3E7DB8890A5D288AB3C29BC71D9B25125C9A356C5EE8841CA5AE3CD6C6F05C8C",
               "titles": [
                 "B"
               ],
@@ -461,7 +461,7 @@
           "documents": [
             {
               "file": "OF-01.W.drprofile.json",
-              "sha256": "D21566F89413E4FFB22E1F01915CE0C8EDB71355119D1E074180DCA3D94AFFEF",
+              "sha256": "F3B6CF0BE2D5D04C43CB8445BF3FEA4CA43BCC7EE970CCEDE3891D067069771B",
               "titles": [
                 "W"
               ],
@@ -487,7 +487,7 @@
           "documents": [
             {
               "file": "OF-01.W2.drprofile.json",
-              "sha256": "C913686ED9C8447557BB16A5D41DEE4F89953B5B46CE2EA5C1E7DE3CEDC26E07",
+              "sha256": "A65EC4327CE777AD73B522651335F7B66D0339225953AE712EDB90E8C3C5866F",
               "titles": [
                 "W2"
               ],
@@ -896,7 +896,7 @@
           "documents": [
             {
               "file": "OF-02.D.drprofile.json",
-              "sha256": "301AF75F7C9C666F8D4497E03B8087DAD3064CB5DFFA0C2B9537129D967CBD13",
+              "sha256": "A4ACDA89DDB1BC5356907DCA1A5333DB63B85645BA1EE7FE5970403F91728CD1",
               "titles": [
                 "D"
               ],
@@ -929,7 +929,7 @@
           "documents": [
             {
               "file": "OF-02.PT.drprofile.json",
-              "sha256": "70A022BE93EFF22D558E1703450B85F65C3F86CFD3B5BE3CD9AC72A1B564D463",
+              "sha256": "FB88AEF7F3081502D56C1354CBF3D9B3C1BC40C3F15CF5F8E70FA3D5AAD07AF2",
               "titles": [
                 "PT"
               ],
@@ -962,7 +962,7 @@
           "documents": [
             {
               "file": "OF-02.HG.drprofile.json",
-              "sha256": "D7D05A4D06773476D6A1C160027C336DF267C78BBB894D2959D3F04D39C25701",
+              "sha256": "5718D314EEC1B7F4D628735BA65B3EBE4704AF00185E096299FA40211C0BE48B",
               "titles": [
                 "HG"
               ],
@@ -995,7 +995,7 @@
           "documents": [
             {
               "file": "OF-02.B.drprofile.json",
-              "sha256": "229D41ABCDB8AAC65449E43257189F9F0F0395DFC8663CC6A1445B2DA9664D6B",
+              "sha256": "CEDD9CDD827E0BD87124900D49557A08B4CE257A8CCB3673BFF368CD873EA28B",
               "titles": [
                 "B"
               ],
@@ -1021,7 +1021,7 @@
           "documents": [
             {
               "file": "OF-02.W.drprofile.json",
-              "sha256": "9D3B3F88B42F5E656BE18F8942148F43A990B66EF504FD6A5B922E7E6C6B0DF1",
+              "sha256": "215377B7056550ACF92C5AD7A2EEF783D83D213BC2ACE973CB1FCBB941B919BE",
               "titles": [
                 "W"
               ],
@@ -1047,7 +1047,7 @@
           "documents": [
             {
               "file": "OF-02.W2.drprofile.json",
-              "sha256": "095458D72D11DFB1528827DE0CBA4BD68C97C6919C5CD4DE2FD8D1CA937DAE87",
+              "sha256": "83732FAEC4188A7DD21DED8472012EA592D91C27B04C083EDA108A6D161619DA",
               "titles": [
                 "W2"
               ],
@@ -1572,7 +1572,7 @@
           "documents": [
             {
               "file": "OF-03.D.drprofile.json",
-              "sha256": "6783CC227774059711524EC143B1452400CC28B69B0A04A1BD44AB396F2375B7",
+              "sha256": "3AEFF30E50A1442352BE995862ADBDAD48A03F16E189CDF919EB0DD75C1E57CF",
               "titles": [
                 "D"
               ],
@@ -1615,7 +1615,7 @@
           "documents": [
             {
               "file": "OF-03.PT.drprofile.json",
-              "sha256": "476625D247EFE7138D989EA90D7868D573872BB71EF0B9CE48CA21B4EFD2F969",
+              "sha256": "96328FACD6B652212AE96066E6CB81DD4F1BB9069030BBB6A4BD32B24D867EAF",
               "titles": [
                 "PT"
               ],
@@ -1659,7 +1659,7 @@
           "documents": [
             {
               "file": "OF-03.HG.drprofile.json",
-              "sha256": "2319484D75180773927C951C8A0682B1708B6D902F11E4C9B4129E432C56CC02",
+              "sha256": "064DC79C786262A910DEDA9D8144DC6089361AA598D3ED3599CE7AD85789048A",
               "titles": [
                 "HG"
               ],
@@ -1703,7 +1703,7 @@
           "documents": [
             {
               "file": "OF-03.B.drprofile.json",
-              "sha256": "6BDCB160883CC88527C41FA6B8EE87844E1FC9E9D13E50F96B0764CFE777EA10",
+              "sha256": "8BD4AEA5F3132FD9CDB0B6617C7FEF832DF9C78B654F16345BB1215DBDA9084F",
               "titles": [
                 "B"
               ],
@@ -1739,7 +1739,7 @@
           "documents": [
             {
               "file": "OF-03.W.drprofile.json",
-              "sha256": "38282287E592AD6FE5658C1158A2365643BB333258843BF860F8A71F8AC37812",
+              "sha256": "D1B3838AD608E51D010EDB2265F32A8AF25A400A3051A268FA2BE52888F9BC2D",
               "titles": [
                 "W"
               ],
@@ -1775,7 +1775,7 @@
           "documents": [
             {
               "file": "OF-03.W2.drprofile.json",
-              "sha256": "3277B2A12060923E33A0E829B76CAA37131A6181C03E18D6376BF23D9FDD53F0",
+              "sha256": "115C86A383692020132452DF32B3B64E0D0E3E61739FD80CF91ABFDA196B0B36",
               "titles": [
                 "W2"
               ],
@@ -2284,7 +2284,7 @@
           "documents": [
             {
               "file": "OF-04.D.drprofile.json",
-              "sha256": "CFDEBF574B8EC8B7932B03E29D961BBFB3B50DEC617868A21DF843532FA06BA8",
+              "sha256": "26E986181E0C009C3A6DFADD550C0C07B9A89203892555A1774BF5FBD8A2D75C",
               "titles": [
                 "D"
               ],
@@ -2331,7 +2331,7 @@
           "documents": [
             {
               "file": "OF-04.PT.drprofile.json",
-              "sha256": "004CD3283E2B1B9C0F977A70E0357454125981DDC8B9BDD9DB669FA57C7EAEBE",
+              "sha256": "2090F444C09AC9B67D914C54602E4BC14E2942FD2053CCB05D7933994F44D3CB",
               "titles": [
                 "PT"
               ],
@@ -2379,7 +2379,7 @@
           "documents": [
             {
               "file": "OF-04.HG.drprofile.json",
-              "sha256": "76CEDEE4174A29427523A7D8F1E9A43C63A0864143EA52EE13BF27E849E0FAE5",
+              "sha256": "5CEDD78C621D9CD5D0FE0F061D827CE51527D867299755DCFA6D7B0DC344A91D",
               "titles": [
                 "HG"
               ],
@@ -2427,7 +2427,7 @@
           "documents": [
             {
               "file": "OF-04.B.drprofile.json",
-              "sha256": "266899560E25D6E5D70146B56C9797F0C16C192F4CDE0E268EBE94560E3FDE64",
+              "sha256": "BAF048FF3D6260A0C75CBD518DEA5F0C0CABE3AF763F27EE655B1B048B83279D",
               "titles": [
                 "B"
               ],
@@ -2467,7 +2467,7 @@
           "documents": [
             {
               "file": "OF-04.W.drprofile.json",
-              "sha256": "54271C0D17B3042233499DD12AFE2B1A77CA58D6CC92D1064FCA3722660FDF3E",
+              "sha256": "12328C02E923143397EEEB6F3850C64FC5FC1937C3997B82621CB3B97914D1C2",
               "titles": [
                 "W"
               ],
@@ -2507,7 +2507,7 @@
           "documents": [
             {
               "file": "OF-04.W2.drprofile.json",
-              "sha256": "36B48CC5252E961494FB866B9F65A307CA9CC240EC2859EA63C08DD020A94EFE",
+              "sha256": "DC44F801C4A8F44602FBAEF700771BEDDDFBC189B7DDEEFBD41F8D1DE63DC2EC",
               "titles": [
                 "W2"
               ],
@@ -2993,7 +2993,7 @@
           "documents": [
             {
               "file": "OF-05.D.drprofile.json",
-              "sha256": "F504CD30A1924BAFD6833EF3CCB01DD424857213A0793669B8086B834DD95F72",
+              "sha256": "A7EDF3C8781D13303414F64E1A743F1AAB568E077318322A4C4FB490C9C9446C",
               "titles": [
                 "D"
               ],
@@ -3039,7 +3039,7 @@
           "documents": [
             {
               "file": "OF-05.PT.drprofile.json",
-              "sha256": "B47EA45F946D11027A2625DE315E7CCCBE38612BB73363677C4491716F0E3727",
+              "sha256": "81BDB0DB12F423ADFCAB0728B6D7DC91456BD0602778C9E2F19E9207CC6376E3",
               "titles": [
                 "PT"
               ],
@@ -3086,7 +3086,7 @@
           "documents": [
             {
               "file": "OF-05.HG.drprofile.json",
-              "sha256": "17725E4C0E027305E96234A4DD2C0DDC70FDA721E378ACE38B984AEED52AB37C",
+              "sha256": "51E3FB78D9C66C053450421B9AF430A0518BB47ABE14359941EE9EF844F8EBE6",
               "titles": [
                 "HG"
               ],
@@ -3133,7 +3133,7 @@
           "documents": [
             {
               "file": "OF-05.B.drprofile.json",
-              "sha256": "8BF9FAFB00398FB9CDAD827860ECE9E74D1DC909C739C51BF2CB64AD43C3521A",
+              "sha256": "130A0FF2537F896FEE2F77916627451C1E18ADA2C69583559BDE9091CEBA2C9B",
               "titles": [
                 "B"
               ],
@@ -3172,7 +3172,7 @@
           "documents": [
             {
               "file": "OF-05.W.drprofile.json",
-              "sha256": "B992E1BED7E6ACEB9D0931F1ADB5D55C4AE8045DEACDFE401D92C326666E39DE",
+              "sha256": "2341D639F6AA5BE5F3FC4A35C6862BA8C119CA2CC335308BD5E3FFAB3141CBB0",
               "titles": [
                 "W"
               ],
@@ -3211,7 +3211,7 @@
           "documents": [
             {
               "file": "OF-05.W2.drprofile.json",
-              "sha256": "82E076B5BFFECC7F2A69D2026D75BBB60FDD595AAEE3ED551B212C9CE020DD10",
+              "sha256": "929CBAFA400F1FC39D6963777E5A95EEDCFB1F6D023C8095265B625DF90AB573",
               "titles": [
                 "W2"
               ],
@@ -3689,7 +3689,7 @@
           "documents": [
             {
               "file": "OF-06.D.drprofile.json",
-              "sha256": "C1D9B3878FAC5FB7F56EA0B2F310CCC5A4CCCADED55BB7D79A47647DAEEFD2C4",
+              "sha256": "3760BB8654CE4284BD1E953E229348A57E49E5F1758EA075529E7DE5E4CC8B07",
               "titles": [
                 "D"
               ],
@@ -3732,7 +3732,7 @@
           "documents": [
             {
               "file": "OF-06.PT.drprofile.json",
-              "sha256": "110EEEB5CBE0178829F730C3ADCDC2EFF0BF68ADEC29D540D83717C19124E91A",
+              "sha256": "8372C35C283287FF137D9DEE564666590D0AE83FBED87D038AA45B2879DE5866",
               "titles": [
                 "PT"
               ],
@@ -3775,7 +3775,7 @@
           "documents": [
             {
               "file": "OF-06.HG.drprofile.json",
-              "sha256": "C563A2790F923D10BE14D8A695B035C62E187B3084BB79B4DE6A6D0615BE121B",
+              "sha256": "90B7DFE2BEF5DE0F539E781DF11A044D202E3C6A0E3F669BA1E9D9DE77D5B91D",
               "titles": [
                 "HG"
               ],
@@ -3818,7 +3818,7 @@
           "documents": [
             {
               "file": "OF-06.B.drprofile.json",
-              "sha256": "EC92666726CF2C782BF401880E31B34AF43246B0420D903D4B436FC015257AC3",
+              "sha256": "7FA6266B1704CE91203092340B037B08FEE302E47D7188BEC2F97FE4F67558B6",
               "titles": [
                 "B"
               ],
@@ -3854,7 +3854,7 @@
           "documents": [
             {
               "file": "OF-06.W.drprofile.json",
-              "sha256": "21E4BF6311FEEBA78477EBC23194B6F820835C8D07B6179DE4F317302618D6C7",
+              "sha256": "92E27B7CD84D3E78D8C501D0C0E2DE1A0949215BABB21D9CDC1C493BD85A207E",
               "titles": [
                 "W"
               ],
@@ -3890,7 +3890,7 @@
           "documents": [
             {
               "file": "OF-06.W2.drprofile.json",
-              "sha256": "208D27787308A7861F2DCE1529947ED8CA559E4037A5642C8934500C95E4E526",
+              "sha256": "588365FFD313CFADA2A6CC87749C8E7F7CD1EEC1D2E6CA67A0C45FD0680C2BF6",
               "titles": [
                 "W2"
               ],
@@ -4278,7 +4278,7 @@
           "documents": [
             {
               "file": "OF-07.D.drprofile.json",
-              "sha256": "D9F099ED0CF0B9E6AD9E42F98FA8E98E4C84D88F7A9869B06B93D946D9A6C6A7",
+              "sha256": "93538F18E5F16C9C6E7D59591DDFD5E4F1254B4004567B745E03A5915D601591",
               "titles": [
                 "D"
               ],
@@ -4320,7 +4320,7 @@
           "documents": [
             {
               "file": "OF-07.PT.drprofile.json",
-              "sha256": "D931586E0C46C12BDE92A43F0CCA5981C18705C0F101ED34868E5C3A4A7BD915",
+              "sha256": "7CB645E2839349F2A932B4724A888581A74CA3690DA5CAD30625190EF57B1F45",
               "titles": [
                 "PT"
               ],
@@ -4363,7 +4363,7 @@
           "documents": [
             {
               "file": "OF-07.HG.drprofile.json",
-              "sha256": "C365B6B1141E4E17B9065AB1B05E2AB267AF9BA203241BE10ADD64C2E621AAB8",
+              "sha256": "7C0FCD79451559C0D2D06C3DC85BB84C81ADE95B514862D698B0F98BFC528BA8",
               "titles": [
                 "HG"
               ],
@@ -4406,7 +4406,7 @@
           "documents": [
             {
               "file": "OF-07.B.drprofile.json",
-              "sha256": "168B135266B027DF2B0868A44BD5E7485B51560FD23DAD50C78634E191ED5DE6",
+              "sha256": "5FDEC4F0DF91A4B77B7108C8C05F4C32530ACDC76208D5E540F93882FE87E12C",
               "titles": [
                 "B"
               ],
@@ -4441,7 +4441,7 @@
           "documents": [
             {
               "file": "OF-07.W.drprofile.json",
-              "sha256": "063EBEEDEB52A0A11FC429A3ADAE8AAA2FEB49D3BDBEE9CB483DD72814843316",
+              "sha256": "914F416F4DEEE08E39AB45095E1EFA02D9B44BB6CF7078C2D02770E5C017CFA7",
               "titles": [
                 "W"
               ],
@@ -4476,7 +4476,7 @@
           "documents": [
             {
               "file": "OF-07.W2.drprofile.json",
-              "sha256": "4C6B361D9EE6F1FFDAC2F9DA34C75CFD3E52F10B125489727731B19A875ADEE3",
+              "sha256": "E2AC4BF1067FF14D56A3A5F474EA1A8F5F68E441C553C39B12E1E0F931AFA27C",
               "titles": [
                 "W2"
               ],
@@ -4766,7 +4766,7 @@
           "documents": [
             {
               "file": "OF-08.D.drprofile.json",
-              "sha256": "E7DCEE44DA1CF4A8F4E44ED43A7FE4B9DD53F2EFE36CF75BD1AA8CBD1180286B",
+              "sha256": "AAC7D606A74FEAB609DC4C524F845FF2DDDF2F6B478CC427A962317ADC337609",
               "titles": [
                 "D"
               ],
@@ -4802,7 +4802,7 @@
           "documents": [
             {
               "file": "OF-08.PT.drprofile.json",
-              "sha256": "9225E2DEB175EB715BA64114018722A5F18919D7F14E6C3A7DB2D39488F56E4F",
+              "sha256": "DF56AE0578F05843D337B64C502D1651093C96304C65FA5C74B06E8EA4D7085D",
               "titles": [
                 "PT"
               ],
@@ -4838,7 +4838,7 @@
           "documents": [
             {
               "file": "OF-08.HG.drprofile.json",
-              "sha256": "A6828409B1078C92279141908F79FC8F0C896FBEE5183F79F84078010BA62ADA",
+              "sha256": "54F6AA4C6739D9A39B587793E114FA51E9FFE2CC89A68D115079CFCF781B00E3",
               "titles": [
                 "HG"
               ],
@@ -4874,7 +4874,7 @@
           "documents": [
             {
               "file": "OF-08.B.drprofile.json",
-              "sha256": "5A7FC6B29DC5E1039B2FB5CDD8121D682648A481B29FB49706B553738B36E138",
+              "sha256": "692DF16225F572E9D55D7F0447A4E6D004C2E3A38708232752350D5AD517D145",
               "titles": [
                 "B"
               ],
@@ -4903,7 +4903,7 @@
           "documents": [
             {
               "file": "OF-08.W.drprofile.json",
-              "sha256": "394114B12049C07825323D0DC4492F0F14126DE006CE283342701A1ADE583C6D",
+              "sha256": "0482E899346020CA635533FF2209549F9227370D9E0C7DCF9C2C9799D19D04F6",
               "titles": [
                 "W"
               ],
@@ -4932,7 +4932,7 @@
           "documents": [
             {
               "file": "OF-08.W2.drprofile.json",
-              "sha256": "CAE0F68FE204E15D8ACD328B453F29DC144E709A9A886CA1214DAFEDEDD60A8E",
+              "sha256": "7C1F4F2BEF7301FEEBA1B553BC3A3107C094BEC4BA8160F931F3906E6FAE8DF3",
               "titles": [
                 "W2"
               ],
