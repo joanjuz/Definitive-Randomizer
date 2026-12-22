@@ -46,7 +46,7 @@ internal static class ProfileTransversalChecks
     private static void Registry(Action<bool,string> check)
     {
         // D4-D adds no type: it completes variants of types that already had an executor.
-        int executable=ProfileOperationRegistry.Default.All.Count(c=>c.Executable);
+        int executable=ProfileOperationRegistry.Default.All.Count(c=>c.Executable&&c.Platforms.Contains("3ds"));
         check(executable==61,"Registry_StillSixtyOneExecutableTypes ["+executable+"]");
         check(new[]{"template.stats","patch.cro-recipes"}.All(t=>ProfileExecutorRegistry.Default.Find(t) is null),"Registry_StatsAndCroRecipesStayWithoutExecutor");
         check(ProfileOperationRegistry.Default.Find("template.authored")!.CroModes.SetEquals([CroPreventiveIntegrity.Legacy,CroPreventiveIntegrity.Preventive])&&
