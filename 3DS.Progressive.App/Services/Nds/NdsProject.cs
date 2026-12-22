@@ -217,7 +217,7 @@ internal sealed partial class NdsProject : IDisposable
     // ---- Global Template and Batch ----
 
     internal const string GlobalFormat = "DefinitiveRandomizer.NdsGlobal";
-    private static readonly JsonSerializerOptions RecipeJson = new() { WriteIndented = true, Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
+    internal static readonly JsonSerializerOptions RecipeJson = new() { WriteIndented = true, Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
 
     /// <summary>The applied operations of this ROM as a replayable recipe, tied to its game code.</summary>
     internal JsonObject CaptureGlobal()
@@ -299,7 +299,15 @@ internal sealed partial class NdsProject : IDisposable
     /// Batch ROM Builder: <paramref name="count"/> new ROMs from the source ROM, each with the template replayed with new seeds,
     /// written as name-N.nds with its change log. Files that exist are never overwritten.
     /// </summary>
-    internal static IReadOnlyList<string> BuildBatch(string source, bool allowRomhack, JsonObject document, int count, string folder, string name, IProgress<string>? progress, CancellationToken cancel)
+    internal static IReadOnlyList<string> BuildBatch(string source, bool allowRomhack, JsonObject document, int count, string folder, string name, IProgress<string>? progress, CancellationToken cancel) =>
+        BuildBatch(source, allowRomhack, _ => document, newSeeds: true, count, folder, name, progress, cancel);
+
+    /// <summary>
+    /// The same, with the recipe of each ROM (from 0). With <paramref name="newSeeds"/> off it carries its own seeds, as a profile gives them;
+    /// <paramref name="done"/> sees each project once its ROM is written.
+    /// </summary>
+    internal static IReadOnlyList<string> BuildBatch(string source, bool allowRomhack, Func<int, JsonObject> recipe, bool newSeeds, int count, string folder, string name, IProgress<string>? progress, CancellationToken cancel,
+        Action<NdsProject, string>? done = null)
     {
         if (count is < 1 or > 20)
             throw new ArgumentException("Entre 1 y 20 ROMs por lote.");
@@ -314,9 +322,10 @@ internal sealed partial class NdsProject : IDisposable
             cancel.ThrowIfCancellationRequested();
             progress?.Report($"Generando {Path.GetFileName(target)} ({written.Count + 1} de {count})…");
             using var project = Open(source, allowRomhack);
-            project.ApplyGlobal(document, newSeeds: true);
+            project.ApplyGlobal(recipe(written.Count), newSeeds);
             project.Export(target);
             written.Add(target);
+            done?.Invoke(project, target);
         }
         return written;
     }

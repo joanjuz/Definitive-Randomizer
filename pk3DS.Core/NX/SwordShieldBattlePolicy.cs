@@ -26,6 +26,11 @@ public sealed record SwordShieldTrainerOptions
     public bool AllowStatus { get; init; } = true;
     public int MinMovePower { get; init; }
     public bool SmartItems { get; init; }
+    /// <summary>
+    /// A Pokémon with a new species or form and no other move rule takes the last four moves that species learns at its level, instead of
+    /// keeping those of the original one. Off, and not written, in the recipes made before it: they keep their results.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool SpeciesMoves { get; init; }
     public int SmartItemMode { get; init; } = 2;
     public int LevelPercent { get; init; } = 100;
     /// <summary>
@@ -91,6 +96,19 @@ public static class SwordShieldBattlePolicy
         var items=rules.SmartItems?SwordShieldDataEditor.Read(SwordShieldDataSection.Items,source,personal).Select(c=>c.Entry).ToHashSet():new HashSet<int>();
         var evolves=rules.SmartItems?SwordShieldDataEditor.Read(SwordShieldDataSection.Evolutions,source,personal).Where(c=>c.Field=="Método").Select(c=>c.Entry).ToHashSet():new HashSet<int>();
         return new(){Table=table,Moves=moves,Usable=usable,Learn=learn,Items=items,Evolves=evolves,Personal=personal,Entries=table.Entries().GroupBy(e=>(e.Species,e.Form)).ToDictionary(g=>g.Key,g=>g.First()),LearnByEntry=learn.GroupBy(c=>c.Entry).ToDictionary(g=>g.Key,g=>g.GroupBy(c=>c.Slot).Select(slot=>(Move:slot.First(c=>c.Field=="Movimiento").Value,Level:slot.First(c=>c.Field=="Nivel").Value)).ToArray())};
+    }
+    /// <summary>The moves of <see cref="SwordShieldTrainerOptions.SpeciesMoves"/>. A member without moves already uses those of its level in the game.</summary>
+    public static void ApplySpeciesMoves(byte[] team,byte[] original,int trainer,Func<int,int,int?> entry,byte[] learnTable,IReadOnlySet<int> usable,SwordShieldTrainerOptions options,Action<string,int,int,int> change)
+    {
+        var rules=options.ForTrainer(trainer);if(!rules.SpeciesMoves||rules.NeedsMoves)return;
+        for(int slot=0;slot<team.Length/32;slot++)
+        {
+            int at=slot*32;int U(byte[] d,int o)=>BinaryPrimitives.ReadUInt16LittleEndian(d.AsSpan(at+o));
+            if(U(team,12)==U(original,12)&&U(team,14)==U(original,14)||Enumerable.Range(0,4).All(m=>U(team,18+m*2)==0))continue;
+            var learned=entry(U(team,12),U(team,14)) is int index?SwordShieldMovePower.LearnedUpTo(learnTable,index,U(team,10)).Where(m=>usable.Contains(m)&&!rules.BannedMoves.Contains(m)).ToArray():Array.Empty<int>();
+            var moves=SwordShieldMovePower.Natural(learned);
+            for(int m=0;m<4;m++){int before=U(team,18+m*2);if(before==moves[m])continue;BinaryPrimitives.WriteUInt16LittleEndian(team.AsSpan(at+18+m*2),(ushort)moves[m]);change("Movimiento "+(m+1),slot,before,moves[m]);}
+        }
     }
     public static void ApplyTrainer(byte[] team,byte[] original,string path,TrainerContext? context,SwordShieldGameplayOptions options,Action<string,int,int,int> change,Action<string>? warn=null)
     {

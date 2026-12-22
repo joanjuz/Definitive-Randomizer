@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text;
 using System.Text.Json.Nodes;
 using pk3DS.Core.Randomizers;
@@ -20,6 +21,10 @@ internal static class NdsProfiles
     private static readonly Dictionary<string,string> Games=new(StringComparer.Ordinal){["ADAE"]="D",["CPUE"]="PT",["IPKE"]="HG",["IRBO"]="B",["IRAS"]="W",["IRDO"]="W2"};
     internal static string GameOf(string code)=>Games.TryGetValue(code,out string? game)?game:throw new ProfileV2Exception("target-unsupported","Este juego de DS no admite perfiles: "+code+".");
     internal static string NameOf(string game)=>game switch{"D"=>"Diamante","PT"=>"Platino","HG"=>"Oro HeartGold","B"=>"Negro","W"=>"Blanco","W2"=>"Blanco 2",_=>game};
+    internal static bool IsFamily(string family)=>Games.ContainsValue(family);
+    internal static string CodeOf(string game)=>Games.Single(g=>g.Value==game).Key;
+    /// <summary>The story chronology of the game (<see cref="TrainerStoryProfile"/>).</summary>
+    internal static string StoryKeyOf(string game)=>game switch{"D"=>"DP","PT"=>"Pt","HG"=>"HGSS","B" or "W"=>"BW","W2"=>"B2W2",_=>""};
     private static bool Seeded(string type)=>type==OperationTypeRegistry.Random;
 
     internal static IEnumerable<ProfileOperationContract> Contracts()=>Kinds.Select(k=>new ProfileOperationContract(new OperationType(Prefix+k.Id,k.Type),Set(Platform),Set([..Games.Values]),ProfileConfigSchema.OpenV1,
@@ -35,11 +40,7 @@ internal static class NdsProfiles
         foreach(var node in source)
         {
             if(node is not JsonObject op)throw new ProfileV2Exception("operation-invalid","Operación vacía.");
-            string kind=op["Kind"]?.GetValue<string>()??"";var known=Kinds.FirstOrDefault(k=>k.Kind==kind);if(known.Kind is null)throw new ProfileV2Exception("type-unknown","Operación de DS sin tipo de perfil: "+kind);
-            var parameters=(JsonObject)op.DeepClone();if(Seeded(known.Type))Seed(parameters,0);
-            var type=new OperationType(Prefix+known.Id,known.Type);
-            operations.Add(new(Guid.NewGuid().ToString("D"),type.Id,type.Algorithm,Title(op),new JsonObject{["parameters"]=parameters},new(Seeded(known.Type)?ProfileOperationRegistry.RngDerived:ProfileOperationRegistry.RngNone),
-                [],[],[],[],[],new("complete",[]),new(Seeded(known.Type)?"seeded":"exact"),""));
+            operations.Add(Operation(op,Guid.NewGuid().ToString("D"),Title(op)));
         }
         string now=ProfileV2.Utc(utcNow),app=typeof(NdsProfiles).Assembly.GetName().Version?.ToString()??"0";
         return ProfileV2.Read(ProfileV2.Write(new ProfileV2Document(ProfileV2.Format,ProfileV2.Version,Guid.NewGuid().ToString("D"),name.Trim(),"",description,now,now,new("Definitive Randomizer",app),
@@ -47,35 +48,92 @@ internal static class NdsProfiles
             new(SourceFormat,ProjectHistory.Hash(Encoding.UTF8.GetBytes(recipe.ToJsonString())),null,null,null),[],new("","",""))));
     }
 
-    /// <summary>The recipe of one run: the operations of the profile in order, each random one with its own seed.</summary>
-    internal static JsonObject ToRecipe(ProfileV2Document d,NdsProject project,ulong master)
+    /// <summary>One recipe operation as a profile operation, without its seed: each run derives it.</summary>
+    internal static ProfileV2Operation Operation(JsonObject op,string id,string title)
     {
-        string game=GameOf(project.Identity.Profile.GameCode);
+        string kind=op["Kind"]?.GetValue<string>()??"";var known=Kinds.FirstOrDefault(k=>k.Kind==kind);if(known.Kind is null)throw new ProfileV2Exception("type-unknown","Operación de DS sin tipo de perfil: "+kind);
+        var parameters=(JsonObject)op.DeepClone();bool seeded=Seeded(known.Type);if(seeded)Seed(parameters,0);
+        var type=new OperationType(Prefix+known.Id,known.Type);
+        return new(id,type.Id,type.Algorithm,title,new JsonObject{["parameters"]=parameters},new(seeded?ProfileOperationRegistry.RngDerived:ProfileOperationRegistry.RngNone),[],[],[],[],[],new("complete",[]),new(seeded?"seeded":"exact"),"");
+    }
+
+    /// <summary>
+    /// The recipe of one run (ROM <paramref name="rom"/> of a Batch, from 0): the operations of the profile in order, each random one with its own
+    /// seed. <paramref name="selection"/> limits it to some operations (an official profile with its add-ons); the seeds do not depend on it.
+    /// </summary>
+    internal static JsonObject ToRecipe(ProfileV2Document d,string gameCode,ulong master,int rom=0,IReadOnlyCollection<string>? selection=null)
+    {
+        string game=GameOf(gameCode);
         if(d.Target.Platform!=Platform)throw new ProfileV2Exception("target-unsupported","El perfil no es de Nintendo DS.");
         if(!d.Target.Games.Contains(game))throw new ProfileV2Exception("family-incompatible","El perfil es de "+string.Join(", ",d.Target.Games.Select(NameOf))+" y la ROM abierta es de "+NameOf(game)+".");
         if(d.Seed.Policy==ProfileV2.Fixed)master=DrSeed.Parse(d.Seed.Master!);
+        var chosen=(selection??d.Operations.Select(o=>o.Id)).ToHashSet(StringComparer.Ordinal);
+        if(chosen.Count==0)throw new ProfileV2Exception("operations-empty","La selección no contiene operaciones.");
+        if(ProfileV2.SelectionProblem(d,chosen) is {} problem)throw new ProfileV2Exception("selection-invalid",problem);
         var operations=new JsonArray();
-        foreach(var op in d.Operations)
+        foreach(var op in d.Operations.Where(o=>chosen.Contains(o.Id)))
         {
             var known=Kinds.FirstOrDefault(k=>Prefix+k.Id==op.Type);if(known.Kind is null)throw new ProfileV2Exception("type-unknown","Operación sin ejecutor de DS: "+op.Type);
             if(op.Config["parameters"]?.DeepClone() is not JsonObject parameters||parameters["Kind"]?.GetValue<string>()!=known.Kind)throw new ProfileV2Exception("config-invalid","La configuración de "+op.Type+" no es válida.");
-            if(Seeded(known.Type))Seed(parameters,(uint)DrSeed.ToSeed32(DrSeed.ForOperation(DrSeed.ForRom(master,0),Guid.ParseExact(op.Id,"D"))));
+            if(Seeded(known.Type))Seed(parameters,(uint)DrSeed.ToSeed32(DrSeed.ForOperation(DrSeed.ForRom(master,rom),Guid.ParseExact(op.Id,"D"))));
             operations.Add((JsonNode)parameters);
         }
-        return new(){["Format"]=NdsProject.GlobalFormat,["Version"]=1,["Game"]=project.Identity.Profile.GameCode,["Title"]=d.Name,["Operations"]=operations};
+        return new(){["Format"]=NdsProject.GlobalFormat,["Version"]=1,["Game"]=gameCode,["Title"]=d.Name,["Operations"]=operations};
     }
 
     /// <summary>Runs the profile on a twin of the project: the recipe to apply and how many values it changes. The project does not change.</summary>
-    internal static NdsProfilePlan Plan(NdsProject project,ProfileV2Document d,ulong master)
+    internal static NdsProfilePlan Plan(NdsProject project,ProfileV2Document d,ulong master,IReadOnlyCollection<string>? selection=null)
     {
-        var recipe=ToRecipe(d,project,master);int revision=project.Revision;
+        var recipe=ToRecipe(d,project.Identity.Profile.GameCode,master,0,selection);int revision=project.Revision;
         using var twin=project.Twin();int before=twin.History.Count;twin.ApplyGlobal(recipe,newSeeds:false);
-        return new(recipe,revision,twin.History.Count-before,twin.History.Skip(before).Sum(o=>o.Changes.Count));
+        return new(recipe,revision,twin.History.Count-before,twin.History.Skip(before).Sum(o=>o.Changes.Count),LevelGuide(twin));
     }
     internal static void Apply(NdsProject project,NdsProfilePlan plan)
     {
         if(project.Revision!=plan.Revision)throw new InvalidOperationException("El proyecto ha cambiado desde que preparaste el plan. Planifica de nuevo.");
         project.ApplyGlobal(plan.Recipe,newSeeds:false);
+    }
+
+    /// <summary>The official profile of the catalog for this game, with the add-ons chosen: each DS game is a family with one document.</summary>
+    internal static OfficialSelection Select(OfficialCatalog catalog,string key,string game,IReadOnlyCollection<string> addons)=>catalog.Select(key,game,null,addons);
+    /// <summary>A user profile with the operations an official selection runs, and only those. They keep their identities, so the same master gives the same ROM.</summary>
+    internal static ProfileV2Document CopyOf(OfficialSelection s,DateTime utcNow)
+    {
+        var chosen=s.Selection.ToHashSet(StringComparer.Ordinal);string name=s.Document.Name+" (copia)";
+        var operations=s.Document.Operations.Where(o=>chosen.Contains(o.Id)).Select(o=>o with{Conflicts=o.Conflicts.Where(chosen.Contains).ToArray()}).ToArray();
+        return ProfileV2.Duplicate(s.Document with{Operations=operations},Guid.NewGuid(),name.Length>120?name[..120]:name,utcNow);
+    }
+
+    /// <summary>The highest level of each story boss in the project as it is now. Empty on a romhack whose bosses are not those of the chronology.</summary>
+    internal static IReadOnlyList<string> LevelGuide(NdsProject project)
+    {
+        if(TrainerStoryProfile.Load(StoryKeyOf(GameOf(project.Identity.Profile.GameCode))) is not {} story)return [];
+        static Dictionary<int,int> Aces(IReadOnlyList<pk3DS.Core.NDS.Gen5Trainer> trainers)=>trainers.Where(t=>t.Team.Count>0).ToDictionary(t=>t.Id,t=>t.Team.Max(p=>p.Level));
+        var original=Aces(project.OriginalTrainers());if(!story.Matches(id=>original.TryGetValue(id,out int a)?a:null))return [];
+        var now=Aces(project.Trainers());return [..story.Stages.Select(s=>s.Name+": "+string.Join(" / ",s.Milestones.Where(now.ContainsKey).Select(id=>now[id]).Distinct()))];
+    }
+
+    internal const string BatchFormat="DefinitiveRandomizer.NdsBatch";
+    /// <summary>
+    /// A Batch of a profile: ROM i (from 0) is the run of ROM i of the master, as in 3DS and Sword/Shield, from the source ROM and not from the
+    /// session. Next to the ROMs, <c>nombre-lote.json</c> records what is needed to repeat it: profile, operations, master and SHA-256 of each ROM.
+    /// </summary>
+    internal static IReadOnlyList<string> Batch(NdsProject project,ProfileV2Document d,ulong master,int count,string folder,string name,OfficialSelection? official=null,IProgress<string>? progress=null,CancellationToken cancel=default)
+    {
+        if(d.Seed.Policy==ProfileV2.Fixed)master=DrSeed.Parse(d.Seed.Master!);
+        string code=project.Identity.Profile.GameCode,report=Path.Combine(folder,name+"-lote.json");var selection=official?.Selection;
+        ToRecipe(d,code,master,0,selection);
+        if(File.Exists(report))throw new IOException("Ya existe "+report+"; elige otro nombre o carpeta.");
+        var roms=new JsonArray();
+        void Report()=>File.WriteAllText(report,new JsonObject{["Format"]=BatchFormat,["Version"]=1,["Game"]=code,["Profile"]=new JsonObject{["Id"]=d.Id,["Name"]=d.Name,["OperationsSha256"]=d.Integrity.OperationsSha256,
+            ["Operations"]=selection is null?null:new JsonArray([..selection.Select(o=>(JsonNode?)o)]),["Addons"]=official is null?null:new JsonArray([..official.Addons.Select(a=>(JsonNode?)a)])},
+            ["Seed"]=new JsonObject{["Scheme"]=DrSeed.Scheme,["Master"]=DrSeed.Format(master)},["Requested"]=count,["Roms"]=roms.DeepClone()}.ToJsonString(NdsProject.RecipeJson),new UTF8Encoding(false));
+        return NdsProject.BuildBatch(project.SourcePath,project.IsRomhack,rom=>ToRecipe(d,code,master,rom,selection),newSeeds:false,count,folder,name,progress,cancel,(made,path)=>
+        {
+            using var stream=File.OpenRead(path);
+            roms.Add((JsonNode)new JsonObject{["Rom"]=roms.Count+1,["File"]=Path.GetFileName(path),["Sha256"]=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)),["Bosses"]=new JsonArray([..LevelGuide(made).Select(l=>(JsonNode?)l)])});
+            Report();
+        });
     }
 
     private static void Seed(JsonObject op,uint seed){foreach(string key in new[]{"Options","Tools"})if(op[key] is JsonObject o)o["Seed"]=seed;}
@@ -89,4 +147,4 @@ internal static class NdsProfiles
     private static string Table(string? key)=>key switch{"PokemonStats"=>"los Pokémon","Moves"=>"los movimientos","TrainerData"=>"los entrenadores","WildPokemon"=>"las zonas de captura",_=>key??""};
     private static HashSet<string> Set(params string[] values)=>new(values,StringComparer.Ordinal);
 }
-internal sealed record NdsProfilePlan(JsonObject Recipe,int Revision,int Operations,int Changes);
+internal sealed record NdsProfilePlan(JsonObject Recipe,int Revision,int Operations,int Changes,IReadOnlyList<string> Levels);

@@ -371,31 +371,15 @@ internal sealed class NdsWorkspaceView:UserControl
             int count=Project.ApplyGlobal(_template,newSeeds:false);_pages.Clear();UpdateStatus();ContextChanged?.Invoke();
             result.Text=$"{count} operaciones aplicadas con sus semillas; se escribirán al exportar.";
         },EditorPresentation.ActionRole.Primary);
+        panel.Children.Add(result);
         panel.Children.Add(new TextBlock{Text="Batch ROM Builder",FontSize=17,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,16,0,6)});
-        var fields=new WrapPanel();panel.Children.Add(fields);
-        var count=new TextBox{Text="3",Width=70};var name=new TextBox{Text="Definitive-"+Project.Identity.Profile.GameCode,MinWidth=200};
-        AutomationProperties.SetName(count,"Cantidad de ROMs");AutomationProperties.SetName(name,"Nombre base");
-        void Field(string label,FrameworkElement control){var p=new StackPanel{Margin=new Thickness(0,0,12,8)};p.Children.Add(new TextBlock{Text=label,Margin=new Thickness(0,0,0,4)});p.Children.Add(control);fields.Children.Add(p);}
-        Field("ROMs (1-20)",count);Field("Nombre base",name);
-        var build=new Button{Content="Generar lote…",HorizontalAlignment=HorizontalAlignment.Left};AutomationProperties.SetName(build,"Generar lote");EditorPresentation.StyleAction(build,EditorPresentation.ActionRole.Primary);panel.Children.Add(build);
-        build.Click+=async(_,_)=>
+        panel.Children.Add(new NdsBatchPanel(Project,()=>_template,async(title,work)=>
         {
-            if(_busy)return;
-            if(_template is null){result.Text="Crea o carga un template.";return;}
-            if(!int.TryParse(count.Text,out int n)||n is <1 or >20){result.Text="Cantidad entre 1 y 20.";return;}
-            var folder=new Microsoft.Win32.OpenFolderDialog{Title="Carpeta de salida del lote"};if(folder.ShowDialog(_owner)!=true)return;
-            var template=(JsonObject)_template.DeepClone();string source=Project.SourcePath,baseName=name.Text.Trim();bool romhack=Project.IsRomhack;
-            using var interaction=UiProgress.BlockInteraction();SetBusy(true,"Generando lote…");UiProgress.Begin("Nintendo DS · Batch ROM Builder…");
-            try
-            {
-                var progress=new Progress<string>(s=>_status.Text=s);
-                var written=await Task.Run(()=>NdsProject.BuildBatch(source,romhack,template,n,folder.FolderName,baseName,progress,CancellationToken.None));
-                result.Text=$"{written.Count} ROM generadas y verificadas en {folder.FolderName}.";
-            }
-            catch(Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException or ArgumentException or UnauthorizedAccessException){result.Text="No se pudo generar el lote: "+ex.Message;}
+            using var interaction=UiProgress.BlockInteraction();SetBusy(true,title);UiProgress.Begin("Nintendo DS · Batch ROM Builder…");
+            try{var progress=new Progress<string>(s=>_status.Text=s);return await Task.Run(()=>work(progress));}
             finally{UiProgress.End();SetBusy(false,null);UpdateStatus();}
-        };
-        panel.Children.Add(result);Show();
+        }));
+        Show();
         return new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
     }
 

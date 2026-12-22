@@ -20,6 +20,16 @@ Hay un tipo por cada `Kind` de `DefinitiveRandomizer.NdsGlobal` v1. `config.para
 
 Operación nueva de NdsGlobal v1: `Table` y `Edits`, con claves `registro:posición` y un byte de valor. Solo admite datos que ningún editor muestra (`NdsRecordFields`) de las tablas `PokemonStats`, `Moves`, `TrainerData` (IA), `WildPokemon` y, en Gen4, `Trades`. Rechaza cualquier otra tabla, registro o posición. En los campos que eligen un comportamiento, como el efecto de un movimiento, solo acepta valores que el juego ya usa en ese campo.
 
+## Batch por perfil
+
+`NdsProfiles.Batch` genera de 1 a 20 ROM desde la ROM abierta, no desde la sesión. La ROM *i* (desde 0) usa `DrSeed.ForRom(maestra, i)`, así que la primera es la misma que da la página «Perfiles» con esa maestra. Un Global Template sin perfil sigue como antes: cada ROM sortea semillas nuevas.
+
+Junto a las ROM se escribe `<nombre>-lote.json` (`DefinitiveRandomizer.NdsBatch` v1): perfil y huella de sus operaciones, operaciones elegidas y complementos si es oficial, maestra, y el SHA-256 y los niveles de los jefes de cada ROM. No contiene rutas. No se reemplaza ningún archivo.
+
+## Niveles de los jefes
+
+El plan y el informe del lote dan el nivel más alto de cada líder, del Alto Mando y del Campeón (`NdsProfiles.LevelGuide`), según la cronología del juego. En un romhack con otros jefes no se muestra.
+
 ## Fuera
 
-Batch por perfil, perfiles oficiales y deshacer por operación no están implementados en DS.
+Deshacer por operación no está implementado en DS.

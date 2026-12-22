@@ -68,7 +68,7 @@ internal sealed class SwitchWorkspaceView:UserControl
                 if(_runtime is null){_runtime=new SwordPokeFeurWindow(project!){EmbeddedClose=()=>_ = NavigateAsync("Pokemon")};if(_owner.IsVisible)_runtime.Owner=_owner;_runtime.Changed+=()=>ContextChanged?.Invoke();_controllers.Add(_runtime);_pages["Runtime"]=_runtime.TakePage();}_runtime.SelectTab(route is "Caps" or "TrainerCaps"?1:route=="Tools"?2:0);if(route=="TrainerCaps")_runtime.UseTrainerCaps();content=_pages["Runtime"];
             }
             else if(route=="GlobalTemplate"){if(!_pages.TryGetValue(route,out var profiles)){profiles=new SwitchProfilesView(project!,new SwitchAutomationView(project!,false,()=>ContextChanged?.Invoke()),()=>ContextChanged?.Invoke());_pages.Add(route,profiles);}content=profiles;}
-            else if(route is "BatchRomBuilder"){if(!_pages.TryGetValue(route,out var automation)){automation=new SwitchAutomationView(project!,true,()=>ContextChanged?.Invoke());_pages.Add(route,automation);}content=automation;}
+            else if(route is "BatchRomBuilder"){if(!_pages.TryGetValue(route,out var automation)){automation=new SwitchAutomationView(project!,true,()=>ContextChanged?.Invoke());_pages.Add(route,automation);}else ((SwitchAutomationView)automation).RefreshSources();content=automation;}
             else if(_pages.TryGetValue(route,out var cached)){if(cached is RecordEditorView record)record.RefreshSession();content=cached;}
             else if(route=="Learnsets")
             {
