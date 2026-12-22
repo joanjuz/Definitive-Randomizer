@@ -118,7 +118,7 @@ internal sealed class SwitchProfilesView:UserControl
         foreach(var (o,i) in d.Operations.Select((o,i)=>(o,i)))ops.Children.Add(new TextBlock{Text=(i+1)+". "+o.Title,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,2,0,2)});
         stack.Children.Add(ops);
         var seed=new StackPanel{Margin=new Thickness(0,14,0,0)};seed.Children.Add(new TextBlock{Text=fixedSeed?"Semilla maestra fija del perfil":"Semilla maestra · vacía = nueva",Margin=new Thickness(0,0,0,5)});
-        _master.Text=fixedSeed?d.Seed.Master??"":_master.Text;_master.IsEnabled=!fixedSeed;AutomationProperties.SetName(_master,"Semilla maestra del perfil");seed.Children.Add(_master);stack.Children.Add(seed);
+        _master.Text=fixedSeed?d.Seed.Master??"":_master.Text;_master.IsEnabled=!fixedSeed;AutomationProperties.SetName(_master,"Semilla maestra del perfil");(_master.Parent as System.Windows.Controls.Panel)?.Children.Remove(_master);seed.Children.Add(_master);stack.Children.Add(seed);
         var actions=new WrapPanel{Margin=new Thickness(0,14,0,0)};stack.Children.Add(actions);
         Act(actions,"Planificar",()=>_ = PlanAsync(),EditorPresentation.ActionRole.Primary,"Prepara el resultado sobre una copia, sin tocar el proyecto.");
         var apply=Act(actions,"Aplicar al proyecto",Apply,EditorPresentation.ActionRole.Primary,"Aplica el plan preparado. Cada operación queda en el historial.");apply.IsEnabled=_plan is not null&&!Busy;
@@ -145,7 +145,7 @@ internal sealed class SwitchProfilesView:UserControl
         doc=_library.Save(doc);_selected=new ProfileLibraryEntry(_library.PathOf(doc),doc,null,DateTime.UtcNow);_plan=null;Refresh();_sourceTabs.SelectedIndex=0;ShowDetail();_status.Text="Perfil importado a la biblioteca. El archivo original no cambia.";
     }
 
-    private async Task PlanAsync()
+    internal async Task PlanAsync()
     {
         if(Busy||_selected?.Document is not {} d)return;
         ulong master;try{master=d.Seed.Policy==ProfileV2.Fixed?DrSeed.Parse(d.Seed.Master!):string.IsNullOrWhiteSpace(_master.Text)?DrSeed.NewMaster():DrSeed.TryParse(_master.Text.Trim(),out ulong typed)?typed:throw new ArgumentException("Semilla maestra inválida.");}catch(ArgumentException ex){_status.Text=ex.Message;return;}
@@ -155,7 +155,7 @@ internal sealed class SwitchProfilesView:UserControl
         finally{Busy=false;ShowDetail();}
     }
 
-    private void Apply()
+    internal void Apply()
     {
         if(_plan is null||Busy)return;_project.ApplyGlobal(_plan);_plan=null;_changed();ShowDetail();
         _status.Text="Perfil aplicado al proyecto. Cada operación está en el historial; usa «Exportar mod…» cuando quieras generar el mod.";

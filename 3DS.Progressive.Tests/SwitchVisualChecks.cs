@@ -8,7 +8,7 @@ using ThreeDS.Progressive;
 using ThreeDS.Progressive.Services.Switch;
 internal static class SwitchVisualChecks
 {
-    private static void Pump(Task task){var time=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(time.Elapsed.TotalSeconds>60)throw new TimeoutException();System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.Background);}task.GetAwaiter().GetResult();}
+    internal static void Pump(Task task){var time=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(time.Elapsed.TotalSeconds>60)throw new TimeoutException();System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.Background);}task.GetAwaiter().GetResult();}
     private static MainWindow Open(out SwitchWorkspaceView workspace)
     {
         var window=new MainWindow();typeof(MainWindow).GetMethod("OpenSwitchPrototype",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,null);workspace=(SwitchWorkspaceView)((ContentControl)window.FindName("SwitchHost")).Content;return window;

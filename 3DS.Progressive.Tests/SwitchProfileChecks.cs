@@ -66,6 +66,10 @@ internal static class SwitchProfileChecks
             var list=Descendants(page).OfType<System.Windows.Controls.ListBox>().Single(l=>System.Windows.Automation.AutomationProperties.GetName(l)=="Perfiles de la biblioteca");list.SelectedIndex=0;
             var detail=Descendants(page).OfType<System.Windows.Controls.Button>().ToArray();
             check(page.Selected?.Document?.Id==saved.Id&&detail.Any(b=>b.Content as string=="Planificar")&&detail.Single(b=>b.Content as string=="Aplicar al proyecto").IsEnabled==false,"SwshProfiles_ApplyNeedsAPlanFirst");
+            // The seed field moves to each new detail: choosing again, planning and applying never leave it in two places.
+            list.SelectedIndex=-1;list.SelectedIndex=0;SwitchVisualChecks.Pump(page.PlanAsync());
+            bool planned=Descendants(page).OfType<System.Windows.Controls.Button>().Single(b=>b.Content as string=="Aplicar al proyecto").IsEnabled;int before=project.CaptureGlobal()["Actions"]!.AsArray().Count;page.Apply();
+            check(planned&&project.CaptureGlobal()["Actions"]!.AsArray().Count==before+1&&page.StatusText.StartsWith("Perfil aplicado",StringComparison.Ordinal),"SwshProfiles_PlanAndApplyFromTheLibrary");
             var shieldPage=new ThreeDS.Progressive.SwitchProfilesView(SwordShieldProject.Open(SwordShieldChecks.Fixture(temp,"Escudo",true)),new System.Windows.Controls.Grid(),()=>{},library);
             check(shieldPage.Entries.Count==0,"SwshProfiles_SwordProfilesNotListedOnShield");
         }
