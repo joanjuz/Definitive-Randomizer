@@ -16,7 +16,7 @@ internal sealed record RomExtractionManifest(int Version,string Container,long S
 internal sealed class GameRomExtractionService(string? protectedProject=null)
 {
     private sealed record Part(string Path,long Offset,long Length);
-    private sealed record Plan(List<Part> Files,List<string> Directories,bool CodeCompressed);
+    private sealed record Plan(List<Part> Files,List<string> Directories,bool CodeCompressed,long CodeImageSize);
     private static readonly UnicodeEncoding Names=new(false,false,true);
     internal async Task<RomExtractionResult> ExtractAsync(string input,string destination,CancellationToken cancellation=default)
     {
@@ -60,7 +60,10 @@ internal sealed class GameRomExtractionService(string? protectedProject=null)
                 if(File.Exists(code))
                 {
                     long length=new FileInfo(code).Length;
-                    if(plan.CodeCompressed||length%0x200!=0)
+                    // Other tools rebuild a ROM with the code already decompressed and leave the ExHeader flag on. The ExHeader's own segment
+                    // pages say how long the decompressed image is: a code.bin of exactly that size needs no decompression.
+                    bool plain=length==plan.CodeImageSize&&length>0&&length%0x200==0;
+                    if(!plain&&(plan.CodeCompressed||length%0x200!=0))
                     {
                         UiProgress.Stage("Preparando code.bin descomprimido…");
                         long expected=BlzDecodedSize(code);
@@ -191,7 +194,7 @@ internal sealed class GameRomExtractionService(string? protectedProject=null)
         for(int i=0;i<files.Count;i++)if(files[i].Path==Path.Combine("ExeFS","code.bin"))files[i]=files[i] with{Path=Path.Combine("ExeFS",".code.bin")};
         if(paths.Contains(".code")&&paths.Contains("code"))throw new InvalidDataException("ExeFS tiene dos ejecutables code.bin.");
         var dirs=new List<string>{"ExeFS","RomFS"};ParseRomFs(source,romfs.Offset,romfs.Length,files,dirs,cancellation);
-        return new(files,dirs,(exh[0xD]&1)!=0);
+        return new(files,dirs,(exh[0xD]&1)!=0,CodeImageSize(exh));
         (long Offset,long Length) Region(int at)
         {
             long offset=BitConverter.ToUInt32(header,at)*0x200L,size=BitConverter.ToUInt32(header,at+4)*0x200L;
@@ -205,6 +208,8 @@ internal sealed class GameRomExtractionService(string? protectedProject=null)
         }
         void Optional(int at,string name){var region=Region(at);if(region.Length>0)files.Add(new(name,region.Offset,region.Length));}
     }
+    /// <summary>The size of the decompressed code: the pages of its text, read-only and data segments (ExHeader, code set info).</summary>
+    internal static long CodeImageSize(ReadOnlySpan<byte> exheader)=>0x1000L*((long)BitConverter.ToUInt32(exheader[0x14..])+BitConverter.ToUInt32(exheader[0x24..])+BitConverter.ToUInt32(exheader[0x34..]));
     private static void ParseRomFs(FileStream source,long start,long length,List<Part> files,List<string> directories,CancellationToken cancellation)
     {
         byte[] ivfc=Read(source,start,0x60);

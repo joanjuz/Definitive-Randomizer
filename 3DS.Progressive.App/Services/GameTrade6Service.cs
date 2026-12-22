@@ -56,7 +56,7 @@ public sealed class GameTrade6Service : IProjectEditor
     }
     public IReadOnlyList<EditorGroup> Read(int id)
     {if(id!=1)throw new ArgumentOutOfRangeException(nameof(id));return Read(Source());}
-    private EditorProposal Build(IReadOnlyDictionary<string,int> values,int seed,string action)
+    private EditorProposal Build(IReadOnlyDictionary<string,int> values,int seed,string action,bool acceptAny=true)
     {
         byte[] original=Source();Validate(original);var before=Read(original);EditorValues.Validate(before,values);byte[] output=(byte[])original.Clone();
         for(int i=0;i<_offers.Length;i++)
@@ -65,11 +65,25 @@ public sealed class GameTrade6Service : IProjectEditor
             if(value>_project.GameConfiguration.MaxSpeciesID&&value!=old)throw new InvalidDataException("Oferta nueva fuera del catálogo.");
             BitConverter.GetBytes((ushort)value).CopyTo(output,_offers[i]);
         }
-        foreach(int at in _requests)output.AsSpan(at,2).Clear();
-        if(_project.GameConfiguration.ORAS)for(int i=0;i<2;i++)SelectorPatched[i].CopyTo(output,_selectors[i]);
+        if(acceptAny)foreach(int at in _requests)output.AsSpan(at,2).Clear();
+        if(acceptAny&&_project.GameConfiguration.ORAS)for(int i=0;i<2;i++)SelectorPatched[i].CopyTo(output,_selectors[i]);
         Validate(output);
         return new(_owner,action,seed,[new FileChange(_path,original,output)],EditorValues.Diff(1,"Intercambios",before,Read(output)),
             new Dictionary<string,string>{{"ActionId","trades6.acceptany"},{"Profile",_project.GameConfiguration.ORAS?"ORAS":"XY"}});
+    }
+    /// <summary>
+    /// The files that leave the offers with those species (ROM analysis). The requests are only opened when every one of them is 0 in
+    /// <paramref name="fields"/> or in the game; a request for another species has no editor and is refused.
+    /// </summary>
+    internal IReadOnlyList<FileChange> PrepareValues(IReadOnlyDictionary<string,int> fields)
+    {
+        var values=EditorValues.Flatten(Read(1));var before=new Dictionary<string,int>(values);
+        foreach(var (key,value) in fields){if(!values.ContainsKey(key))throw new InvalidDataException($"{Title}: no existe «{key}».");values[key]=value;}
+        string[] locked=values.Keys.Where(k=>!k.StartsWith("Offer",StringComparison.Ordinal)).ToArray();
+        bool open=locked.Any(k=>values[k]!=before[k]);
+        if(open&&locked.Any(k=>values[k]!=(k.StartsWith("Selector",StringComparison.Ordinal)?1:0)))throw new InvalidDataException("Los intercambios piden otra especie: no hay un editor para esa solicitud.");
+        foreach(string key in locked)values[key]=before[key];
+        return Build(values,0,"Valores de una ROM",open).Files;
     }
     public void Save(int id,IReadOnlyDictionary<string,int> values)
     {

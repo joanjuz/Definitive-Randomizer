@@ -127,7 +127,9 @@ public sealed partial class GameFieldItems6Service : IProjectEditor,IOptionTempl
         }
         return item>0;
     }
-    private EditorProposal Prepare(Dictionary<int,int> edits,string action,int seed)
+    /// <summary>Where a slot is stored: unlike its position in the list, it does not depend on the items of the others (ROM analysis).</summary>
+    internal (int File,int Offset) PlaceOf(int id)=>(_slots[id].File,_slots[id].Offset);
+    internal EditorProposal Prepare(Dictionary<int,int> edits,string action,int seed)
     {
         var data=ReadSource();var changes=new List<BatchChange>();var modified=new Dictionary<int,byte[]>();
         byte[]? code=data.Code==null?null:(byte[])data.Code.Clone();

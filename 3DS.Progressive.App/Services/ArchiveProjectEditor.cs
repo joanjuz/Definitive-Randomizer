@@ -68,6 +68,39 @@ public abstract class ArchiveProjectEditor : IProjectEditor
     protected abstract Dictionary<string,int> Randomize(int id,IReadOnlyDictionary<string,int> options,
         Dictionary<string,byte[][]> records,Random random);
     public IReadOnlyList<EditorGroup> Read(int id)=>ReadRecord(id,DisplayRecords());
+    /// <summary>
+    /// Every record from one read of the tables (ROM analysis). A record the editor cannot decode comes back in <paramref name="unreadable"/>
+    /// with its reason instead of stopping the others.
+    /// </summary>
+    internal IReadOnlyDictionary<int,Dictionary<string,int>> ReadAll(out IReadOnlyDictionary<int,string> unreadable)
+    {
+        var records=Records();var all=new Dictionary<int,Dictionary<string,int>>();var bad=new Dictionary<int,string>();
+        foreach(var entry in Entries)
+        {
+            try{all[entry.Id]=EditorValues.Flatten(ReadRecord(entry.Id,records));}
+            catch(Exception e)when(e is InvalidDataException or ArgumentException or IndexOutOfRangeException){bad[entry.Id]=e.Message;}
+        }
+        unreadable=bad;return all;
+    }
+    /// <summary>
+    /// The files that leave the named fields of the given records with those values: one rewrite of the tables, whatever the number of
+    /// records. A value out of the editor's range is refused unless the record already had it. Nothing is written.
+    /// </summary>
+    internal IReadOnlyList<FileChange> PrepareValues(IReadOnlyDictionary<int,IReadOnlyDictionary<string,int>> edits)
+    {
+        var records=Records();
+        foreach(var (id,fields) in edits)
+        {
+            if(!Entries.Any(e=>e.Id==id))throw new ArgumentException($"{Title}: no existe el registro {id}.");
+            var before=ReadRecord(id,records);var values=EditorValues.Flatten(before);
+            foreach(var (key,value) in fields){if(!values.ContainsKey(key))throw new InvalidDataException($"{Title}: el registro {id} no tiene el campo «{key}».");values[key]=value;}
+            EditorValues.Validate(before.Select(g=>g with {Fields=g.Fields.Select(f=>f with {Min=Math.Min(f.Min,f.Value),Max=Math.Max(f.Max,f.Value)}).ToArray()}),values);
+            WriteRecord(id,values,records);
+            var after=EditorValues.Flatten(ReadRecord(id,records));
+            if(fields.FirstOrDefault(p=>after[p.Key]!=p.Value) is {Key:not null} lost)throw new InvalidDataException($"{Title}: el registro {id} no conserva «{lost.Key}».");
+        }
+        return Build(records);
+    }
     public void Save(int id,IReadOnlyDictionary<string,int> values)
     {
         var records=Records();var before=ReadRecord(id,records);

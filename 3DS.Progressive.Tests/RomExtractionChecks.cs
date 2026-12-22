@@ -96,6 +96,11 @@ internal static class RomExtractionChecks
                 byte[] invalid=(byte[])cxi.Clone();U32(invalid,0x1B4,int.MaxValue);Bad(invalid,"out-of-bounds RomFS");
                 invalid=(byte[])cxi.Clone();invalid[exeOffset+0x200]^=1;Bad(invalid,"corrupt ExeFS hash");
                 invalid=(byte[])cxi.Clone();invalid[0x200+0xD]=1;Bad(invalid,"ExHeader declaring compressed code.bin without a valid BLZ footer");
+                // Other tools leave that flag on over a code they already decompressed: the segment pages of the ExHeader tell them apart.
+                byte[] plain=(byte[])cxi.Clone();plain[0x200+0xD]=1;U32(plain,0x200+0x14,code.Length/0x1000);
+                string plainInput=Path.Combine(root,"plain-code.cxi"),plainOutput=Path.Combine(root,"plain-code");File.WriteAllBytes(plainInput,plain);
+                extractor.ExtractAsync(plainInput,plainOutput).GetAwaiter().GetResult();
+                check(File.ReadAllBytes(Path.Combine(plainOutput,"ExeFS",".code.bin")).SequenceEqual(code),"Extraction keeps a code.bin already decompressed under a compressed flag");
                 invalid=(byte[])cxi.Clone();invalid.AsSpan(exeOffset,8).Clear();".."u8.CopyTo(invalid.AsSpan(exeOffset));Bad(invalid,"unsafe ExeFS name");
                 int body=(int)((0x60+BitConverter.ToUInt32(rom,8)+4095)/4096*4096);
                 int filesAt=body+(int)BitConverter.ToUInt32(rom,body+0x1C);

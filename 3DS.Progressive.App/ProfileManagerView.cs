@@ -147,6 +147,7 @@ internal sealed class ProfileManagerView : UserControl
     internal bool ConfirmLeave()
     {
         if(_run is not null){_status.Text="Espera a que termine la aplicación o cancélala antes de salir.";return false;}
+        if(Analysis is {Working:true}&&ReferenceEquals(_detailHost.Content,Analysis)){_status.Text="Espera a que termine el análisis o cancélalo antes de salir.";return false;}
         if(!Recipes.ConfirmLeave())return false;
         if(_dirty&&_doc is not null)return StudioDialog.Confirm(Window.GetWindow(this),"Perfil sin guardar","«"+_doc.Name+"» tiene cambios sin guardar en la biblioteca.","Si sales ahora se perderán. El proyecto no cambió.");
         return true;
@@ -183,6 +184,7 @@ internal sealed class ProfileManagerView : UserControl
         var side=new DockPanel();
         var create=_sideActions=new WrapPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(create,Dock.Top);side.Children.Add(create);
         Act(create,"Crear desde el historial",CreateFromHistory,EditorPresentation.ActionRole.Primary,"Crea un perfil con las operaciones registradas en el historial de este proyecto.");
+        if(_project.GameConfiguration.XY)Act(create,"Crear desde una ROM…",OpenRomAnalysis,tip:"Analiza una ROM ya hecha de Pokémon X o Y, la compara con el juego limpio y crea un perfil para repetirla. Solo lee la ROM.");
         Act(create,"Importar…",Import,tip:"Importa un perfil (versión 1 o 2), un Global Template o un historial exportado. El archivo original no cambia.");
         // The library folder row is docked before the sections above, so the DockPanel reserves its height first and short windows
         // (1093×614) never clip «Abrir carpeta»; the official list gives way instead (its maximum follows the side panel's height).
@@ -215,6 +217,7 @@ internal sealed class ProfileManagerView : UserControl
 
     private void ShowDetail()
     {
+        Analysis?.Stop();// Another profile takes the panel's place: its work has nowhere to go.
         _plan=null;
         if(_doc is null)
         {
@@ -644,6 +647,21 @@ internal sealed class ProfileManagerView : UserControl
         var notes=result.Notes.Concat(result.Diagnostics.Where(x=>!x.Informational).Select(x=>x.Message)).ToArray();
         Show(result.Document,null,dirty:true,origin:"history-v3",notes);
         _status.Text=$"Perfil creado desde el historial con {result.Document.Operations.Length} operaciones"+(result.Document.Coverage.Level=="partial"?" (cobertura parcial: revisa el resumen)":"")+". Aún no está guardado; el proyecto no cambió.";
+    }
+
+    /// <summary>The ROM analysis shown in place of a profile; null when it is not open.</summary>
+    internal RomAnalysisPanel? Analysis {get;private set;}
+    internal void OpenRomAnalysis()
+    {
+        if(Busy())return;
+        if(_dirty&&_doc is not null&&!StudioDialog.Confirm(Window.GetWindow(this),"Perfil sin guardar","«"+_doc.Name+"» tiene cambios sin guardar.","Si creas otro perfil se perderán."))return;
+        _doc=null;_savedPath=null;_dirty=false;_official=null;_notes=[];Refresh();
+        Analysis=new RomAnalysisPanel(_project,_clock,(d,notes)=>
+        {
+            Show(d,null,dirty:true,origin:d.Provenance.SourceFormat,notes);
+            _status.Text="Perfil creado desde la ROM con "+d.Operations.Length+" operaciones. Guárdalo en la biblioteca para usarlo cuando quieras; el proyecto no cambió.";
+        });
+        _detailHost.Content=Analysis;_status.Text="La ROM y el juego limpio solo se leen.";
     }
 
     private void Import()

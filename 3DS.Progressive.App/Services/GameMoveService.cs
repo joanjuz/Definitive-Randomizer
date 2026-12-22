@@ -87,15 +87,8 @@ public sealed partial class GameMoveService
         };
     }
 
-    public void Save(int id, MoveValues changes)
+    private void Validate(MoveValues changes)
     {
-        MoveValues beforeValues=Read(id);
-        var editedFields=ProjectHistory.ValueChanges(id,"",beforeValues,changes).Select(c=>c.Field).ToArray();
-        var previous=System.Text.Json.JsonSerializer.SerializeToNode(beforeValues)!.AsObject();
-        var evidence=new System.Text.Json.Nodes.JsonObject{["Before"]=new System.Text.Json.Nodes.JsonObject(editedFields.Select(f=>KeyValuePair.Create(f,previous[f]?.DeepClone())))};
-        using var manual=ManualOperationScope.Begin("move","move:"+id,new{Id=id,Values=changes,Fields=editedFields},evidence);
-        if (id < 1 || id >= _config.Moves.Length)
-            throw new ArgumentOutOfRangeException(nameof(id));
         if (changes.Type < 0 || changes.Type >= Types.Count ||
             changes.Category is < 0 or > 2 ||
             changes.Power is < 0 or > 255 ||
@@ -132,26 +125,15 @@ public sealed partial class GameMoveService
             changes.RefreshRate is < 0 or > 255)
             throw new ArgumentOutOfRangeException(nameof(changes),
                 "Revisa tipo, categoría, potencia, precisión (0–255), PP (0–255) y prioridad (-8 a +8).");
-
-        byte[] source = File.ReadAllBytes(_path);
-        if (!_sha.AsSpan().SequenceEqual(SHA256.HashData(source)))
-            throw new IOException("El GARC de movimientos cambió desde que lo abriste. Vuelve a abrir el proyecto.");
-
-        var originalGarc = new GARC.MemGARC(source);
-        byte[][] garcFiles = originalGarc.Files;
-        bool mini = !_config.XY;
-        byte[][] records = mini
-            ? Mini.UnpackMini(garcFiles[0], "WD")
-            : garcFiles;
-        if (records is null) throw new InvalidDataException("Contenedor WD de movimientos no reconocido.");
-
-        if (id >= records.Length)
-            throw new InvalidDataException("El movimiento seleccionado no existe en el GARC.");
+    }
+    /// <summary>The record with the editor's fields replaced; the bytes no field exposes are kept.</summary>
+    private byte[] Encode(byte[] record, MoveValues changes)
+    {
         int minimum = _config.Generation == 7 ? 0x28 : 0x22;
-        if (records[id].Length < minimum)
+        if (record.Length < minimum)
             throw new InvalidDataException("Registro de movimiento incompleto. No se guardó nada.");
 
-        byte[] edited = (byte[])records[id].Clone();
+        byte[] edited = (byte[])record.Clone();
         // El editor genera campos equivalentes al vanilla; preserva bytes no expuestos.
         edited[0] = (byte)changes.Type;
         edited[2] = (byte)changes.Category;
@@ -182,7 +164,7 @@ public sealed partial class GameMoveService
         edited[0x1C] = (byte)changes.Stat2Rate;
         edited[0x1D] = (byte)changes.Stat3Rate;
 
-        if (mini && _config.Generation == 7)
+        if (_config.Generation == 7)
         {
             var z = new Move7(edited)
             {
@@ -196,7 +178,46 @@ public sealed partial class GameMoveService
         }
         else
             new Move6(edited).Flags = (MoveFlag6)changes.Flags;
-        records[id] = edited;
+        return edited;
+    }
+    /// <summary>The file that leaves the given moves with those values, in one rewrite (ROM analysis). Nothing is written.</summary>
+    internal IReadOnlyList<FileChange> PrepareValues(IReadOnlyDictionary<int,MoveValues> edits)
+    {
+        byte[] source=GarcTransaction.ReadUnchanged(_path,_sha);bool mini=!_config.XY;byte[][] files=new GARC.MemGARC(source).Files;
+        byte[][] records=mini?Mini.UnpackMini(files[0],"WD")??throw new InvalidDataException("Contenedor WD de movimientos no reconocido."):files;
+        foreach(var (id,values) in edits)
+        {
+            if(id<1||id>=records.Length)throw new ArgumentException("No existe el movimiento "+id+".");
+            Validate(values);records[id]=Encode(records[id],values);
+        }
+        return [new FileChange(_path,source,GarcTransaction.Build(source,_config.GetGARCReference("move"),records,mini))];
+    }
+    public void Save(int id, MoveValues changes)
+    {
+        MoveValues beforeValues=Read(id);
+        var editedFields=ProjectHistory.ValueChanges(id,"",beforeValues,changes).Select(c=>c.Field).ToArray();
+        var previous=System.Text.Json.JsonSerializer.SerializeToNode(beforeValues)!.AsObject();
+        var evidence=new System.Text.Json.Nodes.JsonObject{["Before"]=new System.Text.Json.Nodes.JsonObject(editedFields.Select(f=>KeyValuePair.Create(f,previous[f]?.DeepClone())))};
+        using var manual=ManualOperationScope.Begin("move","move:"+id,new{Id=id,Values=changes,Fields=editedFields},evidence);
+        if (id < 1 || id >= _config.Moves.Length)
+            throw new ArgumentOutOfRangeException(nameof(id));
+        Validate(changes);
+
+        byte[] source = File.ReadAllBytes(_path);
+        if (!_sha.AsSpan().SequenceEqual(SHA256.HashData(source)))
+            throw new IOException("El GARC de movimientos cambió desde que lo abriste. Vuelve a abrir el proyecto.");
+
+        var originalGarc = new GARC.MemGARC(source);
+        byte[][] garcFiles = originalGarc.Files;
+        bool mini = !_config.XY;
+        byte[][] records = mini
+            ? Mini.UnpackMini(garcFiles[0], "WD")
+            : garcFiles;
+        if (records is null) throw new InvalidDataException("Contenedor WD de movimientos no reconocido.");
+
+        if (id >= records.Length)
+            throw new InvalidDataException("El movimiento seleccionado no existe en el GARC.");
+        records[id] = Encode(records[id], changes);
 
         _sha = _history.CommitGarc(_path, _config.GetGARCReference("move"), _sha, records,
             "Movimientos","Editar movimiento",ProjectHistory.ValueChanges(id,Entries.First(e=>e.Id==id).Name,beforeValues,changes),mini:mini);

@@ -33,6 +33,8 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
     protected override bool NeedsArchiveRecord(string archive,int index)=>Config.Generation!=7||archive!="encdata"||index%11==9;
 
     protected override bool CacheDisplayRecords=>true;
+    /// <summary>The archive file of a Gen6 zone: unlike its position in the list, it does not move when a ROM adds zones (ROM analysis).</summary>
+    internal int FileOf(int id)=>_locations[id].File;
 
     public GameEncounterService(GameProjectSession project):this(project,default){}
     public GameEncounterService(GameProjectSession project,CancellationToken cancellationToken):base(project,cancellationToken,"encdata")

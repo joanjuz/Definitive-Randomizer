@@ -74,6 +74,24 @@ public sealed class GameLevelUpService:ILevelUpSource
         var set=new Learnset6(records[species]);
         return set.Moves.Select((move,i)=>new LevelUpMoveEntry{Move=move,Level=set.Levels[i]}).ToArray();
     }
+    /// <summary>Every learnset from one read of the table (ROM analysis).</summary>
+    internal IReadOnlyDictionary<int,LevelUpMoveEntry[]> ReadAll()
+    {
+        byte[][] records=ReadRecords();
+        return Entries.ToDictionary(e=>e.Index,e=>{var set=new Learnset6(records[e.Index]);return set.Moves.Select((move,i)=>new LevelUpMoveEntry{Move=move,Level=set.Levels[i]}).ToArray();});
+    }
+    /// <summary>The file that leaves the given learnsets with those rows, in one rewrite (ROM analysis). Nothing is written.</summary>
+    internal IReadOnlyList<FileChange> PrepareRows(IReadOnlyDictionary<int,LevelUpMoveEntry[]> edits)
+    {
+        byte[] source=GarcTransaction.ReadUnchanged(_path,_sha);byte[][] files=new GARC.MemGARC(source).Files;
+        foreach(var (species,rows) in edits)
+        {
+            if(!Entries.Any(e=>e.Index==species))throw new ArgumentException("No existe el aprendizaje "+species+".");
+            if(rows.Length>100||rows.Any(row=>row.Level is <1 or >100||row.Move<1||row.Move>=Moves.Count))throw new ArgumentException("El aprendizaje "+species+" tiene niveles o movimientos fuera del catálogo.");
+            files[species]=new Learnset6([255,255,255,255]){Moves=rows.Select(r=>r.Move).ToArray(),Levels=rows.Select(r=>r.Level).ToArray()}.Write();
+        }
+        return [new FileChange(_path,source,GarcTransaction.Build(source,_config.GetGARCReference("levelup"),files,preserveRecordSize:false))];
+    }
     public void Save(int species,IReadOnlyList<LevelUpMoveEntry> rows)
     {
         // The previous rows, so the history extension keeps only what this edit added or removed.

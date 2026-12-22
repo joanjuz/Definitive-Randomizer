@@ -100,7 +100,7 @@ internal static class ProfileV2
     internal const int Version=2;
     internal const int MaxBytes=4*1024*1024;
     internal const string Fixed="fixed",PerRun="per-run",XySeed=ProfileV2Legacy.XyScheme,LegacySeed=RngContext.LegacyScheme,Base64="base64";
-    internal static readonly IReadOnlySet<string> Sources=new HashSet<string>(StringComparer.Ordinal){"profile-v2","history-v3","gt-v1","profile-v1","swsh-global-v1"};
+    internal static readonly IReadOnlySet<string> Sources=new HashSet<string>(StringComparer.Ordinal){"profile-v2","history-v3","gt-v1","profile-v1","swsh-global-v1","rom-analysis"};
     internal static readonly IReadOnlySet<string> MediaTypes=new HashSet<string>(StringComparer.Ordinal){"text/csv","text/plain","application/json"};
     /// <summary>Platforms this version reads. The model is platform-neutral; NDS is not declared supported. Switch (SWSH-009): Sword/Shield with its nx.* operations.</summary>
     internal static readonly IReadOnlyDictionary<string,IReadOnlyDictionary<string,(int Generation,string[] Games)>> Platforms=

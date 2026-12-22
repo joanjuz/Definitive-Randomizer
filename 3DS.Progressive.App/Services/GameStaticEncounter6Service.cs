@@ -187,6 +187,18 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
         var recorded=new Dictionary<string,string>(parameters);foreach(var (k,v) in integrity.Parameters)recorded[k]=v;
         return new(_owner,action,seed,integrity.Files,[..changes,..integrity.Changes],recorded,integrity.Dependencies);
     }
+    /// <summary>The files that leave the named fields of several records with those values, in one rewrite (ROM analysis). Nothing is written.</summary>
+    internal IReadOnlyList<FileChange> PrepareValues(IReadOnlyDictionary<int,IReadOnlyDictionary<string,int>> edits)
+    {
+        byte[] before=Source(),result=(byte[])before.Clone();
+        foreach(var (id,fields) in edits)
+        {
+            var values=EditorValues.Flatten(Read(id,result));
+            foreach(var (key,value) in fields){if(!values.ContainsKey(key))throw new InvalidDataException($"{Title}: el registro {id} no tiene el campo «{key}».");values[key]=value;}
+            Write(id,values,result);
+        }
+        return Build(before,result,[],"Valores de una ROM",0,new Dictionary<string,string>()).Files;
+    }
     public void Save(int id,IReadOnlyDictionary<string,int> values)
     {
         using var manual=ManualOperationScope.Record(this,id,values);
