@@ -1429,7 +1429,15 @@ public partial class RSTE : Form
                 pk.Item = (ushort)Math.Max(0, smartItem);
             }
 
-            if (rItem && rTrainerHeldItemTemplate is not null && !(mevo && p == last))
+            // The table installed with the application has no active rules: random held items then come from the legal pool, as in Gen7.
+            // The trainers of the Smart Items pass get theirs afterwards, so nothing is drawn here for them.
+            bool smartPass = rGlobalMoveSettings?.SmartItems == true && moveRule is { Enabled: true, SmartItems: true };
+            if (rItem && rTrainerHeldItemTemplate is { RuleCount: 0 } && !(mevo && p == last))
+            {
+                if (!smartPass && slotItemPool.Length > 0)
+                    pk.Item = (ushort)slotItemPool[Rand() % slotItemPool.Length];
+            }
+            else if (rItem && rTrainerHeldItemTemplate is not null && !(mevo && p == last))
             {
                 int templateItem = rTrainerHeldItemTemplate.PickItem(
                     trainerID,

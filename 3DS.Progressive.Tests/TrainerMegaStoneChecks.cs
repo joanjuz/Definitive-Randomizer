@@ -1,3 +1,4 @@
+using System.IO;
 using pk3DS.Core;
 using pk3DS.Core.Structures;
 using ThreeDS.Progressive.Models;
@@ -60,6 +61,42 @@ internal static class TrainerMegaStoneChecks
             // Items off: the original stone stays untouched with the original species.
             var kept=Run(null,5,("CHK_RandomItems",0));
             check(Enumerable.Range(1,3).All(t=>Pk(kept.Teams[t],0).Item==stone),v+" without item randomization the stone is untouched");
+        }
+    }
+
+    /// <summary>
+    /// X/Y and ORAS: random held items are drawn from the legal pool when the installed table has no rules (it used to keep the items it
+    /// found), and a table with rules still decides. Gen7 has no table.
+    /// </summary>
+    internal static void RunGen6(Action<bool,string> check)
+    {
+        using var state=new TestState();
+        foreach(var version in new[]{GameVersion.XY,GameVersion.ORAS})
+        {
+            using var f=new Fixture(version);ModuleChecks.CreateArchives(f);
+            bool oras=version==GameVersion.ORAS;
+            int[] Items(byte[][] headers,byte[][] teams)=>Enumerable.Range(1,3).SelectMany(t=>new TrainerData6(headers[t],teams[t],oras).Team.Select(p=>(int)p.Item)).ToArray();
+            (int[] Items,byte[][] Teams) Run(int seed,params (string,int)[] values)
+            {
+                var host=new TrainerLogicHost(f.Game,ModuleChecks.Read(f,"trdata"),ModuleChecks.Read(f,"trpoke"));
+                var output=host.Run(Options(host,0,values),seed);return (Items(output.Headers,output.Teams),output.Teams);
+            }
+            var before=Items(ModuleChecks.Read(f,"trdata"),ModuleChecks.Read(f,"trpoke"));
+            var on=Enumerable.Range(1,10).Select(seed=>Run(seed,("CHK_RandomItems",1))).ToArray();var drawn=on.SelectMany(r=>r.Items).ToArray();
+            check(drawn.All(i=>i>0)&&drawn.Distinct().Count()>=20,version+" random held items are drawn ("+drawn.Distinct().Count()+" different of "+drawn.Length+")");
+            check(Run(1,("CHK_RandomItems",1)).Teams.Zip(on[0].Teams).All(p=>p.First.SequenceEqual(p.Second)),version+" the same seed gives the same items");
+            check(Run(1,("CHK_RandomItems",0)).Items.SequenceEqual(before),version+" without the option the items are kept");
+            var clause=Enumerable.Range(1,10).Select(seed=>Run(seed,("CHK_RandomItems",1),("CHK_ItemClause",1)).Items).ToArray();
+            check(clause.All(r=>r.Chunk(2).All(team=>team[0]!=team[1])),version+" Item Clause: no repeated item in a team");
+            string previous=TrainerLogicHost.InstalledTablesFolder,folder=Path.Combine(Path.GetTempPath(),"held-items-"+Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(folder);foreach(string file in Directory.EnumerateFiles(previous))File.Copy(file,Path.Combine(folder,Path.GetFileName(file)));
+                TrainerLogicHost.InstalledTablesFolder=folder;string table=Path.Combine(folder,TrainerLogicHost.HeldItemsTable);
+                File.WriteAllText(table,"Any | 1 | 100 | 100 | Clear | POOL\n");check(Run(1,("CHK_RandomItems",1)).Items.All(i=>i==0),version+" a table with rules decides");
+                File.WriteAllText(table,"Any | 99 | 100 | 100 | Clear | POOL\n");check(Run(1,("CHK_RandomItems",1)).Items.SequenceEqual(before),version+" a table whose rules do not match keeps the item");
+            }
+            finally{TrainerLogicHost.InstalledTablesFolder=previous;Directory.Delete(folder,true);}
         }
     }
 }
