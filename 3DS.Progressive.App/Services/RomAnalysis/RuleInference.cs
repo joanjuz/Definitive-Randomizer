@@ -148,8 +148,7 @@ internal static class RuleInference
         var team=trainers.SelectMany(t=>Enumerable.Range(0,V(t.New,"Count")).Select(i=>(t.Old,t.New,P:"P"+i+".",Both:i<V(t.Old,"Count")))).ToArray();
         var both=team.Where(m=>m.Both).ToArray();if(both.Length==0)return null;
         var teams=c.Table.Clean.Records;
-        // A chance above 0 ticks «CHK_RandomGift» again in the engine: both go to 0, and the prizes of the ROM stay.
-        var options=new Dictionary<string,int>{["CHK_RandomGift"]=0,["NUD_GiftPercent"]=0,["CHK_MaxDiffAI"]=0,["CHK_RandomAbilities"]=0,["CHK_MaxDiffPKM"]=0,["CB_Moves"]=0,["CHK_ForceHighPower"]=0,["CHK_NoFixedDamage"]=0,["CHK_Damage"]=0,
+        var options=new Dictionary<string,int>{["CHK_RandomGift"]=0,["CHK_MaxDiffAI"]=0,["CHK_RandomAbilities"]=0,["CHK_MaxDiffPKM"]=0,["CB_Moves"]=0,["CHK_ForceHighPower"]=0,["CHK_NoFixedDamage"]=0,["CHK_Damage"]=0,
             ["CHK_STAB"]=0,["CHK_RandomPKM"]=0,["CHK_StoryMEvos"]=0,["CHK_RandomItems"]=0};
         var evidence=new List<string>();
         var f=Species(c,both.Select(m=>new Swap(V(m.Old,m.P+"Species"),V(m.New,m.P+"Species"),V(m.New,m.P+"Level"))).ToArray());

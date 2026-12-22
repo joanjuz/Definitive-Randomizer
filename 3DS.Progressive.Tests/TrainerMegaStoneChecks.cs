@@ -88,6 +88,15 @@ internal static class TrainerMegaStoneChecks
             check(Run(1,("CHK_RandomItems",0)).Items.SequenceEqual(before),version+" without the option the items are kept");
             var clause=Enumerable.Range(1,10).Select(seed=>Run(seed,("CHK_RandomItems",1),("CHK_ItemClause",1)).Items).ToArray();
             check(clause.All(r=>r.Chunk(2).All(team=>team[0]!=team[1])),version+" Item Clause: no repeated item in a team");
+            int[] Prizes(int seed,params (string,int)[] values)
+            {
+                var host=new TrainerLogicHost(f.Game,ModuleChecks.Read(f,"trdata"),ModuleChecks.Read(f,"trpoke"));var output=host.Run(Options(host,0,values),seed);
+                return Enumerable.Range(1,3).Select(t=>(int)new TrainerData6(output.Headers[t],output.Teams[t],oras).Prize).ToArray();
+            }
+            var prizes=Enumerable.Range(1,3).Select(t=>(int)new TrainerData6(ModuleChecks.Read(f,"trdata")[t],ModuleChecks.Read(f,"trpoke")[t],oras).Prize).ToArray();
+            check(Enumerable.Range(1,5).All(seed=>Prizes(seed,("CHK_RandomGift",0),("NUD_GiftPercent",100)).SequenceEqual(prizes)),version+" random prizes off: the chance does not turn them on");
+            check(Prizes(1,("CHK_RandomGift",1),("NUD_GiftPercent",100)).All(p=>p>0)&&Prizes(1,("NUD_GiftPercent",100),("CHK_RandomGift",1)).All(p=>p>0),version+" random prizes on: every trainer at 100 %");
+            check(Enumerable.Range(1,12).SelectMany(seed=>Prizes(seed,("CHK_RandomGift",1),("NUD_GiftPercent",50))).Count(p=>p>0) is >6 and <30,version+" random prizes follow the chance");
             string previous=TrainerLogicHost.InstalledTablesFolder,folder=Path.Combine(Path.GetTempPath(),"held-items-"+Guid.NewGuid().ToString("N"));
             try
             {
