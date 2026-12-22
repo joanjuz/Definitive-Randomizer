@@ -26,7 +26,6 @@ Modelos, textos, mapas, scripts y código son contenido del juego y no viajan en
 - En Gen7 el perfil repite los objetos y especies de las tiendas, encuentros y recogibles; una tienda acortada por otra herramienta se reconstruye con el formato del editor.
 - En ORAS, la ROM puede abrir los intercambios sin cambiar la lista del PC. La copia fiel la repite tal cual y el informe lo avisa.
 - El rival inicial de Ultrasol/Ultraluna lleva un solo Pokémon al sortear los entrenadores: es una protección del randomizador.
-- DS no está incluido.
 - Se valida por archivos, no en el juego.
 
 ## Espada y Escudo
@@ -39,6 +38,18 @@ Perfiles → «Crear desde un mod…». La entrada es una carpeta con `romfs` o 
 - Si una especie tiene en el mod una forma que no existe, el perfil usa la normal.
 - Las tablas que otra herramienta escribe de nuevo se comparan por valores, no por bytes, y el informe lo dice.
 - «Misma estructura» escribe primero equipos, niveles y métodos (`nx.tables.layout`) y sortea encima.
+
+## Nintendo DS
+
+Sistemas → «Perfiles» → «Crear desde una ROM…», en Diamante, Platino, HeartGold, Negro, Blanco y Blanco 2. La base es la ROM del proyecto si es una original reconocida (`NdsRomAnalysis.IsClean`), la última usada u otra que se elija. Se admite una ROM en otro idioma si sus tablas son las originales. La página también crea perfiles desde el historial, los importa, exporta, planifica y aplica.
+
+- Las tablas de la ROM se leen sobre el juego limpio (`NdsProject.OpenOver`) y se comparan con las celdas de los editores. Lo que ningún editor muestra (puntos de esfuerzo, efectos, IA, tasas de encuentro) viaja en `nds.fields`. El contrato es [NDS_PROFILE_V2.md](../contracts/NDS_PROFILE_V2.md).
+- Los encuentros fijos y los iniciales están dentro de scripts. Si la ROM los ha movido, se buscan por su contexto (`NdsScriptLocator`); si no aparecen una sola vez, se excluyen con su motivo.
+- Una lista de movimientos más larga que el máximo del juego se recorta por los más antiguos de nivel 1. El orden de entradas del mismo nivel se conserva.
+- Los entrenadores nuevos no se incluyen: los usan mapas que el perfil no lleva. Tampoco los tipos, objetos y efectos que el juego limpio no tiene, ni el código (ARM9 y overlays). En Gen4, los Pokémon añadidos a un equipo no llevan cápsula en la Ball.
+- «Misma estructura» escribe primero los valores de la ROM y sortea encima con los randomizadores de DS.
+
+Pruebas de DS: `--nds-rom-analysis-only` y `--nds-rom-analysis-real`.
 
 Pruebas de Espada/Escudo: `--swsh-rom-analysis-only` y `--swsh-rom-analysis-real`.
 

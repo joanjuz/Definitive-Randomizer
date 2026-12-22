@@ -108,7 +108,8 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 - Habilidades especiales · Sistema Alfa en otras especies (Ultra Sol/Ultra Luna, experimental, combinable con Multitipo; confirmado en juego): [SISTEMA_ALFA_OTRAS_ESPECIES_USUM.md](SISTEMA_ALFA_OTRAS_ESPECIES_USUM.md).
 - Perfiles compartibles (juegos 3DS): [PERFILES_COMPARTIBLES.md](PERFILES_COMPARTIBLES.md) y su contrato [SHAREABLE_PROFILE_V1.md](../contracts/SHAREABLE_PROFILE_V1.md).
 - Profile V2 (perfil unificado: modelo, semillas, integridad, registro de tipos; solo infraestructura): [PROFILE_V2.md](../contracts/PROFILE_V2.md).
-- [Análisis de una ROM ya hecha (X/Y)](ANALISIS_ROM.md): comparación con el juego limpio y creación de un perfil fiel o de la misma estructura.
+- Perfiles de Nintendo DS (operaciones `nds.*`): [NDS_PROFILE_V2.md](../contracts/NDS_PROFILE_V2.md).
+- [Análisis de una ROM ya hecha (3DS, Espada/Escudo y DS)](ANALISIS_ROM.md): comparación con el juego limpio y creación de un perfil fiel o de la misma estructura.
 - Catálogo de perfiles oficiales (manifiesto, huellas, selección por familia y título, complementos y variantes): [OFFICIAL_CATALOG.md](../contracts/OFFICIAL_CATALOG.md).
 - Gestor de perfiles (sección Perfiles: biblioteca, importación, edición, semillas, plan y aplicación con el runner): [GESTOR_PERFILES.md](GESTOR_PERFILES.md).
 - Batch desde un perfil (varias ROMs con el runner, semillas por ROM, informe del lote y repetición): [BATCH_PERFILES.md](BATCH_PERFILES.md).

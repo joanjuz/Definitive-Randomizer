@@ -289,6 +289,7 @@ internal sealed partial class NdsProject : IDisposable
             "Learnset" => PreviewLearnsets(action, ((JsonObject)op["Sets"]!).ToDictionary(p => int.Parse(p.Key, System.Globalization.CultureInfo.InvariantCulture),
                 p => (IReadOnlyList<NdsLearnsetMove>)((JsonArray)p.Value!).Select(m => new NdsLearnsetMove(m![0]!.GetValue<int>(), m[1]!.GetValue<int>())).ToArray())),
             // Batch draws a new seed for the random Pickup items too.
+            "Fields" => PreviewFields(op["Table"]!.GetValue<string>(), op["Edits"]!.Deserialize<Dictionary<string, int>>()!),
             "Tweaks" => PreviewTweaks(Options().Deserialize<NdsTweakOptions>(RecipeJson)!),
             _ => throw new InvalidDataException("Tipo de operación desconocido en el template: " + kind),
         };
@@ -395,7 +396,7 @@ internal sealed partial class NdsProject : IDisposable
             using var exported = NdsRom.Open(output);
             var check = Gen4Data.Open(exported, requireOriginalTables: false);
             (trainers, areas) = (check.Trainers().Count, check.Encounters().Count);
-            if (trainers != _gen4.Trainers().Count || areas != _gen4.Encounters().Count)
+            if (trainers != Gen4View.Trainers().Count || areas != Gen4View.Encounters().Count)
                 throw new InvalidDataException("La ROM exportada no conserva el número de entrenadores o de huecos de encuentro.");
         }
         else
@@ -404,7 +405,7 @@ internal sealed partial class NdsProject : IDisposable
             using var exported = NdsRom.Open(output);
             var check = Gen5Data.Open(exported, requireOriginalTables: false);
             (trainers, areas) = (check.Trainers().Count, check.Encounters().Count);
-            if (trainers != _gen5.Trainers().Count || areas != _gen5.Encounters().Count)
+            if (trainers != Gen5View.Trainers().Count || areas != Gen5View.Encounters().Count)
                 throw new InvalidDataException("La ROM exportada no conserva el número de entrenadores o de áreas.");
         }
         _events?.VerifyExport(output);

@@ -100,13 +100,15 @@ internal static class ProfileV2
     internal const int Version=2;
     internal const int MaxBytes=4*1024*1024;
     internal const string Fixed="fixed",PerRun="per-run",XySeed=ProfileV2Legacy.XyScheme,LegacySeed=RngContext.LegacyScheme,Base64="base64";
-    internal static readonly IReadOnlySet<string> Sources=new HashSet<string>(StringComparer.Ordinal){"profile-v2","history-v3","gt-v1","profile-v1","swsh-global-v1","rom-analysis"};
+    internal static readonly IReadOnlySet<string> Sources=new HashSet<string>(StringComparer.Ordinal){"profile-v2","history-v3","gt-v1","profile-v1","swsh-global-v1","nds-global-v1","rom-analysis"};
     internal static readonly IReadOnlySet<string> MediaTypes=new HashSet<string>(StringComparer.Ordinal){"text/csv","text/plain","application/json"};
-    /// <summary>Platforms this version reads. The model is platform-neutral; NDS is not declared supported. Switch (SWSH-009): Sword/Shield with its nx.* operations.</summary>
+    /// <summary>Platforms this version reads. The model is platform-neutral; DS: one family per game with its nds.* operations. Switch (SWSH-009): Sword/Shield with its nx.* operations.</summary>
     internal static readonly IReadOnlyDictionary<string,IReadOnlyDictionary<string,(int Generation,string[] Games)>> Platforms=
         new Dictionary<string,IReadOnlyDictionary<string,(int,string[])>>
         {
             ["3ds"]=new Dictionary<string,(int,string[])>{["XY"]=(6,["X","Y"]),["ORAS"]=(6,["OR","AS"]),["SM"]=(7,["S","M"]),["USUM"]=(7,["US","UM"])},
+            // One family per DS game: entries, texts and tables do not match between them.
+            ["nds"]=new Dictionary<string,(int,string[])>{["D"]=(4,["D"]),["PT"]=(4,["PT"]),["HG"]=(4,["HG"]),["B"]=(5,["B"]),["W"]=(5,["W"]),["W2"]=(5,["W2"])},
             ["switch"]=new Dictionary<string,(int,string[])>{["SWSH"]=(8,["SW","SH"])},
         };
     // Closed list of configuration keys that would carry game content or a local path. Matched by key, at any depth, never by value text.

@@ -111,6 +111,8 @@ internal sealed class ProfileOperationRegistry
             Set(RngShared),Set(),[],[],[],false,"seeded",ExecutorAvailable,Set(),null));
         // SWSH-009: Sword/Shield operations (platform switch), one per SwitchGlobal v1 action, run by SwitchProfiles.
         all.AddRange(Switch.SwitchProfiles.Contracts());
+        // DS operations (platform nds), one per NdsGlobal v1 kind, run by NdsProfiles.
+        all.AddRange(Nds.NdsProfiles.Contracts());
         return new(all);
     }
     private static ProfileOperationContract Contract(OperationType type,string[] families,string maxPotential,bool writesCro,string? notPortable)=>new(type,

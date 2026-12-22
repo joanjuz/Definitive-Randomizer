@@ -15,7 +15,7 @@ Archivo `*.drprofile.json`, UTF-8 (se admite BOM), de 4 MiB como máximo. Propie
 | `name`, `author`, `description` | 1–120, 0–80 y 0–2000 caracteres, sin caracteres de control (la descripción admite saltos de línea). |
 | `createdUtc`, `modifiedUtc` | `yyyy-MM-ddTHH:mm:ssZ`. La modificación no puede ser anterior a la creación. |
 | `generator` | `name`, `version` y `commit` opcional (de 7 a 40 caracteres hexadecimales en minúsculas). |
-| `target` | `platform`, `family`, `generation` y `games`. En esta versión: `3ds` con XY (6; X, Y), ORAS (6; OR, AS), SM (7; S, M) y USUM (7; US, UM). `games` no vacío, sin repetir y en ese orden. Desde SWSH-009 también `switch` con SWSH (8; SW, SH), solo con los tipos `nx.*` (ver [SWSH_PROFILE_V2.md](SWSH_PROFILE_V2.md)). El modelo no depende de la plataforma, pero DS no se declara admitida. |
+| `target` | `platform`, `family`, `generation` y `games`. En esta versión: `3ds` con XY (6; X, Y), ORAS (6; OR, AS), SM (7; S, M) y USUM (7; US, UM). `games` no vacío, sin repetir y en ese orden. Desde SWSH-009 también `switch` con SWSH (8; SW, SH), solo con los tipos `nx.*` (ver [SWSH_PROFILE_V2.md](SWSH_PROFILE_V2.md)). También `nds` con una familia por juego: D, PT y HG (4), y B, W y W2 (5), solo con los tipos `nds.*` (ver [NDS_PROFILE_V2.md](NDS_PROFILE_V2.md)). El modelo no depende de la plataforma. |
 | `compatibility` | `minApp` y `algorithms`: el mapa tipo → versión de algoritmo más alta usada. Se calcula a partir de las operaciones. |
 | `seed` | `scheme` (`dr-seed-1`; `xy-v1` o `legacy-int32` en una receta convertida), `policy` (`fixed` o `per-run`) y `master`, solo si es `fixed`. |
 | `operations` | Lista ordenada, no vacía. Ver abajo. |
