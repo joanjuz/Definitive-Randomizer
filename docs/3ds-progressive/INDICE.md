@@ -53,7 +53,8 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 | Estable WPF: pulido de interfaz (tutores, modo recordado, contraste, Inicio, Deshacer, Mega Ability Sync) | [PULIDO_ESTABLE_1.0.0.md](PULIDO_ESTABLE_1.0.0.md) |
 | Balance Eris-Ultranova como paquete opcional (sin balance por defecto) | [PLANTILLAS_OPCIONALES_ERIS.md](PLANTILLAS_OPCIONALES_ERIS.md) |
 | Estable WPF: notas v1.0.0 (rama `release/1.0`), todavía no publicada | [RELEASE_1.0.0.md](RELEASE_1.0.0.md) |
-| Acceso anticipado: notas v1.1.0-preview.7 (Espada/Escudo con las herramientas de 3DS, afecto, intercambios con cualquier Pokémon y opciones nuevas) | [RELEASE_1.1.0_PREVIEW_7.md](RELEASE_1.1.0_PREVIEW_7.md) |
+| Acceso anticipado: notas v1.1.0-preview.8 (perfiles oficiales de Espada/Escudo y corrección de su página de perfiles) | [RELEASE_1.1.0_PREVIEW_8.md](RELEASE_1.1.0_PREVIEW_8.md) |
+| Acceso anticipado: notas v1.1.0-preview.7 (anterior; Espada/Escudo con las herramientas de 3DS, afecto, intercambios con cualquier Pokémon y opciones nuevas) | [RELEASE_1.1.0_PREVIEW_7.md](RELEASE_1.1.0_PREVIEW_7.md) |
 | Acceso anticipado: notas v1.1.0-preview.6 (anterior; combates inversos OF-09/OF-10, complementos combinables en USUM, formas de salvajes Gen7) | [RELEASE_1.1.0_PREVIEW_6.md](RELEASE_1.1.0_PREVIEW_6.md) |
 | Acceso anticipado: notas v1.1.0-preview.5 (anterior; perfiles oficiales, gestor de perfiles, Batch por perfil, guía de niveles y semillas reproducibles) | [RELEASE_1.1.0_PREVIEW_5.md](RELEASE_1.1.0_PREVIEW_5.md) |
 | Acceso anticipado: notas v1.1.0-preview.4 (anterior; historial portátil, Trainer Scaling V2 de X/Y, Level Up y Move Power progresivos, garantía ofensiva) | [RELEASE_1.1.0_PREVIEW_4.md](RELEASE_1.1.0_PREVIEW_4.md) |
