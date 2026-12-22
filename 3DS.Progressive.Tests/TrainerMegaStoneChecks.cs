@@ -97,6 +97,15 @@ internal static class TrainerMegaStoneChecks
             check(Enumerable.Range(1,5).All(seed=>Prizes(seed,("CHK_RandomGift",0),("NUD_GiftPercent",100)).SequenceEqual(prizes)),version+" random prizes off: the chance does not turn them on");
             check(Prizes(1,("CHK_RandomGift",1),("NUD_GiftPercent",100)).All(p=>p>0)&&Prizes(1,("NUD_GiftPercent",100),("CHK_RandomGift",1)).All(p=>p>0),version+" random prizes on: every trainer at 100 %");
             check(Enumerable.Range(1,12).SelectMany(seed=>Prizes(seed,("CHK_RandomGift",1),("NUD_GiftPercent",50))).Count(p=>p>0) is >6 and <30,version+" random prizes follow the chance");
+            int[] Levels(int scale,params (string,int)[] values)
+            {
+                byte[][] headers=ModuleChecks.Read(f,"trdata"),teams=ModuleChecks.Read(f,"trpoke");
+                // Trainer 1 starts below level 5, the floor X/Y applies when it does scale.
+                teams[1][2]=3;var host=new TrainerLogicHost(f.Game,headers,teams);var output=host.Run(Options(host,0,[..values,("NUD_Level",scale)]),1);
+                return Enumerable.Range(1,3).SelectMany(t=>new TrainerData6(output.Headers[t],output.Teams[t],oras).Team.Select(p=>(int)p.Level)).ToArray();
+            }
+            check(new[]{100,200}.All(scale=>Levels(scale,("CHK_Level",0)).SequenceEqual([3,11,10,11,10,11])),version+" level change off: the percentage does not turn it on");
+            check(Levels(200,("CHK_Level",1)).SequenceEqual([6,22,20,22,20,22]),version+" level change on: every level doubles");
             string previous=TrainerLogicHost.InstalledTablesFolder,folder=Path.Combine(Path.GetTempPath(),"held-items-"+Guid.NewGuid().ToString("N"));
             try
             {
