@@ -417,7 +417,7 @@ internal static class ProfileGameplayChecks
         check(Profile3dsGameplay.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true,Kind:OperationTypeRegistry.NativePatch})&&
               Profile3dsGameplay.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsGameplay.Types.Order(StringComparer.Ordinal)),"Registry_EveryD4BTypeHasOneExecutor");
         int executable=ProfileOperationRegistry.Default.All.Count(c=>c.Executable&&c.Platforms.Contains("3ds"));
-        check(executable==55+Profile3dsAddons.Types.Length&&Profile3dsExecutors.Every.Distinct().Count()==Profile3dsExecutors.Every.Length,"Registry_55ExecutableTypesPlusD4C ["+executable+"]");
+        check(executable==55+Profile3dsAddons.Types.Length+Profile3dsAnalysis.Types.Length&&Profile3dsExecutors.Every.Distinct().Count()==Profile3dsExecutors.Every.Length,"Registry_55ExecutableTypesPlusD4C ["+executable+"]");
         string[] later=["template.stats","patch.cro-recipes"];
         check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_StatsAndCroRecipesStayWithoutExecutor");
         var families=new Dictionary<string,string[]>{["patch.catch-zones"]=["XY","ORAS"],["patch.move-relearner"]=["USUM"],["patch.mega-unlock"]=["USUM"],["patch.trainer-classes"]=["XY"],

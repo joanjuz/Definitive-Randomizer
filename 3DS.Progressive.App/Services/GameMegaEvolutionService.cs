@@ -5,7 +5,7 @@ using ThreeDS.Progressive.Models;
 
 namespace ThreeDS.Progressive.Services;
 
-/// <summary>Preserve original two-record Mega table, including undocumented u6 bytes.</summary>
+/// <summary>Preserve the original Mega table, including undocumented u6 bytes. A record has two slots in Gen7 and three in X/Y and ORAS.</summary>
 public sealed class GameMegaEvolutionService : ArchiveProjectEditor
 {
     public GameMegaEvolutionService(GameProjectSession project):base(project,"megaevo")
@@ -22,9 +22,9 @@ public sealed class GameMegaEvolutionService : ArchiveProjectEditor
     protected override IReadOnlyList<EditorGroup> ReadRecord(int id,Dictionary<string,byte[][]> data)
     {
         var mega=new MegaEvolutions(data["megaevo"][id]);
-        if(mega.Method is null||mega.Method.Length!=2)
-            throw new InvalidDataException("La entrada Mega Evolution no tiene los dos slots originales.");
-        return Enumerable.Range(0,2).Select(i=>(EditorGroup)new EditorGroup($"Mega Evolución {i+1}",[
+        if(mega.Method is null||mega.Method.Length is not (2 or 3))
+            throw new InvalidDataException("La entrada Mega Evolution no tiene los slots originales.");
+        return Enumerable.Range(0,mega.Method.Length).Select(i=>(EditorGroup)new EditorGroup($"Mega Evolución {i+1}",[
             Field($"Slot{i}.Enabled","Habilitada",mega.Method[i]==1?1:0,0,1),
             Field($"Slot{i}.Item","Piedra activadora",mega.Argument[i],0,Project.ItemNames.Count-1,
                 Choices(TextName.ItemNames)),
@@ -35,9 +35,9 @@ public sealed class GameMegaEvolutionService : ArchiveProjectEditor
         Dictionary<string,byte[][]> data)
     {
         var original=data["megaevo"][id];var mega=new MegaEvolutions(original);
-        if(mega.Method is null||mega.Method.Length!=2)
+        if(mega.Method is null||mega.Method.Length is not (2 or 3))
             throw new InvalidDataException("Tabla Mega no compatible.");
-        for(int i=0;i<2;i++)
+        for(int i=0;i<mega.Method.Length;i++)
         {
             bool enabled=fields[$"Slot{i}.Enabled"]==1;
             if(mega.Method[i]>1)throw new InvalidDataException("Método Mega no admitido por esta interfaz.");

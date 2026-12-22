@@ -262,7 +262,9 @@ internal static class TrainerMovePowerChecks
             var custom=RunEngine(f,source,Template(game,false,[new(1,100,1,30)]),[..values,(On,0)]);
             string print=absent.Print;
             check(off.Print==print&&custom.Print==print&&absent.Report is null&&off.Report is null,v+" "+name+": the option off gives the same results and random sequence in every form");
-            check(Reference.Count==0||Reference.TryGetValue(v+"."+name,out var pinned)&&pinned==print,v+" "+name+": the option off reproduces the previous code exactly (pinned results and random sequence)");
+            // Gen6 was pinned while random prizes and the level change ran at their stored 15 % and 100 % although they were off.
+            string before=f.Game.Generation==6?RunEngine(f,source,null,[..values,("CHK_RandomGift",1),("CHK_Level",1)]).Print:print;
+            check(Reference.Count==0||Reference.TryGetValue(v+"."+name,out var pinned)&&pinned==before,v+" "+name+": the option off reproduces the previous code exactly (pinned results and random sequence)");
         }
 
         // 2. On: every move source stays inside the row of each Pokémon's final level.

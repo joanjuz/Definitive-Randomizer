@@ -9,6 +9,8 @@ internal sealed class AppPreferences
     public string DefaultProjectFolder {get;set;}="";
     public string DefaultBackupFolder {get;set;}="";
     public int GameTextLanguageIndex {get;set;}=2;
+    /// <summary>The clean game the ROM analysis compares with, by title («X», «Y»). A folder that is gone is asked again.</summary>
+    public Dictionary<string,string> CleanGameFolders {get;set;}=[];
     private static readonly string FilePath=Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "3DS-Progressive","settings.json");

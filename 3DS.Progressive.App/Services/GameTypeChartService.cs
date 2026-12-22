@@ -90,6 +90,12 @@ internal sealed class GameTypeChartService
         if(_project.Generation==6&&changes.Count>0&&(repairCro||(_project.GameConfiguration.XY&&Gen6PersistentItemsPatcher.HasAppliedPattern(before))))result=CroIntegrity.Rebuild(result);
         return(new FileChange(_codePath,before,result),changes);
     }
+    /// <summary>Every file that leaves the chart with those values: the table, and in Gen6 its CRO hashes and static.crr. Nothing is written.</summary>
+    internal IReadOnlyList<FileChange> PrepareValues(byte[] changed)
+    {
+        var file=Preview(changed,repairCro:true).File;
+        return _project.Generation==6&&file.Changed&&Crr(file.Proposed()) is {} crr?[file,crr]:[file];
+    }
     internal void Apply(FileChange file,IReadOnlyList<BatchChange> changes)
     {
         byte[] proposed=file.Proposed(),previous=file.Original();int at=FindOffset(proposed),old=FindOffset(previous);

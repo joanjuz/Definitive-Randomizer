@@ -102,6 +102,13 @@ public sealed class GameMachine6Service : IProjectEditor
         }
         return new(_owner,action,seed,[new FileChange(_codePath,code,next),new FileChange(_textPath,text,textOutput)],changes,options);
     }
+    /// <summary>The files that leave the named machines with those moves (ROM analysis), with their descriptions as the editor writes them.</summary>
+    internal IReadOnlyList<FileChange> PrepareValues(IReadOnlyDictionary<string,int> fields)
+    {
+        var values=EditorValues.Flatten(Read(1));
+        foreach(var (key,value) in fields){if(!values.ContainsKey(key))throw new InvalidDataException($"{Title}: no existe «{key}».");values[key]=value;}
+        return Build(values,0,"Valores de una ROM",new Dictionary<string,string>()).Files;
+    }
     public void Save(int id,IReadOnlyDictionary<string,int> values)
     {
         using var manual=ManualOperationScope.Record(this,id,values);if(id!=1)throw new ArgumentOutOfRangeException(nameof(id));Apply(Build(values,0,"Editar MT/MO",new Dictionary<string,string>{{"ActionId","machines6.edit"}}));}

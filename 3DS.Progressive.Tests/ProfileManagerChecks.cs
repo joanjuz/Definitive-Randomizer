@@ -851,14 +851,14 @@ internal static class ProfileManagerChecks
         v.DetailTabs is {} d&&d.Items.OfType<TabItem>().All(t=>t.IsEnabled)&&v.CancelButton is {Visibility:Visibility.Collapsed}&&
         v.PlanButton?.IsEnabled==(v.Current is {} c&&v.Compatibility(c).Compatible)&&v.ConfirmLeave();
     private static void Pump(){for(int i=0;i<4;i++){var frame=new DispatcherFrame();Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background,()=>frame.Continue=false);Dispatcher.PushFrame(frame);}}
-    private static T Wait<T>(Task<T> task,double seconds=120){var clock=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(clock.Elapsed.TotalSeconds>seconds)throw new TimeoutException();Pump();Thread.Sleep(5);}return task.GetAwaiter().GetResult();}
-    private static void Wait(Task task,double seconds=120){var clock=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(clock.Elapsed.TotalSeconds>seconds)throw new TimeoutException();Pump();Thread.Sleep(5);}task.GetAwaiter().GetResult();}
-    private static void Layout(FrameworkElement e,double w,double h){e.Measure(new Size(w,h));e.Arrange(new Rect(0,0,w,h));e.UpdateLayout();Pump();}
+    internal static T Wait<T>(Task<T> task,double seconds=120){var clock=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(clock.Elapsed.TotalSeconds>seconds)throw new TimeoutException();Pump();Thread.Sleep(5);}return task.GetAwaiter().GetResult();}
+    internal static void Wait(Task task,double seconds=120){var clock=System.Diagnostics.Stopwatch.StartNew();while(!task.IsCompleted){if(clock.Elapsed.TotalSeconds>seconds)throw new TimeoutException();Pump();Thread.Sleep(5);}task.GetAwaiter().GetResult();}
+    internal static void Layout(FrameworkElement e,double w,double h){e.Measure(new Size(w,h));e.Arrange(new Rect(0,0,w,h));e.UpdateLayout();Pump();}
     private static void SelectTab(ProfileManagerView view,int index)
     {
         if(view.DetailTabs is not null)view.DetailTabs.SelectedIndex=index;
     }
-    private static void Capture(FrameworkElement view,int w,int h,string name)
+    internal static void Capture(FrameworkElement view,int w,int h,string name)
     {
         Layout(view,w,h);
         var image=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);image.Render(view);
@@ -872,5 +872,5 @@ internal static class ProfileManagerChecks
         for(int i=0;i<count;i++){var child=VisualTreeHelper.GetChild(parent,i);if(child is T t)yield return t;foreach(var next in Descendants<T>(child))yield return next;}
     }
     private static IEnumerable<Button> Buttons(FrameworkElement view)=>Descendants<Button>(view);
-    private static IEnumerable<string> Texts(FrameworkElement view)=>Descendants<TextBlock>(view).Select(t=>t.Text);
+    internal static IEnumerable<string> Texts(FrameworkElement view)=>Descendants<TextBlock>(view).Select(t=>t.Text);
 }

@@ -47,7 +47,7 @@ internal static class ProfileTransversalChecks
     {
         // D4-D adds no type: it completes variants of types that already had an executor.
         int executable=ProfileOperationRegistry.Default.All.Count(c=>c.Executable&&c.Platforms.Contains("3ds"));
-        check(executable==61,"Registry_StillSixtyOneExecutableTypes ["+executable+"]");
+        check(executable==61+Profile3dsAnalysis.Types.Length,"Registry_StillSixtyOneExecutableTypes ["+executable+"]");
         check(new[]{"template.stats","patch.cro-recipes"}.All(t=>ProfileExecutorRegistry.Default.Find(t) is null),"Registry_StatsAndCroRecipesStayWithoutExecutor");
         check(ProfileOperationRegistry.Default.Find("template.authored")!.CroModes.SetEquals([CroPreventiveIntegrity.Legacy,CroPreventiveIntegrity.Preventive])&&
               ProfileOperationRegistry.Default.Find("template.csv")!.CroModes.Count==0&&ProfileOperationRegistry.Default.Find("patch.mega-unlock")!.CroModes.Count==0&&

@@ -78,6 +78,29 @@ public sealed partial class GameMart6Service : IProjectEditor
         return [new(Entries[id-1].Name+" · ranuras fijas",fields)];
     }
     public IReadOnlyList<EditorGroup> Read(int id)=>Read(id,Source());
+    /// <summary>
+    /// The inventory each shop really shows (ROM analysis): its own count and pointer, also when another tool shortened or moved the shops.
+    /// The code of a clean game gives what this editor reads.
+    /// </summary>
+    internal static int[][] Inventories(GameProjectSession project)
+    {
+        int[] stock=project.GameConfiguration.ORAS?CountsORAS:CountsXY;
+        byte[] code=File.ReadAllBytes(HistoryCapture.Code(project.GameConfiguration).Select(c=>c.Path).FirstOrDefault()??throw new FileNotFoundException("Falta code.bin descomprimido."));
+        return Gen6MartTable.Inventories(project.GameConfiguration.ORAS,project.ProjectRoot,code,Find(code,stock.Sum()*2),stock.Length);
+    }
+    /// <summary>The files that leave the named shops with those inventories, whatever their size (ROM analysis). Nothing is written.</summary>
+    internal IReadOnlyList<FileChange> PrepareInventories(IReadOnlyDictionary<int,int[]> edits)
+    {
+        byte[] before=Source();var rows=ReadAllItems();
+        foreach(var (id,items) in edits)
+        {
+            if(id<1||id>rows.Length)throw new ArgumentException("No existe la tienda "+id+".");
+            if(items.Length<1||items.Any(i=>i<0||i>=_items.Count))throw new InvalidDataException("Inventario vacío o con objetos fuera del catálogo.");
+            rows[id-1]=items;
+        }
+        if(_structure is null)throw new InvalidDataException(ExpansionReason??"No se reconoce la estructura de tiendas.");
+        return [new FileChange(_codePath,before,_structure.Build(before,rows))];
+    }
     public void Save(int id,IReadOnlyDictionary<string,int> values)
     {
         using var manual=ManualOperationScope.Record(this,id,values);

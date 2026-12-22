@@ -69,6 +69,36 @@ internal sealed class Gen6MartTable
             if(bad!=0)throw new InvalidDataException("Puntero XY desconocido en tienda "+bad);
         }
     }
+    /// <summary>
+    /// Reads every inventory by the counts and pointers of the code, without accrediting the layout: a ROM made with another tool may have
+    /// changed both. X/Y has a pointer per shop; ORAS only one, for the first.
+    /// </summary>
+    internal static int[][] Inventories(bool oras,string root,byte[] source,int stock,int shops)
+    {
+        string path=new[]{"DecryptedExHeader.bin","ExHeader.bin","exheader.bin"}.Select(n=>Path.Combine(root,n)).FirstOrDefault(File.Exists)??throw new InvalidDataException("Falta ExHeader para leer las tiendas.");
+        byte[] header=File.ReadAllBytes(path);if(header.Length<64)throw new InvalidDataException("ExHeader truncado.");
+        int roFile=Aligned(I(header,24)),data=checked(roFile+Aligned(I(header,40))),counts=stock-(oras?0x236:0x1BA);uint ro=BitConverter.ToUInt32(header,32);
+        if(counts<roFile||data>source.Length)throw new InvalidDataException("Layout ExHeader/code.bin incompatible.");
+        // The vector: the run of pointers whose second one sits its first count after the first; the original stock address when it was not moved.
+        long File_(uint address)=>address<ro?-1:(long)address-ro+roFile;
+        bool Vector(int p)
+        {
+            for(int i=0;i<(oras?1:shops);i++){long at=File_(BitConverter.ToUInt32(source,p+i*4));if(at<roFile||at+source[counts+i]*2>data)return false;}
+            return true;
+        }
+        var found=new List<int>();uint original=checked(ro+(uint)(stock-roFile));int size=oras?4:shops*4;
+        for(int p=data;p<=source.Length-size;p+=4)if(BitConverter.ToUInt32(source,p)==original&&Vector(p))found.Add(p);
+        if(found.Count==0&&source.AsSpan().IndexOf("DRM6"u8) is >=0 and var cave&&I(source,cave+24) is var moved&&moved>=data&&moved<=source.Length-size&&Vector(moved))found.Add(moved);
+        if(found.Count!=1)throw new InvalidDataException("No se localizan los punteros de las tiendas.");
+        var rows=new int[shops][];long next=0;
+        for(int i=0;i<shops;i++)
+        {
+            if(i==0||!oras)next=File_(BitConverter.ToUInt32(source,found[0]+i*4));
+            int n=source[counts+i];if(next<roFile||next+n*2>data)throw new InvalidDataException("La tienda "+(i+1)+" apunta fuera de su tabla.");
+            rows[i]=Enumerable.Range(0,n).Select(k=>(int)BitConverter.ToUInt16(source,(int)next+k*2)).ToArray();next+=n*2;
+        }
+        return rows;
+    }
     internal void ValidateHeader(){if(!SHA256.HashData(File.ReadAllBytes(_headerPath)).SequenceEqual(_headerHash))throw new IOException("ExHeader cambió desde la lectura de tiendas.");}
     internal int[] Counts(byte[] code)=>code.AsSpan(_counts,_shops).ToArray().Select(n=>(int)n).ToArray();
     internal int TableOffset(byte[] code)=>code.AsSpan(_cave,4).SequenceEqual("DRM6"u8)?_cave+64:_stock;

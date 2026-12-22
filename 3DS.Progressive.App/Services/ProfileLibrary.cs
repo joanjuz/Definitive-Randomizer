@@ -117,7 +117,7 @@ internal sealed class ProfileLibrary(string root)
     internal static string SourceTitle(string format)=>format switch
     {
         "profile-v2"=>"Perfil (versión 2)","profile-v1"=>"Perfil compartible (versión 1)","gt-v1"=>"Global Template",
-        "history-v3"=>"Historial del proyecto",_=>format,
+        "history-v3"=>"Historial del proyecto","rom-analysis"=>"Análisis de una ROM",_=>format,
     };
 }
 

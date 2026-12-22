@@ -23,7 +23,7 @@ Archivo `*.drprofile.json`, UTF-8 (se admite BOM), de 4 MiB como máximo. Propie
 | `streams` (opcional) | Flujos heredados incrustados de un perfil `dr-seed-1` (P1.4-C1). Ver «Flujos heredados incrustados». |
 | `coverage` | `level` (`complete` o `partial`) y `omitted` (`[{ what, reason }]`). |
 | `reproduction` | `potential`: la mínima de las operaciones. |
-| `provenance` | `sourceFormat` (`profile-v2`, `history-v3`, `gt-v1` o `profile-v1`), `sourceSha256`, `duplicatedFrom`, `sourceGenerator` (hasta 160 caracteres) y `sourceCreatedUtc` (hasta 40), todos opcionales. Los dos últimos conservan, tal cual, lo que declaraba el formato convertido. |
+| `provenance` | `sourceFormat` (`profile-v2`, `history-v3`, `gt-v1`, `profile-v1` o `rom-analysis`), `sourceSha256`, `duplicatedFrom`, `sourceGenerator` (hasta 160 caracteres) y `sourceCreatedUtc` (hasta 40), todos opcionales. Los dos últimos conservan, tal cual, lo que declaraba el formato convertido. |
 | `verifications` | Declaraciones de comparación de salidas (lista, puede estar vacía). Ver «Reproducción». |
 | `integrity` | `canonical` (`drc-json-1`), `operationsSha256` y `documentSha256`. |
 
@@ -391,6 +391,9 @@ Los campos del motor de evoluciones que la variante registrada no lee se complet
 
 **Tablas instaladas de entrenadores (P1.4-E).**
 - Solo las lee el motor Gen6: `trainer_held_items.txt` con objetos aleatorios y `trainer_better_movesets.txt` con movesets mejorados sin probabilidad global. El motor Gen7 no lee ninguna.
+- Con `trainer_held_items.txt` sin reglas activas (así se instala), «objetos aleatorios» sortea de la reserva legal, como en Gen7. Hasta 1.1.0-preview.8 conservaba los objetos que encontraba: un perfil de XY u ORAS con esa opción da ahora otros entrenadores con la misma semilla. Los entrenadores con Smart Items no cambian. Una tabla con reglas se comporta igual que antes; donde ninguna coincide, el objeto se conserva.
+- En XY y ORAS, `CHK_RandomGift` = 0 conserva los premios aunque `NUD_GiftPercent` sea mayor que 0. Hasta 1.1.0-preview.8 el porcentaje los volvía a activar, así que un perfil con esa combinación da ahora otros entrenadores con la misma semilla.
+- Lo mismo con `CHK_Level` = 0 y `NUD_Level`: apagado no cambia ningún nivel. Hasta 1.1.0-preview.8 el porcentaje lo volvía a activar y, en XY, subía a 5 los niveles inferiores incluso con 100.
 - La tabla se lee una sola vez: las reglas y la huella salen de los mismos bytes, decodificados como `File.ReadAllLines`.
 - El historial registra la huella de lo que el motor leyó (la tabla instalada o, si falta, la predeterminada que crea) como dependencia `external:<nombre>`. Es evidencia contextual, nunca precondición: el commit no la comprueba y nunca bloquea una ejecución.
 - Al planificar, el ejecutor calcula la huella de lo que leería ahora y `InputsMatch` la cuenta: igual, `true` si lo demás coincide; distinta, `false` con la nota de que la reproducción exacta no se puede acreditar. Un perfil Gen6 que no registra ninguna tabla nunca pasa de `null`. El potencial no cambia y nada queda verificado.
@@ -771,6 +774,23 @@ D4-D no añade tipos (siguen 61 ejecutables): habilita variantes de tipos ya reg
 - accept-any USUM se prueba sobre binarios mínimos.
 
 Sin ROM real ni juego (P1.4-E).
+
+## Valores de una ROM analizada
+
+`analysis.values` escribe los valores que cambia una tabla de una ROM analizada (Perfiles → «Crear desde una ROM», [ANALISIS_ROM.md](../3ds-progressive/ANALISIS_ROM.md)). Solo X e Y. No sortea: `Rng` es `none`.
+
+| Campo de `Config` | Contenido |
+|---|---|
+| `Table` | Clave de `AnalysisTable.All`: `moves`, `pokemon`, `evolutions`, `megas`, `learnsets`, `egg-moves`, `items`, `machines`, `encounters`, `statics`, `trades`, `trainers`, `shops`, `field-items`, `pickup` o `type-chart`. |
+| `Records`, `Values` | Registros y valores que lleva el contenido. |
+| `BaseSha256` | Huella de los valores decodificados de la tabla limpia con la que se comparó. |
+| `ValuesSha256` | Contenido incorporado `text/plain`, el único de la operación. |
+
+El contenido tiene una línea por registro, en orden: `id⇥campo=valor⇥campo=valor`, con los campos en orden ordinal. Solo lleva números, nunca nombres ni textos.
+
+- Se rechaza si la tabla del proyecto no es la limpia de `BaseSha256`. Se comprueba al planificar y otra vez sobre la copia de trabajo.
+- Escribe con el editor de cada tabla, así que conserva sus validaciones y lo que el editor no interpreta. Los CRO usan la integridad preventiva.
+- Los identificadores no dependen de la posición: una zona salvaje es su archivo dentro de la tabla y un objeto del suelo, su archivo y su desplazamiento.
 
 ## Lectura estricta
 

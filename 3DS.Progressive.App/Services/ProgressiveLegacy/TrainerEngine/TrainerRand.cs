@@ -1103,18 +1103,23 @@ public partial class TrainerRand : Form
 
     private void ChangeLevelPercent(object sender, EventArgs e)
     {
-        CHK_Level.Checked = NUD_Level.Value != 0;
+        // As with the prizes: a stored percentage must not turn the level change on again when it is off.
+        if (NUD_Level.Value == 0)
+            CHK_Level.Checked = false;
     }
 
     private void CHK_RandomGift_CheckedChanged(object sender, EventArgs e)
     {
         NUD_GiftPercent.Enabled = CHK_RandomGift.Checked;
-        NUD_GiftPercent.Value = Convert.ToDecimal(CHK_RandomGift.Checked) * 15;
+        if (CHK_RandomGift.Checked && NUD_GiftPercent.Value == 0)
+            NUD_GiftPercent.Value = 15;
     }
 
     private void ChangeGiftPercent(object sender, EventArgs e)
     {
-        CHK_RandomGift.Checked = NUD_GiftPercent.Value != 0;
+        // The options are applied one by one: a stored chance must not turn random prizes on again when they are off.
+        if (NUD_GiftPercent.Value == 0)
+            CHK_RandomGift.Checked = false;
     }
 
     private void CHK_TypeTheme_CheckedChanged(object sender, EventArgs e)
