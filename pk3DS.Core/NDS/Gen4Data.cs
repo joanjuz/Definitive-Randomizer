@@ -484,7 +484,7 @@ public sealed class Gen4Data
         uint actual = Gen5Data.Crc32(bytes);
         if (_requireOriginalTables && actual != crc)
             throw new InvalidDataException($"{path} ({key}) no coincide con el perfil de {Profile.GameCode}: CRC32 {actual:X8}, se esperaba {crc:X8}.");
-        return _narcs[key] = NDS.Narc.Read(bytes);
+        return _narcs[key] = NDS.Narc.Read(bytes, _romhack);
     }
 
     public bool RequiresOriginalTables => _requireOriginalTables;
@@ -536,6 +536,9 @@ public sealed class Gen4Data
         for (int id = 1; id < headers.Count; id++)
         {
             byte[] header = headers[id], team = teams[id];
+            // Romhack tools append trainers in other formats: the game never reaches them by its own scripts and they are not edited.
+            if (_romhack && header.Length < 20)
+                continue;
             if (header.Length < 20)
                 throw new InvalidDataException("Cabecera de entrenador Gen4 truncada: " + id);
             int flags = header[0], count = header[3], size = TeamEntrySize(flags);

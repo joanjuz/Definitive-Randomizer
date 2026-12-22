@@ -6,6 +6,8 @@ internal sealed record SwordShieldDataPreview(Guid Owner,string Revision,SwordSh
 {
     /// <summary>Whole level-up lists saved from the Level Up view (recipe "learnset.manual"); null for cell edits and randomizers.</summary>
     internal IReadOnlyDictionary<int,IReadOnlyList<SwordShieldLearnMove>>? Learnsets {get;init;}
+    /// <summary>Whole records of a table, with the kind of its action ("tables.layout" before the draws, "tables.manual" after them).</summary>
+    internal (string Kind,SwordShieldTableValues Values)? Tables {get;init;}
 }
 internal sealed partial class SwordShieldProject
 {
@@ -32,6 +34,11 @@ internal sealed partial class SwordShieldProject
     {
         var files=LoadData(SwordShieldDataSection.Learnsets);var result=SwordShieldLearnsets.Replace(files,sets);VerifySource();
         return new(_id,RevisionHash,SwordShieldDataSection.Learnsets,null,result){Learnsets=sets.ToDictionary(p=>p.Key,p=>(IReadOnlyList<SwordShieldLearnMove>)p.Value.ToArray())};
+    }
+    internal SwordShieldDataPreview PreviewTables(string kind,SwordShieldTableValues values)
+    {
+        var section=values.Section;var result=SwordShieldTables.Apply(values,LoadData(section),_draft);VerifySource();
+        return new(_id,RevisionHash,section,null,result){Tables=(kind,values)};
     }
     internal SwordShieldDataPreview PreviewData(SwordShieldDataSection section,IReadOnlyList<SwordShieldDataEdit>? edits,SwordShieldDataOptions? options=null,IReadOnlyList<int>? scope=null)
     {

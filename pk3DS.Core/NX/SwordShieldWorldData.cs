@@ -69,12 +69,14 @@ public static class SwordShieldWorldData
             changes.Add(new(path,cell.Region+" · "+cell.Group,cell.Field,cell.Value,edit.Value));
         }
         var output=members.Count==0?source[path]:pack.Rewrite(members);var files=source.ToDictionary(p=>p.Key,p=>p.Value);files[path]=output;var after=Read(files,items,shield).ToDictionary(c=>c.Key);
+        var edited=edits.Select(e=>e.Key).ToHashSet();
         foreach(var edit in edits)if(!after.TryGetValue(edit.Key,out var c)||c.Value!=edit.Value)throw new InvalidDataException("Falló la reapertura del campo editado.");
-        foreach(var region in after.Values.GroupBy(c=>c.Region))if(region.Any(c=>c.Field=="Probabilidad"&&edits.Any(e=>e.Key==c.Key))&&region.Where(c=>c.Field=="Probabilidad").Sum(c=>c.Value) is not (0 or 100))throw new InvalidDataException("Las probabilidades deben sumar 0 % o 100 %.");
+        foreach(var region in after.Values.GroupBy(c=>c.Region))if(region.Any(c=>c.Field=="Probabilidad"&&edited.Contains(c.Key))&&region.Where(c=>c.Field=="Probabilidad").Sum(c=>c.Value) is not (0 or 100))throw new InvalidDataException("Las probabilidades deben sumar 0 % o 100 %.");
+        var present=table.Entries().Select(e=>(e.Species,e.Form)).ToHashSet();
         foreach(var group in after.Values.GroupBy(c=>(c.Region,c.Group)))
         {
             var min=group.FirstOrDefault(c=>c.Field=="Nivel mínimo");var max=group.FirstOrDefault(c=>c.Field=="Nivel máximo");if(min is not null&&max is not null&&min.Value>max.Value)throw new InvalidDataException("El nivel mínimo supera al máximo.");
-            var species=group.FirstOrDefault(c=>c.Field=="Especie");var form=group.FirstOrDefault(c=>c.Field=="Forma");if(species is not null&&form is not null&&edits.Any(e=>e.Key==species.Key||e.Key==form.Key)&&!table.Entries().Any(e=>e.Species==species.Value&&e.Form==form.Value))throw new InvalidDataException("Forma no presente para esa especie.");
+            var species=group.FirstOrDefault(c=>c.Field=="Especie");var form=group.FirstOrDefault(c=>c.Field=="Forma");if(species is not null&&form is not null&&(edited.Contains(species.Key)||edited.Contains(form.Key))&&!present.Contains((species.Value,form.Value)))throw new InvalidDataException("Forma no presente para esa especie.");
         }
         return new(members.Count==0?new():new(){[path]=output},changes,changes.Count,0);
     }

@@ -69,7 +69,7 @@ internal sealed class ProfileOperationRegistry
             ["patch.o-power"]=["XY","ORAS"],["patch.gen7-adjustments"]=["SM","USUM"],
             // P1.4-D4-B: the families their installers accept (Rare Candy: Omega Ruby and USUM; Alpha Sapphire is refused by title).
             ["patch.catch-zones"]=["XY","ORAS"],["patch.mega-unlock"]=["USUM"],["patch.trainer-classes"]=["XY"],["patch.rare-candy"]=["ORAS","USUM"],
-            ["patch.disguise"]=["USUM"],["analysis.values"]=["XY","ORAS"],["patch.multitype"]=["USUM"],
+            ["patch.disguise"]=["USUM"],["analysis.values"]=["XY","ORAS","SM","USUM"],["patch.multitype"]=["USUM"],
             // P1.4-D4-C: the families of the installers (Player Level Caps and the mints: X/Y and USUM; the icons and Persistent Items above).
             ["patch.player-level-caps"]=["XY","USUM"],["patch.nature-mints"]=["XY","USUM"],["patch.alpha-system"]=["USUM"],["patch.mega-ability-sync"]=["USUM"],
         };
@@ -111,6 +111,8 @@ internal sealed class ProfileOperationRegistry
             Set(RngShared),Set(),[],[],[],false,"seeded",ExecutorAvailable,Set(),null));
         // SWSH-009: Sword/Shield operations (platform switch), one per SwitchGlobal v1 action, run by SwitchProfiles.
         all.AddRange(Switch.SwitchProfiles.Contracts());
+        // DS operations (platform nds), one per NdsGlobal v1 kind, run by NdsProfiles.
+        all.AddRange(Nds.NdsProfiles.Contracts());
         return new(all);
     }
     private static ProfileOperationContract Contract(OperationType type,string[] families,string maxPotential,bool writesCro,string? notPortable)=>new(type,

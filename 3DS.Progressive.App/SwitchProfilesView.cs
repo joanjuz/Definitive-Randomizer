@@ -37,7 +37,9 @@ internal sealed class SwitchProfilesView:UserControl
     private OfficialSelection? _official;
     private SwitchGlobalPreview? _plan;
     private bool _syncing;
-    internal bool Busy{get;private set;}
+    private bool _busy;
+    internal bool Busy{get=>_busy||Analysis is {Working:true};private set=>_busy=value;}
+    internal SwitchRomAnalysisPanel? Analysis{get;private set;}
     internal TabControl Tabs{get;}
     internal TabControl SourceTabs=>_sourceTabs;
     internal IReadOnlyList<ProfileLibraryEntry> Entries{get;private set;}=[];
@@ -72,6 +74,7 @@ internal sealed class SwitchProfilesView:UserControl
         var side=new DockPanel();
         var create=new WrapPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(create,Dock.Top);side.Children.Add(create);
         Act(create,"Crear desde el historial",CreateFromHistory,EditorPresentation.ActionRole.Primary,"Crea un perfil con las operaciones registradas en el historial de este proyecto.");
+        Act(create,"Crear desde un mod…",()=>OpenAnalysis(),tip:"Analiza un mod ya hecho de este juego, lo compara con el juego limpio y crea un perfil para repetirlo. Solo lee el mod.");
         Act(create,"Importar…",Import,tip:"Importa un perfil de Espada/Escudo. El archivo original no cambia.");
         var folder=new DockPanel{Margin=new Thickness(0,8,0,0)};DockPanel.SetDock(folder,Dock.Bottom);side.Children.Add(folder);
         var open=Act(null,"Abrir carpeta",()=>{Directory.CreateDirectory(_library.Root);Process.Start(new ProcessStartInfo(_library.Root){UseShellExecute=true});},EditorPresentation.ActionRole.Tertiary,"Abre la carpeta de la biblioteca de perfiles.");DockPanel.SetDock(open,Dock.Right);folder.Children.Add(open);
@@ -158,7 +161,7 @@ internal sealed class SwitchProfilesView:UserControl
 
     private void ShowDetail()
     {
-        _sourceTabs.IsEnabled=!Busy;
+        Analysis?.Stop();Analysis=null;_sourceTabs.IsEnabled=!Busy;
         if(Document is not {} d)
         {
             var empty=new StackPanel{VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center,MaxWidth=460};
@@ -198,6 +201,19 @@ internal sealed class SwitchProfilesView:UserControl
         if(recipe["Actions"] is not System.Text.Json.Nodes.JsonArray {Count:>0})throw new InvalidOperationException("El historial de este proyecto no tiene operaciones que guardar en un perfil.");
         var doc=_library.Save(SwitchProfiles.FromRecipe(recipe,"Perfil de "+GameName,DateTime.UtcNow));
         ShowSaved(doc);_status.Text="Perfil creado desde el historial y guardado en la biblioteca. El proyecto no cambia.";
+    }
+
+    /// <summary>The analysis takes the place of the detail; choosing a profile closes it.</summary>
+    internal void OpenAnalysis(Func<string,IReadOnlyList<string>>? changed=null)
+    {
+        if(Busy)return;
+        _official=null;_selected=null;_plan=null;Clear(_list);Clear(_officialList);
+        Analysis=new SwitchRomAnalysisPanel(_project,(d,missing)=>
+        {
+            ShowSaved(_library.Save(d));
+            _status.Text="Perfil creado y guardado en la biblioteca. El proyecto no cambia. Aplícalo sobre el juego sin otros cambios."+(missing>0?" "+missing+" archivos del mod tienen cambios que el perfil no puede repetir del todo.":"");
+        },changed);
+        _detail.Content=Panel(Analysis);_status.Text="El mod y el juego limpio solo se leen.";
     }
 
     internal void DuplicateOfficial()

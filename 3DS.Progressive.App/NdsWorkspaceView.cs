@@ -98,7 +98,7 @@ internal sealed class NdsWorkspaceView:UserControl
         void Group(string text){var heading=new TextBlock{Text=text,Margin=new Thickness(10,18,0,6),FontSize=11,FontWeight=FontWeights.SemiBold};heading.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");nav.Children.Add(heading);}
         Add("Home","Inicio");Group("EDICIÓN");foreach(var (section,route) in Sections)Add(route,NdsProject.SectionName(section));
         Add("Events","Eventos");
-        Group("SISTEMAS");Add("Tweaks","Ajustes del juego");Add("Template","Global Template y Batch");Add("History","Historial de cambios");
+        Group("SISTEMAS");Add("Tweaks","Ajustes del juego");Add("Profiles","Perfiles");Add("Template","Global Template y Batch");Add("History","Historial de cambios");
         _status.Margin=new Thickness(4,15,0,0);_status.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");nav.Children.Add(_status);
         AutomationProperties.SetName(_projectState,"Estado del proyecto DS");AutomationProperties.SetLiveSetting(_projectState,AutomationLiveSetting.Polite);
         nav.Children.Add(_projectState);EditorPresentation.StyleAction(_projectAction,EditorPresentation.ActionRole.Secondary);_projectAction.Click+=(_,_)=>ResolveProjectState();nav.Children.Add(_projectAction);RefreshProjectState();
@@ -111,7 +111,7 @@ internal sealed class NdsWorkspaceView:UserControl
 
     internal bool CanLeave()=>!_busy&&PageCanLeave();
     // The shared record editor and the 3DS views used by DS (Level Up) ask before discarding unsaved changes.
-    private bool PageCanLeave()=>_page.Content switch{RecordEditorView record=>record.PrepareToLeave(),LevelUpView levelUp=>levelUp.ConfirmLeave(),NdsEventEditorView events=>events.ConfirmLeave(),_=>true};
+    private bool PageCanLeave()=>_page.Content switch{RecordEditorView record=>record.PrepareToLeave(),LevelUpView levelUp=>levelUp.ConfirmLeave(),NdsEventEditorView events=>events.ConfirmLeave(),NdsProfilesView profiles=>!profiles.Busy,_=>true};
 
     /// <summary>Asks for a DS ROM and opens it; pending changes of the open ROM must be exported or discarded first.</summary>
     internal async Task OpenAsync()
@@ -219,6 +219,7 @@ internal sealed class NdsWorkspaceView:UserControl
             if(route=="Home")content=HomePage();
             else if(route=="Tweaks")content=TweaksPage();
             else if(route=="Template")content=TemplatePage();
+            else if(route=="Profiles")content=new NdsProfilesView(Project!,()=>{_pages.Clear();UpdateStatus();ContextChanged?.Invoke();});
             else if(route=="History")content=HistoryPage();
             else if(route=="Events")
             {

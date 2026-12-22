@@ -151,7 +151,7 @@ public static class Gen5Randomizer
     }
 
     /// <summary>Dry run of the starter changes with the original starters, to know before randomizing whether a romhack supports them.</summary>
-    internal static string? StartersProblem(Gen5Data data)
+    public static string? StartersProblem(Gen5Data data)
     {
         try
         {

@@ -41,7 +41,7 @@ internal static class RomAnalyzer
     /// <param name="declaredClean">The user says <paramref name="clean"/> is clean although its fingerprints are unknown.</param>
     internal static RomAnalysisReport Run(GameProjectSession clean,GameProjectSession target,bool declaredClean=false,Action<string>? progress=null,CancellationToken token=default,bool filesToo=true)
     {
-        if(CleanReference.FamilyOf(clean) is not {} family||CleanReference.FamilyOf(target) is not {} other)throw new NotSupportedException("El análisis de ROM solo admite Pokémon X, Y, Rubí Omega y Zafiro Alfa por ahora.");
+        if(CleanReference.FamilyOf(clean) is not {} family||CleanReference.FamilyOf(target) is not {} other)throw new NotSupportedException("El análisis de ROM solo admite los juegos de Nintendo 3DS de sexta y séptima generación.");
         if(family!=other)throw new InvalidDataException("La ROM es de "+CleanReference.TextOf(other)+" y la base limpia, de "+CleanReference.TextOf(family)+". Usa la base del mismo juego.");
         var check=CleanReference.Check(clean,token);
         if(check.State==CleanState.Modified||check.State==CleanState.Unknown&&!declaredClean)
@@ -52,6 +52,8 @@ internal static class RomAnalyzer
         game??=check.Game??throw new InvalidDataException("No se pudo saber si la ROM es "+CleanReference.TextOf(family)+".");
         var notes=new List<string>();
         if(CleanReference.GameOf(target) is null)notes.Add("La ROM no identifica su título; se compara con "+check.GameName+".");
+        bool updated=CleanReference.HasUpdate(target)&&!CleanReference.HasUpdate(clean);
+        if(updated)notes.Add("La ROM lleva una actualización oficial del juego: su código y sus módulos son de otra versión. El perfil copia los datos, no la actualización.");
         var tables=new List<AnalysisTableResult>();
         foreach(var table in AnalysisTable.For(clean))
         {
@@ -209,8 +211,28 @@ internal static class RomAnalyzer
         }
         return (Enumerable.Range(0,Math.Min(a.Length,b.Length)).Count(i=>a[i]!=b[i])+Math.Abs(a.Length-b.Length),b.Length,"bytes");
     }
-    /// <summary>Equal, or an empty record written as nothing in one and as zeros in the other.</summary>
-    private static bool SameMember(byte[] a,byte[] b)=>a.AsSpan().SequenceEqual(b)||(a.Length==0||b.Length==0)&&a.All(v=>v==0)&&b.All(v=>v==0);
+    /// <summary>Equal; an empty record written as nothing in one and as zeros in the other; or the same content packed in another way.</summary>
+    private static bool SameMember(byte[] a,byte[] b)=>a.AsSpan().SequenceEqual(b)||(a.Length==0||b.Length==0)&&a.All(v=>v==0)&&b.All(v=>v==0)||SamePacked(a,b);
+    /// <summary>The members of the Gen7 zones: tools compress them differently and pack their parts with other gaps between them.</summary>
+    private static bool SamePacked(byte[] a,byte[] b)
+    {
+        if(a.Length<8||b.Length<8)return false;
+        try
+        {
+            byte[] x=Unpacked(a),y=Unpacked(b);if(x.AsSpan().SequenceEqual(y))return true;
+            if(x[0] is <(byte)'A' or >(byte)'Z'||x[1] is <(byte)'A' or >(byte)'Z'||!x.AsSpan(0,2).SequenceEqual(y.AsSpan(0,2)))return false;
+            string kind=System.Text.Encoding.ASCII.GetString(x,0,2);// A zone without tables is written with one empty table or with none.
+            var p=Mini.UnpackMini(x,kind)?.Where(t=>t.Length>0).ToArray();var q=Mini.UnpackMini(y,kind)?.Where(t=>t.Length>0).ToArray();
+            return p is not null&&q is not null&&p.Length==q.Length&&p.Zip(q).All(m=>m.First.AsSpan().TrimEnd((byte)0).SequenceEqual(m.Second.AsSpan().TrimEnd((byte)0)));
+        }
+        catch(Exception e)when(Expected(e)||e is IndexOutOfRangeException or OverflowException or EndOfStreamException){return false;}
+    }
+    private static byte[] Unpacked(byte[] data)
+    {
+        // LZ11 only: its header holds the size of the content.
+        if(data[0]!=0x11)return data;
+        using var from=new MemoryStream(data);using var to=new MemoryStream();LZSS.Decompress(from,data.Length,to);return to.ToArray();
+    }
     private static string What(GameProjectSession s,string path)
     {
         if(path.StartsWith("ExeFS/",StringComparison.OrdinalIgnoreCase))return path.EndsWith("code.bin",StringComparison.OrdinalIgnoreCase)?"Código del juego":"Icono y rótulo del juego";
@@ -233,8 +255,8 @@ internal static class RomAnalyzer
 }
 
 /// <summary>
-/// A private temporary project made from the clean game, to run editors without touching it. Files over <see cref="Largest"/> (models,
-/// maps, sound) are empty placeholders: no editor of the analysis reads them and the game is identified by the number of files.
+/// A private temporary project made from the clean game, to run editors without touching it. Files over <see cref="Largest"/> that no
+/// table uses (models, maps, sound) are empty placeholders: no editor of the analysis reads them and the game is identified by the number of files.
 /// </summary>
 internal sealed class AnalysisStage:IDisposable
 {
@@ -245,13 +267,14 @@ internal sealed class AnalysisStage:IDisposable
     internal AnalysisStage(GameProjectSession clean)
     {
         Root=Path.Combine(Path.GetTempPath(),Prefix+Guid.NewGuid().ToString("N"));
+        var used=AnalysisTable.For(clean).SelectMany(t=>t.Files(clean)).Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         try
         {
             foreach(string folder in new[]{clean.GameConfiguration.RomFS,clean.GameConfiguration.ExeFS})
                 foreach(string file in Directory.EnumerateFiles(folder,"*",SearchOption.AllDirectories))
                 {
                     string to=Path.Combine(Root,Path.GetRelativePath(clean.ProjectRoot,file));Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-                    if(new FileInfo(file).Length>Largest)File.Create(to).Dispose();else{File.Copy(file,to);File.SetAttributes(to,FileAttributes.Normal);}
+                    if(new FileInfo(file).Length>Largest&&!used.Contains(Path.GetFullPath(file)))File.Create(to).Dispose();else{File.Copy(file,to);File.SetAttributes(to,FileAttributes.Normal);}
                 }
             foreach(string name in ProfileStage.ContextFiles)
                 if(File.Exists(Path.Combine(clean.ProjectRoot,name)))File.Copy(Path.Combine(clean.ProjectRoot,name),Path.Combine(Root,name));

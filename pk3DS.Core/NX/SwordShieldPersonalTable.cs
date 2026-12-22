@@ -96,6 +96,19 @@ public sealed class SwordShieldPersonalTable
         ValidateValue(field, value);
         var result = ToArray(); WriteValue(result, index, field, value); return result;
     }
+    /// <summary>Several values of several entries in one copy, with the checks of <see cref="WithValue"/>.</summary>
+    public byte[] WithEdits(IEnumerable<(int Index,SwordShieldField Field,int Value)> edits)
+    {
+        var output=ToArray();
+        foreach(var group in edits.GroupBy(e=>e.Index))
+        {
+            var entry=Read(group.Key);
+            if(!entry.Present)throw new InvalidDataException("La entrada no está presente en este juego.");
+            if(entry.Species==0)throw new InvalidDataException("No se pudo resolver la especie de esta forma; no se permite editarla.");
+            foreach(var e in group){ValidateValue(e.Field,e.Value);WriteValue(output,e.Index,e.Field,e.Value);}
+        }
+        return output;
+    }
     public static int FieldOffset(SwordShieldField field)
     {
         int id=(int)field;if(id<0||id>=FieldCount)throw new ArgumentOutOfRangeException(nameof(field));

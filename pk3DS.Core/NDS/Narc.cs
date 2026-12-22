@@ -29,7 +29,13 @@ public sealed class Narc
 
     public static bool IsNarc(ReadOnlySpan<byte> data) => data.Length >= 4 && data[..4].SequenceEqual("NARC"u8);
 
-    public static Narc Read(byte[] data)
+    public static Narc Read(byte[] data) => Read(data, romhack: false);
+
+    /// <summary>
+    /// With <paramref name="romhack"/>, a data block that kept its old size after a tool made its files longer is read up to the end of the
+    /// archive: the game locates every file by the allocation table. The header sizes are right again when it is written.
+    /// </summary>
+    public static Narc Read(byte[] data, bool romhack)
     {
         if (!IsNarc(data) || data.Length < 0x1C)
             throw new InvalidDataException("El archivo no es un NARC válido.");
@@ -52,7 +58,7 @@ public sealed class Narc
         int count = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(fat.Start + 8));
         if (12 + count * 8 > fat.Size)
             throw new InvalidDataException("La tabla BTAF del NARC está truncada.");
-        int dataStart = image.Start + 8, dataEnd = image.Start + image.Size;
+        int dataStart = image.Start + 8, dataEnd = romhack ? data.Length : image.Start + image.Size;
         var files = new List<byte[]>(count);
         byte padding = 0xFF;
         int previousEnd = 0;

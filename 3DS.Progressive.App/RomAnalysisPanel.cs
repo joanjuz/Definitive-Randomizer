@@ -108,7 +108,7 @@ internal sealed class RomAnalysisPanel:UserControl
         Clean(session,check,check.IsClean?check.GameName+" limpio: "+folder:"No se reconoce esta versión del juego: "+folder);
         if(check.IsClean)Remember(check.Game!,folder);
     }
-    private static void Remember(string game,string folder)
+    internal static void Remember(string game,string folder)
     {
         try{var p=AppPreferences.Load();p.CleanGameFolders[game]=folder;p.Save();}
         catch(Exception e)when(e is IOException or UnauthorizedAccessException or ArgumentException){}// Only a convenience.
@@ -185,7 +185,7 @@ internal sealed class RomAnalysisPanel:UserControl
         }
         Missing(report);
     }
-    private static readonly (TraitChoice Choice,string Text)[] ChoiceTexts=[(TraitChoice.Keep,"Mantener como en la ROM"),(TraitChoice.Randomize,"Randomizar"),(TraitChoice.Omit,"No incluir")];
+    internal static readonly (TraitChoice Choice,string Text)[] ChoiceTexts=[(TraitChoice.Keep,"Mantener como en la ROM"),(TraitChoice.Randomize,"Randomizar"),(TraitChoice.Omit,"No incluir")];
     private void ShowTables()
     {
         if(Report is null)return;
@@ -258,9 +258,9 @@ internal sealed class RomAnalysisPanel:UserControl
 
     // ---- presentation ------------------------------------------------------------------------------------------------------
 
-    private static TextBlock Text(string text,double indent=0)
+    internal static TextBlock Text(string text,double indent=0)
     {var t=new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(indent,2,0,4)};t.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");return t;}
-    private static TextBlock Heading(string text,double size=15)
+    internal static TextBlock Heading(string text,double size=15)
     {var t=new TextBlock{Text=text,FontSize=size,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,size>15?0:14,0,4)};t.SetResourceReference(TextBlock.ForegroundProperty,"TextMain");return t;}
     private Button Act(System.Windows.Controls.Panel panel,string title,Action action,EditorPresentation.ActionRole role=EditorPresentation.ActionRole.Secondary)
     {

@@ -439,7 +439,7 @@ internal static class ProfileRunnerChecks
     private static void Registry(Action<bool,string> check)
     {
         // The nx.* types run with SwitchProfiles (SWSH-009), never with the 3DS runner.
-        var executable=ProfileOperationRegistry.Default.All.Where(c=>c.Executable&&!c.Platforms.Contains("switch")).Select(c=>c.Id).Order(StringComparer.Ordinal).ToArray();
+        var executable=ProfileOperationRegistry.Default.All.Where(c=>c.Executable&&c.Platforms.Contains("3ds")).Select(c=>c.Id).Order(StringComparer.Ordinal).ToArray();
         check(executable.SequenceEqual(ProfileExecutorRegistry.Default.Types.Order(StringComparer.Ordinal))&&
               executable.SequenceEqual(ProfileV2Legacy.LegacyTypes.Concat(Profile3dsExecutors.Every).Order(StringComparer.Ordinal)),
             "Registry_ExecutableTypesMatchProductionExecutors");

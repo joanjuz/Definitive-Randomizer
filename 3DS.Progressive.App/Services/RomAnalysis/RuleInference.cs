@@ -37,8 +37,8 @@ internal sealed record TableTraits(string Table,string Title,IReadOnlyList<strin
 internal static class RuleInference
 {
     private const double Nearly=.85,Most=.6;
-    private static readonly HashSet<int> Legends=[..Legal.Legendary_6],Mythicals=[..Legal.Mythical_6];
-    private static readonly int[] GenerationEnds=[151,251,386,493,649,721];
+    private static readonly HashSet<int> Legends=[..Legal.Legendary_6,..Legal.Legendary_USUM],Mythicals=[..Legal.Mythical_6,..Legal.Mythical_USUM];
+    private static readonly int[] GenerationEnds=[151,251,386,493,649,721,807];
     /// <summary>Items whose random replacement no editor makes: the ones worn by the story.</summary>
     private const int FirstMachine=328,LastMachine=427,RareCandy=50;
 
@@ -50,8 +50,8 @@ internal static class RuleInference
             var c=new Context(table,clean,target);
             var rule=table.Table.Key switch
             {
-                "pokemon"=>Pokemon(c),"moves"=>Moves(c),"evolutions"=>Evolutions(c),"learnsets"=>Learnsets(c),"egg-moves"=>EggMoves(c),"machines"=>Machines(c),"tutors"=>Tutors(c),
-                "encounters"=>Encounters(c),"statics"=>Statics(c),"trades"=>Trades(c),"trainers"=>Trainers(c),"field-items"=>FieldItems(c),"pickup"=>Pickup(c),"shops"=>Shops(c),_=>null,
+                "pokemon"=>Pokemon(c),"moves"=>Moves(c),"evolutions"=>Evolutions(c),"learnsets"=>Learnsets(c),"egg-moves"=>EggMoves(c),"machines"=>Machines(c),"machines7"=>Machines7(c),"tutors"=>Tutors(c),"tutors7"=>Tutors7(c),
+                "encounters"=>Encounters(c),"statics"=>Statics(c),"statics7"=>Statics7(c),"trades"=>Trades(c),"trainers"=>Trainers(c),"field-items"=>FieldItems(c),"field-items7"=>FieldItems7(c),"pickup"=>Pickup(c),"shops"=>Shops(c),"shops7"=>Shops7(c),_=>null,
             };
             if(table.Table.Key=="type-chart")TypeChart(c);
             if(rule is null&&c.Kept.Count==0)c.Kept.Add(table.Changes.Records.Count+" registros cambian sin seguir un patrón aleatorio.");
@@ -67,6 +67,9 @@ internal static class RuleInference
         internal AnalysisTableResult Table=>table;
         internal GameProjectSession Clean=>clean;
         internal GameProjectSession Target=>target;
+        internal bool Gen7=>target.Generation==7;
+        /// <summary>The generations whose species the game has.</summary>
+        internal int Generations=>Gen7?7:6;
         /// <summary>What characterizes the ROM in this table and is kept.</summary>
         internal List<string> Kept {get;}=[];
         internal static int N(string value)=>int.Parse(value,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture);
@@ -90,12 +93,12 @@ internal static class RuleInference
     private static SpeciesFacts Species(Context c,IReadOnlyCollection<Swap> swaps)
     {
         var changed=swaps.Where(s=>s.Old!=s.New&&s.New>0).ToArray();
-        var generations=new bool[7];
+        var generations=new bool[c.Generations+1];
         // A generation is out when none of its species appears although chance would have brought several.
-        for(int g=1;g<=6;g++)
+        for(int g=1;g<=c.Generations;g++)
         {
             int size=GenerationEnds[g-1]-(g==1?0:GenerationEnds[g-2]);
-            generations[g]=changed.Any(s=>Generation(s.New)==g)||changed.Length*(double)size/721<5;
+            generations[g]=changed.Any(s=>Generation(s.New)==g)||changed.Length*(double)size/GenerationEnds[c.Generations-1]<5;
         }
         int legends=changed.Count(s=>Legends.Contains(s.New)),mythicals=changed.Count(s=>Mythicals.Contains(s.New));
         double spread=changed.Length<10?.1:Quantile(changed.Where(s=>c.Bst(s.Old)>0).Select(s=>Math.Abs(c.Bst(s.New)-c.Bst(s.Old))/(double)c.Bst(s.Old)),.95);
@@ -112,8 +115,8 @@ internal static class RuleInference
     private static List<string> Describe(SpeciesFacts f)
     {
         var text=new List<string>{Percent(f.Changed)+" de las especies cambian ("+f.Samples+")."};
-        int[] missing=Enumerable.Range(1,6).Where(g=>!f.Generations[g]).ToArray();
-        text.Add(missing.Length==0?"Aparecen las seis generaciones.":"No aparece ninguna especie de la generación "+string.Join(", ",missing)+".");
+        int[] missing=Enumerable.Range(1,f.Generations.Length-1).Where(g=>!f.Generations[g]).ToArray();
+        text.Add(missing.Length==0?"Aparecen todas las generaciones.":"No aparece ninguna especie de la generación "+string.Join(", ",missing)+".");
         text.Add(f.LegendCount==0?"Sin legendarios ni míticos.":f.LegendCount+" legendarios o míticos.");
         return text;
     }
@@ -136,7 +139,7 @@ internal static class RuleInference
         return options;
     }
     private static int[] All(IProjectEditor editor)=>editor.Entries.Select(e=>e.Id).ToArray();
-    private static void Generations(Dictionary<string,int> options,SpeciesFacts f,string prefix="G"){for(int g=1;g<=6;g++)options[prefix+g]=f.Generations[g]?1:0;}
+    private static void Generations(Dictionary<string,int> options,SpeciesFacts f,string prefix="G"){for(int g=1;g<f.Generations.Length;g++)options[prefix+g]=f.Generations[g]?1:0;}
     private static int Tolerance(double spread)=>Math.Clamp((int)Math.Ceiling(spread*20)*5,5,100);
 
     // ---- one deduction per editor ------------------------------------------------------------------------------------------
@@ -149,7 +152,11 @@ internal static class RuleInference
         var both=team.Where(m=>m.Both).ToArray();if(both.Length==0)return null;
         var teams=c.Table.Clean.Records;
         var options=new Dictionary<string,int>{["CHK_RandomGift"]=0,["CHK_MaxDiffAI"]=0,["CHK_RandomAbilities"]=0,["CHK_MaxDiffPKM"]=0,["CB_Moves"]=0,["CHK_ForceHighPower"]=0,["CHK_NoFixedDamage"]=0,["CHK_Damage"]=0,
-            ["CHK_STAB"]=0,["CHK_RandomPKM"]=0,["CHK_StoryMEvos"]=0,["CHK_RandomItems"]=0};
+            ["CHK_STAB"]=0,["CHK_RandomPKM"]=0,["CHK_StoryMEvos"]=0,["CHK_RandomItems"]=0,
+            // The same switches of the Gen7 engine, which has them on by default.
+            ["CHK_MaxAI"]=0,["CHK_RandomShiny"]=0,["CHK_ReplaceMega"]=0,["CHK_RandomMegaForm"]=0,["CHK_RandomClass"]=0,["CHK_6PKM"]=0};
+        // Gen7 has no mark for a chosen moveset: an empty one is the one of its level.
+        bool Moveset(SortedDictionary<string,string> r,string slot)=>c.Gen7?Enumerable.Range(0,4).Any(i=>V(r,slot+"Move"+i)>0):V(r,"HasMoves")==1;
         var evidence=new List<string>();
         var f=Species(c,both.Select(m=>new Swap(V(m.Old,m.P+"Species"),V(m.New,m.P+"Species"),V(m.New,m.P+"Level"))).ToArray());
         {
@@ -157,7 +164,7 @@ internal static class RuleInference
             if(f.Spread<=.2){options["CHK_BST"]=1;evidence.Add("Especies de poder parecido: el 95 % queda a menos del "+Percent(f.Spread)+".");}
             else if(f.Progressive){options["CHK_ProgressiveBST"]=1;evidence.Add("El poder de las especies crece con el nivel (BST progresivo con los rangos del editor; confianza media).");}
             var final=team.Where(m=>V(m.New,m.P+"Level")>=50).ToArray();
-            if(final.Length>=30&&Share(final,m=>Legal.FinalEvolutions_6.Contains(V(m.New,m.P+"Species"))||Legends.Contains(V(m.New,m.P+"Species"))||Mythicals.Contains(V(m.New,m.P+"Species")))>=.98)
+            if(final.Length>=30&&Share(final,m=>(c.Gen7?Legal.FinalEvolutions_7:Legal.FinalEvolutions_6).Contains(V(m.New,m.P+"Species"))||Legends.Contains(V(m.New,m.P+"Species"))||Mythicals.Contains(V(m.New,m.P+"Species")))>=.98)
             {options["CHK_ForceFullyEvolved"]=1;options["NUD_ForceFullyEvolved"]=50;evidence.Add("Desde el nivel 50 todos están en su evolución final.");}
             var groups=trainers.Where(t=>V(t.New,"Count")>=3).ToArray();
             double themed=Share(groups,t=>Themed(c,Enumerable.Range(0,V(t.New,"Count")).Select(i=>V(t.New,"P"+i+".Species"))));
@@ -173,16 +180,22 @@ internal static class RuleInference
         else if(both.Any(m=>V(m.Old,m.P+"Item")!=V(m.New,m.P+"Item")))c.Kept.Add("Objetos equipados.");
         double abilities=Share(both,m=>V(m.Old,m.P+"Ability")!=V(m.New,m.P+"Ability"));
         if(abilities>=Most&&team.Select(m=>V(m.New,m.P+"Ability")).Distinct().Count()>=3){options["CHK_RandomAbilities"]=1;evidence.Add("La habilidad varía entre las tres ranuras ("+Percent(abilities)+" cambian).");}
-        if(both.Any(m=>V(m.Old,m.P+"IVs")!=V(m.New,m.P+"IVs")))c.Kept.Add("Dificultad de IV de cada Pokémon.");
+        bool Differ(params string[] fields)=>both.Any(m=>fields.Any(f=>V(m.Old,m.P+f)!=V(m.New,m.P+f)));
+        if(c.Gen7)
+        {
+            if(Differ("IV0","IV1","IV2","IV3","IV4","IV5"))c.Kept.Add("IV de cada Pokémon.");
+            if(Differ("EV0","EV1","EV2","EV3","EV4","EV5"))c.Kept.Add("Puntos de esfuerzo de cada Pokémon.");
+        }
+        else if(Differ("IVs"))c.Kept.Add("Dificultad de IV de cada Pokémon.");
         if(trainers.Any(t=>V(t.Old,"AI")!=V(t.New,"AI")))c.Kept.Add("IA de los entrenadores.");
-        int prizes=trainers.Count(t=>V(t.Old,"Prize")!=V(t.New,"Prize"));if(prizes>0)c.Kept.Add("Premios de los entrenadores ("+prizes+" cambian).");
+        int prizes=c.Gen7?0:trainers.Count(t=>V(t.Old,"Prize")!=V(t.New,"Prize"));if(prizes>0)c.Kept.Add("Premios de los entrenadores ("+prizes+" cambian).");
         int sized=trainers.Count(t=>V(t.Old,"Count")!=V(t.New,"Count"));if(sized>0)c.Kept.Add("Tamaño de los equipos ("+sized+" cambian).");
         double classes=Share(trainers,t=>V(t.Old,"Class")!=V(t.New,"Class"));
         if(classes>=Most){options["CHK_RandomClass"]=1;evidence.Add(Percent(classes)+" cambian de clase.");}else if(classes>0)c.Kept.Add("Clases de entrenador.");
         // Moves
-        var moved=team.Where(m=>V(m.New,"HasMoves")==1).ToArray();
-        double original=Share(both,m=>V(m.Old,"HasMoves")==1),now=Share(team,m=>V(m.New,"HasMoves")==1);
-        double changedMoves=Share(both,m=>V(m.New,"HasMoves")==1&&Enumerable.Range(0,4).Any(i=>V(m.Old,m.P+"Move"+i)!=V(m.New,m.P+"Move"+i)));
+        var moved=team.Where(m=>Moveset(m.New,m.P)).ToArray();
+        double original=Share(both,m=>Moveset(m.Old,m.P)),now=Share(team,m=>Moveset(m.New,m.P));
+        double changedMoves=Share(both,m=>Moveset(m.New,m.P)&&Enumerable.Range(0,4).Any(i=>V(m.Old,m.P+"Move"+i)!=V(m.New,m.P+"Move"+i)));
         if(now>=Nearly&&changedMoves>=Most)
         {
             int[] Set((SortedDictionary<string,string> Old,SortedDictionary<string,string> New,string P,bool Both) m)=>Enumerable.Range(0,4).Select(i=>V(m.New,m.P+"Move"+i)).Where(x=>x>0).ToArray();
@@ -220,22 +233,35 @@ internal static class RuleInference
     private static DeducedRule? Encounters(Context c)
     {
         var slots=c.Table.Clean.Records.Where(r=>c.Table.Target.Records.ContainsKey(r.Key)).SelectMany(r=>r.Value.Keys.Where(k=>k.EndsWith(".Species",StringComparison.Ordinal)).Select(k=>k[..^7])
-            .Select(p=>(Record:r.Key,Slot:p,Old:Context.N(r.Value[p+"Species"]),New:Context.N(c.Table.Target.Records[r.Key][p+"Species"]),OldMax:Context.N(r.Value[p+"Max"]),NewMax:Context.N(c.Table.Target.Records[r.Key][p+"Max"]),
-                OldMin:Context.N(r.Value[p+"Min"]),NewMin:Context.N(c.Table.Target.Records[r.Key][p+"Min"])))).Where(s=>s.Old>0).ToArray();
+            .Select(p=>(Record:r.Key,Slot:p,Old:Context.N(r.Value[p+"Species"]),New:Context.N(c.Table.Target.Records[r.Key][p+"Species"]),OldMax:Context.N(r.Value[Levels(p)+"Max"]),NewMax:Context.N(c.Table.Target.Records[r.Key][Levels(p)+"Max"]),
+                OldMin:Context.N(r.Value[Levels(p)+"Min"]),NewMin:Context.N(c.Table.Target.Records[r.Key][Levels(p)+"Min"])))).Where(s=>s.Old>0).ToArray();
+        // In Gen7 the levels are the ones of the whole table, not of each slot.
+        string Levels(string slot)=>c.Gen7?"":slot;
         if(slots.Length==0)return null;
         var f=Species(c,slots.Select(s=>new Swap(s.Old,s.New,s.NewMax)).ToArray());
         if(Scale(slots.Select(s=>(s.OldMax,s.NewMax)).ToArray()) is {} scale)c.Kept.Add("Niveles: alrededor del "+scale.Percent+" % de los originales, cada uno con el suyo.");
-        else if(slots.Any(s=>s.OldMax!=s.NewMax||s.OldMin!=s.NewMin))c.Kept.Add("Niveles de cada casilla.");
+        else if(slots.Any(s=>s.OldMax!=s.NewMax||s.OldMin!=s.NewMin))c.Kept.Add(c.Gen7?"Niveles de cada tabla.":"Niveles de cada casilla.");
         var options=new Dictionary<string,int>{["Species"]=1,["Legends"]=f.Legends?1:0,["Events"]=f.Events?1:0,["ModifyLevel"]=0,["BST"]=0};
         Generations(options,f);var evidence=Describe(f);var confidence=Level(f.Changed);bool near=f.Spread<=.6;
         if(near){options["SimilarBST"]=1;options["BST"]=Tolerance(f.Spread);evidence.Add("Poder parecido al original: tolerancia del "+options["BST"]+" %.");}
         else if(f.Progressive){options["Progressive"]=1;evidence.Add("El poder crece con el nivel (BST progresivo con los rangos del editor; confianza media).");}
+        if(c.Gen7)
+        {
+            // An SOS slot repeats the ordinary one of its position when the tool copied them.
+            var calls=slots.Where(s=>s.Slot[1] is >='1' and <='7').ToArray();
+            if(calls.Length>=60&&Share(calls,s=>c.Table.Target.Records[s.Record]["S0."+s.Slot[3..]+"Species"]==s.New.ToString(CultureInfo.InvariantCulture))>=.95)
+            {options["SlotMode"]=3;evidence.Add("Los aliados SOS son las mismas especies que los encuentros normales.");}
+            if(slots.Any(s=>s.New==0))c.Kept.Add("Casillas que la ROM deja vacías.");
+            int rates=c.Table.Changes.Records.Values.Count(v=>v.Keys.Any(k=>k.StartsWith("Rate",StringComparison.Ordinal)));if(rates>0)c.Kept.Add("Probabilidades de aparición ("+rates+" tablas).");
+        }
         var repeated=slots.Where(s=>s.New>0).GroupBy(s=>s.Old).Where(g=>g.Select(x=>x.Record).Distinct().Count()>=3).ToArray();
         if(repeated.Length>=10&&Share(repeated,g=>g.Select(x=>x.New).Distinct().Count()==1)>=Nearly)
         {evidence.Add("Cada especie se cambia siempre por la misma en todo el juego: al volver a sortear, cada casilla irá por su cuenta.");confidence=Worst(confidence,RuleConfidence.Medium);}
         var original=c.Table.Clean.Records;
+        // The species of a slot: «Species» in Gen6 keys «n.Species» and in Gen7 «Sg.n.Species».
+        bool Used(int id,string field)=>original[id][field[..field.LastIndexOf('.')]+".Species"]!="0";
         return new("Especies salvajes",confidence,evidence,(s,r)=>{var e=new GameEncounterService(s);e.Apply(e.PreviewSeeded(Options(e,options),All(e),r));},
-            near?(t,id,field)=>(field.EndsWith(".Species",StringComparison.Ordinal)||field.EndsWith(".Form",StringComparison.Ordinal))&&original[id][field[..field.IndexOf('.')]+".Species"]!="0":null);
+            near?(t,id,field)=>(field.EndsWith(".Species",StringComparison.Ordinal)||field.EndsWith(".Form",StringComparison.Ordinal))&&Used(id,field):null);
     }
 
     private static DeducedRule? Statics(Context c)
@@ -381,6 +407,13 @@ internal static class RuleInference
         else if(bits>=.25){draw=draw with{Tms=true};drawn.Add("Compatibilidad con MT aleatoria.");}
         if(hmOn>=.99&&hmBits>.1)c.Kept.Add("Todos aprenden todas las MO.");
         else if(hmBits>=.25){draw=draw with{Hms=true};drawn.Add("Compatibilidad con MO aleatoria.");}
+        foreach(var (field,name,type) in new[]{("TutorFlags","los tutores de tipo",true),("SpecialTutorFlags","los tutores especiales",false)})
+        {
+            var pairs=c.Texts(field).ToArray();double moved=Share(pairs.SelectMany(f=>f.Old.Zip(f.New)).ToArray(),b=>b.First!=b.Second),learnt=Share(pairs.SelectMany(f=>f.New).ToArray(),b=>b=='1');
+            if(moved<=.1)continue;
+            if(learnt>=.99)c.Kept.Add("Todos pueden usar "+name+".");
+            else if(moved>=.25){draw=type?draw with{TypeTutors=true}:draw with{SpecialTutors=true};drawn.Add("Compatibilidad aleatoria con "+name+".");}
+        }
         foreach(var (name,fields) in new[]{("Eclosión de los huevos",new[]{"HatchCycles"}),("Puntos de esfuerzo que da cada Pokémon",new[]{"EvHp","EvAttack","EvDefense","EvSpeed","EvSpecialAttack","EvSpecialDefense"}),
             ("Experiencia y crecimiento",new[]{"BaseExperience","ExperienceGrowth"}),("Estadísticas base",draw.Stats?[]:stats),("Tipos",draw.Types?[]:new[]{"FirstType","SecondType"}),("Habilidades",draw.Abilities?[]:new[]{"Ability1","Ability2","AbilityHidden"}),
             ("Objetos salvajes",draw.Items?[]:new[]{"Item1","Item2","Item3"})})
@@ -415,6 +448,7 @@ internal static class RuleInference
     private static DeducedRule? Pickup(Context c)
     {
         double changed=Share(c.Pairs("Item").ToArray(),p=>p.Old!=p.New);
+        if(c.Gen7&&c.Table.Changes.Records.Values.Any(v=>v.Keys.Any(k=>k!="Item")))c.Kept.Add("Probabilidades de Recogida.");
         return new("Objetos de Recogida",Level(changed),[Percent(changed)+" de los objetos cambian."],(s,r)=>{var e=new GamePickupService(s);e.Apply(e.Preview(e.Randomize(e.Read(),r)));});
     }
 
@@ -433,6 +467,93 @@ internal static class RuleInference
         if(!drawn)c.Kept.Add("Surtido elegido en "+changed.Length+" tiendas.");else if(regular<Most&&changed.Any(r=>r.Id<=regularShops))c.Kept.Add("Surtido de las tiendas normales.");
         return new("Surtido de las tiendas especiales",drawn?Level(special):RuleConfidence.Undetermined,[Percent(special)+" de los objetos de las tiendas especiales son nuevos.",..drawn&&regular>=Most?new[]{"También cambian las tiendas normales."}:[]],
             (s,r)=>{var e=new GameMart6Service(s);e.Apply(e.Preview(Options(e,new Dictionary<string,int>{["Operation"]=0,["SpecialOnly"]=drawn&&regular>=Most?0:1,["KeepX"]=1}),All(e),r));});
+    }
+
+    // ---- Gen7 editors --------------------------------------------------------------------------------------------------------
+
+    /// <summary>Gifts, static encounters and trades share a table; each part is drawn only when the ROM drew it.</summary>
+    private static DeducedRule? Statics7(Context c)
+    {
+        static string Part(SortedDictionary<string,string> r)=>r.ContainsKey("Request")?"Trades":r.ContainsKey("Egg")?"Gifts":"Static";
+        var all=c.Table.Clean.Records.Where(r=>c.Table.Target.Records.ContainsKey(r.Key)&&r.Value["Species"]!="0")
+            .Select(r=>(Part:Part(r.Value),Old:r.Value,New:c.Table.Target.Records[r.Key],Was:Context.N(r.Value["Species"]),Now:Context.N(c.Table.Target.Records[r.Key]["Species"]))).ToArray();
+        var options=new Dictionary<string,int>{["Species"]=1,["ScaleLevels"]=0,["Gifts"]=0,["Static"]=0,["Trades"]=0};
+        var drawn=all.GroupBy(x=>x.Part).Where(g=>Share(g.ToArray(),x=>x.Was!=x.Now)>=Most).Select(g=>g.Key).ToHashSet();foreach(string part in drawn)options[part]=1;
+        if(all.Any(x=>x.Old["Level"]!=x.New["Level"]))c.Kept.Add("Nivel de cada encuentro y regalo.");
+        if(all.Any(x=>x.Part!="Trades"&&x.Old["ShinyLock"]!=x.New["ShinyLock"]))c.Kept.Add("Bloqueos de variocolor.");
+        if(all.Any(x=>x.Part=="Static"&&x.Old["Aura"]!=x.New["Aura"]))c.Kept.Add("Auras de los tótems.");
+        var trades=all.Where(x=>x.Part=="Trades").ToArray();
+        if(trades.Length>0&&trades.All(x=>x.New["Request"]=="0"))c.Kept.Add("Los intercambios aceptan cualquier Pokémon.");
+        var used=all.Where(x=>drawn.Contains(x.Part)).ToArray();if(used.Length==0)return null;
+        var f=Species(c,used.Select(x=>new Swap(x.Was,x.Now,Context.N(x.New["Level"]))).ToArray());
+        options["Legends"]=f.Legends?1:0;options["Events"]=f.Events?1:0;Generations(options,f);var evidence=Describe(f);bool near=f.Spread<=.45;
+        options["SimilarBST"]=near?1:0;options["BST"]=near?Tolerance(f.Spread):0;if(near)evidence.Add("Poder parecido al original: tolerancia del "+options["BST"]+" %.");
+        bool Legend(int s)=>Legends.Contains(s)||Mythicals.Contains(s);
+        var legends=used.Where(x=>x.Part=="Static"&&Legend(x.Was)).ToArray();
+        options["LegendToLegend"]=legends.Length>=4&&legends.All(x=>Legend(x.Now))?1:0;if(options["LegendToLegend"]==1)evidence.Add("Los legendarios se cambian por otros legendarios.");
+        var received=used.Where(x=>x.Part!="Static").ToArray();options["NoLegendGifts"]=received.Any(x=>Legend(x.Now))?0:1;
+        if(received.Length>=20&&options["NoLegendGifts"]==1&&f.Legends)evidence.Add("Ningún regalo ni intercambio es legendario.");
+        options["AllowMega"]=used.Any(x=>Legal.IsMegaForm(x.Now,Context.N(x.New["Form"])))?1:0;if(options["AllowMega"]==1)evidence.Add("Aparecen formas Mega.");
+        var items=used.Select(x=>(Old:x.Old["Item"],New:x.New["Item"])).ToArray();
+        options["RandomItems"]=Share(items,p=>p.Old!=p.New&&p.New is not ("0" or "-1"))>=Most&&items.Select(p=>p.New).Distinct().Count()>=items.Length/3?1:0;if(options["RandomItems"]==1)evidence.Add("Llevan objetos al azar.");
+        options["RandomAbilities"]=Share(used,x=>x.Old["Ability"]!=x.New["Ability"])>=Most?1:0;if(options["RandomAbilities"]==1)evidence.Add("Habilidad al azar.");
+        var moves=used.Where(x=>x.Part=="Gifts").ToArray();
+        options["GiftMoves"]=Share(moves,x=>x.Old["Move"]!=x.New["Move"]&&x.New["Move"]!="0")>=Most?1:0;if(options["GiftMoves"]==1)evidence.Add("Los regalos llevan un movimiento especial al azar.");
+        return new("Especies de estáticos, regalos e intercambios",Level(f.Changed),evidence,(s,r)=>{var e=new GameStaticEncounterService(s);e.Apply(e.PreviewRecords(Options(e,options),All(e),r));},
+            near?(t,id,field)=>field is "Species" or "Form" or "Gender"&&drawn.Contains(Part(t.Clean.Records[id])):null);
+    }
+
+    private static DeducedRule? Machines7(Context c)
+    {
+        double moves=Share(c.Pairs("Move").ToArray(),p=>p.Old!=p.New);
+        return new("Movimientos de las MT",Level(moves),[Percent(moves)+" de las MT enseñan otro movimiento."],(s,r)=>{var e=new GameMachineTutorService(s);e.RandomizeMachines(r);e.SaveMachines(true);});
+    }
+
+    private static DeducedRule? Tutors7(Context c)
+    {
+        int prices=c.Pairs("Price").Count(p=>p.Old!=p.New);if(prices>0)c.Kept.Add(c.Pairs("Price").All(p=>p.New==0)?"Todos los tutores son gratis.":"Precios de los tutores ("+prices+" cambian).");
+        var pairs=c.Pairs("Move").ToArray();double moves=Share(pairs,p=>p.Old!=p.New);if(moves==0)return null;
+        // The same few moves everywhere are a choice, not a draw.
+        int kinds=pairs.Select(p=>p.New).Distinct().Count();
+        if(kinds<pairs.Length*.6){c.Kept.Add(kinds==1?"Todos los tutores enseñan el mismo movimiento.":"Movimientos elegidos para los tutores ("+kinds+" distintos).");return null;}
+        return new("Movimientos de los tutores",Level(moves),[Percent(moves)+" de los tutores enseñan otro movimiento."],(s,r)=>{var e=new GameMachineTutorService(s);e.RandomizeTutorMoves(r);e.ApplyTutorEdits(e.PreviewTutorEdits());});
+    }
+
+    private static DeducedRule? FieldItems7(Context c)
+    {
+        var all=c.Pairs("Item").ToArray();double changed=Share(all,p=>p.Old!=p.New);
+        bool Machine(int item)=>item is >=FirstMachine and <=LastMachine or >=618 and <=620 or >=690 and <=694;
+        var machines=all.Where(p=>Machine(p.Old)).ToArray();bool keep=machines.Length==0||Share(machines,p=>p.Old==p.New)>=.95;
+        double loose=Share(all.Where(p=>!Machine(p.Old)).ToArray(),p=>p.Old!=p.New);
+        return new("Objetos del suelo",Level(loose),[Percent(changed)+" cambian.","Al volver a sortear, los objetos que puso la ROM se reparten en otros sitios.",..keep?new[]{"Las MT se quedan en su sitio."}:[]],
+            (s,r)=>{var e=new GameFieldItemsService(s);e.Apply(e.Preview(Options(e,new Dictionary<string,int>{["IncludeEI"]=1,["IncludeEB"]=1,["ExcludeMachines"]=keep?1:0,["ExcludeKey"]=1}),All(e),r));});
+    }
+
+    private static DeducedRule? Shops7(Context c)
+    {
+        const int general=8,points=101;
+        static int[] Items(AnalysisValues v,int id)=>v.Records[id]["Items"].Split(',').Select(x=>Context.N(x.Split(':')[0])).ToArray();
+        var rows=c.Table.Clean.Records.Keys.Where(c.Table.Target.Records.ContainsKey).Select(id=>(Id:id,Old:Items(c.Table.Clean,id),New:Items(c.Table.Target,id))).ToArray();
+        var changed=rows.Where(r=>c.Table.Changes.Records.ContainsKey(r.Id)).ToArray();
+        // A random stock hardly repeats items; the same few in many shops is a choice.
+        // The shops of machines left as they were are not part of the draw.
+        static bool Sells(int[] items)=>items.All(i=>i is >=FirstMachine and <=LastMachine);
+        (double New,bool Drawn) Stock(Func<int,bool> which)
+        {
+            var part=rows.Where(r=>which(r.Id)).ToArray();var slots=part.Where(r=>!Sells(r.Old)||!r.Old.SequenceEqual(r.New)).SelectMany(r=>r.New.Select(i=>(Item:i,Added:!r.Old.Contains(i)))).ToArray();double added=Share(slots,s=>s.Added);
+            return (added,added>=Most&&slots.Select(s=>s.Item).Distinct().Count()>=slots.Length*.6);
+        }
+        var special=Stock(id=>id>general&&id<points);var normal=Stock(id=>id<=general);var battle=Stock(id=>id>=points);
+        if(rows.Any(r=>r.Old.Length!=r.New.Length))c.Kept.Add("Cantidad de objetos de cada tienda.");
+        if(rows.Where(r=>r.Id<=general).All(r=>r.New.Contains(RareCandy))&&!rows.Any(r=>r.Id<=general&&r.Old.Contains(RareCandy)))c.Kept.Add("Las tiendas normales venden Caramelo Raro.");
+        if(!normal.Drawn&&changed.Any(r=>r.Id<=general))c.Kept.Add("Surtido de las tiendas normales.");
+        if(!battle.Drawn&&changed.Any(r=>r.Id>=points))c.Kept.Add("Surtido y precios de las tiendas de Puntos de Batalla.");
+        if(!special.Drawn&&changed.Any(r=>r.Id>general&&r.Id<points))c.Kept.Add("Surtido elegido de las tiendas especiales.");
+        if(!special.Drawn&&!battle.Drawn)return null;
+        var state=new Gen7MartState(special.Drawn,battle.Drawn,false,false,false,false,!normal.Drawn,true);
+        return new("Surtido de las tiendas"+(special.Drawn&&!normal.Drawn?" especiales":""),Level(Math.Max(special.Drawn?special.New:0,battle.Drawn?battle.New:0)),
+            [..special.Drawn?new[]{Percent(special.New)+" de los objetos de las tiendas especiales son nuevos."}:[],..normal.Drawn?new[]{"También cambian las tiendas normales."}:[],..battle.Drawn?new[]{"Las tiendas de Puntos de Batalla también se sortearon."}:[]],
+            (s,r)=>{var e=new GameMartService(s);var preview=NativeGen7MartBridge.Prepare(e,state,r);if(preview.CanApply)e.Apply(preview);});
     }
 
     private static void TypeChart(Context c)

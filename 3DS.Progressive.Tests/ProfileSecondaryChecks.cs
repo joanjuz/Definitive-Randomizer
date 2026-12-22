@@ -565,6 +565,37 @@ internal static class ProfileSecondaryChecks
         }
     }
 
+    /// <summary>
+    /// The Gen7 drafts of a profile made from a ROM declare no seed: each run draws, the same seed repeats the draw, and the history keeps what
+    /// was drawn so the profile rebuilt from it reproduces that run.
+    /// </summary>
+    internal static async Task FreshDraws(Action<bool,string> check)
+    {
+        foreach(var (type,label,setup,make) in new (string,string,Action<Fixture>,Action<GameProjectSession>)[]
+        {
+            ("machines.randomize","TM",f=>HistoryCaptureChecks.SetupMachines7(f,false),s=>{var e=new GameMachineTutorService(s);e.RandomizeMachines(Seed(12));e.SaveMachines(true);}),
+            ("tutors.randomize","tutors",f=>HistoryCaptureChecks.SetupMachines7(f,true),s=>{var e=new GameMachineTutorService(s);e.RandomizeTutorMoves(Seed(14));e.ApplyTutorEdits(e.PreviewTutorEdits());}),
+            ("shops.randomize","shops",UsumShopSetup,s=>{var e=new GameMartService(s);e.Apply(NativeGen7MartBridge.Prepare(e,new Gen7MartState(RandomRegular:true,RandomBP:true),Seed(15)));}),
+        })
+        {
+            using var recorded=Project(GameVersion.USUM,setup);make(Open(recorded));var full=FromHistory(Open(recorded));var op=full.Operations.Single();
+            check(op.Type==type&&op.Rng.Mode=="explicit","Fresh "+label+": the editor records its draw");
+            var fresh=ProfileSecondaryExecutor.Fresh(op);check(fresh is {Rng.Mode:"derived",Rng.Seed:null},"Fresh "+label+": it can draw in each run");if(fresh is null)continue;
+            var d=ProfileV2.Read(ProfileV2.Write(With(full,fresh with {After=[],Preconditions=[]})));var outcomes=new List<Dictionary<string,string>>();
+            foreach(ulong master in new ulong[]{1,1,2})
+            {
+                using var f=Project(GameVersion.USUM,setup);var s=Open(f);var plan=ProfileRunner.Plan(d,s,new(){Master=master});string? code=plan.Problems.FirstOrDefault()?.Code+Why(plan);
+                if(plan.Executable)try{await ProfileRunner.ExecuteAsync(plan,s);code=null;}catch(ProfileRunException e){code=e.Code+": "+e.Message;}
+                check(code is null,"Fresh "+label+": seed "+master+" runs "+code);if(code is not null)continue;outcomes.Add(Files(Open(f)));
+                var rebuilt=FromHistory(Open(f));using var again=Project(GameVersion.USUM,setup);var (problem,message)=await Try(rebuilt,again);
+                check(problem is null&&Same(Files(Open(again)),outcomes[^1]),"Fresh "+label+": the history of seed "+master+" reproduces it ["+(problem??"ran")+": "+message+"]");
+            }
+            check(outcomes.Count==3&&Same(outcomes[0],outcomes[1])&&!Same(outcomes[0],outcomes[2]),"Fresh "+label+": the same seed repeats the draw and another one changes it");
+            await Refused(With(full,op with {Config=fresh.Config}),GameVersion.USUM,setup,check,"Fresh "+label+": a recorded seed without its draw does not run",
+                "config-invalid","config-mismatch","rng-not-recorded","executor-incompatible");
+        }
+    }
+
     /// <summary>Test executor of a production type: changes a byte and says its coverage is partial.</summary>
     private sealed class PartialExecutor:ProfileOperationExecutor
     {

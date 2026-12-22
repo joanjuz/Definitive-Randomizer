@@ -122,6 +122,16 @@ public static class SwordShieldDataEditor
         }
         return cells.AsReadOnly();
     }
+    /// <summary>Every species of some rows is in the game and has the form of its row.</summary>
+    internal static void CheckSpecies(IEnumerable<SwordShieldDataCell> cells,byte[] personal)
+    {
+        var table=new SwordShieldPersonalTable(personal);var rows=cells.ToArray();var forms=rows.Where(c=>c.Field=="Forma").ToDictionary(c=>(c.Resource,c.Entry,c.Slot),c=>c.Value);
+        foreach(var c in rows.Where(c=>c.Field=="Especie"))
+        {
+            if(!table.Read(c.Value).Present)throw new InvalidDataException("Especie no presente.");
+            if(forms.TryGetValue((c.Resource,c.Entry,c.Slot),out int form)&&form!=255&&form>=Math.Max(1,(int)personal[c.Value*176+0x20]))throw new InvalidDataException("Forma no disponible para la especie elegida.");
+        }
+    }
     public static SwordShieldDataResult Edit(SwordShieldDataSection section,IReadOnlyDictionary<string,byte[]> files,byte[] personal,IReadOnlyList<SwordShieldDataEdit> edits)
     {
         var rows=Read(section,files,personal);var personalTable=new SwordShieldPersonalTable(personal);var map=rows.ToDictionary(c=>c.Key);if(edits.Select(e=>e.Key).Distinct().Count()!=edits.Count)throw new InvalidDataException("Edición duplicada.");var result=new Dictionary<string,byte[]>(StringComparer.Ordinal);var changes=new List<SwordShieldDataChange>();var pendingMoves=new Dictionary<string,Dictionary<int,int>>();

@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using pk3DS.Core.Modding.Research;
 using ThreeDS.Progressive.Models;
 
 namespace ThreeDS.Progressive.Services.RomAnalysis;
@@ -84,7 +85,7 @@ internal abstract class AnalysisTable(string key,string title)
         var ids=editor.Entries.ToDictionary(e=>place(editor,e.Id),e=>e.Id);
         return edits.ToDictionary(p=>ids.TryGetValue(p.Key,out int id)?id:throw new InvalidDataException("La base no tiene el registro "+p.Key+"."),p=>p.Value);
     }
-    /// <summary>The tables of the Gen6 games, in the order a profile applies them. <see cref="For"/>: the ones a game has.</summary>
+    /// <summary>The tables of the 3DS games, in the order a profile applies them. <see cref="For"/>: the ones a game has.</summary>
     internal static readonly IReadOnlyList<AnalysisTable> All=
     [
         new JsonTable("moves","Movimientos",moves:true),
@@ -96,18 +97,28 @@ internal abstract class AnalysisTable(string key,string title)
         new ArchiveTable("items","Datos de objetos",["item"],s=>new GameItemService(s)),
         new SingleTable("machines","MT y MO",s=>new GameMachine6Service(s),(e,v)=>((GameMachine6Service)e).PrepareValues(v),s=>[..Code(s),Table(s,"gametext")]),
         new RecordTable("tutors","Tutores: movimientos y precios",s=>new GameTutor6Service(s),(e,v)=>((GameTutor6Service)e).PrepareValues(v),Code),
-        new ArchiveTable("encounters","Pokémon salvajes",["encdata"],s=>new GameEncounterService(s),(e,id)=>((GameEncounterService)e).FileOf(id)),
+        new Machine7Table(),
+        new Tutor7Table(),
+        new ArchiveTable("encounters","Pokémon salvajes",["encdata"],s=>new GameEncounterService(s),(e,id)=>((GameEncounterService)e).PlaceOf(id)),
         new RecordTable("statics","Estáticos, regalos e iniciales",s=>new GameStaticEncounter6Service(s),(e,v)=>{using var mode=CroPreventiveIntegrity.Use(CroIntegrityMode.Preventive);return((GameStaticEncounter6Service)e).PrepareValues(v);},
             s=>[Rom(s,"DllField.cro"),Rom(s,"DllPoke3Select.cro"),CroPreventiveIntegrity.CrrPath(s.GameConfiguration.RomFS)]),
+        new Static7Table(),
         new SingleTable("trades","Intercambios",s=>new GameTrade6Service(s),(e,v)=>((GameTrade6Service)e).PrepareValues(v),Code),
         new ArchiveTable("trainers","Entrenadores",["trdata","trpoke"],s=>new GameTrainerService(s)),
         new ShopTable(),
+        new Shop7Table(),
         new RecordTable("field-items","Objetos del suelo",s=>new GameFieldItems6Service(s),(e,v)=>((GameFieldItems6Service)e).Prepare(v.ToDictionary(p=>p.Key,p=>p.Value["Item"]),"Valores de una ROM",0).Files,
             s=>[Rom(s,GameFieldItems6Service.ScriptsReference(s.GameConfiguration).Reference),..Code(s),Table(s,"item")],(e,id)=>{var (file,offset)=((GameFieldItems6Service)e).PlaceOf(id);return checked((file+1)*1_000_000+offset);}),
+        new RecordTable("field-items7","Objetos del suelo",s=>new GameFieldItemsService(s),(e,v)=>((GameFieldItemsService)e).PrepareValues(v.ToDictionary(p=>p.Key,p=>p.Value["Item"])),
+            s=>[Table(s,"encdata")],(e,id)=>((GameFieldItemsService)e).PlaceOf(id)),
         new PickupTable(),
         new TypeChartTable(),
     ];
-    internal static IReadOnlyList<AnalysisTable> For(GameProjectSession s)=>All.Where(t=>t.Key!="tutors"||s.GameConfiguration.ORAS).ToArray();
+    internal static IReadOnlyList<AnalysisTable> For(GameProjectSession s)=>All.Where(t=>t.Key switch
+    {
+        "tutors"=>s.GameConfiguration.ORAS,"tutors7"=>s.GameConfiguration.USUM,
+        "machines" or "statics" or "trades" or "shops" or "field-items"=>s.Generation==6,"machines7" or "statics7" or "shops7" or "field-items7"=>s.Generation==7,_=>true,
+    }).ToArray();
     internal static AnalysisTable? Find(string? key)=>All.FirstOrDefault(t=>t.Key==key);
 
     // ---- one class per shape of editor ---------------------------------------------------------------------------------------
@@ -229,7 +240,12 @@ internal abstract class AnalysisTable(string key,string title)
         internal override AnalysisValues Read(GameProjectSession s)
         {
             var values=new AnalysisValues();var rows=new GamePickupService(s).Read();
-            for(int i=0;i<rows.Count;i++)values.Records[i]=Strings(new Dictionary<string,int>{["Item"]=rows[i].Item});
+            for(int i=0;i<rows.Count;i++){
+                var fields=new Dictionary<string,int>{["Item"]=rows[i].Item};
+                // Only Gen7 keeps the chances in the table.
+                if(s.Generation==7)for(int c=0;c<rows[i].Rates.Length;c++)fields["Rate"+c]=rows[i].Rates[c];
+                values.Records[i]=Strings(fields);
+            }
             return values;
         }
         internal override IReadOnlyList<FileChange> Prepare(GameProjectSession s,AnalysisValues edits)
@@ -237,12 +253,128 @@ internal abstract class AnalysisTable(string key,string title)
             var service=new GamePickupService(s);var rows=service.Read();
             foreach(var (id,fields) in edits.Records)
             {
-                if(id<0||id>=rows.Count||fields.Count!=1||!fields.TryGetValue("Item",out string? item))throw new InvalidDataException("Pickup no tiene esa fila o ese campo.");
-                rows[id].Item=Number("Item",item);
+                if(id<0||id>=rows.Count)throw new InvalidDataException("Pickup no tiene esa fila.");
+                foreach(var (field,text) in fields)
+                    if(field=="Item")rows[id].Item=Number(field,text);
+                    else if(s.Generation==7&&field.Length==5&&field.StartsWith("Rate",StringComparison.Ordinal)&&char.IsAsciiDigit(field[4]))rows[id].Rates[field[4]-'0']=Number(field,text);
+                    else throw new InvalidDataException("Pickup no tiene el campo «"+field+"».");
             }
             return service.Preview(rows).Files;
         }
-        internal override IEnumerable<string> Files(GameProjectSession s)=>Code(s);
+        internal override IEnumerable<string> Files(GameProjectSession s)=>s.Generation==7?[Table(s,"pickup")]:Code(s);
+    }
+    /// <summary>The Gen7 machines: the moves the code gives to each one, with their descriptions in the language of the game.</summary>
+    private sealed class Machine7Table():AnalysisTable("machines7","MT")
+    {
+        internal override AnalysisValues Read(GameProjectSession s)
+        {
+            var values=new AnalysisValues();foreach(var row in new GameMachineTutorService(s).Machines)values.Records[row.Number]=Strings(new Dictionary<string,int>{["Move"]=row.MoveId});
+            return values;
+        }
+        internal override IReadOnlyList<FileChange> Prepare(GameProjectSession s,AnalysisValues edits)
+        {
+            var service=new GameMachineTutorService(s);
+            foreach(var (id,fields) in edits.Records)
+            {
+                if(id<1||id>service.Machines.Count||fields.Count!=1||!fields.TryGetValue("Move",out string? move))throw new InvalidDataException("No existe la MT "+id+" o ese campo.");
+                service.Machines[id-1].MoveId=Number("Move",move);
+            }
+            return service.PrepareMachines(true).Files;
+        }
+        internal override IEnumerable<string> Files(GameProjectSession s)=>[..Code(s),Table(s,"gametext")];
+        internal override string NameOf(GameProjectSession s,int id)=>"MT "+id.ToString("000",CultureInfo.InvariantCulture);
+    }
+    private static Gen7ShopValues ShopsOf(GameProjectSession s)=>Gen7ShopValues.TryRead(File.ReadAllBytes(Rom(s,"Shop.cro")),out var values,out string error)?values:
+        throw new InvalidDataException("Las tiendas de Shop.cro no tienen el formato conocido: "+error);
+    /// <summary>The Battle Points tutors of Ultra Sun and Ultra Moon.</summary>
+    private sealed class Tutor7Table():AnalysisTable("tutors7","Tutores: movimientos y precios")
+    {
+        internal override AnalysisValues Read(GameProjectSession s)
+        {
+            var values=new AnalysisValues();int number=0;
+            foreach(var (move,price) in ShopsOf(s).Tutors.SelectMany(t=>t))values.Records[++number]=Strings(new Dictionary<string,int>{["Move"]=move,["Price"]=price});
+            return values;
+        }
+        internal override IReadOnlyList<FileChange> Prepare(GameProjectSession s,AnalysisValues edits)
+        {
+            var service=new GameMachineTutorService(s);
+            foreach(var (id,fields) in edits.Records)
+            {
+                if(id<1||id>service.Tutors.Count)throw new InvalidDataException("No existe el tutor "+id+".");
+                foreach(var (field,text) in fields)
+                    if(field=="Move")service.Tutors[id-1].MoveId=Number(field,text);else if(field=="Price")service.Tutors[id-1].Price=Number(field,text);
+                    else throw new InvalidDataException("Los tutores no tienen el campo «"+field+"».");
+            }
+            using var mode=CroPreventiveIntegrity.Use(CroIntegrityMode.Preventive);var preview=service.PreviewTutorEdits();
+            return [new(service.ShopPath,preview.ShopOriginal,preview.ShopOutput),new(service.CodePath,preview.CodeOriginal,preview.CodeOutput),..preview.IntegrityFiles];
+        }
+        internal override IEnumerable<string> Files(GameProjectSession s)=>[Rom(s,"Shop.cro"),..Code(s),CroPreventiveIntegrity.CrrPath(s.GameConfiguration.RomFS)];
+        internal override string NameOf(GameProjectSession s,int id)=>"Tutor "+id;
+    }
+    /// <summary>
+    /// Gifts, static encounters, Totems and trades of Gen7. A trade without a requested species needs code in Ultra Sun and Ultra Moon: it is
+    /// installed with the values, as «Accept any Pokémon» does; Sun and Moon refuse it.
+    /// </summary>
+    private sealed class Static7Table():AnalysisTable("statics7","Estáticos, regalos, tótems e intercambios")
+    {
+        internal override AnalysisValues Read(GameProjectSession s)
+        {
+            var values=new AnalysisValues();var all=new GameStaticEncounterService(s).ReadAll(out var unreadable);
+            foreach(var (id,fields) in all)values.Records[id]=Strings(fields);
+            foreach(var (id,why) in unreadable)values.Unreadable[id]=why;
+            return values;
+        }
+        internal override IReadOnlyList<FileChange> Prepare(GameProjectSession s,AnalysisValues edits)
+        {
+            bool open=s.GameConfiguration.USUM&&edits.Records.Values.Any(r=>r.GetValueOrDefault("Request")=="0");
+            var editor=new GameStaticEncounterService(s){OpensTrades=open};var files=editor.PrepareValues(Numbers(edits));
+            if(!open)return files;
+            var code=Code(s).Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return [..files,..editor.PreviewTradeAcceptAny().Files.Where(f=>code.Contains(Path.GetFullPath(f.Path)))];
+        }
+        // The scene of the first choice names the three starters in every language.
+        internal override IEnumerable<string> Files(GameProjectSession s)=>[Table(s,"encounterstatic"),..GameStaticEncounterService.StarterTextFiles(s.GameConfiguration),..s.GameConfiguration.USUM?Code(s):[]];
+        internal override string NameOf(GameProjectSession s,int id)=>new GameStaticEncounterService(s).Entries.FirstOrDefault(e=>e.Id==id)?.Name??base.NameOf(s,id);
+    }
+    /// <summary>The Gen7 shops: 1–28 normal ones (<c>item,item</c>) and from 101 the ones of Battle Points (<c>item:price,item:price</c>).</summary>
+    private sealed class Shop7Table():AnalysisTable("shops7","Tiendas")
+    {
+        internal override AnalysisValues Read(GameProjectSession s)
+        {
+            var values=new AnalysisValues();
+            if(s.GameConfiguration.USUM)
+            {
+                var shops=ShopsOf(s);
+                for(int i=0;i<shops.Regular.Length;i++)values.Records[i+1]=new(StringComparer.Ordinal){["Items"]=string.Join(",",shops.Regular[i])};
+                for(int i=0;i<shops.BattlePoints.Length;i++)values.Records[i+101]=new(StringComparer.Ordinal){["Items"]=string.Join(",",shops.BattlePoints[i].Select(p=>p.Item+":"+p.Price))};
+                return values;
+            }
+            var service=new GameMartService(s);
+            foreach(var shop in service.RegularShops.Concat(service.BpShops))values.Records[Id(shop)]=new(StringComparer.Ordinal){["Items"]=string.Join(",",shop.Rows.Select(r=>shop.IsBP?r.ItemId+":"+r.Price:r.ItemId.ToString(CultureInfo.InvariantCulture)))};
+            return values;
+        }
+        private static int Id(MartShop shop)=>shop.Index+(shop.IsBP?101:1);
+        internal override IReadOnlyList<FileChange> Prepare(GameProjectSession s,AnalysisValues edits)
+        {
+            var service=new GameMartService(s);var shops=service.RegularShops.Concat(service.BpShops).ToDictionary(Id);
+            foreach(var (id,fields) in edits.Records)
+            {
+                if(!shops.TryGetValue(id,out var shop)||fields.Count!=1||!fields.TryGetValue("Items",out string? text))throw new InvalidDataException("No existe la tienda "+id+" o ese campo.");
+                string[] items=text.Split(',');
+                // In Battle Points and in Sun and Moon the number of slots is fixed: the editor refuses another one.
+                while(shop.Rows.Count>items.Length)shop.Rows.RemoveAt(shop.Rows.Count-1);
+                for(int i=0;i<items.Length;i++)
+                {
+                    string[] cell=items[i].Split(':');if(cell.Length!=(shop.IsBP?2:1))throw new InvalidDataException("La tienda "+id+" no tiene el formato esperado.");
+                    int item=Number("Objeto",cell[0]),price=shop.IsBP?Number("Precio",cell[1]):0;
+                    if(i<shop.Rows.Count){shop.Rows[i].ItemId=item;shop.Rows[i].Price=price;}else shop.Rows.Add(new(i+1,item,price));
+                }
+            }
+            using var mode=CroPreventiveIntegrity.Use(CroIntegrityMode.Preventive);var preview=service.Prepare();
+            return [new(service.ShopPath,preview.Original,preview.Output),..preview.ExtraFiles];
+        }
+        internal override IEnumerable<string> Files(GameProjectSession s)=>[Rom(s,"Shop.cro"),CroPreventiveIntegrity.CrrPath(s.GameConfiguration.RomFS)];
+        internal override string NameOf(GameProjectSession s,int id){var service=new GameMartService(s);return service.RegularShops.Concat(service.BpShops).FirstOrDefault(x=>Id(x)==id)?.Name??base.NameOf(s,id);}
     }
     private sealed class TypeChartTable():AnalysisTable("type-chart","Tabla de tipos")
     {
@@ -262,7 +394,7 @@ internal abstract class AnalysisTable(string key,string title)
             }
             return service.PrepareValues(chart);
         }
-        internal override IEnumerable<string> Files(GameProjectSession s)=>[Rom(s,"DllBattle.cro"),CroPreventiveIntegrity.CrrPath(s.GameConfiguration.RomFS)];
+        internal override IEnumerable<string> Files(GameProjectSession s)=>s.Generation==7?Code(s):[Rom(s,"DllBattle.cro"),CroPreventiveIntegrity.CrrPath(s.GameConfiguration.RomFS)];
         internal override string NameOf(GameProjectSession s,int id)=>id/18<s.Types.Count&&id%18<s.Types.Count?s.Types[id/18]+" / "+s.Types[id%18]:base.NameOf(s,id);
     }
 }
