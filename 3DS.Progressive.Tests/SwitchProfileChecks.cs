@@ -87,7 +87,7 @@ internal static class SwitchProfileChecks
             page.DuplicateOfficial();var copy=page.Selected!.Document!;
             check(page.CurrentOfficial is null&&copy.Id!=noRuntime.Document.Id&&copy.Operations.Select(o=>o.Id).SequenceEqual(noRuntime.Document.Operations.Where(o=>noRuntime.Selection.Contains(o.Id)).Select(o=>o.Id))
                 &&SwitchProfiles.ToRecipe(copy,project.Identity,9)["Actions"]!.ToJsonString()==SwitchProfiles.ToRecipe(noRuntime.Document,project.Identity,9,selection:noRuntime.Selection)["Actions"]!.ToJsonString(),"SwshOfficial_CopyRunsTheSameRecipe");
-            check(Descendants(batch).OfType<System.Windows.Controls.ComboBox>().Single(c=>System.Windows.Automation.AutomationProperties.GetName(c)=="Perfil oficial para el lote").Items.Count==9,"SwshOfficial_BatchOffersTheCatalog");
+            check(Descendants(batch).OfType<System.Windows.Controls.ListBox>().Single(c=>System.Windows.Automation.AutomationProperties.GetName(c)=="Perfiles oficiales para el lote").Items.Count==8&&batch.SourceTabs!.Items.Count==2,"SwshOfficial_BatchOffersTheCatalog");
             batch.ChooseOfficial("OF-05",[]);var five=batch.CurrentOfficial!;
             check(LayoutProblem(five,SwitchModLayout.Atmosphere) is not null&&LayoutProblem(five,SwitchModLayout.Ryujinx) is null,"SwshOfficial_BatchChecksTheFormatFirst");
             batch.ChooseOfficial("OF-05",["no-runtime"]);check(LayoutProblem(batch.CurrentOfficial!,SwitchModLayout.Atmosphere) is null&&Descendants(batch).OfType<System.Windows.Controls.CheckBox>().Single(b=>b.IsChecked==true).Content as string=="Sin módulo de ejecución (Atmosphère)","SwshOfficial_BatchTakesTheAddons");

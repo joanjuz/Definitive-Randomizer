@@ -487,7 +487,7 @@ internal static class ProfileManagerChecks
         check(shipped.Catalog is not null&&shipped.Code is null,"Official_EmbeddedCatalogLoads "+shipped.Code+" "+shipped.Error);
         if(shipped.Catalog is null)return;
         var entries=shipped.Catalog.Manifest.Profiles.SelectMany(p=>p.Families).SelectMany(x=>x.Documents).ToArray();
-        int expected=OfficialCatalogAuthoring.Profiles.Sum(p=>p.Docs.Length)+SwitchOfficialAuthoring.Profiles.Length;
+        int expected=OfficialCatalogAuthoring.Profiles.Sum(p=>p.Docs.Length)+SwitchOfficialAuthoring.Profiles.Length+NdsOfficialAuthoring.Profiles.Length;
         check(entries.Length==expected&&entries.All(e=>OfficialCatalogResources.Read(e.File) is {} b&&Convert.ToHexString(SHA256.HashData(b))==e.Sha256),
             "Official_EmbeddedDocumentsHaveTheManifestFingerprints ("+entries.Length+")");
         var names=OfficialCatalogResources.Names;

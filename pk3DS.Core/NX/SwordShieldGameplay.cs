@@ -117,7 +117,9 @@ public static class SwordShieldGameplay
             int[] classPool=extras is {RandomClass:true}?SwordShieldTrainerRules.ClassPool(paths.Select(p=>(int)BinaryPrimitives.ReadUInt16LittleEndian(Get(p.Replace("/trainer_poke/","/trainer_data/",StringComparison.Ordinal).Replace("trainer_poke_","trainer_data_",StringComparison.Ordinal)))),extras.IgnoreSpecialClasses):Array.Empty<int>();
             var powerFilter=options.MovePower is {} power?new pk3DS.Core.Randomizers.TrainerMovePowerFilter(power.Ranges,SwordShieldMovePower.MoveData(source)){GuaranteeOffensive=power.GuaranteeOffensive}:null;
             if(powerFilter is not null&&!source.Keys.Any(k=>k.StartsWith("bin/pml/waza/",StringComparison.Ordinal)))throw new InvalidDataException("Progressive Move Power necesita los datos de movimientos.");
-            byte[]? learnTable=powerFilter is null?null:Get(SwordShieldDataEditor.LearnPath);
+            bool speciesMoves=options.RandomizeTrainerSpecies&&options.TrainerRules.SpeciesMoves;
+            byte[]? learnTable=powerFilter is null&&!speciesMoves?null:Get(SwordShieldDataEditor.LearnPath);
+            var usableMoves=speciesMoves?SwordShieldDataEditor.UsableMoves(source).ToHashSet():null;
             int? ConfiguredCap(IReadOnlyList<int> milestones)=>milestones.Select(m=>options.TrainerRules.Levels.FirstOrDefault(l=>l.TrainerId==m)?.Level).Where(l=>l is not null).Min();
             foreach(string path in paths)
             {
@@ -172,6 +174,8 @@ public static class SwordShieldGameplay
                         if(evolved!=(species,current)){BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+12),(ushort)evolved.Species);BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+14),(ushort)evolved.Form);Change(path,location,"Especie",before,evolved.Species);Change(path,location,"Forma",form,evolved.Form);if(output[at+9]!=0){Change(path,location,"Gigantamax",data[at+9],0);output[at+9]=0;}}
                     }
                 }
+                if(speciesMoves)SwordShieldBattlePolicy.ApplySpeciesMoves(output,data,teamId,(species,form)=>entryMap.TryGetValue((species,form),out var e)?e.Index:entryMap.TryGetValue((species,0),out var b)?b.Index:null,
+                    learnTable!,usableMoves!,options.TrainerRules,(field,slot,before,after)=>Change(path,$"Equipo {Path.GetFileNameWithoutExtension(path)} · Pokémon {slot+1}",field,before,after));
                 SwordShieldBattlePolicy.ApplyTrainer(output,data,path,trainerContext,options,(field,slot,before,after)=>Change(path,$"Equipo {Path.GetFileNameWithoutExtension(path)} · Pokémon {slot+1}",field,before,after),warnings.Add);
                 if(extras is not null)
                 {

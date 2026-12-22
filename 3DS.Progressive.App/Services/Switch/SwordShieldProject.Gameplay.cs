@@ -77,6 +77,8 @@ internal sealed partial class SwordShieldProject
         }
         // Progressive Move Power reads the move data and the level-up sets of the session.
         if(options.Trainers&&options.MovePower is not null){foreach(var pair in LoadData(SwordShieldDataSection.Moves))input[pair.Key]=pair.Value;foreach(var pair in LoadData(SwordShieldDataSection.Learnsets))input[pair.Key]=pair.Value;}
+        if(options.Trainers&&options.RandomizeTrainerSpecies&&options.TrainerRules.SpeciesMoves)
+            foreach(var section in new[]{SwordShieldDataSection.Moves,SwordShieldDataSection.Learnsets})foreach(var pair in LoadData(section))input[pair.Key]=pair.Value;
         if(options.Trainers&&(options.TrainerRules.NeedsMoves||options.TrainerRules.SmartItems))
         {
             foreach(var pair in LoadData(SwordShieldDataSection.Moves))input[pair.Key]=pair.Value;

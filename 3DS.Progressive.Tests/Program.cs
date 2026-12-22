@@ -96,6 +96,7 @@ if(args.Length==1&&args[0]=="--swsh-ui-only")
 {
     Exception? failure=null;var thread=new Thread(()=>{try{var app=new ThreeDS.Progressive.App();app.InitializeComponent();WpfTestHost.SuppressStartup();ThreeDS.Progressive.StudioDialog.AutomatedChecks=true;SwordShieldChecks.RunUi(Check);SwordShieldRandomizationChecks.RunUi(Check);SwordShieldGameplayChecks.RunUi(Check);SwordSurpriseIntegrationChecks.RunUi(Check); PokeFeurChecks.RunUi(Check);SwitchExpansionChecks.RunUi(Check);SwitchVisualChecks.RunUi(Check);SwitchParityChecks.RunUi(Check);SwitchTableChecks.RunUi(Check);SwitchAutomationChecks.RunUi(Check);DivineSwordChecks.RunUi(Check);SwitchPolishChecks.RunUi(Check);SwitchShieldChecks.RunUi(Check);SwitchFieldTmChecks.RunUi(Check);SwitchProfileChecks.RunUi(Check);}catch(Exception ex){failure=ex;}});thread.SetApartmentState(ApartmentState.STA);thread.Start();thread.Join();if(failure is not null)System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();Console.WriteLine($"Completed {checks} SWSH UI component checks (off-screen; not interactive).");return;
 }
+if(args.Length==1&&args[0]=="--nds-official-only"){NdsOfficialChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} DS official profile and Batch checks (synthetic; not gameplay).");return;}
 if(args.Length==1&&args[0]=="--nds-rom-analysis-only"){NdsRomAnalysisChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} DS ROM analysis checks (synthetic; not gameplay).");return;}
 if(args.Length==1&&args[0]=="--swsh-rom-analysis-only"){SwitchRomAnalysisChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} Sword/Shield mod analysis checks (synthetic; not gameplay).");return;}
 if(args.Length==1&&args[0]=="--swsh-profiles-only"){SwitchProfileChecks.Run(Check,Reject);SwitchOfficialAuthoring.Check(Check);SwitchUndoChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} Sword/Shield Profile V2 checks (synthetic; not gameplay).");return;}
@@ -105,7 +106,9 @@ if(args.Length==1&&args[0]=="--swsh-evolutions-only"){SwitchEvolutionChecks.Run(
 if(args.Length==1&&args[0]=="--swsh-field-tms-only"){SwitchFieldTmChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} field TM checks (synthetic; not gameplay).");return;}
 if(args.Length==3&&args[0]=="--swsh-field-tms-probe"){SwitchFieldTmChecks.Probe(args[1],args[2]);return;}
 if(args.Length==1&&args[0]=="--swsh-parity-only"){SwitchParityChecks.Run(Check,Reject);SwitchWorldChecks.Run(Check,Reject);SwitchTableChecks.Run(Check,Reject);SwitchAutomationChecks.Run(Check,Reject);DivineSwordChecks.Run(Check,Reject);SwitchPolishChecks.Run(Check,Reject);SwitchShieldChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} Switch parity checks (synthetic; not gameplay).");return;}
-if(args.Length==3&&args[0]=="--swsh-official-author"){Environment.Exit(SwitchOfficialAuthoring.Run(args[1],args[2]));}
+if(args.Length==3&&args[0]=="--official-author"){Environment.Exit(NdsOfficialAuthoring.Run(args[1],args[2]));}
+if(args.Length>=7&&args[0]=="--nds-official-batch"){Environment.Exit(NdsOfficialProbe.Batch(args[1],args[2],args[3],args[4],int.Parse(args[5]),args[6],args[7..]));}
+if(args.Length is 3 or 4&&args[0]=="--nds-official-real"){Environment.Exit(NdsOfficialProbe.Run(args[1],args[2],args.Length==4?args[3]:null));}
 if(args.Length==4&&args[0]=="--nds-rom-analysis-real"){Environment.Exit(NdsRomAnalysisProbe.Run(args[1],args[2],args[3]));}
 if(args.Length==3&&args[0]=="--nds-romhack-survey"){Environment.Exit(RomAnalysisProbe.NdsSurvey(args[1],args[2]));}
 if(args.Length==3&&args[0]=="--rom-extraction-real"){Environment.Exit(await RomAnalysisProbe.Extract(args[1],args[2]));}

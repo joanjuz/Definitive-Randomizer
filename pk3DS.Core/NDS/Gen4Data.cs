@@ -619,7 +619,15 @@ public sealed class Gen4Data
     private static void ReadHgss(int file, byte[] data, List<Gen4EncounterSlot> slots)
     {
         int U16(int at) => BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(at));
+        // An area without grass (Surf, fishing or Rock Smash only) leaves those levels at 0: its highest level there is used.
         int grassTop = Enumerable.Range(0, 12).Max(i => data[8 + i]);
+        for (int set = 1, at = 100, top = 0; grassTop == 0 && set < 6; at += 4 * HgssAmounts[set], set++)
+        {
+            for (int i = 0; data[set] != 0 && i < HgssAmounts[set] && at + i * 4 + 1 < data.Length; i++)
+                top = Math.Max(top, data[at + i * 4 + 1]);
+            if (set == 5)
+                grassTop = Math.Max(1, top);
+        }
         if (data[0] != 0)
         {
             string[] times = ["Mañana", "Día", "Noche"];

@@ -511,6 +511,9 @@ public static class Gen5Randomizer
         {
             int line = profile.StarterTypeLines[i];
             string before = types[stats[original[i]].Type1], after = types[stats[chosen[i]].Type1];
+            // Types changed before the starters: the line still names the original one, the only type name it has.
+            if (CountOf(lines[line], before) != 1 && types.Where(t => t.Length > 0 && CountOf(lines[line], t) == 1).Distinct().ToArray() is [var written])
+                before = written;
             if (CountOf(lines[line], before) != 1)
                 throw new InvalidDataException($"La línea de texto del inicial {i + 1} no contiene el tipo {before} una sola vez.");
             edits[line] = lines[line].Replace(before, after, StringComparison.Ordinal);

@@ -79,6 +79,7 @@ internal sealed class ProfileBatchView : UserControl
     private FrameworkElement? _settings;
 
     private ProfileV2Document? _doc;
+    private readonly TabControl _sourceTabs;internal TabControl SourceTabs=>_sourceTabs;
     private string _origin="";
     // P2.2-J: the official catalog of this build, its profiles for the open project, and the official selection chosen (null for a user profile).
     private readonly OfficialCatalogState _catalog;
@@ -146,21 +147,13 @@ internal sealed class ProfileBatchView : UserControl
         Act(sideActions,"Importar…",Import,tip:"Usa un perfil, un Global Template o un historial exportado sin guardarlo en la biblioteca. El archivo no cambia.");
         Act(sideActions,"Repetir un lote…",RepeatBatch,tip:"Carga el informe de un lote anterior: mismo perfil, operaciones, número de ROMs y semillas.");
         Act(sideActions,"Actualizar",Refresh,EditorPresentation.ActionRole.Tertiary);
-        ScrollViewer.SetHorizontalScrollBarVisibility(_list,ScrollBarVisibility.Disabled);
-        _list.SetResourceReference(BackgroundProperty,"ListSurface");_list.SetResourceReference(ForegroundProperty,"TextMain");
         AutomationProperties.SetName(_list,"Perfiles de la biblioteca para el lote");
         _list.SelectionChanged+=(_,_)=>{if(!_syncing&&_list.SelectedItem is ListBoxItem {Tag:ProfileLibraryEntry {Document:{} d}})Show(d,"library");};
-        // P2.2-J: the official profiles of this project, above the library (read-only; the add-ons are chosen in the «Perfil» card).
-        var officials=new StackPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(officials,Dock.Top);side.Children.Add(officials);
-        officials.Children.Add(Caption("Oficiales"));
-        _officialList.SetResourceReference(BackgroundProperty,"ListSurface");_officialList.SetResourceReference(ForegroundProperty,"TextMain");
-        ScrollViewer.SetHorizontalScrollBarVisibility(_officialList,ScrollBarVisibility.Disabled);
+        // «Mi biblioteca» and «Oficiales» share the space, as in the profile manager (the add-ons are chosen in the «Perfil» card).
         AutomationProperties.SetName(_officialList,"Perfiles oficiales para el lote");
         _officialList.SelectionChanged+=(_,_)=>{if(!_syncing&&_officialList.SelectedItem is ListBoxItem {Tag:OfficialSelection o})ShowOfficial(o);};
-        var officialPanel=Panel(_officialList);officialPanel.Padding=new Thickness(4);officials.Children.Add(officialPanel);
-        officials.Children.Add(Caption("Biblioteca"));
-        var listPanel=Panel(EditorPresentation.EmptyState(_list,"No hay perfiles en la biblioteca","Crea perfiles en la sección Perfiles o importa uno aquí."));listPanel.Padding=new Thickness(4);
-        side.Children.Add(listPanel);
+        _sourceTabs=ProfileSourceTabs.Create(this,_list,"Crea perfiles en la sección Perfiles o importa uno aquí.",_officialList,_catalog.Catalog is null?"El catálogo oficial no está disponible"+(_catalog.OtherVersion?": no corresponde a esta versión.":" ("+_catalog.Code+")."):null);
+        side.Children.Add(_sourceTabs);
 
         // Right: settings, plan, progress and results.
         var right=new DockPanel();Grid.SetColumn(right,2);grid.Children.Add(right);
@@ -271,7 +264,6 @@ internal sealed class ProfileBatchView : UserControl
             _officialList.Items.Add(entry);
             if(_official?.Profile.Key==o.Profile.Key)_officialList.SelectedItem=entry;
         }
-        if(_officialList.Parent is FrameworkElement panel&&panel.Parent is FrameworkElement host)host.Visibility=list.Count>0?Visibility.Visible:Visibility.Collapsed;
     }
 
     /// <summary>
@@ -285,7 +277,7 @@ internal sealed class ProfileBatchView : UserControl
         _selection=s.Selection.ToHashSet(StringComparer.Ordinal);
         _master.Text="";_master.IsEnabled=true;_seedsProfile.IsChecked=true;_seedsNew.IsEnabled=false;
         _baseName.Text=SafeName(s.Profile.Name);
-        _syncing=true;try{_list.SelectedItem=null;}finally{_syncing=false;}
+        _syncing=true;try{_list.SelectedItem=null;}finally{_syncing=false;}_sourceTabs.SelectedIndex=1;
         ShowProfile();Invalidate();UpdateSeedHelp();
         _status.Text="Perfil oficial «"+s.Profile.Name+"» elegido"+(s.Addons.Count>0?" con "+string.Join(", ",AddonNames(s)):"")+". Planifica el lote antes de generar.";
     }
@@ -303,7 +295,7 @@ internal sealed class ProfileBatchView : UserControl
     {
         if(Busy())return;
         _doc=d;_origin=origin;_repeatOf=null;_official=null;
-        _syncing=true;try{_officialList.SelectedItem=null;}finally{_syncing=false;}
+        _syncing=true;try{_officialList.SelectedItem=null;}finally{_syncing=false;}_sourceTabs.SelectedIndex=0;
         _selection=d.Operations.Where(o=>ProfileExecutorRegistry.Default.Find(o.Type) is not null).Select(o=>o.Id).ToHashSet(StringComparer.Ordinal);
         // A selection that the profile itself forbids starts complete; the user narrows it with the dependency-aware toggle.
         if(ProfileV2.SelectionProblem(d,_selection) is not null)_selection=d.Operations.Select(o=>o.Id).ToHashSet(StringComparer.Ordinal);

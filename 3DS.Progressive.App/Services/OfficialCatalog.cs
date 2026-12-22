@@ -380,7 +380,7 @@ internal sealed class OfficialCatalog
         var warnings=profile.Addons.Where(a=>chosen.Contains(a.Key)).SelectMany(a=>a.Warnings).ToList();
         // Order: the reduced state first, then the warnings of the default selection in this family, then those of the add-ons chosen.
         warnings.InsertRange(0,family.Warnings??[]);
-        if(family.Status==Reduced)warnings.Insert(0,profile.Name+" está reducido en "+family.Family+". Falta: "+string.Join("; ",family.Missing)+".");
+        if(family.Status==Reduced)warnings.Insert(0,profile.Name+" está reducido en "+(Nds.NdsProfiles.IsFamily(family.Family)?Nds.NdsProfiles.NameOf(family.Family):family.Family)+". Falta: "+string.Join("; ",family.Missing)+".");
         return new(profile,family,entry,doc,title,chosen,ordered,warnings);
     }
 

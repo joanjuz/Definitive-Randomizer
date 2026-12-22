@@ -1,7 +1,7 @@
 {
   "format": "definitive-randomizer-official-catalog",
   "version": 2,
-  "catalogVersion": "2026.12-of10",
+  "catalogVersion": "2026.12-of11",
   "appVersion": "1.1.0-preview.8",
   "profiles": [
     {
@@ -323,6 +323,183 @@
           "warnings": [
             "Los intercambios abiertos usan un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos."
           ]
+        },
+        {
+          "family": "D",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-01.D.drprofile.json",
+              "sha256": "35DC531F82CF706BFCE109E9D94AAEDF4828E88F7823FB8BD35EAD30A65765EC",
+              "titles": [
+                "D"
+              ],
+              "default": [
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "1b8f6ef1-d2b1-8065-89d5-cd84c4ead2db"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "PT",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-01.PT.drprofile.json",
+              "sha256": "E9196B503E1DE90DB6B89E8E04EA944E85AF88AFA51CD61DF38F45A288228F69",
+              "titles": [
+                "PT"
+              ],
+              "default": [
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "1b8f6ef1-d2b1-8065-89d5-cd84c4ead2db"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "HG",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-01.HG.drprofile.json",
+              "sha256": "5DC405FAB4102540F269C281F688322C67200C1D781A30E06F31B349462FF5DD",
+              "titles": [
+                "HG"
+              ],
+              "default": [
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "1b8f6ef1-d2b1-8065-89d5-cd84c4ead2db"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "B",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-01.B.drprofile.json",
+              "sha256": "BAD907B5E1060AB97862DC1EEC440D421A0080B230FCA171A371D6227AD2B3D0",
+              "titles": [
+                "B"
+              ],
+              "default": [
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "W",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-01.W.drprofile.json",
+              "sha256": "D21566F89413E4FFB22E1F01915CE0C8EDB71355119D1E074180DCA3D94AFFEF",
+              "titles": [
+                "W"
+              ],
+              "default": [
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "W2",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-01.W2.drprofile.json",
+              "sha256": "C913686ED9C8447557BB16A5D41DEE4F89953B5B46CE2EA5C1E7DE3CEDC26E07",
+              "titles": [
+                "W2"
+              ],
+              "default": [
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
         }
       ],
       "addons": [
@@ -384,6 +561,19 @@
           "conflicts": [],
           "warnings": [
             "Ning\u00FAn entrenador usa Dinamax ni Gigamax. El jugador y las incursiones no cambian."
+          ]
+        },
+        {
+          "key": "quick-play",
+          "name": "Partida r\u00E1pida",
+          "families": [
+            "D",
+            "PT",
+            "HG"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Texto instant\u00E1neo y correr desde el principio; en Platino, adem\u00E1s, el Mundo Distorsi\u00F3n es m\u00E1s corto. Cambia el c\u00F3digo del juego, comprobado por an\u00E1lisis de archivos."
           ]
         }
       ]
@@ -698,6 +888,183 @@
             }
           ],
           "warnings": []
+        },
+        {
+          "family": "D",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-02.D.drprofile.json",
+              "sha256": "301AF75F7C9C666F8D4497E03B8087DAD3064CB5DFFA0C2B9537129D967CBD13",
+              "titles": [
+                "D"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "40812e83-076c-8e00-9f0a-d8fe5cbe90b0",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "58e16464-bae0-8c68-b60d-0deb33a75d89",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "216b7676-5233-8f0f-8593-c3cd5fe163ca"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "PT",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-02.PT.drprofile.json",
+              "sha256": "70A022BE93EFF22D558E1703450B85F65C3F86CFD3B5BE3CD9AC72A1B564D463",
+              "titles": [
+                "PT"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "40812e83-076c-8e00-9f0a-d8fe5cbe90b0",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "58e16464-bae0-8c68-b60d-0deb33a75d89",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "216b7676-5233-8f0f-8593-c3cd5fe163ca"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "HG",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-02.HG.drprofile.json",
+              "sha256": "D7D05A4D06773476D6A1C160027C336DF267C78BBB894D2959D3F04D39C25701",
+              "titles": [
+                "HG"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "40812e83-076c-8e00-9f0a-d8fe5cbe90b0",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "58e16464-bae0-8c68-b60d-0deb33a75d89",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "216b7676-5233-8f0f-8593-c3cd5fe163ca"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "B",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-02.B.drprofile.json",
+              "sha256": "229D41ABCDB8AAC65449E43257189F9F0F0395DFC8663CC6A1445B2DA9664D6B",
+              "titles": [
+                "B"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "40812e83-076c-8e00-9f0a-d8fe5cbe90b0",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "58e16464-bae0-8c68-b60d-0deb33a75d89",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "W",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-02.W.drprofile.json",
+              "sha256": "9D3B3F88B42F5E656BE18F8942148F43A990B66EF504FD6A5B922E7E6C6B0DF1",
+              "titles": [
+                "W"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "40812e83-076c-8e00-9f0a-d8fe5cbe90b0",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "58e16464-bae0-8c68-b60d-0deb33a75d89",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "W2",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-02.W2.drprofile.json",
+              "sha256": "095458D72D11DFB1528827DE0CBA4BD68C97C6919C5CD4DE2FD8D1CA937DAE87",
+              "titles": [
+                "W2"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "40812e83-076c-8e00-9f0a-d8fe5cbe90b0",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "58e16464-bae0-8c68-b60d-0deb33a75d89",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
         }
       ],
       "addons": [
@@ -759,6 +1126,19 @@
           "conflicts": [],
           "warnings": [
             "Los legendarios del final de cada Aventura no cambian."
+          ]
+        },
+        {
+          "key": "quick-play",
+          "name": "Partida r\u00E1pida",
+          "families": [
+            "D",
+            "PT",
+            "HG"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Texto instant\u00E1neo y correr desde el principio; en Platino, adem\u00E1s, el Mundo Distorsi\u00F3n es m\u00E1s corto. Cambia el c\u00F3digo del juego, comprobado por an\u00E1lisis de archivos."
           ]
         }
       ]
@@ -1178,6 +1558,246 @@
           "warnings": [
             "Los intercambios abiertos usan un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos."
           ]
+        },
+        {
+          "family": "D",
+          "status": "reduced",
+          "missing": [
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-03.D.drprofile.json",
+              "sha256": "6783CC227774059711524EC143B1452400CC28B69B0A04A1BD44AB396F2375B7",
+              "titles": [
+                "D"
+              ],
+              "default": [
+                "abe8038d-fcda-8b14-8ee8-4c0714661f53",
+                "06624560-7219-8875-bdb0-5d48089a3ad5",
+                "39b95e5a-d77a-88e6-bdc9-48dbed504985",
+                "7b218c4d-d774-8018-a4db-7ba9d9d44a6b",
+                "d9a2ee6a-143a-8428-83d8-763f9ce7af1b",
+                "4a0948de-d262-8724-b2ea-ef220a37f906",
+                "7de4571e-77b5-81ab-a9ba-9899c439ecfd",
+                "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
+                "9e2b75e0-e488-822f-b88d-6f5374ec3d8d",
+                "5cf7db47-f384-815f-a50c-d52f0beb7cac",
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "2d0c09ba-e212-8840-b431-e8525c974d94"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "PT",
+          "status": "reduced",
+          "missing": [
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-03.PT.drprofile.json",
+              "sha256": "476625D247EFE7138D989EA90D7868D573872BB71EF0B9CE48CA21B4EFD2F969",
+              "titles": [
+                "PT"
+              ],
+              "default": [
+                "abe8038d-fcda-8b14-8ee8-4c0714661f53",
+                "06624560-7219-8875-bdb0-5d48089a3ad5",
+                "39b95e5a-d77a-88e6-bdc9-48dbed504985",
+                "7b218c4d-d774-8018-a4db-7ba9d9d44a6b",
+                "b8274311-50fb-82d1-85ae-f3507bd78dd7",
+                "d9a2ee6a-143a-8428-83d8-763f9ce7af1b",
+                "4a0948de-d262-8724-b2ea-ef220a37f906",
+                "7de4571e-77b5-81ab-a9ba-9899c439ecfd",
+                "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
+                "9e2b75e0-e488-822f-b88d-6f5374ec3d8d",
+                "5cf7db47-f384-815f-a50c-d52f0beb7cac",
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "2d0c09ba-e212-8840-b431-e8525c974d94"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "HG",
+          "status": "reduced",
+          "missing": [
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-03.HG.drprofile.json",
+              "sha256": "2319484D75180773927C951C8A0682B1708B6D902F11E4C9B4129E432C56CC02",
+              "titles": [
+                "HG"
+              ],
+              "default": [
+                "abe8038d-fcda-8b14-8ee8-4c0714661f53",
+                "06624560-7219-8875-bdb0-5d48089a3ad5",
+                "39b95e5a-d77a-88e6-bdc9-48dbed504985",
+                "7b218c4d-d774-8018-a4db-7ba9d9d44a6b",
+                "b8274311-50fb-82d1-85ae-f3507bd78dd7",
+                "d9a2ee6a-143a-8428-83d8-763f9ce7af1b",
+                "4a0948de-d262-8724-b2ea-ef220a37f906",
+                "7de4571e-77b5-81ab-a9ba-9899c439ecfd",
+                "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
+                "9e2b75e0-e488-822f-b88d-6f5374ec3d8d",
+                "5cf7db47-f384-815f-a50c-d52f0beb7cac",
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "2d0c09ba-e212-8840-b431-e8525c974d94"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "B",
+          "status": "reduced",
+          "missing": [
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-03.B.drprofile.json",
+              "sha256": "6BDCB160883CC88527C41FA6B8EE87844E1FC9E9D13E50F96B0764CFE777EA10",
+              "titles": [
+                "B"
+              ],
+              "default": [
+                "abe8038d-fcda-8b14-8ee8-4c0714661f53",
+                "06624560-7219-8875-bdb0-5d48089a3ad5",
+                "39b95e5a-d77a-88e6-bdc9-48dbed504985",
+                "7b218c4d-d774-8018-a4db-7ba9d9d44a6b",
+                "d9a2ee6a-143a-8428-83d8-763f9ce7af1b",
+                "4a0948de-d262-8724-b2ea-ef220a37f906",
+                "7de4571e-77b5-81ab-a9ba-9899c439ecfd",
+                "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
+                "9e2b75e0-e488-822f-b88d-6f5374ec3d8d",
+                "5cf7db47-f384-815f-a50c-d52f0beb7cac",
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "W",
+          "status": "reduced",
+          "missing": [
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-03.W.drprofile.json",
+              "sha256": "38282287E592AD6FE5658C1158A2365643BB333258843BF860F8A71F8AC37812",
+              "titles": [
+                "W"
+              ],
+              "default": [
+                "abe8038d-fcda-8b14-8ee8-4c0714661f53",
+                "06624560-7219-8875-bdb0-5d48089a3ad5",
+                "39b95e5a-d77a-88e6-bdc9-48dbed504985",
+                "7b218c4d-d774-8018-a4db-7ba9d9d44a6b",
+                "d9a2ee6a-143a-8428-83d8-763f9ce7af1b",
+                "4a0948de-d262-8724-b2ea-ef220a37f906",
+                "7de4571e-77b5-81ab-a9ba-9899c439ecfd",
+                "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
+                "9e2b75e0-e488-822f-b88d-6f5374ec3d8d",
+                "5cf7db47-f384-815f-a50c-d52f0beb7cac",
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "W2",
+          "status": "reduced",
+          "missing": [
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-03.W2.drprofile.json",
+              "sha256": "3277B2A12060923E33A0E829B76CAA37131A6181C03E18D6376BF23D9FDD53F0",
+              "titles": [
+                "W2"
+              ],
+              "default": [
+                "abe8038d-fcda-8b14-8ee8-4c0714661f53",
+                "06624560-7219-8875-bdb0-5d48089a3ad5",
+                "39b95e5a-d77a-88e6-bdc9-48dbed504985",
+                "7b218c4d-d774-8018-a4db-7ba9d9d44a6b",
+                "b8274311-50fb-82d1-85ae-f3507bd78dd7",
+                "d9a2ee6a-143a-8428-83d8-763f9ce7af1b",
+                "4a0948de-d262-8724-b2ea-ef220a37f906",
+                "7de4571e-77b5-81ab-a9ba-9899c439ecfd",
+                "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
+                "9e2b75e0-e488-822f-b88d-6f5374ec3d8d",
+                "5cf7db47-f384-815f-a50c-d52f0beb7cac",
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
         }
       ],
       "addons": [
@@ -1270,6 +1890,19 @@
           "conflicts": [],
           "warnings": [
             "L\u00EDmites de nivel iguales a los de los jefes. Usan el m\u00F3dulo de ejecuci\u00F3n PokeFeur: el mod se exporta solo para Ryujinx y la configuraci\u00F3n se copia aparte a la SD."
+          ]
+        },
+        {
+          "key": "quick-play",
+          "name": "Partida r\u00E1pida",
+          "families": [
+            "D",
+            "PT",
+            "HG"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Texto instant\u00E1neo y correr desde el principio; en Platino, adem\u00E1s, el Mundo Distorsi\u00F3n es m\u00E1s corto. Cambia el c\u00F3digo del juego, comprobado por an\u00E1lisis de archivos."
           ]
         }
       ]
@@ -1635,6 +2268,270 @@
             "Los l\u00EDmites de nivel y la experiencia usan el m\u00F3dulo de ejecuci\u00F3n PokeFeur: el mod se exporta solo para Ryujinx y la configuraci\u00F3n se copia aparte a la SD. Con Atmosph\u00E8re elige \u00ABSin m\u00F3dulo de ejecuci\u00F3n\u00BB.",
             "Los intercambios abiertos usan un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos."
           ]
+        },
+        {
+          "family": "D",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Experiencia al 150 %",
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-04.D.drprofile.json",
+              "sha256": "CFDEBF574B8EC8B7932B03E29D961BBFB3B50DEC617868A21DF843532FA06BA8",
+              "titles": [
+                "D"
+              ],
+              "default": [
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "f5c777cf-a57a-8807-8144-9a43864af934",
+                "6e2f5ea1-5f4c-898f-8072-ed41e1fb6acb",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "9491d920-b039-8a65-83b8-2df9dedde9c5",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "9ac73602-8d8f-8064-b567-8d0636e2d189",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "c305cace-a031-8c39-989e-0d1190655b37"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
+        },
+        {
+          "family": "PT",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Experiencia al 150 %",
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-04.PT.drprofile.json",
+              "sha256": "004CD3283E2B1B9C0F977A70E0357454125981DDC8B9BDD9DB669FA57C7EAEBE",
+              "titles": [
+                "PT"
+              ],
+              "default": [
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "f5c777cf-a57a-8807-8144-9a43864af934",
+                "9596c2db-4f72-89b4-92d5-6b31247b080c",
+                "6e2f5ea1-5f4c-898f-8072-ed41e1fb6acb",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "9491d920-b039-8a65-83b8-2df9dedde9c5",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "9ac73602-8d8f-8064-b567-8d0636e2d189",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "c305cace-a031-8c39-989e-0d1190655b37"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
+        },
+        {
+          "family": "HG",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Experiencia al 150 %",
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-04.HG.drprofile.json",
+              "sha256": "76CEDEE4174A29427523A7D8F1E9A43C63A0864143EA52EE13BF27E849E0FAE5",
+              "titles": [
+                "HG"
+              ],
+              "default": [
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "f5c777cf-a57a-8807-8144-9a43864af934",
+                "9596c2db-4f72-89b4-92d5-6b31247b080c",
+                "6e2f5ea1-5f4c-898f-8072-ed41e1fb6acb",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "9491d920-b039-8a65-83b8-2df9dedde9c5",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "9ac73602-8d8f-8064-b567-8d0636e2d189",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "c305cace-a031-8c39-989e-0d1190655b37"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
+        },
+        {
+          "family": "B",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Experiencia al 150 %",
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-04.B.drprofile.json",
+              "sha256": "266899560E25D6E5D70146B56C9797F0C16C192F4CDE0E268EBE94560E3FDE64",
+              "titles": [
+                "B"
+              ],
+              "default": [
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "f5c777cf-a57a-8807-8144-9a43864af934",
+                "6e2f5ea1-5f4c-898f-8072-ed41e1fb6acb",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "9491d920-b039-8a65-83b8-2df9dedde9c5",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "9ac73602-8d8f-8064-b567-8d0636e2d189",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
+        },
+        {
+          "family": "W",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Experiencia al 150 %",
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-04.W.drprofile.json",
+              "sha256": "54271C0D17B3042233499DD12AFE2B1A77CA58D6CC92D1064FCA3722660FDF3E",
+              "titles": [
+                "W"
+              ],
+              "default": [
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "f5c777cf-a57a-8807-8144-9a43864af934",
+                "6e2f5ea1-5f4c-898f-8072-ed41e1fb6acb",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "9491d920-b039-8a65-83b8-2df9dedde9c5",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "9ac73602-8d8f-8064-b567-8d0636e2d189",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
+        },
+        {
+          "family": "W2",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Experiencia al 150 %",
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-04.W2.drprofile.json",
+              "sha256": "36B48CC5252E961494FB866B9F65A307CA9CC240EC2859EA63C08DD020A94EFE",
+              "titles": [
+                "W2"
+              ],
+              "default": [
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "f5c777cf-a57a-8807-8144-9a43864af934",
+                "9596c2db-4f72-89b4-92d5-6b31247b080c",
+                "6e2f5ea1-5f4c-898f-8072-ed41e1fb6acb",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "9491d920-b039-8a65-83b8-2df9dedde9c5",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "9ac73602-8d8f-8064-b567-8d0636e2d189",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
         }
       ],
       "addons": [
@@ -1703,6 +2600,19 @@
           "conflicts": [],
           "warnings": [
             "Quita los l\u00EDmites de nivel del jugador y los cambios de experiencia, para poder exportar el mod con el formato de Atmosph\u00E8re."
+          ]
+        },
+        {
+          "key": "quick-play",
+          "name": "Partida r\u00E1pida",
+          "families": [
+            "D",
+            "PT",
+            "HG"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Texto instant\u00E1neo y correr desde el principio; en Platino, adem\u00E1s, el Mundo Distorsi\u00F3n es m\u00E1s corto. Cambia el c\u00F3digo del juego, comprobado por an\u00E1lisis de archivos."
           ]
         }
       ]
@@ -2068,6 +2978,264 @@
             "Los l\u00EDmites de nivel y la experiencia usan el m\u00F3dulo de ejecuci\u00F3n PokeFeur: el mod se exporta solo para Ryujinx y la configuraci\u00F3n se copia aparte a la SD. Con Atmosph\u00E8re elige \u00ABSin m\u00F3dulo de ejecuci\u00F3n\u00BB.",
             "Los intercambios abiertos usan un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos."
           ]
+        },
+        {
+          "family": "D",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-05.D.drprofile.json",
+              "sha256": "F504CD30A1924BAFD6833EF3CCB01DD424857213A0793669B8086B834DD95F72",
+              "titles": [
+                "D"
+              ],
+              "default": [
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "ab920f23-1f9f-836c-bff9-8f6b45c58109",
+                "28a67da4-9b73-8fdd-806c-e827540fb085",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "c0416079-780e-88f0-aaf2-ae6aca71e8d8",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "ef1fd07a-8f9f-8fa5-8efc-8f4bdbc2e783",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "ba7f3c81-0c19-8275-956d-acf1a28fa6d1"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
+        },
+        {
+          "family": "PT",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-05.PT.drprofile.json",
+              "sha256": "B47EA45F946D11027A2625DE315E7CCCBE38612BB73363677C4491716F0E3727",
+              "titles": [
+                "PT"
+              ],
+              "default": [
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "ab920f23-1f9f-836c-bff9-8f6b45c58109",
+                "448e9a13-18c4-825e-992b-91d2da66f742",
+                "28a67da4-9b73-8fdd-806c-e827540fb085",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "c0416079-780e-88f0-aaf2-ae6aca71e8d8",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "ef1fd07a-8f9f-8fa5-8efc-8f4bdbc2e783",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "ba7f3c81-0c19-8275-956d-acf1a28fa6d1"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
+        },
+        {
+          "family": "HG",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-05.HG.drprofile.json",
+              "sha256": "17725E4C0E027305E96234A4DD2C0DDC70FDA721E378ACE38B984AEED52AB37C",
+              "titles": [
+                "HG"
+              ],
+              "default": [
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "ab920f23-1f9f-836c-bff9-8f6b45c58109",
+                "448e9a13-18c4-825e-992b-91d2da66f742",
+                "28a67da4-9b73-8fdd-806c-e827540fb085",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "c0416079-780e-88f0-aaf2-ae6aca71e8d8",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "ef1fd07a-8f9f-8fa5-8efc-8f4bdbc2e783",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "ba7f3c81-0c19-8275-956d-acf1a28fa6d1"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
+        },
+        {
+          "family": "B",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-05.B.drprofile.json",
+              "sha256": "8BF9FAFB00398FB9CDAD827860ECE9E74D1DC909C739C51BF2CB64AD43C3521A",
+              "titles": [
+                "B"
+              ],
+              "default": [
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "ab920f23-1f9f-836c-bff9-8f6b45c58109",
+                "28a67da4-9b73-8fdd-806c-e827540fb085",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "c0416079-780e-88f0-aaf2-ae6aca71e8d8",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "ef1fd07a-8f9f-8fa5-8efc-8f4bdbc2e783",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
+        },
+        {
+          "family": "W",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-05.W.drprofile.json",
+              "sha256": "B992E1BED7E6ACEB9D0931F1ADB5D55C4AE8045DEACDFE401D92C326666E39DE",
+              "titles": [
+                "W"
+              ],
+              "default": [
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "ab920f23-1f9f-836c-bff9-8f6b45c58109",
+                "28a67da4-9b73-8fdd-806c-e827540fb085",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "c0416079-780e-88f0-aaf2-ae6aca71e8d8",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "ef1fd07a-8f9f-8fa5-8efc-8f4bdbc2e783",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
+        },
+        {
+          "family": "W2",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)",
+            "Caramelo Raro reutilizable",
+            "Eclosi\u00F3n r\u00E1pida"
+          ],
+          "documents": [
+            {
+              "file": "OF-05.W2.drprofile.json",
+              "sha256": "82E076B5BFFECC7F2A69D2026D75BBB60FDD595AAEE3ED551B212C9CE020DD10",
+              "titles": [
+                "W2"
+              ],
+              "default": [
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "ab920f23-1f9f-836c-bff9-8f6b45c58109",
+                "448e9a13-18c4-825e-992b-91d2da66f742",
+                "28a67da4-9b73-8fdd-806c-e827540fb085",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "c0416079-780e-88f0-aaf2-ae6aca71e8d8",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "ef1fd07a-8f9f-8fa5-8efc-8f4bdbc2e783",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
         }
       ],
       "addons": [
@@ -2136,6 +3304,19 @@
           "conflicts": [],
           "warnings": [
             "Quita los l\u00EDmites de nivel del jugador y los cambios de experiencia, para poder exportar el mod con el formato de Atmosph\u00E8re."
+          ]
+        },
+        {
+          "key": "quick-play",
+          "name": "Partida r\u00E1pida",
+          "families": [
+            "D",
+            "PT",
+            "HG"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Texto instant\u00E1neo y correr desde el principio; en Platino, adem\u00E1s, el Mundo Distorsi\u00F3n es m\u00E1s corto. Cambia el c\u00F3digo del juego, comprobado por an\u00E1lisis de archivos."
           ]
         }
       ]
@@ -2498,6 +3679,243 @@
           "warnings": [
             "Los intercambios abiertos usan un parche del ejecutable para la versi\u00F3n 1.3.2, comprobado por an\u00E1lisis de archivos."
           ]
+        },
+        {
+          "family": "D",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon"
+          ],
+          "documents": [
+            {
+              "file": "OF-06.D.drprofile.json",
+              "sha256": "C1D9B3878FAC5FB7F56EA0B2F310CCC5A4CCCADED55BB7D79A47647DAEEFD2C4",
+              "titles": [
+                "D"
+              ],
+              "default": [
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "d333014a-5ece-8747-84f0-61b5fc6d12ca"
+                  ]
+                }
+              ],
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "PT",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon"
+          ],
+          "documents": [
+            {
+              "file": "OF-06.PT.drprofile.json",
+              "sha256": "110EEEB5CBE0178829F730C3ADCDC2EFF0BF68ADEC29D540D83717C19124E91A",
+              "titles": [
+                "PT"
+              ],
+              "default": [
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "d333014a-5ece-8747-84f0-61b5fc6d12ca"
+                  ]
+                }
+              ],
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "HG",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon"
+          ],
+          "documents": [
+            {
+              "file": "OF-06.HG.drprofile.json",
+              "sha256": "C563A2790F923D10BE14D8A695B035C62E187B3084BB79B4DE6A6D0615BE121B",
+              "titles": [
+                "HG"
+              ],
+              "default": [
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "d333014a-5ece-8747-84f0-61b5fc6d12ca"
+                  ]
+                }
+              ],
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "B",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon"
+          ],
+          "documents": [
+            {
+              "file": "OF-06.B.drprofile.json",
+              "sha256": "EC92666726CF2C782BF401880E31B34AF43246B0420D903D4B436FC015257AC3",
+              "titles": [
+                "B"
+              ],
+              "default": [
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+              ],
+              "addons": [],
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "W",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon"
+          ],
+          "documents": [
+            {
+              "file": "OF-06.W.drprofile.json",
+              "sha256": "21E4BF6311FEEBA78477EBC23194B6F820835C8D07B6179DE4F317302618D6C7",
+              "titles": [
+                "W"
+              ],
+              "default": [
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+              ],
+              "addons": [],
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "W2",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon"
+          ],
+          "documents": [
+            {
+              "file": "OF-06.W2.drprofile.json",
+              "sha256": "208D27787308A7861F2DCE1529947ED8CA559E4037A5642C8934500C95E4E526",
+              "titles": [
+                "W2"
+              ],
+              "default": [
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+              ],
+              "addons": [],
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": []
         }
       ],
       "addons": [
@@ -2509,7 +3927,13 @@
             "ORAS",
             "SM",
             "USUM",
-            "SWSH"
+            "SWSH",
+            "D",
+            "PT",
+            "HG",
+            "B",
+            "W",
+            "W2"
           ],
           "conflicts": [],
           "warnings": [
@@ -2570,6 +3994,19 @@
           "conflicts": [],
           "warnings": [
             "Los legendarios del final de cada Aventura no cambian."
+          ]
+        },
+        {
+          "key": "quick-play",
+          "name": "Partida r\u00E1pida",
+          "families": [
+            "D",
+            "PT",
+            "HG"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Texto instant\u00E1neo y correr desde el principio; en Platino, adem\u00E1s, el Mundo Distorsi\u00F3n es m\u00E1s corto. Cambia el c\u00F3digo del juego, comprobado por an\u00E1lisis de archivos."
           ]
         }
       ]
@@ -2831,6 +4268,240 @@
             }
           ],
           "warnings": []
+        },
+        {
+          "family": "D",
+          "status": "reduced",
+          "missing": [
+            "Categor\u00EDa aleatoria de los movimientos"
+          ],
+          "documents": [
+            {
+              "file": "OF-07.D.drprofile.json",
+              "sha256": "D9F099ED0CF0B9E6AD9E42F98FA8E98E4C84D88F7A9869B06B93D946D9A6C6A7",
+              "titles": [
+                "D"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "c72dc7da-c48a-8393-884c-a2bc112baafc",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "fc319d83-8228-8a79-87fd-d6b9f0672ea0",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "1d312006-6a78-8ee2-bd04-c539e1dc0cfa"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "PT",
+          "status": "reduced",
+          "missing": [
+            "Categor\u00EDa aleatoria de los movimientos"
+          ],
+          "documents": [
+            {
+              "file": "OF-07.PT.drprofile.json",
+              "sha256": "D931586E0C46C12BDE92A43F0CCA5981C18705C0F101ED34868E5C3A4A7BD915",
+              "titles": [
+                "PT"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "c628967b-3a4f-83e5-bec8-1ebf4aa25c7d",
+                "c72dc7da-c48a-8393-884c-a2bc112baafc",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "fc319d83-8228-8a79-87fd-d6b9f0672ea0",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "1d312006-6a78-8ee2-bd04-c539e1dc0cfa"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "HG",
+          "status": "reduced",
+          "missing": [
+            "Categor\u00EDa aleatoria de los movimientos"
+          ],
+          "documents": [
+            {
+              "file": "OF-07.HG.drprofile.json",
+              "sha256": "C365B6B1141E4E17B9065AB1B05E2AB267AF9BA203241BE10ADD64C2E621AAB8",
+              "titles": [
+                "HG"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "c628967b-3a4f-83e5-bec8-1ebf4aa25c7d",
+                "c72dc7da-c48a-8393-884c-a2bc112baafc",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "fc319d83-8228-8a79-87fd-d6b9f0672ea0",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "1d312006-6a78-8ee2-bd04-c539e1dc0cfa"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "B",
+          "status": "reduced",
+          "missing": [
+            "Categor\u00EDa aleatoria de los movimientos"
+          ],
+          "documents": [
+            {
+              "file": "OF-07.B.drprofile.json",
+              "sha256": "168B135266B027DF2B0868A44BD5E7485B51560FD23DAD50C78634E191ED5DE6",
+              "titles": [
+                "B"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "c72dc7da-c48a-8393-884c-a2bc112baafc",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "fc319d83-8228-8a79-87fd-d6b9f0672ea0",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "W",
+          "status": "reduced",
+          "missing": [
+            "Categor\u00EDa aleatoria de los movimientos"
+          ],
+          "documents": [
+            {
+              "file": "OF-07.W.drprofile.json",
+              "sha256": "063EBEEDEB52A0A11FC429A3ADAE8AAA2FEB49D3BDBEE9CB483DD72814843316",
+              "titles": [
+                "W"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "c72dc7da-c48a-8393-884c-a2bc112baafc",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "fc319d83-8228-8a79-87fd-d6b9f0672ea0",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "W2",
+          "status": "reduced",
+          "missing": [
+            "Categor\u00EDa aleatoria de los movimientos"
+          ],
+          "documents": [
+            {
+              "file": "OF-07.W2.drprofile.json",
+              "sha256": "4C6B361D9EE6F1FFDAC2F9DA34C75CFD3E52F10B125489727731B19A875ADEE3",
+              "titles": [
+                "W2"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "c628967b-3a4f-83e5-bec8-1ebf4aa25c7d",
+                "c72dc7da-c48a-8393-884c-a2bc112baafc",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "fc319d83-8228-8a79-87fd-d6b9f0672ea0",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
         }
       ],
       "addons": [
@@ -2868,6 +4539,19 @@
           "conflicts": [],
           "warnings": [
             "Ning\u00FAn entrenador usa Dinamax ni Gigamax. El jugador y las incursiones no cambian."
+          ]
+        },
+        {
+          "key": "quick-play",
+          "name": "Partida r\u00E1pida",
+          "families": [
+            "D",
+            "PT",
+            "HG"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Texto instant\u00E1neo y correr desde el principio; en Platino, adem\u00E1s, el Mundo Distorsi\u00F3n es m\u00E1s corto. Cambia el c\u00F3digo del juego, comprobado por an\u00E1lisis de archivos."
           ]
         }
       ]
@@ -3074,6 +4758,201 @@
             }
           ],
           "warnings": []
+        },
+        {
+          "family": "D",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.D.drprofile.json",
+              "sha256": "E7DCEE44DA1CF4A8F4E44ED43A7FE4B9DD53F2EFE36CF75BD1AA8CBD1180286B",
+              "titles": [
+                "D"
+              ],
+              "default": [
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "6675ef22-34bb-864f-9192-abbed06cd752",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "cc1fd874-eab4-8a5a-bb6d-5ac2acd495df",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "369bdf89-3175-8755-a7d4-6cf931ba1e2f"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Las MT y los tutores siguen ense\u00F1ando sus movimientos."
+          ]
+        },
+        {
+          "family": "PT",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.PT.drprofile.json",
+              "sha256": "9225E2DEB175EB715BA64114018722A5F18919D7F14E6C3A7DB2D39488F56E4F",
+              "titles": [
+                "PT"
+              ],
+              "default": [
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "6675ef22-34bb-864f-9192-abbed06cd752",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "cc1fd874-eab4-8a5a-bb6d-5ac2acd495df",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "369bdf89-3175-8755-a7d4-6cf931ba1e2f"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Las MT y los tutores siguen ense\u00F1ando sus movimientos."
+          ]
+        },
+        {
+          "family": "HG",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.HG.drprofile.json",
+              "sha256": "A6828409B1078C92279141908F79FC8F0C896FBEE5183F79F84078010BA62ADA",
+              "titles": [
+                "HG"
+              ],
+              "default": [
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "6675ef22-34bb-864f-9192-abbed06cd752",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "cc1fd874-eab4-8a5a-bb6d-5ac2acd495df",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "369bdf89-3175-8755-a7d4-6cf931ba1e2f"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Las MT y los tutores siguen ense\u00F1ando sus movimientos."
+          ]
+        },
+        {
+          "family": "B",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.B.drprofile.json",
+              "sha256": "5A7FC6B29DC5E1039B2FB5CDD8121D682648A481B29FB49706B553738B36E138",
+              "titles": [
+                "B"
+              ],
+              "default": [
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "6675ef22-34bb-864f-9192-abbed06cd752",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "cc1fd874-eab4-8a5a-bb6d-5ac2acd495df",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Las MT y los tutores siguen ense\u00F1ando sus movimientos."
+          ]
+        },
+        {
+          "family": "W",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.W.drprofile.json",
+              "sha256": "394114B12049C07825323D0DC4492F0F14126DE006CE283342701A1ADE583C6D",
+              "titles": [
+                "W"
+              ],
+              "default": [
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "6675ef22-34bb-864f-9192-abbed06cd752",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "cc1fd874-eab4-8a5a-bb6d-5ac2acd495df",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Las MT y los tutores siguen ense\u00F1ando sus movimientos."
+          ]
+        },
+        {
+          "family": "W2",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.W2.drprofile.json",
+              "sha256": "CAE0F68FE204E15D8ACD328B453F29DC144E709A9A886CA1214DAFEDEDD60A8E",
+              "titles": [
+                "W2"
+              ],
+              "default": [
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "6675ef22-34bb-864f-9192-abbed06cd752",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "cc1fd874-eab4-8a5a-bb6d-5ac2acd495df",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Las MT y los tutores siguen ense\u00F1ando sus movimientos."
+          ]
         }
       ],
       "addons": [
@@ -3111,6 +4990,19 @@
           "conflicts": [],
           "warnings": [
             "Ning\u00FAn entrenador usa Dinamax ni Gigamax. El jugador y las incursiones no cambian."
+          ]
+        },
+        {
+          "key": "quick-play",
+          "name": "Partida r\u00E1pida",
+          "families": [
+            "D",
+            "PT",
+            "HG"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Texto instant\u00E1neo y correr desde el principio; en Platino, adem\u00E1s, el Mundo Distorsi\u00F3n es m\u00E1s corto. Cambia el c\u00F3digo del juego, comprobado por an\u00E1lisis de archivos."
           ]
         }
       ]

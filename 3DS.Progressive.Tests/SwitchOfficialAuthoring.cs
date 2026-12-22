@@ -221,14 +221,17 @@ internal static class SwitchOfficialAuthoring
         return (bytes,entry);
     }
 
-    /// <summary>The manifest with the SWSH family rebuilt. Everything of the 3DS families stays as it is; an earlier SWSH family is replaced.</summary>
+    /// <summary>A 3DS family: published by its own tool from extractions, and only copied here.</summary>
+    internal static bool Published(string family)=>family!=Family&&!NdsOfficialAuthoring.Families.Contains(family);
+
+    /// <summary>The manifest with the SWSH family rebuilt and without the DS ones, which <see cref="NdsOfficialAuthoring"/> adds after it. Everything of the 3DS families stays as it is; an earlier SWSH family is replaced.</summary>
     internal static (OfficialCatalogManifest Manifest,Dictionary<string,byte[]> Documents) Compose(OfficialCatalogManifest current,string appVersion)
     {
         var documents=new Dictionary<string,byte[]>(StringComparer.Ordinal);
         var profiles=current.Profiles.Select(p=>
         {
-            var families=p.Families.Where(f=>f.Family!=Family).ToArray();
-            var addons=p.Addons.Where(a=>a.Families.Any(f=>f!=Family)).Select(a=>a with{Families=[..a.Families.Where(f=>f!=Family)]}).ToArray();
+            var families=p.Families.Where(f=>Published(f.Family)).ToArray();
+            var addons=p.Addons.Where(a=>a.Families.Any(Published)).Select(a=>a with{Families=[..a.Families.Where(Published)]}).ToArray();
             if(Profiles.SingleOrDefault(d=>d.Key==p.Key) is not {} def)return p with{Families=families,Addons=addons};
             var (bytes,entry)=Build(def,p.Name);documents.Add(def.File,bytes);
             var used=def.Operations.Select(o=>o.Addon).OfType<string>().ToHashSet(StringComparer.Ordinal);
@@ -244,27 +247,14 @@ internal static class SwitchOfficialAuthoring
 
     internal static OfficialCatalogManifest ReadManifest(string folder)=>JsonSerializer.Deserialize<OfficialCatalogManifest>(File.ReadAllBytes(Path.Combine(folder,OfficialCatalog.ManifestFile)),ProfileV2.Options)!;
 
-    /// <summary><c>--swsh-official-author &lt;catálogo&gt; &lt;salida nueva&gt;</c>: a whole catalog folder with the SWSH family rebuilt and the 3DS documents copied byte for byte.</summary>
-    internal static int Run(string folder,string output)
-    {
-        if(Directory.Exists(output)&&Directory.EnumerateFileSystemEntries(output).Any())throw new IOException("Usa una carpeta nueva: "+output);
-        Directory.CreateDirectory(output);var current=ReadManifest(folder);var (manifest,documents)=Compose(current,OfficialCatalog.CurrentAppVersion);
-        foreach(var entry in manifest.Profiles.SelectMany(p=>p.Families).Where(f=>f.Family!=Family).SelectMany(f=>f.Documents))File.Copy(Path.Combine(folder,entry.File),Path.Combine(output,entry.File));
-        foreach(var p in documents)File.WriteAllBytes(Path.Combine(output,p.Key),p.Value);
-        File.WriteAllBytes(Path.Combine(output,OfficialCatalog.ManifestFile),JsonSerializer.SerializeToUtf8Bytes(manifest,ProfileV2.Options));
-        var catalog=OfficialCatalog.Load(output);
-        Console.WriteLine($"Catalog {manifest.CatalogVersion} for {manifest.AppVersion}: {catalog.Documents.Count} documents, {documents.Count} of Sword/Shield ("+string.Join(", ",documents.Select(p=>p.Key+" "+p.Value.Length))+").");
-        return 0;
-    }
-
     /// <summary>The repository catalog: its SWSH family is exactly what this file authors, and the 3DS families keep the published bytes.</summary>
     internal static void Check(Action<bool,string> check)
     {
-        string folder=OfficialCatalogRuntimeChecks.CatalogFolder()!;var manifest=ReadManifest(folder);var (again,documents)=Compose(manifest,manifest.AppVersion);
-        check(JsonSerializer.Serialize(again,ProfileV2.Options)==JsonSerializer.Serialize(manifest,ProfileV2.Options)&&documents.Count==8&&documents.All(p=>File.ReadAllBytes(Path.Combine(folder,p.Key)).AsSpan().SequenceEqual(p.Value)),
+        string folder=OfficialCatalogRuntimeChecks.CatalogFolder()!;var manifest=ReadManifest(folder);var (_,documents)=Compose(manifest,manifest.AppVersion);
+        check(documents.Count==8&&documents.All(p=>File.ReadAllBytes(Path.Combine(folder,p.Key)).AsSpan().SequenceEqual(p.Value)),
             "SwshOfficial_TheRepositoryCatalogIsTheAuthoredOne");
         // The 3DS documents of 2026.12-of09, byte for byte: SHA-256 over «file sha256» lines in manifest order.
-        var published=manifest.Profiles.SelectMany(p=>p.Families).Where(f=>f.Family!=Family).SelectMany(f=>f.Documents).ToArray();
+        var published=manifest.Profiles.SelectMany(p=>p.Families).Where(f=>Published(f.Family)).SelectMany(f=>f.Documents).ToArray();
         string digest=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n",published.Select(e=>e.File+" "+Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(folder,e.File)))))))));
         check(digest==PublishedDigest,"SwshOfficial_The3dsDocumentsKeepTheirPublishedBytes ("+published.Length+", "+digest+")");
         var catalog=OfficialCatalog.Load(folder);

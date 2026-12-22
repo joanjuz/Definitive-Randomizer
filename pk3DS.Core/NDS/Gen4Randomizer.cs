@@ -272,12 +272,16 @@ public static class Gen4Randomizer
         {
             var stats = data.BaseStats();
             var types = data.Text(profile.TypeNamesText);
-            string Type(int species) => TitleCase(types[stats[species].Type1]) + "-type";
+            string TypeText(string type) => TitleCase(type) + "-type";
+            string Type(int species) => TypeText(types[stats[species].Type1]);
+            // Types changed before the starters: the line still names the original one, the only type it has.
+            string Written(int line, string expected) => lines[line].Contains(expected, StringComparison.Ordinal) ? expected
+                : types.Where(t => t.Length > 0).Select(TypeText).Distinct().Where(t => lines[line].Contains(t, StringComparison.Ordinal)).ToArray() is [var written] ? written : expected;
             for (int i = 0; i < 3; i++)
                 foreach (int line in new[] { i + 1, i + 4 })
                 {
                     Swap(line, names[original[i]], names[chosen[i]]);
-                    Swap(line, Type(original[i]), Type(chosen[i]));
+                    Swap(line, Written(line, Type(original[i])), Type(chosen[i]));
                 }
         }
         else

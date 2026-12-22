@@ -28,6 +28,10 @@ internal sealed class NdsProfilesView:UserControl
     private readonly ContentControl _detail=new(){HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch};
     private readonly TextBlock _status=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0)};
     private readonly TextBox _master=new(){MinWidth=220};
+    private readonly ListBox _officialList=new(){BorderThickness=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Stretch};
+    private readonly System.Windows.Controls.TabControl _sourceTabs;
+    private readonly OfficialCatalogState _catalog;
+    private OfficialSelection? _official;
     private ProfileLibraryEntry? _selected;
     private NdsProfilePlan? _plan;
     private bool _syncing,_busy;
@@ -35,11 +39,15 @@ internal sealed class NdsProfilesView:UserControl
     internal NdsRomAnalysisPanel? Analysis{get;private set;}
     internal IReadOnlyList<ProfileLibraryEntry> Entries{get;private set;}=[];
     internal ProfileLibraryEntry? Selected=>_selected;
+    internal IReadOnlyList<OfficialSelection> Officials{get;private set;}=[];
+    internal OfficialSelection? CurrentOfficial=>_official;
+    internal System.Windows.Controls.TabControl SourceTabs=>_sourceTabs;
+    private ProfileV2Document? Document=>_official?.Document??_selected?.Document;
     internal string StatusText=>_status.Text;
 
-    internal NdsProfilesView(NdsProject project,Action changed,ProfileLibrary? library=null)
+    internal NdsProfilesView(NdsProject project,Action changed,ProfileLibrary? library=null,OfficialCatalogState? officialCatalog=null)
     {
-        _project=project;_changed=changed;_library=library??new ProfileLibrary(ProfileLibrary.DefaultRoot);_game=NdsProfiles.GameOf(project.Identity.Profile.GameCode);
+        _project=project;_changed=changed;_catalog=officialCatalog??OfficialCatalogResources.Current;_library=library??new ProfileLibrary(ProfileLibrary.DefaultRoot);_game=NdsProfiles.GameOf(project.Identity.Profile.GameCode);
         SetResourceReference(BackgroundProperty,"Bg");SetResourceReference(ForegroundProperty,"TextMain");
         var root=new DockPanel{Margin=new Thickness(20,18,20,14)};Content=root;
         var header=new StackPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(header,Dock.Top);root.Children.Add(header);
@@ -55,13 +63,15 @@ internal sealed class NdsProfilesView:UserControl
         var folder=new DockPanel{Margin=new Thickness(0,8,0,0)};DockPanel.SetDock(folder,Dock.Bottom);side.Children.Add(folder);
         var open=Act(null,"Abrir carpeta",()=>{Directory.CreateDirectory(_library.Root);Process.Start(new ProcessStartInfo(_library.Root){UseShellExecute=true});},EditorPresentation.ActionRole.Tertiary,"Abre la carpeta de la biblioteca de perfiles.");DockPanel.SetDock(open,Dock.Right);folder.Children.Add(open);
         var where=Soft("Biblioteca: "+_library.Root);where.FontSize=11;where.TextTrimming=TextTrimming.CharacterEllipsis;where.TextWrapping=TextWrapping.NoWrap;where.ToolTip=_library.Root;where.VerticalAlignment=VerticalAlignment.Center;folder.Children.Add(where);
-        ScrollViewer.SetHorizontalScrollBarVisibility(_list,ScrollBarVisibility.Disabled);_list.SetResourceReference(BackgroundProperty,"ListSurface");_list.SetResourceReference(ForegroundProperty,"TextMain");AutomationProperties.SetName(_list,"Perfiles de la biblioteca");
-        _list.SelectionChanged+=(_,_)=>{if(!_syncing&&_list.SelectedItem is ListBoxItem {Tag:ProfileLibraryEntry entry}){_selected=entry;_plan=null;ShowDetail();}};
-        var mine=Card(EditorPresentation.EmptyState(_list,"Aún no tienes perfiles de "+GameName,"Crea uno desde el historial del proyecto, desde una ROM ya hecha o importa un perfil."));mine.Padding=new Thickness(4);side.Children.Add(mine);
+        AutomationProperties.SetName(_list,"Perfiles de la biblioteca");
+        _list.SelectionChanged+=(_,_)=>{if(!_syncing&&_list.SelectedItem is ListBoxItem {Tag:ProfileLibraryEntry entry}){_official=null;_selected=entry;_plan=null;Clear(_officialList);ShowDetail();}};
+        AutomationProperties.SetName(_officialList,"Perfiles oficiales");
+        _officialList.SelectionChanged+=(_,_)=>{if(!_syncing&&_officialList.SelectedItem is ListBoxItem {Tag:OfficialSelection s})ShowOfficial(s);};
+        _sourceTabs=ProfileSourceTabs.Create(this,_list,"Crea uno desde el historial del proyecto, desde una ROM ya hecha o importa un perfil.",_officialList,_catalog.Catalog is null?"El catálogo oficial no está disponible ("+_catalog.Code+").":null);side.Children.Add(_sourceTabs);
         grid.Children.Add(side);Grid.SetColumn(_detail,2);grid.Children.Add(_detail);
         _status.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");Grid.SetRow(_status,1);Grid.SetColumnSpan(_status,3);grid.Children.Add(_status);
         Unloaded+=(_,_)=>Analysis?.Close();
-        Refresh();ShowDetail();
+        FillOfficials();Refresh();ShowDetail();
     }
     private string GameName=>NdsProfiles.NameOf(_game);
 
@@ -82,27 +92,88 @@ internal sealed class NdsProfilesView:UserControl
         finally{_syncing=false;}
     }
 
+    private void Clear(ListBox list){_syncing=true;try{list.SelectedItem=null;}finally{_syncing=false;}}
+    private void FillOfficials()
+    {
+        Officials=OfficialsOf(_catalog,_game);_officialList.Items.Clear();
+        foreach(var s in Officials)_officialList.Items.Add(OfficialItem(s));
+    }
+    /// <summary>The official profiles of a DS game with their default selection, and their list item; the Batch page shows the same ones.</summary>
+    internal static IReadOnlyList<OfficialSelection> OfficialsOf(OfficialCatalogState state,string game)
+    {
+        var list=new List<OfficialSelection>();
+        if(state.Catalog is {} catalog)foreach(var p in catalog.Manifest.Profiles.Where(p=>p.Families.Any(f=>f.Family==game)))try{list.Add(NdsProfiles.Select(catalog,p.Key,game,[]));}catch(OfficialCatalogException){}
+        return list;
+    }
+    internal static ListBoxItem OfficialItem(OfficialSelection s)
+    {
+        var item=new ListBoxItem{Tag=s,Content=new StackPanel{Margin=new Thickness(2,4,2,4),Children={new TextBlock{Text=s.Profile.Name+" ("+s.Profile.Key+")",FontWeight=FontWeights.SemiBold,TextTrimming=TextTrimming.CharacterEllipsis},Soft(s.Selection.Count+" operaciones · "+(s.Reduced?"reducido":"completo"))}}};
+        AutomationProperties.SetName(item,"Perfil oficial "+s.Profile.Name);return item;
+    }
+    /// <summary>Shows an official profile, read-only, with the operations of its add-ons.</summary>
+    internal void ShowOfficial(OfficialSelection s)
+    {
+        if(Busy)return;
+        if(_official?.Profile.Key!=s.Profile.Key)_master.Text="";
+        _official=s;_selected=null;_plan=null;Clear(_list);_sourceTabs.SelectedIndex=1;ShowDetail();
+        _status.Text="Perfil oficial «"+s.Profile.Name+"»"+(s.Addons.Count>0?" con "+string.Join(", ",s.Addons.Select(k=>s.Profile.Addons.First(a=>a.Key==k).Name)):"")+". El proyecto no cambia hasta que lo planifiques y apliques.";
+    }
+    /// <summary>Chooses the add-ons of the official profile shown; a refused combination keeps the selection as it was.</summary>
+    internal void SetAddons(IReadOnlyCollection<string> addons)
+    {
+        if(Busy||_official is not {} s||_catalog.Catalog is not {} catalog)return;
+        try{ShowOfficial(NdsProfiles.Select(catalog,s.Profile.Key,_game,addons));}
+        catch(OfficialCatalogException e){ShowDetail();_status.Text="No se puede usar esa combinación: "+e.Message;}
+    }
+    /// <summary>State, warnings and add-ons of an official profile of a DS game.</summary>
+    internal static void OfficialCards(StackPanel stack,OfficialSelection s,string game,bool enabled,Action<string[]> choose)
+    {
+        foreach(string w in s.Warnings){var warning=new TextBlock{Text="⚠  "+w,FontSize=12.5,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,0)};AutomationProperties.SetName(warning,w);stack.Children.Add(warning);}
+        void Heading(string title){var t=new TextBlock{Text=title,Margin=new Thickness(0,14,0,4)};t.SetResourceReference(StyleProperty,"SectionHeading");stack.Children.Add(t);}
+        Heading("Estado en "+NdsProfiles.NameOf(game));
+        stack.Children.Add(new TextBlock{Text=s.Reduced?"Reducido: en este juego le faltan piezas del perfil.":"Completo: incluye todas las piezas del perfil.",TextWrapping=TextWrapping.Wrap});
+        foreach(string m in s.Family.Missing)stack.Children.Add(Soft("• Falta: "+m,2));
+        var addons=s.Profile.Addons.Where(a=>a.Families.Contains(game)).ToArray();if(addons.Length==0)return;
+        Heading("Complementos");
+        foreach(var a in addons)
+        {
+            string key=a.Key;var box=new System.Windows.Controls.CheckBox{Content=a.Name,IsChecked=s.Addons.Contains(key),IsEnabled=enabled,Margin=new Thickness(0,6,0,2)};AutomationProperties.SetName(box,"Complemento "+a.Name);
+            box.Click+=(_,_)=>choose(box.IsChecked==true?[..s.Addons,key]:[..s.Addons.Where(k=>k!=key)]);stack.Children.Add(box);
+            foreach(string w in a.Warnings)stack.Children.Add(Soft(w,1));
+        }
+    }
+    internal void DuplicateOfficial()
+    {
+        if(_official is not {} s||Busy)return;
+        ShowSaved(_library.Save(NdsProfiles.CopyOf(s,DateTime.UtcNow)));_status.Text="Copia guardada en tu biblioteca con las operaciones elegidas. El perfil oficial no cambia.";
+    }
+
     private void ShowDetail()
     {
-        Analysis?.Close();Analysis=null;
-        if(_selected?.Document is not {} d)
+        Analysis?.Close();Analysis=null;_sourceTabs.IsEnabled=!Busy;
+        if(Document is not {} d)
         {
             var empty=new StackPanel{VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center,MaxWidth=460};
-            empty.Children.Add(new TextBlock{Text="Elige un perfil",FontSize=17,FontWeight=FontWeights.SemiBold});empty.Children.Add(Soft("Selecciona un perfil de la biblioteca para ver sus operaciones y aplicarlo a este proyecto.",4));_detail.Content=Card(empty);return;
+            empty.Children.Add(new TextBlock{Text="Elige un perfil",FontSize=17,FontWeight=FontWeights.SemiBold});empty.Children.Add(Soft("Selecciona un perfil de tu biblioteca o uno oficial para ver sus operaciones y aplicarlo a este proyecto.",4));_detail.Content=Card(empty);return;
         }
-        var stack=new StackPanel();stack.Children.Add(new TextBlock{Text=d.Name,FontSize=20,FontWeight=FontWeights.SemiBold,TextTrimming=TextTrimming.CharacterEllipsis});
+        var stack=new StackPanel();var title=new DockPanel();var badge=Soft(_official is null?"En la biblioteca":"Oficial · solo lectura");badge.FontSize=11.5;badge.VerticalAlignment=VerticalAlignment.Center;DockPanel.SetDock(badge,Dock.Right);title.Children.Add(badge);
+        title.Children.Add(new TextBlock{Text=d.Name,FontSize=20,FontWeight=FontWeights.SemiBold,TextTrimming=TextTrimming.CharacterEllipsis});stack.Children.Add(title);
         if(!string.IsNullOrWhiteSpace(d.Description))stack.Children.Add(Soft(d.Description,4));
         bool fixedSeed=d.Seed.Policy==ProfileV2.Fixed;stack.Children.Add(Soft("Juego: "+GameName+" · "+(fixedSeed?"semilla fija "+d.Seed.Master:"semilla nueva en cada ejecución"),6));
+        if(_official is not null)OfficialCards(stack,_official,_game,!Busy,SetAddons);
         var ops=new StackPanel{Margin=new Thickness(0,12,0,0)};ops.Children.Add(new TextBlock{Text="Operaciones",Style=(Style)FindResource("SectionHeading"),Margin=new Thickness(0,0,0,4)});
-        foreach(var (o,i) in d.Operations.Select((o,i)=>(o,i)))ops.Children.Add(new TextBlock{Text=(i+1)+". "+o.Title,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,2,0,2)});
+        foreach(var (o,i) in d.Operations.Where(o=>_official is null||_official.Selection.Contains(o.Id)).Select((o,i)=>(o,i)))ops.Children.Add(new TextBlock{Text=(i+1)+". "+o.Title,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,2,0,2)});
         stack.Children.Add(ops);
         var seed=new StackPanel{Margin=new Thickness(0,14,0,0)};seed.Children.Add(new TextBlock{Text=fixedSeed?"Semilla maestra fija del perfil":"Semilla maestra · vacía = nueva",Margin=new Thickness(0,0,0,5)});
         _master.Text=fixedSeed?d.Seed.Master??"":_master.Text;_master.IsEnabled=!fixedSeed;AutomationProperties.SetName(_master,"Semilla maestra del perfil");(_master.Parent as Panel)?.Children.Remove(_master);_master.HorizontalAlignment=HorizontalAlignment.Left;seed.Children.Add(_master);stack.Children.Add(seed);
         var actions=new WrapPanel{Margin=new Thickness(0,14,0,0)};stack.Children.Add(actions);
         Act(actions,"Planificar",()=>_=PlanAsync(),EditorPresentation.ActionRole.Primary,"Prepara el resultado sobre una copia, sin tocar el proyecto.").IsEnabled=!Busy;
         Act(actions,"Aplicar al proyecto",Apply,EditorPresentation.ActionRole.Primary,"Aplica el plan preparado. Cada operación queda en el historial.").IsEnabled=_plan is not null&&!Busy;
-        Act(actions,"Exportar…",Export,tip:"Guarda una copia del perfil en otra carpeta.");Act(actions,"Retirar de la biblioteca…",Remove,EditorPresentation.ActionRole.Tertiary).IsEnabled=!Busy;
+        if(_official is not null)Act(actions,"Duplicar para editar",DuplicateOfficial,tip:"Guarda en tu biblioteca una copia con las operaciones y los complementos elegidos. El perfil oficial no cambia.").IsEnabled=!Busy;
+        Act(actions,"Exportar…",Export,tip:"Guarda una copia del perfil en otra carpeta.");
+        if(_official is null)Act(actions,"Retirar de la biblioteca…",Remove,EditorPresentation.ActionRole.Tertiary).IsEnabled=!Busy;
         if(_plan is not null)stack.Children.Add(Soft($"Plan listo: {_plan.Operations} operaciones y {_plan.Changes} cambios. Revísalo y pulsa «Aplicar al proyecto».",10));
+        if(_plan is {Levels.Count:>0})stack.Children.Add(Soft("Nivel más alto de cada jefe con este plan:\n"+string.Join("\n",_plan.Levels.Select(l=>"• "+l)),8));
         _detail.Content=Card(new ScrollViewer{Content=stack,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
     }
 
@@ -116,14 +187,14 @@ internal sealed class NdsProfilesView:UserControl
     internal void OpenAnalysis(bool anyBase=false)
     {
         if(Busy)return;
-        _selected=null;_plan=null;_syncing=true;try{_list.SelectedItem=null;}finally{_syncing=false;}
+        _selected=null;_official=null;_plan=null;Clear(_list);Clear(_officialList);
         Analysis?.Close();Analysis=new NdsRomAnalysisPanel(_project,(d,missing)=>
         {
             ShowSaved(_library.Save(d));_status.Text="Perfil creado y guardado en la biblioteca. El proyecto no cambia. Aplícalo sobre el juego sin otros cambios."+(missing>0?" "+missing+" archivos de la ROM tienen cambios que el perfil no puede repetir del todo.":"");
         },anyBase);
         _detail.Content=Card(Analysis);_status.Text="La ROM y el juego limpio solo se leen.";
     }
-    private void ShowSaved(ProfileV2Document doc){_selected=new ProfileLibraryEntry(_library.PathOf(doc),doc,null,DateTime.UtcNow);_plan=null;Refresh();ShowDetail();}
+    private void ShowSaved(ProfileV2Document doc){_official=null;Clear(_officialList);_sourceTabs.SelectedIndex=0;_selected=new ProfileLibraryEntry(_library.PathOf(doc),doc,null,DateTime.UtcNow);_plan=null;Refresh();ShowDetail();}
 
     private void Import()
     {
@@ -134,11 +205,11 @@ internal sealed class NdsProfilesView:UserControl
     }
     internal async Task PlanAsync()
     {
-        if(Busy||_selected?.Document is not {} d)return;
+        if(Busy||Document is not {} d)return;var selection=_official?.Selection;
         ulong master;try{master=d.Seed.Policy==ProfileV2.Fixed?DrSeed.Parse(d.Seed.Master!):string.IsNullOrWhiteSpace(_master.Text)?DrSeed.NewMaster():DrSeed.TryParse(_master.Text.Trim(),out ulong typed)?typed:throw new ArgumentException("Semilla no válida. Escribe una semilla de Definitive Randomizer o deja el campo vacío.");}
         catch(ArgumentException e){_status.Text=e.Message;return;}
         Busy=true;_plan=null;ShowDetail();_status.Text="Planificando sobre una copia…";
-        try{_plan=await Task.Run(()=>NdsProfiles.Plan(_project,d,master));_master.Text=DrSeed.Format(master);_status.Text="Plan preparado con la semilla maestra "+DrSeed.Format(master)+". El proyecto no ha cambiado.";}
+        try{_plan=await Task.Run(()=>NdsProfiles.Plan(_project,d,master,selection));_master.Text=DrSeed.Format(master);_status.Text="Plan preparado con la semilla maestra "+DrSeed.Format(master)+". El proyecto no ha cambiado.";}
         catch(Exception ex)when(ex is not OutOfMemoryException){_status.Text=ex.Message;if(!StudioDialog.AutomatedChecks)StudioDialog.Error(Window.GetWindow(this),"Perfiles",ex.Message);}
         finally{Busy=false;ShowDetail();}
     }
@@ -149,7 +220,7 @@ internal sealed class NdsProfilesView:UserControl
     }
     private void Export()
     {
-        if(_selected?.Document is not {} d)return;
+        if(Document is not {} d)return;
         var picker=new Microsoft.Win32.SaveFileDialog{Filter="Perfil de Definitive Randomizer (*"+ProfileV2.Extension+")|*"+ProfileV2.Extension,FileName="perfil-ds"+ProfileV2.Extension};if(picker.ShowDialog(Window.GetWindow(this))!=true)return;ProfileV2.Save(d,picker.FileName);_status.Text="Perfil exportado.";
     }
     private void Remove()
