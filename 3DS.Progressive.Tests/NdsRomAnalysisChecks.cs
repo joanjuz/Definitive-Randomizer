@@ -14,7 +14,7 @@ internal static class NdsRomAnalysisChecks
         string temp=Path.Combine(Path.GetTempPath(),"nds-analysis-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(temp);
         try
         {
-            Archives(check,reject);Locator(check);
+            Archives(check,reject);Locator(check);Records(check,reject);
             foreach(var (code,bytes) in new[]{("PT",NdsGen4Checks.SyntheticRom(Gen4Profile.All.Single(p=>p.GameCode=="CPUE"),true)),("B",NdsGen5RandomizerChecks.SyntheticBlackRomhack())})Game(temp,code,bytes,check,reject);
             RomAnalysisChecks.Ui(()=>{Panel(temp,check);return Task.CompletedTask;});
         }
@@ -27,6 +27,22 @@ internal static class NdsRomAnalysisChecks
         BinaryPrimitives.WriteUInt32LittleEndian(stale.AsSpan(image+4),12);
         reject(()=>Narc.Read(stale),"NdsNarc_AStaleSizeIsStillAnErrorInAnOriginal");
         var read=Narc.Read(stale,romhack:true);check(read.Files.Count==2&&read.Files[1].Length==8&&read.Write().AsSpan().SequenceEqual(good),"NdsNarc_ARomhackIsReadByItsTableAndWrittenRight");
+    }
+    private static void Records(Action<bool,string> check,Action<Action,string> reject)
+    {
+        foreach(int g in new[]{4,5})
+        {
+            int type=g==5?2:16;string T(string n)=>"NdsRecords_Gen"+g+"_"+n;
+            byte[] Head(int count,int battle){var h=new byte[20];h[3]=(byte)count;h[type]=(byte)battle;return h;}
+            Narc Heads(params byte[][] r)=>Narc.Read(NdsGen5RandomizerChecks.BuildNarc([new byte[20],..r]));
+            var now=Heads(Head(2,2),Head(2,0),Head(1,0));var wanted=Heads(Head(2,0),Head(2,2),Head(1,2));
+            var edits=NdsRecordFields.Differences(g,493,"TrainerData",now,wanted,out int left);
+            check(edits.Count==2&&edits["1:"+type]==0&&edits["2:"+type]==2&&left==1,T("CarriesTheBattleTypeOfTeamsOfTwo"));
+            reject(()=>NdsRecordFields.Write(g,493,"TrainerData",now,"x",new Dictionary<string,int>{["3:"+type]=2}),T("ADoubleBattleNeedsTwo"));
+            // A form's second ability is one the game only gives as a first ability.
+            int second=g==5?25:23;Narc Stats(byte value){var r=Enumerable.Range(0,3).Select(_=>new byte[76]).ToArray();r[1][second-1]=8;r[2][second]=value;return Narc.Read(NdsGen5RandomizerChecks.BuildNarc(r));}
+            check(NdsRecordFields.Differences(g,1,"PokemonStats",Stats(0),Stats(8),out left).Count==1&&left==0&&NdsRecordFields.Differences(g,1,"PokemonStats",Stats(0),Stats(9),out left).Count==0&&left==1,T("AbilitiesAreOneList"));
+        }
     }
     private static void Locator(Action<bool,string> check)
     {
@@ -49,10 +65,10 @@ internal static class NdsRomAnalysisChecks
             // A species: a stat, its ability and its effort values (no editor shows these).
             stats.Files[1][0]=77;stats.Files[1][g5?24:22]=34;stats.Files[1][10]=3;
             // A trainer: another Pokémon, levels and AI; and a new trainer no map of the clean game uses, in another format.
-            int size=teams.Files[1].Length/heads.Files[1][3];teams.Files[1]=[..teams.Files[1],..teams.Files[1][..size]];heads.Files[1][3]++;teams.Files[1][2]=44;heads.Files[1][12]=7;heads.Files.Add(new byte[18]);teams.Files.Add([]);
+            int size=teams.Files[1].Length/heads.Files[1][3];teams.Files[1]=[..teams.Files[1],..teams.Files[1][..size]];heads.Files[1][3]++;teams.Files[1][2]=44;heads.Files[1][12]=7;heads.Files.Add(new byte[18]);teams.Files.Add([]);teams.Files[1]=[..teams.Files[1],9,8,7,6];
             wild.Files[0][g5?10:4]=9;if(g5)wild.Files[0][11]=9;wild.Files[0][0]=33;
             // A list longer than any of the game, another with new levels, and an evolution by level.
-            var entries=Enumerable.Range(0,ends[0]+1).Select(i=>new NdsLearnsetMove(10+i,i<2?1:5+i)).ToArray();sets.Files[1]=NdsLearnsets.Encode(entries,g5?5:4,467);sets.Files[2]=NdsLearnsets.Encode([new(40,7)],g5?5:4,467);
+            var entries=Enumerable.Range(0,ends[0]+1).Select(i=>new NdsLearnsetMove(10+i,i<2?1:5+i)).ToArray();sets.Files[1]=NdsLearnsets.Encode(entries,g5?5:4,467);sets.Files[2]=NdsLearnsets.Encode([new(40,7)],g5?5:4,467);sets.Files[2]=[..sets.Files[2],1,2,3,4];
             evolutions.Files[1][2]=20;moves.Files[5][3]=88;BinaryPrimitives.WriteUInt32LittleEndian(trades.Files[0].AsSpan(g5?4:0),133);
             var files=new Dictionary<string,Narc>{["PokemonStats"]=stats,["TrainerData"]=heads,["TrainerPokemon"]=teams,["WildPokemon"]=wild,["Learnsets"]=sets,["Evolutions"]=evolutions,["Moves"]=moves,["Trades"]=trades};
             rom.Save(hack,files.ToDictionary(f=>rom.File(paths[f.Key]).Id,f=>f.Value.Write()));
@@ -70,6 +86,7 @@ internal static class NdsRomAnalysisChecks
         NdsProfiles.Apply(project,plan);foreach(var (key,wrong,all) in a.Compare(project))check(wrong==0,T("Faithful_"+key)+$" {all-wrong}/{all}");
         // The members a Platinum trainer gains have no Ball capsule, which no editor shows: their bytes are only compared in Gen5.
         foreach(var t in a.CompareTables(project).Where(t=>t.Table is "PokemonStats" or "TrainerData" or "WildPokemon" or "Evolutions" or "Moves"||g5&&t.Table=="TrainerPokemon"))check(t.Different==0,T("FaithfulBytes_"+t.Table)+" "+t.Different);
+        check(a.CompareTables(project).Single(t=>t.Table=="Learnsets").Different==1,T("WhatFollowsTheEndOfAListDoesNotCount"));
         var list=project.ReadLearnset(1);check(list.Count==ends[0]&&list[0].Move==11&&list[^1].Move==10+ends[0],T("ShortensFromTheOldestMoveOfLevelOne"));
         reject(()=>NdsProfiles.Apply(project,plan),T("AnOldPlanIsRefused"));
         string rom2=Path.Combine(temp,code+"-made.nds");project.Export(rom2);using(var exported=NdsProject.Open(rom2,true))check(a.Compare(exported).All(c=>c.Wrong==0),T("ExportedRomHasIt"));
