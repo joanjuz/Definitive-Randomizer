@@ -367,9 +367,17 @@ internal static class ProfileV2Converter
     private static List<string> LocalAssets(ref JsonObject root,Func<string,string,byte[]?> asset)
     {
         var notes=new List<string>();
-        if(root["Assets"] is not JsonArray{Count:>0})return notes;
         root=(JsonObject)root.DeepClone();
-        foreach(var entry in root["Assets"]!.AsArray().OfType<JsonObject>())
+        // DT-P1-01: the templates created in the studio that older recipes only keep as «<receta>.assets/<SHA-256>.bin». The copy goes into the
+        // operation, as saving the recipe does today (AuthoredTemplate.Embed), and only when it is read back with the recorded SHA-256.
+        foreach(var payload in (root["ProgressiveApp"]?["ManualEdits"]?["Operations"] as JsonArray??[]).OfType<JsonObject>()
+            .Where(o=>o["Kind"] is JsonValue k&&k.TryGetValue(out string? kind)&&kind=="authored-template").Select(o=>o["Payload"]).OfType<JsonObject>())
+        {
+            if(payload["Template"] is JsonObject||payload["Asset"]?["Sha256"] is not JsonValue v||!v.TryGetValue(out string? sha)||sha.Length!=64||!sha.All(Uri.IsHexDigit))continue;
+            if(asset(sha+".bin",sha) is not {} bytes||AuthoredTemplate.Portable(bytes,sha) is not {} copy)continue;
+            payload["Template"]=copy;notes.Add("Se incorporó un template creado desde la carpeta de recursos de la receta (mismo SHA-256).");
+        }
+        foreach(var entry in (root["Assets"] as JsonArray??[]).OfType<JsonObject>())
         {
             if(ProfileV2Legacy.ContentFields.Any(f=>entry[f] is not null))continue;
             if(entry["FileName"] is not JsonValue n||!n.TryGetValue(out string? name)||entry["Sha256"] is not JsonValue h||!h.TryGetValue(out string? sha)||

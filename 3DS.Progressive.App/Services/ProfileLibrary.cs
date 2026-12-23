@@ -81,7 +81,9 @@ internal sealed class ProfileLibrary(string root)
     internal static ProfileImport ImportFile(string path,string family,DateTime utcNow,string? name=null)
     {
         string folder=System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!;
-        string[] folders=[folder,System.IO.Path.Combine(folder,"custom_balance_templates"),System.IO.Path.Combine(folder,"Templates")];
+        string[] folders=[folder,System.IO.Path.Combine(folder,"custom_balance_templates"),System.IO.Path.Combine(folder,"Templates"),
+            // The resource folders recipes are saved with; every file is only used with its exact SHA-256.
+            ..Directory.EnumerateDirectories(folder,"*.assets")];
         byte[]? Asset(string file,string sha)=>OptionalTemplates.FindAsset(folders,file,sha) is {} found&&OptionalTemplates.Sha256(found).Equals(sha,StringComparison.OrdinalIgnoreCase)?File.ReadAllBytes(found):null;
         return Import(File.ReadAllBytes(path),family,utcNow,name,Asset);
     }

@@ -192,8 +192,17 @@ internal sealed class NdsRomAnalysis:IDisposable
         foreach(string key in made.TablePaths.Keys)
         {
             var a=made.Table(key).Files;var b=Hack.Table(key).Files;int n=Math.Max(a.Count,b.Count),different=0;
-            for(int i=0;i<n;i++)if(i>=a.Count||i>=b.Count||!a[i].AsSpan().SequenceEqual(b[i]))different++;
+            var headsA=key=="TrainerPokemon"?made.Table("TrainerData").Files:null;var headsB=headsA is null?null:Hack.Table("TrainerData").Files;
+            for(int i=0;i<n;i++)if(i>=a.Count||i>=b.Count||!a[i].AsSpan().SequenceEqual(b[i])&&!Read(made,key,a[i],headsA,i).SequenceEqual(Read(Hack,key,b[i],headsB,i)))different++;
             yield return (key,different,n);
+        }
+        // Tools leave old data or padding after what the game reads: the members of a team, a list up to its end mark, and zeros at the end.
+        static ReadOnlySpan<byte> Read(NdsProject p,string key,byte[] record,IReadOnlyList<byte[]>? heads,int index)
+        {
+            int length=record.Length;
+            if(heads is not null&&index<heads.Count&&heads[index].Length>3)length=Math.Min(length,heads[index][3]*p.TeamMemberSize(heads[index][0]));
+            if(key=="Learnsets"){int step=p.Generation==5?4:2;for(int at=0;at+2<=length;at+=step)if(record[at]==0xFF&&record[at+1]==0xFF){length=at;break;}}
+            return record.AsSpan(0,length).TrimEnd((byte)0);
         }
     }
 

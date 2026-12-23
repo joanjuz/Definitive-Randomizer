@@ -62,7 +62,7 @@ Encima de la biblioteca, la sección **Oficiales** lista los perfiles del catál
 - Los requisitos que solo `Capabilities` puede responder (parches o capacidades no implicados por el tipo) bloquean el plan (`requirement-unverifiable`). El gestor no los confirma por el usuario; la operación se puede desmarcar.
 - El Batch desde un perfil está en Batch ROM Builder ([BATCH_PERFILES.md](BATCH_PERFILES.md)), no en el gestor.
 - Tras aplicar, el proyecto se recarga como tras un Global Template, y el borrador sin guardar se conserva en memoria.
-- Los templates creados que una receta anterior guarda solo en su carpeta `<receta>.assets` no se incorporan al importarla. Aparecen como omisión «Templates creados cuyo contenido no está incorporado» y la cobertura queda parcial. La receta clásica sí los usa.
+- Los templates creados que una receta anterior guarda solo en una carpeta `.assets` junto a ella se incorporan al importarla si el archivo tiene el SHA-256 registrado. Si falta o es otro, aparecen como omisión «Templates creados cuyo contenido no está incorporado» y la cobertura queda parcial.
 
 ## Datos de versiones anteriores
 

@@ -4,6 +4,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace pk3DS.Core.NDS;
 
@@ -25,6 +26,30 @@ public sealed record NdsTweakOptions
     public bool DisableLowHpMusic { get; init; }
     /// <summary>Pickup finds random items, chosen with <see cref="Seed"/>.</summary>
     public bool RandomPickupItems { get; init; }
+    /// <summary>New type chart (after <see cref="UpdateTypeEffectiveness"/>), chosen with <see cref="Seed"/> when it is random.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public NdsTypeChartMode TypeChart { get; init; }
+    /// <summary>With the inverse chart: as many immunities as the original has, among what now resists.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool InverseImmunities { get; init; }
+    /// <summary>Gen4 only: TMs are not used up (as in Gen5), and HM moves can be forgotten like any other.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ReusableTms { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ForgettableHms { get; init; }
+    /// <summary>Gen4 only: HP and EXP bars move twice as fast.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool FasterBars { get; init; }
+    /// <summary>Gen4 only: "BULBASAUR" → "Bulbasaur".</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool LowerCaseNames { get; init; }
+    /// <summary>Platinum and HeartGold: Rotom's forms take the types they have from Gen5 on.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RotomTypes { get; init; }
+    /// <summary>Every egg hatches after its first cycle.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool FastEggHatching { get; init; }
+    /// <summary>Defeated Pokémon give no effort values.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoEvYields { get; init; }
+    /// <summary>Prices by what each item is worth, for shops with random products.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BalancedPrices { get; init; }
+    /// <summary>Rare Candy costs 10 and takes the place of the last ordinary product of every shop with ordinary products.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool CheapRareCandy { get; init; }
+    /// <summary>Gen5 only: the Lucky Egg the story gives becomes an ordinary item.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoFreeLuckyEgg { get; init; }
+    [JsonIgnore] public bool NeedsSeed => RandomPickupItems || InverseImmunities || TypeChart > NdsTypeChartMode.Inverse;
     public uint Seed { get; init; }
 }
 
@@ -51,12 +76,16 @@ public static class NdsTweaks
 
     public static Gen5RandomizerResult Apply(Gen4Data data, NdsTweakOptions options)
     {
-        if ((options.FastestText || options.RunWithoutRunningShoes) && Problem(data) is { } problem)
+        if ((options.FastestText || options.RunWithoutRunningShoes || options.ReusableTms || options.ForgettableHms || options.CheapRareCandy) && Problem(data) is { } problem)
             throw new ArgumentException("Ajustes no disponibles: " + problem + ".", nameof(options));
         if (options.DisableLowHpMusic)
             throw new ArgumentException("Quitar la música de PS bajos solo está disponible en Negro, Blanco y Blanco 2.", nameof(options));
         if (options.FastDistortionWorld && data.Profile.Kind != Gen4Kind.Platinum)
             throw new ArgumentException("El Mundo Distorsión rápido solo existe en Platino.", nameof(options));
+        if (options.NoFreeLuckyEgg)
+            throw new ArgumentException("Solo Negro, Blanco y Blanco 2 regalan el Huevo Suerte.", nameof(options));
+        if (options.RotomTypes && data.Profile.Kind == Gen4Kind.DiamondPearl)
+            throw new ArgumentException("Diamante no tiene las formas de Rotom.", nameof(options));
         var changes = new List<Gen5Change>();
         byte[]? arm9 = null;
         var scripts = new Lazy<Narc>(() => data.CopyNarc(Gen4Profile.Scripts));
@@ -118,16 +147,192 @@ public static class NdsTweaks
             changes.AddRange(Pickup(overlay, Gen4Data.FindUnique(original, Convert.FromHexString("110012001A000300"), "la tabla de Recogida"), 18, options.Seed, "common"));
             changes.AddRange(Pickup(overlay, Gen4Data.FindUnique(original, Convert.FromHexString("19005C00DD00"), "la tabla de Recogida rara"), 11, options.Seed, "rare"));
         }
+        ChangeChart(4, options, Battle, () => data.OriginalOverlay(battle), () => data.Text(data.Profile.TypeNamesText), changes);
+        if (options.FasterBars)
+        {
+            // Twice the step of the HP bar, of the EXP bar and of both when they are short (UPR-FVX patchFasterBars).
+            byte[] overlay = Battle(), original = data.OriginalOverlay(battle);
+            Replace(overlay, original, "0CD106200090", 6, [0x01], [0x02], "la barra de PS");
+            Replace(overlay, original, "011C00D101212E6C", 8, [0x30, 0x1C], [0xB0, 0x19], "la barra de experiencia");
+            Replace(overlay, original, "70BD90421DDA", 6, [0x00], [0x40], "las barras cortas");
+            changes.Add(new Gen5Change("Ajustes · Barras de PS y experiencia rápidas", "Bytes del overlay", 0, 4));
+        }
+        if (options.ReusableTms)
+        {
+            // bne → b over the code that takes the TM away (UPR-FVX, method by Mikelan98).
+            arm9 ??= data.Arm9();
+            ReplaceAt(arm9, data.OriginalArm9(), data.Profile.ReusableTmOffset, [0xD1], [0xE0], "el gasto de las MT");
+            changes.Add(new Gen5Change("Ajustes · MT reutilizables", "Bytes del ARM9", 0, 1));
+        }
+        if (options.ForgettableHms)
+        {
+            // The call that asks whether a move is an HM becomes "nop; mov r0, #0", in battle and outside it (UPR-FVX, method by AdAstra).
+            arm9 ??= data.Arm9();
+            int summary = data.Profile.SummaryOverlay;
+            byte[] overlay = overlays.TryGetValue(summary, out var o) ? o : overlays[summary] = data.ReadOverlay(summary);
+            Forget(overlay, data.OriginalOverlay(summary), data.Profile.HmBattleOffset);
+            foreach (int at in data.Profile.HmFieldOffsets)
+                Forget(arm9, data.OriginalArm9(), at);
+            changes.Add(new Gen5Change("Ajustes · Movimientos de MO olvidables", "Lugares del código", 0, 1 + data.Profile.HmFieldOffsets.Count));
+
+            static void Forget(byte[] code, byte[] original, int at)
+            {
+                // bl (two halfwords F000-F7FF, F800-FFFF) followed by cmp r0, #1.
+                if (original[at + 1] >> 3 != 0x1E || original[at + 3] >> 3 != 0x1F || original[at + 4] != 1 || original[at + 5] != 0x28)
+                    throw new InvalidDataException("La comprobación de las MO no está donde se espera.");
+                ReplaceAt(code, original, at, original[at..(at + 4)], [0xC0, 0x46, 0x00, 0x20], "la comprobación de las MO");
+            }
+        }
         var files = new Dictionary<string, byte[]>();
         if (scripts.IsValueCreated)
             files[data.PathOf(Gen4Profile.Scripts)] = scripts.Value.Write();
-        return new Gen5RandomizerResult(files, changes, overlays) { Arm9 = arm9, RecompressOverlays = overlays.Keys.ToHashSet() };
+        if (options.LowerCaseNames)
+        {
+            var text = data.CopyNarc(Gen4Profile.Text);
+            int file = data.Profile.SpeciesNamesText;
+            var names = Gen4Text.Read(text.Files[file]);
+            var edited = names.Select((n, i) => (i, Name: Capitalized(n))).Where(n => n.Name != names[n.i]).ToDictionary(n => n.i, n => n.Name);
+            if (edited.Count > 0)
+            {
+                text.Files[file] = Gen4Text.Replace(text.Files[file], edited);
+                files[data.PathOf(Gen4Profile.Text)] = text.Write();
+            }
+            changes.Add(new Gen5Change("Ajustes · Nombres en minúsculas", "Nombres", 0, edited.Count));
+        }
+        Species(4, options, () => data.CopyNarc(Gen4Profile.PokemonStats), data.PathOf(Gen4Profile.PokemonStats), files, changes);
+        Prices(4, data.Profile.Kind == Gen4Kind.DiamondPearl, options, () => data.CopyNarc(Gen4Profile.ItemData), () => data.PathOf(Gen4Profile.ItemData), files, changes);
+        var result = new Gen5RandomizerResult(files, changes, overlays) { Arm9 = arm9, RecompressOverlays = overlays.Keys.ToHashSet() };
+        return options.CheapRareCandy ? WithCandy(result, NdsCells.Read(data, NdsSection.Shops), Gen4Randomizer.IsMovableItem, edits => NdsCells.Write(data.WithDraft(files, overlays, arm9), NdsSection.Shops, edits)) : result;
+    }
+
+    private static void ChangeChart(int generation, NdsTweakOptions options, Func<byte[]> overlay, Func<byte[]> original, Func<IReadOnlyList<string>> names, List<Gen5Change> changes)
+    {
+        if (options.TypeChart == NdsTypeChartMode.Keep)
+            return;
+        byte[] code = overlay(), clean = original();
+        var before = NdsTypeChart.Read(generation, code, clean);
+        var after = before.With(options.TypeChart, options.Seed, options.InverseImmunities);
+        after.Write(generation, code, clean);
+        changes.AddRange(before.Changes(after, names()));
+    }
+
+    // Rotom's forms after the last species: heat, wash, frost, fan and mow, with the internal types of Gen4.
+    private static readonly (int Record, byte Type)[] RotomForms = [(503, 10), (504, 11), (505, 15), (506, 2), (507, 12)];
+
+    // Data of every species and form: egg cycles, effort and Rotom's types.
+    private static void Species(int generation, NdsTweakOptions options, Func<Narc> copy, string path, Dictionary<string, byte[]> files, List<Gen5Change> changes)
+    {
+        if (!options.FastEggHatching && !options.NoEvYields && !options.RotomTypes)
+            return;
+        var stats = copy();
+        int eggs = 0, efforts = 0, cycles = generation == 5 ? 19 : 17;
+        for (int i = 1; i < stats.Files.Count; i++)
+        {
+            byte[] record = stats.Files[i];
+            if (record.Length <= cycles)
+                continue;
+            if (options.FastEggHatching && record[cycles] > 1)
+            {
+                record[cycles] = 1;
+                eggs++;
+            }
+            // Six values of two bits; the rest of the word is something else.
+            int effort = BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(10));
+            if (options.NoEvYields && (effort & 0xFFF) != 0)
+            {
+                BinaryPrimitives.WriteUInt16LittleEndian(record.AsSpan(10), (ushort)(effort & 0xF000));
+                efforts++;
+            }
+        }
+        if (options.FastEggHatching)
+            changes.Add(new Gen5Change("Ajustes · Eclosión rápida", "Especies y formas", 0, eggs));
+        if (options.NoEvYields)
+            changes.Add(new Gen5Change("Ajustes · Sin puntos de esfuerzo", "Especies y formas", 0, efforts));
+        if (options.RotomTypes)
+            foreach (var (record, type) in RotomForms)
+            {
+                if (record >= stats.Files.Count)
+                    throw new InvalidDataException("La tabla de Pokémon no tiene las formas de Rotom.");
+                changes.Add(new Gen5Change("Ajustes · Tipos de las formas de Rotom · registro " + record, "Tipo 2", stats.Files[record][7], type));
+                stats.Files[record][7] = type;
+            }
+        files[path] = stats.Write();
+    }
+
+    private const int RareCandy = 50, CandyPrice = 10;
+
+    // The first two bytes of an item's record are its price (Gen5 stores tens).
+    private static void Prices(int generation, bool diamond, NdsTweakOptions options, Func<Narc> copy, Func<string> path, Dictionary<string, byte[]> files, List<Gen5Change> changes)
+    {
+        if (!options.BalancedPrices && !options.CheapRareCandy)
+            return;
+        var prices = new Dictionary<int, int>(options.BalancedPrices ? generation == 5 ? NdsItemPrices.Gen5 : NdsItemPrices.Gen4 : new Dictionary<int, int>());
+        if (options.CheapRareCandy)
+            prices[RareCandy] = CandyPrice;
+        var items = copy();
+        int scale = generation == 5 ? 10 : 1, changed = 0;
+        foreach (var (item, price) in prices)
+        {
+            int record = NdsItemPrices.Record(generation, diamond, item);
+            if (record < 0 || record >= items.Files.Count || items.Files[record].Length < 2)
+                continue;
+            int before = BinaryPrimitives.ReadUInt16LittleEndian(items.Files[record]);
+            if (before == price / scale)
+                continue;
+            BinaryPrimitives.WriteUInt16LittleEndian(items.Files[record], (ushort)(price / scale));
+            changed++;
+            if (item == RareCandy)
+                changes.Add(new Gen5Change("Ajustes · Precio del Caramelo Raro", "Precio", before * scale, price));
+        }
+        if (options.BalancedPrices)
+            changes.Add(new Gen5Change("Ajustes · Precios equilibrados", "Objetos", 0, changed));
+        files[path()] = items.Write();
+    }
+
+    private static Gen5RandomizerResult WithCandy(Gen5RandomizerResult result, IReadOnlyList<NdsCell> shops, Func<int, bool> ordinary, Func<IReadOnlyDictionary<string, int>, Gen5RandomizerResult> write)
+    {
+        var edits = shops.GroupBy(c => c.Entry).Where(g => g.All(c => c.Value != RareCandy) && g.Any(c => ordinary(c.Value))
+            // Fixed lists sell machines, prizes or battle points; only the marts with Poké Balls or Potions take it.
+            && (!g.First().EntryName.EndsWith("fija", StringComparison.Ordinal) || g.Any(c => c.Value is 4 or 17))).ToDictionary(g => g.Last(c => ordinary(c.Value)).Key, _ => RareCandy);
+        var sold = write(edits);
+        var files = new Dictionary<string, byte[]>(result.Files);
+        foreach (var (path, bytes) in sold.Files)
+            files[path] = bytes;
+        var overlays = new Dictionary<int, byte[]>(result.Overlays);
+        foreach (var (id, bytes) in sold.Overlays)
+            overlays[id] = bytes;
+        return new Gen5RandomizerResult(files, [.. result.Changes, .. sold.Changes], overlays) { Arm9 = sold.Arm9 ?? result.Arm9, RecompressOverlays = overlays.Keys.ToHashSet() };
+    }
+
+    private static string Capitalized(string name)
+    {
+        // "[PK]"-style codes are not letters of the name.
+        if (name.Contains('[') || name.Contains('{') || name.Contains('\\'))
+            return name;
+        var letters = name.ToCharArray();
+        for (int i = 1; i < letters.Length; i++)
+            if (char.IsLetter(letters[i - 1]) || letters[i - 1] is '\'' or '’')
+                letters[i] = char.ToLowerInvariant(letters[i]);
+        return new string(letters);
+    }
+
+    // Bytes that follow a code pattern found once in the original.
+    private static void Replace(byte[] code, byte[] original, string prefix, int skip, byte[] before, byte[] after, string what) =>
+        ReplaceAt(code, original, Gen4Data.FindUnique(original, Convert.FromHexString(prefix), what) + skip, before, after, what);
+
+    private static void ReplaceAt(byte[] code, byte[] original, int at, byte[] before, byte[] after, string what)
+    {
+        if (at <= 0 || !original.AsSpan(at, before.Length).SequenceEqual(before))
+            throw new InvalidDataException($"El código no tiene lo esperado en {what}.");
+        if (!code.AsSpan(at, before.Length).SequenceEqual(before))
+            throw new InvalidDataException($"Ese ajuste ya está aplicado ({what}).");
+        after.CopyTo(code, at);
     }
 
     /// <summary>Black, White and White 2: tweaks in overlays only (their ARM9 is DSi and never modified).</summary>
     public static Gen5RandomizerResult Apply(Gen5Data data, NdsTweakOptions options)
     {
-        if (options.FastestText || options.NationalDexAtStart || options.FastDistortionWorld)
+        if (options.FastestText || options.NationalDexAtStart || options.FastDistortionWorld || options.ReusableTms || options.ForgettableHms || options.FasterBars || options.LowerCaseNames || options.RotomTypes)
             throw new ArgumentException("Negro, Blanco y Blanco 2 no admiten ese ajuste: está en el ARM9 DSi o en el script de los iniciales.", nameof(options));
         var overlays = new Dictionary<int, byte[]>();
         var changes = new List<Gen5Change>();
@@ -173,7 +378,29 @@ public static class NdsTweaks
         if (options.RandomPickupItems)
             changes.AddRange(Pickup(Overlay(p.PickupOverlay), Gen4Data.FindUnique(data.OriginalOverlay(p.PickupOverlay), Convert.FromHexString("19005C00DD00"), "la tabla de Recogida"),
                 29, options.Seed, "items"));
-        return new Gen5RandomizerResult(new Dictionary<string, byte[]>(), changes, overlays) { RecompressOverlays = overlays.Keys.ToHashSet() };
+        ChangeChart(5, options, () => Overlay(p.BattleOverlay), () => data.OriginalOverlay(p.BattleOverlay), () => data.Text(p.TypeNamesText), changes);
+        var files = new Dictionary<string, byte[]>();
+        if (options.NoFreeLuckyEgg)
+        {
+            // "Set variable 0x8000 to item 231" in the gift script: once in Black/White, twice in the sequels; Gooey Mulch instead (UPR-ZX removeFreeLuckyEgg).
+            var scripts = data.CopyNarc(Gen5Profile.Scripts);
+            byte[] gift = scripts.Files[p.LuckyEggScript], code = [0x2A, 0x00, 0x00, 0x80, 0xE7, 0x00];
+            int found = 0;
+            for (int at = 0; at + code.Length <= gift.Length; at++)
+                if (gift.AsSpan(at, code.Length).SequenceEqual(code))
+                {
+                    gift[at + 4] = 98;
+                    found++;
+                }
+            if (found != (p.Sequel ? 2 : 1))
+                throw new InvalidDataException("El regalo del Huevo Suerte ya se cambió o no está en su script.");
+            files[data.PathOf(Gen5Profile.Scripts)] = scripts.Write();
+            changes.Add(new Gen5Change("Ajustes · Sin Huevo Suerte gratis", "Objeto", 231, 98));
+        }
+        Species(5, options, () => data.CopyNarc(Gen5Profile.PokemonStats), data.PathOf(Gen5Profile.PokemonStats), files, changes);
+        Prices(5, false, options, () => data.CopyNarc(Gen5Profile.ItemData), () => data.PathOf(Gen5Profile.ItemData), files, changes);
+        var result = new Gen5RandomizerResult(files, changes, overlays) { RecompressOverlays = overlays.Keys.ToHashSet() };
+        return options.CheapRareCandy ? WithCandy(result, NdsCells.Read(data, NdsSection.Shops), Gen5Randomizer.IsMovableItem, edits => NdsCells.Write(data.WithDraft(files, overlays), NdsSection.Shops, edits)) : result;
     }
 
     // Offset of a code pattern found once in the original binary; its first <paramref name="patched"/> bytes must still be the

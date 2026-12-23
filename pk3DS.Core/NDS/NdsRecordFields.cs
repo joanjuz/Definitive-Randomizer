@@ -18,6 +18,19 @@ public static class NdsRecordFields
 
     private static bool In(int value, params int[] list) => Array.IndexOf(list, value) >= 0;
 
+    private static int BattleType(int generation) => generation == 5 ? 2 : 16;
+
+    /// <summary>Columns that hold the same kind of value: a value used by any of them is one the game knows.</summary>
+    private static int[] Column(int generation, string table, int offset)
+    {
+        int[][] kinds = table != Gen5Profile.PokemonStats ? [] : generation == 5 ? [[6, 7], [22, 23], [24, 25, 26]] : [[6, 7], [20, 21], [22, 23]];
+        return kinds.FirstOrDefault(k => k.Contains(offset)) ?? [offset];
+    }
+
+    // Anything but a single battle needs two Pokémon (byte 3 is the size of the team in both generations).
+    private static bool Fits(int generation, string table, byte[] record, int offset, int value) =>
+        table != Gen5Profile.TrainerData || offset != BattleType(generation) || value == 0 || record[3] >= 2;
+
     /// <summary>Whether the byte may change; <paramref name="closed"/> when only values already in that column are valid.</summary>
     private static bool Allowed(int generation, int maxSpecies, string table, int record, int offset, out bool closed)
     {
@@ -39,7 +52,8 @@ public static class NdsRecordFields
             case Gen5Profile.Trades:
                 return !g5 && offset is (>= 4 and < 0x3C) or (>= 0x40 and < 0x4C);
             case Gen5Profile.TrainerData:
-                return offset is >= 12 and < 16;
+                closed = offset == BattleType(generation);
+                return closed || offset is >= 12 and < 16;
             case Gen5Profile.WildPokemon:
                 return true;
             default:
@@ -65,7 +79,7 @@ public static class NdsRecordFields
             for (int at = 0; at < Math.Min(a.Length, b.Length); at++)
                 if (a[at] != b[at])
                 {
-                    if (Allowed(generation, maxSpecies, table, record, at, out bool closed) && (!closed || Used(current, at, b[at])))
+                    if (Allowed(generation, maxSpecies, table, record, at, out bool closed) && (!closed || Used(current, Column(generation, table, at), b[at])) && Fits(generation, table, a, at, b[at]))
                         edits[record + ":" + at] = b[at];
                     else
                         rest = true;
@@ -76,7 +90,7 @@ public static class NdsRecordFields
         return edits;
     }
 
-    private static bool Used(Narc table, int offset, byte value) => table.Files.Any(f => offset < f.Length && f[offset] == value);
+    private static bool Used(Narc table, int[] column, byte value) => table.Files.Any(f => column.Any(at => at < f.Length && f[at] == value));
 
     public static Gen5RandomizerResult Write(int generation, int maxSpecies, string table, Narc current, string path, IReadOnlyDictionary<string, int> edits)
     {
@@ -94,10 +108,12 @@ public static class NdsRecordFields
             if (closed)
             {
                 if (!columns.TryGetValue(at, out var used))
-                    columns[at] = used = current.Files.Where(f => at < f.Length).Select(f => f[at]).ToHashSet();
+                    columns[at] = used = Column(generation, table, at).SelectMany(o => current.Files.Where(f => o < f.Length).Select(f => f[o])).ToHashSet();
                 if (!used.Contains((byte)value))
                     throw new ArgumentException($"{table} · {key}: el juego no usa el valor {value} en ese campo.");
             }
+            if (!Fits(generation, table, current.Files[record], at, value))
+                throw new ArgumentException($"{table} · {key}: ese tipo de combate necesita al menos dos Pokémon.");
             writes.Add((record, at, (byte)value));
         }
         foreach (var (record, at, value) in writes)

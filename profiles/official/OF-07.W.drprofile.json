@@ -4,12 +4,12 @@
   "id": "845c2ed1-698e-882a-b938-cd80297bcd9f",
   "name": "Chaos Randomizer",
   "author": "Definitive Randomizer",
-  "description": "Perfil oficial OF-07 (Blanco). Todo aleatorio: tipos de los movimientos, estad\u00EDsticas, tipos, habilidades y compatibilidades de los Pok\u00E9mon, evoluciones, movimientos por nivel y huevo, iniciales, salvajes, est\u00E1ticos, intercambios, entrenadores, tiendas y objetos del suelo. Semilla nueva en cada ejecuci\u00F3n.",
+  "description": "Perfil oficial OF-07 (Blanco). Todo aleatorio: tipos y categor\u00EDas de los movimientos, estad\u00EDsticas, tipos, habilidades y compatibilidades de los Pok\u00E9mon, evoluciones, movimientos por nivel y huevo, iniciales, salvajes, est\u00E1ticos, intercambios, entrenadores, tiendas y objetos del suelo. Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-22T00:00:00Z",
   "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of11"
+    "version": "2026.12-of12"
   },
   "target": {
     "platform": "nds",
@@ -24,7 +24,8 @@
     "algorithms": {
       "nds.data": 1,
       "nds.species": 1,
-      "nds.trainers": 1
+      "nds.trainers": 1,
+      "nds.tweaks": 1
     }
   },
   "seed": {
@@ -36,12 +37,12 @@
       "id": "3f770aff-9bfe-8193-b13d-2904c6828c82",
       "type": "nds.data",
       "algo": "nds.data@1",
-      "title": "Tipo de los movimientos",
+      "title": "Tipo y categor\u00EDa de los movimientos",
       "config": {
         "parameters": {
           "Kind": "Data",
           "Section": "Moves",
-          "Action": "Tipo de los movimientos",
+          "Action": "Tipo y categor\u00EDa de los movimientos",
           "Options": {
             "Seed": 0,
             "Stats": "Keep",
@@ -94,6 +95,7 @@
             "RandomTmMoves": false,
             "RandomTutorMoves": false,
             "KeepFieldMoves": true,
+            "MoveCategories": true,
             "Scope": null
           }
         }
@@ -113,7 +115,7 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "B1F709E53307AC0B9507A2214EFA69CCF27AA107034E1893F7DFD7F5D18D3E71"
+      "fingerprint": "2C0D8749E6B7DC8A54246F9ABBE259611D92EBB99626484C4D8F18568DBB3ED3"
     },
     {
       "id": "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
@@ -1321,6 +1323,45 @@
         "potential": "seeded"
       },
       "fingerprint": "F344D3F6D8BB70A784C860BA1E5D959440DC724C23F2ADFB30C40BF8E2A742C8"
+    },
+    {
+      "id": "d38a8278-2c20-806d-9fdd-ec5a7601c4c1",
+      "type": "nds.tweaks",
+      "algo": "nds.tweaks@1",
+      "title": "Tabla de tipos inversa",
+      "config": {
+        "parameters": {
+          "Kind": "Tweaks",
+          "Options": {
+            "FastestText": false,
+            "NationalDexAtStart": false,
+            "RunWithoutRunningShoes": false,
+            "FastDistortionWorld": false,
+            "UpdateTypeEffectiveness": false,
+            "GuaranteedCatch": false,
+            "DisableLowHpMusic": false,
+            "RandomPickupItems": false,
+            "TypeChart": "Inverse",
+            "Seed": 0
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "DAB660EDEB869B04B45782A72DEF66AA99A217BDBE987A8951679EF194B1E2BE"
     }
   ],
   "embedded": {},
@@ -1337,7 +1378,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "05F344A83607D65B83AA252495584DE258552781E9F0E5C53446E4DD2DEF57B4",
-    "documentSha256": "7EE9179DD6965CCABE24B03DCD2CD06FA4E633E1A20162DA3C19F78909E56B7F"
+    "operationsSha256": "F24B65EC1A85F4C849D1A1FF7ACAF54B545A00AD70F7490F83495E59197D41B0",
+    "documentSha256": "C261908E65144B7AF1881D52AEAEA6F65A4DB995ED0244E0976F317F78EBD4FD"
   }
 }

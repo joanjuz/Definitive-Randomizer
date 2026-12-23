@@ -183,7 +183,7 @@ internal static class ProfileIntegrationChecks
             var other=Packaged("otro",new string('E',64),otherBeside:true);
             check(Missing(other.Document).SequenceEqual(["dependency:moves_gen7.csv"])&&other.Document.Embedded.Count==0,"Assets_OptionalPackageNeverReplacesADifferentFile");
 
-            // Known limit: a created template kept only in the recipe's «.assets» folder is not incorporated; it stays a visible omission.
+            // A created template whose file is not where the recipe says (or is another one) stays a visible omission.
             string authoredDir=Path.Combine(folder,"creado");Directory.CreateDirectory(Path.Combine(authoredDir,"receta.assets"));
             File.WriteAllText(Path.Combine(authoredDir,"receta.assets","creado.csv"),csv);
             template.SetSection("Assets",new JsonArray());
@@ -193,7 +193,21 @@ internal static class ProfileIntegrationChecks
             var authored=ProfileLibrary.ImportFile(authoredRecipe,"USUM",Now);
             var omissions=authored.Document.Coverage.Omitted.Concat(authored.Document.Operations.SelectMany(o=>o.Coverage.Omitted)).ToArray();
             check(omissions.Any(o=>o.What.StartsWith("authored-template",StringComparison.Ordinal)&&o.Reason.Contains("no está incorporado"))&&
-                  authored.Document.Coverage.Level!="complete"&&authored.Document.Embedded.Count==0,"Assets_AuthoredTemplateFolderStaysAVisibleOmission");
+                  authored.Document.Coverage.Level!="complete"&&authored.Document.Embedded.Count==0,"Assets_AuthoredTemplateWithoutItsFileStaysAVisibleOmission");
+            // DT-P1-01: with its file in «<receta>.assets», the template travels inside the profile, and only with the recorded SHA-256.
+            var studio=new AuthoredTemplate{Kind="Stats",Generation=7,Game="Ultra Sol",Rows=[new(){["Entry"]="1",["HP"]="50"}]};
+            byte[] stored=Encoding.UTF8.GetBytes(studio.Serialize());string storedSha=ProjectHistory.Hash(stored);
+            ProfileImport Created(string sub,byte[] file)
+            {
+                string dir=Path.Combine(folder,sub);Directory.CreateDirectory(Path.Combine(dir,"receta.assets"));File.WriteAllBytes(Path.Combine(dir,"receta.assets",storedSha+".bin"),file);
+                template.SetSection("ProgressiveApp",new JsonObject{["ManualEdits"]=new JsonObject{["Operations"]=new JsonArray(new JsonObject{["Kind"]="authored-template",["Key"]="template:"+storedSha,
+                    ["Payload"]=new JsonObject{["Asset"]=new JsonObject{["Name"]=storedSha+".bin",["Sha256"]=storedSha,["Directory"]="receta.assets"},["Seed"]=7}})}});
+                string recipe=Path.Combine(dir,"receta.json");File.WriteAllText(recipe,template.ToJson(),new UTF8Encoding(false));return ProfileLibrary.ImportFile(recipe,"USUM",Now);
+            }
+            bool Leaves(ProfileImport i)=>i.Document.Coverage.Omitted.Concat(i.Document.Operations.SelectMany(o=>o.Coverage.Omitted)).Any(o=>o.What.StartsWith("authored-template",StringComparison.Ordinal));
+            var carried=Created("incorporado",stored);string profile=Encoding.UTF8.GetString(ProfileV2.Write(carried.Document));
+            check(!Leaves(carried)&&profile.Contains("DefinitiveRandomizer.TemplateStudio.v1")&&!profile.Contains("receta.assets")&&carried.Notes.Any(n=>n.Contains("template creado")),"Assets_AuthoredTemplateIsIncorporatedFromTheRecipeFolder");
+            check(Leaves(Created("cambiado",[..stored,32])),"Assets_AuthoredTemplateOnlyWithTheRecordedSha256");
         }
         finally{try{Directory.Delete(folder,true);}catch(IOException){}catch(UnauthorizedAccessException){}}
     }

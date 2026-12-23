@@ -47,6 +47,8 @@ internal sealed class NdsLevelUpSource : ILevelUpSource
     {
         if (settings.SpreadTo is < 1 or > 100 || settings.StabPercent is < 0 or > 100 || settings.Expand && (settings.ExpandTo < 1 || settings.ExpandTo > MaxMoves))
             throw new ArgumentException("Revisa el nivel final, el porcentaje STAB y la cantidad de movimientos.");
+        if (settings.Expand && settings.PowerCaps is not null && !metronome)
+            throw new ArgumentException("«Limitar la potencia según el nivel» no se puede combinar con ampliar la cantidad de movimientos.");
         var current = _project.ReadAllLearnsets();
         NdsPreview preview;
         string action = metronome ? "Modo Metrónomo (todos)" : "Randomizar todos";
@@ -59,6 +61,7 @@ internal sealed class NdsLevelUpSource : ILevelUpSource
             {
                 Learnsets = NdsLearnsetMode.Random, SameTypePercent = settings.BiasByType ? settings.StabPercent : 0, AllowHmMoves = settings.AllowHms,
                 StartWithFour = settings.StartWithFour, SpreadLevelsTo = settings.Spread ? settings.SpreadTo : 0, ExcludeFixedDamage = settings.ExcludeFixedDamage,
+                OrderByPower = settings.ScalePowerByLevel, PowerCaps = settings.PowerCaps ?? [],
             };
             preview = _project.PreviewData(action + " · Level Up", NdsSection.Learnsets, options);
             // «Expandir cantidad»: the DS randomizer keeps each list's length, so the lists grow here and are saved whole (the recipe keeps them).
@@ -109,6 +112,12 @@ internal sealed class NdsLevelUpSource : ILevelUpSource
                 int move = from[random.Next(from.Length)];
                 if (!chosen.Contains(move))
                     chosen.Add(move);
+            }
+            if (settings.ScalePowerByLevel)
+            {
+                int[] ordered = [.. chosen];
+                NdsMovePower.Order(ordered, m => moves.TryGetValue(m, out var data) ? data.Power : 0);
+                chosen = [.. ordered];
             }
             int top = settings.Spread ? settings.SpreadTo : Math.Max(list.Count > 0 ? list.Max(m => m.Level) : 1, 50);
             result[species] = chosen.Select((move, i) => new NdsLearnsetMove(move, settings.StartWithFour && i < 4 ? 1 : Math.Max(1, i * top / chosen.Count))).ToArray();

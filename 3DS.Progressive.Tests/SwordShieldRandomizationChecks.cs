@@ -27,6 +27,12 @@ internal static class SwordShieldRandomizationChecks
         var allowed=new HashSet<int>{6,7,0x18,0x19,0x1A,0x1B,0x1C,0x1D};
         check(changed.Select((b,i)=>(b,i)).Where(x=>x.b!=original[x.i]).All(x=>x.i/176 is >=1 and <=3&&allowed.Contains(x.i%176)),"Swsh_Rand_OnlyEnabledFieldBytesChange");
         var noop=SwordShieldPersonalRandomizer.Generate(original,original,options with{Types=false,Abilities=false});
+        var hatch=new SwordShieldRandomOptions(123,false,false){QuickHatch=true};var hatched=SwordShieldPersonalRandomizer.Generate(original,original,hatch).ToArray();
+        int cycles=SwordShieldPersonalTable.FieldOffset(SwordShieldField.HatchCycles);
+        check(new SwordShieldPersonalTable(hatched).Entries().Where(x=>x.Species!=0).All(x=>x.Values[(int)SwordShieldField.HatchCycles]==1)&&
+            hatched.Select((b,i)=>(b,i)).Where(x=>x.b!=original[x.i]).All(x=>x.i%SwordShieldPersonalTable.EntrySize==cycles),"Swsh_Rand_QuickHatchOnlyChangesTheCycles");
+        check(!System.Text.Json.JsonSerializer.Serialize(options).Contains("QuickHatch")&&!System.Text.Json.JsonSerializer.Serialize(new SwordShieldDataOptions(1)).Contains("LearnPower"),"Swsh_Rand_NewOptionsAreOnlyWrittenWhenUsed");
+        PowerByLevel(check);
         check(noop.ToArray().SequenceEqual(original)&&noop.Changes.Count==0&&noop.EligibleEntries==0,"Swsh_Rand_NoOptionsMeansNoChanges");
         var onlyTypes=SwordShieldPersonalRandomizer.Generate(original,original,options with{Abilities=false}).ToArray();
         var onlyAbilities=SwordShieldPersonalRandomizer.Generate(original,original,options with{Types=false}).ToArray();
@@ -154,5 +160,19 @@ internal static class SwordShieldRandomizationChecks
             Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.Background);
         }
         task.GetAwaiter().GetResult();
+    }
+    /// <summary>The level-up power options on twelve attacks of the same type: ordered, within the limit of each level, and repeatable.</summary>
+    private static void PowerByLevel(Action<bool,string> check)
+    {
+        var files=SwitchParityChecks.Inputs();foreach(string key in files.Keys.Where(k=>k.StartsWith("bin/pml/waza/",StringComparison.Ordinal)).ToArray())files.Remove(key);
+        var power=Enumerable.Range(0,12).ToDictionary(i=>33+i==41?53:33+i==42?55:33+i==44?56:33+i,i=>20+i*12);
+        foreach(var (id,value) in power)files[$"bin/pml/waza/waza{id:0000}.wazabin"]=SwitchParityChecks.Move(id,1,value);
+        var ranges=new pk3DS.Core.Randomizers.TrainerMovePowerRange[]{new(1,10,0,60),new(11,100,0,120)};
+        var options=new SwordShieldDataOptions(9){LearnStabPercent=0,LearnSpreadTo=40,LearnExpandTo=6,LearnOrderByPower=true,LearnPowerCaps=ranges};
+        Dictionary<int,IReadOnlyList<SwordShieldLearnMove>> Lists(SwordShieldDataOptions o)=>SwordShieldLearnsets.ReadAll(SwordShieldDataEditor.Randomize(SwordShieldDataSection.Learnsets,files,SwordShieldChecks.Table(),o).Files()[SwordShieldDataEditor.LearnPath])
+            .Where(p=>p.Value.Count>0).ToDictionary(p=>p.Key,p=>p.Value);
+        var made=Lists(options);
+        check(made.Count==3&&made.Values.All(l=>l.All(m=>power[m.Move]<=(m.Level<=10?60:120))&&l.Zip(l.Skip(1)).All(x=>power[x.First.Move]<=power[x.Second.Move])),"Swsh_LevelUp_PowerFollowsTheLevel");
+        check(made.All(p=>p.Value.SequenceEqual(Lists(options)[p.Key]))&&Lists(options with{LearnOrderByPower=false,LearnPowerCaps=null}).Values.Any(l=>l.Any(m=>power[m.Move]>(m.Level<=10?60:120))),"Swsh_LevelUp_PowerIsRepeatableAndOptional");
     }
 }

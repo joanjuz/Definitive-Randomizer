@@ -46,6 +46,7 @@ internal sealed class LevelUpView : UserControl
     private readonly CheckBox _spread=new() {Content="Distribuir niveles uniformemente"};
     private readonly CheckBox _excludeFixed=new() {Content="Excluir movimientos de daño fijo",IsChecked=true};
     // 3DS only: offensive moves from lower to higher power along the learn levels. Off keeps the fully random order.
+    private readonly CheckBox _powerCaps=new() {Content="Limitar la potencia según el nivel",IsChecked=false};
     private readonly CheckBox _scalePower=new() {Content="Escalar potencia según el nivel",IsChecked=false};
     private readonly TextBox _stabPercent=new() {Text="15"};
     private readonly TextBox _expandTo=new() {Text="25"};
@@ -166,11 +167,16 @@ internal sealed class LevelUpView : UserControl
         AddChoice(_expand,_expandTo,$"Movimientos por Pokémon (1–{_service.MaxMoves})");
         AddChoice(_startFour);AddChoice(_spread,_spreadTo,"Último nivel de aprendizaje (1–100)");
         AddChoice(_excludeFixed);
-        if(_service is GameLevelUpService)
+        if(_service is GameLevelUpService or Services.Nds.NdsLevelUpSource or Services.Switch.SwordShieldLevelUpSource)
         {
             _scalePower.ToolTip="Los movimientos ofensivos elegidos se ordenan de menor a mayor potencia (datos de movimientos actuales del proyecto). "+
                 "Los de estado, daño fijo y potencia variable conservan su posición aleatoria. No cambia los movimientos ni los niveles.";
             AddChoice(_scalePower);
+        }
+        if(_service is Services.Nds.NdsLevelUpSource or Services.Switch.SwordShieldLevelUpSource)
+        {
+            _powerCaps.ToolTip="Cada ataque respeta la potencia máxima de su nivel, con la misma tabla que los entrenadores (55 hasta el nivel 10, 65 hasta el 16…).";
+            AddChoice(_powerCaps);
         }
         var bulkButtons=new WrapPanel {Margin=new Thickness(0,4,0,4)};
         settingsBody.Children.Add(bulkButtons);
@@ -311,7 +317,10 @@ internal sealed class LevelUpView : UserControl
             Number(_stabPercent,0,100,"STAB"),_expand.IsChecked==true,
             Number(_expandTo,1,_service.MaxMoves,"Movimientos"),_startFour.IsChecked==true,
             _spread.IsChecked==true,Number(_spreadTo,1,100,"Nivel final"),
-            _excludeFixed.IsChecked==true,_service is GameLevelUpService&&_scalePower.IsChecked==true);
+            _excludeFixed.IsChecked==true,_service is (GameLevelUpService or Services.Nds.NdsLevelUpSource or Services.Switch.SwordShieldLevelUpSource)&&_scalePower.IsChecked==true)
+        {
+            PowerCaps=_service is (Services.Nds.NdsLevelUpSource or Services.Switch.SwordShieldLevelUpSource)&&_powerCaps.IsChecked==true?pk3DS.Core.Randomizers.TrainerMovePowerTable.Default:null
+        };
     }
     private async void PrepareBulk(bool metronome)
     {

@@ -27,12 +27,12 @@ internal static class NdsOfficialProbe
             string empty=string.Join(", ",made.History.Where(o=>o.Changes.Count==0).Select(o=>o.Action));Check(empty.Length==0&&made.History.Count==s.Selection.Count,key+"_EveryOperationChangesTheRom "+empty);
             var trainers=made.Trainers();var team=trainers.SelectMany(t=>t.Team).ToArray();
             Check(team.All(m=>m.Species is >0&&m.Level is >=1 and <=100),key+"_TeamsAreValid");
-            var learn=made.ReadAllLearnsets();bool random=key is not ("OF-01" or "OF-06");
+            var learn=made.ReadAllLearnsets();bool random=key is not ("OF-01" or "OF-06" or "OF-09");
             if(random)
             {
                 int same=original.Trainers().Zip(trainers).Sum(p=>p.First.Team.Zip(p.Second.Team).Count(m=>m.First.Species==m.Second.Species));Check(same<team.Length/10,key+"_TrainersHaveNewSpecies "+same+" de "+team.Length);
                 // No move of the original species is left: without improved movesets, every move is one the new species learns at its level.
-                if(key is "OF-02" or "OF-07"){int foreign=team.Sum(m=>m.Moves.Count(v=>v>0&&!learn[m.Species].Any(l=>l.Move==v&&l.Level<=m.Level)));Check(foreign==0,key+"_TrainersUseTheirOwnMoves "+foreign);}
+                if(key is "OF-02" or "OF-07" or "OF-10"){int foreign=team.Sum(m=>m.Moves.Count(v=>v>0&&!learn[m.Species].Any(l=>l.Move==v&&l.Level<=m.Level)));Check(foreign==0,key+"_TrainersUseTheirOwnMoves "+foreign);}
                 Check(team.All(m=>m.Moves.Any(v=>v>0)),key+"_EveryTrainerPokemonHasMoves");
             }
             if(key=="OF-08")Check(team.All(m=>m.Moves.All(v=>v is 0 or 118))&&learn.Where(l=>bst.ContainsKey(l.Key)).All(l=>l.Value.All(m=>m.Move==118)),key+"_OnlyMetronome");
@@ -52,9 +52,14 @@ internal static class NdsOfficialProbe
                 int evolve=key=="OF-05"?35:45;
                 // Forced evolutions and Pokémon added to reach six keep the strength of their base; the rest must be inside the row of its level.
                 var free=team.Where(m=>m.Level<evolve).ToArray();int outside=free.Count(m=>{var (lo,hi)=ranges[Math.Min(5,(m.Level-1)/10)];return bst[m.Species]<lo||bst[m.Species]>hi;});
+                // Level-up lists and trainers stay under the power of their level, and the lists grow.
+                var table=OfficialCatalogAuthoring.PowerTable(curve);var power=made.Read(NdsSection.Moves).Where(c=>c.Local=="Power").ToDictionary(c=>c.Entry,c=>c.Value);
+                bool Strong(int move,int level)=>NdsMovePower.Scalable(move,power.GetValueOrDefault(move))&&NdsMovePower.Effective(move,power[move])>NdsMovePower.Cap(table,level);
+                int listed=learn.Where(l=>bst.ContainsKey(l.Key)).Sum(l=>l.Value.Count(m=>Strong(m.Move,m.Level))),used=team.Sum(m=>m.Moves.Count(v=>v>0&&Strong(v,m.Level)));
+                Check(listed==0&&used==0,$"{key}_MovePowerFollowsTheCurve {listed} en listas, {used} en equipos");
                 Check(outside<=free.Length/20,$"{key}_TrainerBstFollowsTheCurve {outside} fuera de {free.Length}");
             }
-            if(key!="OF-07")Check(original.Read(NdsSection.Pokemon).Zip(made.Read(NdsSection.Pokemon)).All(p=>p.First.Value==p.Second.Value),key+"_PokemonDataStays");
+            if(key is not ("OF-07" or "OF-10"))Check(original.Read(NdsSection.Pokemon).Zip(made.Read(NdsSection.Pokemon)).All(p=>p.First.Value==p.Second.Value),key+"_PokemonDataStays");
             using var again=Made(s,1);using var other=Made(s,2);string a=Print(made),b=Print(again),c=Print(other);Check(a==b,key+"_SameSeedSameTables");if(random)Check(a!=c,key+"_NewSeedNewTables");
             foreach(string addon in s.Profile.Addons.Where(x=>x.Families.Contains(game)).Select(x=>x.Key)){using var with=Made(NdsProfiles.Select(catalog,key,game,[addon]),1);Check(Print(with)!=a,key+"_Addon_"+addon);}
             if(key!="OF-03")continue;

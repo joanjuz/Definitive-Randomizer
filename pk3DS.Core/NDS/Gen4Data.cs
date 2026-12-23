@@ -15,7 +15,7 @@ public sealed record Gen4Profile(string GameCode, byte Version, Gen4Kind Kind, I
 {
     public const string Text = "Text", PokemonStats = "PokemonStats", TrainerData = "TrainerData", TrainerPokemon = "TrainerPokemon",
         WildPokemon = "WildPokemon", Scripts = "Scripts", Learnsets = "Learnsets", Evolutions = "Evolutions", Moves = "Moves", Trades = "Trades",
-        BattleSkillSubSeq = "BattleSkillSubSeq", EggMoves = "EggMoves";
+        BattleSkillSubSeq = "BattleSkillSubSeq", EggMoves = "EggMoves", ItemData = "ItemData";
 
     public string Game => Kind switch { Gen4Kind.DiamondPearl => "Diamante", Gen4Kind.Platinum => "Platino", _ => "HeartGold" };
 
@@ -56,6 +56,13 @@ public sealed record Gen4Profile(string GameCode, byte Version, Gen4Kind Kind, I
     /// <summary>Battle overlay (UPR-ZX BattleOvlNumber): type chart, Pickup items and the catch check.</summary>
     public int BattleOverlay { get; init; } = -1;
     public uint BattleOverlayCrc32 { get; init; }
+    /// <summary>Overlay with the move list seen in battle (UPR-FVX applyForgettableHMsPatch) and where it asks whether a move is an HM; the same question in the ARM9.</summary>
+    public int SummaryOverlay { get; init; } = -1;
+    public uint SummaryOverlayCrc32 { get; init; }
+    public int HmBattleOffset { get; init; }
+    public IReadOnlyList<int> HmFieldOffsets { get; init; } = [];
+    /// <summary>Branch of the ARM9 that skips using up a TM (UPR-FVX TMMovesReusableFunctionOffset).</summary>
+    public int ReusableTmOffset { get; init; }
     /// <summary>Script and offset of the item the Diamond/Platinum starter comes with (UPR-ZX StarterPokemonHeldItemOffset); -1 when there is none.</summary>
     public int StarterItemScript { get; init; } = -1;
     public int StarterItemOffset { get; init; }
@@ -92,6 +99,7 @@ public sealed record Gen4Profile(string GameCode, byte Version, Gen4Kind Kind, I
             [Moves] = ("poketool/waza/waza_tbl.narc", 0x1D89A95D),
             [Trades] = ("fielddata/pokemon_trade/fld_trade.narc", 0x08464A7E),
             [BattleSkillSubSeq] = ("battle/skill/sub_seq.narc", 0xE03D048D),
+            [ItemData] = ("itemtool/itemdata/item_data.narc", 0x1E4BDEA1),
         }, 362, 559, 560, 344, 565)
         {
             MoveNamesText = 588, AbilityNamesText = 552, Arm9Crc32 = 0x08E0337C, ItemBallScript = 370, ItemBallSkip = [40, 196], HiddenItemTable = 0xF2DB4, HiddenItemCount = 229,
@@ -99,6 +107,7 @@ public sealed record Gen4Profile(string GameCode, byte Version, Gen4Kind Kind, I
             StarterOverlay = 64, StarterOverlayCrc32 = 0x727963E2, StarterOffset = 0x1B88, StarterScreenText = 320, DexCategoryText = 621,
             RivalScripts = [34, 90, 118, 180, 195, 394], RivalScriptCount = 7, TagScripts = [2, 131, 230], TagScriptCount = 5,
             FieldOverlay = 5, FieldOverlayCrc32 = 0x52005967, BattleOverlay = 11, BattleOverlayCrc32 = 0x3DCCA476, StarterItemScript = 342, StarterItemOffset = 0x2B4,
+            SummaryOverlay = 9, SummaryOverlayCrc32 = 0x3A598893, HmBattleOffset = 0x94E, HmFieldOffsets = [0x7A6E2], ReusableTmOffset = 0x76F87,
             ItemDescriptionsText = 343, MoveDescriptionsText = 587, TmTexts = Texts("42=538 48=54 56=466 63=135 66=453 67=90 76=60 77=437 78=419 88=518 92=449"),
         },
         new("CPUE", 1, Gen4Kind.Platinum, new Dictionary<string, (string, uint)>
@@ -114,6 +123,7 @@ public sealed record Gen4Profile(string GameCode, byte Version, Gen4Kind Kind, I
             [Moves] = ("poketool/waza/pl_waza_tbl.narc", 0xB2D18230),
             [Trades] = ("fielddata/pokemon_trade/fld_trade.narc", 0xB98CC1AF),
             [BattleSkillSubSeq] = ("battle/skill/sub_seq.narc", 0xB02FF213),
+            [ItemData] = ("itemtool/itemdata/pl_item_data.narc", 0xAAE44533),
         }, 412, 618, 619, 392, 624)
         {
             MoveNamesText = 647, AbilityNamesText = 610, Arm9Crc32 = 0x4D104949, ItemBallScript = 404, ItemBallSkip = [25, 238, 321, 325, 326], HiddenItemTable = 0xEA378, HiddenItemCount = 257,
@@ -121,6 +131,7 @@ public sealed record Gen4Profile(string GameCode, byte Version, Gen4Kind Kind, I
             StarterOverlay = 78, StarterOverlayCrc32 = 0x091E8E97, StarterOffset = 0x1BC0, StarterScreenText = 360, DexCategoryText = 711,
             RivalScripts = [31, 36, 112, 123, 186, 427, 429, 1096], RivalScriptCount = 9, TagScripts = [2, 136, 201, 236], TagScriptCount = 6,
             FieldOverlay = 5, FieldOverlayCrc32 = 0x3E286491, BattleOverlay = 16, BattleOverlayCrc32 = 0x25EBE8C1, StarterItemScript = 427, StarterItemOffset = 0x460,
+            SummaryOverlay = 13, SummaryOverlayCrc32 = 0x5F572A93, HmBattleOffset = 0x94E, HmFieldOffsets = [0x8CDD2], ReusableTmOffset = 0x865EB,
             ItemDescriptionsText = 391, MoveDescriptionsText = 646, TmTexts = Texts("27=561 42=594 48=61 56=517 63=143 66=504 67=98 76=67 77=488 78=470 88=574 92=500"),
             TutorCount = 38, TutorOffset = 0x2FF64, TutorStride = 12, TutorCompatOffset = 0x3012C, TutorCompatBytes = 5,
         },
@@ -138,6 +149,7 @@ public sealed record Gen4Profile(string GameCode, byte Version, Gen4Kind Kind, I
             [Trades] = ("a/1/1/2", 0x24561BD6),
             [BattleSkillSubSeq] = ("a/0/0/1", 0x6644F919),
             [EggMoves] = ("a/2/2/9", 0x67123F30),
+            [ItemData] = ("a/0/1/7", 0x40823EDE),
         }, 237, 729, 730, 222, 735)
         {
             MoveNamesText = 750, AbilityNamesText = 720, Arm9Crc32 = 0x99A30D93, ItemBallScript = 141, ItemBallSkip = [58], HiddenItemTable = 0xFA558, HiddenItemCount = 231,
@@ -145,6 +157,7 @@ public sealed record Gen4Profile(string GameCode, byte Version, Gen4Kind Kind, I
             StarterOverlay = 61, StarterOverlayCrc32 = 0xEE849CB4, StarterScreenText = 190,
             RivalScripts = [7, 23, 96, 110, 819, 850, 866], RivalScriptCount = 7,
             FieldOverlay = 1, FieldOverlayCrc32 = 0x21F7A855, BattleOverlay = 12, BattleOverlayCrc32 = 0x90D2AF3E, ItemDescriptionsText = 221, MoveDescriptionsText = 749,
+            SummaryOverlay = 8, SummaryOverlayCrc32 = 0x09353619, HmBattleOffset = 0x93A, HmFieldOffsets = [0x890A8, 0x8917A], ReusableTmOffset = 0x825A7,
             TmTexts = Texts("1=574 7=622 23=606 30=614 45=582 51=558 59=129,631 89=567 3=469 19=492 34=485 48=531 50=53 80=462 84=514 92=454 "
                 + "5=380 10=627 11=67 12=386 29=534 36=403 37=370 44=378 47=372 57=345 70=56 83=397 85=452"),
             TutorCount = 52, TutorOffset = 0x23AE0, TutorStride = 4, TutorCompatFile = "fielddata/wazaoshie/waza_oshie.bin", TutorCompatFileCrc32 = 0x1DFC77A1, TutorCompatBytes = 8,
@@ -221,6 +234,10 @@ public sealed class Gen4Data
         Unavailable = root.Unavailable;
     }
 
+    /// <summary>Starters and evolutions of the opened ROM, whatever the draft changed since.</summary>
+    internal IReadOnlyList<int> OriginalStarters() => (_base ?? this).Starters();
+    internal IReadOnlyList<NdsCell> OriginalEvolutions() => NdsCells.Read(_base ?? this, NdsSection.Evolutions);
+
     /// <summary>Script file as it is in the ROM, before any draft change (script tweaks only apply to originals).</summary>
     internal byte[] OriginalScript(int index) => (_base ?? this).Narc(Gen4Profile.Scripts).Files[index];
 
@@ -240,6 +257,8 @@ public sealed class Gen4Data
                 known[Profile.FieldOverlay] = Profile.FieldOverlayCrc32;
             if (Profile.BattleOverlay >= 0)
                 known[Profile.BattleOverlay] = Profile.BattleOverlayCrc32;
+            if (Profile.SummaryOverlay >= 0)
+                known[Profile.SummaryOverlay] = Profile.SummaryOverlayCrc32;
             return known;
         }
     }

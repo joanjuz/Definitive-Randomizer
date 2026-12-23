@@ -4,12 +4,12 @@
   "id": "4fff033c-01e1-8d0a-a0ca-7075120f0ac2",
   "name": "Vanilla Plus",
   "author": "Definitive Randomizer",
-  "description": "Perfil oficial OF-01 (Oro HeartGold). La aventura original sin evoluci\u00F3n por intercambio y con movimientos mejorados para los l\u00EDderes de gimnasio, el Alto Mando y el Campe\u00F3n. No cambia ninguna especie. Semilla nueva en cada ejecuci\u00F3n.",
+  "description": "Perfil oficial OF-01 (Oro HeartGold). La aventura original sin evoluci\u00F3n por intercambio, con eclosi\u00F3n r\u00E1pida, Caramelo Raro barato en las tiendas y movimientos mejorados para los l\u00EDderes de gimnasio, el Alto Mando y el Campe\u00F3n. No cambia ninguna especie. Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-22T00:00:00Z",
   "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of11"
+    "version": "2026.12-of12"
   },
   "target": {
     "platform": "nds",
@@ -267,6 +267,85 @@
       "fingerprint": "435E35CEBFC319F21C1286CE3BA89B8C9277306018648690650DF4E553A3843C"
     },
     {
+      "id": "81bb9122-1b6e-8e5c-8642-b86019993ec0",
+      "type": "nds.tweaks",
+      "algo": "nds.tweaks@1",
+      "title": "Eclosi\u00F3n r\u00E1pida y Caramelo Raro barato",
+      "config": {
+        "parameters": {
+          "Kind": "Tweaks",
+          "Options": {
+            "FastestText": false,
+            "NationalDexAtStart": false,
+            "RunWithoutRunningShoes": false,
+            "FastDistortionWorld": false,
+            "UpdateTypeEffectiveness": false,
+            "GuaranteedCatch": false,
+            "DisableLowHpMusic": false,
+            "RandomPickupItems": false,
+            "FastEggHatching": true,
+            "CheapRareCandy": true,
+            "Seed": 0
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "43BB5A3C951683C3F09CCE7E582B61762BDFB7EDDFD280D1909FF09F69D79F31"
+    },
+    {
+      "id": "e79aeda7-92f8-8b42-aa78-8aabbde09988",
+      "type": "nds.tweaks",
+      "algo": "nds.tweaks@1",
+      "title": "Tabla de tipos inversa",
+      "config": {
+        "parameters": {
+          "Kind": "Tweaks",
+          "Options": {
+            "FastestText": false,
+            "NationalDexAtStart": false,
+            "RunWithoutRunningShoes": false,
+            "FastDistortionWorld": false,
+            "UpdateTypeEffectiveness": false,
+            "GuaranteedCatch": false,
+            "DisableLowHpMusic": false,
+            "RandomPickupItems": false,
+            "TypeChart": "Inverse",
+            "Seed": 0
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "BDB5F0BFEEC8CEC0DEBBDBC68467F1DB7A55E8D0B4B28E0A572A268FBCBF5A6A"
+    },
+    {
       "id": "1b8f6ef1-d2b1-8065-89d5-cd84c4ead2db",
       "type": "nds.tweaks",
       "algo": "nds.tweaks@1",
@@ -319,7 +398,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "2B2DC93DCE085E8273A533D15ACCB1607E197B7C0906E1EF42B5A348FA738D34",
-    "documentSha256": "FEF1D96E6B3B6607CB1261499F2318C69351B0497C8643CE8789821B30D0E81F"
+    "operationsSha256": "A5776C209689366C795403E01A23AC75D20460CAFB7F8993030D412132DCACDD",
+    "documentSha256": "C0F6D14CED3013DFD71731B06620B4FD7D0421B6298B933AF2F4EFFE3A22EFA8"
   }
 }

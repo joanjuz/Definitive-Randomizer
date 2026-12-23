@@ -185,6 +185,7 @@ internal sealed partial class NdsProject : IDisposable
     internal string? Arm9TweaksProblem => _gen4 is null
         ? "Negro, Blanco y Blanco 2 guardan el texto instantáneo en el ARM9, protegido por las firmas DSi, y el Pokédex Nacional comparte script con los iniciales"
         : NdsTweaks.Problem(_gen4);
+    internal bool IsDiamond => _gen4?.Profile.Kind == Gen4Kind.DiamondPearl;
     internal bool IsPlatinum => _gen4?.Profile.Kind == Gen4Kind.Platinum;
 
     internal NdsPreview PreviewTweaks(NdsTweakOptions options) =>

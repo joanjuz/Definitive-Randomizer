@@ -107,7 +107,7 @@ El resultado es el documento, las identidades seleccionadas en el orden del docu
 
 ## Perfiles incluidos
 
-`profiles/official/` contiene el manifiesto del catálogo `2026.12-of11` y los documentos de diez perfiles. Los de 3DS son los de `2026.12-of09`, sin cambios; los de Espada/Escudo, los de `2026.12-of10`, se describen en «Espada/Escudo», y los de DS en «Nintendo DS». Todos son para la versión de la aplicación del manifiesto. OF-09 (Inverse Vanilla) y OF-10 (Inverse Chaos) son OF-01 y OF-07 con la tabla de tipos inversa como última operación; los otros ocho perfiles tienen el complemento `inverse` (Combates inversos), que añade esa misma operación. La tabla se valida analizando los archivos generados: celdas invertidas y, en Gen6, `DllBattle.cro` y su entrada de `static.crr` coherentes.
+`profiles/official/` contiene el manifiesto del catálogo `2026.12-of12` y los documentos de diez perfiles. Los de 3DS son los de `2026.12-of09`, sin cambios; los de Espada/Escudo se describen en «Espada/Escudo», y los de DS en «Nintendo DS». Todos son para la versión de la aplicación del manifiesto. OF-09 (Inverse Vanilla) y OF-10 (Inverse Chaos) son OF-01 y OF-07 con la tabla de tipos inversa como última operación; los otros ocho perfiles tienen el complemento `inverse` (Combates inversos), que añade esa misma operación. La tabla se valida analizando los archivos generados: celdas invertidas y, en Gen6, `DllBattle.cro` y su entrada de `static.crr` coherentes.
 
 | Perfil | XY | ORAS | SM | USUM |
 | --- | --- | --- | --- | --- |
@@ -213,7 +213,7 @@ El gestor de perfiles muestra, encima de la biblioteca, los perfiles del catálo
 - **Duplicar para editar (D-11).** `ProfileV2.Duplicate` crea una copia con identidad nueva, el nombre con «(copia)» y `provenance.duplicatedFrom` igual a la identidad oficial. Se guarda en la biblioteca del usuario, donde es un perfil de usuario: `Official(copia)` devuelve `null`.
 - **Otra versión (D-12).** Si el catálogo no corresponde a la versión de la aplicación, la sección lo dice en una línea y no ofrece nada que ejecutar.
 
-## Espada/Escudo (`2026.12-of10`)
+## Espada/Escudo (`2026.12-of12`)
 
 Un documento por perfil (`OF-0n.SWSH`) sirve a las dos ediciones: las opciones no dependen de la edición y las reglas por entrenador nombran a los líderes de ambas. Solo usa tipos `nx.*` ([SWSH_PROFILE_V2.md](SWSH_PROFILE_V2.md)), en el orden que exige la receta: aleatorias y, al final, `nx.runtime.*`.
 
@@ -229,25 +229,26 @@ Un documento por perfil (`OF-0n.SWSH`) sirve a las dos ediciones: las opciones n
 - **Sin OF-09, OF-10 ni `inverse`:** no hay editor de la tabla de tipos en esta familia.
 - **Movimientos de entrenador.** Casi todos los Pokémon de entrenador llevan cuatro movimientos explícitos. Los perfiles que cambian especies usan `MinMovePower=1` para que el motor los saque de la lista de la especie nueva. El editor tiene además «Movimientos de la especie nueva» (`SpeciesMoves`), activada por defecto: sin otra regla de movimientos, un Pokémon con especie nueva lleva los últimos cuatro que aprende a su nivel. Las recetas y los perfiles anteriores no la llevan y dan el mismo resultado.
 - **Módulo de ejecución.** OF-04 y OF-05 llevan `nx.runtime.options` por defecto y solo se exportan para Ryujinx. `no-runtime` es una variante que lo sustituye por `nx.runtime.remove`, para poder exportar con el formato de Atmosphère.
+- **Pendiente en los `reduced`:** objetos persistentes y Caramelo Raro reutilizable. La eclosión rápida (`QuickHatch`) está en OF-01 y OF-03–OF-06, y la potencia de los movimientos por nivel sigue la curva en OF-03, OF-04 y OF-05.
 - **OF-08.** `nx.data.random` con `Metronome` en la sección Level Up deja una sola entrada, Metrónomo a nivel 1, en cada lista existente. Va antes de los entrenadores.
 - **Copias.** «Duplicar para editar» guarda solo las operaciones seleccionadas, porque las variantes se excluyen entre sí. Conserva sus identidades: con la misma maestra, la copia da el mismo mod.
 - **Batch.** El manifiesto del lote registra las operaciones elegidas en `Profile.Operations`.
 - **Autoría.** `--official-author` genera los documentos solo con opciones, sin extracciones; `--official-catalog-only` y `--swsh-profiles-only` comprueban que coinciden con los del repositorio y que los de 3DS conservan sus bytes. `--swsh-official-real` los aplica y analiza en una extracción.
 
-## Nintendo DS (`2026.12-of11`)
+## Nintendo DS (`2026.12-of12`)
 
 Cada juego es una familia con su documento (`OF-0n.D`, `.PT`, `.HG`, `.B`, `.W`, `.W2`). Solo usa tipos `nds.*` ([NDS_PROFILE_V2.md](NDS_PROFILE_V2.md)). La autoría está en `NdsOfficialAuthoring.cs`.
 
 | Perfil | Estado | Le falta |
 | --- | --- | --- |
-| OF-02, OF-08 | `complete` | — |
-| OF-01 | `reduced` | intercambios abiertos, objetos persistentes, Caramelo Raro reutilizable y eclosión rápida |
-| OF-03 | `reduced` | lo anterior y la potencia progresiva de los movimientos |
+| OF-02, OF-07, OF-08, OF-10 | `complete` | — |
+| OF-01, OF-03, OF-09 | `reduced` | intercambios abiertos y objetos persistentes |
 | OF-04, OF-05 | `reduced` | lo de OF-03 y los límites de nivel del jugador; en OF-04, también la experiencia al 150 % |
 | OF-06 | `reduced` | intercambios abiertos |
-| OF-07 | `reduced` | la categoría aleatoria de los movimientos |
 
-- **Sin OF-09, OF-10 ni `inverse`:** no hay editor de la tabla de tipos.
+- **Combates inversos.** OF-09 y OF-10, y el complemento `inverse` en los otros ocho, invierten la tabla de tipos con `nds.tweaks` (`TypeChart`).
+- **Potencia progresiva.** OF-03, OF-04 y OF-05 limitan la potencia de los movimientos por nivel y de los entrenadores con la tabla de su curva, la misma de 3DS.
+- **Calidad de vida.** `quality-of-life` (OF-01, OF-03–OF-06 y OF-09): los huevos eclosionan en un ciclo y el Caramelo Raro cuesta 10 en las tiendas. Este último sustituye al Caramelo Raro reutilizable de 3DS.
 - **Niveles antes que especies.** `trainer-levels` ajusta los niveles según la historia y, después, `trainers` elige especies, evoluciones y movimientos con el nivel final.
 - **OF-05.** Los líderes y el Campeón van al nivel de la cronología ×1,1; los cuatro del Alto Mando, a ese nivel más su orden. El resto sube hacia ellos.
 - **Complementos.** `quick-play` en Gen4 (texto instantáneo y correr desde el principio; en Platino, Mundo Distorsión corto) y `random-species` en OF-06. Gen5 no tiene `quick-play` porque su ARM9 no se modifica.

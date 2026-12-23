@@ -9,7 +9,7 @@
   "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of10"
+    "version": "2026.12-of12"
   },
   "target": {
     "platform": "switch",
@@ -21,7 +21,7 @@
     ]
   },
   "compatibility": {
-    "minApp": "1.1.0-preview.8",
+    "minApp": "1.1.0-preview.9",
     "algorithms": {
       "nx.data.random": 1,
       "nx.gameplay.random": 1,
@@ -1139,6 +1139,6 @@
   "integrity": {
     "canonical": "drc-json-1",
     "operationsSha256": "075743124B764BF06E7D8BC221F82C683DEA8DD3802F5597EF6D85EAA9FF60AB",
-    "documentSha256": "850018DBB3664C224756DE1C9C824005F22B1203A99F53C3DB8A88ED99F8A902"
+    "documentSha256": "CF9D851296ECC3AED096B095E9F3ED397ACC90DB587E822156C0B5237A8641FE"
   }
 }

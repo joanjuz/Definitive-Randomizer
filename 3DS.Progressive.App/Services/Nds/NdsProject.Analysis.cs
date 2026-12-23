@@ -26,6 +26,8 @@ internal sealed partial class NdsProject
             bool g4 = project._gen4 is not null;
             foreach (var (key, (path, _)) in g4 ? project._gen4!.Profile.Files : project._gen5!.Profile.Files)
                 try { project._files[path] = Narc.Read(rom.ReadFile(path), romhack: true).Write(); }
+                // A table the base does not have either is already marked as unavailable.
+                catch (FileNotFoundException) when (Gen5Feature.OptionalTables.TryGetValue(key, out string? feature) && project.Unavailable.ContainsKey(feature)) { }
                 catch (Exception e) when (e is FileNotFoundException or InvalidDataException) { throw new InvalidDataException($"No se puede leer {path} ({key}) de la ROM: {e.Message}"); }
             // New trainers belong to scripts a profile does not carry, and tools leave them in other formats: only the ones of the game are read.
             var data = project._gen4 is not null ? project._gen4.CopyNarc(Gen4Profile.TrainerData) : project._gen5!.CopyNarc(Gen5Profile.TrainerData);
@@ -98,8 +100,11 @@ internal sealed partial class NdsProject
     /// <summary>Copy of a table as the project has it now.</summary>
     internal Narc Table(string key) => _gen4 is not null ? Gen4View.CopyNarc(key) : Gen5View.CopyNarc(key);
     /// <summary>ROM paths of the tables the profile knows, by key.</summary>
-    internal IReadOnlyDictionary<string, string> TablePaths => _gen4 is not null ? _gen4.Profile.Files.ToDictionary(p => p.Key, p => p.Value.Path) : _gen5!.Profile.Files.ToDictionary(p => p.Key, p => p.Value.Path);
+    private bool Reads(string key) => key != Gen5Profile.ItemData || !Unavailable.ContainsKey(Gen5Feature.Prices);
+    internal IReadOnlyDictionary<string, string> TablePaths => _gen4 is not null ? _gen4.Profile.Files.Where(p => Reads(p.Key)).ToDictionary(p => p.Key, p => p.Value.Path) : _gen5!.Profile.Files.Where(p => Reads(p.Key)).ToDictionary(p => p.Key, p => p.Value.Path);
     internal bool HasTable(string key) => TablePaths.ContainsKey(key);
+    /// <summary>Bytes of one member of a trainer's team, by the trainer's flags (own moves, items).</summary>
+    internal int TeamMemberSize(int flags) => _gen4 is not null ? _gen4.TeamEntrySize(flags) : 8 + ((flags & 2) != 0 ? 2 : 0) + ((flags & 1) != 0 ? 8 : 0);
     internal string? ReadStarterProblem() => _gen4 is not null ? Gen4Randomizer.StartersProblem(Gen4View) : Gen5Randomizer.StartersProblem(Gen5View);
 
     /// <summary>Starters of the sequels and Black/White as a romhack left them, wherever its scripts have them now; null when they are not found.</summary>

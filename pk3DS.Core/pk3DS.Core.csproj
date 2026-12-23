@@ -22,4 +22,7 @@
     <EmbeddedResource Include="NDS\Patches\*.ips" LogicalName="pk3DS.Core.NDS.Patches.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Story\*.json" LogicalName="pk3DS.Core.Story.%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="3DS.Progressive.Tests" />
+  </ItemGroup>
 </Project>

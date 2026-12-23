@@ -29,7 +29,7 @@ internal static class NdsTrainerParityChecks
     {
         using var rom=NdsRom.Open(source);
         var original=Gen5Profile.All.Single(p=>p.GameCode=="IRBO");
-        var files=profile.Files.Where(p=>original.Files.ContainsKey(p.Key)).ToDictionary(p=>p.Value.Path,p=>rom.ReadFile(original.Files[p.Key].Path));
+        var files=profile.Files.Where(p=>original.Files.ContainsKey(p.Key)&&p.Key!=Gen5Profile.ItemData).ToDictionary(p=>p.Value.Path,p=>rom.ReadFile(original.Files[p.Key].Path));
         var oldText=Narc.Read(rom.ReadFile(original.Files[Gen5Profile.TextStrings].Path));
         int[] oldIds=[original.SpeciesNamesText,original.TrainerNamesText,original.TrainerClassesText,original.TypeNamesText,original.ItemNamesText,original.MoveNamesText,original.AbilityNamesText];
         int[] newIds=[profile.SpeciesNamesText,profile.TrainerNamesText,profile.TrainerClassesText,profile.TypeNamesText,profile.ItemNamesText,profile.MoveNamesText,profile.AbilityNamesText];
