@@ -1,0 +1,18 @@
+<Project>
+  <!-- Build lock: the application and the legacy editor compile only with the maintainer's build key, which is not in the
+       repository. Only its SHA-256 is here. It discourages casual rebuilds of the early-access versions; it does not
+       restrict the rights that the GPLv3 (LICENSE.md) gives to anyone, including changing or removing this file. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == '3DS.Progressive.App' Or '$(MSBuildProjectName)' == 'pk3DS.WinForms'">
+    <BuildLocked>true</BuildLocked>
+    <BuildKeySha256>811ba0e14cc88c13ebc924ed7fff6cfe7e3d9e7292e17efdda5ce543f7968ceb</BuildKeySha256>
+    <BuildKeyFile Condition="'$(DR_BUILD_KEY_FILE)' != ''">$(DR_BUILD_KEY_FILE)</BuildKeyFile>
+    <BuildKeyFile Condition="'$(BuildKeyFile)' == ''">$(LOCALAPPDATA)\DefinitiveRandomizer\build.key</BuildKeyFile>
+  </PropertyGroup>
+  <Target Name="CheckBuildKey" BeforeTargets="BeforeBuild;CoreCompile;PrepareForPublish" Condition="'$(BuildLocked)' == 'true' And '$(DesignTimeBuild)' != 'true'">
+    <GetFileHash Files="$(BuildKeyFile)" Algorithm="SHA256" HashEncoding="hex" Condition="Exists('$(BuildKeyFile)')">
+      <Output TaskParameter="Hash" PropertyName="_BuildKeyHash" />
+    </GetFileHash>
+    <Error Code="DR0001" Condition="'$(_BuildKeyHash)' != '$(BuildKeySha256)'"
+      Text="Compilación bloqueada: Definitive Randomizer solo se compila con la clave del mantenedor. Descarga la versión estable desde Releases o el acceso anticipado desde Ko-fi. / Build locked: get the stable version from Releases or early access from Ko-fi." />
+  </Target>
+</Project>

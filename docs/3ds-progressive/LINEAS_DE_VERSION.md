@@ -42,4 +42,6 @@ Desde Preview 5, cada paquete lleva incrustado el catálogo de perfiles oficiale
 
 ## Licencia y acceso anticipado
 
-El acceso anticipado se refiere al momento en que se entrega una compilación. No cambia los derechos de quien la recibe: la GPLv3 le permite usar, estudiar, modificar y redistribuir el programa, y recibir el código fuente correspondiente. El código de las dos líneas está en este repositorio público, y cada entrega incluye además el código fuente del commit compilado. No hay activación, cuentas, DRM ni funciones bloqueadas.
+El acceso anticipado se refiere al momento en que se entrega una compilación. No cambia los derechos de quien la recibe: la GPLv3 le permite usar, estudiar, modificar y redistribuir el programa, y recibir el código fuente correspondiente. El código de las dos líneas está en este repositorio público, y cada entrega incluye además el código fuente del commit compilado. El programa no tiene activación, cuentas, DRM ni funciones bloqueadas.
+
+Desde la 1.1.0-preview.10, `main` no compila la aplicación sin la clave del mantenedor: `Directory.Build.targets` detiene la compilación con `DR0001`. El archivo de la clave se busca en `DR_BUILD_KEY_FILE` o en `%LOCALAPPDATA%\DefinitiveRandomizer\build.key`; el repositorio solo guarda su SHA-256. El CI la recibe como secreto y no adjunta ejecutables. Es una medida para que las compilaciones de acceso anticipado se obtengan en Ko-fi; no restringe los derechos de la GPLv3, y el código fuente que acompañe a cada entrega debe poder compilarse sin la clave.
