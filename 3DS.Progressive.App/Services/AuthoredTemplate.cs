@@ -149,6 +149,16 @@ internal sealed partial class AuthoredTemplate
         try{payload["Template"]=JsonNode.Parse(ManualResourceReplay.ReadAsset(asset,doc));}
         catch(Exception e) when(e is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException){}
     }
+    /// <summary>The stored file as the copy a recipe carries, or null when it is not a template or would not read back with its SHA-256.</summary>
+    internal static JsonObject? Portable(byte[] bytes,string sha)
+    {
+        try
+        {
+            if(JsonNode.Parse(bytes) is not JsonObject copy||copy.Deserialize<AuthoredTemplate>() is not {} template)return null;
+            return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(template.Serialize()))).Equals(sha,StringComparison.OrdinalIgnoreCase)?copy:null;
+        }
+        catch(JsonException){return null;}
+    }
     /// <summary>The template bytes: the embedded copy (checked against the recorded SHA-256) or else the stored file.</summary>
     private static byte[] Bytes(JsonObject payload,GlobalTemplateDocument doc)
     {
