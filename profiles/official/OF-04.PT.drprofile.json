@@ -9,7 +9,7 @@
   "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of11"
+    "version": "2026.12-of12"
   },
   "target": {
     "platform": "nds",
@@ -178,6 +178,69 @@
             "RandomTmMoves": false,
             "RandomTutorMoves": false,
             "KeepFieldMoves": true,
+            "OrderByPower": true,
+            "PowerCaps": [
+              {
+                "MinLevel": 1,
+                "MaxLevel": 10,
+                "MinPower": 1,
+                "MaxPower": 50
+              },
+              {
+                "MinLevel": 11,
+                "MaxLevel": 16,
+                "MinPower": 1,
+                "MaxPower": 60
+              },
+              {
+                "MinLevel": 17,
+                "MaxLevel": 23,
+                "MinPower": 1,
+                "MaxPower": 70
+              },
+              {
+                "MinLevel": 24,
+                "MaxLevel": 30,
+                "MinPower": 1,
+                "MaxPower": 80
+              },
+              {
+                "MinLevel": 31,
+                "MaxLevel": 37,
+                "MinPower": 1,
+                "MaxPower": 90
+              },
+              {
+                "MinLevel": 38,
+                "MaxLevel": 47,
+                "MinPower": 1,
+                "MaxPower": 100
+              },
+              {
+                "MinLevel": 48,
+                "MaxLevel": 52,
+                "MinPower": 1,
+                "MaxPower": 110
+              },
+              {
+                "MinLevel": 53,
+                "MaxLevel": 65,
+                "MinPower": 1,
+                "MaxPower": 130
+              },
+              {
+                "MinLevel": 66,
+                "MaxLevel": 78,
+                "MinPower": 1,
+                "MaxPower": 150
+              },
+              {
+                "MinLevel": 79,
+                "MaxLevel": 100,
+                "MinPower": 1,
+                "MaxPower": 250
+              }
+            ],
             "Scope": null
           }
         }
@@ -197,7 +260,7 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "96A7E908118B6A41145DF6EC326AF54F2F819CCD73E104DA258428F907B2108B"
+      "fingerprint": "A7C9C04896ADE9369A45C96AB617384F4B4F7F0943BD28F2114E74CC2B6584B7"
     },
     {
       "id": "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
@@ -1090,6 +1153,69 @@
             "CapGap": 2,
             "StoryScaling": false,
             "MoveRules": [],
+            "MovePower": [
+              {
+                "MinLevel": 1,
+                "MaxLevel": 10,
+                "MinPower": 1,
+                "MaxPower": 50
+              },
+              {
+                "MinLevel": 11,
+                "MaxLevel": 16,
+                "MinPower": 1,
+                "MaxPower": 60
+              },
+              {
+                "MinLevel": 17,
+                "MaxLevel": 23,
+                "MinPower": 1,
+                "MaxPower": 70
+              },
+              {
+                "MinLevel": 24,
+                "MaxLevel": 30,
+                "MinPower": 1,
+                "MaxPower": 80
+              },
+              {
+                "MinLevel": 31,
+                "MaxLevel": 37,
+                "MinPower": 1,
+                "MaxPower": 90
+              },
+              {
+                "MinLevel": 38,
+                "MaxLevel": 47,
+                "MinPower": 1,
+                "MaxPower": 100
+              },
+              {
+                "MinLevel": 48,
+                "MaxLevel": 52,
+                "MinPower": 1,
+                "MaxPower": 110
+              },
+              {
+                "MinLevel": 53,
+                "MaxLevel": 65,
+                "MinPower": 1,
+                "MaxPower": 130
+              },
+              {
+                "MinLevel": 66,
+                "MaxLevel": 78,
+                "MinPower": 1,
+                "MaxPower": 150
+              },
+              {
+                "MinLevel": 79,
+                "MaxLevel": 100,
+                "MinPower": 1,
+                "MaxPower": 250
+              }
+            ],
+            "GuaranteeOffensive": true,
             "Scope": null,
             "ChangesAnything": true
           }
@@ -1110,7 +1236,7 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "186DADF413E0DE4A605F20FD0E7C402D6255D7A06BC06B8508B2A00D5EA8F4F6"
+      "fingerprint": "80E3889D33CFE5B021FCDA509650CAFE40DAA33832388A8ADEF05F33F097257C"
     },
     {
       "id": "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
@@ -1211,6 +1337,85 @@
       "fingerprint": "CB5C8E371A4CFE7679D2F4611EBE43AC59B17E351F38CF8007DFB24F3E03C296"
     },
     {
+      "id": "813e4d63-ae95-8a57-9628-b7c8643680a2",
+      "type": "nds.tweaks",
+      "algo": "nds.tweaks@1",
+      "title": "Eclosi\u00F3n r\u00E1pida y Caramelo Raro barato",
+      "config": {
+        "parameters": {
+          "Kind": "Tweaks",
+          "Options": {
+            "FastestText": false,
+            "NationalDexAtStart": false,
+            "RunWithoutRunningShoes": false,
+            "FastDistortionWorld": false,
+            "UpdateTypeEffectiveness": false,
+            "GuaranteedCatch": false,
+            "DisableLowHpMusic": false,
+            "RandomPickupItems": false,
+            "FastEggHatching": true,
+            "CheapRareCandy": true,
+            "Seed": 0
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "DFD97510B6FD89ACD4A7374B7FF6641E41E48F698142C51CF5BB6FF580DE5EC3"
+    },
+    {
+      "id": "43e882f0-2677-82bf-8974-339696185c75",
+      "type": "nds.tweaks",
+      "algo": "nds.tweaks@1",
+      "title": "Tabla de tipos inversa",
+      "config": {
+        "parameters": {
+          "Kind": "Tweaks",
+          "Options": {
+            "FastestText": false,
+            "NationalDexAtStart": false,
+            "RunWithoutRunningShoes": false,
+            "FastDistortionWorld": false,
+            "UpdateTypeEffectiveness": false,
+            "GuaranteedCatch": false,
+            "DisableLowHpMusic": false,
+            "RandomPickupItems": false,
+            "TypeChart": "Inverse",
+            "Seed": 0
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "B613B153FD8CB3B09A18EBA9A6A3054155C222A688BA56E23DA1B7AD4DC90ABF"
+    },
+    {
       "id": "c305cace-a031-8c39-989e-0d1190655b37",
       "type": "nds.tweaks",
       "algo": "nds.tweaks@1",
@@ -1263,7 +1468,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "0A20604ADAFBA239D0B656904D3E0842684697FE9F43CB33C83FB262B4F34C4E",
-    "documentSha256": "D10BF0FDCCD99125F7B471D66FD0BF9BC39283707E052B2D262FD7136C1659F9"
+    "operationsSha256": "1E20521E376343B895C173E7A21812A2AF80BA8BBAE8C69ADA725446D749F959",
+    "documentSha256": "D5A6F1E46A921165171656E64447D419F1991054A479E7AB2D26739B346CF8D4"
   }
 }

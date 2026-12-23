@@ -40,6 +40,24 @@ Solo se aplican sobre código original: el ARM9 que verifica el perfil (no se of
 
 En **Negro, Blanco y Blanco 2** la página explica por qué no hay ajustes: el texto rápido modifica el ARM9, protegido por las firmas DSi, y el Pokédex Nacional comparte script con el parche de los iniciales.
 
+## Ampliación de 2026-12-22
+
+Opciones que faltaban de Universal Pokémon Randomizer (ZX y FVX), para Gen4 y Gen5. Todas están apagadas por defecto: una receta anterior da el mismo resultado y se guarda con los mismos bytes.
+
+- **Ajustes del juego**: tabla de tipos (inversa, aleatoria o equilibrada), eclosión rápida, Caramelo Raro barato y el resto de casillas de la página. En Gen5 solo se ofrecen los que no tocan el ARM9.
+- **Especies**: habilidades negativas o débiles excluidas, dos habilidades garantizadas y curva de experiencia común.
+- **Movimientos**: categoría aleatoria. En las listas por nivel: porcentaje de movimientos ofensivos buenos, sin movimientos rotos, orden por potencia y límite de potencia según el nivel.
+- **Evoluciones**: mismo tipo, tres etapas, cambio o crecimiento obligatorios, sin destinos repetidos, evolución en cada nivel y niveles más fáciles.
+- **Iniciales**: combinación de tipos, un solo tipo y rango de BST.
+- **Entrenadores**: el rival conserva su inicial, sin especies repetidas, tipos variados, especies de la zona, reparto uniforme, especies exclusivas del Alto Mando, sin Superguarda al principio, Pokémon extra por categoría, objetos consumibles y potencia según el nivel.
+- **Salvajes**: cada especie aparece al menos una vez y zonas por tipo.
+- **Objetos**: del suelo y de tiendas barajados, aleatorios o repartidos, con exclusiones y objetos de evolución o de combate asegurados.
+- **Estáticos e intercambios**: niveles en %, BST máximo, objetos e IV.
+
+No están en DS, porque exigen código nuevo en el juego: intercambios que aceptan cualquier Pokémon, objetos persistentes y límites de nivel o de experiencia del jugador. En Gen5, texto rápido y MO olvidables modificarían el ARM9 protegido.
+
+Comprobación: `--nds-upr-only` (sintética) y `--nds-upr-probe` (ROM limpias, solo lectura).
+
 ## Validación
 
 - `--nds-only` (sintético, CI): 142. Incluye:

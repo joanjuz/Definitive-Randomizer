@@ -9,7 +9,7 @@
   "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of11"
+    "version": "2026.12-of12"
   },
   "target": {
     "platform": "nds",
@@ -728,6 +728,45 @@
       "fingerprint": "6994C46F8E96901ADB7F197C8AB58E66593E86CD5B66E7BE7F7B02D3B886879B"
     },
     {
+      "id": "e1b89552-d904-8ba3-b8c6-1299d9dae9b3",
+      "type": "nds.tweaks",
+      "algo": "nds.tweaks@1",
+      "title": "Tabla de tipos inversa",
+      "config": {
+        "parameters": {
+          "Kind": "Tweaks",
+          "Options": {
+            "FastestText": false,
+            "NationalDexAtStart": false,
+            "RunWithoutRunningShoes": false,
+            "FastDistortionWorld": false,
+            "UpdateTypeEffectiveness": false,
+            "GuaranteedCatch": false,
+            "DisableLowHpMusic": false,
+            "RandomPickupItems": false,
+            "TypeChart": "Inverse",
+            "Seed": 0
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "C76587234F23C1BB6B89E25419586B6654017E947E76092BC7156FF7B37F76D8"
+    },
+    {
       "id": "216b7676-5233-8f0f-8593-c3cd5fe163ca",
       "type": "nds.tweaks",
       "algo": "nds.tweaks@1",
@@ -780,7 +819,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "2EB7D504D4F758C97FB639136B90FD4AC6BDB966737CCBFB7DA3D17631386BF7",
-    "documentSha256": "4B821936B59E51F47B9FA95E28DD990E7A80A84F0054740E31ECA6D38AC353E3"
+    "operationsSha256": "3F55C3B27054D0F599D3FF453DCA7CF1F44411FB5F7316A66E0AB4B8FEEB615E",
+    "documentSha256": "3448B166810859921905A513FBE4053B476E73C44DC59B10A47382ED8F6DAAA0"
   }
 }

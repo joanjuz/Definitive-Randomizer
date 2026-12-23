@@ -4,12 +4,12 @@
   "id": "6711615d-1053-89af-9433-accff1692e89",
   "name": "Chaos Randomizer",
   "author": "Definitive Randomizer",
-  "description": "Perfil oficial OF-07 (Diamante). Todo aleatorio: tipos de los movimientos, estad\u00EDsticas, tipos, habilidades y compatibilidades de los Pok\u00E9mon, evoluciones, movimientos por nivel y huevo, iniciales, salvajes, est\u00E1ticos, intercambios, entrenadores, tiendas y objetos del suelo. Semilla nueva en cada ejecuci\u00F3n.",
+  "description": "Perfil oficial OF-07 (Diamante). Todo aleatorio: tipos y categor\u00EDas de los movimientos, estad\u00EDsticas, tipos, habilidades y compatibilidades de los Pok\u00E9mon, evoluciones, movimientos por nivel y huevo, iniciales, salvajes, est\u00E1ticos, intercambios, entrenadores, tiendas y objetos del suelo. Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-22T00:00:00Z",
   "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of11"
+    "version": "2026.12-of12"
   },
   "target": {
     "platform": "nds",
@@ -37,12 +37,12 @@
       "id": "3f770aff-9bfe-8193-b13d-2904c6828c82",
       "type": "nds.data",
       "algo": "nds.data@1",
-      "title": "Tipo de los movimientos",
+      "title": "Tipo y categor\u00EDa de los movimientos",
       "config": {
         "parameters": {
           "Kind": "Data",
           "Section": "Moves",
-          "Action": "Tipo de los movimientos",
+          "Action": "Tipo y categor\u00EDa de los movimientos",
           "Options": {
             "Seed": 0,
             "Stats": "Keep",
@@ -95,6 +95,7 @@
             "RandomTmMoves": false,
             "RandomTutorMoves": false,
             "KeepFieldMoves": true,
+            "MoveCategories": true,
             "Scope": null
           }
         }
@@ -114,7 +115,7 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "B1F709E53307AC0B9507A2214EFA69CCF27AA107034E1893F7DFD7F5D18D3E71"
+      "fingerprint": "2C0D8749E6B7DC8A54246F9ABBE259611D92EBB99626484C4D8F18568DBB3ED3"
     },
     {
       "id": "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
@@ -1324,6 +1325,45 @@
       "fingerprint": "F344D3F6D8BB70A784C860BA1E5D959440DC724C23F2ADFB30C40BF8E2A742C8"
     },
     {
+      "id": "d38a8278-2c20-806d-9fdd-ec5a7601c4c1",
+      "type": "nds.tweaks",
+      "algo": "nds.tweaks@1",
+      "title": "Tabla de tipos inversa",
+      "config": {
+        "parameters": {
+          "Kind": "Tweaks",
+          "Options": {
+            "FastestText": false,
+            "NationalDexAtStart": false,
+            "RunWithoutRunningShoes": false,
+            "FastDistortionWorld": false,
+            "UpdateTypeEffectiveness": false,
+            "GuaranteedCatch": false,
+            "DisableLowHpMusic": false,
+            "RandomPickupItems": false,
+            "TypeChart": "Inverse",
+            "Seed": 0
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "DAB660EDEB869B04B45782A72DEF66AA99A217BDBE987A8951679EF194B1E2BE"
+    },
+    {
       "id": "1d312006-6a78-8ee2-bd04-c539e1dc0cfa",
       "type": "nds.tweaks",
       "algo": "nds.tweaks@1",
@@ -1376,7 +1416,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "96035E3915653895F927E03402F57C2713ED03FAB998D0B1E259B786FEE066FB",
-    "documentSha256": "56673814ADB51771A398EAA9A5DD7547B1DFBC0A1A752B09F69618471A8A85AB"
+    "operationsSha256": "49A70CC936544EF0EAE756C86B2693C5284C484696940E040B4FD2B1BD84436C",
+    "documentSha256": "382850ACF7D28180C6080B4E046DD79A70B60D54610028B68B32D8FAD58F6427"
   }
 }

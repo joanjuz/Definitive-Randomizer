@@ -4,12 +4,12 @@
   "id": "e928d52e-4534-8543-a62f-8065bd370ba5",
   "name": "Definitive Progressive",
   "author": "Definitive Randomizer",
-  "description": "Perfil oficial OF-03 (Blanco 2). Randomizaci\u00F3n progresiva: el BST de salvajes y entrenadores y los niveles de los entrenadores seg\u00FAn la historia crecen con la aventura. Los rivales y jefes tienen mejores movimientos y objetos, y seis Pok\u00E9mon. Semilla nueva en cada ejecuci\u00F3n.",
+  "description": "Perfil oficial OF-03 (Blanco 2). Randomizaci\u00F3n progresiva: el BST de salvajes y entrenadores y los niveles de los entrenadores seg\u00FAn la historia crecen con la aventura. La potencia de los movimientos por nivel y de los entrenadores sigue la misma curva. Los rivales y jefes tienen mejores movimientos y objetos, y seis Pok\u00E9mon. Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-22T00:00:00Z",
   "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of11"
+    "version": "2026.12-of12"
   },
   "target": {
     "platform": "nds",
@@ -24,7 +24,8 @@
     "algorithms": {
       "nds.data": 1,
       "nds.species": 1,
-      "nds.trainers": 1
+      "nds.trainers": 1,
+      "nds.tweaks": 1
     }
   },
   "seed": {
@@ -177,6 +178,69 @@
             "RandomTmMoves": false,
             "RandomTutorMoves": false,
             "KeepFieldMoves": true,
+            "OrderByPower": true,
+            "PowerCaps": [
+              {
+                "MinLevel": 1,
+                "MaxLevel": 10,
+                "MinPower": 1,
+                "MaxPower": 55
+              },
+              {
+                "MinLevel": 11,
+                "MaxLevel": 16,
+                "MinPower": 1,
+                "MaxPower": 65
+              },
+              {
+                "MinLevel": 17,
+                "MaxLevel": 23,
+                "MinPower": 1,
+                "MaxPower": 75
+              },
+              {
+                "MinLevel": 24,
+                "MaxLevel": 30,
+                "MinPower": 1,
+                "MaxPower": 85
+              },
+              {
+                "MinLevel": 31,
+                "MaxLevel": 37,
+                "MinPower": 1,
+                "MaxPower": 95
+              },
+              {
+                "MinLevel": 38,
+                "MaxLevel": 47,
+                "MinPower": 1,
+                "MaxPower": 110
+              },
+              {
+                "MinLevel": 48,
+                "MaxLevel": 52,
+                "MinPower": 1,
+                "MaxPower": 120
+              },
+              {
+                "MinLevel": 53,
+                "MaxLevel": 65,
+                "MinPower": 1,
+                "MaxPower": 140
+              },
+              {
+                "MinLevel": 66,
+                "MaxLevel": 78,
+                "MinPower": 1,
+                "MaxPower": 160
+              },
+              {
+                "MinLevel": 79,
+                "MaxLevel": 100,
+                "MinPower": 1,
+                "MaxPower": 250
+              }
+            ],
             "Scope": null
           }
         }
@@ -196,7 +260,7 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "F83BD7B60E8C4DD8229C252520D0B7F10200494D6CEB97BA7ADEBD34347E9C97"
+      "fingerprint": "3A05F386DA5A20E84AC1553FF1638CA73B635B475015C47D7758E2CB54904558"
     },
     {
       "id": "39b95e5a-d77a-88e6-bdc9-48dbed504985",
@@ -1089,6 +1153,69 @@
             "CapGap": 2,
             "StoryScaling": false,
             "MoveRules": [],
+            "MovePower": [
+              {
+                "MinLevel": 1,
+                "MaxLevel": 10,
+                "MinPower": 1,
+                "MaxPower": 55
+              },
+              {
+                "MinLevel": 11,
+                "MaxLevel": 16,
+                "MinPower": 1,
+                "MaxPower": 65
+              },
+              {
+                "MinLevel": 17,
+                "MaxLevel": 23,
+                "MinPower": 1,
+                "MaxPower": 75
+              },
+              {
+                "MinLevel": 24,
+                "MaxLevel": 30,
+                "MinPower": 1,
+                "MaxPower": 85
+              },
+              {
+                "MinLevel": 31,
+                "MaxLevel": 37,
+                "MinPower": 1,
+                "MaxPower": 95
+              },
+              {
+                "MinLevel": 38,
+                "MaxLevel": 47,
+                "MinPower": 1,
+                "MaxPower": 110
+              },
+              {
+                "MinLevel": 48,
+                "MaxLevel": 52,
+                "MinPower": 1,
+                "MaxPower": 120
+              },
+              {
+                "MinLevel": 53,
+                "MaxLevel": 65,
+                "MinPower": 1,
+                "MaxPower": 140
+              },
+              {
+                "MinLevel": 66,
+                "MaxLevel": 78,
+                "MinPower": 1,
+                "MaxPower": 160
+              },
+              {
+                "MinLevel": 79,
+                "MaxLevel": 100,
+                "MinPower": 1,
+                "MaxPower": 250
+              }
+            ],
+            "GuaranteeOffensive": true,
             "Scope": null,
             "ChangesAnything": true
           }
@@ -1109,7 +1236,7 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "195342503B3F2B920AAF0A00FC28457B71257E37BE2282ADAEE0D9DAB3F9D24F"
+      "fingerprint": "98E05CE703FE78E404B5FF5C35FCCE33B041A7BBA8C23EA40D45A113349FB0E7"
     },
     {
       "id": "b1ee388f-e25f-8dc3-b72a-00df972a216a",
@@ -1208,6 +1335,85 @@
         "potential": "seeded"
       },
       "fingerprint": "55C77F0BBFD4F8D11A4EA27DACE2F2E6297CCE91988D0E7CF6212DAD11487A5A"
+    },
+    {
+      "id": "c36c3a5c-84ca-84e4-b8e4-6eb9f52103d5",
+      "type": "nds.tweaks",
+      "algo": "nds.tweaks@1",
+      "title": "Eclosi\u00F3n r\u00E1pida y Caramelo Raro barato",
+      "config": {
+        "parameters": {
+          "Kind": "Tweaks",
+          "Options": {
+            "FastestText": false,
+            "NationalDexAtStart": false,
+            "RunWithoutRunningShoes": false,
+            "FastDistortionWorld": false,
+            "UpdateTypeEffectiveness": false,
+            "GuaranteedCatch": false,
+            "DisableLowHpMusic": false,
+            "RandomPickupItems": false,
+            "FastEggHatching": true,
+            "CheapRareCandy": true,
+            "Seed": 0
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "52AF292EA4B46A8157C4A6738331496EAD8C1BD9CD41D3B66B1CBB5BBC390C5B"
+    },
+    {
+      "id": "abdcc674-0dda-8853-9eab-81e98c291462",
+      "type": "nds.tweaks",
+      "algo": "nds.tweaks@1",
+      "title": "Tabla de tipos inversa",
+      "config": {
+        "parameters": {
+          "Kind": "Tweaks",
+          "Options": {
+            "FastestText": false,
+            "NationalDexAtStart": false,
+            "RunWithoutRunningShoes": false,
+            "FastDistortionWorld": false,
+            "UpdateTypeEffectiveness": false,
+            "GuaranteedCatch": false,
+            "DisableLowHpMusic": false,
+            "RandomPickupItems": false,
+            "TypeChart": "Inverse",
+            "Seed": 0
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "E08476391D3665B54016D22C25634A88EB72E33829A5DA8E309740BB65E46D64"
     }
   ],
   "embedded": {},
@@ -1224,7 +1430,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "A816749012AA8AAAF2AD9AF2F3FC0C65D642780EB24E76C10C7A295CB3164A55",
-    "documentSha256": "CABB77762168A5CC28BFB52850B57A5DD0AC8B372738A8817D0E87B54A7D0AE9"
+    "operationsSha256": "CE156502A4A5DB1E5AB27D17B8D8F3CD2B7B93E8EC0383370CD8DB5F890CA31E",
+    "documentSha256": "B3031CBC9F19B3CBADD95F19C7D1CFC0C934CB51509FA4032779DF6CFC1A93C2"
   }
 }

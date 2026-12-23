@@ -1,7 +1,7 @@
 {
   "format": "definitive-randomizer-official-catalog",
   "version": 2,
-  "catalogVersion": "2026.12-of11",
+  "catalogVersion": "2026.12-of12",
   "appVersion": "1.1.0-preview.9",
   "profiles": [
     {
@@ -329,22 +329,27 @@
           "status": "reduced",
           "missing": [
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-01.D.drprofile.json",
-              "sha256": "E96DBF2581D8EB969FDA6D1C83A06B1E6A963E0D633ABCDE750744173C0F153B",
+              "sha256": "9407FA53F41F37BBC55355F9B9D6C541842E4984CB0A033E98FF8E13A258DA46",
               "titles": [
                 "D"
               ],
               "default": [
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
-                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83",
+                "81bb9122-1b6e-8e5c-8642-b86019993ec0"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e79aeda7-92f8-8b42-aa78-8aabbde09988"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -362,22 +367,27 @@
           "status": "reduced",
           "missing": [
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-01.PT.drprofile.json",
-              "sha256": "29C38428DB58F7A11379A04DF405E078D22C744A6E5AE165CD588586FF9E7465",
+              "sha256": "EF7A5ADBDA9F0CD32938E11AC6440B7B0B4CD1FF8B97AEBC82DF5E0470A071E0",
               "titles": [
                 "PT"
               ],
               "default": [
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
-                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83",
+                "81bb9122-1b6e-8e5c-8642-b86019993ec0"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e79aeda7-92f8-8b42-aa78-8aabbde09988"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -395,22 +405,27 @@
           "status": "reduced",
           "missing": [
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-01.HG.drprofile.json",
-              "sha256": "C4997E1EE50FEC7FB54DDC58E3D0023422819BB10916EB167AA3C69525BD3275",
+              "sha256": "4BF0AEC316170CCB8095374ADCA8F2D1643943EC7CF656EF0FE885EE5A872155",
               "titles": [
                 "HG"
               ],
               "default": [
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
-                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83",
+                "81bb9122-1b6e-8e5c-8642-b86019993ec0"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e79aeda7-92f8-8b42-aa78-8aabbde09988"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -428,22 +443,28 @@
           "status": "reduced",
           "missing": [
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-01.B.drprofile.json",
-              "sha256": "3E7DB8890A5D288AB3C29BC71D9B25125C9A356C5EE8841CA5AE3CD6C6F05C8C",
+              "sha256": "85BC7CA55CAA7EDD4E9D933988DE7BDF955AA4D99CBA718579B9F9B2D30C8992",
               "titles": [
                 "B"
               ],
               "default": [
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
-                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83",
+                "81bb9122-1b6e-8e5c-8642-b86019993ec0"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e79aeda7-92f8-8b42-aa78-8aabbde09988"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -454,22 +475,28 @@
           "status": "reduced",
           "missing": [
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-01.W.drprofile.json",
-              "sha256": "F3B6CF0BE2D5D04C43CB8445BF3FEA4CA43BCC7EE970CCEDE3891D067069771B",
+              "sha256": "E8E0FFEA40575450D5A180AAD43B948898947F271F89F57AC6545C9809FC5E63",
               "titles": [
                 "W"
               ],
               "default": [
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
-                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83",
+                "81bb9122-1b6e-8e5c-8642-b86019993ec0"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e79aeda7-92f8-8b42-aa78-8aabbde09988"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -480,22 +507,28 @@
           "status": "reduced",
           "missing": [
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-01.W2.drprofile.json",
-              "sha256": "A65EC4327CE777AD73B522651335F7B66D0339225953AE712EDB90E8C3C5866F",
+              "sha256": "80F81128C3E5E14AB82C34F296141422617DAE32948455319A675C6150AEF6BA",
               "titles": [
                 "W2"
               ],
               "default": [
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
-                "db40105e-71fe-8fb8-84f1-4fae1143cd83"
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83",
+                "81bb9122-1b6e-8e5c-8642-b86019993ec0"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e79aeda7-92f8-8b42-aa78-8aabbde09988"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -534,7 +567,13 @@
             "XY",
             "ORAS",
             "SM",
-            "USUM"
+            "USUM",
+            "D",
+            "PT",
+            "HG",
+            "B",
+            "W",
+            "W2"
           ],
           "conflicts": [],
           "warnings": [
@@ -896,7 +935,7 @@
           "documents": [
             {
               "file": "OF-02.D.drprofile.json",
-              "sha256": "A4ACDA89DDB1BC5356907DCA1A5333DB63B85645BA1EE7FE5970403F91728CD1",
+              "sha256": "EBED42E033B7CD4D764D9722DDD78A63A2A38657F5F847E0B0D3EBC24ACB92B7",
               "titles": [
                 "D"
               ],
@@ -910,6 +949,12 @@
                 "89ad383f-0dff-8b18-9523-9c149341de2d"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e1b89552-d904-8ba3-b8c6-1299d9dae9b3"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -929,7 +974,7 @@
           "documents": [
             {
               "file": "OF-02.PT.drprofile.json",
-              "sha256": "FB88AEF7F3081502D56C1354CBF3D9B3C1BC40C3F15CF5F8E70FA3D5AAD07AF2",
+              "sha256": "12A2DB7B3C91DAE6F107601A178783A35EF1A91783443F9A5EFED239CD6068C3",
               "titles": [
                 "PT"
               ],
@@ -943,6 +988,12 @@
                 "89ad383f-0dff-8b18-9523-9c149341de2d"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e1b89552-d904-8ba3-b8c6-1299d9dae9b3"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -962,7 +1013,7 @@
           "documents": [
             {
               "file": "OF-02.HG.drprofile.json",
-              "sha256": "5718D314EEC1B7F4D628735BA65B3EBE4704AF00185E096299FA40211C0BE48B",
+              "sha256": "AA501358F4EA94DFBFDD7E5525D5720AA934C0B166C3CB06571CC7E5CE9991A1",
               "titles": [
                 "HG"
               ],
@@ -976,6 +1027,12 @@
                 "89ad383f-0dff-8b18-9523-9c149341de2d"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e1b89552-d904-8ba3-b8c6-1299d9dae9b3"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -995,7 +1052,7 @@
           "documents": [
             {
               "file": "OF-02.B.drprofile.json",
-              "sha256": "CEDD9CDD827E0BD87124900D49557A08B4CE257A8CCB3673BFF368CD873EA28B",
+              "sha256": "B30E577414E0E4248C02E8306FA2A329293329D78ED06E7F61E9DBBA870EABD4",
               "titles": [
                 "B"
               ],
@@ -1008,7 +1065,14 @@
                 "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
                 "89ad383f-0dff-8b18-9523-9c149341de2d"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e1b89552-d904-8ba3-b8c6-1299d9dae9b3"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -1021,7 +1085,7 @@
           "documents": [
             {
               "file": "OF-02.W.drprofile.json",
-              "sha256": "215377B7056550ACF92C5AD7A2EEF783D83D213BC2ACE973CB1FCBB941B919BE",
+              "sha256": "A29F535FEECCED4A992E29D09B66C6AF59818449799A5B437EF613804EB6BE70",
               "titles": [
                 "W"
               ],
@@ -1034,7 +1098,14 @@
                 "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
                 "89ad383f-0dff-8b18-9523-9c149341de2d"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e1b89552-d904-8ba3-b8c6-1299d9dae9b3"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -1047,7 +1118,7 @@
           "documents": [
             {
               "file": "OF-02.W2.drprofile.json",
-              "sha256": "83732FAEC4188A7DD21DED8472012EA592D91C27B04C083EDA108A6D161619DA",
+              "sha256": "ADA9F72D36499E86F4E45CF039EC2BBFCB91FC9A6DF68DEBA4531339748076F4",
               "titles": [
                 "W2"
               ],
@@ -1060,7 +1131,14 @@
                 "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
                 "89ad383f-0dff-8b18-9523-9c149341de2d"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e1b89552-d904-8ba3-b8c6-1299d9dae9b3"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -1088,7 +1166,13 @@
             "XY",
             "ORAS",
             "SM",
-            "USUM"
+            "USUM",
+            "D",
+            "PT",
+            "HG",
+            "B",
+            "W",
+            "W2"
           ],
           "conflicts": [],
           "warnings": [
@@ -1563,16 +1647,13 @@
           "family": "D",
           "status": "reduced",
           "missing": [
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-03.D.drprofile.json",
-              "sha256": "3AEFF30E50A1442352BE995862ADBDAD48A03F16E189CDF919EB0DD75C1E57CF",
+              "sha256": "2D4955CEC35DEBB15F16ED75CEFAE2B8F9A9470BE5D8DF475DC8A5DFBC3CAB6E",
               "titles": [
                 "D"
               ],
@@ -1587,9 +1668,16 @@
                 "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
                 "9e2b75e0-e488-822f-b88d-6f5374ec3d8d",
                 "5cf7db47-f384-815f-a50c-d52f0beb7cac",
-                "b1ee388f-e25f-8dc3-b72a-00df972a216a"
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a",
+                "c36c3a5c-84ca-84e4-b8e4-6eb9f52103d5"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "abdcc674-0dda-8853-9eab-81e98c291462"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -1606,16 +1694,13 @@
           "family": "PT",
           "status": "reduced",
           "missing": [
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-03.PT.drprofile.json",
-              "sha256": "96328FACD6B652212AE96066E6CB81DD4F1BB9069030BBB6A4BD32B24D867EAF",
+              "sha256": "23D92CCD36F4ED849AEF9D26F223858F285732530D57BCAFD0A54CF9C1ED07C7",
               "titles": [
                 "PT"
               ],
@@ -1631,9 +1716,16 @@
                 "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
                 "9e2b75e0-e488-822f-b88d-6f5374ec3d8d",
                 "5cf7db47-f384-815f-a50c-d52f0beb7cac",
-                "b1ee388f-e25f-8dc3-b72a-00df972a216a"
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a",
+                "c36c3a5c-84ca-84e4-b8e4-6eb9f52103d5"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "abdcc674-0dda-8853-9eab-81e98c291462"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -1650,16 +1742,13 @@
           "family": "HG",
           "status": "reduced",
           "missing": [
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-03.HG.drprofile.json",
-              "sha256": "064DC79C786262A910DEDA9D8144DC6089361AA598D3ED3599CE7AD85789048A",
+              "sha256": "A9415DE0E1F089A08A88DDED12B68BA1F3633DCA5E44BAA16646A0B9C0A738FC",
               "titles": [
                 "HG"
               ],
@@ -1675,9 +1764,16 @@
                 "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
                 "9e2b75e0-e488-822f-b88d-6f5374ec3d8d",
                 "5cf7db47-f384-815f-a50c-d52f0beb7cac",
-                "b1ee388f-e25f-8dc3-b72a-00df972a216a"
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a",
+                "c36c3a5c-84ca-84e4-b8e4-6eb9f52103d5"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "abdcc674-0dda-8853-9eab-81e98c291462"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -1694,16 +1790,13 @@
           "family": "B",
           "status": "reduced",
           "missing": [
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-03.B.drprofile.json",
-              "sha256": "8BD4AEA5F3132FD9CDB0B6617C7FEF832DF9C78B654F16345BB1215DBDA9084F",
+              "sha256": "A812703851682BBB18C581D72C718D696615F0A68B8F7576D03B85BEEC5EE778",
               "titles": [
                 "B"
               ],
@@ -1718,9 +1811,17 @@
                 "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
                 "9e2b75e0-e488-822f-b88d-6f5374ec3d8d",
                 "5cf7db47-f384-815f-a50c-d52f0beb7cac",
-                "b1ee388f-e25f-8dc3-b72a-00df972a216a"
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a",
+                "c36c3a5c-84ca-84e4-b8e4-6eb9f52103d5"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "abdcc674-0dda-8853-9eab-81e98c291462"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -1730,16 +1831,13 @@
           "family": "W",
           "status": "reduced",
           "missing": [
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-03.W.drprofile.json",
-              "sha256": "D1B3838AD608E51D010EDB2265F32A8AF25A400A3051A268FA2BE52888F9BC2D",
+              "sha256": "4B1A673082EE9C0B5FBF08480C63E214F8ABF90004E3452896EB8A7D3A381234",
               "titles": [
                 "W"
               ],
@@ -1754,9 +1852,17 @@
                 "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
                 "9e2b75e0-e488-822f-b88d-6f5374ec3d8d",
                 "5cf7db47-f384-815f-a50c-d52f0beb7cac",
-                "b1ee388f-e25f-8dc3-b72a-00df972a216a"
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a",
+                "c36c3a5c-84ca-84e4-b8e4-6eb9f52103d5"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "abdcc674-0dda-8853-9eab-81e98c291462"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -1766,16 +1872,13 @@
           "family": "W2",
           "status": "reduced",
           "missing": [
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-03.W2.drprofile.json",
-              "sha256": "115C86A383692020132452DF32B3B64E0D0E3E61739FD80CF91ABFDA196B0B36",
+              "sha256": "C1E000CD46BDCBA5A843F7AF7AE0C29E0B5EBD94E686D9BE8A85639C49730FB0",
               "titles": [
                 "W2"
               ],
@@ -1791,9 +1894,17 @@
                 "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
                 "9e2b75e0-e488-822f-b88d-6f5374ec3d8d",
                 "5cf7db47-f384-815f-a50c-d52f0beb7cac",
-                "b1ee388f-e25f-8dc3-b72a-00df972a216a"
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a",
+                "c36c3a5c-84ca-84e4-b8e4-6eb9f52103d5"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "abdcc674-0dda-8853-9eab-81e98c291462"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -1832,7 +1943,13 @@
             "XY",
             "ORAS",
             "SM",
-            "USUM"
+            "USUM",
+            "D",
+            "PT",
+            "HG",
+            "B",
+            "W",
+            "W2"
           ],
           "conflicts": [],
           "warnings": [
@@ -2275,16 +2392,13 @@
           "missing": [
             "L\u00EDmites de nivel del jugador",
             "Experiencia al 150 %",
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-04.D.drprofile.json",
-              "sha256": "26E986181E0C009C3A6DFADD550C0C07B9A89203892555A1774BF5FBD8A2D75C",
+              "sha256": "4626DD27BDF8B23B6E2B51B2C53FBCBEA272E0EA5826402B0A67478E279D6B39",
               "titles": [
                 "D"
               ],
@@ -2299,9 +2413,16 @@
                 "cc2bc649-4526-8528-afd7-38b4f5595bcd",
                 "9ac73602-8d8f-8064-b567-8d0636e2d189",
                 "e70059e2-1ae9-8531-a485-4bb2d8352b46",
-                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a"
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "813e4d63-ae95-8a57-9628-b7c8643680a2"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "43e882f0-2677-82bf-8974-339696185c75"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -2322,16 +2443,13 @@
           "missing": [
             "L\u00EDmites de nivel del jugador",
             "Experiencia al 150 %",
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-04.PT.drprofile.json",
-              "sha256": "2090F444C09AC9B67D914C54602E4BC14E2942FD2053CCB05D7933994F44D3CB",
+              "sha256": "D773400B4A6AC7CA917BF3B53F2ADB3C0A23F0E31B5FF1ECFC60F5DAF4D9AFAE",
               "titles": [
                 "PT"
               ],
@@ -2347,9 +2465,16 @@
                 "cc2bc649-4526-8528-afd7-38b4f5595bcd",
                 "9ac73602-8d8f-8064-b567-8d0636e2d189",
                 "e70059e2-1ae9-8531-a485-4bb2d8352b46",
-                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a"
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "813e4d63-ae95-8a57-9628-b7c8643680a2"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "43e882f0-2677-82bf-8974-339696185c75"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -2370,16 +2495,13 @@
           "missing": [
             "L\u00EDmites de nivel del jugador",
             "Experiencia al 150 %",
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-04.HG.drprofile.json",
-              "sha256": "5CEDD78C621D9CD5D0FE0F061D827CE51527D867299755DCFA6D7B0DC344A91D",
+              "sha256": "25D2FF1FE56FE57EBD0ED8554CEF6DD62CA5BE0108B39CFE2A5ED7CB64A9DB4E",
               "titles": [
                 "HG"
               ],
@@ -2395,9 +2517,16 @@
                 "cc2bc649-4526-8528-afd7-38b4f5595bcd",
                 "9ac73602-8d8f-8064-b567-8d0636e2d189",
                 "e70059e2-1ae9-8531-a485-4bb2d8352b46",
-                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a"
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "813e4d63-ae95-8a57-9628-b7c8643680a2"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "43e882f0-2677-82bf-8974-339696185c75"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -2418,16 +2547,13 @@
           "missing": [
             "L\u00EDmites de nivel del jugador",
             "Experiencia al 150 %",
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-04.B.drprofile.json",
-              "sha256": "BAF048FF3D6260A0C75CBD518DEA5F0C0CABE3AF763F27EE655B1B048B83279D",
+              "sha256": "6161CD3C2AC23A41B76214BA6A5CD45137B2DAD07CFE6E5986B9DA9E3A1144F7",
               "titles": [
                 "B"
               ],
@@ -2442,9 +2568,17 @@
                 "cc2bc649-4526-8528-afd7-38b4f5595bcd",
                 "9ac73602-8d8f-8064-b567-8d0636e2d189",
                 "e70059e2-1ae9-8531-a485-4bb2d8352b46",
-                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a"
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "813e4d63-ae95-8a57-9628-b7c8643680a2"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "43e882f0-2677-82bf-8974-339696185c75"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -2458,16 +2592,13 @@
           "missing": [
             "L\u00EDmites de nivel del jugador",
             "Experiencia al 150 %",
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-04.W.drprofile.json",
-              "sha256": "12328C02E923143397EEEB6F3850C64FC5FC1937C3997B82621CB3B97914D1C2",
+              "sha256": "6991BF4ACF2E6CDFC0542FDA2D6B5AE85A721641506389395187CFC6C64D174B",
               "titles": [
                 "W"
               ],
@@ -2482,9 +2613,17 @@
                 "cc2bc649-4526-8528-afd7-38b4f5595bcd",
                 "9ac73602-8d8f-8064-b567-8d0636e2d189",
                 "e70059e2-1ae9-8531-a485-4bb2d8352b46",
-                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a"
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "813e4d63-ae95-8a57-9628-b7c8643680a2"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "43e882f0-2677-82bf-8974-339696185c75"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -2498,16 +2637,13 @@
           "missing": [
             "L\u00EDmites de nivel del jugador",
             "Experiencia al 150 %",
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-04.W2.drprofile.json",
-              "sha256": "DC44F801C4A8F44602FBAEF700771BEDDDFBC189B7DDEEFBD41F8D1DE63DC2EC",
+              "sha256": "42DB230EF357DE332E36B579471B2EE356D6007EF0091D22742F43086B40EF70",
               "titles": [
                 "W2"
               ],
@@ -2523,9 +2659,17 @@
                 "cc2bc649-4526-8528-afd7-38b4f5595bcd",
                 "9ac73602-8d8f-8064-b567-8d0636e2d189",
                 "e70059e2-1ae9-8531-a485-4bb2d8352b46",
-                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a"
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "813e4d63-ae95-8a57-9628-b7c8643680a2"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "43e882f0-2677-82bf-8974-339696185c75"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -2542,7 +2686,13 @@
             "XY",
             "ORAS",
             "SM",
-            "USUM"
+            "USUM",
+            "D",
+            "PT",
+            "HG",
+            "B",
+            "W",
+            "W2"
           ],
           "conflicts": [],
           "warnings": [
@@ -2984,16 +3134,13 @@
           "status": "reduced",
           "missing": [
             "L\u00EDmites de nivel del jugador",
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-05.D.drprofile.json",
-              "sha256": "A7EDF3C8781D13303414F64E1A743F1AAB568E077318322A4C4FB490C9C9446C",
+              "sha256": "FDE5EF4F4737F4BC10798A7C259116B8278F1FA92F64C300F3FC5A2B9193C1BC",
               "titles": [
                 "D"
               ],
@@ -3008,9 +3155,16 @@
                 "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
                 "ef1fd07a-8f9f-8fa5-8efc-8f4bdbc2e783",
                 "88aaaaf1-0578-805b-a13e-17feb193e2ce",
-                "6273c8c4-d92d-8686-95ab-d780d1156dbf"
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "cdc063e6-4439-8716-81b2-218af35d64e6"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "ddb8c4ef-7b45-890d-ba06-6f8d1bad5f9e"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -3030,16 +3184,13 @@
           "status": "reduced",
           "missing": [
             "L\u00EDmites de nivel del jugador",
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-05.PT.drprofile.json",
-              "sha256": "81BDB0DB12F423ADFCAB0728B6D7DC91456BD0602778C9E2F19E9207CC6376E3",
+              "sha256": "4CA541902C097FB2CF760DFBFC5F22E429DB1187C3AFAF1C8F7281A65AD3E219",
               "titles": [
                 "PT"
               ],
@@ -3055,9 +3206,16 @@
                 "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
                 "ef1fd07a-8f9f-8fa5-8efc-8f4bdbc2e783",
                 "88aaaaf1-0578-805b-a13e-17feb193e2ce",
-                "6273c8c4-d92d-8686-95ab-d780d1156dbf"
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "cdc063e6-4439-8716-81b2-218af35d64e6"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "ddb8c4ef-7b45-890d-ba06-6f8d1bad5f9e"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -3077,16 +3235,13 @@
           "status": "reduced",
           "missing": [
             "L\u00EDmites de nivel del jugador",
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-05.HG.drprofile.json",
-              "sha256": "51E3FB78D9C66C053450421B9AF430A0518BB47ABE14359941EE9EF844F8EBE6",
+              "sha256": "440CB7B8A03D9FCFE227C38F2CAC83FE2A34502E9E42D90A0C93C5CC9CDAD0F1",
               "titles": [
                 "HG"
               ],
@@ -3102,9 +3257,16 @@
                 "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
                 "ef1fd07a-8f9f-8fa5-8efc-8f4bdbc2e783",
                 "88aaaaf1-0578-805b-a13e-17feb193e2ce",
-                "6273c8c4-d92d-8686-95ab-d780d1156dbf"
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "cdc063e6-4439-8716-81b2-218af35d64e6"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "ddb8c4ef-7b45-890d-ba06-6f8d1bad5f9e"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -3124,16 +3286,13 @@
           "status": "reduced",
           "missing": [
             "L\u00EDmites de nivel del jugador",
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-05.B.drprofile.json",
-              "sha256": "130A0FF2537F896FEE2F77916627451C1E18ADA2C69583559BDE9091CEBA2C9B",
+              "sha256": "65DA38BBE482F45AC28DD7A790032D43DD0F7011809AD5E2451D7B6ECE82A989",
               "titles": [
                 "B"
               ],
@@ -3148,9 +3307,17 @@
                 "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
                 "ef1fd07a-8f9f-8fa5-8efc-8f4bdbc2e783",
                 "88aaaaf1-0578-805b-a13e-17feb193e2ce",
-                "6273c8c4-d92d-8686-95ab-d780d1156dbf"
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "cdc063e6-4439-8716-81b2-218af35d64e6"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "ddb8c4ef-7b45-890d-ba06-6f8d1bad5f9e"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -3163,16 +3330,13 @@
           "status": "reduced",
           "missing": [
             "L\u00EDmites de nivel del jugador",
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-05.W.drprofile.json",
-              "sha256": "2341D639F6AA5BE5F3FC4A35C6862BA8C119CA2CC335308BD5E3FFAB3141CBB0",
+              "sha256": "5B2FF990019B21B32A438977CE557205F8D81842C8F7872BAB3440E2BB38BC8A",
               "titles": [
                 "W"
               ],
@@ -3187,9 +3351,17 @@
                 "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
                 "ef1fd07a-8f9f-8fa5-8efc-8f4bdbc2e783",
                 "88aaaaf1-0578-805b-a13e-17feb193e2ce",
-                "6273c8c4-d92d-8686-95ab-d780d1156dbf"
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "cdc063e6-4439-8716-81b2-218af35d64e6"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "ddb8c4ef-7b45-890d-ba06-6f8d1bad5f9e"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -3202,16 +3374,13 @@
           "status": "reduced",
           "missing": [
             "L\u00EDmites de nivel del jugador",
-            "Potencia progresiva en los movimientos por nivel y de los entrenadores",
             "Intercambios que aceptan cualquier Pok\u00E9mon",
-            "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Objetos persistentes (Persistent Items)"
           ],
           "documents": [
             {
               "file": "OF-05.W2.drprofile.json",
-              "sha256": "929CBAFA400F1FC39D6963777E5A95EEDCFB1F6D023C8095265B625DF90AB573",
+              "sha256": "68C55794B9038F2795BFD3F185D7FAE68E6950F4CF094416290859AD023179F8",
               "titles": [
                 "W2"
               ],
@@ -3227,9 +3396,17 @@
                 "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
                 "ef1fd07a-8f9f-8fa5-8efc-8f4bdbc2e783",
                 "88aaaaf1-0578-805b-a13e-17feb193e2ce",
-                "6273c8c4-d92d-8686-95ab-d780d1156dbf"
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "cdc063e6-4439-8716-81b2-218af35d64e6"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "ddb8c4ef-7b45-890d-ba06-6f8d1bad5f9e"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -3246,7 +3423,13 @@
             "XY",
             "ORAS",
             "SM",
-            "USUM"
+            "USUM",
+            "D",
+            "PT",
+            "HG",
+            "B",
+            "W",
+            "W2"
           ],
           "conflicts": [],
           "warnings": [
@@ -3689,16 +3872,23 @@
           "documents": [
             {
               "file": "OF-06.D.drprofile.json",
-              "sha256": "3760BB8654CE4284BD1E953E229348A57E49E5F1758EA075529E7DE5E4CC8B07",
+              "sha256": "8407A48D4D1A655F5D0909D14D880C48BB9F1B6CDDE5510303F8BFA664FA3EDA",
               "titles": [
                 "D"
               ],
               "default": [
                 "8848fffc-892a-8771-ab06-0db5645a06d7",
                 "f9ed0c29-ad7d-835d-a53a-5897388ae480",
-                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                "b18c8797-c1c3-8610-ae0e-6f98061c94e6"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "59233389-c271-81bb-a33e-0d85e1fb5942"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -3732,16 +3922,23 @@
           "documents": [
             {
               "file": "OF-06.PT.drprofile.json",
-              "sha256": "8372C35C283287FF137D9DEE564666590D0AE83FBED87D038AA45B2879DE5866",
+              "sha256": "F2FAD933B69CEF2708F83E35F16ABFC6D3E6783AC78C39D5D4858F77FE6CCFFD",
               "titles": [
                 "PT"
               ],
               "default": [
                 "8848fffc-892a-8771-ab06-0db5645a06d7",
                 "f9ed0c29-ad7d-835d-a53a-5897388ae480",
-                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                "b18c8797-c1c3-8610-ae0e-6f98061c94e6"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "59233389-c271-81bb-a33e-0d85e1fb5942"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -3775,16 +3972,23 @@
           "documents": [
             {
               "file": "OF-06.HG.drprofile.json",
-              "sha256": "90B7DFE2BEF5DE0F539E781DF11A044D202E3C6A0E3F669BA1E9D9DE77D5B91D",
+              "sha256": "364472957CF162B27FCD388C350F935D38659EC5E4B25C049FA71F370A59B9BD",
               "titles": [
                 "HG"
               ],
               "default": [
                 "8848fffc-892a-8771-ab06-0db5645a06d7",
                 "f9ed0c29-ad7d-835d-a53a-5897388ae480",
-                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                "b18c8797-c1c3-8610-ae0e-6f98061c94e6"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "59233389-c271-81bb-a33e-0d85e1fb5942"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -3818,16 +4022,24 @@
           "documents": [
             {
               "file": "OF-06.B.drprofile.json",
-              "sha256": "7FA6266B1704CE91203092340B037B08FEE302E47D7188BEC2F97FE4F67558B6",
+              "sha256": "B1435AD0DF9FD5AD412B05B389CA1D166EBD38832E283C4F82544BDC97250ABF",
               "titles": [
                 "B"
               ],
               "default": [
                 "8848fffc-892a-8771-ab06-0db5645a06d7",
                 "f9ed0c29-ad7d-835d-a53a-5897388ae480",
-                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                "b18c8797-c1c3-8610-ae0e-6f98061c94e6"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "59233389-c271-81bb-a33e-0d85e1fb5942"
+                  ]
+                }
+              ],
               "variants": [
                 {
                   "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
@@ -3854,16 +4066,24 @@
           "documents": [
             {
               "file": "OF-06.W.drprofile.json",
-              "sha256": "92E27B7CD84D3E78D8C501D0C0E2DE1A0949215BABB21D9CDC1C493BD85A207E",
+              "sha256": "59A1E3799A7F06E99969BD095717AD54D4A8C6B17FA6F2977CD14BA9F2B495E7",
               "titles": [
                 "W"
               ],
               "default": [
                 "8848fffc-892a-8771-ab06-0db5645a06d7",
                 "f9ed0c29-ad7d-835d-a53a-5897388ae480",
-                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                "b18c8797-c1c3-8610-ae0e-6f98061c94e6"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "59233389-c271-81bb-a33e-0d85e1fb5942"
+                  ]
+                }
+              ],
               "variants": [
                 {
                   "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
@@ -3890,16 +4110,24 @@
           "documents": [
             {
               "file": "OF-06.W2.drprofile.json",
-              "sha256": "588365FFD313CFADA2A6CC87749C8E7F7CD1EEC1D2E6CA67A0C45FD0680C2BF6",
+              "sha256": "B13DBD88135E2F997CF5611B11D77089D30734126E61F24745FEA91E7FE8EFFB",
               "titles": [
                 "W2"
               ],
               "default": [
                 "8848fffc-892a-8771-ab06-0db5645a06d7",
                 "f9ed0c29-ad7d-835d-a53a-5897388ae480",
-                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914"
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                "b18c8797-c1c3-8610-ae0e-6f98061c94e6"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "59233389-c271-81bb-a33e-0d85e1fb5942"
+                  ]
+                }
+              ],
               "variants": [
                 {
                   "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
@@ -3947,7 +4175,13 @@
             "XY",
             "ORAS",
             "SM",
-            "USUM"
+            "USUM",
+            "D",
+            "PT",
+            "HG",
+            "B",
+            "W",
+            "W2"
           ],
           "conflicts": [],
           "warnings": [
@@ -4271,14 +4505,12 @@
         },
         {
           "family": "D",
-          "status": "reduced",
-          "missing": [
-            "Categor\u00EDa aleatoria de los movimientos"
-          ],
+          "status": "complete",
+          "missing": [],
           "documents": [
             {
               "file": "OF-07.D.drprofile.json",
-              "sha256": "93538F18E5F16C9C6E7D59591DDFD5E4F1254B4004567B745E03A5915D601591",
+              "sha256": "499CF283ADC9FE31E4A0D242A38FE97E3C0A5CD79ADA45B78F12DA8BBC0C4CE7",
               "titles": [
                 "D"
               ],
@@ -4300,6 +4532,12 @@
               ],
               "addons": [
                 {
+                  "addon": "inverse",
+                  "operations": [
+                    "d38a8278-2c20-806d-9fdd-ec5a7601c4c1"
+                  ]
+                },
+                {
                   "addon": "quick-play",
                   "operations": [
                     "1d312006-6a78-8ee2-bd04-c539e1dc0cfa"
@@ -4313,14 +4551,12 @@
         },
         {
           "family": "PT",
-          "status": "reduced",
-          "missing": [
-            "Categor\u00EDa aleatoria de los movimientos"
-          ],
+          "status": "complete",
+          "missing": [],
           "documents": [
             {
               "file": "OF-07.PT.drprofile.json",
-              "sha256": "7CB645E2839349F2A932B4724A888581A74CA3690DA5CAD30625190EF57B1F45",
+              "sha256": "348083899EE6E9F80765BB391FEAED81E483B2D7BA925C68892CBC0A5780836E",
               "titles": [
                 "PT"
               ],
@@ -4343,6 +4579,12 @@
               ],
               "addons": [
                 {
+                  "addon": "inverse",
+                  "operations": [
+                    "d38a8278-2c20-806d-9fdd-ec5a7601c4c1"
+                  ]
+                },
+                {
                   "addon": "quick-play",
                   "operations": [
                     "1d312006-6a78-8ee2-bd04-c539e1dc0cfa"
@@ -4356,14 +4598,12 @@
         },
         {
           "family": "HG",
-          "status": "reduced",
-          "missing": [
-            "Categor\u00EDa aleatoria de los movimientos"
-          ],
+          "status": "complete",
+          "missing": [],
           "documents": [
             {
               "file": "OF-07.HG.drprofile.json",
-              "sha256": "7C0FCD79451559C0D2D06C3DC85BB84C81ADE95B514862D698B0F98BFC528BA8",
+              "sha256": "CA7779B9C0342700EBCF49C2E130BE33084B618CFA54185A17236E095C87D92A",
               "titles": [
                 "HG"
               ],
@@ -4386,6 +4626,12 @@
               ],
               "addons": [
                 {
+                  "addon": "inverse",
+                  "operations": [
+                    "d38a8278-2c20-806d-9fdd-ec5a7601c4c1"
+                  ]
+                },
+                {
                   "addon": "quick-play",
                   "operations": [
                     "1d312006-6a78-8ee2-bd04-c539e1dc0cfa"
@@ -4399,14 +4645,12 @@
         },
         {
           "family": "B",
-          "status": "reduced",
-          "missing": [
-            "Categor\u00EDa aleatoria de los movimientos"
-          ],
+          "status": "complete",
+          "missing": [],
           "documents": [
             {
               "file": "OF-07.B.drprofile.json",
-              "sha256": "5FDEC4F0DF91A4B77B7108C8C05F4C32530ACDC76208D5E540F93882FE87E12C",
+              "sha256": "3B5DA211299AA5C0FD3C02CA727FF239404C6F2D1793B1E3BF6B469D98D77CEF",
               "titles": [
                 "B"
               ],
@@ -4426,7 +4670,14 @@
                 "b607e623-cb33-820b-b458-b191868e25e5",
                 "6fed45f0-6b5f-8455-acad-59a2fadc9a2e"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "d38a8278-2c20-806d-9fdd-ec5a7601c4c1"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -4434,14 +4685,12 @@
         },
         {
           "family": "W",
-          "status": "reduced",
-          "missing": [
-            "Categor\u00EDa aleatoria de los movimientos"
-          ],
+          "status": "complete",
+          "missing": [],
           "documents": [
             {
               "file": "OF-07.W.drprofile.json",
-              "sha256": "914F416F4DEEE08E39AB45095E1EFA02D9B44BB6CF7078C2D02770E5C017CFA7",
+              "sha256": "472545E0906228E4BEF984EFFBE1EDCE8ED3BEE62A0A47F56FD91DB0F865F6BB",
               "titles": [
                 "W"
               ],
@@ -4461,7 +4710,14 @@
                 "b607e623-cb33-820b-b458-b191868e25e5",
                 "6fed45f0-6b5f-8455-acad-59a2fadc9a2e"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "d38a8278-2c20-806d-9fdd-ec5a7601c4c1"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -4469,14 +4725,12 @@
         },
         {
           "family": "W2",
-          "status": "reduced",
-          "missing": [
-            "Categor\u00EDa aleatoria de los movimientos"
-          ],
+          "status": "complete",
+          "missing": [],
           "documents": [
             {
               "file": "OF-07.W2.drprofile.json",
-              "sha256": "E2AC4BF1067FF14D56A3A5F474EA1A8F5F68E441C553C39B12E1E0F931AFA27C",
+              "sha256": "B2C1280502F38442BC5547940287860EBF9193E2AF1194B44D61AE74362E8318",
               "titles": [
                 "W2"
               ],
@@ -4497,7 +4751,14 @@
                 "b607e623-cb33-820b-b458-b191868e25e5",
                 "6fed45f0-6b5f-8455-acad-59a2fadc9a2e"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "d38a8278-2c20-806d-9fdd-ec5a7601c4c1"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -4512,7 +4773,13 @@
             "XY",
             "ORAS",
             "SM",
-            "USUM"
+            "USUM",
+            "D",
+            "PT",
+            "HG",
+            "B",
+            "W",
+            "W2"
           ],
           "conflicts": [],
           "warnings": [
@@ -4766,7 +5033,7 @@
           "documents": [
             {
               "file": "OF-08.D.drprofile.json",
-              "sha256": "AAC7D606A74FEAB609DC4C524F845FF2DDDF2F6B478CC427A962317ADC337609",
+              "sha256": "758AF6155EB0DD0B1152F0F46AA3F09A9FF394CA5657BEFE881F2496637B154F",
               "titles": [
                 "D"
               ],
@@ -4781,6 +5048,12 @@
                 "f344d263-efe8-8259-be60-018791b2361a"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e4be38ae-e271-81b1-abf2-77774cdfd1e0"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -4802,7 +5075,7 @@
           "documents": [
             {
               "file": "OF-08.PT.drprofile.json",
-              "sha256": "DF56AE0578F05843D337B64C502D1651093C96304C65FA5C74B06E8EA4D7085D",
+              "sha256": "F6BD36D287502EBAE3B15A948EE548779F7A4ACF326955B32636199E4C6071CA",
               "titles": [
                 "PT"
               ],
@@ -4817,6 +5090,12 @@
                 "f344d263-efe8-8259-be60-018791b2361a"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e4be38ae-e271-81b1-abf2-77774cdfd1e0"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -4838,7 +5117,7 @@
           "documents": [
             {
               "file": "OF-08.HG.drprofile.json",
-              "sha256": "54F6AA4C6739D9A39B587793E114FA51E9FFE2CC89A68D115079CFCF781B00E3",
+              "sha256": "F0BE877C21A0215F036A96A23C9D9E00CA8101ECC322549914F783E08BDDC6DD",
               "titles": [
                 "HG"
               ],
@@ -4853,6 +5132,12 @@
                 "f344d263-efe8-8259-be60-018791b2361a"
               ],
               "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e4be38ae-e271-81b1-abf2-77774cdfd1e0"
+                  ]
+                },
                 {
                   "addon": "quick-play",
                   "operations": [
@@ -4874,7 +5159,7 @@
           "documents": [
             {
               "file": "OF-08.B.drprofile.json",
-              "sha256": "692DF16225F572E9D55D7F0447A4E6D004C2E3A38708232752350D5AD517D145",
+              "sha256": "13A5F9A2E213ACF6C98C4D2F2FA8D96BF6CAE9179AB3157CCE156047A80751CE",
               "titles": [
                 "B"
               ],
@@ -4888,7 +5173,14 @@
                 "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
                 "f344d263-efe8-8259-be60-018791b2361a"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e4be38ae-e271-81b1-abf2-77774cdfd1e0"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -4903,7 +5195,7 @@
           "documents": [
             {
               "file": "OF-08.W.drprofile.json",
-              "sha256": "0482E899346020CA635533FF2209549F9227370D9E0C7DCF9C2C9799D19D04F6",
+              "sha256": "98F729D2EE82AA3ABC468CD6179D6021CDBF3FB8676F9CFBBDCD420880966060",
               "titles": [
                 "W"
               ],
@@ -4917,7 +5209,14 @@
                 "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
                 "f344d263-efe8-8259-be60-018791b2361a"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e4be38ae-e271-81b1-abf2-77774cdfd1e0"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -4932,7 +5231,7 @@
           "documents": [
             {
               "file": "OF-08.W2.drprofile.json",
-              "sha256": "7C1F4F2BEF7301FEEBA1B553BC3A3107C094BEC4BA8160F931F3906E6FAE8DF3",
+              "sha256": "618FD1F920D082D7F1A4B0D12C01DAAB24EA0AEFED676EE0E84D78CADE331A3E",
               "titles": [
                 "W2"
               ],
@@ -4946,7 +5245,14 @@
                 "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
                 "f344d263-efe8-8259-be60-018791b2361a"
               ],
-              "addons": [],
+              "addons": [
+                {
+                  "addon": "inverse",
+                  "operations": [
+                    "e4be38ae-e271-81b1-abf2-77774cdfd1e0"
+                  ]
+                }
+              ],
               "variants": []
             }
           ],
@@ -4963,7 +5269,13 @@
             "XY",
             "ORAS",
             "SM",
-            "USUM"
+            "USUM",
+            "D",
+            "PT",
+            "HG",
+            "B",
+            "W",
+            "W2"
           ],
           "conflicts": [],
           "warnings": [
@@ -5176,9 +5488,212 @@
             }
           ],
           "warnings": []
+        },
+        {
+          "family": "D",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)"
+          ],
+          "documents": [
+            {
+              "file": "OF-09.D.drprofile.json",
+              "sha256": "05DA72E842F33E4968E931FF7C1E4BB5F67C53F0B9BEA873F8574C194DF877B5",
+              "titles": [
+                "D"
+              ],
+              "default": [
+                "9782e30d-2067-881b-acd1-9c34ac8f9786",
+                "0a756386-9c07-88d1-973e-f8bf77573e95",
+                "6f166000-8db4-892d-9851-e86c74423bf5",
+                "1f162a47-4bd1-8822-adfa-f0888e5b39a1"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "13d2420a-1033-8457-b7ee-ce3190babdad"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Los movimientos mejorados y los objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal: con la inversa no optimizan."
+          ]
+        },
+        {
+          "family": "PT",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)"
+          ],
+          "documents": [
+            {
+              "file": "OF-09.PT.drprofile.json",
+              "sha256": "4C264B3F40F151408D4736E6C637FFBEA840B763A98D7651BF810507764D4F4B",
+              "titles": [
+                "PT"
+              ],
+              "default": [
+                "9782e30d-2067-881b-acd1-9c34ac8f9786",
+                "0a756386-9c07-88d1-973e-f8bf77573e95",
+                "6f166000-8db4-892d-9851-e86c74423bf5",
+                "1f162a47-4bd1-8822-adfa-f0888e5b39a1"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "13d2420a-1033-8457-b7ee-ce3190babdad"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Los movimientos mejorados y los objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal: con la inversa no optimizan."
+          ]
+        },
+        {
+          "family": "HG",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)"
+          ],
+          "documents": [
+            {
+              "file": "OF-09.HG.drprofile.json",
+              "sha256": "26217396A840E48675A56C1243FE467FC7B5E9A8652BB148445B547ADEEEEA2E",
+              "titles": [
+                "HG"
+              ],
+              "default": [
+                "9782e30d-2067-881b-acd1-9c34ac8f9786",
+                "0a756386-9c07-88d1-973e-f8bf77573e95",
+                "6f166000-8db4-892d-9851-e86c74423bf5",
+                "1f162a47-4bd1-8822-adfa-f0888e5b39a1"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "13d2420a-1033-8457-b7ee-ce3190babdad"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Los movimientos mejorados y los objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal: con la inversa no optimizan."
+          ]
+        },
+        {
+          "family": "B",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)"
+          ],
+          "documents": [
+            {
+              "file": "OF-09.B.drprofile.json",
+              "sha256": "6CC7CCD7E7A7FA680EC282FEC046BDDAF5AF8123C2D61CE89DFCC56BCE8ED527",
+              "titles": [
+                "B"
+              ],
+              "default": [
+                "9782e30d-2067-881b-acd1-9c34ac8f9786",
+                "0a756386-9c07-88d1-973e-f8bf77573e95",
+                "6f166000-8db4-892d-9851-e86c74423bf5",
+                "1f162a47-4bd1-8822-adfa-f0888e5b39a1"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Los movimientos mejorados y los objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal: con la inversa no optimizan."
+          ]
+        },
+        {
+          "family": "W",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)"
+          ],
+          "documents": [
+            {
+              "file": "OF-09.W.drprofile.json",
+              "sha256": "3D97F7FF253BE371BACFF1B7BF54D751B30D387158D9316BE4C52CB3FB64D5AB",
+              "titles": [
+                "W"
+              ],
+              "default": [
+                "9782e30d-2067-881b-acd1-9c34ac8f9786",
+                "0a756386-9c07-88d1-973e-f8bf77573e95",
+                "6f166000-8db4-892d-9851-e86c74423bf5",
+                "1f162a47-4bd1-8822-adfa-f0888e5b39a1"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Los movimientos mejorados y los objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal: con la inversa no optimizan."
+          ]
+        },
+        {
+          "family": "W2",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)"
+          ],
+          "documents": [
+            {
+              "file": "OF-09.W2.drprofile.json",
+              "sha256": "23C7D2A09D05865FD606CC1D9BBB9BFCACCCD6239429DF80AD8EB9AE445E2123",
+              "titles": [
+                "W2"
+              ],
+              "default": [
+                "9782e30d-2067-881b-acd1-9c34ac8f9786",
+                "0a756386-9c07-88d1-973e-f8bf77573e95",
+                "6f166000-8db4-892d-9851-e86c74423bf5",
+                "1f162a47-4bd1-8822-adfa-f0888e5b39a1"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Los movimientos mejorados y los objetos \u00ABinteligentes\u00BB de los entrenadores se eligen con la tabla de tipos normal: con la inversa no optimizan."
+          ]
         }
       ],
-      "addons": []
+      "addons": [
+        {
+          "key": "quick-play",
+          "name": "Partida r\u00E1pida",
+          "families": [
+            "D",
+            "PT",
+            "HG"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Texto instant\u00E1neo y correr desde el principio; en Platino, adem\u00E1s, el Mundo Distorsi\u00F3n es m\u00E1s corto. Cambia el c\u00F3digo del juego, comprobado por an\u00E1lisis de archivos."
+          ]
+        }
+      ]
     },
     {
       "key": "OF-10",
@@ -5358,9 +5873,251 @@
           "warnings": [
             "En Ultra Sol y Ultra Luna, las MT, los tutores y las tiendas conservan la semilla registrada (H-01): esa parte sale igual en cada ejecuci\u00F3n."
           ]
+        },
+        {
+          "family": "D",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-10.D.drprofile.json",
+              "sha256": "C1A5AFE641D858225559485F992CEA49F8054B82726EA248A654E7F12A71FF00",
+              "titles": [
+                "D"
+              ],
+              "default": [
+                "0082cae7-18fe-8582-919b-eeb5dc19390e",
+                "6c34e39e-8bde-8823-a55e-c7a55ccdb461",
+                "948af0b2-9d37-81d1-9d32-2dc2ef34c30f",
+                "ae058a42-b53c-807c-bb28-0d55d84915f2",
+                "2fb7613c-7f10-8e70-b836-dbe2e2f056d8",
+                "ad83917b-4d66-86d2-9105-d43f336a0e06",
+                "16884f28-bb6b-88ed-ac05-7f01b34fad44",
+                "22e09e17-31b0-80f8-95f2-a81ac54d469a",
+                "29f21dde-88bf-8f28-993c-dd0bcdda01f8",
+                "bfe4badf-2bcf-878d-896e-a257ba372700",
+                "d0a79fb8-0da0-8d03-814f-96bf2c621e24",
+                "62e73caf-dc26-8e04-824f-388ac79dc142",
+                "c24e924f-593d-8e8d-9b56-45910ea61813",
+                "56d414ea-cb49-8c3e-9156-fbd36bd85c4f",
+                "5a7f5f99-d6a3-81b2-aa43-bc95893561d7"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "ff501c90-f331-89cc-92e7-6dc7649095e5"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "PT",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-10.PT.drprofile.json",
+              "sha256": "2FDE0C69ED3357F7CFD8E7C49F909F944049E85A7165253D7CC0584278940AB8",
+              "titles": [
+                "PT"
+              ],
+              "default": [
+                "0082cae7-18fe-8582-919b-eeb5dc19390e",
+                "6c34e39e-8bde-8823-a55e-c7a55ccdb461",
+                "948af0b2-9d37-81d1-9d32-2dc2ef34c30f",
+                "ae058a42-b53c-807c-bb28-0d55d84915f2",
+                "2fb7613c-7f10-8e70-b836-dbe2e2f056d8",
+                "ad83917b-4d66-86d2-9105-d43f336a0e06",
+                "16884f28-bb6b-88ed-ac05-7f01b34fad44",
+                "12d06428-f066-8312-ba18-7786905ff633",
+                "22e09e17-31b0-80f8-95f2-a81ac54d469a",
+                "29f21dde-88bf-8f28-993c-dd0bcdda01f8",
+                "bfe4badf-2bcf-878d-896e-a257ba372700",
+                "d0a79fb8-0da0-8d03-814f-96bf2c621e24",
+                "62e73caf-dc26-8e04-824f-388ac79dc142",
+                "c24e924f-593d-8e8d-9b56-45910ea61813",
+                "56d414ea-cb49-8c3e-9156-fbd36bd85c4f",
+                "5a7f5f99-d6a3-81b2-aa43-bc95893561d7"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "ff501c90-f331-89cc-92e7-6dc7649095e5"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "HG",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-10.HG.drprofile.json",
+              "sha256": "7C216B4E6A75C68D0156950038564799478CA800A52ED1D92E8F390C0090C224",
+              "titles": [
+                "HG"
+              ],
+              "default": [
+                "0082cae7-18fe-8582-919b-eeb5dc19390e",
+                "6c34e39e-8bde-8823-a55e-c7a55ccdb461",
+                "948af0b2-9d37-81d1-9d32-2dc2ef34c30f",
+                "ae058a42-b53c-807c-bb28-0d55d84915f2",
+                "2fb7613c-7f10-8e70-b836-dbe2e2f056d8",
+                "ad83917b-4d66-86d2-9105-d43f336a0e06",
+                "16884f28-bb6b-88ed-ac05-7f01b34fad44",
+                "12d06428-f066-8312-ba18-7786905ff633",
+                "22e09e17-31b0-80f8-95f2-a81ac54d469a",
+                "29f21dde-88bf-8f28-993c-dd0bcdda01f8",
+                "bfe4badf-2bcf-878d-896e-a257ba372700",
+                "d0a79fb8-0da0-8d03-814f-96bf2c621e24",
+                "62e73caf-dc26-8e04-824f-388ac79dc142",
+                "c24e924f-593d-8e8d-9b56-45910ea61813",
+                "56d414ea-cb49-8c3e-9156-fbd36bd85c4f",
+                "5a7f5f99-d6a3-81b2-aa43-bc95893561d7"
+              ],
+              "addons": [
+                {
+                  "addon": "quick-play",
+                  "operations": [
+                    "ff501c90-f331-89cc-92e7-6dc7649095e5"
+                  ]
+                }
+              ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "B",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-10.B.drprofile.json",
+              "sha256": "DD4F52F66BE3CCDFB30E38C5629F42BBA5BA6BB4D9B6E8E6977E0C2F7174BDC3",
+              "titles": [
+                "B"
+              ],
+              "default": [
+                "0082cae7-18fe-8582-919b-eeb5dc19390e",
+                "6c34e39e-8bde-8823-a55e-c7a55ccdb461",
+                "948af0b2-9d37-81d1-9d32-2dc2ef34c30f",
+                "ae058a42-b53c-807c-bb28-0d55d84915f2",
+                "2fb7613c-7f10-8e70-b836-dbe2e2f056d8",
+                "ad83917b-4d66-86d2-9105-d43f336a0e06",
+                "16884f28-bb6b-88ed-ac05-7f01b34fad44",
+                "22e09e17-31b0-80f8-95f2-a81ac54d469a",
+                "29f21dde-88bf-8f28-993c-dd0bcdda01f8",
+                "bfe4badf-2bcf-878d-896e-a257ba372700",
+                "d0a79fb8-0da0-8d03-814f-96bf2c621e24",
+                "62e73caf-dc26-8e04-824f-388ac79dc142",
+                "c24e924f-593d-8e8d-9b56-45910ea61813",
+                "56d414ea-cb49-8c3e-9156-fbd36bd85c4f",
+                "5a7f5f99-d6a3-81b2-aa43-bc95893561d7"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "W",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-10.W.drprofile.json",
+              "sha256": "EE8F521580D514458BF9CE34124367D43CC727B4B0DB0CBFCBB88EDD4AD74C37",
+              "titles": [
+                "W"
+              ],
+              "default": [
+                "0082cae7-18fe-8582-919b-eeb5dc19390e",
+                "6c34e39e-8bde-8823-a55e-c7a55ccdb461",
+                "948af0b2-9d37-81d1-9d32-2dc2ef34c30f",
+                "ae058a42-b53c-807c-bb28-0d55d84915f2",
+                "2fb7613c-7f10-8e70-b836-dbe2e2f056d8",
+                "ad83917b-4d66-86d2-9105-d43f336a0e06",
+                "16884f28-bb6b-88ed-ac05-7f01b34fad44",
+                "22e09e17-31b0-80f8-95f2-a81ac54d469a",
+                "29f21dde-88bf-8f28-993c-dd0bcdda01f8",
+                "bfe4badf-2bcf-878d-896e-a257ba372700",
+                "d0a79fb8-0da0-8d03-814f-96bf2c621e24",
+                "62e73caf-dc26-8e04-824f-388ac79dc142",
+                "c24e924f-593d-8e8d-9b56-45910ea61813",
+                "56d414ea-cb49-8c3e-9156-fbd36bd85c4f",
+                "5a7f5f99-d6a3-81b2-aa43-bc95893561d7"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "W2",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-10.W2.drprofile.json",
+              "sha256": "81E9B30880776AA53C54D0D3AFAD8CE2931ACE811F1604B309F3FF0C8F4AB509",
+              "titles": [
+                "W2"
+              ],
+              "default": [
+                "0082cae7-18fe-8582-919b-eeb5dc19390e",
+                "6c34e39e-8bde-8823-a55e-c7a55ccdb461",
+                "948af0b2-9d37-81d1-9d32-2dc2ef34c30f",
+                "ae058a42-b53c-807c-bb28-0d55d84915f2",
+                "2fb7613c-7f10-8e70-b836-dbe2e2f056d8",
+                "ad83917b-4d66-86d2-9105-d43f336a0e06",
+                "16884f28-bb6b-88ed-ac05-7f01b34fad44",
+                "12d06428-f066-8312-ba18-7786905ff633",
+                "22e09e17-31b0-80f8-95f2-a81ac54d469a",
+                "29f21dde-88bf-8f28-993c-dd0bcdda01f8",
+                "bfe4badf-2bcf-878d-896e-a257ba372700",
+                "d0a79fb8-0da0-8d03-814f-96bf2c621e24",
+                "62e73caf-dc26-8e04-824f-388ac79dc142",
+                "c24e924f-593d-8e8d-9b56-45910ea61813",
+                "56d414ea-cb49-8c3e-9156-fbd36bd85c4f",
+                "5a7f5f99-d6a3-81b2-aa43-bc95893561d7"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": []
         }
       ],
-      "addons": []
+      "addons": [
+        {
+          "key": "quick-play",
+          "name": "Partida r\u00E1pida",
+          "families": [
+            "D",
+            "PT",
+            "HG"
+          ],
+          "conflicts": [],
+          "warnings": [
+            "Texto instant\u00E1neo y correr desde el principio; en Platino, adem\u00E1s, el Mundo Distorsi\u00F3n es m\u00E1s corto. Cambia el c\u00F3digo del juego, comprobado por an\u00E1lisis de archivos."
+          ]
+        }
+      ]
     }
   ]
 }

@@ -9,7 +9,7 @@
   "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of11"
+    "version": "2026.12-of12"
   },
   "target": {
     "platform": "nds",
@@ -24,7 +24,8 @@
     "algorithms": {
       "nds.data": 1,
       "nds.species": 1,
-      "nds.trainers": 1
+      "nds.trainers": 1,
+      "nds.tweaks": 1
     }
   },
   "seed": {
@@ -793,6 +794,45 @@
         "potential": "seeded"
       },
       "fingerprint": "0812740562CABD747DCC992B53EF4A3BCD7C5EF98F17E3CB87F8DC4F150F8DB4"
+    },
+    {
+      "id": "e4be38ae-e271-81b1-abf2-77774cdfd1e0",
+      "type": "nds.tweaks",
+      "algo": "nds.tweaks@1",
+      "title": "Tabla de tipos inversa",
+      "config": {
+        "parameters": {
+          "Kind": "Tweaks",
+          "Options": {
+            "FastestText": false,
+            "NationalDexAtStart": false,
+            "RunWithoutRunningShoes": false,
+            "FastDistortionWorld": false,
+            "UpdateTypeEffectiveness": false,
+            "GuaranteedCatch": false,
+            "DisableLowHpMusic": false,
+            "RandomPickupItems": false,
+            "TypeChart": "Inverse",
+            "Seed": 0
+          }
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "91F97129B2DDB68626020AC434E40F33743E299B7454D8E513BFE31AE86BE107"
     }
   ],
   "embedded": {},
@@ -809,7 +849,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "5A96DCB0B86685590C48062AB43F97F315C39E7877AC4F8928BC72A041EDB1FE",
-    "documentSha256": "3C3832F181814A5269DC4328F20F4D95C6792F617C76AC97FF1F3C190BC88EC4"
+    "operationsSha256": "4ED00ED7D277AA31940B5D06406A6EE25D6907D8411B1BCB3F2041DF6A99CC5B",
+    "documentSha256": "81CB2D9F6C4EFFB44B21CC9F21D4870A90C37B7852E42DBA70A6A00072A28CDF"
   }
 }

@@ -16,6 +16,8 @@ Hay un tipo por cada `Kind` de `DefinitiveRandomizer.NdsGlobal` v1. `config.para
 - **Plan**: se ejecuta sobre un gemelo del proyecto, que no cambia. El plan caduca si el proyecto cambia después.
 - Las versiones anteriores rechazan la plataforma y los tipos `nds.*` como desconocidos.
 
+- **Opciones nuevas**: se guardan solo si no tienen su valor por defecto. Un perfil anterior conserva sus bytes, su huella y su resultado.
+
 ## `Fields`
 
 Operación nueva de NdsGlobal v1: `Table` y `Edits`, con claves `registro:posición` y un byte de valor. Solo admite datos que ningún editor muestra (`NdsRecordFields`) de las tablas `PokemonStats`, `Moves`, `TrainerData` (IA), `WildPokemon` y, en Gen4, `Trades`. Rechaza cualquier otra tabla, registro o posición. En los campos que eligen un comportamiento, como el efecto de un movimiento, solo acepta valores que el juego ya usa en ese campo.
