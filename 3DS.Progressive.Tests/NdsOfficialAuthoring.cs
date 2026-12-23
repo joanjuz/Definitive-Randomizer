@@ -14,7 +14,7 @@ using ThreeDS.Progressive.Services.Nds;
 /// </summary>
 internal static class NdsOfficialAuthoring
 {
-    internal const string CatalogVersion="2026.12-of12",MinApp="1.1.0-preview.9";
+    internal const string CatalogVersion="2026.12-of12",MinApp="1.1.0-preview.10";
     private static readonly DateTime Stamp=new(2026,12,22,0,0,0,DateTimeKind.Utc);
     internal static readonly string[] Families=[..ProfileV2.Platforms[NdsProfiles.Platform].Keys];
     internal static string StoryKey(string game)=>NdsProfiles.StoryKeyOf(game);
