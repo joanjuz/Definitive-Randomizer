@@ -290,6 +290,7 @@ Sin ROM ni juego.
 
 ```powershell
 # Compilar (el CI mantiene apphost: Global/Batch comprueba el ejecutable de LegacyBatch)
+# Necesita la clave de compilación (LINEAS_DE_VERSION.md); sin ella se detiene con DR0001
 dotnet build .\3DS.Progressive.Tests\3DS.Progressive.Tests.csproj -c Release -p:UseAppHost=true
 # Ejecutar una suite
 dotnet .\3DS.Progressive.Tests\bin\Release\net10.0-windows\3DS.Progressive.Tests.dll --synthetic-only

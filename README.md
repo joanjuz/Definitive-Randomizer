@@ -83,13 +83,9 @@ Definitive Randomizer is free software and the stable version is free for everyo
 
 Paid custom development (features, tools, patches) is also possible on request. It never includes ROMs, game files or Nintendo content.
 
-## Building from source
+## Source code and builds
 
-Requirements: Windows, [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
-
-```powershell
-dotnet build .\3DS.Progressive.App\3DS.Progressive.App.csproj -c Release
-```
+The source code is public, but this branch does not build the application as is: the build stops with `DR0001` unless it finds the maintainer's build key (`Directory.Build.targets`). To use the program, download the stable version from Releases or get early access from Ko-fi. This does not limit your rights under the GPLv3.
 
 `3DS.Progressive.Tests` is a standalone executable with its own runner (`dotnet test` does not run it); see [RUNNER_PRUEBAS.md](docs/3ds-progressive/RUNNER_PRUEBAS.md). The CI workflow `.github/workflows/3ds-progressive-ci.yml` shows the full build and test sequence. Release packages are made with `tools/Publish-Preview.ps1`.
 
