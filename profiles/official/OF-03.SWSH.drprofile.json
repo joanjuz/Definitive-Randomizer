@@ -21,7 +21,7 @@
     ]
   },
   "compatibility": {
-    "minApp": "1.1.0-preview.9",
+    "minApp": "1.1.0-preview.10",
     "algorithms": {
       "nx.data.random": 1,
       "nx.gameplay.random": 1,
@@ -2254,6 +2254,6 @@
   "integrity": {
     "canonical": "drc-json-1",
     "operationsSha256": "0EFDB98201CD11BB494E31C6D4CBD31BDA108E58A3B6A30E2029933C65F639E4",
-    "documentSha256": "165FA36BD48ACBF86B55AC0AA4424C79003257B6B4EF9A5FE1104DBA270D16D7"
+    "documentSha256": "D3BB9DBCC00C803204A10E222AE0DC7B413756D77F182440564BD7D7A5C7CC68"
   }
 }
