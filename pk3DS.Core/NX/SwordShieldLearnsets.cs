@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using pk3DS.Core.Randomizers;
 
 namespace pk3DS.Core.NX;
 
@@ -89,6 +90,13 @@ public static class SwordShieldLearnsets
         int[] pool = info.Keys.Order().ToArray(), damaging = pool.Where(m => info[m].Damaging).ToArray();
         if (damaging.Length == 0)
             throw new InvalidDataException("No hay movimientos ofensivos utilizables.");
+        // Power by level, with the rules of the trainer filter: moves whose damage does not come from their power are not compared by it.
+        bool powered = options.LearnOrderByPower || options.LearnPowerCaps is { Count: > 0 };
+        if (options.LearnPowerCaps is { Count: > 0 } ranges && TrainerMovePowerTable.Validate(ranges) is { Count: > 0 } errors)
+            throw new ArgumentException(string.Join(" ", errors));
+        var data = powered ? SwordShieldMovePower.MoveData(files) : [];
+        var nominal = powered ? pool.Where(m => info[m].Damaging && TrainerMovePowerPolicy.NominalPower(m, data) is > 1)
+            .ToDictionary(m => m, m => TrainerMovePowerPolicy.NominalPower(m, data)!.Value) : [];
         var types = new SwordShieldPersonalTable(personal).Entries().ToDictionary(e => e.Index, e => new[] { e.Values[6], e.Values[7] });
         var sets = new Dictionary<int, IReadOnlyList<SwordShieldLearnMove>>();
         foreach (var (entry, list) in ReadAll(files[SwordShieldDataEditor.LearnPath]))
@@ -113,10 +121,49 @@ public static class SwordShieldLearnsets
             // Levels: kept where the slot existed unless spread; added slots continue past the last level.
             int top = options.LearnSpreadTo > 0 ? options.LearnSpreadTo : Math.Max(list.Max(m => m.Level), 50);
             bool respread = options.LearnSpreadTo > 0 || count > list.Count;
-            sets[entry] = chosen.Select((move, i) => new SwordShieldLearnMove(move,
-                options.LearnStartWithFour && i < 4 ? 1 : respread ? Math.Max(1, i * top / count) : list[i].Level)).ToArray();
+            int[] levels = Enumerable.Range(0, count).Select(i => options.LearnStartWithFour && i < 4 ? 1 : respread ? Math.Max(1, i * top / count) : list[i].Level).ToArray();
+            if (powered)
+                ByPower(entry, chosen, levels, own);
+            sets[entry] = chosen.Select((move, i) => new SwordShieldLearnMove(move, levels[i])).ToArray();
         }
         return Replace(files, sets);
+
+        void Order(List<int> moves)
+        {
+            int[] places = Enumerable.Range(0, moves.Count).Where(i => nominal.ContainsKey(moves[i])).ToArray();
+            int[] ordered = places.Select(i => moves[i]).OrderBy(m => nominal[m]).ToArray();
+            for (int i = 0; i < places.Length; i++)
+                moves[places[i]] = ordered[i];
+        }
+
+        // Attacks above the limit of their level change for one within it (same type, then a type of the species, then any) and, with the
+        // order on, the list is sorted again.
+        void ByPower(int entry, List<int> chosen, int[] levels, int[] own)
+        {
+            bool Over(int m, int level) => nominal.TryGetValue(m, out var power) && options.LearnPowerCaps is { Count: > 0 } caps && power > (TrainerMovePowerTable.Find(caps, level)?.MaxPower ?? int.MaxValue);
+            if (options.LearnOrderByPower)
+                Order(chosen);
+            for (int pass = 0; pass < 4; pass++)
+            {
+                bool replaced = false;
+                for (int i = 0; i < chosen.Count; i++)
+                {
+                    if (!Over(chosen[i], levels[i]))
+                        continue;
+                    int type = info[chosen[i]].Type;
+                    int[] within = nominal.Keys.Where(m => !chosen.Contains(m) && !Over(m, levels[i])).Order().ToArray();
+                    if (within.Length == 0)
+                        continue;
+                    int[] same = within.Where(m => info[m].Type == type).ToArray(), mine = within.Where(m => own.Contains(info[m].Type)).ToArray();
+                    int[] from = same.Length > 0 ? same : mine.Length > 0 ? mine : within;
+                    chosen[i] = from[Pick($"cap/{entry}/{i}/{pass}", from.Length)];
+                    replaced = true;
+                }
+                if (!replaced || !options.LearnOrderByPower)
+                    break;
+                Order(chosen);
+            }
+        }
     }
 
     /// <summary>«Modo Metrónomo» of Level Up: every entry with a list only learns Metronome, at level 1; empty entries stay empty.</summary>

@@ -15,7 +15,7 @@ using ThreeDS.Progressive.Services.Switch;
 /// </summary>
 internal static class SwitchOfficialAuthoring
 {
-    internal const string CatalogVersion="2026.12-of10",MinApp="1.1.0-preview.8",Family=SwitchProfiles.Family;
+    internal const string CatalogVersion="2026.12-of12",MinApp="1.1.0-preview.9",Family=SwitchProfiles.Family;
     private static readonly DateTime Stamp=new(2026,12,22,0,0,0,DateTimeKind.Utc);
 
     /// <summary>Gym leaders and rivals/other bosses, as <see cref="SwordShieldProject.TrainerKind"/> classifies them in both editions (checked by the real probe).</summary>
@@ -82,15 +82,16 @@ internal static class SwitchOfficialAuthoring
 
     private const string Runtime="Los límites de nivel y la experiencia usan el módulo de ejecución PokeFeur: el mod se exporta solo para Ryujinx y la configuración se copia aparte a la SD. Con Atmosphère elige «Sin módulo de ejecución».";
     private const string TradePatch="Los intercambios abiertos usan un parche del ejecutable para la versión 1.3.2, comprobado por análisis de archivos.";
-    private static readonly string[] QolMissing=["Objetos persistentes (Persistent Items)","Caramelo Raro reutilizable","Eclosión rápida"];
-    private static readonly string[] ProgressiveMissing=["Potencia progresiva en los movimientos por nivel",..QolMissing];
+    private static readonly string[] QolMissing=["Objetos persistentes (Persistent Items)","Caramelo Raro reutilizable"];
+    private static Op QuickHatch=>new("quick-hatch","Eclosión rápida","personal.random",JsonSerializer.SerializeToNode(new SwordShieldRandomOptions(0,false,false){QuickHatch=true})!);
     private static Op RuntimeOptions(string title,double exp)=>new("player-level-caps",title,"runtime.options",JsonSerializer.SerializeToNode(new PokeFeurOptions{Seed=0,Caps=true,CapMode=PokeFeurCapMode.StoryGymLeague,CapsFromTrainers=true,ExpRuntime=exp!=1,ExpMultiplier=exp})!);
 
     /// <summary>OF-03 and its Nuzlocke variants, in the order a recipe requires: random data and world first, executable and runtime last.</summary>
     private static Op[] Progressive(OfficialCatalogAuthoring.Curve c,SwordShieldTrainerOptions rules,SwordShieldTrainerExtras extras,bool banCapsule,Op[] runtime)=>
     [
+        QuickHatch,
         RemoveTrade,
-        Data("level-up","Movimientos por nivel",SwordShieldDataSection.Learnsets,new(0){LearnStabPercent=50,LearnStartWithFour=true,LearnSpreadTo=60,LearnExcludeFixedDamage=true}),
+        Data("level-up","Movimientos por nivel",SwordShieldDataSection.Learnsets,new(0){LearnStabPercent=50,LearnStartWithFour=true,LearnSpreadTo=60,LearnExcludeFixedDamage=true,LearnOrderByPower=true,LearnPowerCaps=OfficialCatalogAuthoring.PowerTable(c)}),
         Data("egg-moves","Movimientos huevo",SwordShieldDataSection.EggMoves,new(0){EggMoves=new(Expand:false,Stab:true,StabPercent:50)}),
         Machines,
         ..Events(),
@@ -129,7 +130,7 @@ internal static class SwitchOfficialAuthoring
         var rules=Quality(new(),null,null,null,2);var extras=new SwordShieldTrainerExtras(SixPokemon:true,RandomAbilities:false,RandomItems:false);
         return
         [
-            RemoveTrade,Wild(OfficialCatalogAuthoring.Standard),
+            QuickHatch,RemoveTrade,Wild(OfficialCatalogAuthoring.Standard),
             Play("trainers","Entrenadores competitivos con sus especies originales",Trainers(rules,extras,species:false)),
             Play("trainers-random","Entrenadores competitivos con especies aleatorias",Trainers(rules,extras)) with{Addon="random-species",VariantOf="trainers"},
             Raids("raids",true),Adventures("dynamax-adventures"),OpenTrades,
@@ -170,18 +171,18 @@ internal static class SwitchOfficialAuthoring
     private static readonly SwordShieldTrainerExtras Improved=new();
     internal static readonly Def[] Profiles=[..new Def[]
     {
-        new("OF-01","La aventura original sin evolución por intercambio, con intercambios que aceptan cualquier Pokémon y movimientos mejorados para los líderes de gimnasio. No cambia ninguna especie.",QolMissing,
-            [RemoveTrade,Play("trainers","Movimientos mejorados de los líderes",Trainers(new(){BetterMovesets=true,IncludeMachines=true,BetterScope=Bosses},Plain with{NoFixedDamage=true},species:false)),OpenTrades],[TradePatch]),
+        new("OF-01","La aventura original sin evolución por intercambio, con intercambios que aceptan cualquier Pokémon, eclosión rápida y movimientos mejorados para los líderes de gimnasio. No cambia ninguna especie.",QolMissing,
+            [QuickHatch,RemoveTrade,Play("trainers","Movimientos mejorados de los líderes",Trainers(new(){BetterMovesets=true,IncludeMachines=true,BetterScope=Bosses},Plain with{NoFixedDamage=true},species:false)),OpenTrades],[TradePatch]),
         new("OF-02","Randomizer clásico: salvajes, estáticos, regalos, intercambios, incursiones y entrenadores con especies aleatorias de BST similar, con objetos y MT del suelo aleatorios. Sin progresión ni mejoras de calidad de vida.",[],Classic(false)),
-        new("OF-03","Randomización progresiva: el BST de salvajes y entrenadores, los niveles de los entrenadores según la historia y la potencia de sus movimientos crecen con la aventura. Los rivales y jefes tienen mejores movimientos y objetos, y seis Pokémon.",ProgressiveMissing,
+        new("OF-03","Randomización progresiva: el BST de salvajes y entrenadores, los niveles de los entrenadores según la historia y la potencia de los movimientos, también los que se aprenden por nivel, crecen con la aventura. Los rivales y jefes tienen mejores movimientos y objetos, y seis Pokémon.",QolMissing,
             Progressive(OfficialCatalogAuthoring.Standard,Quality(OwnMoves,BossesAndImportant,BossesAndImportant,BossesAndImportant,1),Improved with{SixPokemon=true,EvolveLevel=45},false,
                 [RuntimeOptions("Límites de nivel del jugador",1) with{Addon="runtime-caps"}]),[TradePatch]),
-        new("OF-04","Definitive Progressive para Nuzlocke (curva Suave): límites de nivel del jugador iguales a los de los jefes, experiencia al 150 % y movimientos y objetos de entrenador mejorados solo en los líderes.",ProgressiveMissing,
+        new("OF-04","Definitive Progressive para Nuzlocke (curva Suave): límites de nivel del jugador iguales a los de los jefes, experiencia al 150 % y movimientos y objetos de entrenador mejorados solo en los líderes.",QolMissing,
             Progressive(OfficialCatalogAuthoring.Soft,Quality(OwnMoves,BossesAndImportant,Bosses,Bosses,1),Improved with{EvolveLevel=45},false,DefaultRuntime("Límites de nivel del jugador y experiencia al 150 %",1.5)),[Runtime,TradePatch]),
-        new("OF-05","Definitive Progressive para Nuzlocke exigente (curva Exigente): entrenadores un 10 % más fuertes con IV e IA máximos, seis Pokémon para rivales y jefes, movimientos y objetos mejorados en todas las categorías, límites de nivel iguales a los de los jefes y sin Cápsula Habilidad en las tiendas especiales.",ProgressiveMissing,
+        new("OF-05","Definitive Progressive para Nuzlocke exigente (curva Exigente): entrenadores un 10 % más fuertes con IV e IA máximos, seis Pokémon para rivales y jefes, movimientos y objetos mejorados en todas las categorías, límites de nivel iguales a los de los jefes y sin Cápsula Habilidad en las tiendas especiales.",QolMissing,
             Progressive(OfficialCatalogAuthoring.Hard,Quality(OwnMoves,null,null,null,2) with{LevelPercent=OfficialCatalogAuthoring.Hard.LevelBoost,
                 Levels=Milestones.SelectMany(m=>m.Trainers.Select(t=>new SwordShieldTrainerLevel(t,Boosted(m.Cap)))).ToArray()},Improved with{SixPokemon=true,EvolveLevel=35},true,DefaultRuntime("Límites de nivel del jugador",1)),[Runtime,TradePatch]),
-        new("OF-06","Entrenadores con sus especies originales y movimientos, objetos y estadísticas de nivel competitivo en todas las categorías, IV e IA máximos y seis Pokémon para rivales y jefes; salvajes progresivos (curva Estándar), evoluciones sin intercambio e intercambios abiertos.",[],Competitive(),[TradePatch]),
+        new("OF-06","Entrenadores con sus especies originales y movimientos, objetos y estadísticas de nivel competitivo en todas las categorías, IV e IA máximos y seis Pokémon para rivales y jefes; salvajes progresivos (curva Estándar), evoluciones sin intercambio, eclosión rápida e intercambios abiertos.",[],Competitive(),[TradePatch]),
         new("OF-07","Todo aleatorio: tipos y categorías de movimientos, estadísticas, tipos, habilidades y compatibilidades de los Pokémon, evoluciones, movimientos por nivel y huevo, salvajes, estáticos, regalos, intercambios, entrenadores, tiendas, objetos y MT del suelo, incursiones y Aventuras Dinamax. Conserva las protecciones de la historia.",[],Chaos()),
         new("OF-08","Todos los movimientos son Metrónomo (los demás quedan sin PP) sobre especies aleatorias de BST similar en salvajes, estáticos, regalos, intercambios, incursiones y entrenadores.",[],Classic(true)),
     }.Select(d=>d with{Operations=WithCommonAddons(d.Operations)})];

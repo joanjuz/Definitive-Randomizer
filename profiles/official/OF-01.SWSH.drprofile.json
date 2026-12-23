@@ -4,12 +4,12 @@
   "id": "f58c4d25-ce7c-8a2d-a8d7-8163f9c21291",
   "name": "Vanilla Plus",
   "author": "Definitive Randomizer",
-  "description": "Perfil oficial OF-01 (Espada/Escudo). La aventura original sin evoluci\u00F3n por intercambio, con intercambios que aceptan cualquier Pok\u00E9mon y movimientos mejorados para los l\u00EDderes de gimnasio. No cambia ninguna especie. Semilla nueva en cada ejecuci\u00F3n.",
+  "description": "Perfil oficial OF-01 (Espada/Escudo). La aventura original sin evoluci\u00F3n por intercambio, con intercambios que aceptan cualquier Pok\u00E9mon, eclosi\u00F3n r\u00E1pida y movimientos mejorados para los l\u00EDderes de gimnasio. No cambia ninguna especie. Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-22T00:00:00Z",
   "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of10"
+    "version": "2026.12-of12"
   },
   "target": {
     "platform": "switch",
@@ -21,10 +21,11 @@
     ]
   },
   "compatibility": {
-    "minApp": "1.1.0-preview.8",
+    "minApp": "1.1.0-preview.9",
     "algorithms": {
       "nx.data.random": 1,
       "nx.gameplay.random": 1,
+      "nx.personal.random": 1,
       "nx.runtime.affection": 1,
       "nx.runtime.trade-any": 1
     }
@@ -34,6 +35,55 @@
     "policy": "per-run"
   },
   "operations": [
+    {
+      "id": "9a372233-b8f8-83fd-82ad-d945db12b965",
+      "type": "nx.personal.random",
+      "algo": "nx.personal.random@1",
+      "title": "Eclosi\u00F3n r\u00E1pida",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Types": false,
+          "Abilities": false,
+          "IncludeForms": true,
+          "PreserveTypeCount": true,
+          "DistinctNormalAbilities": true,
+          "AllowWonderGuard": false,
+          "OnlyEntry": null,
+          "Stats": false,
+          "RedistributeStats": false,
+          "BanTrappingAbilities": false,
+          "CatchRate": false,
+          "MinimumCatchRate": 45,
+          "HeldItems": false,
+          "HeldItemPool": [],
+          "EggGroups": false,
+          "Growth": false,
+          "StatVariation": false,
+          "Deviation": 25,
+          "StatMask": 63,
+          "SingleTypeChance": null,
+          "SameEggChance": null,
+          "QuickHatch": true
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "CC02247F48D7565CB3103749500C47AE132CE82A36C7C489B4165BD217BDFA74"
+    },
     {
       "id": "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
       "type": "nx.data.random",
@@ -525,7 +575,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "6B11BD8C5AF51CB01AECAD89B4DDC2A946886C41596758682AAE3370B9D9CA69",
-    "documentSha256": "3DD37CF60FD9A146820FEBA198C53025A8D1FFADD1775303D8CDD3FD2526665F"
+    "operationsSha256": "BAF60CCBA122F19FA91E1B879BB8E149DE74956F91B9B41C5F1064D0F148D126",
+    "documentSha256": "A328FEFDEB5662CC64368FCC8640A4F5893CE2B19663EE99627B09951BFA132C"
   }
 }

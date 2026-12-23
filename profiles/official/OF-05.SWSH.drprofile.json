@@ -9,7 +9,7 @@
   "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of10"
+    "version": "2026.12-of12"
   },
   "target": {
     "platform": "switch",
@@ -21,10 +21,11 @@
     ]
   },
   "compatibility": {
-    "minApp": "1.1.0-preview.8",
+    "minApp": "1.1.0-preview.9",
     "algorithms": {
       "nx.data.random": 1,
       "nx.gameplay.random": 1,
+      "nx.personal.random": 1,
       "nx.runtime.affection": 1,
       "nx.runtime.options": 1,
       "nx.runtime.remove": 1,
@@ -36,6 +37,55 @@
     "policy": "per-run"
   },
   "operations": [
+    {
+      "id": "37271cd3-6b30-87b5-b3bd-35f0efdff8a3",
+      "type": "nx.personal.random",
+      "algo": "nx.personal.random@1",
+      "title": "Eclosi\u00F3n r\u00E1pida",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Types": false,
+          "Abilities": false,
+          "IncludeForms": true,
+          "PreserveTypeCount": true,
+          "DistinctNormalAbilities": true,
+          "AllowWonderGuard": false,
+          "OnlyEntry": null,
+          "Stats": false,
+          "RedistributeStats": false,
+          "BanTrappingAbilities": false,
+          "CatchRate": false,
+          "MinimumCatchRate": 45,
+          "HeldItems": false,
+          "HeldItemPool": [],
+          "EggGroups": false,
+          "Growth": false,
+          "StatVariation": false,
+          "Deviation": 25,
+          "StatMask": 63,
+          "SingleTypeChance": null,
+          "SameEggChance": null,
+          "QuickHatch": true
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "25C4A905D727D6EC73F1B332E1808D0730FD8ED26CB52066795C75CCB08449E9"
+    },
     {
       "id": "a165cce2-714b-83cf-9069-1d7cb5174661",
       "type": "nx.data.random",
@@ -138,7 +188,70 @@
             "LearnExpandTo": 0,
             "LearnStartWithFour": true,
             "LearnSpreadTo": 60,
-            "LearnExcludeFixedDamage": true
+            "LearnExcludeFixedDamage": true,
+            "LearnOrderByPower": true,
+            "LearnPowerCaps": [
+              {
+                "MinLevel": 1,
+                "MaxLevel": 10,
+                "MinPower": 1,
+                "MaxPower": 60
+              },
+              {
+                "MinLevel": 11,
+                "MaxLevel": 16,
+                "MinPower": 1,
+                "MaxPower": 70
+              },
+              {
+                "MinLevel": 17,
+                "MaxLevel": 23,
+                "MinPower": 1,
+                "MaxPower": 85
+              },
+              {
+                "MinLevel": 24,
+                "MaxLevel": 30,
+                "MinPower": 1,
+                "MaxPower": 95
+              },
+              {
+                "MinLevel": 31,
+                "MaxLevel": 37,
+                "MinPower": 1,
+                "MaxPower": 110
+              },
+              {
+                "MinLevel": 38,
+                "MaxLevel": 47,
+                "MinPower": 1,
+                "MaxPower": 120
+              },
+              {
+                "MinLevel": 48,
+                "MaxLevel": 52,
+                "MinPower": 1,
+                "MaxPower": 140
+              },
+              {
+                "MinLevel": 53,
+                "MaxLevel": 65,
+                "MinPower": 1,
+                "MaxPower": 160
+              },
+              {
+                "MinLevel": 66,
+                "MaxLevel": 78,
+                "MinPower": 1,
+                "MaxPower": 250
+              },
+              {
+                "MinLevel": 79,
+                "MaxLevel": 100,
+                "MinPower": 1,
+                "MaxPower": 250
+              }
+            ]
           },
           "Edits": null,
           "Scope": null
@@ -159,7 +272,7 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "B23A0DED2DF74321105E372FBA9343BE2CE8A92BF34073053F6C67EC328C5348"
+      "fingerprint": "0A23E37C68712F6AD46400451E41B553959E17F53CE488AE8A4845CED025D636"
     },
     {
       "id": "e14f3256-dd48-8193-97a2-1287378c8599",
@@ -1600,7 +1713,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "045D9C3635ECF3145FF515435604FB891DC0F2DF1BC0578B400A257FDB51A3CC",
-    "documentSha256": "48FAF5DB472D611F20868F20BAC49990D6F8D7B1001C7F5B6DC0BC40E2135285"
+    "operationsSha256": "809305266476B39CA475E4263C518BAA5E3055A49AB8E6A02D0C30F30D829B59",
+    "documentSha256": "2E894DD9B0F89179DDDA92864BF46920005A8460C62C2E64DBC537ECA602D189"
   }
 }

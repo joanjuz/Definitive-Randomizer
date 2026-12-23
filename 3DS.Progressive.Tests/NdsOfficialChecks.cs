@@ -48,7 +48,7 @@ internal static class NdsOfficialChecks
     {
         using var project=NdsProject.Open(rom,true);var library=new ProfileLibrary(Path.Combine(temp,"library"));var saved=library.Save(Profile(project));
         var view=new NdsProfilesView(project,()=>{},library);
-        check(view.SourceTabs.Items.OfType<TabItem>().Select(t=>t.Header as string).SequenceEqual(["Mi biblioteca","Oficiales"])&&view.Officials.Count==8&&view.Entries.Count==1,"NdsOfficialUi_LibraryAndOfficialsShareTheSpace");
+        check(view.SourceTabs.Items.OfType<TabItem>().Select(t=>t.Header as string).SequenceEqual(["Mi biblioteca","Oficiales"])&&view.Officials.Count==10&&view.Entries.Count==1,"NdsOfficialUi_LibraryAndOfficialsShareTheSpace");
         view.ShowOfficial(view.Officials.Single(o=>o.Profile.Key=="OF-04"));check(view.SourceTabs.SelectedIndex==1&&view.CurrentOfficial is {Reduced:true}&&!project.HasChanges,"NdsOfficialUi_ShowsAnOfficialProfile "+view.StatusText);ProfileManagerChecks.Capture(view,1180,900,"nds-official-of04");
         view.ShowOfficial(view.Officials.Single(o=>o.Profile.Key=="OF-06"));view.SetAddons(["random-species"]);check(view.CurrentOfficial!.Addons.SequenceEqual(["random-species"]),"NdsOfficialUi_ChoosesAddons");
         view.SetAddons(["no-dynamax"]);check(view.CurrentOfficial!.Addons.SequenceEqual(["random-species"])&&view.StatusText.StartsWith("No se puede usar",StringComparison.Ordinal),"NdsOfficialUi_RefusesAnAddonOfAnotherGame");

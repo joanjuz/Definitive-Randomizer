@@ -56,6 +56,7 @@ internal sealed class SwordShieldLevelUpSource : ILevelUpSource
             {
                 LearnStabPercent = settings.BiasByType ? settings.StabPercent : 0, LearnExpandTo = settings.Expand ? settings.ExpandTo : 0,
                 LearnStartWithFour = settings.StartWithFour, LearnSpreadTo = settings.Spread ? settings.SpreadTo : 0, LearnExcludeFixedDamage = settings.ExcludeFixedDamage,
+                LearnOrderByPower = settings.ScalePowerByLevel, LearnPowerCaps = settings.PowerCaps,
             });
         var sets = SwordShieldProject.LearnsetsOf(preview);
         var changes = Entries.Where(e => sets.TryGetValue(e.Index, out var after) && current.TryGetValue(e.Index, out var before) && !after.SequenceEqual(before))

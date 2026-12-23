@@ -108,6 +108,8 @@ internal static class SwitchOfficialProbe
                     foreach(int v in m.Moves.Where(v=>v>0)){moves++;if(!own.Contains(v))foreign++;}
                 }
                 if(!kept)Check(foreign*100<=moves*3,at+" trainer moves belong to their species",foreign+"/"+moves+" ajenos");
+                bool quick=key is "OF-01" or "OF-03" or "OF-04" or "OF-05" or "OF-06";
+                Check(entries.Values.Where(e=>e.Species!=0).All(e=>e.Values[(int)SwordShieldField.HatchCycles]==1)==quick,at+(quick?" eggs hatch in one cycle":" keeps the hatch cycles"));
                 if(key=="OF-08")
                 {
                     Check(learn.Values.All(l=>l.Count==0||l.Count==1&&l[0]==new SwordShieldLearnMove(118,1)),at+" every Pokémon only learns Metronome");
@@ -129,6 +131,8 @@ internal static class SwitchOfficialProbe
                         Check(out2.Length==0,at+" trainer BST inside its row below level "+evolve,out2.Length+" fuera "+string.Join(" ",out2.Take(3)));
                         var power=new TrainerMovePowerFilter(OfficialCatalogAuthoring.PowerTable(curve),SwordShieldMovePower.MoveData(Directory.GetFiles(Path.Combine(source,"bin/pml/waza")).ToDictionary(f=>"bin/pml/waza/"+Path.GetFileName(f),f=>F("bin/pml/waza/"+Path.GetFileName(f)))));
                         Check(after.All(m=>m.Moves.Where(v=>v>0).All(v=>power.Allows(v,m.Level))),at+" move power inside its row");
+                        var strong=learn.Values.SelectMany(l=>l).Where(m=>power.IsDamaging(m.Move)&&power.NominalPower(m.Move) is >1 and var n&&n>power.RangeFor(Math.Max(1,m.Level)).MaxPower).ToArray();
+                        Check(strong.Length==0,at+" level-up power inside its row",strong.Length+" fuera "+string.Join(" ",strong.Take(3)));
                         int Cap(int c)=>key=="OF-05"?SwitchOfficialAuthoring.Boosted(c):c;int Ace(int t)=>after.Where(m=>m.Trainer==t).Max(m=>m.Level);
                         Check(SwitchOfficialAuthoring.Milestones.All(m=>m.Trainers.All(t=>Ace(t)==Cap(m.Cap))),at+" leader levels",string.Join(",",SwitchOfficialAuthoring.Milestones.Select(m=>Ace(m.Trainers[0]))));
                         // Every placed trainer stays below the leader that closes its window.

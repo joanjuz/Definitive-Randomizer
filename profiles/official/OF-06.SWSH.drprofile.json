@@ -4,12 +4,12 @@
   "id": "11a35397-e6fe-89bb-80b7-3ac91472e677",
   "name": "Competitive Challenge",
   "author": "Definitive Randomizer",
-  "description": "Perfil oficial OF-06 (Espada/Escudo). Entrenadores con sus especies originales y movimientos, objetos y estad\u00EDsticas de nivel competitivo en todas las categor\u00EDas, IV e IA m\u00E1ximos y seis Pok\u00E9mon para rivales y jefes; salvajes progresivos (curva Est\u00E1ndar), evoluciones sin intercambio e intercambios abiertos. Semilla nueva en cada ejecuci\u00F3n.",
+  "description": "Perfil oficial OF-06 (Espada/Escudo). Entrenadores con sus especies originales y movimientos, objetos y estad\u00EDsticas de nivel competitivo en todas las categor\u00EDas, IV e IA m\u00E1ximos y seis Pok\u00E9mon para rivales y jefes; salvajes progresivos (curva Est\u00E1ndar), evoluciones sin intercambio, eclosi\u00F3n r\u00E1pida e intercambios abiertos. Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-22T00:00:00Z",
   "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of10"
+    "version": "2026.12-of12"
   },
   "target": {
     "platform": "switch",
@@ -21,10 +21,11 @@
     ]
   },
   "compatibility": {
-    "minApp": "1.1.0-preview.8",
+    "minApp": "1.1.0-preview.9",
     "algorithms": {
       "nx.data.random": 1,
       "nx.gameplay.random": 1,
+      "nx.personal.random": 1,
       "nx.runtime.affection": 1,
       "nx.runtime.trade-any": 1
     }
@@ -34,6 +35,55 @@
     "policy": "per-run"
   },
   "operations": [
+    {
+      "id": "d2adcee3-b230-8ba2-864e-31853d1480e5",
+      "type": "nx.personal.random",
+      "algo": "nx.personal.random@1",
+      "title": "Eclosi\u00F3n r\u00E1pida",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Types": false,
+          "Abilities": false,
+          "IncludeForms": true,
+          "PreserveTypeCount": true,
+          "DistinctNormalAbilities": true,
+          "AllowWonderGuard": false,
+          "OnlyEntry": null,
+          "Stats": false,
+          "RedistributeStats": false,
+          "BanTrappingAbilities": false,
+          "CatchRate": false,
+          "MinimumCatchRate": 45,
+          "HeldItems": false,
+          "HeldItemPool": [],
+          "EggGroups": false,
+          "Growth": false,
+          "StatVariation": false,
+          "Deviation": 25,
+          "StatMask": 63,
+          "SingleTypeChance": null,
+          "SameEggChance": null,
+          "QuickHatch": true
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "6435E2331F20FA3F2BB7211C5F5DDDEB812F0242C150D3F44B14110491A672C8"
+    },
     {
       "id": "8848fffc-892a-8771-ab06-0db5645a06d7",
       "type": "nx.data.random",
@@ -979,7 +1029,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "A9BB68B24F81606311A9D9CD0A12AC55D9C654785912811701409F6B2B1822CD",
-    "documentSha256": "5F4E07F0CDFFC4F3DFDDD7273E65BD491D9A1E5190CE3E017099180F188496A8"
+    "operationsSha256": "D625295FD52ED45CCDD10B8FC4D9F98C9EC32F64C5E9778BBE3F43B0AEF2DC11",
+    "documentSha256": "2B32D221AB39D88A8633FAFC2F0D09B4AEC6B454E684A84A2D11E731472F8624"
   }
 }

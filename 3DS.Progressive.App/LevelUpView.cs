@@ -167,13 +167,13 @@ internal sealed class LevelUpView : UserControl
         AddChoice(_expand,_expandTo,$"Movimientos por Pokémon (1–{_service.MaxMoves})");
         AddChoice(_startFour);AddChoice(_spread,_spreadTo,"Último nivel de aprendizaje (1–100)");
         AddChoice(_excludeFixed);
-        if(_service is GameLevelUpService or Services.Nds.NdsLevelUpSource)
+        if(_service is GameLevelUpService or Services.Nds.NdsLevelUpSource or Services.Switch.SwordShieldLevelUpSource)
         {
             _scalePower.ToolTip="Los movimientos ofensivos elegidos se ordenan de menor a mayor potencia (datos de movimientos actuales del proyecto). "+
                 "Los de estado, daño fijo y potencia variable conservan su posición aleatoria. No cambia los movimientos ni los niveles.";
             AddChoice(_scalePower);
         }
-        if(_service is Services.Nds.NdsLevelUpSource)
+        if(_service is Services.Nds.NdsLevelUpSource or Services.Switch.SwordShieldLevelUpSource)
         {
             _powerCaps.ToolTip="Cada ataque respeta la potencia máxima de su nivel, con la misma tabla que los entrenadores (55 hasta el nivel 10, 65 hasta el 16…).";
             AddChoice(_powerCaps);
@@ -317,9 +317,9 @@ internal sealed class LevelUpView : UserControl
             Number(_stabPercent,0,100,"STAB"),_expand.IsChecked==true,
             Number(_expandTo,1,_service.MaxMoves,"Movimientos"),_startFour.IsChecked==true,
             _spread.IsChecked==true,Number(_spreadTo,1,100,"Nivel final"),
-            _excludeFixed.IsChecked==true,_service is (GameLevelUpService or Services.Nds.NdsLevelUpSource)&&_scalePower.IsChecked==true)
+            _excludeFixed.IsChecked==true,_service is (GameLevelUpService or Services.Nds.NdsLevelUpSource or Services.Switch.SwordShieldLevelUpSource)&&_scalePower.IsChecked==true)
         {
-            PowerCaps=_service is Services.Nds.NdsLevelUpSource&&_powerCaps.IsChecked==true?pk3DS.Core.Randomizers.TrainerMovePowerTable.Default:null
+            PowerCaps=_service is (Services.Nds.NdsLevelUpSource or Services.Switch.SwordShieldLevelUpSource)&&_powerCaps.IsChecked==true?pk3DS.Core.Randomizers.TrainerMovePowerTable.Default:null
         };
     }
     private async void PrepareBulk(bool metronome)

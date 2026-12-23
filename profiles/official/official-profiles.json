@@ -287,18 +287,18 @@
           "status": "reduced",
           "missing": [
             "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Caramelo Raro reutilizable"
           ],
           "documents": [
             {
               "file": "OF-01.SWSH.drprofile.json",
-              "sha256": "4B6A89868EC4F68E428804CDB5020FE9442AB45C1457F6F7E1716A4593715F91",
+              "sha256": "140C99302B5429C65CA41638E550D54A528AE57BC06C0EE313E891D2A0C62DF1",
               "titles": [
                 "SW",
                 "SH"
               ],
               "default": [
+                "9a372233-b8f8-83fd-82ad-d945db12b965",
                 "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
                 "db40105e-71fe-8fb8-84f1-4fae1143cd83",
                 "e4f0d47e-ba4a-8b7a-b4c6-574b166b6af5"
@@ -888,7 +888,7 @@
           "documents": [
             {
               "file": "OF-02.SWSH.drprofile.json",
-              "sha256": "7BBFA6BE31031FCF9B466217191B06D9FE6C4F336E131B0F13D3409CA49F2749",
+              "sha256": "A06C6CC625B8FDDF9DD7B3402AA0F701EC3FBD0F211B945BE7D73D95B64EA464",
               "titles": [
                 "SW",
                 "SH"
@@ -1577,20 +1577,19 @@
           "family": "SWSH",
           "status": "reduced",
           "missing": [
-            "Potencia progresiva en los movimientos por nivel",
             "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Caramelo Raro reutilizable"
           ],
           "documents": [
             {
               "file": "OF-03.SWSH.drprofile.json",
-              "sha256": "EE9D40F1406D87E6ACE6C628C449D903211B6FCAD7F09D9A5118C44670CE5F79",
+              "sha256": "0DDF0BEE238C8E74AF203A14D5A53CE4641C31A0B78660300C185E3F31E4A9D4",
               "titles": [
                 "SW",
                 "SH"
               ],
               "default": [
+                "cb5ec079-9e6b-81e6-bfba-97b37c0009c6",
                 "abe8038d-fcda-8b14-8ee8-4c0714661f53",
                 "06624560-7219-8875-bdb0-5d48089a3ad5",
                 "39b95e5a-d77a-88e6-bdc9-48dbed504985",
@@ -2312,20 +2311,19 @@
           "family": "SWSH",
           "status": "reduced",
           "missing": [
-            "Potencia progresiva en los movimientos por nivel",
             "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Caramelo Raro reutilizable"
           ],
           "documents": [
             {
               "file": "OF-04.SWSH.drprofile.json",
-              "sha256": "A963A9D6594F5C246E9C8E0D5429BB791F1E43CC3FB2D76F921F6E7C8EAF04F6",
+              "sha256": "66F3D34A59E390988F4B0BA3F1211E2B41D87A28240D7EBCE11552674C8FA63B",
               "titles": [
                 "SW",
                 "SH"
               ],
               "default": [
+                "11d3409e-698f-80ec-93e1-e8951e4845dd",
                 "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
                 "20a62438-f90d-8d53-b4c0-474716c835e4",
                 "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
@@ -3055,20 +3053,19 @@
           "family": "SWSH",
           "status": "reduced",
           "missing": [
-            "Potencia progresiva en los movimientos por nivel",
             "Objetos persistentes (Persistent Items)",
-            "Caramelo Raro reutilizable",
-            "Eclosi\u00F3n r\u00E1pida"
+            "Caramelo Raro reutilizable"
           ],
           "documents": [
             {
               "file": "OF-05.SWSH.drprofile.json",
-              "sha256": "01B72DBC764F75736BF17FAFD686A346396EE00398DED238BE103C69205F5CB1",
+              "sha256": "5267D00E4041D1A695F4A0E95786618839466268308BA1B0B69E412BCDED59D4",
               "titles": [
                 "SW",
                 "SH"
               ],
               "default": [
+                "37271cd3-6b30-87b5-b3bd-35f0efdff8a3",
                 "a165cce2-714b-83cf-9069-1d7cb5174661",
                 "46a2da54-8491-8635-8d64-ec63c0ae9d01",
                 "e14f3256-dd48-8193-97a2-1287378c8599",
@@ -3807,12 +3804,13 @@
           "documents": [
             {
               "file": "OF-06.SWSH.drprofile.json",
-              "sha256": "6D7B5F978F551D50D2281935319E6F824D3A22BB1229ACDEA159ABFA65B05328",
+              "sha256": "89C507B05B20B82E8A67BC78318D93455AB254DFBA89C78794AE918914337894",
               "titles": [
                 "SW",
                 "SH"
               ],
               "default": [
+                "d2adcee3-b230-8ba2-864e-31853d1480e5",
                 "8848fffc-892a-8771-ab06-0db5645a06d7",
                 "f9ed0c29-ad7d-835d-a53a-5897388ae480",
                 "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
@@ -4461,7 +4459,7 @@
           "documents": [
             {
               "file": "OF-07.SWSH.drprofile.json",
-              "sha256": "8F193A5A6F796F759764CC98DBCF88D029C784FB127FA9F7E7D8F3A50AAC3BCA",
+              "sha256": "CB682AACFB7B4A03CFA579332BCCE4015C904E100A06D19F800274BC313613C3",
               "titles": [
                 "SW",
                 "SH"
@@ -4991,7 +4989,7 @@
           "documents": [
             {
               "file": "OF-08.SWSH.drprofile.json",
-              "sha256": "D68451257FD943904E776AEA3506B935CBC8D55759C79B6BA7D8B30BD85DD10F",
+              "sha256": "74E4EF670AB65E10802DA6045E5E1A554752621D353623552AB8125F26D1B0DA",
               "titles": [
                 "SW",
                 "SH"

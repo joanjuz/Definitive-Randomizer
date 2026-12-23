@@ -4,12 +4,12 @@
   "id": "a58d52e7-540b-81a0-a3d5-eb9178518e23",
   "name": "Definitive Progressive",
   "author": "Definitive Randomizer",
-  "description": "Perfil oficial OF-03 (Espada/Escudo). Randomizaci\u00F3n progresiva: el BST de salvajes y entrenadores, los niveles de los entrenadores seg\u00FAn la historia y la potencia de sus movimientos crecen con la aventura. Los rivales y jefes tienen mejores movimientos y objetos, y seis Pok\u00E9mon. Semilla nueva en cada ejecuci\u00F3n.",
+  "description": "Perfil oficial OF-03 (Espada/Escudo). Randomizaci\u00F3n progresiva: el BST de salvajes y entrenadores, los niveles de los entrenadores seg\u00FAn la historia y la potencia de los movimientos, tambi\u00E9n los que se aprenden por nivel, crecen con la aventura. Los rivales y jefes tienen mejores movimientos y objetos, y seis Pok\u00E9mon. Semilla nueva en cada ejecuci\u00F3n.",
   "createdUtc": "2026-12-22T00:00:00Z",
   "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of10"
+    "version": "2026.12-of12"
   },
   "target": {
     "platform": "switch",
@@ -21,10 +21,11 @@
     ]
   },
   "compatibility": {
-    "minApp": "1.1.0-preview.8",
+    "minApp": "1.1.0-preview.9",
     "algorithms": {
       "nx.data.random": 1,
       "nx.gameplay.random": 1,
+      "nx.personal.random": 1,
       "nx.runtime.affection": 1,
       "nx.runtime.options": 1,
       "nx.runtime.trade-any": 1
@@ -35,6 +36,55 @@
     "policy": "per-run"
   },
   "operations": [
+    {
+      "id": "cb5ec079-9e6b-81e6-bfba-97b37c0009c6",
+      "type": "nx.personal.random",
+      "algo": "nx.personal.random@1",
+      "title": "Eclosi\u00F3n r\u00E1pida",
+      "config": {
+        "parameters": {
+          "Seed": 0,
+          "Types": false,
+          "Abilities": false,
+          "IncludeForms": true,
+          "PreserveTypeCount": true,
+          "DistinctNormalAbilities": true,
+          "AllowWonderGuard": false,
+          "OnlyEntry": null,
+          "Stats": false,
+          "RedistributeStats": false,
+          "BanTrappingAbilities": false,
+          "CatchRate": false,
+          "MinimumCatchRate": 45,
+          "HeldItems": false,
+          "HeldItemPool": [],
+          "EggGroups": false,
+          "Growth": false,
+          "StatVariation": false,
+          "Deviation": 25,
+          "StatMask": 63,
+          "SingleTypeChance": null,
+          "SameEggChance": null,
+          "QuickHatch": true
+        }
+      },
+      "rng": {
+        "mode": "derived"
+      },
+      "embedded": [],
+      "requires": [],
+      "after": [],
+      "conflicts": [],
+      "preconditions": [],
+      "coverage": {
+        "level": "complete",
+        "omitted": []
+      },
+      "reproduction": {
+        "potential": "seeded"
+      },
+      "fingerprint": "1F410613F6041FF6774C45A2A815564EB79CAE6F7B1F89A5D836A6B75EAB35DB"
+    },
     {
       "id": "abe8038d-fcda-8b14-8ee8-4c0714661f53",
       "type": "nx.data.random",
@@ -137,7 +187,70 @@
             "LearnExpandTo": 0,
             "LearnStartWithFour": true,
             "LearnSpreadTo": 60,
-            "LearnExcludeFixedDamage": true
+            "LearnExcludeFixedDamage": true,
+            "LearnOrderByPower": true,
+            "LearnPowerCaps": [
+              {
+                "MinLevel": 1,
+                "MaxLevel": 10,
+                "MinPower": 1,
+                "MaxPower": 55
+              },
+              {
+                "MinLevel": 11,
+                "MaxLevel": 16,
+                "MinPower": 1,
+                "MaxPower": 65
+              },
+              {
+                "MinLevel": 17,
+                "MaxLevel": 23,
+                "MinPower": 1,
+                "MaxPower": 75
+              },
+              {
+                "MinLevel": 24,
+                "MaxLevel": 30,
+                "MinPower": 1,
+                "MaxPower": 85
+              },
+              {
+                "MinLevel": 31,
+                "MaxLevel": 37,
+                "MinPower": 1,
+                "MaxPower": 95
+              },
+              {
+                "MinLevel": 38,
+                "MaxLevel": 47,
+                "MinPower": 1,
+                "MaxPower": 110
+              },
+              {
+                "MinLevel": 48,
+                "MaxLevel": 52,
+                "MinPower": 1,
+                "MaxPower": 120
+              },
+              {
+                "MinLevel": 53,
+                "MaxLevel": 65,
+                "MinPower": 1,
+                "MaxPower": 140
+              },
+              {
+                "MinLevel": 66,
+                "MaxLevel": 78,
+                "MinPower": 1,
+                "MaxPower": 160
+              },
+              {
+                "MinLevel": 79,
+                "MaxLevel": 100,
+                "MinPower": 1,
+                "MaxPower": 250
+              }
+            ]
           },
           "Edits": null,
           "Scope": null
@@ -158,7 +271,7 @@
       "reproduction": {
         "potential": "seeded"
       },
-      "fingerprint": "976666BFDAF6A9328A8272AB28642DF8041EA4C3BB697F3F05E2F92060F6EE1B"
+      "fingerprint": "0B5C3383509A27AD6450A8D09B7E7C5E91C3453F4F15EB233727F7893B261B95"
     },
     {
       "id": "39b95e5a-d77a-88e6-bdc9-48dbed504985",
@@ -2140,7 +2253,7 @@
   "verifications": [],
   "integrity": {
     "canonical": "drc-json-1",
-    "operationsSha256": "0933399ADF4A8127B7E83D1B3A2A44B7932BFD57E789FA00E3477D4DC2652C6D",
-    "documentSha256": "CB1F9FCB3C8FDFA87F7C3CF99EB4DB5689040CEC6B29A4A23B161A01E0AFB4D1"
+    "operationsSha256": "0EFDB98201CD11BB494E31C6D4CBD31BDA108E58A3B6A30E2029933C65F639E4",
+    "documentSha256": "165FA36BD48ACBF86B55AC0AA4424C79003257B6B4EF9A5FE1104DBA270D16D7"
   }
 }

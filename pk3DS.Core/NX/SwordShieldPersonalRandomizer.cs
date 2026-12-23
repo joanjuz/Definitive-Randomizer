@@ -25,6 +25,8 @@ public sealed record SwordShieldRandomOptions(uint Seed, bool Types, bool Abilit
     // 3DS chances of a single type and of a repeated egg group. Null keeps the earlier draws (type count kept or 50 %, two free groups).
     public int? SingleTypeChance {get;init;}
     public int? SameEggChance {get;init;}
+    // «Eclosión rápida» of the 3DS editor: one cycle, for every present species. Written only when used: earlier recipes keep their bytes.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool QuickHatch {get;init;}
 }
 public sealed record SwordShieldRandomChange(int Entry, SwordShieldField Field, int Before, int After);
 public sealed class SwordShieldRandomResult
@@ -66,7 +68,7 @@ public static class SwordShieldPersonalRandomizer
         byte[] output = current.ToArray(); var changes = new List<SwordShieldRandomChange>();
         if(options.CatchRate&&options.MinimumCatchRate is <1 or >255)throw new InvalidDataException("Ratio mínimo fuera de rango.");
         if(options.HeldItems&&(options.HeldItemPool is null||options.HeldItemPool.Count==0||options.HeldItemPool.Any(id=>id!=0&&!SwordShieldGameplay.IsAllowedItem(id))))throw new InvalidDataException("Pool de objetos equipados inválido.");
-        if (!options.Types && !options.Abilities && !options.Stats&&!options.StatVariation&&!options.CatchRate&&!options.HeldItems&&!options.EggGroups&&!options.Growth) return new(output, changes, new(), 0);
+        if (!options.Types && !options.Abilities && !options.Stats&&!options.StatVariation&&!options.CatchRate&&!options.HeldItems&&!options.EggGroups&&!options.Growth&&!options.QuickHatch) return new(output, changes, new(), 0);
         var entries = current.Entries().Where(e => e.Species != 0 && (options.IncludeForms || e.Form == 0)).ToArray();
         if (options.OnlyEntry is int selected)
         {
@@ -80,6 +82,12 @@ public static class SwordShieldPersonalRandomizer
         var targets = entries.Where(e => !protectedIds.Contains(e.Species)).ToArray();
         if (options.Abilities && targets.Length != 0 && pool.Length < required)
             throw new InvalidDataException($"El proyecto no tiene suficientes habilidades candidatas ({required} necesarias).");
+        // Hatching does not depend on forms or abilities, so no species is protected from it.
+        if(options.QuickHatch)foreach(var e in entries.Where(e=>e.Values[(int)SwordShieldField.HatchCycles]!=1))
+        {
+            SwordShieldPersonalTable.WriteValue(output,e.Index,SwordShieldField.HatchCycles,1);
+            changes.Add(new(e.Index,SwordShieldField.HatchCycles,e.Values[(int)SwordShieldField.HatchCycles],1));
+        }
         foreach (var target in targets)
         {
             var e = target;

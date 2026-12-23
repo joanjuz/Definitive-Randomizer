@@ -45,7 +45,10 @@ public sealed record SwordShieldDataOptions(uint Seed,bool RemoveTradeEvolutions
     public bool LearnStartWithFour {get;init;}
     public int LearnSpreadTo {get;init;}
     public bool LearnExcludeFixedDamage {get;init;}
-    [System.Text.Json.Serialization.JsonIgnore] public bool LearnExtended=>LearnStabPercent>=0||LearnExpandTo>0||LearnStartWithFour||LearnSpreadTo>0||LearnExcludeFixedDamage;}
+    // «Escalar potencia según el nivel» and the power limit of each level (3DS). Written only when used: earlier recipes keep their bytes.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool LearnOrderByPower {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange>? LearnPowerCaps {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] public bool LearnExtended=>LearnStabPercent>=0||LearnExpandTo>0||LearnStartWithFour||LearnSpreadTo>0||LearnExcludeFixedDamage||LearnOrderByPower||LearnPowerCaps is {Count:>0};}
 public sealed class SwordShieldDataResult
 {
     private readonly Dictionary<string,byte[]> _files;
