@@ -16,7 +16,7 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
     public const string TextStrings = "TextStrings", TextStory = "TextStory", PokemonStats = "PokemonStats", Scripts = "Scripts",
         TrainerData = "TrainerData", TrainerPokemon = "TrainerPokemon", WildPokemon = "WildPokemon",
         PokemonGraphics = "PokemonGraphics", StarterGraphics = "StarterGraphics", ShopItems = "ShopItems",
-        Learnsets = "Learnsets", Evolutions = "Evolutions", Moves = "Moves", Trades = "Trades", TrainerTextBoxes = "TrainerTextBoxes", EggMoves = "EggMoves";
+        Learnsets = "Learnsets", Evolutions = "Evolutions", Moves = "Moves", Trades = "Trades", TrainerTextBoxes = "TrainerTextBoxes", EggMoves = "EggMoves", ItemData = "ItemData";
 
     /// <summary>Black 2/White 2: shops live in their own NARC and the starter script fix is different.</summary>
     public bool Sequel { get; init; }
@@ -45,6 +45,8 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
     /// <summary>Write the cry overlay BLZ-compressed again instead of uncompressed.</summary>
     public bool RecompressStarterCryOverlay { get; init; }
 
+    /// <summary>Script file that gives the free Lucky Egg (UPR-ZX LuckyEggScriptOffset).</summary>
+    public int LuckyEggScript { get; init; } = 390;
     public int ItemBallScript { get; init; } = 864;
     public int HiddenItemScript { get; init; } = 865;
     /// <summary>Overlay with the shop lists, or -1 when they are files of the <see cref="ShopItems"/> NARC.</summary>
@@ -96,6 +98,7 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
         [Trades] = ("a/1/6/5", 0x42F5F462),
         [TrainerTextBoxes] = ("a/0/9/0", 0xDB72FD1A),
         [EggMoves] = ("a/1/2/3", 0x784B2D4F),
+        [ItemData] = ("a/0/2/4", 0x49779F3A),
     };
 
     public static IReadOnlyList<Gen5Profile> All { get; } =
@@ -114,6 +117,7 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
             [WildPokemon] = ("a/1/2/6", 0x01FCA7BB),
             [TextStory] = ("a/0/0/3", 0x074DEAC6),
             [Trades] = ("a/1/6/5", 0x192D997F),
+            [ItemData] = ("a/0/2/4", 0xF3B3E026),
         })
         {
             StarterCryOverlayCrc32 = 0x2F3ADC12, ShopOverlayCrc32 = 0x3882585C, FieldOverlayCrc32 = 0x3882585C,
@@ -139,6 +143,7 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
             [Trades] = ("a/1/6/3", 0x15ED8FFA),
             [TrainerTextBoxes] = ("a/0/8/9", 0xC73441C5),
             [EggMoves] = ("a/1/2/4", 0x784B2D4F),
+            [ItemData] = ("a/0/2/4", 0xD68F2EF6),
         })
         {
             Sequel = true, SpeciesNamesText = 90, TrainerNamesText = 382, TrainerClassesText = 383, TypeNamesText = 398, ItemNamesText = 64,
@@ -152,7 +157,7 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
             RecompressStarterCryOverlay = true, FieldOverlay = 36, FieldOverlayCrc32 = 0xE3CF3D36,
             BattleOverlay = 167, BattleOverlayCrc32 = 0x3E3CA5FA, PickupOverlay = 166, PickupOverlayCrc32 = 0x759F8A03, LowHpOverlay = 168, LowHpOverlayCrc32 = 0xEDE00D9D,
             TutorCount = 60, TutorOffset = 0x5152C,
-            ItemBallScript = 1240, HiddenItemScript = 1241,
+            ItemBallScript = 1240, HiddenItemScript = 1241, LuckyEggScript = 676,
             // 32 shops used of the NARC's 80 files; Poké Mart tiers 0-5 and TM shops 7, 10, 12, 17 and 24 stay as they are.
             ShopOverlay = -1, ShopItemSizes = [2, 11, 14, 17, 18, 19, 10, 2, 8, 10, 4, 11, 4, 11, 11, 8, 8, 3, 9, 8, 8, 4, 9, 16, 2, 16, 6, 7, 9, 10, 7, 10],
             FixedShops = [0, 1, 2, 3, 4, 5, 7, 10, 12, 17, 24],
@@ -165,13 +170,13 @@ public static class Gen5Feature
 {
     public const string Starters = "Iniciales", Shops = "Tiendas", HiddenItems = "Objetos ocultos",
         Moves = "Movimientos", Learnsets = "Level Up", Evolutions = "Evoluciones", Trades = "Intercambios", Doubles = "Combates dobles",
-        EggMoves = "Movimientos huevo", Tutors = "Tutores";
+        EggMoves = "Movimientos huevo", Tutors = "Tutores", Prices = "Precios";
 
     /// <summary>Data tables a romhack may break without breaking the rest: the option that needs each one.</summary>
     internal static readonly IReadOnlyDictionary<string, string> OptionalTables = new Dictionary<string, string>
     {
         ["Moves"] = Moves, ["Learnsets"] = Learnsets, ["Evolutions"] = Evolutions, ["Trades"] = Trades,
-        ["TrainerTextBoxes"] = Doubles, ["BattleSkillSubSeq"] = Doubles, ["EggMoves"] = EggMoves,
+        ["TrainerTextBoxes"] = Doubles, ["BattleSkillSubSeq"] = Doubles, ["EggMoves"] = EggMoves, ["ItemData"] = Prices,
     };
 }
 
