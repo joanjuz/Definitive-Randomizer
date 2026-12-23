@@ -30,9 +30,9 @@ public static class Gen4Randomizer
             SetStarters(data, options, scripts.Value, ref arm9, overlays, files, changes);
         if (options.StarterItem is not null || options.RandomStarterItem)
             SetStarterItem(data, options, scripts.Value, changes);
-        if (options.FieldItems == Gen5ItemMode.Shuffle)
+        if (options.FieldItems != Gen5ItemMode.Keep)
             ShuffleFieldItems(data, options, scripts.Value, ref arm9, changes);
-        if (options.Shops == Gen5ItemMode.Shuffle)
+        if (options.Shops != Gen5ItemMode.Keep)
             ShuffleShops(data, options, ref arm9, changes);
         // Starters and item balls share the scripts table: one working copy, written once.
         if (scripts.IsValueCreated)
@@ -104,11 +104,7 @@ public static class Gen4Randomizer
         Dictionary<int, byte[]> overlays, Dictionary<string, byte[]> files, List<Gen5Change> changes)
     {
         var profile = data.Profile;
-        int[] chosen = options.Starters == Gen5StarterMode.Custom
-            ? (options.CustomStarters ?? throw new ArgumentException("Faltan los iniciales personalizados.", nameof(options))).ToArray()
-            : Gen5Randomizer.PickStarters(options.Seed, Gen4Data.MaxSpecies, Gen5Randomizer.StarterPool(options, () => NdsCells.Read(data, NdsSection.Evolutions), Gen4Data.MaxSpecies));
-        if (chosen.Length != 3 || chosen.Distinct().Count() != 3 || chosen.Any(s => s is < 1 or > Gen4Data.MaxSpecies))
-            throw new ArgumentException("Se necesitan tres iniciales distintos entre 1 y 493.", nameof(options));
+        int[] chosen = ChosenStarters(data, options);
         var original = data.Starters();
         bool hgss = profile.Kind == Gen4Kind.HeartGoldSoulSilver;
 
@@ -338,7 +334,7 @@ public static class Gen4Randomizer
     private static void ShuffleFieldItems(Gen4Data data, Gen5RandomizerOptions options, Narc scripts, ref byte[]? arm9, List<Gen5Change> changes)
     {
         var slots = data.FieldItems().Where((s, i) => IsMovableItem(s.Item) && options.InScope(i)).ToArray();
-        int[] items = Gen5Randomizer.Shuffle(slots.Select(s => s.Item).ToArray(), options.Seed, "field");
+        int[] items = NdsItemPools.Field(options, 4, false, slots.Select(s => s.Item).ToArray());
         byte[] script = scripts.Files[data.Profile.ItemBallScript];
         // Romhacks with a modified ARM9 have no hidden items to write.
         if (slots.Any(s => s.Hidden))
@@ -355,7 +351,7 @@ public static class Gen4Randomizer
     private static void ShuffleShops(Gen4Data data, Gen5RandomizerOptions options, ref byte[]? arm9, List<Gen5Change> changes)
     {
         var slots = data.Shops().Where(s => !data.Profile.FixedShops.Contains(s.Shop) && IsMovableItem(s.Item) && options.InScope(s.Shop)).ToArray();
-        int[] items = Gen5Randomizer.Shuffle(slots.Select(s => s.Item).ToArray(), options.Seed, "shop");
+        int[] items = NdsItemPools.Shops(options, 4, false, slots.Select(s => s.Item).ToArray(), slots.Select(s => s.Shop).ToArray());
         arm9 ??= data.Arm9();
         for (int i = 0; i < slots.Length; i++)
         {
@@ -365,15 +361,31 @@ public static class Gen4Randomizer
         }
     }
 
+    private static int[] ChosenStarters(Gen4Data data, Gen5RandomizerOptions options)
+    {
+        var stats = data.BaseStats();
+        int[] chosen = options.Starters == Gen5StarterMode.Custom
+            ? (options.CustomStarters ?? throw new ArgumentException("Faltan los iniciales personalizados.", nameof(options))).ToArray()
+            : Gen5Randomizer.PickStarters(options.Seed, Gen4Data.MaxSpecies, Gen5Randomizer.StarterPool(options, () => NdsCells.Read(data, NdsSection.Evolutions), Gen4Data.MaxSpecies, stats), options.StarterTypes, stats, gen5: false);
+        if (chosen.Length != 3 || chosen.Distinct().Count() != 3 || chosen.Any(s => s is < 1 or > Gen4Data.MaxSpecies))
+            throw new ArgumentException("Se necesitan tres iniciales distintos entre 1 y 493.", nameof(options));
+        return chosen;
+    }
+
     private static void RandomizeTrainers(Gen4Data data, Gen5RandomizerOptions options, SpeciesPick pick,
         Dictionary<string, byte[]> files, List<Gen5Change> changes)
     {
+        pick = NdsWildRules.EveryOnce(options.EvenTrainers, options, Gen4Data.MaxSpecies, pick);
         var headers = data.CopyNarc(Gen4Profile.TrainerData);
         var teams = data.CopyNarc(Gen4Profile.TrainerPokemon);
         var stats = data.BaseStats();
-        foreach (var trainer in data.Trainers().Where(t => options.InScope(t.Id)))
+        var teamRules = new NdsTeamRules(options, stats, Gen4Data.MaxSpecies, s => NdsCells.Read(data, s), data.OriginalEvolutions, () => data.Unavailable.ContainsKey(Gen5Feature.Starters) ? null
+            : (data.OriginalStarters(), options.Starters == Gen5StarterMode.Keep ? data.Starters() : ChosenStarters(data, options)));
+        foreach (var trainer in teamRules.Order(data.Trainers().Where(t => options.InScope(t.Id))))
         {
-            var theme = Gen5Randomizer.Theme(options, stats, Gen4Data.MaxSpecies, trainer.Id);
+            string kind = NdsTrainerTools.Kind(trainer.ClassName, trainer.Name);
+            var theme = Gen5Randomizer.Theme(options, stats, Gen4Data.MaxSpecies, trainer.Id, kind != "Normal");
+            teamRules.Start(kind);
             string location = $"Entrenador {trainer.Id} · {trainer.ClassName} {trainer.Name}".TrimEnd();
             int oldSize = data.TeamEntrySize(trainer.Flags);
             // New species cannot keep moves picked for the old one: drop custom moves so the game uses level-up moves.
@@ -383,7 +395,7 @@ public static class Gen4Randomizer
             for (int slot = 0; slot < trainer.Team.Count; slot++)
             {
                 var p = trainer.Team[slot];
-                int species = pick(options.Trainers, $"trainer/{trainer.Id}/{slot}", p.Species, p.Level, theme);
+                int species = teamRules.Pick(pick, options.Trainers, $"trainer/{trainer.Id}/{slot}", p.Species, p.Level, theme, trainer.Team);
                 if (species != p.Species)
                     changes.Add(new Gen5Change($"{location} · Pokémon {slot + 1} · nivel {p.Level}", "Especie", p.Species, species));
                 byte[] entry = new byte[newSize];
@@ -415,13 +427,15 @@ public static class Gen4Randomizer
         Dictionary<string, byte[]> files, List<Gen5Change> changes)
     {
         var wild = data.CopyNarc(Gen4Profile.WildPokemon);
+        var stats = data.BaseStats();
+        pick = NdsWildRules.EveryOnce(options.CatchEmAll, options, Gen4Data.MaxSpecies, pick);
         var tables = new Dictionary<(int, string), SpeciesPick>();
         foreach (var slot in data.Encounters().Where(s => options.InScope(s.File)))
         {
             if (slot.Species is < 1 or > Gen4Data.MaxSpecies)
                 continue;
             if (!tables.TryGetValue((slot.File, slot.Group), out var unique))
-                tables[(slot.File, slot.Group)] = unique = Gen5Randomizer.UniquePicker(options, pick);
+                tables[(slot.File, slot.Group)] = unique = Gen5Randomizer.UniquePicker(options, NdsWildRules.Themed(options, stats, Gen4Data.MaxSpecies, $"{slot.File}/{slot.Group}", pick));
             // Same original species in one table maps to the same new species, keeping the table's rates.
             int replacement = unique(options.Wild, options.WildGlobalMapping ? $"wild/{slot.Species}" : $"wild/{slot.File}/{slot.Group}/{slot.Species}", slot.Species, slot.MaxLevel, null);
             var span = wild.Files[slot.File].AsSpan(slot.Offset);

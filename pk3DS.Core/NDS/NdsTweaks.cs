@@ -4,6 +4,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace pk3DS.Core.NDS;
 
@@ -26,29 +27,29 @@ public sealed record NdsTweakOptions
     /// <summary>Pickup finds random items, chosen with <see cref="Seed"/>.</summary>
     public bool RandomPickupItems { get; init; }
     /// <summary>New type chart (after <see cref="UpdateTypeEffectiveness"/>), chosen with <see cref="Seed"/> when it is random.</summary>
-    public NdsTypeChartMode TypeChart { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public NdsTypeChartMode TypeChart { get; init; }
     /// <summary>With the inverse chart: as many immunities as the original has, among what now resists.</summary>
-    public bool InverseImmunities { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool InverseImmunities { get; init; }
     /// <summary>Gen4 only: TMs are not used up (as in Gen5), and HM moves can be forgotten like any other.</summary>
-    public bool ReusableTms { get; init; }
-    public bool ForgettableHms { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ReusableTms { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ForgettableHms { get; init; }
     /// <summary>Gen4 only: HP and EXP bars move twice as fast.</summary>
-    public bool FasterBars { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool FasterBars { get; init; }
     /// <summary>Gen4 only: "BULBASAUR" → "Bulbasaur".</summary>
-    public bool LowerCaseNames { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool LowerCaseNames { get; init; }
     /// <summary>Platinum and HeartGold: Rotom's forms take the types they have from Gen5 on.</summary>
-    public bool RotomTypes { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RotomTypes { get; init; }
     /// <summary>Every egg hatches after its first cycle.</summary>
-    public bool FastEggHatching { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool FastEggHatching { get; init; }
     /// <summary>Defeated Pokémon give no effort values.</summary>
-    public bool NoEvYields { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoEvYields { get; init; }
     /// <summary>Prices by what each item is worth, for shops with random products.</summary>
-    public bool BalancedPrices { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BalancedPrices { get; init; }
     /// <summary>Rare Candy costs 10 and takes the place of the last ordinary product of every shop with ordinary products.</summary>
-    public bool CheapRareCandy { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool CheapRareCandy { get; init; }
     /// <summary>Gen5 only: the Lucky Egg the story gives becomes an ordinary item.</summary>
-    public bool NoFreeLuckyEgg { get; init; }
-    public bool NeedsSeed => RandomPickupItems || InverseImmunities || TypeChart > NdsTypeChartMode.Inverse;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoFreeLuckyEgg { get; init; }
+    [JsonIgnore] public bool NeedsSeed => RandomPickupItems || InverseImmunities || TypeChart > NdsTypeChartMode.Inverse;
     public uint Seed { get; init; }
 }
 

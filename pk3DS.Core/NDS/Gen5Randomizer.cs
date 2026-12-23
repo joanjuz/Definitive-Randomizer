@@ -4,6 +4,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Serialization;
 using System.Text;
 
 namespace pk3DS.Core.NDS;
@@ -12,8 +13,14 @@ public enum Gen5SpeciesMode { Keep, Random, SimilarBst, ProgressiveBst }
 
 public enum Gen5StarterMode { Keep, Random, Custom }
 
-/// <summary>Items are only shuffled: the set of items in the game never changes, and TMs, HMs and key items stay in place.</summary>
-public enum Gen5ItemMode { Keep, Shuffle }
+/// <summary>
+/// Shuffle keeps the set of items of the game; Random gives any ordinary item and Even deals them out so that none repeats before every
+/// other has appeared (UPR). TMs, HMs and key items always stay in place.
+/// </summary>
+public enum Gen5ItemMode { Keep, Shuffle, Random, Even }
+
+/// <summary>Types of random starters (UPR-FVX): any, Grass, Fire and Water in their places, three different main types, or one type for the three.</summary>
+public enum Gen5StarterTypes { Any, GrassFireWater, Different, Same }
 
 /// <summary>Species allowed for a level band in progressive mode. Defaults follow the Switch ranges as a design choice, not shared data.</summary>
 /// <summary>Species strength allowed at a level band; <paramref name="FullRandom"/> allows any species there (3DS "Full Random").</summary>
@@ -78,6 +85,40 @@ public sealed record Gen5RandomizerOptions(uint Seed)
     public bool UniqueWildPerTable { get; init; }
     /// <summary>Wild levels change by this many levels, after <see cref="WildLevelPercent"/>.</summary>
     public int WildLevelFlat { get; init; }
+    // ---- Options added from Universal Pokémon Randomizer FVX. All are off by default, so an older recipe keeps its result. ----
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public Gen5StarterTypes StarterTypes { get; init; }
+    /// <summary>Random starters have a single type, and a base stat total between these limits (0 = none).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool StarterSingleType { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int StarterMinBst { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int StarterMaxBst { get; init; }
+    /// <summary><see cref="TypeThemedTrainers"/> only for gym leaders, Elite Four, rivals and other important trainers.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ThemeOnlyImportant { get; init; }
+    /// <summary>A team does not repeat a species, nor (<see cref="DiverseTypes"/>) share types while other species qualify.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoRepeatedTrainerSpecies { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool DiverseTypes { get; init; }
+    /// <summary>Trainers only use species found in the wild of the ROM as it is when they are drawn.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool LocalTrainers { get; init; }
+    /// <summary>Every allowed species is used by some trainer before any repeats (UPR "even distribution").</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EvenTrainers { get; init; }
+    /// <summary>The strongest Pokémon of each Elite Four member and the Champion, this many, appear in no other team (0 = off).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int EliteUnique { get; init; }
+    /// <summary>The rival keeps the starter the player did not choose, evolved as far as the original one was.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RivalKeepsStarter { get; init; }
+    /// <summary>Nobody has a species with Wonder Guard below level 20.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoEarlyWonderGuard { get; init; }
+    /// <summary>Every allowed species appears in the wild before any repeats (UPR "catch 'em all"), and each wild table keeps to one type.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool CatchEmAll { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool WildTypeThemes { get; init; }
+    /// <summary>What random items leave out: the useless ones, what every mart sells, and the ones worth too much for a shop (UPR-FVX lists).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BanBadItems { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BanRegularShopItems { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BanOverpoweredShopItems { get; init; }
+    /// <summary>Lucky Egg never appears; nor do the items only collectors buy in Gen5 (relics, Balm Mushroom, rare berries…).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BanLuckyEgg { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BanCollectorItems { get; init; }
+    /// <summary>Random shops always sell every evolution item, and every battle item (X Attack…).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ShopEvolutionItems { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ShopBattleItems { get; init; }
     internal bool Allowed(int species) => !(BanLegendaries && NdsDataRandomizer.IsLegendary(species))
         && !(BanMythicals && NdsDataRandomizer.IsMythical(species)) && !(BanGameLegends && NdsDataRandomizer.IsLegendary(species) && !NdsDataRandomizer.IsMythical(species))
         && (Generations == 0 || (Generations >> (NdsDataRandomizer.GenerationOf(species) - 1) & 1) == 1);
@@ -128,9 +169,9 @@ public static class Gen5Randomizer
         var overlays = new Dictionary<int, byte[]>();
         if (options.Starters != Gen5StarterMode.Keep)
             SetStarters(data, options, stats, Work, overlays, changes);
-        if (options.FieldItems == Gen5ItemMode.Shuffle)
+        if (options.FieldItems != Gen5ItemMode.Keep)
             ShuffleFieldItems(data, options, Work, changes);
-        if (options.Shops == Gen5ItemMode.Shuffle)
+        if (options.Shops != Gen5ItemMode.Keep)
             ShuffleShops(data, options, Work, overlays, changes);
         foreach (var (key, narc) in working)
             files[data.PathOf(key)] = narc.Write();
@@ -216,7 +257,7 @@ public static class Gen5Randomizer
     }
 
     // Species → the species it evolves into, from the evolution table.
-    private static Dictionary<int, int[]> EvolutionTargets(IReadOnlyList<NdsCell> evolutions) => evolutions.GroupBy(c => c.Entry).ToDictionary(g => g.Key, g =>
+    internal static Dictionary<int, int[]> EvolutionTargets(IReadOnlyList<NdsCell> evolutions) => evolutions.GroupBy(c => c.Entry).ToDictionary(g => g.Key, g =>
     {
         var row = g.ToDictionary(c => c.Local, c => c.Value);
         return Enumerable.Range(0, 7).Where(i => row.GetValueOrDefault("E" + i + ".Method") != 0 && row.GetValueOrDefault("E" + i + ".Species") > 0)
@@ -235,8 +276,14 @@ public static class Gen5Randomizer
     /// <summary>
     /// Species allowed as random starters, or null for any species (the original behaviour, so old templates keep their result).
     /// </summary>
-    internal static int[]? StarterPool(Gen5RandomizerOptions options, Func<IReadOnlyList<NdsCell>> evolutions, int maxSpecies)
+    internal static int[]? StarterPool(Gen5RandomizerOptions options, Func<IReadOnlyList<NdsCell>> evolutions, int maxSpecies, IReadOnlyList<Gen5BaseStats> stats)
     {
+        if (options.StarterSingleType || options.StarterMinBst > 0 || options.StarterMaxBst > 0)
+        {
+            bool Fits(int s) => (!options.StarterSingleType || stats[s].Type1 == stats[s].Type2) && stats[s].Total >= options.StarterMinBst && (options.StarterMaxBst == 0 || stats[s].Total <= options.StarterMaxBst);
+            var plain = options with { StarterSingleType = false, StarterMinBst = 0, StarterMaxBst = 0 };
+            return (StarterPool(plain, evolutions, maxSpecies, stats) ?? Enumerable.Range(1, maxSpecies)).Where(Fits).ToArray();
+        }
         if (options.ThreeStageStarters)
             return ThreeStageBasics(evolutions(), maxSpecies, options.BanLegendaries).Where(options.Allowed).ToArray();
         bool filtered = options.BanLegendaries || options.BanGameLegends || options.BanMythicals || options.Generations != 0;
@@ -244,8 +291,34 @@ public static class Gen5Randomizer
     }
 
     /// <summary>Three distinct starters: from <paramref name="pool"/>, or from every species when it is null.</summary>
-    internal static int[] PickStarters(uint seed, int maxSpecies, IReadOnlyList<int>? pool)
+    internal static int[] PickStarters(uint seed, int maxSpecies, IReadOnlyList<int>? pool, Gen5StarterTypes types = Gen5StarterTypes.Any, IReadOnlyList<Gen5BaseStats>? stats = null, bool gen5 = true)
     {
+        if (types != Gen5StarterTypes.Any && stats is not null)
+        {
+            int[] from = [.. pool ?? Enumerable.Range(1, maxSpecies)];
+            bool Has(int s, int type) => stats[s].Type1 == type || stats[s].Type2 == type;
+            int[] One(string key, IEnumerable<int> allowed, IEnumerable<int> before) =>
+                allowed.Except(before).ToArray() is { Length: > 0 } c ? [c[Index(seed, key, c.Length)]] : throw new ArgumentException("No hay tres especies que cumplan las condiciones de los iniciales.");
+            var chosen = new List<int>();
+            if (types == Gen5StarterTypes.Same)
+            {
+                int[] possible = from.SelectMany(s => new[] { (int)stats[s].Type1, stats[s].Type2 }).Distinct().Order().Where(t => from.Count(s => Has(s, t)) >= 3).ToArray();
+                if (possible.Length == 0)
+                    throw new ArgumentException("No hay tres especies que cumplan las condiciones de los iniciales.");
+                int type = possible[Index(seed, "starter/type", possible.Length)];
+                for (int i = 0; i < 3; i++)
+                    chosen.AddRange(One($"starter/same/{i}", from.Where(s => Has(s, type)), chosen));
+            }
+            else
+                for (int i = 0; i < 3; i++)
+                {
+                    // Grass, Fire, Water in the internal order of each generation (Gen4 has "???" before Fire).
+                    int wanted = (gen5 ? new[] { 11, 9, 10 } : [12, 10, 11])[i];
+                    chosen.AddRange(types == Gen5StarterTypes.GrassFireWater ? One($"starter/type/{i}", from.Where(s => Has(s, wanted)), chosen)
+                        : One($"starter/different/{i}", from.Where(s => chosen.All(c => stats[c].Type1 != stats[s].Type1)), chosen));
+                }
+            return [.. chosen];
+        }
         if (pool is not null && pool.Distinct().Count() < 3)
             throw new ArgumentException("No hay tres especies que cumplan las condiciones de los iniciales.");
         var picked = new List<int>();
@@ -271,6 +344,16 @@ public static class Gen5Randomizer
             finals[species] = current;
         }
         return finals;
+    }
+
+    private static int[] ChosenStarters(Gen5Data data, Gen5RandomizerOptions options, IReadOnlyList<Gen5BaseStats> stats)
+    {
+        int[] chosen = options.Starters == Gen5StarterMode.Custom
+            ? (options.CustomStarters ?? throw new ArgumentException("Faltan los iniciales personalizados.", nameof(options))).ToArray()
+            : PickStarters(options.Seed, MaxSpecies, StarterPool(options, () => NdsCells.Read(data, NdsSection.Evolutions), MaxSpecies, stats), options.StarterTypes, stats);
+        if (chosen.Length != 3 || chosen.Distinct().Count() != 3 || chosen.Any(s => s is < 1 or > MaxSpecies))
+            throw new ArgumentException("Se necesitan tres iniciales distintos entre 1 y 649.", nameof(options));
+        return chosen;
     }
 
     internal static SpeciesPick SpeciesPicker(IReadOnlyList<Gen5BaseStats> stats, int maxSpecies, Gen5RandomizerOptions options)
@@ -333,9 +416,9 @@ public static class Gen5Randomizer
     }
 
     /// <summary>Type themes: a random type per trainer, from the types species actually have.</summary>
-    internal static Func<int, bool>? Theme(Gen5RandomizerOptions options, IReadOnlyList<Gen5BaseStats> stats, int maxSpecies, int trainer)
+    internal static Func<int, bool>? Theme(Gen5RandomizerOptions options, IReadOnlyList<Gen5BaseStats> stats, int maxSpecies, int trainer, bool important = true)
     {
-        if (!options.TypeThemedTrainers)
+        if (!options.TypeThemedTrainers || !important && options.ThemeOnlyImportant)
             return null;
         int[] types = Enumerable.Range(1, Math.Min(maxSpecies, stats.Count - 1)).SelectMany(s => new[] { (int)stats[s].Type1, stats[s].Type2 }).Distinct().Order().ToArray();
         int type = types[Index(options.Seed, $"theme/{trainer}", types.Length)];
@@ -345,12 +428,17 @@ public static class Gen5Randomizer
     private static void RandomizeTrainers(Gen5Data data, Gen5RandomizerOptions options, SpeciesPick pick,
         Func<string, Narc> work, List<Gen5Change> changes)
     {
+        pick = NdsWildRules.EveryOnce(options.EvenTrainers, options, MaxSpecies, pick);
         var headers = work(Gen5Profile.TrainerData);
         var teams = work(Gen5Profile.TrainerPokemon);
         var stats = data.BaseStats();
-        foreach (var trainer in data.Trainers().Where(t => options.InScope(t.Id)))
+        var teamRules = new NdsTeamRules(options, stats, MaxSpecies, s => NdsCells.Read(data, s), data.OriginalEvolutions, () => data.Unavailable.ContainsKey(Gen5Feature.Starters) ? null
+            : (data.OriginalStarters(), options.Starters == Gen5StarterMode.Keep ? data.Starters() : ChosenStarters(data, options, stats)));
+        foreach (var trainer in teamRules.Order(data.Trainers().Where(t => options.InScope(t.Id))))
         {
-            var theme = Theme(options, stats, MaxSpecies, trainer.Id);
+            string kind = NdsTrainerTools.Kind(trainer.ClassName, trainer.Name);
+            var theme = Theme(options, stats, MaxSpecies, trainer.Id, kind != "Normal");
+            teamRules.Start(kind);
             string location = $"Entrenador {trainer.Id} · {trainer.ClassName} {trainer.Name}".TrimEnd();
             // New species cannot keep moves picked for the old one: drop custom moves so the game uses level-up moves.
             int flags = trainer.Flags & ~1;
@@ -358,7 +446,7 @@ public static class Gen5Randomizer
             for (int slot = 0; slot < trainer.Team.Count; slot++)
             {
                 var p = trainer.Team[slot];
-                int species = pick(options.Trainers, $"trainer/{trainer.Id}/{slot}", p.Species, p.Level, theme);
+                int species = teamRules.Pick(pick, options.Trainers, $"trainer/{trainer.Id}/{slot}", p.Species, p.Level, theme, trainer.Team);
                 if (species != p.Species)
                     changes.Add(new Gen5Change($"{location} · Pokémon {slot + 1} · nivel {p.Level}", "Especie", p.Species, species));
                 byte[] entry = new byte[8 + (trainer.HasItems ? 2 : 0)];
@@ -389,6 +477,7 @@ public static class Gen5Randomizer
         Func<string, Narc> work, List<Gen5Change> changes)
     {
         var wild = work(Gen5Profile.WildPokemon);
+        pick = NdsWildRules.EveryOnce(options.CatchEmAll, options, MaxSpecies, pick);
         for (int file = 0; file < wild.Files.Count; file++)
         {
             byte[] table = (byte[])wild.Files[file].Clone();
@@ -396,7 +485,7 @@ public static class Gen5Randomizer
             {
                 if (!options.InScope(file * 4 + season))
                     continue;
-                var unique = UniquePicker(options, pick);
+                var unique = UniquePicker(options, NdsWildRules.Themed(options, data.BaseStats(), MaxSpecies, $"{file}/{season}", pick));
                 int start = season * SeasonLength, slot = start + 8;
                 for (int type = 0; type < SlotsPerType.Length; type++)
                 {
@@ -449,11 +538,7 @@ public static class Gen5Randomizer
     private static void SetStarters(Gen5Data data, Gen5RandomizerOptions options, IReadOnlyList<Gen5BaseStats> stats,
         Func<string, Narc> work, Dictionary<int, byte[]> overlays, List<Gen5Change> changes)
     {
-        int[] chosen = options.Starters == Gen5StarterMode.Custom
-            ? (options.CustomStarters ?? throw new ArgumentException("Faltan los iniciales personalizados.", nameof(options))).ToArray()
-            : PickStarters(options.Seed, MaxSpecies, StarterPool(options, () => NdsCells.Read(data, NdsSection.Evolutions), MaxSpecies));
-        if (chosen.Length != 3 || chosen.Distinct().Count() != 3 || chosen.Any(s => s is < 1 or > MaxSpecies))
-            throw new ArgumentException("Se necesitan tres iniciales distintos entre 1 y 649.", nameof(options));
+        int[] chosen = ChosenStarters(data, options, stats);
         var original = data.Starters();
 
         var scripts = work(Gen5Profile.Scripts);
@@ -536,7 +621,7 @@ public static class Gen5Randomizer
     private static void ShuffleFieldItems(Gen5Data data, Gen5RandomizerOptions options, Func<string, Narc> work, List<Gen5Change> changes)
     {
         var slots = data.FieldItems().Where((s, i) => IsMovableItem(s.Item) && options.InScope(i)).ToArray();
-        int[] items = Shuffle(slots.Select(s => s.Item).ToArray(), options.Seed, "field");
+        int[] items = NdsItemPools.Field(options, 5, data.Profile.Sequel, slots.Select(s => s.Item).ToArray());
         var scripts = work(Gen5Profile.Scripts);
         for (int i = 0; i < slots.Length; i++)
         {
@@ -557,7 +642,7 @@ public static class Gen5Randomizer
                 for (int i = 0; i < shops[shop].Count; i++)
                     if (IsMovableItem(shops[shop][i]))
                         slots.Add((shop, i, shops[shop][i]));
-        int[] items = Shuffle(slots.Select(s => s.Item).ToArray(), options.Seed, "shop");
+        int[] items = NdsItemPools.Shops(options, 5, data.Profile.Sequel, slots.Select(s => s.Item).ToArray(), slots.Select(s => s.Shop).ToArray());
         // Sequels keep one list per file of the shop NARC; Black/White keep them all in one overlay.
         byte[]? overlay = profile.ShopOverlay >= 0 ? data.ShopOverlay() : null;
         var narc = overlay is null ? work(Gen5Profile.ShopItems) : null;

@@ -234,6 +234,10 @@ public sealed class Gen4Data
         Unavailable = root.Unavailable;
     }
 
+    /// <summary>Starters and evolutions of the opened ROM, whatever the draft changed since.</summary>
+    internal IReadOnlyList<int> OriginalStarters() => (_base ?? this).Starters();
+    internal IReadOnlyList<NdsCell> OriginalEvolutions() => NdsCells.Read(_base ?? this, NdsSection.Evolutions);
+
     /// <summary>Script file as it is in the ROM, before any draft change (script tweaks only apply to originals).</summary>
     internal byte[] OriginalScript(int index) => (_base ?? this).Narc(Gen4Profile.Scripts).Files[index];
 

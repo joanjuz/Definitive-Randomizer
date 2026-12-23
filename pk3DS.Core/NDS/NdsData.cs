@@ -318,6 +318,10 @@ public static partial class NdsCells
                     list.Add(L("Especie entregada", "Given", given, 1, s.MaxSpecies, NdsValueKind.Species, at.Given));
                     list.Add(L("Especie pedida", "Requested", requested, 0, s.MaxSpecies, NdsValueKind.Species, at.Requested));
                     list.Add(L("Objeto", "Item", (int)BinaryPrimitives.ReadUInt32LittleEndian(t.AsSpan(at.Item)), 0, itemMax, NdsValueKind.Item, at.Item));
+                    // White 2 leaves them to chance with 255. Six 4-byte values in the order of the game: HP, Attack, Defense, Speed, special ones (UPR-ZX getIngameTrades).
+                    for (int iv = 0, first = s.Generation == 5 ? 0x10 : 4; iv < 6; iv++)
+                        if ((int)BinaryPrimitives.ReadUInt32LittleEndian(t.AsSpan(first + iv * 4)) is var value and ((>= 0 and <= 31) or 255))
+                            list.Add(L("IV · " + stats[iv] + (value == 255 ? " (255 = al azar)" : ""), "Iv" + iv, value, 0, value == 255 ? 255 : 31, NdsValueKind.Number, first + iv * 4));
                 }
                 break;
             }

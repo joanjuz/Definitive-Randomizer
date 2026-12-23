@@ -4,6 +4,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace pk3DS.Core.NDS;
 
@@ -98,11 +99,22 @@ public sealed record NdsTrainerOptions(uint Seed)
     /// </summary>
     public bool StoryScaling { get; init; }
     public IReadOnlyList<NdsTrainerMoveRule> MoveRules { get; init; } = [];
+    /// <summary>Extra Pokémon for each group, on top of the team they have (UPR-FVX "additional Pokémon"; up to six in all).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExtraNormal { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExtraImportant { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExtraBoss { get; init; }
+    internal int Extra(string kind) => kind == "Normal" ? ExtraNormal : kind.StartsWith("Jefes", StringComparison.Ordinal) ? ExtraBoss : ExtraImportant;
+    /// <summary>Random items are only the ones used up in battle, and only the strongest Pokémon of the team holds one (UPR).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ConsumableItems { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ItemOnlyForAce { get; init; }
+    /// <summary>«Progressive Move Power» of the 3DS games: moves stay within the power allowed at the level of the Pokémon (empty = off).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange>? MovePower { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool GuaranteeOffensive { get; init; }
     public IReadOnlySet<int>? Scope { get; init; }
     internal bool InScope(int id) => Scope is null || Scope.Contains(id);
     public bool ChangesAnything => MinTeamSize > 0 || Moves != NdsTrainerMoveMode.Keep || Items != NdsTrainerItemMode.Keep || MaxIvs || MaxAi || DoubleChance > 0
         || ShuffleNames || ShuffleClassNames || LevelCaps.Count > 0 || MoveRules.Count > 0 || MaxTeamSize < 6 || SixForImportant || RandomAbilities
-        || HighPowerLevel > 0 || BetterMovesets || SmartItems || ScaleBetweenCaps && StoryScaling;
+        || ExtraNormal > 0 || ExtraImportant > 0 || ExtraBoss > 0 || MovePower is { Count: > 0 } || HighPowerLevel > 0 || BetterMovesets || SmartItems || ScaleBetweenCaps && StoryScaling;
 }
 
 /// <summary>
@@ -120,6 +132,8 @@ public static partial class NdsTrainerTools
     // Berries that only heal a little or a minor status, King's Rock, BrightPowder and Quick Claw (3DS "Excluir objetos poco útiles").
     private static readonly HashSet<int> WeakItems = [149, 155, 213, 217, 221];
     private static readonly int[] HeldItems = [149, 155, 157, 158, 213, 217, 220, 221, 222, 232, 233, 234, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 253, 266, 267, 268, 270, 275, 281, 287, 297];
+    // Berries that act on their own, Focus Sash and the herbs; Gen5 adds the gems.
+    private static readonly int[] Consumables = [.. Enumerable.Range(149, 10), .. Enumerable.Range(184, 24), 214, 219, 271, 275], Gems = [.. Enumerable.Range(548, 17)];
     // Type-boosting items in the Gen5 type order (Normal … Dark); Gen4 has "???" at 9, so its later types shift by one.
     private static readonly int[] TypeBoosters = [251, 241, 244, 245, 237, 238, 222, 247, 233, 249, 243, 239, 242, 248, 246, 250, 240];
     private const int Struggle = 165, Metronome = 118, PoisonType = 3;
@@ -270,6 +284,18 @@ public static partial class NdsTrainerTools
         public int[] Types(int species) => Pokemon.TryGetValue(species, out var p) ? [p["Type1"], p["Type2"]] : [];
         // Gen5 type order; Gen4's "???" (9) is skipped.
         public int Canonical(int type) => Source.Generation == 4 && type >= 10 ? type - 1 : type;
+        public string Name(int species) => species < Source.SpeciesNames.Count ? Source.SpeciesNames[species] : species.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        // The moves as the 3DS power policy reads them; how many times a move hits is not in the DS table the same way, so it comes from the known list.
+        public IReadOnlyList<pk3DS.Core.Structures.Move> ForPolicy()
+        {
+            var list = new pk3DS.Core.Structures.Move[Moves.Keys.DefaultIfEmpty(0).Max() + 1];
+            foreach (var (id, m) in Moves)
+            {
+                var (min, max) = NdsMovePower.Hits(id);
+                list[id] = new pk3DS.Core.Structures.Move6 { Category = IsStatus(id) ? 0 : Source.Categories[m["Category"]] == "Físico" ? 1 : 2, Power = m["Power"], HitMin = min, HitMax = max };
+            }
+            return list;
+        }
         public bool IsStatus(int move) => Moves.TryGetValue(move, out var m) && Source.Categories[m["Category"]] == "Estado";
     }
 
@@ -278,6 +304,7 @@ public static partial class NdsTrainerTools
     {
         int Pick(string key, int count) => Gen5Randomizer.Index(options.Seed, key, count);
         int converted = 0;
+        var power = options.MovePower is not { Count: > 0 } ? null : new pk3DS.Core.Randomizers.TrainerMovePowerFilter(options.MovePower, tables.ForPolicy()) { GuaranteeOffensive = options.GuaranteeOffensive };
         var filters = new Gen5RandomizerOptions(0) { Generations = options.Generations, BanGameLegends = options.BanGameLegends, BanMythicals = options.BanMythicals };
         var all = tables.Pokemon.Keys.Where(s => s >= 1 && s <= tables.Source.MaxSpecies && filters.Allowed(s)).Order().ToArray();
         int Ace(Gen5Trainer t) => t.Team.Count == 0 ? 0 : t.Team.Max(p => p.Level);
@@ -369,8 +396,9 @@ public static partial class NdsTrainerTools
             }
 
             string kind = Kind(trainer.ClassName, trainer.Name);
-            if (options.SixForImportant && kind != "Normal")
-                while (team.Count < 6)
+            int wanted = Math.Min(6, options.SixForImportant && kind != "Normal" ? 6 : options.Extra(kind) > 0 ? team.Count + options.Extra(kind) : 0);
+            if (wanted > 0)
+                while (team.Count < wanted)
                 {
                     var added = team[Pick($"six/{trainer.Id}/{team.Count}", team.Count)].Copy();
                     int bst = tables.Bst(added.Species);
@@ -441,8 +469,32 @@ public static partial class NdsTrainerTools
                         Note($"Pokémon {i + 1} · Movimiento {k + 1}", (flags & 1) != 0 && i < count ? before[k] : 0, m.Moves[k]);
                 }
             }
+            if (power is not null)
+            {
+                // Without custom moves the game takes the last four learned; the team only gets its own list when one of them is too strong.
+                bool custom = (newFlags & 1) != 0;
+                var before = team.Select((m, i) => custom && ((flags & 1) == 0 || moveMode != NdsTrainerMoveMode.Keep || i < count || highPower) ? m.Moves : LevelUpMoves(tables, m.Species, m.Level)).ToArray();
+                var after = team.Select((m, i) =>
+                {
+                    int[] source = AllowedSource(tables, m.Species, m.Level, moveMode, options);
+                    int[] own = custom ? before[i] : LevelUpMoves(tables, m.Species, m.Level, move => power.Allows(move, m.Level));
+                    return moveMode == NdsTrainerMoveMode.Metronome ? before[i] : power.Finalize(own, m.Level, source, moveMode == NdsTrainerMoveMode.Random ? options.MinDamagingMoves : 1,
+                        move => move != Struggle && !(options.NoFixedDamage && FixedDamageMoves.Contains(move)), $"{name} · {tables.Name(m.Species)}",
+                        candidates => candidates.OrderByDescending(move => tables.Types(m.Species).Contains(tables.Moves[move]["Type"])).ThenBy(move => Gen5Randomizer.Index(options.Seed, $"emergency/{trainer.Id}/{i}/{move}", 1 << 20)).First());
+                }).ToArray();
+                if (Enumerable.Range(0, team.Count).Any(i => !before[i].SequenceEqual(after[i])))
+                {
+                    newFlags |= 1;
+                    for (int i = 0; i < team.Count; i++)
+                    {
+                        team[i].Moves = after[i];
+                        for (int k = 0; k < 4; k++)
+                            Note($"Pokémon {i + 1} · Movimiento {k + 1}", before[i][k], after[i][k]);
+                    }
+                }
+            }
             var itemMode = options.SmartItems && options.SmartItemsFor.Has(kind) && options.Items != NdsTrainerItemMode.None ? NdsTrainerItemMode.Smart : options.Items;
-            var pool = options.BanBadItems ? HeldItems.Where(item => !WeakItems.Contains(item)).ToArray() : HeldItems;
+            var pool = options.ConsumableItems ? layout.Gen5 ? [.. Consumables, .. Gems] : Consumables : options.BanBadItems ? HeldItems.Where(item => !WeakItems.Contains(item)).ToArray() : HeldItems;
             if (itemMode == NdsTrainerItemMode.None)
             {
                 newFlags &= ~2;
@@ -453,8 +505,15 @@ public static partial class NdsTrainerTools
             {
                 newFlags |= 2;
                 var held = new HashSet<int>();
+                int holder = team.FindLastIndex(m => m.Level == team.Max(x => x.Level));
                 for (int i = 0; i < team.Count; i++)
                 {
+                    if (options.ItemOnlyForAce && i != holder)
+                    {
+                        Note($"Pokémon {i + 1} · Objeto equipado", (flags & 2) != 0 && i < count ? team[i].Item : 0, 0);
+                        team[i].Item = 0;
+                        continue;
+                    }
                     int before = (flags & 2) != 0 && i < count ? team[i].Item : 0;
                     int Choose(int attempt)
                     {
@@ -493,16 +552,31 @@ public static partial class NdsTrainerTools
             int originalSize = layout.BaseSize + ((flags & 2) != 0 ? 2 : 0) + ((flags & 1) != 0 ? 8 : 0) + layout.Trailing;
             teams.Files[trainer.Id] = output.Concat(raw.AsSpan(originalSize * count).ToArray()).ToArray();
         }
+        power?.ThrowIfBlocked();
         return converted;
     }
 
+    // Moves the table may give instead: the ones of the chosen mode, or what the species knows at its level.
+    private static int[] AllowedSource(Tables tables, int species, int level, NdsTrainerMoveMode mode, NdsTrainerOptions options)
+    {
+        if (mode == NdsTrainerMoveMode.Random)
+            return [.. tables.Moves.Keys.Order()];
+        var pool = new HashSet<int>();
+        if (mode == NdsTrainerMoveMode.Better && options.BetterIncludeMachines && tables.Machines.TryGetValue(species, out var bits))
+            for (int bit = 0; bit < tables.Source.MachineMoves.Count; bit++)
+                if (bits.TryGetValue("B" + bit, out int on) && on == 1)
+                    pool.Add(tables.Source.MachineMoves[bit]);
+        AllLearnable(tables, species, level, pool);
+        return [.. pool];
+    }
+
     // UPR-ZX getMovesAtLevel: the last four different moves learned up to the level.
-    private static int[] LevelUpMoves(Tables tables, int species, int level)
+    private static int[] LevelUpMoves(Tables tables, int species, int level, Func<int, bool>? allowed = null)
     {
         var learned = new List<int>();
         if (tables.Learnsets.TryGetValue(species, out var row))
             for (int i = 0; row.TryGetValue("M" + i + ".Move", out int move); i++)
-                if (row["M" + i + ".Level"] <= level && move > 0)
+                if (row["M" + i + ".Level"] <= level && move > 0 && allowed?.Invoke(move) != false)
                 {
                     learned.Remove(move);
                     learned.Add(move);

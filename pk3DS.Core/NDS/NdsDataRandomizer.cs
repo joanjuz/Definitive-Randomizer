@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace pk3DS.Core.NDS;
 
@@ -96,8 +97,45 @@ public sealed record NdsDataOptions(uint Seed)
     public bool RandomTutorMoves { get; init; }
     /// <summary>TMs and tutors that teach a move used outside battle (Flash, Headbutt…) keep it.</summary>
     public bool KeepFieldMoves { get; init; } = true;
+    // ---- Options added from Universal Pokémon Randomizer FVX. All are off by default, so an older recipe keeps its result. ----
+    /// <summary>Random abilities leave out the ones that hold a Pokémon back (Truant, Slow Start…) or do nothing useful (Plus, Minus, Honey Gather…).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BanNegativeAbilities { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BanWeakAbilities { get; init; }
+    /// <summary>Species with a single ability get a second one, different where possible.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EnsureTwoAbilities { get; init; }
+    /// <summary>Growth rate <see cref="StandardizeGrowth"/> gives (index of <see cref="NdsDataSource.GrowthNames"/>), and whether legendaries get it too.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int GrowthRate { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool GrowthForAll { get; init; }
+    /// <summary>Half of the damaging moves change between physical and special.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool MoveCategories { get; init; }
+    /// <summary>Chance (%) that a random level-up or egg move is a good attack (enough power and accuracy).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int GoodDamagingPercent { get; init; }
+    /// <summary>One-hit knock-outs and fixed damage are left out of random moves, TMs and tutors.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ExcludeBrokenMoves { get; init; }
+    /// <summary>Random level-up attacks are learned from weaker to stronger (3DS «Escalar potencia según el nivel»), within these limits by level.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool OrderByPower { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange>? PowerCaps { get; init; }
+    /// <summary>Chance (%) that a random TM or tutor move is a good attack.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int GoodMachinePercent { get; init; }
+    /// <summary>Every species evolves at level 1 into another one, over and over (with <see cref="RandomEvolutions"/> off).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EvolveEveryLevel { get; init; }
+    /// <summary>Limits of random evolutions: shares a type, at most two evolutions in a row, never the original one, always stronger, and one origin per species.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EvolutionSameType { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EvolutionThreeStages { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EvolutionForceChange { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EvolutionForceGrowth { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EvolutionNoConvergence { get; init; }
+    /// <summary>Evolutions that need a place, a partner or beauty happen at level 35, or with a stone for Eevee's two places.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EasierEvolutions { get; init; }
+    /// <summary>Levels of static encounters and gifts change by this percentage (0 = keep).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int StaticLevelPercent { get; init; }
+    /// <summary>Highest base stat total of random static encounters (0 = any).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int StaticMaxBst { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TradeItems { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TradeIvs { get; init; }
     public IReadOnlySet<int>? Scope { get; init; }
     internal bool InScope(int entry) => Scope is null || Scope.Contains(entry);
+    internal bool LimitsEvolutions => EvolutionSameType || EvolutionThreeStages || EvolutionForceChange || EvolutionForceGrowth || EvolutionNoConvergence;
 }
 
 /// <summary>
@@ -115,6 +153,9 @@ public static class NdsDataRandomizer
     // Abilities that break or do nothing on other species (Wonder Guard, Forecast, Multitype, Flower Gift, Illusion, Zen Mode).
     private static readonly HashSet<int> BannedAbilities = [25, 59, 121, 122, 149, 161];
     private const int WonderGuard = 25, ShadowTag = 23, ArenaTrap = 71;
+    // Truant, Stall, Klutz, Slow Start and Defeatist; Plus, Minus, Anticipation, Forewarn, Honey Gather and Frisk (UPR-FVX GlobalConstants).
+    private static readonly HashSet<int> NegativeAbilities = [54, 100, 103, 112, 129], WeakAbilities = [57, 58, 107, 108, 118, 119];
+    internal static bool GivesWonderGuard(int ability) => ability == WonderGuard;
     // Legendary and mythical species of Gen1-5, by National Dex number.
     private static readonly HashSet<int> Legendaries = [144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386,
         480, 481, 482, 483, 484, 485, 486, 487, 488, 489, 490, 491, 492, 493, 494, 638, 639, 640, 641, 642, 643, 644, 645, 646, 647, 648, 649];
@@ -151,7 +192,8 @@ public static class NdsDataRandomizer
                 var parents = Parents(Table(NdsSection.Evolutions));
                 int abilityMax = source.AbilityNames.Count - 1;
                 int[] abilities = Enumerable.Range(1, Math.Max(0, abilityMax)).Where(a => !BannedAbilities.Contains(a) || a == WonderGuard && options.AllowWonderGuard)
-                    .Where(a => !(options.BanTrapAbilities && a is ShadowTag or ArenaTrap)).ToArray();
+                    .Where(a => !(options.BanTrapAbilities && a is ShadowTag or ArenaTrap))
+                    .Where(a => !(options.BanNegativeAbilities && NegativeAbilities.Contains(a)) && !(options.BanWeakAbilities && WeakAbilities.Contains(a))).ToArray();
                 var newTypes = new Dictionary<int, (int, int)>();
                 var newAbilities = new Dictionary<int, int[]>();
                 // Families in evolution order, so evolved species can copy what their pre-evolution got.
@@ -191,13 +233,27 @@ public static class NdsDataRandomizer
                             // Empty slots stay empty; a second slot repeats the first when it would match it anyway.
                             if (row["Ability" + i] != 0)
                                 Set(species, "Ability" + i, i == 2 && chosen[1] == chosen[0] ? chosen[0] : chosen[i - 1], pokemon);
+                        if (options.EnsureTwoAbilities && (row["Ability2"] == 0 || chosen[1] == chosen[0]) && abilities.Length > 1)
+                        {
+                            int at = Array.IndexOf(abilities, chosen[0]);
+                            Set(species, "Ability2", chosen[1] != chosen[0] ? chosen[1] : abilities[(at + 1) % abilities.Length], pokemon);
+                        }
+                    }
+                    else if (options.EnsureTwoAbilities && abilities.Length > 1 && (row["Ability2"] == 0 || row["Ability2"] == row["Ability1"]))
+                    {
+                        // The family shares the second ability it lacked.
+                        int root = species;
+                        while (options.FollowEvolutions && parents.TryGetValue(root, out int from) && pokemon.ContainsKey(from) && from < root)
+                            root = from;
+                        int second = abilities[Pick($"second/{root}", abilities.Length)];
+                        Set(species, "Ability2", second != row["Ability1"] ? second : abilities[(Array.IndexOf(abilities, second) + 1) % abilities.Length], pokemon);
                     }
                     if (options.MinCatchRate > 0 && row["CatchRate"] < options.MinCatchRate)
                         Set(species, "CatchRate", Math.Min(255, options.MinCatchRate), pokemon);
                     if (options.SetCatchRate > 0)
                         Set(species, "CatchRate", Math.Min(255, options.SetCatchRate), pokemon);
                     if (options.StandardizeGrowth)
-                        Set(species, "Growth", IsLegendary(species) ? 5 : 0, pokemon);
+                        Set(species, "Growth", IsLegendary(species) && !options.GrowthForAll ? 5 : options.GrowthRate, pokemon);
                     // Half of the slots stay empty, as in the games, so wild Pokémon do not all hold something.
                     for (int i = 1; options.WildHeldItems && row.ContainsKey("Item" + i); i++)
                         Set(species, "Item" + i, Pick($"wilditem/{species}/{i}", 2) == 0 ? 0 : NdsTrainerTools.HeldItemIds[Pick($"wilditem/{species}/{i}/id", NdsTrainerTools.HeldItemIds.Count)], pokemon);
@@ -220,6 +276,8 @@ public static class NdsDataRandomizer
                     // Gen4's "???" type (Curse) stays.
                     if (options.MoveTypes && types.Contains(row["Type"]))
                         Set(move, "Type", types[Pick($"type/{move}", types.Length)], moves);
+                    if (options.MoveCategories && row["Category"] != source.StatusCategory && Pick($"category/{move}", 2) == 0)
+                        Set(move, "Category", Enumerable.Range(0, 3).First(c => c != source.StatusCategory && c != row["Category"]), moves);
                 }
                 break;
             }
@@ -228,22 +286,23 @@ public static class NdsDataRandomizer
                 var sets = Table(NdsSection.Learnsets);
                 var pokemon = Table(NdsSection.Pokemon);
                 var moves = Table(NdsSection.Moves);
+                var excluded = Excluded(source, options);
+                NdsMovePower.Validate(options.PowerCaps ?? []);
                 foreach (var (species, row) in sets)
                 {
                     if (!options.InScope(species))
                         continue;
                     int count = row.Keys.Count(k => k.EndsWith(".Move", StringComparison.Ordinal));
-                    var chosen = RandomMoves(species, count, "learn", options.Learnsets, firstDamaging: true, pokemon, moves, options.SameTypePercent, Pick, Excluded(source, options));
-                    for (int i = 0; i < count; i++)
-                        Set(species, "M" + i + ".Move", chosen[i], sets);
+                    var chosen = RandomMoves(species, count, "learn", options.Learnsets, firstDamaging: true, pokemon, moves, options.SameTypePercent, Pick, excluded, options.GoodDamagingPercent);
                     // 3DS LearnsetRandomizer: levels spread from 1 up to the chosen level, then the first four at level 1.
+                    var levels = Enumerable.Range(0, count).Select(i => options.StartWithFour && i < 4 ? 1
+                        : options.SpreadLevelsTo > 0 ? Math.Max(1, i * options.SpreadLevelsTo / count) : row["M" + i + ".Level"]).ToArray();
+                    if (options.Learnsets == NdsLearnsetMode.Random)
+                        ByPower(species, chosen, levels, pokemon, moves, excluded);
                     for (int i = 0; i < count; i++)
                     {
-                        int level = options.SpreadLevelsTo > 0 ? Math.Max(1, i * options.SpreadLevelsTo / count) : row["M" + i + ".Level"];
-                        if (options.StartWithFour && i < 4)
-                            level = 1;
-                        if (level != row["M" + i + ".Level"])
-                            Set(species, "M" + i + ".Level", level, sets);
+                        Set(species, "M" + i + ".Move", chosen[i], sets);
+                        Set(species, "M" + i + ".Level", levels[i], sets);
                     }
                 }
                 break;
@@ -257,7 +316,7 @@ public static class NdsDataRandomizer
                 {
                     if (!options.InScope(species))
                         continue;
-                    var chosen = RandomMoves(species, row.Count, "egg", options.EggMoves, firstDamaging: false, pokemon, moves, options.SameTypePercent, Pick, Excluded(source, options));
+                    var chosen = RandomMoves(species, row.Count, "egg", options.EggMoves, firstDamaging: false, pokemon, moves, options.SameTypePercent, Pick, Excluded(source, options), options.GoodDamagingPercent);
                     for (int i = 0; i < row.Count; i++)
                         Set(species, "E" + i, chosen[i], eggs);
                 }
@@ -306,9 +365,12 @@ public static class NdsDataRandomizer
                     {
                         if (!Randomized(entry, move))
                             continue;
-                        int[] free = moves.Keys.Where(m => !used.Contains(m)).Order().ToArray();
+                        int[] free = moves.Keys.Where(m => !used.Contains(m) && !(options.ExcludeBrokenMoves && NdsMovePower.Broken.Contains(m))).Order().ToArray();
                         if (free.Length == 0)
                             break;
+                        if (options.GoodMachinePercent > 0 && Pick($"good/{entry}/{local}", 100) < options.GoodMachinePercent
+                            && free.Where(m => NdsMovePower.Good(m, moves[m]["Power"], moves[m]["Accuracy"])).ToArray() is { Length: > 0 } good)
+                            free = good;
                         int chosen = free[Pick($"list/{entry}/{local}", free.Length)];
                         used.Add(chosen);
                         Set(entry, local, chosen, lists);
@@ -321,10 +383,25 @@ public static class NdsDataRandomizer
                 var pokemon = Table(NdsSection.Pokemon);
                 int Bst(int species) => pokemon.TryGetValue(species, out var row) ? Enumerable.Range(0, 6).Sum(i => row["Stat" + i]) : 0;
                 var all = pokemon.Keys.Order().ToArray();
+                var tree = options.RandomEvolutions && options.LimitsEvolutions ? new EvolutionTree(options, evolutions, pokemon, Pick) : null;
                 foreach (var (species, row) in evolutions)
                 {
                     if (!options.InScope(species))
                         continue;
+                    if (options.EvolveEveryLevel)
+                    {
+                        // The first entry is the only one, whatever the species had.
+                        var others = all.Where(s => s != species && (!options.EvolutionSameType || EvolutionTree.ShareType(pokemon, s, species))).ToArray();
+                        if (others.Length == 0)
+                            others = all.Where(s => s != species).ToArray();
+                        Set(species, "E0.Method", source.LevelMethod, evolutions);
+                        Set(species, "E0.Param", 1, evolutions);
+                        Set(species, "E0.Species", others[Pick($"evo/{species}/every", others.Length)], evolutions);
+                        for (int i = 1; row.ContainsKey("E" + i + ".Method"); i++)
+                            foreach (string field in new[] { ".Method", ".Param", ".Species" })
+                                Set(species, "E" + i + field, 0, evolutions);
+                        continue;
+                    }
                     for (int i = 0; row.ContainsKey("E" + i + ".Method"); i++)
                     {
                         int method = row["E" + i + ".Method"], target = row["E" + i + ".Species"];
@@ -344,7 +421,14 @@ public static class NdsDataRandomizer
                             Set(species, "E" + i + ".Method", source.LevelMethod, evolutions);
                             Set(species, "E" + i + ".Param", Math.Clamp(options.TradeEvolutionLevel, 1, 100), evolutions);
                         }
-                        if (options.RandomEvolutions)
+                        if (options.EasierEvolutions && Easier(name) is { } easier)
+                        {
+                            Set(species, "E" + i + ".Method", easier.Item > 0 ? source.EvolutionMethods.ToList().IndexOf("Usar objeto") : source.LevelMethod, evolutions);
+                            Set(species, "E" + i + ".Param", easier.Item > 0 ? easier.Item : options.MaxEvolutionLevel > 0 ? Math.Min(35, options.MaxEvolutionLevel) : 35, evolutions);
+                        }
+                        if (tree is not null)
+                            Set(species, "E" + i + ".Species", tree.Next(species, i, target), evolutions);
+                        else if (options.RandomEvolutions)
                         {
                             int bst = Bst(target), tolerance = options.EvolutionBstTolerance > 0 ? Math.Max(1, bst * options.EvolutionBstTolerance / 100) : Math.Max(10, bst / 10);
                             int[] candidates;
@@ -357,7 +441,7 @@ public static class NdsDataRandomizer
                 }
                 break;
             }
-            case NdsSection.Statics when options.Statics != NdsStaticMode.Keep:
+            case NdsSection.Statics when options.Statics != NdsStaticMode.Keep || options.StaticLevelPercent != 0:
             {
                 var statics = Table(NdsSection.Statics);
                 var pokemon = Table(NdsSection.Pokemon);
@@ -366,6 +450,10 @@ public static class NdsDataRandomizer
                 foreach (var (entry, row) in statics)
                 {
                     if (!options.InScope(entry))
+                        continue;
+                    if (options.StaticLevelPercent != 0 && row.TryGetValue("Level", out int level))
+                        Set(entry, "Level", Math.Clamp((int)Math.Round(level * (100 + options.StaticLevelPercent) / 100.0), 1, 100), statics);
+                    if (options.Statics == NdsStaticMode.Keep)
                         continue;
                     int species = row["Species"];
                     int[] candidates = options.Statics switch
@@ -389,6 +477,8 @@ public static class NdsDataRandomizer
                         }
                         candidates = filtered;
                     }
+                    if (options.StaticMaxBst > 0 && candidates.Where(s => Bst(s) <= options.StaticMaxBst).ToArray() is { Length: > 0 } limited)
+                        candidates = limited;
                     if (candidates.Length > 0)
                         Set(entry, "Species", candidates[Pick($"static/{entry}", candidates.Length)], statics);
                 }
@@ -406,6 +496,10 @@ public static class NdsDataRandomizer
                         Set(entry, "Given", 1 + Pick($"trade/{entry}/given", max), trades);
                     if (options.TradeRequested && row["Requested"] > 0)
                         Set(entry, "Requested", 1 + Pick($"trade/{entry}/requested", max), trades);
+                    if (options.TradeItems)
+                        Set(entry, "Item", NdsTrainerTools.HeldItemIds[Pick($"trade/{entry}/item", NdsTrainerTools.HeldItemIds.Count)], trades);
+                    for (int i = 0; options.TradeIvs && row.ContainsKey("Iv" + i); i++)
+                        Set(entry, "Iv" + i, Pick($"trade/{entry}/iv/{i}", 32), trades);
                 }
                 break;
             }
@@ -446,6 +540,37 @@ public static class NdsDataRandomizer
             }
         }
         return edits;
+
+        // The 3DS level-up rules: attacks above the limit of their level change for one within it (same type, then a type of the
+        // species, then any), and with the order on they are sorted again.
+        void ByPower(int species, int[] chosen, int[] levels, IReadOnlyDictionary<int, Dictionary<string, int>> pokemon, IReadOnlyDictionary<int, Dictionary<string, int>> moves, IReadOnlySet<int> excluded)
+        {
+            int Power(int m) => moves.TryGetValue(m, out var move) ? move["Power"] : 0;
+            bool Over(int m, int level) => NdsMovePower.Scalable(m, Power(m)) && NdsMovePower.Effective(m, Power(m)) > NdsMovePower.Cap(options.PowerCaps ?? [], level);
+            if (options.OrderByPower)
+                NdsMovePower.Order(chosen, Power);
+            for (int pass = 0; options.PowerCaps is { Count: > 0 } && pass < 4; pass++)
+            {
+                bool replaced = false;
+                for (int i = 0; i < chosen.Length; i++)
+                {
+                    if (!Over(chosen[i], levels[i]))
+                        continue;
+                    int type = moves[chosen[i]]["Type"];
+                    int[] pool = moves.Keys.Where(m => m != Struggle && !excluded.Contains(m) && !chosen.Contains(m) && NdsMovePower.Scalable(m, Power(m)) && !Over(m, levels[i])).Order().ToArray();
+                    if (pool.Length == 0)
+                        continue;
+                    int[] own = pokemon.TryGetValue(species, out var p) ? [p["Type1"], p["Type2"]] : [];
+                    int[] same = pool.Where(m => moves[m]["Type"] == type).ToArray(), mine = pool.Where(m => own.Contains(moves[m]["Type"])).ToArray();
+                    int[] from = same.Length > 0 ? same : mine.Length > 0 ? mine : pool;
+                    chosen[i] = from[Pick($"cap/{species}/{i}/{pass}", from.Length)];
+                    replaced = true;
+                }
+                if (!replaced || !options.OrderByPower)
+                    break;
+                NdsMovePower.Order(chosen, Power);
+            }
+        }
 
         // Sanity (moves learned by level) then Follow Evolutions (pre-evolution order, so a whole family inherits), only adding flags.
         void AddCompatibility(IReadOnlyDictionary<int, Dictionary<string, int>> table, IReadOnlyList<int> moves, string prefix, bool sanity, bool follow)
@@ -492,11 +617,66 @@ public static class NdsDataRandomizer
             excluded.UnionWith(source.MachineMoves.Skip(source.TmCount));
         if (options.ExcludeFixedDamage)
             excluded.UnionWith([49, 82]);
+        if (options.ExcludeBrokenMoves)
+            excluded.UnionWith(NdsMovePower.Broken);
         return excluded;
     }
 
+    // Leaf Stone for the Moss Rock and Dawn Stone for the Ice Rock (Eevee has both), level for the rest.
+    private static (int Item, int Unused)? Easier(string method) => method switch
+    {
+        "Nivel junto a Roca Musgo" => (85, 0), "Nivel junto a Roca Hielo" => (109, 0),
+        "Nivel en campo magnético" or "Con Pokémon en el equipo" or "Belleza" => (0, 0), _ => null,
+    };
+
+    // Random evolutions with limits (UPR-FVX EvolutionRandomizer). A limit gives way only when no species meets it: first the type, then the
+    // strength, then the shared target. Loops and a fourth stage are never allowed when three stages are asked for.
+    private sealed class EvolutionTree(NdsDataOptions options, IReadOnlyDictionary<int, Dictionary<string, int>> evolutions, IReadOnlyDictionary<int, Dictionary<string, int>> pokemon, Func<string, int, int> pick)
+    {
+        private readonly Dictionary<int, HashSet<int>> _to = [], _from = [];
+        private readonly Dictionary<int, HashSet<int>> _original = evolutions.ToDictionary(e => e.Key,
+            e => Enumerable.Range(0, 7).Where(i => e.Value.GetValueOrDefault("E" + i + ".Method") != 0).Select(i => e.Value.GetValueOrDefault("E" + i + ".Species")).Where(s => s > 0).ToHashSet());
+        private readonly int[] _all = [.. pokemon.Keys.Order()];
+
+        internal static bool ShareType(IReadOnlyDictionary<int, Dictionary<string, int>> pokemon, int a, int b) =>
+            pokemon.TryGetValue(a, out var x) && pokemon.TryGetValue(b, out var y) && (x["Type1"] == y["Type1"] || x["Type1"] == y["Type2"] || x["Type2"] == y["Type1"] || x["Type2"] == y["Type2"]);
+
+        private int Bst(int species) => pokemon.TryGetValue(species, out var row) ? Enumerable.Range(0, 6).Sum(i => row["Stat" + i]) : 0;
+        private static IEnumerable<int> Of(Dictionary<int, HashSet<int>> links, int species) => links.TryGetValue(species, out var set) ? set : [];
+        private int Before(int species) => Of(_from, species).Select(s => 1 + Before(s)).DefaultIfEmpty(0).Max();
+        // A species still to be drawn counts the evolution it will get.
+        private int After(int species) => _to.ContainsKey(species) ? Of(_to, species).Select(s => 1 + After(s)).DefaultIfEmpty(0).Max() : _original.TryGetValue(species, out var o) && o.Count > 0 && options.InScope(species) ? 1 : 0;
+        private bool Reaches(int from, int target) => from == target || Of(_to, from).Any(s => Reaches(s, target));
+
+        internal int Next(int species, int slot, int target)
+        {
+            _to.TryAdd(species, []);
+            int bst = Bst(target), own = Bst(species), before = Before(species);
+            int tolerance = options.EvolutionBstTolerance > 0 ? Math.Max(1, bst * options.EvolutionBstTolerance / 100) : Math.Max(10, bst / 10);
+            var possible = _all.Where(s => s != species && !_to[species].Contains(s) && !Reaches(s, species) && (!options.EvolutionThreeStages || before + 1 + After(s) <= 2)
+                && !(options.EvolutionForceChange && _original.TryGetValue(species, out var o) && o.Contains(s))).ToArray();
+            bool Type(int s) => !options.EvolutionSameType || ShareType(pokemon, s, species);
+            bool Grows(int s) => !options.EvolutionForceGrowth || Bst(s) > own;
+            bool Free(int s) => !options.EvolutionNoConvergence || !Of(_from, s).Any();
+            Func<int, bool>[] steps =
+            [
+                s => Type(s) && Grows(s) && Free(s) && Math.Abs(Bst(s) - bst) <= tolerance, s => Type(s) && Grows(s) && Free(s) && Math.Abs(Bst(s) - bst) <= tolerance * 2,
+                s => Type(s) && Grows(s) && Free(s), s => Grows(s) && Free(s), Free, _ => true,
+            ];
+            var candidates = steps.Select(step => possible.Where(step).ToArray()).FirstOrDefault(c => c.Length > 0) ?? [];
+            if (candidates.Length == 0)
+                return target;
+            int chosen = candidates[pick($"evo/{species}/{slot}", candidates.Length)];
+            _to[species].Add(chosen);
+            if (!_from.TryGetValue(chosen, out var origins))
+                _from[chosen] = origins = [];
+            origins.Add(species);
+            return chosen;
+        }
+    }
+
     private static int[] RandomMoves(int species, int count, string tag, NdsLearnsetMode mode, bool firstDamaging, IReadOnlyDictionary<int, Dictionary<string, int>> pokemon,
-        IReadOnlyDictionary<int, Dictionary<string, int>> moves, int sameTypePercent, Func<string, int, int> pick, IReadOnlySet<int>? excluded = null)
+        IReadOnlyDictionary<int, Dictionary<string, int>> moves, int sameTypePercent, Func<string, int, int> pick, IReadOnlySet<int>? excluded = null, int goodPercent = 0)
     {
         if (mode == NdsLearnsetMode.Metronome)
             return Enumerable.Repeat(Metronome, count).ToArray();
@@ -514,6 +694,9 @@ public static class NdsDataRandomizer
                 string key = $"{tag}/{species}/{i}/{attempt}";
                 bool sameType = stab.Length > 0 && pick(key + "/stab", 100) < sameTypePercent;
                 int[] from = sameType ? stab : i == 0 && firstDamaging ? damaging : pool;
+                if (goodPercent > 0 && pick($"{tag}/{species}/{i}/good", 100) < goodPercent
+                    && (sameType ? stab : pool).Where(m => NdsMovePower.Good(m, moves[m]["Power"], moves[m]["Accuracy"])).ToArray() is { Length: > 0 } good)
+                    from = good;
                 move = from[pick(key, from.Length)];
             }
             used.Add(move);

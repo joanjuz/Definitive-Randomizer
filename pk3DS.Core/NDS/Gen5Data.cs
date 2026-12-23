@@ -173,7 +173,7 @@ public static class Gen5Feature
         EggMoves = "Movimientos huevo", Tutors = "Tutores", Prices = "Precios";
 
     /// <summary>Data tables a romhack may break without breaking the rest: the option that needs each one.</summary>
-    internal static readonly IReadOnlyDictionary<string, string> OptionalTables = new Dictionary<string, string>
+    public static readonly IReadOnlyDictionary<string, string> OptionalTables = new Dictionary<string, string>
     {
         ["Moves"] = Moves, ["Learnsets"] = Learnsets, ["Evolutions"] = Evolutions, ["Trades"] = Trades,
         ["TrainerTextBoxes"] = Doubles, ["BattleSkillSubSeq"] = Doubles, ["EggMoves"] = EggMoves, ["ItemData"] = Prices,
@@ -249,6 +249,10 @@ public sealed class Gen5Data
 
     /// <summary>ARM9 as the game runs it, only for reading (the TM list); DSi-enhanced games never get it rewritten.</summary>
     public byte[] ReadArm9() => _rom.ReadArm9();
+
+    /// <summary>Starters and evolutions of the opened ROM, whatever the draft changed since.</summary>
+    internal IReadOnlyList<int> OriginalStarters() => (_base ?? this).Starters();
+    internal IReadOnlyList<NdsCell> OriginalEvolutions() => NdsCells.Read(_base ?? this, NdsSection.Evolutions);
 
     /// <summary>Script file as it is in the ROM, before any draft change (code patches are detected against it).</summary>
     internal byte[] OriginalScript(int index) => (_base ?? this).Narc(Gen5Profile.Scripts).Files[index];

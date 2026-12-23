@@ -307,7 +307,7 @@ internal sealed class NdsWorkspaceView:UserControl
         var panel=new StackPanel{Margin=new Thickness(24)};
         panel.Children.Add(new TextBlock{Text="Ajustes del juego",FontSize=23,FontWeight=FontWeights.SemiBold});
         var intro=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,10),
-            Text="Ajustes de Universal Pokémon Randomizer ZX. Solo se aplican sobre el código original del juego (ARM9, overlays y scripts) y se exportan con el resto de cambios."};
+            Text="Ajustes de Universal Pokémon Randomizer (ZX y FVX). Solo se aplican sobre el código original del juego (ARM9, overlays y scripts) y se exportan con el resto de cambios."};
         intro.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");panel.Children.Add(intro);
         if(Project is null){panel.Children.Add(new TextBlock{Text="Abre una ROM para ver sus ajustes."});return panel;}
         CheckBox Box(string text,string name){var box=new CheckBox{Content=text,Margin=new Thickness(0,6,0,0)};AutomationProperties.SetName(box,name);panel.Children.Add(box);return box;}
@@ -319,8 +319,23 @@ internal sealed class NdsWorkspaceView:UserControl
         var catching=Box("Captura garantizada (todas las Poké Ball atrapan)","Captura garantizada");
         var music=gen4?null:Box("Sin música de PS bajos","Sin música de PS bajos");
         var pickup=Box("Objetos de Recogida aleatorios","Objetos de Recogida aleatorios");
+        // The tweaks of UPR-FVX. Those in the Gen4 ARM9 need the original one; Diamond has no Rotom forms with their own type.
+        bool code=gen4&&arm9 is null;
+        var tms=code?Box("MT reutilizables","MT reutilizables"):null;var hms=code?Box("Movimientos de MO que se pueden olvidar","Movimientos de MO olvidables"):null;
+        var bars=gen4?Box("Barras de PS y experiencia más rápidas","Barras de PS y experiencia más rápidas"):null;
+        var names=gen4?Box("Nombres de Pokémon en minúsculas","Nombres de Pokémon en minúsculas"):null;
+        var rotom=gen4&&!Project.IsDiamond?Box("Formas de Rotom con su tipo de Gen5","Formas de Rotom con su tipo de Gen5"):null;
+        var eggs=Box("Eclosión rápida (un ciclo por huevo)","Eclosión rápida");
+        var effort=Box("Sin puntos de esfuerzo al ganar combates","Sin puntos de esfuerzo");
+        var prices=Box("Precios equilibrados de objetos","Precios equilibrados");
+        var candy=Box("Caramelo Raro barato en las tiendas (10 ₽)","Caramelo Raro barato");
+        var egg=gen4?null:Box("Sin Huevo Suerte de regalo","Sin Huevo Suerte de regalo");
+        var chartRow=new WrapPanel{Margin=new Thickness(0,10,0,0)};var chartLabel=new TextBlock{Text="Tabla de tipos",VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,10,0)};
+        var chart=new System.Windows.Controls.ComboBox{MinWidth=320,ItemsSource=new[]{"La del juego","Inversa","Aleatoria (mismas cantidades)","Aleatoria equilibrada","Aleatoria con el carácter de cada tipo"},SelectedIndex=0};AutomationProperties.SetName(chart,"Tabla de tipos");
+        chartRow.Children.Add(chartLabel);chartRow.Children.Add(chart);panel.Children.Add(chartRow);
+        var immunities=Box("Inversa: conservar el número de inmunidades","Inversa con inmunidades");immunities.IsEnabled=false;chart.SelectionChanged+=(_,_)=>immunities.IsEnabled=chart.SelectedIndex==(int)NdsTypeChartMode.Inverse;
         if(arm9 is not null){var off=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0),Text="No disponible: "+arm9+"."};off.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");panel.Children.Add(off);}
-        var note=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,10,0,0),Text="Cada ajuste se aplica una sola vez: los de código y script comprueban que siguen siendo los originales. La Recogida aleatoria usa una semilla nueva en cada lote."};
+        var note=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,10,0,0),Text="Cada ajuste se aplica una sola vez: los de código y script comprueban que siguen siendo los originales. La Recogida y las tablas de tipos aleatorias usan una semilla nueva en cada lote."};
         note.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");panel.Children.Add(note);
         var apply=new Button{Content="Aplicar ajustes",Margin=new Thickness(0,12,0,0),HorizontalAlignment=HorizontalAlignment.Left};AutomationProperties.SetName(apply,"Aplicar ajustes del juego");
         EditorPresentation.StyleAction(apply,EditorPresentation.ActionRole.Primary);panel.Children.Add(apply);
@@ -328,8 +343,11 @@ internal sealed class NdsWorkspaceView:UserControl
         apply.Click+=(_,_)=>
         {
             var options=new NdsTweakOptions{FastestText=fast?.IsChecked==true,NationalDexAtStart=dex?.IsChecked==true,RunWithoutRunningShoes=shoes?.IsChecked==true,FastDistortionWorld=distortion?.IsChecked==true,
-                UpdateTypeEffectiveness=types.IsChecked==true,GuaranteedCatch=catching.IsChecked==true,DisableLowHpMusic=music?.IsChecked==true,RandomPickupItems=pickup.IsChecked==true};
-            if(options.RandomPickupItems)options=options with{Seed=pk3DS.Core.NX.SwitchSeed.New32()};
+                UpdateTypeEffectiveness=types.IsChecked==true,GuaranteedCatch=catching.IsChecked==true,DisableLowHpMusic=music?.IsChecked==true,RandomPickupItems=pickup.IsChecked==true,
+                TypeChart=(NdsTypeChartMode)chart.SelectedIndex,InverseImmunities=immunities.IsEnabled&&immunities.IsChecked==true,ReusableTms=tms?.IsChecked==true,ForgettableHms=hms?.IsChecked==true,FasterBars=bars?.IsChecked==true,
+                LowerCaseNames=names?.IsChecked==true,RotomTypes=rotom?.IsChecked==true,FastEggHatching=eggs.IsChecked==true,NoEvYields=effort.IsChecked==true,BalancedPrices=prices.IsChecked==true,CheapRareCandy=candy.IsChecked==true,
+                NoFreeLuckyEgg=egg?.IsChecked==true};
+            if(options.NeedsSeed)options=options with{Seed=pk3DS.Core.NX.SwitchSeed.New32()};
             if(options==new NdsTweakOptions()){result.Text="Elige al menos un ajuste.";return;}
             try{Project.Apply(Project.PreviewTweaks(options));result.Text="Ajustes aplicados; se escribirán al exportar.";UpdateStatus();ContextChanged?.Invoke();}
             catch(Exception ex) when (ex is InvalidDataException or ArgumentException or InvalidOperationException){result.Text="No se pudo aplicar: "+ex.Message;}
