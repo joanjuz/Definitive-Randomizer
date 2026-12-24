@@ -305,7 +305,7 @@ public static partial class NdsTrainerTools
         int Pick(string key, int count) => Gen5Randomizer.Index(options.Seed, key, count);
         int converted = 0;
         var power = options.MovePower is not { Count: > 0 } ? null : new pk3DS.Core.Randomizers.TrainerMovePowerFilter(options.MovePower, tables.ForPolicy()) { GuaranteeOffensive = options.GuaranteeOffensive };
-        var filters = new Gen5RandomizerOptions(0) { Generations = options.Generations, BanGameLegends = options.BanGameLegends, BanMythicals = options.BanMythicals };
+        var filters = new Gen5RandomizerOptions(0) { Generations = options.Generations, BanGameLegends = options.BanGameLegends, BanMythicals = options.BanMythicals, Species = tables.Source.Species };
         var all = tables.Pokemon.Keys.Where(s => s >= 1 && s <= tables.Source.MaxSpecies && filters.Allowed(s)).Order().ToArray();
         int Ace(Gen5Trainer t) => t.Team.Count == 0 ? 0 : t.Team.Max(p => p.Level);
         var caps = options.LevelCaps.Where(c => trainers.Any(t => t.Id == c.TrainerId)).ToDictionary(c => c.TrainerId);

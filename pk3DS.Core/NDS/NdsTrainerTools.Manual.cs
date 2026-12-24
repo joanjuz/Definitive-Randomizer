@@ -49,12 +49,12 @@ public static partial class NdsTrainerTools
 
     public static IReadOnlyList<NdsCell> ReadManual(Gen5Data data) => ManualCells(data.Trainers(), 5,
         data.Text(data.Profile.TrainerClassesText), data.Text(data.Profile.ItemNamesText).Count - 1, data.Text(data.Profile.MoveNamesText).Count - 1,
-        data.CopyNarc(Gen5Profile.TrainerData));
+        data.CopyNarc(Gen5Profile.TrainerData), data.Species.Max);
     public static IReadOnlyList<NdsCell> ReadManual(Gen4Data data) => ManualCells(data.Trainers(), 4,
         data.Text(data.Profile.TrainerClassesText), data.Text(data.Profile.ItemNamesText).Count - 1, data.Text(data.Profile.MoveNamesText).Count - 1,
-        data.CopyNarc(Gen4Profile.TrainerData));
+        data.CopyNarc(Gen4Profile.TrainerData), Gen4Data.MaxSpecies);
 
-    private static IReadOnlyList<NdsCell> ManualCells(IReadOnlyList<Gen5Trainer> trainers, int generation, IReadOnlyList<string> classes, int items, int moves, Narc headers)
+    private static IReadOnlyList<NdsCell> ManualCells(IReadOnlyList<Gen5Trainer> trainers, int generation, IReadOnlyList<string> classes, int items, int moves, Narc headers, int maxSpecies)
     {
         var cells = new List<NdsCell>();
         foreach (var t in trainers)
@@ -73,7 +73,7 @@ public static partial class NdsTrainerTools
                 group = "Pokémon " + (slot + 1);
                 var p = slot < t.Team.Count ? t.Team[slot] : new Gen5TrainerPokemon(1, 0, 1, 0, 0, 0, 0, new int[4]);
                 string k = $"P{slot}.";
-                Add(k + "Species", "Especie", p.Species, 1, generation == 4 ? Gen4Data.MaxSpecies : Gen5Randomizer.MaxSpecies, NdsValueKind.Species);
+                Add(k + "Species", "Especie", p.Species, 1, maxSpecies, NdsValueKind.Species);
                 Add(k + "Form", "Forma (ID del juego)", p.Form, 0, generation == 4 ? 63 : 65535);
                 Add(k + "Level", "Nivel", p.Level, 1, 100);
                 Add(k + "IVs", "Dificultad / IV combinado (0–255)", p.Difficulty, 0, 255);

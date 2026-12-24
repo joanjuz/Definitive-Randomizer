@@ -25,6 +25,8 @@ public static class NdsIdentity
         new("IRBO", 0, "Pokémon Negro (USA/EUR)", 5),
         new("IRAS", 0, "Pokémon Blanco (España)", 5),
         new("IRDO", 0, "Pokémon Blanco 2 (USA/EUR)", 5),
+        // Romhack with its own game code: never a known dump, always opened as a romhack.
+        new("IMWE", 0, "Pokémon Boundless Black 2", 5),
     ];
 
     private static readonly Dictionary<string, string> KnownDumps = new(StringComparer.OrdinalIgnoreCase)

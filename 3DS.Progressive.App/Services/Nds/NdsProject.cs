@@ -47,7 +47,8 @@ internal sealed partial class NdsProject : IDisposable
     internal bool IsRomhack => _gen5?.IsRomhack ?? _gen4!.IsRomhack;
     internal IReadOnlyDictionary<string, string> Unavailable => _gen5?.Unavailable ?? _gen4!.Unavailable;
     internal bool Allows(string feature) => !Unavailable.ContainsKey(feature);
-    internal int MaxSpecies => _gen4 is not null ? Gen4Data.MaxSpecies : Gen5Randomizer.MaxSpecies;
+    internal NdsSpeciesSet Species => _gen4 is not null ? NdsSpeciesSet.Gen4 : _gen5!.Species;
+    internal int MaxSpecies => Species.Max;
     /// <summary>Increases with every applied change; previews and editors compare it to detect stale data.</summary>
     internal int Revision { get; private set; }
     internal bool HasChanges => _history.Any(o => o.Changes.Count > 0) || _events?.HasHistory == true;
@@ -206,7 +207,7 @@ internal sealed partial class NdsProject : IDisposable
         if (section == NdsSection.Tutors && Source.Tables.TutorCount == 0)
             return Game + " no tiene tutores de movimientos.";
         if (section == NdsSection.MoveLists && Source.Tables.TutorCount == 0 && Source.MachineTable < 0)
-            return Generation == 5 ? Game + " no tiene tutores de movimientos, y la lista de MT de Negro y Blanco está en el ARM9 DSi, que no se modifica."
+            return Generation == 5 ? Game + " no tiene tutores de movimientos, y su lista de MT está en el ARM9 DSi, que no se modifica."
                 : "No disponible en esta ROM: el romhack modifica el ARM9, donde está la lista de MT.";
         return null;
     }

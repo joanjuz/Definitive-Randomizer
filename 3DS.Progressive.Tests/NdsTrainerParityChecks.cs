@@ -14,7 +14,7 @@ internal static class NdsTrainerParityChecks
         {
             string gen5Base=Path.Combine(temp,"base.nds"); File.WriteAllBytes(gen5Base,NdsGen5RandomizerChecks.SyntheticBlackRomhack());
             var fixtures = Gen4Profile.All.Select(p => (p.GameCode, Bytes: NdsGen4Checks.SyntheticRom(p,true)))
-                .Concat(Gen5Profile.All.Select(p=>(p.GameCode,Bytes:SyntheticGen5(p,gen5Base))));
+                .Concat(Gen5Profile.All.Where(p=>!p.Hack).Select(p=>(p.GameCode,Bytes:SyntheticGen5(p,gen5Base))));
             foreach (var (code, bytes) in fixtures)
             {
                 string source = Path.Combine(temp, code + ".nds"); File.WriteAllBytes(source, bytes);

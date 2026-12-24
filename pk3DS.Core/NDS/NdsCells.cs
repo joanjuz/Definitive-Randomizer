@@ -39,10 +39,14 @@ public static partial class NdsCells
     {
         /// <summary>Other positions of the same NARC that hold the same value and change with it (static encounters' script copies).</summary>
         public IReadOnlyList<(int File, int Offset)> Copies { get; init; } = [];
+        /// <summary>Byte apart with the high part of a one-byte value (a romhack's abilities), or -1.</summary>
+        public int HighOffset { get; init; } = -1;
+        /// <summary>Other two-byte forms of the same file that go back to 0 with a new species.</summary>
+        public IReadOnlyList<int> Forms { get; init; } = [];
     }
 
     public static IReadOnlyList<NdsCell> Read(Gen5Data data, NdsSection section) =>
-        section == NdsSection.Starters ? StarterCells(data.Starters(), data.SpeciesNames(), Gen5Randomizer.MaxSpecies) : Locate(data, section).Select(l => l.Cell).ToArray();
+        section == NdsSection.Starters ? StarterCells(data.Starters(), data.SpeciesNames(), data.Species.Max) : Locate(data, section).Select(l => l.Cell).ToArray();
 
     private static IReadOnlyList<Location> Locate(Gen5Data data, NdsSection section) => section >= NdsSection.Pokemon ? LocateData(NdsDataSource.Of(data), section) : LocateGame(data, section);
     private static IReadOnlyList<Location> Locate(Gen4Data data, NdsSection section) => section >= NdsSection.Pokemon ? LocateData(NdsDataSource.Of(data), section) : LocateGame(data, section);
@@ -61,7 +65,7 @@ public static partial class NdsCells
     public static Gen5RandomizerResult Write(Gen5Data data, NdsSection section, IReadOnlyDictionary<string, int> edits)
     {
         if (section == NdsSection.Starters)
-            return Gen5Randomizer.Generate(data, new Gen5RandomizerOptions(0) { Starters = Gen5StarterMode.Custom, CustomStarters = StarterValues(data.Starters(), edits, Gen5Randomizer.MaxSpecies) });
+            return Gen5Randomizer.Generate(data, new Gen5RandomizerOptions(0) { Starters = Gen5StarterMode.Custom, CustomStarters = StarterValues(data.Starters(), edits, data.Species.Max) });
         var overlays = new Dictionary<int, byte[]>();
         var result = Apply(Locate(data, section), edits, data.CopyNarc, data.PathOf, id => overlays.TryGetValue(id, out var o) ? o : overlays[id] = data.ReadOverlay(id), null, null);
         // Overlays stored compressed are compressed again (the shop and field overlays do not fit uncompressed).
@@ -136,9 +140,13 @@ public static partial class NdsCells
             }
             else
                 Write(target, at.Offset, at.Width, value);
+            if (at.HighOffset >= 0)
+                Write(target, at.HighOffset, 1, value >> 8);
             foreach (var (file, offset) in at.Copies)
                 Write(narcs[at.NarcKey].Files[file], offset, at.Width, value);
             // A new species cannot keep the old one's form; form 0 always exists.
+            foreach (int form in at.Forms)
+                Write(target, form, 2, 0);
             if (at.FormOffset >= 0)
                 Write(target, at.FormOffset, 2, 0);
             changes.Add(new Gen5Change($"{cell.EntryName} · {cell.Group}", cell.Field, cell.Value, value) );
@@ -192,7 +200,7 @@ public static partial class NdsCells
                         string group = "Pokémon " + (slot + 1), prefix = "P" + slot + ".";
                         Location L(string field, string local, int value, int min, int max, NdsValueKind kind, int offset, int width, int form = -1) =>
                             new(new NdsCell(t.Id, name, group, field, prefix + local, value, min, max, kind), Target.File, Gen5Profile.TrainerPokemon, t.Id, -1, offset, width, form);
-                        list.Add(L("Especie", "Species", p.Species, 1, Gen5Randomizer.MaxSpecies, NdsValueKind.Species, at + 4, 2, at + 6));
+                        list.Add(L("Especie", "Species", p.Species, 1, data.Species.Max, NdsValueKind.Species, at + 4, 2, at + 6));
                         list.Add(L("Nivel", "Level", p.Level, 1, 100, NdsValueKind.Number, at + 2, 2));
                         if (t.HasItems)
                             list.Add(L("Objeto equipado", "Item", p.HeldItem, 0, items, NdsValueKind.Item, at + 8, 2));
@@ -215,7 +223,7 @@ public static partial class NdsCells
                         Location L(string field, string local, int value, int min, int max, NdsValueKind kind, int offset, int width) =>
                             new(new NdsCell(entry, name, group, field, prefix + local, value, min, max, kind), Target.File, Gen5Profile.WildPokemon, area.File, -1, offset, width);
                         // Species and form share one 16-bit value: a new species is written with form 0.
-                        list.Add(L("Hueco " + (i + 1) + " · especie", "Species", s.Species, 0, Gen5Randomizer.MaxSpecies, NdsValueKind.Species, at, 2));
+                        list.Add(L("Hueco " + (i + 1) + " · especie", "Species", s.Species, 0, data.Species.Max, NdsValueKind.Species, at, 2));
                         list.Add(L("Hueco " + (i + 1) + " · nivel mínimo", "MinLevel", s.MinLevel, 1, 100, NdsValueKind.Number, at + 2, 1));
                         list.Add(L("Hueco " + (i + 1) + " · nivel máximo", "MaxLevel", s.MaxLevel, 1, 100, NdsValueKind.Number, at + 3, 1));
                     }

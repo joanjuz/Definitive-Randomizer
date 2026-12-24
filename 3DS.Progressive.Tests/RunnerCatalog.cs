@@ -9,6 +9,10 @@ internal static class RunnerCatalog
     internal static readonly RunnerOption[] Options=
     [
         new("--usum-expansion-only","",RunnerCategory.Synthetic,true),
+        new("--nds-boundless-only","",RunnerCategory.Synthetic,true),
+        new("--nds-boundless-batch","<ROM de Boundless Black 2> <carpeta nueva>",RunnerCategory.Real,false),
+        new("--nds-boundless-real","<ROM de Boundless Black 2> <carpeta nueva>",RunnerCategory.Real,false),
+        new("--nds-matrix-single","<ROM> <salida .nds>",RunnerCategory.Real,false),
         new("--usum-expansion-patches","<extracción USUM> <salida nueva>",RunnerCategory.Real,false),
         new("--usum-expansion-profile","<copia de USUM con la Expansion> <extracción original> <salida nueva>",RunnerCategory.Real,false),
         new("--usum-expansion-real","<copia de USUM con la Expansion> <salida A de --seed-matrix-single>",RunnerCategory.Real,false),
