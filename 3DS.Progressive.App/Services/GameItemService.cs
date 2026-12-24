@@ -94,7 +94,7 @@ public sealed class GameItemService : ArchiveProjectEditor, IEconomyEditor
         if(written.Length!=original.Length)throw new InvalidDataException("La longitud del objeto no coincide. No se guardó.");
         records["item"][id]=written;
     }
-    public string EconomyPreset=>Config.Generation==6?"Progressive Gen6 histórico":"UPR-ZX Gen7 + Progressive";
+    public string EconomyPreset=>Config.Generation==6?Gen6Preset:Gen7Preset;
     public IReadOnlyList<ItemPriceRow> PriceRows()
     {
         var records=Records();
@@ -129,10 +129,46 @@ public sealed class GameItemService : ArchiveProjectEditor, IEconomyEditor
             WriteRecord(row.Id,values,records);
             changes.AddRange(EditorValues.Diff(row.Id,row.Name,before,ReadRecord(row.Id,records)));
         }
-        return new EditorProposal(ProposalOwner,"Aplicar economía",0,Build(records),changes,
+        return new EditorProposal(ProposalOwner,EconomyAction,0,Build(records),changes,
             new Dictionary<string,string>{{"Scope",string.Join(",",rows.Where(r=>r.Included).Select(r=>r.Id))},
-                {"Preset",EconomyPreset}});
+                {"Preset",EconomyPreset},{Prices,string.Join(",",rows.Where(r=>r.Included).Select(r=>r.Id+"="+r.TargetBuy))}});
     }
+    internal const string EconomyAction="Aplicar economía",Prices="Prices",PriceKind="item-prices";
+    /// <summary>
+    /// The price edit a commit of this editor made, as absolute values: every price «Aplicar economía» asked for, also those the items
+    /// already had, or the ones a price multiplier left. Null when the commit wrote anything else.
+    /// </summary>
+    internal static System.Text.Json.Nodes.JsonObject? PriceEdit(string module,string action,IReadOnlyDictionary<string,string> parameters,IReadOnlyList<BatchChange> changes)
+    {
+        if(module!="Objetos"||action is not (EconomyAction or "Randomizar Objetos"))return null;
+        var prices=parameters.TryGetValue(Prices,out string? listed)
+            ?listed.Split(',',StringSplitOptions.RemoveEmptyEntries).Select(p=>p.Split('=')).Select(p=>(Id:int.Parse(p[0]),Price:int.Parse(p[1]))).ToArray()
+            :changes.All(c=>c.Key=="Price"&&int.TryParse(c.After,out _))?changes.Select(c=>(c.Id,Price:int.Parse(c.After))).ToArray():[];
+        return PriceEdit(prices);
+    }
+    /// <summary>
+    /// The same edit from an entry older than its description: it kept the preset and the items, not the prices. Null when an item is not
+    /// one of the preset, because its price is not recorded anywhere.
+    /// </summary>
+    internal static System.Text.Json.Nodes.JsonObject? PresetEdit(HistoryEntry entry)
+    {
+        if(entry.Module!="Objetos"||entry.Action!=EconomyAction||!entry.Parameters.TryGetValue("Scope",out string? scope))return null;
+        Func<int,int?>? preset=entry.Parameters.GetValueOrDefault("Preset") switch{Gen6Preset=>GameEconomy6Defaults.TargetPrice,Gen7Preset=>GameEconomyDefaults.TargetPrice,_=>null};
+        if(preset is null)return null;
+        var prices=new List<(int,int)>();
+        foreach(string text in scope.Split(',',StringSplitOptions.RemoveEmptyEntries))
+        {
+            if(!int.TryParse(text,out int id)||preset(id) is not {} price)return null;
+            prices.Add((id,price));
+        }
+        return PriceEdit(prices);
+    }
+    private static System.Text.Json.Nodes.JsonObject? PriceEdit(IReadOnlyCollection<(int Id,int Price)> prices)=>prices.Count==0?null:new()
+    {
+        ["Kind"]=PriceKind,
+        ["Edits"]=new System.Text.Json.Nodes.JsonArray(prices.OrderBy(p=>p.Id).Select(p=>(System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonObject{["Record"]=p.Id,["Field"]="Price",["Value"]=p.Price}).ToArray()),
+    };
+    private const string Gen6Preset="Progressive Gen6 histórico",Gen7Preset="UPR-ZX Gen7 + Progressive";
 
     protected override Dictionary<string,int> Randomize(int id,IReadOnlyDictionary<string,int> options,
         Dictionary<string,byte[][]> records,Random random)

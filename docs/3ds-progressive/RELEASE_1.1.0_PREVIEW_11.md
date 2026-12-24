@@ -32,6 +32,12 @@ Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos real
 - Las mentas de X/Y y sus iconos se pueden instalar desde un perfil. Si faltan las imágenes de los iconos, el plan ofrece descargarlas.
 - Nuevo **Mega Ability Sync para X/Y** (experimental, sin prueba en juego): [MEGA_ABILITY_SYNC_GEN6_XY.md](MEGA_ABILITY_SYNC_GEN6_XY.md).
 
+### Precios de objetos en los perfiles (juegos de 3DS)
+
+- «Aplicar economía» y el multiplicador de precios de Objetos ya se guardan al crear un perfil desde el historial, con el precio exacto de cada objeto.
+- En un historial anterior a esta versión solo consta el preset: el perfil usa sus precios. Si cambiaste alguno a mano, revísalo.
+- En Perfiles → «Aplicar», un botón lleva a «Semillas», donde está «Nuevas semillas, mismas reglas…».
+
 ## Riesgos y limitaciones
 
 - El programa no incluye los mods. En la Expansion hay que añadir aparte el archivo de modelos.

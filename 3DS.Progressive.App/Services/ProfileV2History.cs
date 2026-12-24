@@ -89,6 +89,15 @@ internal static class ProfileV2FromHistory
                 {
                     // The record of a studio template use adds nothing when its commits carry the block.
                     if(entry.Files.Count==0&&entry.Parameters.ContainsKey("RecordTemplateUse"))continue;
+                    // «Aplicar economía» was not described before 1.1.0-preview.11: its preset and its items say what it asked for.
+                    if(!h.Links.ContainsKey(entry.Id)&&!h.Diagnostics.Any(d=>d.Entry==entry.Id)&&GameItemService.PresetEdit(entry) is {} prices)
+                    {
+                        HistoryManualCapture.Classify(prices,HistoryManualCapture.Absolute);
+                        var rebuilt=HistoryExtensionFile.Rebuilt(entry,"record.edit",prices,
+                            "Los precios son los del preset «"+entry.Parameters["Preset"]+"»: esta entrada es anterior a su registro y un precio cambiado a mano no quedó anotado.");
+                        Regular(entry,rebuilt,[entry],(JsonObject)prices.DeepClone(),[],[],[]);
+                        continue;
+                    }
                     Lose(entry,null,"entry-undescribed","Sin operación de Historial V3 válida (entrada anterior a la extensión, sin describir o con su extensión rechazada): no se reconstruye.");
                     continue;
                 }

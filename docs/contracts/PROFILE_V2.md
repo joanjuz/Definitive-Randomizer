@@ -488,11 +488,14 @@ Tampoco aquí hay un motor nuevo. El ejecutor de `record.edit` abre el staging c
 | `typechart` | Tabla de tipos | XY y ORAS (`DllBattle.cro`, reparación heredada); SM y USUM (`code.bin`) | valores absolutos | `DllBattle.cro` o `code.bin` |
 | `machines7` | MT Gen7 | SM, USUM | valores absolutos | `code.bin`, texto de objetos |
 | `tutors7` | Tutores USUM | USUM | valores absolutos | `code.bin`, `Shop.cro`, `static.crr` |
+| `item-prices` | «Aplicar economía» y multiplicador de precios de Objetos | las cuatro | valores absolutos | objetos |
 | `personal-flags` | compatibilidades (bits de Personal) | las cuatro | relativa | Personal |
 | `pickup` | Pickup a mano | las cuatro (Gen6: solo objetos) | relativa | tabla Pickup o `code.bin` |
 | `shops6`, `shops7` | tiendas a mano | XY, ORAS; SM, USUM | relativa | los de `shops.*` |
 
 Los archivos de `record` son los del ejecutor del mismo editor (estáticos, MT, tiendas, intercambios y tutores Gen6, objetos de campo) o sus tablas (`trdata`/`trpoke`, encuentros, evoluciones, movimientos huevo, objetos, Megas).
+
+**Precios de objetos (`item-prices`).** `Edits` nombra cada objeto con su precio (`Record`, `Field` `Price`, `Value` múltiplo de 10 entre 0 y 655350). «Aplicar economía» registra todos los precios marcados, también los que el objeto ya tenía; el multiplicador, los que cambió. Una entrada anterior a la 1.1.0-preview.11 solo guardó el preset y los objetos: el perfil toma los precios de ese preset y declara cobertura parcial, porque un precio cambiado a mano no quedó anotado. Si un objeto no es del preset, la entrada se omite.
 
 **Bloqueadas, con diagnóstico explícito.**
 - Instalaciones de combate (`GameBattleFacilityService`): el editor depende del título de la instalación, que la captura no registró (`config-invalid`).

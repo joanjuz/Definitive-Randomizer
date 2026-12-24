@@ -27,7 +27,7 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
     internal const string NoOrder="La captura del aprendizaje no registró el orden de sus filas (formato anterior): no se reconstruye un orden supuesto.";
     /// <summary>Record editors whose manual edit can run: the editors of the capture minus native mechanics (D4) and the facilities.</summary>
     internal static readonly string[] Editors=ManualOperations.RecordEditors.Where(e=>!HistoryManualCapture.Native.Contains(e)&&e!=nameof(GameBattleFacilityService)).ToArray();
-    private static readonly string[] Kinds=["pokemon","record","move","learnset","typechart","machines7","tutors7","personal-flags","pickup","shops6","shops7"];
+    private static readonly string[] Kinds=["pokemon","record","move","learnset","typechart","machines7","tutors7","personal-flags","pickup","shops6","shops7",GameItemService.PriceKind];
     private readonly ProfileShopsExecutor _shops=new();
 
     internal override IReadOnlyCollection<string> Types=>["record.edit"];
@@ -81,6 +81,9 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
             case "tutors7":
                 return c.Rows("Edits",e=>e.Number("Record",1,67).Value("Field",n=>n is JsonValue v&&v.TryGetValue(out string? f)&&f is "MoveId" or "Price","debe ser MoveId o Price")
                     .Number("Value",0,ushort.MaxValue).Number("Previous",0,ushort.MaxValue,optional:true),min:1).Problem()??Duplicate(op.Config,e=>Int(e["Record"])+"."+Str(e["Field"]));
+            case GameItemService.PriceKind:
+                return c.Rows("Edits",e=>e.Number("Record",1,4095).Literal("Field","Price").Value("Value",n=>n is JsonValue v&&v.TryGetValue(out int x)&&x is >=0 and <=655350&&x%10==0,"debe ser un múltiplo de 10 entre 0 y 655350")
+                    .Number("Previous",0,655350,optional:true),min:1,max:4095).Problem()??Duplicate(op.Config,e=>Int(e["Record"]).ToString());
             case "personal-flags":
                 c.Rows("Edits",e=>e.Number("Id",1,4095).Number("Size",1,4096).Number("Offset",0,4095).Number("Mask",1,255).Number("Bits",0,255),min:1,max:65536);
                 if(c.Problem() is {} p3)return p3;
@@ -134,6 +137,7 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
         "pokemon" or "personal-flags"=>[TablePath(session,"personal")],
         "move"=>[TablePath(session,"move")],
         "learnset"=>[TablePath(session,"levelup")],
+        GameItemService.PriceKind=>[TablePath(session,"item")],
         "typechart"=>TypeChartFiles(session),
         "machines7"=>[..CodeFiles(session),TablePath(session,"gametext")],
         "tutors7"=>[..CodeFiles(session),RomFile(session,"Shop.cro"),Crr(session)],
@@ -178,6 +182,11 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
             }
             case "learnset":
                 return new GameLevelUpService(session).Entries.Any(e=>e.Index==Int(config["Record"]))?null:"El proyecto no tiene el aprendizaje "+Int(config["Record"])+".";
+            case GameItemService.PriceKind:
+            {
+                var items=new GameItemService(session).Entries.Select(e=>e.Id).ToHashSet();
+                return Objects(config["Edits"]).Select(e=>Int(e["Record"])).Where(id=>!items.Contains(id)).Cast<int?>().FirstOrDefault() is {} missing?"El proyecto no tiene el objeto "+missing+".":null;
+            }
             case "typechart":_=new GameTypeChartService(session);return null;
             case "machines7":
             case "tutors7":
@@ -342,6 +351,19 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
                 return;
             }
             case "learnset":Learnset(staged,config);return;
+            case GameItemService.PriceKind:
+            {
+                // As the economy screen applies it: only the prices that differ are included.
+                var items=new GameItemService(staged);var rows=items.PriceRows();var byId=rows.ToDictionary(r=>r.Id);
+                foreach(var row in rows)row.Included=false;
+                foreach(var edit in Objects(config["Edits"]))
+                {
+                    var row=byId[Int(edit["Record"])];row.TargetBuy=Int(edit["Value"]);row.Included=row.TargetBuy!=row.CurrentBuy;
+                    Expect(edit,JsonValue.Create(row.CurrentBuy));
+                }
+                if(rows.Any(r=>r.Included))items.Apply(items.PreviewEconomy(rows));
+                return;
+            }
             case "typechart":
             {
                 var chart=new GameTypeChartService(staged);var draft=chart.Read();

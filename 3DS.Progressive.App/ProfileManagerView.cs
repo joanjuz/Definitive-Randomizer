@@ -461,7 +461,9 @@ internal sealed class ProfileManagerView : UserControl
         _runSeed=new TextBox{MaxLength=20,Margin=new Thickness(22,2,0,4),MaxWidth=260,HorizontalAlignment=HorizontalAlignment.Left,MinWidth=200};AutomationProperties.SetName(_runSeed,"Semilla de la aplicación");seed.Children.Add(_runSeed);
         _runSeed.TextChanged+=(_,_)=>{if(_runOther is not null&&_runSeed.Text.Length>0)_runOther.IsChecked=true;if(_runAnother is not null&&_runSeed.Text.Length>0)_runAnother.IsChecked=true;InvalidatePlan();};
         if(d.Operations.Any(o=>o.Rng.Mode==ProfileOperationRegistry.RngExplicit)||d.Streams is {Length:>0})
-            seed.Children.Add(Soft("Las operaciones con semilla registrada y los flujos heredados del historial usan siempre su propia semilla.",0,2));
+            seed.Children.Add(Soft("Las operaciones con semilla registrada y los flujos heredados del historial usan siempre su propia semilla: repiten el mismo resultado.",0,2));
+        if(ProfileEditing.RegenerationScope(d,executors:_executors) is var (fresh,flows,_)&&fresh+flows>0)
+            Act(seed,"Nuevas semillas en «Semillas»…",()=>DetailTabs!.SelectedIndex=2,EditorPresentation.ActionRole.Tertiary,tip:"Abre la pestaña «Semillas»: allí «Nuevas semillas, mismas reglas…» cambia el resultado de esas operaciones.");
         }
 
         var plan=Card(stack,"Plan");
