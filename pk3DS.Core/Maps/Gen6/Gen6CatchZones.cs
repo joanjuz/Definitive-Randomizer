@@ -248,12 +248,27 @@ public static class Gen6CatchZones
     public sealed record XYGrassRepair(byte[] Table, XYGrassState Before, string? LevelSource, byte HeaderBefore, byte HeaderAfter);
 
     /// <summary>
+    /// Table source of a zone that gets a table of its own instead of a copy: a negative number that carries the levels of its grass.
+    /// </summary>
+    public static int NewTable(int min, int max) => min is >= 1 and <= 100 && max >= min && max <= 100 ? -((min * 1000) + max) : throw new ArgumentOutOfRangeException(nameof(min), "Los niveles van de 1 a 100, y el mínimo no puede superar al máximo.");
+    /// <summary>Levels of a new-table source, or null when <paramref name="source"/> is a zone (or not a source).</summary>
+    public static (int Min, int Max)? NewTableLevels(int? source) => source is < 0 and > int.MinValue && (-source.Value / 1000, -source.Value % 1000) is var (min, max) && min is >= 1 and <= 100 && max >= min && max <= 100 ? (min, max) : null;
+    /// <summary>X/Y table without any encounter, as the game writes its empty slots (species 0, levels 1–1).</summary>
+    public static byte[] EmptyXYTable()
+    {
+        var table = new byte[Gen6CatchFormat.XY.TableSize];
+        for (int at = XYHeaderSize; at < table.Length; at += 4) table[at + 2] = table[at + 3] = 1;
+        return table;
+    }
+
+    /// <summary>
     /// Copy of an X/Y table whose normal grass is usable by painted cells, or null when it already is. Header disabled:
     /// only byte 0 becomes <see cref="XYGrassEnabled"/>. Absent: the 12 grass slots get species drawn uniformly
     /// from <paramref name="pool"/> (form 0) with levels from <see cref="XYGrassLevels"/>, and byte 0 is enabled when it
-    /// was 0. Only header byte 0 and the 48 grass bytes can change; anything else is refused.
+    /// was 0. Only header byte 0 and the 48 grass bytes can change; anything else is refused. <paramref name="range"/> gives the levels
+    /// of a new table, which has none to take them from.
     /// </summary>
-    public static XYGrassRepair? RepairXYGrass(ReadOnlySpan<byte> table, IReadOnlyList<int> pool, Random random)
+    public static XYGrassRepair? RepairXYGrass(ReadOnlySpan<byte> table, IReadOnlyList<int> pool, Random random, (int Min, int Max)? range = null)
     {
         var check = CheckXYGrass(table);
         if (check.State == XYGrassState.Valid) return null;
@@ -262,7 +277,7 @@ public static class Gen6CatchZones
         string? source = null;
         if (check.State == XYGrassState.Absent)
         {
-            var levels = XYGrassLevels(table) ?? throw new InvalidOperationException("La tabla no tiene ningún Pokémon del que tomar los niveles de la hierba normal; añádela en «Encuentros».");
+            var levels = (range is { } r ? (Source: $"range:{r.Min}-{r.Max}", Levels: Enumerable.Repeat(r, XYGrassSlots).ToArray()) : XYGrassLevels(table)) ?? throw new InvalidOperationException("La tabla no tiene ningún Pokémon del que tomar los niveles de la hierba normal; añádela en «Encuentros».");
             if (pool.Count == 0 || pool.Any(s => s is < 1 or > XYMaxSpecies)) throw new ArgumentException("Las especies permitidas no son válidas para X/Y.", nameof(pool));
             source = levels.Source;
             for (int i = 0; i < XYGrassSlots; i++)

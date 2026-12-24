@@ -432,6 +432,7 @@ internal sealed class ProfileManagerView : UserControl
         var regenerate=new WrapPanel();recorded.Children.Add(regenerate);
         var button=Act(regenerate,"Nuevas semillas, mismas reglas…",RegenerateSeeds);
         button.IsEnabled=ops+streams>0;
+        if(ops+streams==0&&derived>0&&d.Seed.Policy==ProfileV2.PerRun)recorded.Children.Add(Soft("No hace falta: este perfil ya sortea semillas nuevas cada vez que lo aplicas.",0,4));
         if(d.Seed.Scheme!=DrSeed.Scheme)recorded.Children.Add(Soft("Una receta convertida ya sortea una semilla nueva en cada aplicación.",0,4));
         else if(kept>0)recorded.Children.Add(Soft($"{kept} operaciones conservarán su semilla registrada (su tipo no deriva semillas o su ejecutor necesita la registrada): repetirán su resultado.",0,4));
         return Scroll(stack);

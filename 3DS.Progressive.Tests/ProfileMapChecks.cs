@@ -124,6 +124,7 @@ internal static class ProfileMapChecks
         yield return new("map.catch-zone","catch zone with shared tables",GameVersion.ORAS,Catch6,s=>Paint6(s));
         yield return new("map.catch-zone","catch zone with generated grass (legacy-int32, negative)",GameVersion.XY,Grass6,s=>Paint6(s,-11));
         yield return new("map.catch-zone","catch zone with generated grass (dr-seed-1)",GameVersion.XY,Grass6,s=>Paint6(s));
+        yield return new("map.catch-zone","catch zone with a table of its own",GameVersion.XY,Catch6,s=>{var v=new Map3dsCatchZoneService(s);v.Apply(v.Preview(B6(s),1,[(32,2)],Gen6CatchZones.NewTable(3,5),77));});
         yield return new("map.nurse","nurse",GameVersion.USUM,Nurse7,s=>AddNurse7(s));
         yield return new("map.npc-move","NPC move",GameVersion.USUM,Nurse7,s=>Move7(s));
         yield return new("map.trainer-facing","trainer facing",GameVersion.USUM,Facing7,Turn7);
@@ -204,6 +205,7 @@ internal static class ProfileMapChecks
         var record=Records(Open(b))[^1];
         check(record.Type==item.Type&&Records(Open(b)).Length==earlier+1&&Open(b).History.Read().Entries.Count(e=>e.Parameters.ContainsKey(ProjectHistory.ProfileApplicationKey))==1,
             label+"the run is recorded once");
+        check(Open(b).History.Read().Entries.Single(e=>e.Parameters.ContainsKey(ProjectHistory.ProfileApplicationKey)).Section=="PokemonTools",label+"the run marks the section of its editor");
         check(ProfileEquivalence.Difference(item.Type,reference.Config,record.Config,new Dictionary<string,byte[]>(),new Dictionary<string,byte[]>()) is null&&
               reference.Preconditions.All(p=>record.Preconditions.Any(x=>ProfileRunner.SamePrecondition(x,p))),label+"Historial V3 records the same instruction, result and conditions");
         check((record.Rng is null)==(reference.Rng is null)&&(record.Rng is null||record.Rng.Seed32==reference.Rng!.Seed32&&record.Rng.Scheme==reference.Rng.Scheme),label+"the seed is the recorded one, or none");

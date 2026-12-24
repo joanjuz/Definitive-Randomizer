@@ -71,6 +71,12 @@ internal sealed class ProfileMapExecutor:ProfileSecondaryExecutor
     }
     private static (int X,int Y)[] Cells(JsonNode? node)=>node!.AsArray().Select(c=>(c![0]!.GetValue<int>(),c[1]!.GetValue<int>())).ToArray();
     private static bool IsCell(JsonNode? n)=>n is JsonArray {Count:2} a&&a.All(x=>x is JsonValue v&&v.GetValueKind()==JsonValueKind.Number&&v.TryGetValue(out int i)&&i is >=0 and <=65535);
+    /// <summary>The source of a table of its own, from the levels the editor recorded; null when they are not a valid range.</summary>
+    private static int? NewLevels(ProfileV2Operation op)
+    {
+        const string prefix="range:";string text=op.Config["Parameters"]?["GrassLevels"] is JsonValue v&&v.TryGetValue(out string? s)?s:"";
+        return text.StartsWith(prefix,StringComparison.Ordinal)&&Pair(text[prefix.Length..],"-") is var (min,max)&&min is >=1 and <=100&&max>=min&&max<=100?Gen6CatchZones.NewTable(min,max):null;
+    }
     private static bool Generated(ProfileV2Operation op)=>op.Config["Parameters"]?["Grass"] is JsonValue g&&g.TryGetValue(out string? s)&&s=="generated";
 
     // ---- configuration ------------------------------------------------------------------------------------------------------
@@ -108,7 +114,8 @@ internal sealed class ProfileMapExecutor:ProfileSecondaryExecutor
             {
                 if(P(op,"Experimental")!="no")return Experimental;
             }
-            else if(P(op,"TableSource")!="existing"&&!Integer(P(op,"TableSource"),0,int.MaxValue))return "«TableSource» debe ser «existing» o una zona.";
+            else if(P(op,"TableSource")==Map3dsCatchZoneService.NewTable){if(!Generated(op)||NewLevels(op) is null)return "Una tabla nueva necesita su hierba generada y sus niveles («GrassLevels»: range:mínimo-máximo).";}
+            else if(P(op,"TableSource")!="existing"&&!Integer(P(op,"TableSource"),0,int.MaxValue))return "«TableSource» debe ser «existing», «new» o una zona.";
             if(variant.Generation==6&&GrassProblem(op) is {} grass)return grass;
         }
         // Only a variant that draws carries a seed, and the seed it carries is the one of the operation.
@@ -306,7 +313,7 @@ internal sealed class ProfileMapExecutor:ProfileSecondaryExecutor
             {
                 case "map.catch-zone":
                 {
-                    int? source=P(op,"TableSource")=="existing"?null:N(op,"TableSource");
+                    int? source=P(op,"TableSource") switch{"existing"=>null,Map3dsCatchZoneService.NewTable=>NewLevels(op),_=>N(op,"TableSource")};
                     RngContext Draw()=>generated?Rng(context):throw new ProfileRunException("config-mismatch","«"+op.Title+"» declara que no sortea y el editor tendría que generar hierba. No se ha escrito nada.");
                     return new Map3dsCatchZoneService(staged).Preview(gen6,N(op,"Zone"),Cells(op.Config["CellList"]),source,Draw);
                 }

@@ -132,5 +132,5 @@ public static class MoveEditorCatalog
 
     public static IReadOnlyList<MoveChoice> InflictionChoices =>
         IndexedChoices(InflictionNames, 25).Concat(
-            [new MoveChoice(65535, "Especial (valor -1)")]).ToArray();
+            [new MoveChoice(65535, "Efecto especial del propio movimiento (valor -1)")]).ToArray();
 }

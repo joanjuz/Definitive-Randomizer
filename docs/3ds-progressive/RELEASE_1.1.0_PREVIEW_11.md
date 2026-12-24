@@ -38,6 +38,12 @@ Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos real
 - En un historial anterior a esta versión solo consta el preset: el perfil usa sus precios. Si cambiaste alguno a mano, revísalo.
 - En Perfiles → «Aplicar», un botón lleva a «Semillas», donde está «Nuevas semillas, mismas reglas…».
 
+### Cambios visibles y zonas de captura
+
+- Al aplicar un perfil, cada sección de la barra lateral muestra su número de cambios, igual que con los cambios manuales. También en los proyectos donde ya habías aplicado uno.
+- En Movimientos, un botón y una tarjeta destacada enseñan el efecto especial de Escudo Real: si baja 1 o 2 niveles de Ataque, y permiten cambiarlo.
+- En el editor de mapas de X/Y, una zona de captura puede tener una tabla de encuentros nueva, con los niveles que elijas, sin copiar otra zona.
+
 ## Riesgos y limitaciones
 
 - El programa no incluye los mods. En la Expansion hay que añadir aparte el archivo de modelos.

@@ -566,6 +566,11 @@ public sealed partial class Gen6MapBackend : IMapEditorBackend, IMapResourceProv
             if (Zone(zone).Pack.Length(Gen6CatchZones.TablePart) != format.TableSize) return new(false, "La tabla de encuentros de la zona tiene un tamaño inesperado.");
             table = "Usará la tabla de encuentros actual de la zona.";
         }
+        else if (Gen6CatchZones.NewTableLevels(sourceZone) is { } levels)
+        {
+            if (Game != Gen6Title.XY) return new(false, "La tabla nueva solo está disponible en X/Y; elige la zona de la que se copiará.");
+            table = $"La zona no tiene encuentros: se creará una tabla nueva, sin copiar ninguna zona, con 12 Pokémon al azar de nivel {levels.Min}–{levels.Max}; después se puede editar en «Encuentros».";
+        }
         else
         {
             if (sourceZone is not int source) return new(false, "La zona no tiene tabla de encuentros: elige la zona de la que se copiará.");
@@ -573,7 +578,7 @@ public sealed partial class Gen6MapBackend : IMapEditorBackend, IMapResourceProv
             table = $"La zona no tiene encuentros: se creará su tabla copiando la de la zona {source:000} tal como está ahora (también si está randomizada); después se puede editar en «Encuentros»."
                 + (Game == Gen6Title.ORAS ? " En Rubí Omega/Zafiro Alfa se añade también a la copia compartida de las tablas (EN)." : "");
         }
-        if (Game == Gen6Title.XY)
+        if (Game == Gen6Title.XY && (HasEncounterTable(zone) || Gen6CatchZones.NewTableLevels(sourceZone) is null))
         {
             // The painted cells use normal grass: the table they read must have it, or it is generated/enabled.
             byte[] effective = EncounterTable(HasEncounterTable(zone) ? zone : sourceZone!.Value)!;

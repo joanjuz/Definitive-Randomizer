@@ -622,6 +622,10 @@ Se reutilizan las del historial (`HistoryRecords.Map`). Se comprueban con la rep
 
 **Dependencias de lectura (R03).** Lo que el editor leyó para acreditar la edición (`EditorProposal.Dependencies`: hoy solo el recordador: los archivos con los que acredita su perfil nativo) se comprueba en el staging con su huella (`source-changed` si cambió o está fuera del proyecto) y se registra como dependencia en Historial V3. No se convierte en precondición del perfil. Un archivo que la propuesta escribe ya se comprueba por su original.
 
+### Tabla de encuentros propia (X/Y)
+
+`TableSource` admite `new`: la zona, que no tenía tabla, recibe una propia en vez de la copia de otra zona. Está vacía salvo la hierba normal, sorteada con la semilla de la operación; exige `Grass: generated` y `GrassLevels: range:mínimo-máximo` (1–100). No depende de otra zona, así que solo declara como precondiciones los bloques pintados y la propia zona. Las versiones anteriores a 1.1.0-preview.11 la rechazan (`config-invalid`).
+
 ### `map.restore`
 
 Sigue sin ejecutor ni portabilidad: el respaldo es local. Al crear un perfil desde el historial, una edición y su restauración se omiten juntas, sin pérdida (diagnóstico informativo `map-restore-simplified`), solo si el diario lo acredita:

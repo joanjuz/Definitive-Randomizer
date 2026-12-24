@@ -259,7 +259,7 @@ internal static class ProfileRunner
 {
     /// <summary>Configuration node of a Global Template record applied by the runner: the profile identities it ran with.</summary>
     internal const string ProfileIdentitiesKey="Profile",DeclaredKey="Declared";
-    internal const string Module="Perfil";
+    internal const string Module="Perfil",ActionPrefix="Aplicar perfil · ";
 
     // ---- plan ------------------------------------------------------------------------------------------------------
 
@@ -721,7 +721,7 @@ internal static class ProfileRunner
             // The file and record conditions the profile declared stay conditions when the profile is rebuilt, whatever the edit's contract.
             Mandatory=op.Type=="record.edit"?op.Preconditions.Where(p=>p.Kind is "file" or "record").Distinct().ToArray():[],
         };
-        return new HistoryStep(Module,"Aplicar perfil · "+op.Title,parameters,files,described){Section=op.Section};
+        return new HistoryStep(Module,ActionPrefix+op.Title,parameters,files,described){Section=SectionProgress.RouteForOperation(op.Type,described.Config)};
     }
 
     internal static bool SamePrecondition(HistoryReference a,HistoryReference b)=>a.Kind==b.Kind&&string.Equals(a.Sha256,b.Sha256,StringComparison.OrdinalIgnoreCase)&&

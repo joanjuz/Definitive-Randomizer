@@ -34,7 +34,7 @@ internal static class RandomizationLog
         }
         Part("Cambios guardados",part=>
         {
-            var changes=SectionProgress.Changes(project.History.Read());
+            var changes=SectionProgress.Changes(project);
             if(changes.Count==0){part.AppendLine("Todavía no hay cambios guardados.");return;}
             foreach(var (route,items) in changes.OrderBy(p=>ThreeDS.Progressive.SectionCatalog.Label(p.Key)))
             {

@@ -14,12 +14,15 @@ namespace ThreeDS.Progressive.Services;
 /// history entry, so they are undone and rebuilt together.
 /// In X/Y the painted cells use normal grass: when the table they read (copied or existing) has none, only that group is
 /// randomized (with its seed) and its header enabled; when it has 12 valid Pokémon behind a disabled header, only the
-/// header byte is enabled. Valid grass and every other group are kept byte for byte.
+/// header byte is enabled. Valid grass and every other group are kept byte for byte. A zone without a table may also get one of its
+/// own (<see cref="Gen6CatchZones.NewTable"/>): only normal grass, drawn with its seed and the levels given.
 /// </summary>
 internal sealed class Map3dsCatchZoneService
 {
     internal const string Module = "Editor de mapas";
     internal const string ActionId = "map3ds.catch-zone.paint";
+    /// <summary>«TableSource» of a zone that got a table of its own; «GrassLevels» then says «range:min-max».</summary>
+    internal const string NewTable = "new";
     private readonly GameProjectSession _project;
     private readonly Guid _owner = Guid.NewGuid();
 
@@ -61,7 +64,8 @@ internal sealed class Map3dsCatchZoneService
             new(zone, $"Zona {zone:000}", "Casillas con encuentros", $"{backend.EncounterCells(zone).Count}", $"+{cells.Count} (bloques {string.Join(", ", byBlock.Keys.Order())})", "catch.cells"),
         };
         // X/Y: the grass the painted cells read, repaired when it is missing or its header disabled.
-        byte[]? baseTable = newTable ? backend.EncounterTable(sourceZone!.Value) : backend.EncounterTable(zone);
+        var own = newTable ? Gen6CatchZones.NewTableLevels(sourceZone) : null;
+        byte[]? baseTable = own is not null ? Gen6CatchZones.EmptyXYTable() : newTable ? backend.EncounterTable(sourceZone!.Value) : backend.EncounterTable(zone);
         Gen6CatchZones.XYGrassRepair? grass = null;
         RngContext? rng = null;
         SessionInputs? inputs = null;
@@ -72,7 +76,7 @@ internal sealed class Map3dsCatchZoneService
             // The pool reads Personal from the session: verified before the draw.
             if (draw) inputs = SessionInputs.Prepare(config, rng, "personal");
             using (rng is null ? null : OperationSeeds.Isolate(rng))
-                grass = Gen6CatchZones.RepairXYGrass(baseTable, draw ? GrassPool(config) : [], new Random(rng?.Seed32 ?? 0));
+                grass = Gen6CatchZones.RepairXYGrass(baseTable, draw ? GrassPool(config) : [], new Random(rng?.Seed32 ?? 0), own);
         }
         if (grass?.LevelSource is null) rng = null;
         seed = rng?.Seed32;
@@ -88,7 +92,7 @@ internal sealed class Map3dsCatchZoneService
                     (i, current) => i == shared ? Gen6CatchZones.AddSharedTable(current, backend.SharedZoneCount, zone, table) : Gen6CatchZones.AddTable(current, table, backend.CatchFormat)));
             }
             else files.Add(Rewrite(ZoneArchive, config.GetGARCReference("encdata"), [zone], i => backend.ZoneBytes(i), (_, current) => Gen6CatchZones.AddTable(current, table, backend.CatchFormat)));
-            changes.Add(new BatchChange(zone, $"Zona {zone:000}", "Tabla de encuentros", "—", $"copia de la zona {source:000}", "catch.table"));
+            changes.Add(new BatchChange(zone, $"Zona {zone:000}", "Tabla de encuentros", "—", own is null ? $"copia de la zona {source:000}" : "nueva", "catch.table"));
         }
         else if (grass is not null)
             files.Add(Rewrite(ZoneArchive, config.GetGARCReference("encdata"), [zone], i => backend.ZoneBytes(i), (_, current) => Gen6CatchZones.ReplaceXYTable(current, grass.Table)));
@@ -105,7 +109,7 @@ internal sealed class Map3dsCatchZoneService
             { "ActionId", ActionId }, { "Game", config.XY ? "XY" : "ORAS" }, { "Zone", zone.ToString(inv) }, { "Cells", cells.Count.ToString(inv) },
             { "Blocks", string.Join(",", byBlock.Keys.Order().Select(b => b.ToString(inv))) },
             { "Value", "0x" + backend.CatchFormat.EncounterGrass.ToString("X8", inv) },
-            { "TableSource", newTable ? sourceZone!.Value.ToString(inv) : "existing" }, { "Gameplay", "not tested" },
+            { "TableSource", own is not null ? NewTable : newTable ? sourceZone!.Value.ToString(inv) : "existing" }, { "Gameplay", "not tested" },
         };
         var details = new System.Text.Json.Nodes.JsonObject { ["CellList"] = HistoryRecords.Cells(cells) };
         if (grass is not null)
@@ -124,7 +128,7 @@ internal sealed class Map3dsCatchZoneService
         }
         var preconditions = byBlock.Keys.Order().Select(b => HistoryRecords.Member(_project.History.ProjectRoot, BlockArchive, b, backend.BlockBytes(b)!)).ToList();
         preconditions.Add(HistoryRecords.Member(_project.History.ProjectRoot, ZoneArchive, zone, backend.ZoneBytes(zone)!));
-        if (newTable)
+        if (newTable && own is null)
         {
             preconditions.Add(HistoryRecords.Member(_project.History.ProjectRoot, ZoneArchive, sourceZone!.Value, backend.ZoneBytes(sourceZone!.Value)!));
             if (config.ORAS) preconditions.Add(HistoryRecords.Member(_project.History.ProjectRoot, ZoneArchive, backend.SharedTablesMember, backend.SharedTables!));

@@ -210,7 +210,7 @@ internal static class Map3dsCatchZoneChecks
         Layout(view);
         view.ShowZone(1);
         check(view.CatchButton is not null && new Map3dsEditorView(Backend(d)).CatchButton is null, "Map3dsCatchUi_ButtonOnlyWithAProjectThatCanPaint");
-        check(view.ShowCatchPanel() && view.Canvas.PickingCell && view.CatchSource is { Items.Count: 1 } && view.CatchSave is { IsEnabled: false }
+        check(view.ShowCatchPanel() && view.Canvas.PickingCell && view.CatchSource is { Items.Count: 2 } && view.CatchSave is { IsEnabled: false }
             && view.Canvas.CatchOverlay is { Existing.Count: 0, Pending.Count: 0 }, "Map3dsCatchUi_PanelAsksForTheTableSourceOfAZoneWithoutTable");
         view.Canvas.PickCell(32, 2); view.Canvas.PickCell(33, 2); view.Canvas.PickCell(34, 2); view.Canvas.PickCell(34, 2);
         check(view.CatchCells!.Count == 2 && view.Canvas.CatchOverlay is { Pending.Count: 2 }, "Map3dsCatchUi_ClicksToggleCells");
@@ -228,6 +228,15 @@ internal static class Map3dsCatchZoneChecks
         view.EventList.SelectedIndex = 0;
         UiPump.Idle();
         check(!view.Canvas.PickingCell && view.CatchCells is null && view.Canvas.CatchOverlay is null or { Pending.Count: 0, Paintable.Count: 0 }, "Map3dsCatchUi_SelectingAnEventLeavesThePanel");
+
+        // X/Y: a zone without a table may get one of its own, with the levels typed in the panel.
+        view.ShowCatchPanel(); view.Canvas.PickCell(32, 2);
+        view.CatchSource!.SelectedIndex = 0; UiPump.Idle();
+        bool shown = view.PreviewCatch() && view.CatchResult!.Text.Contains("tabla nueva") && view.CatchResult.Text.Contains("nivel 2–4");
+        view.CatchLevels!.Value.Max.Text = "1";
+        bool refused = !view.PreviewCatch() && view.CatchResult!.Text.Contains("niveles");
+        view.CatchLevels!.Value.Max.Text = "6";
+        check(shown && refused && view.PreviewCatch() && view.SaveCatch() && calls[^1].Source == Gen6CatchZones.NewTable(2, 6), "Map3dsCatchUi_NewTableWithItsLevels");
 
         // X/Y grass repair: the preview shows the prepared grass; a refused preparation keeps «Guardar» off.
         string? prepared = "Hierba normal: randomizada: #25 Nv.3–5.";

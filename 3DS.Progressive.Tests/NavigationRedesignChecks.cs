@@ -178,6 +178,19 @@ internal static class NavigationRedesignChecks
         check(changes.GetValueOrDefault("Marts")?.Count==1&&changes.GetValueOrDefault("GlobalTemplate")?.Count==1,"Changes_EveryRecipeActionCounts");
         check(changes.GetValueOrDefault("StaticEncounters")?.Single().Detail.Contains("Tapu Koko",StringComparison.Ordinal)==true&&!changes.ContainsKey("Encounters")==false&&changes["Encounters"].Count==1,"Changes_DamagedAccentsAndActionIdsKeepTheirSection");
         check(changes.GetValueOrDefault("Mechanics")?.Count==1,"Changes_TradedObedienceIsAMechanic");
+        // A profile marks the sections of what it ran: also the applications of older versions, stored under «Perfiles».
+        var old=Entry("Perfil","Aplicar perfil · Randomizar Pokémon","Action") with {Section="GlobalTemplate"};
+        System.Text.Json.Nodes.JsonObject Config(string text)=>(System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(text)!;
+        var link=new HistoryExtensionEntry("","",HistoryExtensionFile.Rebuilt(old,"personal.randomize",new(),""));
+        var marked=SectionProgress.Changes(new(2,"XY","p",[old]),new Dictionary<Guid,HistoryExtensionEntry>{[old.Id]=link});
+        check(marked.Keys.SequenceEqual(["Pokemon"])&&marked["Pokemon"].Single() is {Title:"Randomizar Pokémon"} line&&line.Detail.StartsWith("Perfil",StringComparison.Ordinal),"Changes_ProfileOperationMarksItsSection");
+        check(SectionProgress.RouteForOperation("record.edit",Config("{\"Kind\":\"move\"}"))=="Moves"&&SectionProgress.RouteForOperation("record.edit",Config("{\"Kind\":\"item-prices\"}"))=="Items"
+            &&SectionProgress.RouteForOperation("record.edit",Config("{\"Kind\":\"record\",\"Editor\":\"GameItemService\"}"))=="Items"&&SectionProgress.RouteForOperation("template.csv",Config("{\"TemplateKind\":\"Moves\"}"))=="Moves"
+            &&SectionProgress.RouteForOperation("patch.persistent-items",new())=="Mechanics"&&SectionProgress.RouteForOperation("map.catch-zone",new())=="PokemonTools","Changes_EveryKindOfOperationHasItsSection");
+        check(ProfileOperationRegistry.Default.All.Where(t=>t.Executable&&t.Platforms.Contains("3ds")&&t.Id is not ("record.edit" or "template.csv" or "template.authored" or "analysis.values")&&!t.Id.StartsWith("legacy-",StringComparison.Ordinal))
+            .All(t=>SectionProgress.RouteForOperation(t.Id,new()) is string route&&SectionCatalog.Find(route) is {Hub:null}),"Changes_NoOperationIsLeftWithoutASection");
+        check(ThreeDS.Progressive.Services.RomAnalysis.AnalysisTable.All.All(t=>SectionProgress.RouteForOperation("analysis.values",new(){["Table"]=t.Key}) is not null)&&ManualOperations.RecordEditors
+            .All(e=>SectionProgress.RouteForOperation("record.edit",new(){["Kind"]="record",["Editor"]=e}) is not null),"Changes_EveryTableAndEditorHasItsSection");
     }
     /// <summary>Trainer header, one Pokémon editor at a time, live cards, adding a Pokémon, and the wild slot table.</summary>
     private static void VerifyTrainerAndWild(Action<bool,string> check,Fixture f)
@@ -278,5 +291,10 @@ internal static class NavigationRedesignChecks
             check(new GameTextService(f.Session).Read(flavor).Contains("Una descripción\\nnueva")&&!moves.HasPendingChanges,"Moves_TextIsSavedInGameText");
         }
         Capture(moves,1170,760,"moves-text-card");
+        // King's Shield: its special effect is announced in the list and changed from a card at the top of the move.
+        File.WriteAllBytes(Path.Combine(f.Game.RomFS,"Battle.cro"),[..new byte[256],..Convert.FromHexString("0120A0E3FE00A0E30420C4E51100C4E5260081E31020C4E5"),..new byte[256]]);
+        bool listed=new GameMoveService(f.Session).Entries.Any(m=>m.Id==KingShieldEffect.Move);
+        var shield=(Button)moves.FindName("KingShieldShortcut");
+        check(shield.Visibility==(listed?Visibility.Visible:Visibility.Collapsed)&&((Border)moves.FindName("KingShieldCard")).Visibility==Visibility.Collapsed&&KingShieldEffect.Inspect(f.Session)==KingShieldState.Original,"Moves_KingShieldShortcutOnlyWhenTheGameHasIt");
     }
 }

@@ -47,7 +47,7 @@ internal sealed class StartView:UserControl
     {
         int total=0;IReadOnlyDictionary<string,int> sections=new Dictionary<string,int>();bool readable=true;
         IReadOnlyDictionary<string,IReadOnlyList<SavedChange>> changes=new Dictionary<string,IReadOnlyList<SavedChange>>();
-        try{var document=project.History.Read();total=document.Entries.Count;changes=SectionProgress.Changes(document);sections=changes.ToDictionary(p=>p.Key,p=>p.Value.Count);}
+        try{var document=project.History.Read();total=document.Entries.Count;changes=SectionProgress.Changes(project);sections=changes.ToDictionary(p=>p.Key,p=>p.Value.Count);}
         catch(Exception ex) when(ex is System.IO.IOException or System.Text.Json.JsonException or System.IO.InvalidDataException or UnauthorizedAccessException){readable=false;}
         var milestones=SessionMilestones.For(project,total);
         var card=new Border{BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(10),Padding=new Thickness(18,16,18,14),Margin=new Thickness(0,0,12,20)};

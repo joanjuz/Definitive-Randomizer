@@ -73,6 +73,13 @@ internal static class Map3dsCatchGrassChecks
         try { RepairXYGrass(empty, [0, 5], new Random(1)); } catch (ArgumentException) { refused = true; }
         check(refused, "CatchGrass_InvalidPoolIsRefused");
 
+        // A table of its own: the empty table of the game, 12 grass slots with the levels given and nothing else.
+        var own = RepairXYGrass(EmptyXYTable(), pool, new Random(42), (3, 5))!;
+        check(own.LevelSource == "range:3-5" && own.Table[0] == XYGrassEnabled && Enumerable.Range(0, 12).All(i => XYSlot(own.Table, i) is { Species: >= 1, Form: 0, Min: 3, Max: 5 })
+            && Enumerable.Range(12, 82).All(i => XYSlot(own.Table, i) is { Species: 0, Form: 0, Min: 1, Max: 1 }) && own.Table.AsSpan(1, XYHeaderSize - 1).IndexOfAnyExcept((byte)0) < 0, "CatchGrass_NewTableHasOnlyItsGrass");
+        check(NewTableLevels(NewTable(3, 5)) == (3, 5) && NewTableLevels(NewTable(100, 100)) == (100, 100) && NewTableLevels(0) is null && NewTableLevels(null) is null && NewTableLevels(-1) is null
+            && NewTableLevels(-5003) is null, "CatchGrass_NewTableSourceCarriesValidLevels");
+
         // Zone pack: only the table bytes change.
         var zone = Map3dsCatchZoneChecks.Zone(0, [new(12, 12)], empty);
         var replaced = ReplaceXYTable(zone, generated.Table);
@@ -88,6 +95,9 @@ internal static class Map3dsCatchGrassChecks
         check(Map3dsCatchZoneChecks.Backend((Zones(disabled), d.Matrices, d.Blocks)).ValidateCatchCells(0, [(10, 10)], null).Reason.Contains("cabecera está deshabilitada")
             && !Map3dsCatchZoneChecks.Backend((Zones(partial), d.Matrices, d.Blocks)).ValidateCatchCells(1, [(32, 2)], 0).Allowed
             && !Map3dsCatchZoneChecks.Backend((Zones(Table(0, false, false, false)), d.Matrices, d.Blocks)).ValidateCatchCells(0, [(10, 10)], null).Allowed, "CatchGrass_CheckRefusesConflictsAndMissingLevels");
+
+        check(noGrass.ValidateCatchCells(1, [(32, 2)], NewTable(3, 5)) is { Allowed: true } fresh && fresh.Reason.Contains("sin copiar ninguna zona") && !noGrass.ValidateCatchCells(1, [(32, 2)], -1).Allowed,
+            "CatchGrass_CheckAnnouncesTheNewTable");
 
         RunService(check);
     }
