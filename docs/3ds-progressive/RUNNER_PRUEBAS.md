@@ -61,6 +61,7 @@
 
 - `--nds-boundless-real`: todos los randomizadores, relectura, receta repetida y archivos cambiados.
 - `--nds-boundless-batch`: un perfil completo y dos lotes iguales.
+- `--nds-boundless-officials`: los perfiles oficiales indicados, solos y con cada complemento; exporta, relee y comprueba los ID.
 - `--nds-matrix-single`: la misma semilla en cualquier ROM DS admitida, para comparar dos compilaciones por SHA-256.
 
 `--disguise-only` verifica Disfraz en otras especies (USUM): destinos de la rutina, rechazos, editor sin escritura y la clasificación de integridad CRO/CRR asistida con CRO sintéticos. `--disguise-real <RomFS US> <RomFS UM> <ExeFS UM>` instala, retira y reinstala sobre copias reales en memoria, prueba la reparación de integridad CRO/CRR en una sola transacción (vista previa, caducidad, fallo sin escritura, deshacer e idempotencia). `--disguise-integrity-probe <copia UM limpia> <original>` prepara sobre una copia la candidata jugable de HOTFIX-02: Mega Ability Sync, discrepancia CRO/CRR, rechazo sin permiso, reparación con instalación y escenario de combate. `--disguise-integrity-rebuild <copia> <imagen> <reextracción>` la reconstruye y la verifica byte a byte; comprueba Player Level Caps y Mega Ability Sync en los dos órdenes y Persistent Items, y el editor con historial, deshacer y Global Template. Ninguna ejecuta el juego. `--cro-preventive-real <RomFS> <ExeFS>` (US o UM; copias reales en proyectos temporales, no CI) verifica la integridad preventiva de HOTFIX-03 en Player Level Caps, Mega Ability Sync y Persistent Items Gen7. `--cro-editors-only` (CI) verifica INTEG-CRO-04 con CRO sintéticos: el motor de varios CRO (rechazos sin escritura, operación sin cambios, modo heredado), estáticos Gen6, tiendas SM y tutores USUM con historial, caducidad, deshacer y rehacer y recetas con y sin marcador. `--cro-editors-real <RomFS X/Y> <RomFS ORAS> <RomFS Sol/Luna> <RomFS US/UM> <ExeFS US/UM>` (copias reales en proyectos temporales, no CI) repite esas rutas sobre extracciones verificadas, con compras únicas y una secuencia con HOTFIX-02 y HOTFIX-03; tras cada operación, «Integridad CRO/CRR» no tiene nada que reparar. `--cro-editors-candidates <Y extraído> <Ultra Luna extraído> <salida nueva>` (no CI) prepara las candidatas jugables de INTEG-CRO-04 sobre copias de las raíces extraídas: iniciales con su selector, regalos y estáticos en Y; HOTFIX-03, mentas, tiendas, compras únicas, tutores y Disfraz en Ultra Luna. Comprueba la integridad después de cada paso y antes de reconstruir, sin reparación, y hace una reconstrucción Full3DS por candidata, reextraída y comparada con la copia. `-` omite una candidata.
@@ -660,12 +661,13 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--nds-boundless-only` | — | sí |
 | `--nds-boundless-real` | ROM de Boundless Black 2 y carpeta nueva |  |
 | `--nds-boundless-batch` | ROM de Boundless Black 2 y carpeta nueva |  |
+| `--nds-boundless-officials` | ROM de Boundless Black 2, carpeta nueva y claves separadas por comas |  |
 | `--nds-matrix-single` | ROM y salida `.nds` |  |
 | `--usum-expansion-only` | — | sí |
 | `--usum-expansion-real` | copia con la Expansion y salida A de `--seed-matrix-single` |  |
 | `--usum-expansion-profile` | copia con la Expansion, extracción original y salida nueva |  |
 | `--usum-expansion-official` | copia con la Expansion, carpeta nueva y claves separadas por comas |  |
-| `--usum-expansion-patches` | extracción USUM y salida nueva |  |
+| `--usum-expansion-patches` | extracción USUM, salida nueva y parte opcional (`solo` o `juntos`) |  |
 | `--nds-romhack-probe` | 2 o más |  |
 | `--nds-roundtrip-probe` | 2 o más |  |
 | `--nds-ui-probe` | exactamente 2 |  |

@@ -37,8 +37,8 @@ internal sealed record TableTraits(string Table,string Title,IReadOnlyList<strin
 internal static class RuleInference
 {
     private const double Nearly=.85,Most=.6;
-    private static readonly HashSet<int> Legends=[..Legal.Legendary_6,..Legal.Legendary_USUM],Mythicals=[..Legal.Mythical_6,..Legal.Mythical_USUM];
-    private static readonly int[] GenerationEnds=[151,251,386,493,649,721,807];
+    private static readonly HashSet<int> Legends=[..Legal.Legendary_6,..Legal.Legendary_USUM,..ExpandedSpecies.Legendary89],Mythicals=[..Legal.Mythical_6,..Legal.Mythical_USUM,..ExpandedSpecies.Mythical89];
+    private static readonly int[] GenerationEnds=[151,251,386,493,649,721,807,905,1025];
     /// <summary>Items whose random replacement no editor makes: the ones worn by the story.</summary>
     private const int FirstMachine=328,LastMachine=427,RareCandy=50;
 
@@ -69,7 +69,7 @@ internal static class RuleInference
         internal GameProjectSession Target=>target;
         internal bool Gen7=>target.Generation==7;
         /// <summary>The generations whose species the game has.</summary>
-        internal int Generations=>Gen7?7:6;
+        internal int Generations=>target.GameConfiguration.Limits.Expanded?9:Gen7?7:6;
         /// <summary>What characterizes the ROM in this table and is kept.</summary>
         internal List<string> Kept {get;}=[];
         internal static int N(string value)=>int.Parse(value,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture);
@@ -164,7 +164,7 @@ internal static class RuleInference
             if(f.Spread<=.2){options["CHK_BST"]=1;evidence.Add("Especies de poder parecido: el 95 % queda a menos del "+Percent(f.Spread)+".");}
             else if(f.Progressive){options["CHK_ProgressiveBST"]=1;evidence.Add("El poder de las especies crece con el nivel (BST progresivo con los rangos del editor; confianza media).");}
             var final=team.Where(m=>V(m.New,m.P+"Level")>=50).ToArray();
-            if(final.Length>=30&&Share(final,m=>(c.Gen7?Legal.FinalEvolutions_7:Legal.FinalEvolutions_6).Contains(V(m.New,m.P+"Species"))||Legends.Contains(V(m.New,m.P+"Species"))||Mythicals.Contains(V(m.New,m.P+"Species")))>=.98)
+            if(final.Length>=30&&Share(final,m=>(c.Gen7?ExpandedSpecies.FinalEvolutions(c.Target.GameConfiguration):Legal.FinalEvolutions_6).Contains(V(m.New,m.P+"Species"))||Legends.Contains(V(m.New,m.P+"Species"))||Mythicals.Contains(V(m.New,m.P+"Species")))>=.98)
             {options["CHK_ForceFullyEvolved"]=1;options["NUD_ForceFullyEvolved"]=50;evidence.Add("Desde el nivel 50 todos están en su evolución final.");}
             var groups=trainers.Where(t=>V(t.New,"Count")>=3).ToArray();
             double themed=Share(groups,t=>Themed(c,Enumerable.Range(0,V(t.New,"Count")).Select(i=>V(t.New,"P"+i+".Species"))));

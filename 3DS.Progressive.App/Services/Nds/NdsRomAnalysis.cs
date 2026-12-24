@@ -261,7 +261,7 @@ internal static class NdsRuleInference
     {
         var hack=a.Hack;var stats=a.Of(NdsSection.Pokemon);int Stat(int s,string local)=>stats.TryGetValue(s+":"+local,out var c)?c.Value:0;
         int Bst(int s)=>Enumerable.Range(0,6).Sum(i=>Stat(s,"Stat"+i));
-        int newest=hack.Generation;
+        int newest=hack.Species.Generations;
         // Recipes are built by the project's own previews, so they are what the editors would record.
         static JsonObject Op(NdsPreview p)=>p.Recipe;
 
@@ -277,9 +277,9 @@ internal static class NdsRuleInference
                 var fan=moved.GroupBy(p=>p.Old).Where(g=>g.Count()>=5).Select(g=>g.Select(p=>p.New).Distinct().Count()/(double)g.Count()).ToArray();double variety=fan.Length==0?(kinds>=Math.Max(3,moved.Length*.5)?1:0):fan.Average();
                 bool random=share>=.85&&variety>=.6;if(!random)Undetermined();
                 var spread=moved.Where(p=>Bst(p.Old)>0).Select(p=>Math.Abs(Bst(p.New)-Bst(p.Old))/(double)Bst(p.Old)).Order().ToArray();bool similar=!random||spread.Length==0||spread[(int)(spread.Length*.9)]<=.35;
-                bool legends=moved.Any(p=>NdsDataRandomizer.IsLegendary(p.New)&&!NdsDataRandomizer.IsMythical(p.New)),mythicals=moved.Any(p=>NdsDataRandomizer.IsMythical(p.New));
-                int generations=0;foreach(var p in moved)generations|=1<<NdsDataRandomizer.GenerationOf(p.New)-1;
-                if(moved.Length<150)generations=0;else for(int g=1;g<=newest;g++)if(moved.Count(p=>NdsDataRandomizer.GenerationOf(p.New)==g)<moved.Length*.01)generations&=~(1<<g-1);
+                bool legends=moved.Any(p=>hack.Species.IsLegendary(p.New)&&!hack.Species.IsMythical(p.New)),mythicals=moved.Any(p=>hack.Species.IsMythical(p.New));
+                int generations=0;foreach(var p in moved)generations|=1<<hack.Species.GenerationOf(p.New)-1;
+                if(moved.Length<150)generations=0;else for(int g=1;g<=newest;g++)if(moved.Count(p=>hack.Species.GenerationOf(p.New)==g)<moved.Length*.01)generations&=~(1<<g-1);
                 if(generations==(1<<newest)-1)generations=0;
                 evidence.Add("Cambia de especie el "+Percent(share)+", con "+kinds+" especies distintas.");if(generations!=0)evidence.Add("Generaciones: "+string.Join(", ",Enumerable.Range(1,newest).Where(g=>(generations>>g-1&1)==1))+".");
                 evidence.Add(legends||mythicals?"Aparecen legendarios.":"No aparecen legendarios.");evidence.Add(random?similar?"El poder de las especies se parece al original.":"El poder de las especies no sigue al original.":"Las especies nuevas tendrían un poder parecido a las de la ROM.");
@@ -354,7 +354,7 @@ internal static class NdsRuleInference
                     Undetermined();rule="Tres iniciales aleatorios";var evolutions=a.Of(NdsSection.Evolutions);int[] Next(int x)=>Enumerable.Range(0,7).Select(i=>evolutions.TryGetValue(x+":E"+i+".Species",out var c)?c.Value:0).Where(n=>n>0).ToArray();
                     var now=values.Where(v=>v.Local.StartsWith("Starter",StringComparison.Ordinal)).Select(v=>v.New).ToArray();bool three=now.All(x=>Next(x).Any(n=>Next(n).Length>0));
                     evidence.Add("Los iniciales son "+string.Join(", ",now.Select(x=>x<hack.SpeciesNames.Count?hack.SpeciesNames[x]:"#"+x))+"."+(three?" Los tres evolucionan dos veces, y los nuevos también lo harían.":""));
-                    draw.Add(Op(a.Clean.PreviewRandom("Randomizar iniciales",new(0){Starters=Gen5StarterMode.Random,ThreeStageStarters=three,BanLegendaries=!now.Any(NdsDataRandomizer.IsLegendary)})));return Done();
+                    draw.Add(Op(a.Clean.PreviewRandom("Randomizar iniciales",new(0){Starters=Gen5StarterMode.Random,ThreeStageStarters=three,BanLegendaries=!now.Any(hack.Species.IsLegendary)})));return Done();
                 }
                 case "field-items" or "shops":
                 {

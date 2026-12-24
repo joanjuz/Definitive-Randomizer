@@ -30,11 +30,12 @@ internal sealed partial class NdsProject
                 catch (FileNotFoundException) when (Gen5Feature.OptionalTables.TryGetValue(key, out string? feature) && project.Unavailable.ContainsKey(feature)) { }
                 catch (Exception e) when (e is FileNotFoundException or InvalidDataException) { throw new InvalidDataException($"No se puede leer {path} ({key}) de la ROM: {e.Message}"); }
             // New trainers belong to scripts a profile does not carry, and tools leave them in other formats: only the ones of the game are read.
-            var data = project._gen4 is not null ? project._gen4.CopyNarc(Gen4Profile.TrainerData) : project._gen5!.CopyNarc(Gen5Profile.TrainerData);
             int added = 0;
             foreach (string key in new[] { Gen5Profile.TrainerData, Gen5Profile.TrainerPokemon })
             {
                 string path = project.TablePaths[key];
+                // Boundless Black 2 has more teams than trainers: each table is measured against its own.
+                var data = project._gen4 is not null ? project._gen4.CopyNarc(key) : project._gen5!.CopyNarc(key);
                 var table = Narc.Read(project._files[path]);
                 added = Math.Max(added, table.Files.Count - data.Files.Count);
                 if (table.Files.Count > data.Files.Count) { table.Files.RemoveRange(data.Files.Count, table.Files.Count - data.Files.Count); project._files[path] = table.Write(); }

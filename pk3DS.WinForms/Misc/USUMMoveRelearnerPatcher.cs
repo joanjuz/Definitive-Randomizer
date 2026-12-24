@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using pk3DS.Core;
+using pk3DS.Core.Modding;
 
 namespace pk3DS.WinForms;
 
@@ -249,7 +250,7 @@ internal static class USUMMoveRelearnerPatcher
         // from an unknown revision or was already customized by another mod.
         ValidateLillieTutorial(config);
 
-        string codeReport = ApplyCode(exefsPath);
+        string codeReport = config.Limits.Expanded ? ApplyExpanded(exefsPath) : ApplyCode(exefsPath);
         string textReport = ApplyLillieTutorial(config);
 
         return codeReport + Environment.NewLine + textReport;
@@ -310,6 +311,48 @@ internal static class USUMMoveRelearnerPatcher
             "Pokémon Center cafés now open the Move Relearner." + Environment.NewLine +
             "Future level-up moves are filtered out; only moves available at the Pokémon's current level or earlier are offered." +
             Environment.NewLine + Environment.NewLine +
+            "Backup: " + (AutomaticBackups.Enabled ? backupPath : "desactivado");
+    }
+
+    /// <summary>
+    /// The same three hooks and two routines with the USUM Expansion, whose own code takes the room they use in the original game: the
+    /// routines go right before it (<see cref="UsumExpansionCode"/>). Nothing is written unless every site and the room are as expected.
+    /// </summary>
+    private static string ApplyExpanded(string exefsPath)
+    {
+        string codePath = FindCodeBinary(exefsPath);
+        byte[] code = File.ReadAllBytes(codePath);
+        bool moon = IsUltraMoonLayout(code);
+        int init = moon ? MoonLearnInitHookAddress : LearnInitHookAddress;
+        int check = moon ? MoonLearnCheckHookAddress : LearnCheckHookAddress;
+        byte[] cafe = UsumExpansionCode.Relocate(CafePayload, CafePayloadAddress, UsumExpansionCode.Cafe, 0x30);
+        byte[] learn = UsumExpansionCode.Relocate(moon ? MoonLearnPayload : LearnPayload, LearnPayloadAddress, UsumExpansionCode.Learn, LearnPayload.Length - 4);
+
+        if (UsumExpansionCode.Problem(code, (UsumExpansionCode.Cafe, cafe), (UsumExpansionCode.Learn, learn)) is { } problem)
+            throw new InvalidDataException(problem + " No se modificó ningún archivo.");
+
+        (int Address, byte[] Original, byte[] Patched, string Name)[] hooks =
+        [
+            (CafeHookAddress, CafeHookOriginal, UsumExpansionCode.Branch(CafeHookAddress, UsumExpansionCode.Cafe), "CAFE.asm hook"),
+            (init, LearnInitHookOriginal, UsumExpansionCode.Branch(init, UsumExpansionCode.Learn), "Learn.asm init hook"),
+            (check, LearnCheckHookOriginal, UsumExpansionCode.Branch(check, UsumExpansionCode.Learn + 0x10), "Learn.asm check hook"),
+        ];
+        int done = hooks.Count(h => ValidateHook(code, h.Address, h.Original, h.Patched, h.Name));
+        bool payloads = Matches(code, ToOffset(UsumExpansionCode.Cafe), cafe) && Matches(code, ToOffset(UsumExpansionCode.Learn), learn);
+        if (done != 0 && !payloads)
+            throw new InvalidDataException("El recordador está instalado solo en parte. No se modificó ningún archivo.");
+        if (done == hooks.Length)
+            return "The USUM Move Relearner patch is already applied. No files were changed.";
+
+        string backupPath = codePath + ".pk3ds-usum-relearner.bak";
+        if (AutomaticBackups.Enabled && !File.Exists(backupPath))
+            File.Copy(codePath, backupPath);
+        Write(code, ToOffset(UsumExpansionCode.Cafe), cafe);
+        Write(code, ToOffset(UsumExpansionCode.Learn), learn);
+        foreach (var hook in hooks)
+            Write(code, ToOffset(hook.Address), hook.Patched);
+        File.WriteAllBytes(codePath, code);
+        return "Pokémon Center cafés now open the Move Relearner (USUM Expansion)." + Environment.NewLine +
             "Backup: " + (AutomaticBackups.Enabled ? backupPath : "desactivado");
     }
 

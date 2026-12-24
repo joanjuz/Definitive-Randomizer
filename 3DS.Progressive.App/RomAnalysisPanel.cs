@@ -91,7 +91,7 @@ internal sealed class RomAnalysisPanel:UserControl
             var (session,check)=await Task.Run(()=>{var s=Open(folder);return(s,CleanReference.Check(s));});
             if(check.IsClean){Clean(session,check,check.GameName+" limpio, el que usaste la última vez: "+folder);return;}
         }
-        _cleanText.Text=own.State==CleanState.Modified?"El proyecto abierto es "+own.GameName+" con cambios, así que no sirve de base. Elige una copia limpia del juego.":"No se reconoce el proyecto abierto como un juego limpio. Elige una copia limpia.";
+        _cleanText.Text=own.State==CleanState.Modified?"El proyecto abierto es "+own.GameName+" con cambios, así que no sirve de base. Elige una copia limpia del juego.":_project.GameConfiguration.Limits.Expanded?"El juego lleva USUM Expansion. Elige como base una copia de ese mismo mod sin randomizar, de la misma versión, y confirma que está limpia.":"No se reconoce el proyecto abierto como un juego limpio. Elige una copia limpia.";
     }
     /// <summary>The base and the ROM are of the open project's family: the profile is for it.</summary>
     private void Same(GameProjectSession s){if(CleanReference.FamilyOf(s)!=_family)throw new InvalidDataException("La carpeta no es de "+CleanReference.TextOf(_family)+".");}
@@ -105,7 +105,7 @@ internal sealed class RomAnalysisPanel:UserControl
         catch{_cleanText.Text="Elige una copia limpia del juego.";throw;}
         var (session,check)=read;
         if(check.State==CleanState.Modified){_cleanText.Text="Esa copia de "+check.GameName+" no está limpia: "+check.Changed.Count+" tablas tienen cambios. Elige otra.";return;}
-        Clean(session,check,check.IsClean?check.GameName+" limpio: "+folder:"No se reconoce esta versión del juego: "+folder);
+        Clean(session,check,check.IsClean?check.GameName+" limpio: "+folder:(session.GameConfiguration.Limits.Expanded?check.GameName+". Confirma que es el mod sin randomizar: ":"No se reconoce esta versión del juego: ")+folder);
         if(check.IsClean)Remember(check.Game!,folder);
     }
     internal static void Remember(string game,string folder)

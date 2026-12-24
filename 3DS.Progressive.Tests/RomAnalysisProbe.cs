@@ -56,10 +56,10 @@ internal static class RomAnalysisProbe
         Directory.CreateDirectory(output);int failures=0,checks=0;var clock=System.Diagnostics.Stopwatch.StartNew();
         void Check(bool ok,string what){checks++;if(!ok)failures++;Console.WriteLine((ok?"PASS ":"FAIL ")+what+" ["+clock.Elapsed.TotalSeconds.ToString("0")+" s]");}
         var clean=GameProjectSession.Open(cleanRoot,false);var rom=GameProjectSession.Open(romRoot,false);
-        Check(CleanReference.Check(clean).IsClean,"Reference_IsClean");
+        bool expanded=clean.GameConfiguration.Limits.Expanded;Check(expanded?CleanReference.Check(clean).State==CleanState.Unknown:CleanReference.Check(clean).IsClean,"Reference_IsClean");
         Check(AnalysisTable.For(clean).All(t=>{var v=t.Read(clean);return v.Records.Count>0&&AnalysisValues.Parse(v.Text()).Sha256()==v.Sha256();}),"CleanTables_ReadAndRoundTrip");
         if(part=="panel"){RomAnalysisChecks.Ui(()=>{Panel(clean,rom,Check);return Task.CompletedTask;});Console.WriteLine($"Completed {checks} ROM analysis checks, {failures} failures.");return failures==0?0:1;}
-        var report=RomAnalyzer.Run(clean,rom,filesToo:part!="estructura",progress:m=>Console.WriteLine("  ["+clock.Elapsed.TotalSeconds.ToString("0")+" s] "+m));
+        var report=RomAnalyzer.Run(clean,rom,expanded,filesToo:part!="estructura",progress:m=>Console.WriteLine("  ["+clock.Elapsed.TotalSeconds.ToString("0")+" s] "+m));
         foreach(var t in report.Tables)
         {
             Console.WriteLine($"  {t.Table.Title}: {t.Records} registros, {t.Changes.Fields} valores"+(t.Problem is null?"":" · "+t.Problem)+(t.Excluded.Count==0?"":$" · {t.Excluded.Count} sin incluir: "+string.Join(" | ",t.Excluded.Take(3))));

@@ -216,9 +216,10 @@ if(args.Length==4&&args[0]=="--disguise-real")
 if(args.Length==3&&args[0]=="--hotfix03-candidate-probe"){using var probeState=new TestState();Hotfix03CandidateProbe.Probe(args[1],args[2]);return;}
 if(args.Length==4&&args[0]=="--hotfix03-candidate-rebuild"){Hotfix03CandidateProbe.Rebuild(args[1],args[2],args[3]);return;}
 if(args.Length==4&&args[0]=="--usum-expansion-official"){await UsumExpansionChecks.RunOfficial(args[1],args[2],args[3],Check);Console.WriteLine($"Completed {checks} checks of the official profiles on a real USUM Expansion copy (light copies; not in game).");return;}
-if(args.Length==3&&args[0]=="--usum-expansion-patches"){UsumExpansionPatchProbe.Run(args[1],args[2]);return;}
+if(args.Length is 3 or 4&&args[0]=="--usum-expansion-patches"){UsumExpansionPatchProbe.Run(args[1],args[2],args.Length==4?args[3]:"");return;}
 if(args.Length==1&&args[0]=="--nds-boundless-only"){NdsBoundlessChecks.Run(Check,Reject);Console.WriteLine($"Completed {checks} Boundless Black 2 checks (synthetic ROM; not in game).");return;}
 if(args.Length==3&&args[0]=="--nds-boundless-batch"){NdsBoundlessReal.Batch(args[1],args[2],Check,Reject);Console.WriteLine($"Completed {checks} Boundless Black 2 Batch checks on the real ROM (not in game).");return;}
+if(args.Length==4&&args[0]=="--nds-boundless-officials"){NdsBoundlessReal.Officials(args[1],args[2],args[3].Split(','),Check);Console.WriteLine($"Completed {checks} Boundless Black 2 official profile checks on the real ROM (not in game).");return;}
 if(args.Length==3&&args[0]=="--nds-boundless-real"){NdsBoundlessReal.Run(args[1],args[2],Check);Console.WriteLine($"Completed {checks} Boundless Black 2 checks on the real ROM (not in game).");return;}
 if(args.Length==3&&args[0]=="--nds-matrix-single"){NdsMatrixProbe.Single(args[1],args[2]);return;}
 if(args.Length==4&&args[0]=="--profile-apply-real")

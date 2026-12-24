@@ -26,6 +26,8 @@ internal sealed record RomAnalysisReport(string Game,string GameName,string Clea
     IReadOnlyList<AnalysisTableResult> Tables,IReadOnlyList<AnalysisFile> Files,IReadOnlyList<string> Notes)
 {
     internal string Family=>CleanReference.FamilyOfGame(Game);
+    /// <summary>Both copies carry the same enlarged tables: the profile asks for them.</summary>
+    internal bool Expanded {get;init;}
     internal bool HasChanges=>Tables.Any(t=>t.Records>0);
     /// <summary>True when the copy leaves every file of the ROM with the same content.</summary>
     internal bool Complete=>Files.All(f=>f.State==AnalysisFileState.Same)&&Tables.All(t=>t.Problem is null&&t.Excluded.Count==0);
@@ -43,8 +45,9 @@ internal static class RomAnalyzer
     {
         if(CleanReference.FamilyOf(clean) is not {} family||CleanReference.FamilyOf(target) is not {} other)throw new NotSupportedException("El análisis de ROM solo admite los juegos de Nintendo 3DS de sexta y séptima generación.");
         if(family!=other)throw new InvalidDataException("La ROM es de "+CleanReference.TextOf(other)+" y la base limpia, de "+CleanReference.TextOf(family)+". Usa la base del mismo juego.");
-        if(clean.GameConfiguration.Limits.Expanded||target.GameConfiguration.Limits.Expanded)
-            throw new NotSupportedException("El análisis de ROM todavía no admite juegos ampliados con USUM Expansion: no hay una base limpia con la que compararlos.");
+        var (limits,mine)=(clean.GameConfiguration.Limits,target.GameConfiguration.Limits);
+        if((limits.Expanded||mine.Expanded)&&(limits.Expanded,limits.Species,limits.Move,limits.Item)!=(mine.Expanded,mine.Species,mine.Move,mine.Item))
+            throw new InvalidDataException("Las dos copias no llevan la misma ampliación. Para analizar un juego con USUM Expansion usa como base ese mismo mod sin randomizar, de la misma versión.");
         var check=CleanReference.Check(clean,token);
         if(check.State==CleanState.Modified||check.State==CleanState.Unknown&&!declaredClean)
             throw new InvalidDataException(check.State==CleanState.Modified?"La base no está limpia: cambian "+string.Join(", ",check.Changed)+".":"No se reconoce la base como un juego limpio.");
@@ -64,7 +67,7 @@ internal static class RomAnalyzer
         }
         progress?.Invoke("Comparando el resto de archivos…");
         IReadOnlyList<AnalysisFile> files=filesToo?Files(clean,target,tables,progress,token):[];
-        return new(game,CleanReference.Names[game],clean.ProjectRoot,target.ProjectRoot,declaredClean&&!check.IsClean,tables,files,notes);
+        return new(game,CleanReference.Names[game],clean.ProjectRoot,target.ProjectRoot,declaredClean&&!check.IsClean,tables,files,notes){Expanded=limits.Expanded};
     }
 
     private static bool Expected(Exception e)=>e is InvalidDataException or ArgumentException or InvalidOperationException or NotSupportedException or IOException or IndexOutOfRangeException or OverflowException or FormatException;

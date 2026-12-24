@@ -69,6 +69,8 @@ internal sealed class NdsRomAnalysisPanel:UserControl
         foreach(var mode in new[]{_faithful,_structure}){mode.SetResourceReference(ForegroundProperty,"TextMain");mode.Checked+=(_,_)=>ShowParts();}
         Started=Guard(FindCleanAsync);
     }
+    /// <summary>The game is itself a hack: there are no fingerprints that tell its original ROM.</summary>
+    private bool Hack=>_game=="BB2";
     private string GameName=>"Pokémon "+NdsProfiles.NameOf(_game);
 
     private async Task FindCleanAsync()
@@ -76,13 +78,13 @@ internal sealed class NdsRomAnalysisPanel:UserControl
         if(!_project.IsRomhack||_anyBase){_clean=_project.SourcePath;_cleanText.Text="La ROM del proyecto abierto es "+GameName+" limpia: se usa como base. Los cambios que tengas sin exportar no cuentan.";Ready();return;}
         if(AppPreferences.Load().CleanGameFolders.TryGetValue("NDS-"+_game,out string? file)&&File.Exists(file)&&await Task.Run(()=>NdsRomAnalysis.IsClean(file,_code)))
         {_clean=file;_cleanText.Text=GameName+" limpia, la que usaste la última vez: "+file;Ready();return;}
-        _cleanText.Text="La ROM del proyecto abierto no está limpia. Elige una ROM limpia de "+GameName+".";
+        _cleanText.Text=Hack?"Elige como base la ROM original de "+GameName+", sin randomizar y de la misma versión que la que analizas. La aplicación no puede distinguir una ya randomizada.":"La ROM del proyecto abierto no está limpia. Elige una ROM limpia de "+GameName+".";
     }
     internal async Task SetCleanAsync(string file)
     {
         _clean=null;_cleanText.Text="Comprobando…";Ready();
         if(!await Task.Run(()=>NdsRomAnalysis.IsClean(file,_code))){_cleanText.Text="Ese archivo no es una ROM limpia de "+GameName+", o es de otra versión. Elige otra.";return;}
-        _clean=file;_cleanText.Text=GameName+" limpia: "+file;Remember("NDS-"+_game,file);Ready();
+        _clean=file;_cleanText.Text=(Hack?"Base elegida, que debe ser la original sin randomizar: ":GameName+" limpia: ")+file;Remember("NDS-"+_game,file);Ready();
     }
     internal async Task SetRomAsync(string file)
     {

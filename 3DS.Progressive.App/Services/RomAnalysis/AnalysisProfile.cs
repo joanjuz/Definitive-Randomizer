@@ -19,7 +19,7 @@ internal static class AnalysisProfile
     {
         var chosen=report.Tables.Where(t=>t.Records>0&&(tables is null||tables.Contains(t.Table.Key))).ToArray();
         if(chosen.Length==0)throw new InvalidOperationException("No hay valores que copiar: la ROM no cambia ninguna de las tablas elegidas.");
-        return Document(report,name,utcNow,"Repite los valores exactos de una ROM de "+report.GameName+" sobre un juego limpio.",Values(chosen,null));
+        return Document(report,name,utcNow,"Repite los valores exactos de una ROM de "+report.GameName+" sobre un juego limpio.",Values(chosen,null,report.Expanded));
     }
     /// <summary>
     /// A profile that rebuilds the design of the ROM: first its values in every table that is kept or drawn, then a new draw of the tables
@@ -33,7 +33,7 @@ internal static class AnalysisProfile
         var used=traits.Where(t=>Choice(t)!=TraitChoice.Omit).Select(t=>t.Table).ToHashSet();
         var tables=report.Tables.Where(t=>t.Records>0&&used.Contains(t.Table.Key)).Select(t=>run.FirstOrDefault(r=>r.Table==t.Table.Key)?.Rule!.Fresh is {} fresh?Without(t,fresh):t).Where(t=>t.Records>0).ToArray();
         if(used.Count==0)throw new InvalidOperationException("Elige al menos un apartado.");
-        if(run.Length==0)return Document(report,name,utcNow,"Repite el diseño de una ROM de "+report.GameName+" sobre un juego limpio.",Values(tables,null));
+        if(run.Length==0)return Document(report,name,utcNow,"Repite el diseño de una ROM de "+report.GameName+" sobre un juego limpio.",Values(tables,null,report.Expanded));
         progress?.Invoke("Preparando una copia temporal…");
         using var stage=new AnalysisStage(clean);
         foreach(var table in tables)stage.Apply(table.Table,table.Changes);
@@ -52,7 +52,7 @@ internal static class AnalysisProfile
         made=made with {Operations=made.Operations.Select(o=>ProfileSecondaryExecutor.Fresh(o)??o).ToArray()};
         made=made with {Target=made.Target with {Games=CleanReference.GamesOf(CleanReference.FamilyOf(clean)!)}};
         if(tables.Length==0)return ProfileEditing.Check(made);
-        var values=Values(tables,made.Embedded);
+        var values=Values(tables,made.Embedded,report.Expanded);
         return ProfileEditing.Check(made with {Operations=[..values.Operations,..made.Operations],Embedded=values.Embedded,Provenance=new(Source)});
     }
     private static AnalysisTableResult Without(AnalysisTableResult t,Func<AnalysisTableResult,int,string,bool> fresh)
@@ -65,7 +65,7 @@ internal static class AnalysisProfile
         }
         return t with {Changes=changes};
     }
-    private static (ProfileV2Operation[] Operations,Dictionary<string,ProfileV2Content> Embedded) Values(IEnumerable<AnalysisTableResult> tables,IReadOnlyDictionary<string,ProfileV2Content>? with)
+    private static (ProfileV2Operation[] Operations,Dictionary<string,ProfileV2Content> Embedded) Values(IEnumerable<AnalysisTableResult> tables,IReadOnlyDictionary<string,ProfileV2Content>? with,bool expanded)
     {
         var embedded=new Dictionary<string,ProfileV2Content>(with??new Dictionary<string,ProfileV2Content>(),StringComparer.Ordinal);var operations=new List<ProfileV2Operation>();var type=OperationTypeRegistry.Get("analysis.values");
         foreach(var table in tables)
@@ -73,7 +73,7 @@ internal static class AnalysisProfile
             string content=table.Changes.Text(),sha=ProjectHistory.Hash(Encoding.UTF8.GetBytes(content));
             embedded[sha]=new("text/plain",content);
             JsonObject config=ProfileAnalysisValuesExecutor.Config(table.Table,table.Clean,table.Changes);
-            operations.Add(new(Guid.NewGuid().ToString("D"),type.Id,type.Algorithm,"Valores · "+table.Table.Title,config,new(ProfileOperationRegistry.RngNone),[sha],[],[],[],[],new("complete",[]),new("exact"),""));
+            operations.Add(new(Guid.NewGuid().ToString("D"),type.Id,type.Algorithm,"Valores · "+table.Table.Title,config,new(ProfileOperationRegistry.RngNone),[sha],expanded?[GameProjectSession.ExpandedSpeciesCapability]:[],[],[],[],new("complete",[]),new("exact"),""));
         }
         return (operations.ToArray(),embedded);
     }

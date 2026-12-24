@@ -179,11 +179,12 @@ public class BLZCoder
     /// <summary>Decodes an in-memory BLZ buffer (Nintendo DS overlays). Data without a BLZ footer is returned unchanged.</summary>
     public static byte[] Decompress(byte[] data)
     {
-        var result = BLZ_Decode(data) ?? throw new InvalidDataException("Datos BLZ inválidos.");
+        var result = BLZ_Decode(data, true) ?? throw new InvalidDataException("Datos BLZ inválidos.");
         return result.buffer.AsSpan(0, result.length).ToArray();
     }
 
-    private static BLZResult BLZ_Decode(byte[] data)
+    // The game skips as many bytes as the footer says; the compressors of some romhacks pad it past the usual 8-11.
+    private static BLZResult BLZ_Decode(byte[] data, bool paddedFooter = false)
     {
         int raw_len;
         int len;
@@ -209,7 +210,7 @@ public class BLZCoder
                 return null;
             }
             int hdr_len = pak_buffer[pak_len - 5];
-            if (hdr_len is < 8 or > 0xB)
+            if (hdr_len < 8 || hdr_len > 0xB && !paddedFooter)
             {
                 Console.Write(Environment.NewLine + "Bad header length" + Environment.NewLine);
                 return null;

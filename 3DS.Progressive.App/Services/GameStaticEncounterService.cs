@@ -188,27 +188,33 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
         if(!Config.USUM)return false;
         var data=File.ReadAllBytes(TradeCodePath());
         return HasBytes(data,TradeHookOffset,TradePatchedHook)
-            &&HasBytes(data,TradeWrapperOffset,TradePatchedWrapper);
+            &&HasBytes(data,TradeWrapperOffset,TradePatchedWrapper)
+            ||Config.Limits.Expanded&&HasBytes(data,TradeHookOffset,ExpandedTradeHook)&&HasBytes(data,ExpandedTradeOffset,ExpandedTradeWrapper);
     }
-    /// <summary>The wrapper goes at 0x4B9C00 of code.bin, where the USUM Expansion keeps code of its own.</summary>
-    internal const string ExpandedTradeNotice="Los intercambios que aceptan cualquier Pokémon no están disponibles con USUM Expansion: su rutina ocuparía la zona de código que usa el mod. No se modificó ningún archivo.";
+    // With the USUM Expansion the wrapper goes before the code of the mod, which uses 0x4B9C00.
+    private const int ExpandedTradeOffset=pk3DS.Core.Modding.UsumExpansionCode.Trade-pk3DS.Core.Modding.UsumExpansionCode.CodeBase;
+    private static readonly byte[] ExpandedTradeHook=pk3DS.Core.Modding.UsumExpansionCode.Branch(0x3843F4,pk3DS.Core.Modding.UsumExpansionCode.Trade,0xEB000000);
+    private static readonly byte[] ExpandedTradeWrapper=pk3DS.Core.Modding.UsumExpansionCode.Relocate(TradePatchedWrapper,0x5B9C00,pk3DS.Core.Modding.UsumExpansionCode.Trade,12);
     public EditorProposal PreviewTradeAcceptAny()
     {
         if(!Config.USUM)throw new NotSupportedException("Accept Any Pokémon solo admite Ultra Sun/Ultra Moon.");
-        if(Config.Limits.Expanded)throw new NotSupportedException(ExpandedTradeNotice);
+        bool expanded=Config.Limits.Expanded;int wrapperOffset=expanded?ExpandedTradeOffset:TradeWrapperOffset;
+        byte[] hook=expanded?ExpandedTradeHook:TradePatchedHook,wrapper=expanded?ExpandedTradeWrapper:TradePatchedWrapper;
         string codePath=TradeCodePath();
         byte[] source=File.ReadAllBytes(codePath);
         if(source.Length<TradeWrapperOffset+TradePatchedWrapper.Length)
             throw new InvalidDataException("code.bin incompleto para el parche de intercambios.");
+        if(expanded&&pk3DS.Core.Modding.UsumExpansionCode.Problem(source,(pk3DS.Core.Modding.UsumExpansionCode.Trade,wrapper)) is {} problem)
+            throw new InvalidDataException(problem+" Ningún byte fue escrito.");
         bool cleanHook=HasBytes(source,TradeHookOffset,TradeCleanHook);
-        bool patchedHook=HasBytes(source,TradeHookOffset,TradePatchedHook);
-        bool cleanWrapper=HasBytes(source,TradeWrapperOffset,new byte[12]);
-        bool patchedWrapper=HasBytes(source,TradeWrapperOffset,TradePatchedWrapper);
+        bool patchedHook=HasBytes(source,TradeHookOffset,hook);
+        bool cleanWrapper=HasBytes(source,wrapperOffset,new byte[12]);
+        bool patchedWrapper=HasBytes(source,wrapperOffset,wrapper);
         if((!cleanHook&&!patchedHook)||(!cleanWrapper&&!patchedWrapper))
             throw new InvalidDataException("Firma del hook USUM incompatible o zona code-cave ya utilizada. Ningún byte fue escrito.");
         byte[] patched=(byte[])source.Clone();
-        TradePatchedHook.CopyTo(patched,TradeHookOffset);
-        TradePatchedWrapper.CopyTo(patched,TradeWrapperOffset);
+        hook.CopyTo(patched,TradeHookOffset);
+        wrapper.CopyTo(patched,wrapperOffset);
         var data=Records();var changes=new List<BatchChange>();
         foreach(var pair in _slots.Where(k=>k.Value.File==4))
         {
@@ -226,7 +232,7 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
             new Dictionary<string,string>
             {
                 ["Scope"]="Todos los intercambios USUM",
-                ["Patch"]="TradeHook 2843F4 / Wrapper 4B9C00",
+                ["Patch"]="TradeHook 2843F4 / Wrapper "+wrapperOffset.ToString("X"),
                 ["Integrity"]="Hook original y code-cave comprobados; escritura atómica de los dos archivos"
             }){Capture=new("trades.accept-any",new System.Text.Json.Nodes.JsonObject{["Scope"]="All"}){Potential="exact"}};
     }

@@ -400,7 +400,9 @@ public static class Gen5Randomizer
             }
             else if (mode == Gen5SpeciesMode.ProgressiveBst)
             {
-                var range = options.BstRanges.FirstOrDefault(r => level >= r.MinLevel && level <= r.MaxLevel)
+                // The ranges end at 100; a few trainers of Boundless Black 2 go up to 103.
+                int covered = Math.Min(level, 100);
+                var range = options.BstRanges.FirstOrDefault(r => covered >= r.MinLevel && covered <= r.MaxLevel)
                     ?? throw new InvalidDataException("Ningún rango de BST cubre el nivel " + level + ".");
                 candidates = range.FullRandom ? pool : pool.Where(p => p.Bst >= range.MinBst && p.Bst <= range.MaxBst).ToArray();
                 if (candidates.Length == 0)

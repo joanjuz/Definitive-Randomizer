@@ -94,8 +94,33 @@ internal static class NdsProfiles
         project.ApplyGlobal(plan.Recipe,newSeeds:false);
     }
 
+    internal const string BoundlessNotice="Boundless Black 2 (beta): son las opciones del perfil de Blanco 2 aplicadas a las 1025 especies y a los datos del hack. Los niveles parten de los del propio hack, que no se han medido, y la tabla de tipos no cambia.";
+    /// <summary>The catalog family a game takes its official profiles from: Boundless Black 2 adapts those of White 2.</summary>
+    internal static string OfficialFamily(string game)=>game=="BB2"?"W2":game;
     /// <summary>The official profile of the catalog for this game, with the add-ons chosen: each DS game is a family with one document.</summary>
-    internal static OfficialSelection Select(OfficialCatalog catalog,string key,string game,IReadOnlyCollection<string> addons)=>catalog.Select(key,game,null,addons);
+    internal static OfficialSelection Select(OfficialCatalog catalog,string key,string game,IReadOnlyCollection<string> addons)=>
+        game=="BB2"?ForBoundless(catalog.Select(key,OfficialFamily(game),null,addons)):catalog.Select(key,game,null,addons);
+
+    /// <summary>
+    /// The selection of White 2 for Boundless Black 2. Those profiles only carry options, with no ids of the game, so they hold on the hack; the type
+    /// chart is the exception, since it keeps its own in code that is not changed. Operations keep their identities; the document gets its own.
+    /// </summary>
+    internal static OfficialSelection ForBoundless(OfficialSelection s)
+    {
+        static bool Kept(ProfileV2Operation o)=>o.Config["parameters"]?["Options"]?["TypeChart"]?.GetValue<string>() is null or "Keep";
+        var gone=s.Document.Operations.Where(o=>!Kept(o)).Select(o=>o.Id).ToHashSet(StringComparer.Ordinal);
+        string[] Rest(string[] ids)=>ids.Where(i=>!gone.Contains(i)).ToArray();
+        var operations=s.Document.Operations.Where(o=>!gone.Contains(o.Id)).Select(o=>o with{After=Rest(o.After),Conflicts=Rest(o.Conflicts),DependsOn=o.DependsOn is null?null:Rest(o.DependsOn) is {Length:>0} rest?rest:null}).ToArray();
+        var id=new Guid(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(s.Document.Id+"/BB2"))[..16]);
+        var document=ProfileV2.Seal(s.Document with{Id=id.ToString("D"),Description=s.Document.Description.Replace("Blanco 2","Boundless Black 2, desde el de Blanco 2",StringComparison.Ordinal),
+            Target=s.Document.Target with{Family="BB2",Games=["BB2"]},Operations=operations});
+        var selection=s.Selection.Where(i=>!gone.Contains(i)).ToArray();
+        if(selection.Length==0)throw new OfficialCatalogException("operations-empty",s.Profile.Key+" no tiene operaciones para Boundless Black 2.");
+        // An add-on with nothing left to run in this game is not offered.
+        var documentAddons=s.Entry.Addons.Where(a=>a.Operations.Any(o=>!gone.Contains(o))).Select(a=>a.Addon).ToHashSet(StringComparer.Ordinal);
+        var profile=s.Profile with{Addons=s.Profile.Addons.Where(a=>documentAddons.Contains(a.Key)||!a.Families.Contains("W2")).ToArray()};
+        return s with{Profile=profile,Document=document,Selection=selection,Addons=s.Addons.Where(documentAddons.Contains).ToArray(),Warnings=[BoundlessNotice,..s.Warnings]};
+    }
     /// <summary>A user profile with the operations an official selection runs, and only those. They keep their identities, so the same master gives the same ROM.</summary>
     internal static ProfileV2Document CopyOf(OfficialSelection s,DateTime utcNow)
     {

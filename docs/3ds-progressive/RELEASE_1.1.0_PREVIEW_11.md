@@ -17,13 +17,15 @@ Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos real
 - El programa reconoce Ultrasol y Ultraluna ampliados: 1025 especies, formas y Megas nuevas, 920 movimientos, objetos y habilidades.
 - Los randomizadores usan las generaciones 8 y 9.
 - Funcionan tus perfiles, los perfiles oficiales y el Batch por perfil.
-- Se pueden instalar los topes de nivel, los objetos persistentes, Shiny Rate, las mentas, Caramelos Raros con cantidad, Multitipo, Sistema Alfa y Disfraz.
+- Se pueden instalar los topes de nivel, los objetos persistentes, Shiny Rate, las mentas, Caramelos Raros con cantidad, Multitipo, Sistema Alfa, Disfraz, Mega Ability Sync, el recordador de movimientos, los intercambios que aceptan cualquier Pokémon y los once efectos de combate.
+- El análisis de ROM compara tu juego con el mismo mod sin randomizar.
 
 ### Boundless Black 2 (español, 1.0.9)
 
 - Se abre como un juego más de Nintendo DS, con sus 1025 especies y el tipo Hada.
-- Se pueden randomizar los salvajes, los entrenadores, los iniciales, los combates fijos, los regalos, los datos de Pokémon, las evoluciones, los intercambios, los objetos y las tiendas de Blanco 2.
-- Funcionan tus perfiles y el Batch.
+- Se pueden randomizar los salvajes, los entrenadores, los iniciales, los combates fijos, los regalos, los datos de Pokémon, las evoluciones, los intercambios, los objetos, los tutores, los combates dobles y las tiendas, también las que añade el hack.
+- Ajustes: correr sin Deportivas, captura garantizada, sin música de PS bajos, eclosión rápida y otros.
+- Funcionan tus perfiles, los diez perfiles oficiales, el Batch y el análisis de ROM.
 
 ### Perfiles de Pokémon X y Pokémon Y
 
@@ -47,8 +49,8 @@ Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos real
 ## Riesgos y limitaciones
 
 - El programa no incluye los mods. En la Expansion hay que añadir aparte el archivo de modelos.
-- **Expansion:** antes del primer cambio, usa «Integridad CRO/CRR» y reconstruye. No funcionan Mega Ability Sync, el recordador de movimientos, los intercambios que aceptan cualquier Pokémon, siete efectos de combate, el Batch clásico, los Global Template, el análisis de ROM ni la exportación al Tracker.
-- **Boundless:** no están los tutores, los combates dobles, la lista de MT, los perfiles oficiales ni las tiendas propias del hack. No se han probado la 1.1.0 ni la edición inglesa.
+- **Expansion:** antes del primer cambio, usa «Integridad CRO/CRR» y reconstruye. No funcionan el Batch clásico, los Global Template ni la exportación al Tracker.
+- **Boundless:** no se pueden cambiar la tabla de tipos ni la lista de MT, y los niveles de los perfiles oficiales no se han medido en este juego. No se han probado la 1.1.0 ni la edición inglesa.
 - Un perfil de X/Y con estas operaciones no se puede aplicar en la preview.10 ni en anteriores.
 - Los juegos sin mods generan los mismos archivos que con la preview.10.
 - Los perfiles oficiales de DS, Espada y Escudo de esta versión no funcionan en la preview.10 ni en anteriores.
