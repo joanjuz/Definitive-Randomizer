@@ -273,6 +273,8 @@ Sin ROM ni juego.
 
 `--official-batch-real <extracción> <carpeta nueva> <perfil> [complemento]` (datos reales, no CI) genera dos ROMs Trimmed con un perfil oficial, como la vista de Batch, y comprueba que son distintas, que cada una tiene su guía con el catálogo, el complemento, la semilla del lote y su número de ROM, y que la extracción no cambia. Conserva las ROMs.
 
+`--profile-apply-real <perfil> <extracción> <carpeta nueva>` (datos reales, no CI) aplica un perfil completo, una vez y con una semilla maestra nueva, sobre una copia de una extracción de X o Y, como el gestor. Comprueba que planifica, que se ejecutan todas las operaciones, que la integridad CRO/CRR queda correcta y que las mecánicas declaradas están instaladas; muestra topes, tiendas, precios de las mentas, mentas en el suelo y la huella de los objetos de campo, para comparar dos aplicaciones. La extracción solo se lee.
+
 `--profile-batch-real <extracción> <carpeta nueva>` (Batch desde un perfil; datos reales, no CI) lee la extracción sin modificarla y compara su huella de contenido e historial antes y después. Con un Global Template convertido que randomiza movimientos por el motor heredado: A genera dos ROMs Trimmed con la semilla de lote 16122026; B vuelve a generar la ROM 2 sola desde el informe de A y compara su huella de contenido; C aplica el perfil con `ProfileRunner` a otra copia con las entradas de la ROM 1 y compara su contenido. Para caber en discos pequeños, cada `.3ds` se registra y se borra antes de la siguiente reconstrucción.
 
 `--profile-v2-real <extracción verificada> <carpeta nueva>` (cierre de P1.4; datos reales, no CI) acredita Profile V2 sobre copias privadas de una extracción:
@@ -670,7 +672,7 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--xy-recipe-probe` | exactamente 5 | `<salida> <extracciones> <proyecto> <receta.json> <cantidad>`: Batch real de X/Y (rebuild) y reextracción de cada ROM; comprueba contrato, Player Level Caps sincronizado, mentas, iconos, Persistent Items, recordador, clases originales y curva. Salidas nuevas; el proyecto solo se lee. |
 | `--xy-rom-check` | exactamente 4 | `<rom.3ds> <extracción nueva> <proyecto> <receta.json>`: reextrae una ROM del Batch y aplica las mismas comprobaciones que `--xy-recipe-probe`. |
 | `--trainer-dump` | exactamente 2 |  |
-| `--xy-integration-probe` | 2 o más | `inspect` o `preview` sobre un proyecto X/Y, u `order`/`apply` con pasos `caps`, `caps-update`, `caps-remove`, `mints`, `icons`, `pi`: `order` aplica, deshace en orden inverso y compara todos los bytes; `apply` conserva el resultado. Solo copias aisladas. |
+| `--xy-integration-probe` | 2 o más | `inspect` o `preview` sobre un proyecto X/Y, u `order`/`apply` con pasos `caps`, `caps-update`, `caps-remove`, `mints`, `icons`, `pi`, `mega`, `mega-remove`: `order` aplica, deshace en orden inverso y compara todos los bytes; `apply` conserva el resultado. Solo copias aisladas. |
 | `--template-load-probe` | exactamente 3 |  |
 | `--read-field6` | 1 o más |  |
 | `--read-hm6` | 1 o más |  |

@@ -451,6 +451,8 @@ internal sealed class ProfileBatchView : UserControl
         {
             _planHeadline.Text="El lote no se puede generar:";
             foreach(var problem in p.Problems.Take(20))_planList.Children.Add(Problem("• "+problem.Message));
+            if(MintIconDownloadButton.Needed(p.Problems.Select(x=>p.Request.Profile.Operations.FirstOrDefault(o=>o.Id==x.Operation)?.Type)))
+                _planList.Children.Add(MintIconDownloadButton.Create(text=>_status.Text=text,()=>_=PlanAsync()));
             _status.Text="Plan bloqueado. Corrige los problemas y vuelve a planificar. No se ha escrito nada.";
             return;
         }

@@ -221,6 +221,11 @@ if(args.Length==1&&args[0]=="--nds-boundless-only"){NdsBoundlessChecks.Run(Check
 if(args.Length==3&&args[0]=="--nds-boundless-batch"){NdsBoundlessReal.Batch(args[1],args[2],Check,Reject);Console.WriteLine($"Completed {checks} Boundless Black 2 Batch checks on the real ROM (not in game).");return;}
 if(args.Length==3&&args[0]=="--nds-boundless-real"){NdsBoundlessReal.Run(args[1],args[2],Check);Console.WriteLine($"Completed {checks} Boundless Black 2 checks on the real ROM (not in game).");return;}
 if(args.Length==3&&args[0]=="--nds-matrix-single"){NdsMatrixProbe.Single(args[1],args[2]);return;}
+if(args.Length==4&&args[0]=="--profile-apply-real")
+{
+    await ProfileApplyReal.Run(args[1],args[2],args[3],Check);
+    Console.WriteLine($"Completed {checks} checks of a profile applied to a copy of a real extraction (not in game).");return;
+}
 if(args.Length==3&&args[0]=="--profile-batch-real")
 {
     // No TestState: the copies carry the history kept in the project, as in the application.

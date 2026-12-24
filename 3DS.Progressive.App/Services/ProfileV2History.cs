@@ -203,6 +203,13 @@ internal static class ProfileV2FromHistory
             foreach(var (sha,content) in contents)_embedded.TryAdd(sha,content);
             string[] requires=new[]{"game:"+_family.ToLowerInvariant()}.Concat(c.Capabilities).Concat(op.Requires??[]).Distinct(StringComparer.Ordinal).ToArray();
             _applied[(op.ApplicationId,op.OperationId)]=id;
+            // The bytes the author's project held are not conditions of an installer that checks the title and the files by itself (ProfilePortable).
+            if(op.Type==ProfilePortable.Integrity)preconditions.RemoveAll(p=>p.Kind is "file" or "record");
+            else if(_family=="XY"&&ProfilePortable.Admits(op.Type,config)&&preconditions.All(p=>p.Kind is "file" or "record"))
+            {
+                preconditions.Clear();config=ProfilePortable.Configuration(op.Type,config);
+                if(!requires.Contains(ProfilePortable.Capability))requires=[..requires,ProfilePortable.Capability];
+            }
             _ops.Add(new(id,op.Type,op.Algo,Title(entry,op.Type),config,rng,refs,requires,after.ToArray(),[],preconditions.ToArray(),
                 new(omissions.Count==0?"complete":"partial",omissions.Distinct().ToArray()),new(potential),"",null,cro,dependsOn.Count==0?null:dependsOn.ToArray(),inputs));
             foreach(var instance in instances??[op.InstanceId])_instances[instance]=id;

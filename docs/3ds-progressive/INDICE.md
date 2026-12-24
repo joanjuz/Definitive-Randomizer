@@ -102,6 +102,7 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 ## Contratos y formatos (consultar antes de tocar el módulo)
 
 - Megaevoluciones y habilidades en USUM (diagnóstico, investigación abierta): [MEGAS_HABILIDADES_USUM_DIAGNOSTICO.md](MEGAS_HABILIDADES_USUM_DIAGNOSTICO.md).
+- Mega Ability Sync en X/Y (experimental, sin prueba en juego): [MEGA_ABILITY_SYNC_GEN6_XY.md](MEGA_ABILITY_SYNC_GEN6_XY.md).
 - Mega Ability Sync en USUM (habilidad de las megaevoluciones entre dos juegos; confirmado en un combate real el 13/11/2026 con el parche en los dos): [MEGA_ABILITY_SYNC_USUM.md](MEGA_ABILITY_SYNC_USUM.md).
 - Compatibilidad con mods (Pokémon USUM Expansion y Boundless Black 2; beta, pendiente de prueba en juego): [COMPATIBILIDAD_CON_MODS.md](COMPATIBILIDAD_CON_MODS.md).
 - Capacidades de parches (informe de solo lectura): [CAPACIDADES_DE_PARCHES.md](CAPACIDADES_DE_PARCHES.md).

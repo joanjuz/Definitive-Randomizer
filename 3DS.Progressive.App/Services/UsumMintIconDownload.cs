@@ -13,13 +13,13 @@ internal static class UsumMintIconDownload
     /// </summary>
     internal static IReadOnlyList<byte[]> LoadLocal(string cache,IReadOnlyList<UsumMintIconSource>? sources=null)
     {
-        if(!Directory.Exists(cache))throw new FileNotFoundException("No hay iconos locales de mentas («"+UsumMintIconSources.Commit[..12]+"»). Descárgalos desde el editor de iconos: un perfil nunca los descarga.");
+        if(!Directory.Exists(cache))throw new FileNotFoundException("No hay iconos locales de mentas («"+UsumMintIconSources.Commit[..12]+"»). Descárgalos con «Descargar iconos de mentas» o desmarca este paso: un perfil nunca los descarga solo.");
         if((File.GetAttributes(cache)&FileAttributes.ReparsePoint)!=0)throw new IOException("La carpeta local de iconos de mentas no puede ser un enlace.");
         var textures=new List<byte[]>();
         foreach(var source in sources??UsumMintIconSources.All)
         {
             string path=Path.Combine(cache,source.Slug+".png");
-            if(!File.Exists(path))throw new FileNotFoundException("Falta el icono local «"+source.Slug+"». Descárgalo desde el editor de iconos: un perfil nunca lo descarga.");
+            if(!File.Exists(path))throw new FileNotFoundException("Falta el icono local «"+source.Slug+"». Descárgalo con «Descargar iconos de mentas» o desmarca este paso: un perfil nunca lo descarga solo.");
             if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new IOException("El icono local «"+source.Slug+"» no puede ser un enlace.");
             if(new FileInfo(path).Length>262144)throw new InvalidDataException("El icono local «"+source.Slug+"» excede el tamaño permitido.");
             byte[] png=File.ReadAllBytes(path);

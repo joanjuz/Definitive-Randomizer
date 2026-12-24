@@ -71,7 +71,7 @@ internal sealed class ProfileOperationRegistry
             ["patch.catch-zones"]=["XY","ORAS"],["patch.mega-unlock"]=["USUM"],["patch.trainer-classes"]=["XY"],["patch.rare-candy"]=["ORAS","USUM"],
             ["patch.disguise"]=["USUM"],["analysis.values"]=["XY","ORAS","SM","USUM"],["patch.multitype"]=["USUM"],
             // P1.4-D4-C: the families of the installers (Player Level Caps and the mints: X/Y and USUM; the icons and Persistent Items above).
-            ["patch.player-level-caps"]=["XY","USUM"],["patch.nature-mints"]=["XY","USUM"],["patch.alpha-system"]=["USUM"],["patch.mega-ability-sync"]=["USUM"],
+            ["patch.player-level-caps"]=["XY","USUM"],["patch.nature-mints"]=["XY","USUM"],["patch.alpha-system"]=["USUM"],["patch.mega-ability-sync"]=["XY","USUM"],
         };
         // Highest potential capacity per type (HISTORIAL_V3_MATRIZ.md). Random types are «seeded» unless the matrix says otherwise.
         var potential=new Dictionary<string,string>(StringComparer.Ordinal){["moves.randomize"]="exact"};

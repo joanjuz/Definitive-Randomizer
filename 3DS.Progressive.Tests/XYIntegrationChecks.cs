@@ -81,6 +81,55 @@ internal static class XYIntegrationChecks
         check(Gen6XYPlayerCapsPatch.Inspect(installed, bridged, extended, out var all) == Gen6XYPlayerCapsPatch.State.Installed && all!.SequenceEqual(caps)
             && Gen6XYPlayerCapsPatch.Inspect(installed, battle, extended, out _) == Gen6XYPlayerCapsPatch.State.Partial, "XYCaps_ThreeResourcesMustAgree");
 
+        // Mega Ability Sync: the five calls, the block and the segment size, all or none, with or without the caps bridge.
+        byte[] syncless = Battle(); foreach (var s in Gen6MegaAbilitySyncPatch.Sites) Put(syncless, s.At, s.Original);
+        byte[] capsOnly = (byte[])syncless.Clone(); bridged.AsSpan(Gen6XYPlayerCapsPatch.Bridge, Gen6XYPlayerCapsPatch.BridgeSize).CopyTo(capsOnly.AsSpan(Gen6XYPlayerCapsPatch.Bridge));
+        Put(capsOnly, Gen6XYPlayerCapsPatch.BattleHook, Gen6XYPlayerCapsPatch.Bl(Gen6XYPlayerCapsPatch.BattleHook, Gen6XYPlayerCapsPatch.Bridge)); Put(capsOnly, 0xDC010, Gen6XYPlayerCapsPatch.TextSizeInstalled);
+        byte[] Sync(byte[] source)
+        {
+            // The hash rebuild needs a real module; the bytes of the patch are the ones Patch writes.
+            var cro = (byte[])source.Clone(); foreach (var s in Gen6MegaAbilitySyncPatch.Sites) Put(cro, s.At, Gen6XYPlayerCapsPatch.Bl(s.At, s.Target));
+            for (int i = 0; i < Gen6MegaAbilitySyncPatch.Words.Count; i++) Put(cro, Gen6MegaAbilitySyncPatch.Base + 4 * i, Gen6MegaAbilitySyncPatch.Words[i]);
+            Put(cro, 0xDC010, Gen6MegaAbilitySyncPatch.TextSize); return cro;
+        }
+        foreach (var (name, original) in new[] { ("WithoutCaps", syncless), ("WithCaps", capsOnly) })
+        {
+            byte[] synced6 = Sync(original);
+            check(Gen6MegaAbilitySyncPatch.Inspect(original) == Gen6MegaAbilitySyncPatch.State.Original && Gen6MegaAbilitySyncPatch.Inspect(synced6) == Gen6MegaAbilitySyncPatch.State.Installed
+                && Gen6MegaAbilitySyncPatch.Revert(synced6).AsSpan().SequenceEqual(original) && ReferenceEquals(Gen6MegaAbilitySyncPatch.Revert(original), original), "XYMegaSync_RevertRestoresEveryByte" + name);
+            check(Gen6XYPlayerCapsPatch.InspectBattle(synced6) == Gen6XYPlayerCapsPatch.InspectBattle(original) && Gen6XYPlayerCapsPatch.RevertBattleIfInstalled(Gen6MegaAbilitySyncPatch.Revert(synced6)).AsSpan().SequenceEqual(syncless),
+                "XYMegaSync_CapsAreReadUnderIt" + name);
+            var half6 = (byte[])synced6.Clone(); Put(half6, Gen6MegaAbilitySyncPatch.Sites[2].At, Gen6MegaAbilitySyncPatch.Sites[2].Original);
+            var touched = (byte[])synced6.Clone(); touched[Gen6MegaAbilitySyncPatch.Base + 40] ^= 1;
+            check(Gen6MegaAbilitySyncPatch.Inspect(half6) == Gen6MegaAbilitySyncPatch.State.Partial && Gen6MegaAbilitySyncPatch.Inspect(touched) == Gen6MegaAbilitySyncPatch.State.Partial
+                && ReferenceEquals(Gen6MegaAbilitySyncPatch.Revert(touched), touched), "XYMegaSync_AMixtureIsPartialAndNeverReverted" + name);
+        }
+        var alien = (byte[])syncless.Clone(); Put(alien, Gen6MegaAbilitySyncPatch.Sites[0].At, 0xE1A00000);
+        reject(() => Gen6MegaAbilitySyncPatch.Inspect(alien), "XYMegaSync_UnknownInstructionAtACallRejected");
+        check(Gen6MegaAbilitySyncPatch.Base >= Gen6XYPlayerCapsPatch.Bridge + Gen6XYPlayerCapsPatch.BridgeSize && Gen6MegaAbilitySyncPatch.Base + Gen6MegaAbilitySyncPatch.Size <= Gen6MegaAbilitySyncPatch.PaddingEnd,
+            "XYMegaSync_BlockLiesBetweenTheBridgeAndTheSegmentEnd");
+
+        // Portable native operations: X and Y only, no conditions, and only the installers (or shops that only append items).
+        ProfileV2Operation Op(string type, JsonObject config, params string[] requires) => new("op", type, "", type, config, new(ProfileOperationRegistry.RngNone), [], requires, [], [], [], null!, null!, "");
+        var shop = new JsonObject { ["ManualBeforeRules"] = new JsonObject { ["Edits"] = new JsonArray(new JsonObject { ["Field"] = "AddSlot" }) } };
+        var editedShop = new JsonObject { ["ManualBeforeRules"] = new JsonObject { ["Edits"] = new JsonArray(new JsonObject { ["Field"] = "AddSlot" }, new JsonObject { ["Field"] = "Item 3" }) } };
+        const string portable = ProfilePortable.Capability;
+        check(new[] { "patch.catch-zones", "patch.player-level-caps", "patch.nature-mints", "patch.nature-mints-icons", "patch.persistent-items", "patch.mega-ability-sync" }
+            .All(t => ProfilePortable.Unconditional(Op(t, [], portable)) && !ProfilePortable.Unconditional(Op(t, []))), "XYPortable_InstallersNeedTheDeclaration");
+        check(ProfilePortable.Unconditional(Op("shops.randomize", shop, portable)) && !ProfilePortable.Admits("shops.randomize", editedShop) && !ProfilePortable.Admits("shops.randomize", [])
+            && !ProfilePortable.Admits("patch.shiny-rate", []), "XYPortable_OnlyShopsThatAppendItems");
+        check(ProfilePortable.Unconditional(Op("patch.cro-integrity", [])), "XYPortable_TheCroRepairNeverHasByteConditions");
+        check(ProfilePortable.Problem(Op("patch.catch-zones", [], portable), "XY") is null && ProfilePortable.Problem(Op("patch.catch-zones", [], portable), "ORAS") is not null
+            && ProfilePortable.Problem(Op("patch.shiny-rate", [], portable), "XY") is not null, "XYPortable_OnlyXY");
+        var bound = new JsonObject { ["Parameters"] = new JsonObject { ["Enable"] = "1", ["TitleId"] = "0004000000055D00", ["SourceSHA256"] = "A", ["ResultSHA256"] = "B" } };
+        check(ProfilePortable.Configuration("patch.persistent-items", bound)["Parameters"]!.ToJsonString() == "{\"Enable\":\"1\"}" && bound["Parameters"]!.AsObject().Count == 4, "XYPortable_DropsTheTitleAndTheBytes");
+        // The root folders have two names (this application's extraction and other tools'): one resource.
+        var there = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ExtractedRomFS/a/1/1/8", "ExtractedExeFS/.code.bin" };
+        string Found(string name) => ProjectFileNames.Resolve(name, f => there.Contains(f.Replace('\\', '/'))).Replace('\\', '/');
+        check(Found("RomFS/a/1/1/8") == "ExtractedRomFS/a/1/1/8" && Found("ExeFS/code.bin") == "ExtractedExeFS/.code.bin"
+            && Found("RomFS/a/9/9/9") == "RomFS/a/9/9/9" && ProjectFileNames.Same("RomFS/a/1/1/8", "ExtractedRomFS/a/1/1/8")
+            && !ProjectFileNames.Same("RomFS/a/1/1/8", "ExtractedRomFS/a/1/1/9") && ProjectFileNames.Identity("ExtractedExeFS\\.code.bin") == ProjectFileNames.Identity("ExeFS/code.bin"), "XYPortable_ExtractionFolderNamesAreOneResource");
+
         // Friendship evolution thresholds: typed immediate only.
         var friendship = (byte[])code.Clone(); Put(friendship, Gen6MintRuntimeDependencies.FriendshipThresholds[1], 0xE3500064);
         check(Gen6MintRuntimeDependencies.NormalizeFriendshipThresholds(friendship).AsSpan().SequenceEqual(code) && ReferenceEquals(Gen6MintRuntimeDependencies.NormalizeFriendshipThresholds(code), code),

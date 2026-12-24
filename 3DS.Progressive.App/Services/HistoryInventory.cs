@@ -35,6 +35,7 @@ internal static class HistoryInventory
         Of("GameFieldItems6Service",Capture.Complete,"field-items.randomize","record.edit"),
         Of("GameFieldItemsService",Capture.Complete,"field-items.randomize","record.edit"),
         Of("GameGarcShuffleService",Capture.Local,"garc.shuffle"),
+        Of("GameGen6MegaAbilitySyncService",Capture.Complete,"patch.mega-ability-sync"),
         Of("GameGen6PersistentItemsService",Capture.Complete,"patch.persistent-items"),
         Of("GameIconService",Capture.Local,"resource.replace"),
         Of("GameLevelUpService",Capture.Complete,"level-up-moves.randomize","level-up-moves.metronome","record.edit"),

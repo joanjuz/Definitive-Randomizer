@@ -400,6 +400,7 @@ public partial class MainWindow : Window
                 "Items"=>CreateEditor(CurrentItemEditor()),
                 "PersistentItems" when _session.GameConfiguration.USUM=>CreateEditor(new GamePersistentItemsService(_session)),
                 "PersistentItems" when _session.GameConfiguration.XY=>new Gen6PersistentItemsView(_session),
+                "MegaAbilitySync" when _session.GameConfiguration.XY=>CreateEditor(new GameGen6MegaAbilitySyncService(_session)),
                 "MegaAbilitySync" when _session.GameConfiguration.USUM=>CreateEditor(new GameMegaAbilitySyncService(_session)),
                 "DisguiseUnlock" when _session.GameConfiguration.USUM=>CreateEditor(new GameDisguiseUnlockService(_session)),
                 "RksUnlock" when _session.GameConfiguration.USUM=>CreateEditor(new GameRksUnlockService(_session)),

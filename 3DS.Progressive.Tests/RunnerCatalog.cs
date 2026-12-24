@@ -49,6 +49,7 @@ internal static class RunnerCatalog
         new("--official-catalog-author","<salida nueva> <trabajo nuevo> <X> <Y> <OR> <AS> <Sol> <Luna> <US> <UM> [relearner] (extracciones limpias, solo lectura)",RunnerCategory.Real,false),
         new("--official-catalog-evidence","<catálogo> <trabajo nuevo> <X> <Y> <OR> <AS> <Sol> <Luna> <US> <UM> [<capturados>]",RunnerCategory.Real,false),
         new("--official-catalog-manager","<trabajo nuevo> <X> <OR> <Sol> <UM>, o los ocho títulos X Y OR AS Sol Luna US UM (extracciones limpias, solo lectura)",RunnerCategory.Real,false),
+        new("--profile-apply-real","<perfil .drprofile.json> <extracción 3DS (solo lectura)> <carpeta nueva>",RunnerCategory.Real,false),
         new("--official-batch-real","<extracción 3DS (solo lectura)> <carpeta nueva de salida> <perfil> [complemento]",RunnerCategory.Real,false),
         new("--official-catalog-relearner","<trabajo nuevo> <US> <UM> (extracciones limpias, solo lectura)",RunnerCategory.Real,false),
         new("--profile-migration-real","<carpeta nueva de trabajo> <proyecto, Global Template, perfil o historial exportado>…",RunnerCategory.Real,false),

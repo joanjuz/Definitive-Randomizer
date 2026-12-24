@@ -950,6 +950,8 @@ internal sealed class ProfileManagerView : UserControl
             _planHeadline.Text=plan.Units.Count==0&&plan.Problems.Count==0?"No hay nada que aplicar.":$"Bloqueado: {plan.Problems.Count} motivos impiden aplicar esta selección.";
             foreach(var p in plan.Problems.Take(30))_planList.Children.Add(Problem("• "+Title(p.Operation)+p.Message+" ("+p.Code+")"));
             if(plan.Problems.Count>30)_planList.Children.Add(Soft($"• … y {plan.Problems.Count-30} más.",0,2));
+            if(MintIconDownloadButton.Needed(plan.Problems.Select(p=>plan.Document.Operations.FirstOrDefault(o=>o.Id==p.Operation)?.Type)))
+                _planList.Children.Add(MintIconDownloadButton.Create(text=>_status.Text=text,MakePlan));
             if(plan.Problems.Any(p=>p.Operation is not null))_planList.Children.Add(Soft("Puedes desmarcar en «Operaciones» lo que no se puede aplicar y planificar de nuevo.",0,6));
         }
         foreach(string n in plan.Notes.Distinct().Take(12))_planList.Children.Add(Soft("• "+n,0,2));

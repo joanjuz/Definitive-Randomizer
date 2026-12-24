@@ -99,6 +99,8 @@ internal static class Gen6XYPlayerCapsPatch
     internal static State InspectBattle(byte[] cro)
     {
         Need(cro.Length >= Bridge + BridgeSize && cro.Length > BattleHook + 4, "DllBattle.cro truncado.");
+        // Mega Ability Sync lies after the bridge and widens the same segment: the caps are judged on the module without it.
+        if (cro.Length >= Gen6MegaAbilitySyncPatch.PaddingEnd) cro = Gen6MegaAbilitySyncPatch.Revert(cro);
         int size = SegmentSizeAt(cro);
         uint hook = Word(cro, BattleHook), text = Word(cro, size);
         bool bridgeEmpty = cro.AsSpan(Bridge, BridgeSize).IndexOfAnyExcept((byte)0) < 0;
@@ -140,9 +142,11 @@ internal static class Gen6XYPlayerCapsPatch
         return result;
     }
 
-    /// <summary>Restores the original EXP comparison, bridge space and segment size (CRO hashes are not rebuilt).</summary>
+    /// <summary>Restores the original EXP comparison, bridge space and segment size (CRO hashes are not rebuilt). Mega Ability Sync is left out: the
+    /// installer puts it back.</summary>
     internal static byte[] NormalizeBattle(byte[] cro)
     {
+        cro = Gen6MegaAbilitySyncPatch.Revert(cro);
         var state = InspectBattle(cro);
         Need(state != State.Partial, "Player Level Caps X/Y parcialmente instalado en DllBattle.cro; deshazlo desde el historial.");
         if (state == State.Original) return cro;

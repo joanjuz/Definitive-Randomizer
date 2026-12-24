@@ -353,6 +353,11 @@ internal static class ProfileRunner
                     if(!session.GameConfiguration.Limits.Expanded)Problem("requirement-unmet",op.Id,"El perfil se creó en un juego ampliado con USUM Expansion (especies 808 a 1025) y este proyecto no la tiene.");
                     continue;
                 }
+                if(requirement==ProfilePortable.Capability)
+                {
+                    if(ProfilePortable.Problem(op,target.Family) is {} unportable)Problem("requirement-unmet",op.Id,unportable);
+                    continue;
+                }
                 // Delegated only when the recipe itself enforces it when it runs (installer, or a policy that refuses without the patch).
                 if(ProfileV2Legacy.IsLegacyType(op.Type)&&Enforced(op) is {} enforced&&enforced.Contains(requirement))
                 {notes.Add(op.Title+": «"+requirement+"» lo impone la propia receta al ejecutarse.");continue;}
@@ -434,7 +439,8 @@ internal static class ProfileRunner
             bool Untouched(string relative)=>units.Take(u).All(prior=>prior.Operations.All(o=>prior.Executor.MayWrite(o,session) is {} w&&!w.Any(x=>ProjectFileNames.Same(x,relative))));
             foreach(var op in unit.Operations)
             {
-                foreach(var p in op.Preconditions)
+                // The CRO/CRR repair has no conditions on bytes: profiles made before ProfilePortable still carry the ones of their author.
+                foreach(var p in op.Preconditions.Where(p=>op.Type!=ProfilePortable.Integrity||p.Kind=="operation"))
                 {
                     if(p.Kind=="operation")
                     {
@@ -843,11 +849,33 @@ internal static class ProjectFileNames
     internal static bool IsCode(string relative)=>Path.GetFileName(relative) is {} name&&(name.Equals("code.bin",StringComparison.OrdinalIgnoreCase)||name.Equals(".code.bin",StringComparison.OrdinalIgnoreCase));
     private static string Other(string relative)=>Path.Combine(Path.GetDirectoryName(relative)??"",Path.GetFileName(relative).StartsWith('.')?"code.bin":".code.bin");
     /// <summary>The name <paramref name="relative"/> has where <paramref name="has"/> says it exists, or itself.</summary>
-    internal static string Resolve(string relative,Func<string,bool> has)=>has(relative)||!IsCode(relative)||!has(Other(relative))?relative:Other(relative);
-    internal static bool Same(string a,string b)=>string.Equals(a,b,StringComparison.OrdinalIgnoreCase)||
-        IsCode(a)&&IsCode(b)&&string.Equals(Path.GetDirectoryName(a),Path.GetDirectoryName(b),StringComparison.OrdinalIgnoreCase);
+    internal static string Resolve(string relative,Func<string,bool> has)
+    {
+        if(has(relative))return relative;
+        string moved=Moved(relative);
+        foreach(string name in new[]{IsCode(relative)?Other(relative):relative,moved,IsCode(moved)?Other(moved):moved})if(name!=relative&&has(name))return name;
+        return relative;
+    }
+    private const string Extracted="Extracted";
+    /// <summary>
+    /// The same file under the other name of its root folder: an extraction made by this application has «RomFS» and «ExeFS», and one made with
+    /// other tools «ExtractedRomFS» and «ExtractedExeFS». They are the same resource, so a profile made on one applies on the other.
+    /// </summary>
+    private static string Moved(string relative)
+    {
+        int end=relative.IndexOfAny(['/','\\']);if(end<=0)return relative;
+        string folder=relative[..end],rest=relative[end..];
+        return folder.Equals("RomFS",StringComparison.OrdinalIgnoreCase)||folder.Equals("ExeFS",StringComparison.OrdinalIgnoreCase)?Extracted+folder+rest:Stock(relative);
+    }
+    private static string Stock(string relative)=>new[]{"ExtractedRomFS","ExtractedExeFS"}.Any(f=>relative.Length>f.Length&&relative[f.Length] is '/' or '\\'&&relative.StartsWith(f,StringComparison.OrdinalIgnoreCase))?relative[Extracted.Length..]:relative;
+    internal static bool Same(string a,string b)
+    {
+        (a,b)=(Stock(a),Stock(b));
+        return string.Equals(a,b,StringComparison.OrdinalIgnoreCase)||
+            IsCode(a)&&IsCode(b)&&string.Equals(Path.GetDirectoryName(a),Path.GetDirectoryName(b),StringComparison.OrdinalIgnoreCase);
+    }
     /// <summary>A reference name with the resource's identity: for comparing references from different projects.</summary>
-    internal static string Identity(string reference)=>reference.Replace('\\','/').Replace("/.code.bin","/code.bin",StringComparison.OrdinalIgnoreCase);
+    internal static string Identity(string reference)=>Stock(reference).Replace('\\','/').Replace("/.code.bin","/code.bin",StringComparison.OrdinalIgnoreCase);
 }
 
 internal sealed class ProfileStage:IProfileFiles,IDisposable

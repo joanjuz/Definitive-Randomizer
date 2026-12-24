@@ -192,7 +192,19 @@ internal sealed class SystemsView : UserControl
             var classes=Card("Clases de entrenador · X/Y","Recupera las clases originales sin volver a randomizar los equipos.","Solo cambia la clase; con vista previa e historial.","trdata");
             AddButton((StackPanel)classes.Child,"Restaurar clases de entrenador",()=>_navigate("TrainerClassesXY"));stack.Children.Add(classes);
         }
-        if(ProjectFeatureAvailability.Supports(_project,"MegaAbilitySync"))
+        if(_project.GameConfiguration.XY)
+        {
+            var (available,_,text)=GameGen6MegaAbilitySyncService.InspectProject(_project);
+            var sync=Card("Mega Ability Sync · X/Y",
+                "En combates entre dos juegos de Pokémon X / Pokémon Y, cada megaevolución usa la habilidad del juego de su dueño. Los dos jugadores deben tenerlo instalado.",
+                "Si solo uno lo tiene, los dos juegos se comportan como el original, sin aviso en pantalla. No cambia los combates sin conexión. Convive con Player Level Caps, Persistent Items y las mentas. Se instala o retira en el editor, con vista previa e historial; después hay que reconstruir la ROM. Comprobado en emulación de sus rutinas; falta la prueba en juego.","DllBattle.cro");
+            sync.Name="MegaAbilitySyncXYCard";
+            var syncBox=(StackPanel)sync.Child;var status=new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,8)};
+            status.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");System.Windows.Automation.AutomationProperties.SetName(status,"Estado de Mega Ability Sync: "+text);
+            syncBox.Children.Insert(Math.Min(2,syncBox.Children.Count),status);
+            AddButton(syncBox,"Abrir Mega Ability Sync",()=>_navigate("MegaAbilitySync")).IsEnabled=available;stack.Children.Add(sync);
+        }
+        if(_project.GameConfiguration.USUM)
         {
             // Own card (USUM only): the state is read without writing; install, update and removal stay in the editor with its checks and history.
             var (syncState,syncText)=GameMegaAbilitySyncService.InspectProject(_project);

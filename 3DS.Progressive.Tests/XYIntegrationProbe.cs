@@ -77,6 +77,15 @@ internal static class XYIntegrationProbe
                 outer(GameGen6PersistentItemsService.Inspect(Open(root)).Allowed, "Persistent Items installed and still admissible");
                 break;
             }
+            case "mega" or "mega-remove":
+            {
+                bool on = step == "mega"; var service = new GameGen6MegaAbilitySyncService(Open(root));
+                service.Apply(service.Preview(new Dictionary<string, int> { ["Enable"] = on ? 1 : 0 }, [1]));
+                var state = GameGen6MegaAbilitySyncService.InspectProject(Open(root));
+                outer(state.Available && state.Installed == on, "Mega Ability Sync " + (on ? "installed" : "removed") + ": " + state.Text);
+                outer(new GameCroIntegrityService(Open(root)).Preview(true).Changes.Count == 0, "CRO hashes and static.crr right after " + step);
+                break;
+            }
             case "classes":
             {
                 // Scramble the class of every third trainer (replacing the file, never writing through a hard link),

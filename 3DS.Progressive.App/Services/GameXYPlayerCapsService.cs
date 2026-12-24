@@ -88,6 +88,7 @@ internal sealed class GameXYPlayerCapsService(GameProjectSession project)
             battle = Gen6XYPlayerCapsPatch.PatchBattle(battle);
             ex = Gen6XYPlayerCapsPatch.PatchExheader(ex, true);
         }
+        if (Gen6MegaAbilitySyncPatch.IsInstalled(s.Current["cro:DllBattle.cro"])) battle = Gen6MegaAbilitySyncPatch.Patch(battle, true);
         byte[] ncch = ex.AsSpan().SequenceEqual(s.Current["exheader"]) ? s.Current["ncch"] : Gen6XYPlayerCapsPatch.RehashHeader(s.Current["ncch"], s.Current["exheader"], ex);
         var desired = new Dictionary<string, byte[]>(StringComparer.Ordinal) { ["code"] = code, ["exheader"] = ex, ["ncch"] = ncch };
         var croKeys = s.Paths.Keys.Where(k => k.StartsWith("cro:", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToArray();

@@ -18,8 +18,8 @@ internal static class Gen6PersistentItemsPatcher
     private static void Set(byte[] data, int at, uint word) => BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(at), word);
     internal static string Shape(byte[] source)
     {
-        // Player Level Caps owns the EXP bridge; its exact installed form is the original shape for this contract.
-        byte[] data = (byte[])Gen6XYPlayerCapsPatch.RevertBattleIfInstalled(source).Clone();
+        // Player Level Caps owns the EXP bridge and Mega Ability Sync its block; their exact installed forms are the original shape for this contract.
+        byte[] data = (byte[])Gen6XYPlayerCapsPatch.RevertBattleIfInstalled(Gen6MegaAbilitySyncPatch.Revert(source)).Clone();
         data.AsSpan(0, 0x80).Clear(); data.AsSpan(TypeChart, 324).Clear();
         Set(data, Gate, 0x1A000020); Set(data, Restore, 0x0A000025); data[KingShield + 4] = 0xFE;
         return Convert.ToHexString(SHA256.HashData(data));
