@@ -27,6 +27,13 @@ internal static class ProfileBatchReal
         NativeMasterBatchBridge.Capture(template,new MasterBatchState(BatchAction.MoveRandomize,new(){MoveTypes=true},0),session.Generation);
         template.SetSection("Actions",new JsonArray(new JsonObject{["Id"]="moves.randomize",["Parameters"]=new JsonObject()}));
         var profile=ProfileLibrary.Import(System.Text.Encoding.UTF8.GetBytes(template.ToJson()),session.GameName,DateTime.UtcNow,"movimientos-real").Document;
+        // A Global Template is not for a game enlarged with USUM Expansion: refused at planning, and the batch runs with an adapted official profile.
+        if(session.GameConfiguration.Limits.Expanded)
+        {
+            var refused=ProfileRunner.Plan(profile,session,new(){Rom=0,LegacyDraw=1});
+            check(!refused.Executable&&refused.Problems.Any(p=>p.Message.Contains(BatchRomExecution.ExpandedNotice,StringComparison.Ordinal)),"Real_GlobalTemplateIsRefusedWhenPlanning "+string.Join(" | ",refused.Problems.Select(p=>p.Message)));
+            profile=OfficialCatalogResources.Current.Catalog!.Select("OF-08",session,[]).Document;
+        }
         var batch=new ProfileBatch(session);
         var clock=System.Diagnostics.Stopwatch.StartNew();
         void Progress(ProfileBatchProgress p){if(p.Stage!="Aplicación"||p.RomPercent>=68)Console.WriteLine($"  [{clock.Elapsed:mm\\:ss}] ROM {p.Number:00} · {p.Stage} · {p.Detail} · {p.OverallPercent:0}%");}
@@ -53,7 +60,7 @@ internal static class ProfileBatchReal
         ProfileBatch.CopyProject(session,copy,ProfileBatch.Origin(session));
         var individual=ProfileBatch.OpenCopy(session,copy);
         var rom1=plan.Roms[0];
-        var single=ProfileRunner.Plan(profile,individual,new(){Rom=0,LegacyDraw=rom1.LegacyDraw});
+        var single=ProfileRunner.Plan(rom1.Document,individual,new(){Rom=0,LegacyDraw=rom1.LegacyDraw,Master=session.GameConfiguration.Limits.Expanded?plan.Master:null});
         check(single.Executable,"Real_IndividualPlanIsExecutable");
         await ProfileRunner.ExecuteAsync(single,individual);
         string content=ProfileBatch.ContentSha256(GlobalTemplateApplication.Snapshot(individual));
