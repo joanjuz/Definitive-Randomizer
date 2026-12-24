@@ -624,10 +624,19 @@ public static class Gen5Randomizer
         && item is not (>= 120 and <= 133) and not (>= 328 and <= 425) and not (>= 428 and <= 503) and not (>= 505 and <= 536)
         and not 574 and not 578 and not 579 and not 616 and not 617 and not (>= 618 and <= 620) and not (>= 621);
 
+    /// <summary>Items a romhack has; null for the original games, whose results do not change.</summary>
+    private static Func<int, bool>? ExistingItems(Gen5Data data)
+    {
+        if (!data.Profile.EnlargedLists)
+            return null;
+        var names = data.Text(data.Profile.ItemNamesText);
+        return i => i < names.Count && names[i].Trim(' ', '-', '?').Length > 0;
+    }
+
     private static void ShuffleFieldItems(Gen5Data data, Gen5RandomizerOptions options, Func<string, Narc> work, List<Gen5Change> changes)
     {
         var slots = data.FieldItems().Where((s, i) => IsMovableItem(s.Item) && options.InScope(i)).ToArray();
-        int[] items = NdsItemPools.Field(options, 5, data.Profile.Sequel, slots.Select(s => s.Item).ToArray());
+        int[] items = NdsItemPools.Field(options, 5, data.Profile.Sequel, slots.Select(s => s.Item).ToArray(), ExistingItems(data));
         var scripts = work(Gen5Profile.Scripts);
         for (int i = 0; i < slots.Length; i++)
         {
@@ -648,7 +657,7 @@ public static class Gen5Randomizer
                 for (int i = 0; i < shops[shop].Count; i++)
                     if (IsMovableItem(shops[shop][i]))
                         slots.Add((shop, i, shops[shop][i]));
-        int[] items = NdsItemPools.Shops(options, 5, data.Profile.Sequel, slots.Select(s => s.Item).ToArray(), slots.Select(s => s.Shop).ToArray());
+        int[] items = NdsItemPools.Shops(options, 5, data.Profile.Sequel, slots.Select(s => s.Item).ToArray(), slots.Select(s => s.Shop).ToArray(), ExistingItems(data));
         // Sequels keep one list per file of the shop NARC; Black/White keep them all in one overlay.
         byte[]? overlay = profile.ShopOverlay >= 0 ? data.ShopOverlay() : null;
         var narc = overlay is null ? work(Gen5Profile.ShopItems) : null;

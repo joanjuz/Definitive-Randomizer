@@ -22,6 +22,7 @@ El programa no incluye archivos de estos mods: los pone el usuario. Los juegos s
 
 - 1025 especies, sus formas y Megas, 920 movimientos, 1023 objetos y habilidades nuevas en los editores.
 - Generaciones 8 y 9 en salvajes, entrenadores, estáticos y evoluciones. Los huecos sin datos no entran en los sorteos.
+- Las habilidades que solo funcionan en su propia especie (Cara de Hielo, Cambio Heroico, Tragamisil, Modo Daruma y otras) no se sortean. Multitipo, Sistema Alfa y Disfraz sí, porque hay parches para usarlas en cualquiera.
 - Los perfiles oficiales. Se adaptan al elegirlos: añaden las generaciones 8 y 9 y conservan todas sus operaciones. El mod no cambia los entrenadores ni los encuentros, así que los niveles y topes medidos siguen valiendo.
 - Perfiles propios y Batch por perfil. Un perfil creado aquí no se aplica a un USUM normal, y lo explica.
 - Análisis de ROM: compara tu juego con el mismo mod sin randomizar. Como el mod se actualiza a menudo, no hay huellas para reconocer una copia limpia: la eliges y confirmas tú.
@@ -56,6 +57,8 @@ Abre la ROM `.nds` en el apartado de Nintendo DS. La original no se modifica: el
 - Las 1025 especies, con filtros por generación de la 1 a la 9, legendarios y singulares. El hack usa su propia numeración interna y el programa la traduce.
 - Salvajes, entrenadores, iniciales, movimientos por nivel, movimientos huevo, evoluciones, estadísticas, tipos (con Hada), habilidades, compatibilidad de MT, intercambios, objetos del suelo y tutores.
 - Las tiendas de Blanco 2 y las propias del hack. Al randomizar quedan como están las que venden MT, megapiedras, mentas u objetos con precio propio; a mano se pueden editar todas.
+- Las habilidades por encima de la 255 llevan la marca que el hack exige para leerlas. Una ROM randomizada con un paquete de prueba anterior no la tiene y muestra otras habilidades, entre ellas Superguarda: hay que volver a randomizarla desde la original.
+- «Permitir MO» y la compatibilidad de MT por tipo usan la lista de MT real del hack.
 - Combates dobles.
 - 126 combates fijos, regalos, huevos y fósiles, incluidos los que añade el hack. Se localizan por las instrucciones del guion, no por posiciones fijas.
 - Perfiles propios y Batch. No se mezclan con los de Blanco 2.
@@ -86,5 +89,8 @@ Se comprueban los nombres de varias especies antes de abrir. Una versión que la
 - `NdsSpeciesSet` traduce los ID internos de un juego de DS a su número de Pokédex.
 - `NdsScriptStatics` localiza los combates y regalos de un hack de Blanco 2 por sus instrucciones.
 - `UsumExpansionCode` reparte entre las rutinas propias el hueco que deja el mod en `code.bin`; `LegacyCroLayout` sigue el desplazamiento de las tablas de `Battle.cro`.
-- El pie BLZ de los overlays de Boundless lleva más relleno del habitual; el lector respeta el tamaño que declara.
+- El pie BLZ de los overlays y del ARM9 de Boundless lleva más relleno del habitual; el lector respeta el tamaño que declara.
+- Habilidades de Boundless: byte bajo en `0x18`–`0x1A` y alto en `0x35`–`0x37` de cada fila. El juego solo suma el alto si `0x39`–`0x3B` valen `42 32 01`; sin la marca, la 281 se lee como la 25.
+- La lista de MT de Boundless está en el ARM9 comprimido, y su comienzo se repite en otro sitio: solo vale la que tiene todos los movimientos distintos y existentes.
+- «Hazte con todos» y «Usar todas las especies antes de repetir» van antes que la fuerza por nivel y el tema de tipo, igual que en los demás juegos de DS.
 - Pruebas: `--usum-expansion-only`, `--nds-boundless-only` y las sondas reales de [RUNNER_PRUEBAS.md](RUNNER_PRUEBAS.md).

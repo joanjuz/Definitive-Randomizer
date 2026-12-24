@@ -262,6 +262,8 @@ if(args.Length==3&&args[0]=="--seed-matrix-single")
     using var singleState=new TestState();DeterministicMatrixProbe.Single(args[1],args[2],Check);
     Console.WriteLine($"Completed {checks} checks of one seeded sequence on a light private copy (not in game).");return;
 }
+if(args.Length is >=3 and <=5&&args[0]=="--mod-audit-options"){using var auditState=new TestState();ModRandomAudit.Options(args[1],args[2],args.Length>3?args[3]:null,args.Length>4?args[4]:null);return;}
+if(args.Length==5&&args[0]=="--mod-audit-apply"){using var auditState=new TestState();ModRandomAudit.Apply(args[1],args[2],args[3],ulong.Parse(args[4]));return;}
 if(args.Length==1&&args[0]=="--usum-expansion-only")
 {
     using var expansionState=new TestState();UsumExpansionChecks.Run(Check);

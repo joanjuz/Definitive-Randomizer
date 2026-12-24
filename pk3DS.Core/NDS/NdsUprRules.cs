@@ -25,22 +25,24 @@ internal static class NdsItemPools
 
     private static bool Collector(int i, int generation) => generation == 5 && i is (>= 206 and <= 212) or (>= 580 and <= 591);
 
-    private static int[] Pool(Gen5RandomizerOptions options, int generation, bool sequel, bool shop) => Enumerable.Range(1, 627)
+    private static int[] Pool(Gen5RandomizerOptions options, int generation, bool sequel, bool shop, Func<int, bool>? exists) => Enumerable.Range(1, 627)
         .Where(generation == 5 ? Gen5Randomizer.IsMovableItem : Gen4Randomizer.IsMovableItem)
         .Where(i => !(options.BanBadItems && Bad(i, generation, sequel)) && !(options.BanLuckyEgg && i == LuckyEgg) && !(options.BanCollectorItems && Collector(i, generation)))
+        .Where(i => exists is null || exists(i))
         // A Master Ball has no price, so no random shop ever gives it away; the three Wonder Launcher items do nothing outside of it.
         .Where(i => !(generation == 5 && i is >= 592 and <= 615) && !(shop && i == MasterBall))
         .Where(i => !shop || !(options.BanRegularShopItems && Regular.Contains(i)) && !(options.BanOverpoweredShopItems && Overpowered(i, generation))).ToArray();
 
-    internal static int[] Field(Gen5RandomizerOptions options, int generation, bool sequel, int[] items)
+    /// <param name="exists">A romhack leaves out the ids it has no item for.</param>
+    internal static int[] Field(Gen5RandomizerOptions options, int generation, bool sequel, int[] items, Func<int, bool>? exists = null)
     {
         if (options.FieldItems == Gen5ItemMode.Shuffle)
             return Gen5Randomizer.Shuffle(items, options.Seed, "field");
-        return Deal(options, "field", options.FieldItems, Pool(options, generation, sequel, false), new int[items.Length], null);
+        return Deal(options, "field", options.FieldItems, Pool(options, generation, sequel, false, exists), new int[items.Length], null);
     }
 
     /// <param name="shops">Shop of each product: a random shop does not sell the same item twice while others are left.</param>
-    internal static int[] Shops(Gen5RandomizerOptions options, int generation, bool sequel, int[] items, int[] shops)
+    internal static int[] Shops(Gen5RandomizerOptions options, int generation, bool sequel, int[] items, int[] shops, Func<int, bool>? exists = null)
     {
         if (options.Shops == Gen5ItemMode.Shuffle)
             return Gen5Randomizer.Shuffle(items, options.Seed, "shop");
@@ -55,7 +57,7 @@ internal static class NdsItemPools
         int[] places = Gen5Randomizer.Shuffle([.. Enumerable.Range(0, items.Length)], options.Seed, "shop/places");
         for (int i = 0; i < guaranteed.Count; i++)
             result[places[i]] = guaranteed[i];
-        return Deal(options, "shop", options.Shops, Pool(options, generation, sequel, true), result, shops);
+        return Deal(options, "shop", options.Shops, Pool(options, generation, sequel, true, exists), result, shops);
     }
 
     private static int[] Deal(Gen5RandomizerOptions options, string key, Gen5ItemMode mode, int[] pool, int[] result, int[]? groups)

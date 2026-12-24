@@ -46,6 +46,8 @@ public sealed class NdsDataSource
     /// <summary>Later abilities that only work on their own species, by the ids of the game.</summary>
     internal bool IsBoundAbility(int ability) => _hack?.BoundAbilities.Contains(ability) == true;
     /// <summary>High byte of ability <paramref name="slot"/> in the species data, or -1 when abilities are one byte.</summary>
+    /// <summary>The game only reads the high bytes of a species that carries the mark.</summary>
+    internal static bool HasAbilityMark(ReadOnlySpan<byte> personal, int start) => personal.Slice(start + 4, 3).SequenceEqual(Gen5Profile.AbilityHighMark);
     internal int AbilityHigh(int slot) => _hack is { AbilityHighOffset: >= 0 } p ? p.AbilityHighOffset + slot : -1;
     /// <summary>False for the unused places of an enlarged list: no name, or a move without PP.</summary>
     internal bool IsNamed(IReadOnlyList<string> names, int id) => _hack is not { EnlargedLists: true } || names[id].Trim(' ', '-', '?').Length > 0;
@@ -163,17 +165,18 @@ public sealed class NdsDataSource
             return [];
         // HeartGold keeps its tables in a/ paths and has its own TM list prefix (UPR-ZX hgssTMDataPrefix).
         byte[] prefix = Convert.FromHexString(G5 ? "87038803" : PathOf(Personal).StartsWith("a/", StringComparison.Ordinal) ? "1E003200" : "D100D200D300D400");
-        int at = -1;
+        int total = TmCount + HmCount;
+        var found = new List<int>();
         for (int i = 0; i + prefix.Length <= code.Length; i++)
             if (code.AsSpan(i, prefix.Length).SequenceEqual(prefix))
-            {
-                if (at >= 0)
-                    return [];
-                at = i + prefix.Length;
-            }
-        int total = TmCount + HmCount;
-        if (at < 0 || at + total * 2 > code.Length)
+                found.Add(i + prefix.Length);
+        // The code of a romhack may repeat the prefix (Boundless Black 2 does): only a list of different moves of the game is the TM list.
+        if (found.Count > 1)
+            found.RemoveAll(start => start + total * 2 > code.Length || Enumerable.Range(0, total).Select(i => (int)BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(start + i * 2)))
+                .Where(m => m > 0 && m < MoveNames.Count).Distinct().Count() != total);
+        if (found.Count != 1 || found[0] + total * 2 > code.Length)
             return [];
+        int at = found[0];
         if (editable && !G5)
             MachineTable = at;
         var list = Enumerable.Range(0, total).Select(i => (int)BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(at + i * 2))).ToArray();
@@ -218,7 +221,7 @@ public static partial class NdsCells
                     list.Add(L("Tipos", "Tipo 1", "Type1", p[6], 0, typeMax, NdsValueKind.Type, 6, 1));
                     list.Add(L("Tipos", "Tipo 2", "Type2", p[7], 0, typeMax, NdsValueKind.Type, 7, 1));
                     for (int i = 0; i < s.Abilities.Length; i++)
-                        list.Add(L("Habilidades", i == 2 ? "Habilidad oculta" : "Habilidad " + (i + 1), "Ability" + (i + 1), p[s.Abilities[i]] | (s.AbilityHigh(i) is >= 0 and var high ? p[high] << 8 : 0), 0, abilityMax, NdsValueKind.Ability, s.Abilities[i], 1) with { HighOffset = s.AbilityHigh(i) });
+                        list.Add(L("Habilidades", i == 2 ? "Habilidad oculta" : "Habilidad " + (i + 1), "Ability" + (i + 1), p[s.Abilities[i]] | (s.AbilityHigh(i) is >= 0 and var high && NdsDataSource.HasAbilityMark(p, s.AbilityHigh(0)) ? p[high] << 8 : 0), 0, abilityMax, NdsValueKind.Ability, s.Abilities[i], 1) with { HighOffset = s.AbilityHigh(i), HighStart = s.AbilityHigh(0) });
                     list.Add(L("Captura y crianza", "Ratio de captura", "CatchRate", p[s.CatchRate], 0, 255, NdsValueKind.Number, s.CatchRate, 1));
                     list.Add(L("Captura y crianza", "Crecimiento", "Growth", Math.Min((int)p[s.Growth], 5), 0, 5, NdsValueKind.Option, s.Growth, 1, NdsDataSource.GrowthNames));
                     list.Add(L("Captura y crianza", "Ratio de género", "Gender", p[s.GenderRatio], 0, 255, NdsValueKind.Number, s.GenderRatio, 1));

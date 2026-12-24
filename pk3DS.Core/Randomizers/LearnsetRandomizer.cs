@@ -140,7 +140,7 @@ public class LearnsetRandomizer : IRandomizer
 
         var exist = set.Levels;
         int lastlevel = Math.Min(1, exist.LastOrDefault());
-        exist.CopyTo(levels, 0);
+        Array.Copy(exist, levels, Math.Min(exist.Length, levels.Length)); // a learnset longer than the chosen size keeps its first levels
         for (int i = exist.Length; i < levels.Length; i++)
             levels[i] = Math.Max(100, lastlevel + (exist.Length - i + 1));
 

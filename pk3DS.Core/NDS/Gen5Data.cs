@@ -27,6 +27,11 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
     public NdsSpeciesSet Species { get; init; } = NdsSpeciesSet.Gen5;
     /// <summary>Species data offset with the high byte of each ability, for a romhack with more than 255 (-1: abilities are one byte).</summary>
     public int AbilityHighOffset { get; init; } = -1;
+    /// <summary>
+    /// Bytes four after <see cref="AbilityHighOffset"/> that a species needs for its high bytes to count. Without them the game
+    /// takes the low byte alone: ability 281 would be 25, Wonder Guard.
+    /// </summary>
+    internal static readonly byte[] AbilityHighMark = [0x42, 0x32, 0x01];
     /// <summary>Later abilities that only work on their own species.</summary>
     public IReadOnlySet<int> BoundAbilities { get; init; } = new HashSet<int>();
     /// <summary>Moves and abilities without a name or data are empty places of an enlarged list and are never drawn.</summary>

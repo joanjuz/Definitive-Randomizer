@@ -8,6 +8,8 @@ internal static class RunnerCatalog
 {
     internal static readonly RunnerOption[] Options=
     [
+        new("--mod-audit-apply","<ROM DS o copia 3DS del mod> <salida nueva> <plan.json> <semilla>",RunnerCategory.Real,false),
+        new("--mod-audit-options","<ROM DS o copia 3DS del mod> <salida nueva> [secciones] [Sección/Opción=valor,…]",RunnerCategory.Real,false),
         new("--usum-expansion-only","",RunnerCategory.Synthetic,true),
         new("--nds-boundless-only","",RunnerCategory.Synthetic,true),
         new("--nds-boundless-batch","<ROM de Boundless Black 2> <carpeta nueva>",RunnerCategory.Real,false),

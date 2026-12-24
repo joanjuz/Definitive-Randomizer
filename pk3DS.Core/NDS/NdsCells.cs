@@ -41,6 +41,8 @@ public static partial class NdsCells
         public IReadOnlyList<(int File, int Offset)> Copies { get; init; } = [];
         /// <summary>Byte apart with the high part of a one-byte value (a romhack's abilities), or -1.</summary>
         public int HighOffset { get; init; } = -1;
+        /// <summary>First of the three high bytes of the species, whose mark says whether the game reads them.</summary>
+        public int HighStart { get; init; } = -1;
         /// <summary>Other two-byte forms of the same file that go back to 0 with a new species.</summary>
         public IReadOnlyList<int> Forms { get; init; } = [];
     }
@@ -141,7 +143,16 @@ public static partial class NdsCells
             else
                 Write(target, at.Offset, at.Width, value);
             if (at.HighOffset >= 0)
+            {
+                if (!NdsDataSource.HasAbilityMark(target, at.HighStart))
+                {
+                    // High bytes the game was ignoring must not come to life with the mark.
+                    target.AsSpan(at.HighStart, 3).Clear();
+                    if (value > 0xFF)
+                        Gen5Profile.AbilityHighMark.CopyTo(target, at.HighStart + 4);
+                }
                 Write(target, at.HighOffset, 1, value >> 8);
+            }
             foreach (var (file, offset) in at.Copies)
                 Write(narcs[at.NarcKey].Files[file], offset, at.Width, value);
             // A new species cannot keep the old one's form; form 0 always exists.

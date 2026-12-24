@@ -51,7 +51,12 @@ internal static class UsumExpansionChecks
         using var f=new Fixture(GameVersion.USUM);var game=Expand(f);var l=game.Limits;
         check(l is {Expanded:true,Species:Species,Move:Moves-1,Item:Items-1,Ability:Abilities-1}&&game.MaxSpeciesID==Species&&game.Info.MaxSpeciesID==Species,"Expansion_LimitsComeFromTheTables");
         check(l.EmptyMoves.SetEquals([730,757])&&!l.EmptyMoves.Contains(729),"Expansion_MovesWithoutDataAreExcluded");
-        check(!l.UnusedAbilities.Contains(310)&&l.UnusedAbilities.Contains(301)&&l.UnusedAbilities.Contains(318)&&!l.UnusedAbilities.Any(a=>a<=233),"Expansion_AbilitiesWithoutOwnerOrNameAreExcluded");
+        check(!l.UnusedAbilities.Contains(310)&&l.UnusedAbilities.Contains(301)&&l.UnusedAbilities.Contains(318)&&l.UnusedAbilities.Where(a=>a<=233).ToHashSet().SetEquals([161,176,197,208,210,211]),"Expansion_AbilitiesWithoutOwnerOrNameAreExcluded");
+        check(ExpandedSpecies.BoundAbilities.All(l.UnusedAbilities.Contains)&&!new[]{121,209,225}.Any(l.UnusedAbilities.Contains),"Expansion_AbilitiesOfOneSpeciesAreExcludedUnlessAPatchOpensThem");
+        // «Expandir» to fewer moves than the set has, with its levels kept.
+        var longer=new Learnset[]{new Learnset6([33,0,1,0,45,0,3,0,52,0,7,0,55,0,9,0,0xFF,0xFF,0xFF,0xFF])};
+        using(RngContext.ForOperation(7,Guid.NewGuid()).Scope())new LearnsetRandomizer(game,longer){Expand=true,ExpandTo=2,Spread=false}.Execute();
+        check(longer[0].Levels.SequenceEqual([1,3])&&longer[0].Moves.Length==2,"Expansion_ASetLongerThanTheChosenSizeKeepsItsFirstLevels");
         check(l.MegaForms.SetEquals([(6,1),(6,2),(870,1)])&&l.MegaStones[6].SequenceEqual([660,678])&&l.MegaStones[870].SequenceEqual([1019]),"Expansion_MegasComeFromTheTable");
 
         int[] Pool(bool g8,bool g9,bool legendary,bool mythical)=>new SpeciesRandomizer(game){G1=false,G2=false,G3=false,G4=false,G5=false,G6=false,G8=g8,G9=g9,L=legendary,E=mythical}.GetAllowedSpeciesPool();

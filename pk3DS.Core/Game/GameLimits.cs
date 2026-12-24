@@ -26,7 +26,7 @@ public sealed class GameLimits
     public bool Expanded { get; private init; }
     /// <summary>Moves of the new range without data (no PP): names or placeholders that no draw may give. Empty in the original games.</summary>
     public IReadOnlySet<int> EmptyMoves { get; private init; } = new HashSet<int>();
-    /// <summary>Abilities of the new range without a name, or that no Pokémon of the project has. Empty in the original games.</summary>
+    /// <summary>Abilities that no draw may give: those of the new range without a name or that no Pokémon of the project has, and those bound to their own species. Empty in the original games.</summary>
     public IReadOnlySet<int> UnusedAbilities { get; private init; } = new HashSet<int>();
     /// <summary>Species and form that the Mega Evolution table of an enlarged project leads to. Empty in the original games.</summary>
     public IReadOnlySet<(int Species, int Form)> MegaForms { get; private init; } = new HashSet<(int, int)>();
@@ -88,7 +88,7 @@ public sealed class GameLimits
         {
             Species = species, Move = config.Moves.Length - 1, Item = items - 1, Ability = ability, Expanded = true,
             EmptyMoves = Enumerable.Range(original.Move + 1, config.Moves.Length - 1 - original.Move).Where(m => config.Moves[m].PP == 0).ToHashSet(),
-            UnusedAbilities = Enumerable.Range(original.Ability + 1, ability - original.Ability).Where(a => !used.Contains(a) || !Named(a)).ToHashSet(),
+            UnusedAbilities = Enumerable.Range(original.Ability + 1, ability - original.Ability).Where(a => !used.Contains(a) || !Named(a)).Concat(ExpandedSpecies.BoundAbilities).ToHashSet(),
             MegaForms = megaForms, MegaStones = stones,
         };
     }
