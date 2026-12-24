@@ -65,7 +65,7 @@
 
 Auditoría de los randomizadores de un mod, con el origen solo en lectura:
 
-- `--mod-audit-options`: cambia cada opción sola, sobre los valores por defecto y sobre «todo activado»; avisa de las que no cambian nada y de las combinaciones que fallan.
+- `--mod-audit-options`: cambia cada opción sola, sobre los valores por defecto y sobre «todo activado»; avisa de las que no cambian nada y de las combinaciones que fallan. Las secciones largas se reparten con `Sección/Every=n` (una de cada n entradas) y `Sección/From=a,Sección/To=b` (opciones de la a a la b, desde 0).
 - `--mod-audit-apply`: aplica un plan `[{"unit","all","options"}]` con semilla fija y escribe los valores de cada tabla antes y después, para comprobarlos con un lector independiente.
 - `--nds-matrix-single`: la misma semilla en cualquier ROM DS admitida, para comparar dos compilaciones por SHA-256.
 

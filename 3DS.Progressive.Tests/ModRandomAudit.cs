@@ -40,7 +40,9 @@ internal static class ModRandomAudit
             foreach(var f in unit.Fields)if(forced.TryGetValue(unit.Name+"/"+f.Key,out int v))defaults[f.Key]=all[f.Key]=v;
             string First(Dictionary<string,int> o){try{var made=unit.Preview(o);return made.Signature;}catch(Exception e){return "ERROR "+Root(e);}}
             string a=First(defaults),b=First(all);Console.WriteLine($"defaults {a}\nall {b}");
-            foreach(var field in unit.Fields)
+            // Section/From=a,Section/To=b: options a to b (from 0), to share a long section among several runs.
+            int from=forced.GetValueOrDefault(unit.Name+"/From"),to=forced.GetValueOrDefault(unit.Name+"/To",unit.Fields.Count-1);
+            foreach(var field in unit.Fields.Skip(from).Take(to-from+1))
             {
                 int Other(int now)=>field is {Min:0,Max:1}?1-now:field.Choices is {Count:>1} c?c.First(x=>x.Id!=now).Id:now==field.Max?Math.Max(field.Min,(field.Min+field.Max)/2):Math.Min(field.Max,now+Math.Max(1,(field.Max-now)/2));
                 string x=First(new(defaults){[field.Key]=Other(defaults[field.Key])}),y=First(new(all){[field.Key]=Other(all[field.Key])});
@@ -67,7 +69,7 @@ internal static class ModRandomAudit
             string name=node.GetProperty("unit").GetString()!;var unit=game.Units().Single(u=>u.Name==name);game.Seed=seed+(ulong)++step*7919;
             bool all=node.TryGetProperty("all",out var every)&&every.GetBoolean();
             var options=unit.Fields.ToDictionary(f=>f.Key,f=>all&&f is {Min:0,Max:1}&&!Constant(f.Key)?1:f.Value);
-            if(node.TryGetProperty("options",out var own))foreach(var p in own.EnumerateObject()){if(!options.ContainsKey(p.Name))throw new ArgumentException(name+": unknown option "+p.Name);options[p.Name]=p.Value.GetInt32();}
+            if(node.TryGetProperty("options",out var own))foreach(var p in own.EnumerateObject()){if(!options.ContainsKey(p.Name)&&!p.Name.StartsWith("Rule.",StringComparison.Ordinal))throw new ArgumentException(name+": unknown option "+p.Name);options[p.Name]=p.Value.GetInt32();}
             var clock=System.Diagnostics.Stopwatch.StartNew();
             try{var made=unit.Preview(options);made.Apply();Console.WriteLine($"{name}: {made.Changes} cambios [{clock.ElapsedMilliseconds} ms]");}
             catch(Exception e){Console.WriteLine($"FALLA {name}: {Root(e)}\n{e.StackTrace?.Split('\n').FirstOrDefault()}");}

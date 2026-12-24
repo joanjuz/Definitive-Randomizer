@@ -93,4 +93,5 @@ Se comprueban los nombres de varias especies antes de abrir. Una versión que la
 - Habilidades de Boundless: byte bajo en `0x18`–`0x1A` y alto en `0x35`–`0x37` de cada fila. El juego solo suma el alto si `0x39`–`0x3B` valen `42 32 01`; sin la marca, la 281 se lee como la 25.
 - La lista de MT de Boundless está en el ARM9 comprimido, y su comienzo se repite en otro sitio: solo vale la que tiene todos los movimientos distintos y existentes.
 - «Hazte con todos» y «Usar todas las especies antes de repetir» van antes que la fuerza por nivel y el tema de tipo, igual que en los demás juegos de DS.
+- Movimientos aleatorios de entrenadores en la Expansion: el mínimo de STAB usa los tipos de la forma. Los juegos originales conservan los de la especie base para no cambiar sus semillas.
 - Pruebas: `--usum-expansion-only`, `--nds-boundless-only` y las sondas reales de [RUNNER_PRUEBAS.md](RUNNER_PRUEBAS.md).
