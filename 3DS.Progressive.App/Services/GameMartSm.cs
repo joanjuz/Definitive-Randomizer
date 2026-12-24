@@ -51,6 +51,13 @@ public sealed partial class GameMartService
         var report=new Gen7ExpandedMartBuildReport(changes.Count==0,_original.Length,output.Length,slots,slots,(uint)_smRegularOffset,(uint)_smRegularOffset,0,-1,0,0,true);
         return new((byte[])_original.Clone(),output,changes,report,items.Original,items.Output);
     }
+    /// <summary>Writes an item in its slot; if the shop already sold it in a free one, that one takes what was here.</summary>
+    internal static void Place(int[] items,int slot,int item,IReadOnlySet<int> fixedSlots)
+    {
+        int twin=Array.FindIndex(items,i=>i==item);
+        if(twin>=0&&twin!=slot&&!fixedSlots.Contains(twin))items[twin]=items[slot];
+        items[slot]=item;
+    }
     private int AddSmTrainingItems()
     {
         int[] wings=Wings.Select(RequireItem).ToArray();
@@ -63,7 +70,7 @@ public sealed partial class GameMartService
         for(int mart=0;mart<8;mart++)
         {
             int[] baseline=_regularBefore[mart].Select(id=>(int)id).ToArray();
-            int ringSlot=-1;
+            int ringSlot=-1;var fixedSlots=new HashSet<int>();if(_setCandyPrice)fixedSlots.Add(baseline.Length-1);
             if(mart>=5)
             {
                 foreach(int id in ringTargets.Where(id=>id>0)){ringSlot=Enumerable.Range(0,baseline.Length).FirstOrDefault(slot=>baseline[slot]==id&&(!_setCandyPrice||slot!=baseline.Length-1),-1);if(ringSlot>=0)break;}
@@ -80,7 +87,8 @@ public sealed partial class GameMartService
                 else if(old==111)replacement=mart>=3?heart:super>0?super:old;
                 else if(index>=0)replacement=wings[index];
                 else if(old==super&&mart>=3)replacement=heart;
-                proposed[mart][slot]=replacement;
+                if(replacement==proposed[mart][slot])continue;
+                fixedSlots.Add(slot);Place(proposed[mart],slot,replacement,fixedSlots);
             }
         }
         int changed=0;

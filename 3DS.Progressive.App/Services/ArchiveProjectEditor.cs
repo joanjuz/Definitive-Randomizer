@@ -229,13 +229,16 @@ public abstract class ArchiveProjectEditor : IProjectEditor
     protected EditorField Field(string key,string label,int value,int min=0,int max=255,IReadOnlyList<MoveChoice>? choices=null)=>new(key,label,value,min,max,choices);
     /// <summary>Switches of the species an enlarged project adds; none in the original games.</summary>
     protected IEnumerable<EditorField> NewGenerations()=>Config.Limits.Expanded?[Field("G8","Generación 8",1,0,1),Field("G9","Generación 9",1,0,1)]:[];
-    protected int PickSpecies(int original,Random random,int tolerance)
+    /// <param name="exclude">A species that is no valid result, such as the one that evolves.</param>
+    protected int PickSpecies(int original,Random random,int tolerance,int exclude=0)
     {
-        int[] pool=Enumerable.Range(1,Math.Min(Config.MaxSpeciesID,Config.Personal.Table.Length-1)).ToArray();
+        int[] pool=Enumerable.Range(1,Math.Min(Config.MaxSpeciesID,Config.Personal.Table.Length-1)).Where(i=>i!=exclude).ToArray();
         if(tolerance>0 && original>0 && original<Config.Personal.Table.Length)
         {
             int bst=Config.Personal[original].BST;
-            pool=pool.Where(i=>Math.Abs(Config.Personal[i].BST-bst)*100<=bst*tolerance).ToArray();
+            var close=pool.Where(i=>Math.Abs(Config.Personal[i].BST-bst)*100<=bst*tolerance).ToArray();
+            // Without the excluded one a narrow range may be empty: then the nearest species.
+            pool=close.Length>0||exclude==0?close:[pool.MinBy(i=>Math.Abs(Config.Personal[i].BST-bst))];
         }
         if(pool.Length==0)throw new InvalidDataException("No hay especies en el intervalo de BST elegido.");
         return pool[random.Next(pool.Length)];

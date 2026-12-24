@@ -134,7 +134,7 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
         for(int i=0;i<8;i++)
         {
             string k=$"E{i}.";if(values[k+"Method"]==0)continue;
-            if(options["Species"]==1&&values[k+"Species"]>0){values[k+"Species"]=PickSpecies(values[k+"Species"],random,options["BST"]);if(Config.Generation==7)values[k+"Form"]=0;}
+            if(options["Species"]==1&&values[k+"Species"]>0){values[k+"Species"]=PickSpecies(values[k+"Species"],random,options["BST"],Config.Personal.GetRowSpecies(id,Config.MaxSpeciesID));if(Config.Generation==7)values[k+"Form"]=0;}
             if(options["Trade"]==1&&values[k+"Method"] is 5 or 6 or 7)
             {values[k+"Method"]=4;values[k+"Argument"]=Config.Generation==6?options["TradeLevel"]:0;if(Config.Generation==7)values[k+"Level"]=options["TradeLevel"];}
         }

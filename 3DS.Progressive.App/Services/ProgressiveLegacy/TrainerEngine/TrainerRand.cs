@@ -759,7 +759,7 @@ public partial class TrainerRand : Form
             SetNumericValue(NUD_STAB, moves.STABMoveCount);
         }
 
-        var result = TrainerRandomizerTemplateFile.ApplyTrainerRules(template, LevelCapRules, MoveRules);
+        var result = TrainerRandomizerTemplateFile.ApplyTrainerRules(template, LevelCapRules, MoveRules, int.MaxValue);
 
         if (template.LevelCaps is not null)
         {

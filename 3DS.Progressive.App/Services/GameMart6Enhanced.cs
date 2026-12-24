@@ -76,19 +76,25 @@ public sealed partial class GameMart6Service
         EditorValues.Validate(RandomOptions,options);byte[] source=Source();var before=ReadAllItems();var rows=inventories.Select(r=>r.ToList()).ToArray();
         if(rows.Length!=Entries.Count||rows.Any(r=>r.Count<1||r.Count>MaxItemsPerShop||r.Any(i=>i<0||i>=_items.Count)))throw new InvalidDataException("Inventario Gen6 inválido.");
         int[] ids=scope.Distinct().Order().ToArray();if(ids.Length==0||ids.Any(i=>i<1||i>rows.Length))throw new ArgumentException("Alcance de tiendas inválido.");
-        var admitted=Gen6MintItemPolicy.AdmitPool(_project,customPool??ProgressiveLegacy.Randomizer.GetRandomItemList(_project.GameConfiguration),Gen6MintInclusion,customPool?.ToHashSet(),banned);
+        var admitted=Gen6MintItemPolicy.AdmitPool(_project,customPool??ItemPrices.OnlyBuyable(_project.GameConfiguration,ProgressiveLegacy.Randomizer.GetRandomItemList(_project.GameConfiguration)),Gen6MintInclusion,customPool?.ToHashSet(),banned);
         var rng=new Random(seed);int[] pool=admitted.Pool.Where(i=>i>0&&i<_items.Count&&(banned is null||!banned.Contains(i))&&(options["BanCapsule"]==0||i!=645)).Distinct().ToArray();
         if((options["Randomize"]==1||options["BanCapsule"]==1)&&pool.Length==0)throw new InvalidDataException("No hay reemplazos legales.");
-        if(options["Randomize"]==1)foreach(int id in ids.Where(id=>options["SpecialOnly"]==0||id>=11))for(int n=0;n<rows[id-1].Count;n++)
-            if(!Protected.Contains(rows[id-1][n])&&!(options["KeepX"]==1&&rows[id-1][n] is >=55 and <=62))rows[id-1][n]=pool[rng.Next(pool.Length)];
+        bool Stays(int item)=>Protected.Contains(item)||options["KeepX"]==1&&item is >=55 and <=62;
+        // A shop does not sell the same item twice while others are left; «sold» is what it already has for sure.
+        int Draw(HashSet<int> sold){int[] free=pool.Where(i=>!sold.Contains(i)).ToArray();if(free.Length==0)free=pool;int item=free[rng.Next(free.Length)];sold.Add(item);return item;}
+        if(options["Randomize"]==1)foreach(int id in ids.Where(id=>options["SpecialOnly"]==0||id>=11))
+        {
+            var sold=rows[id-1].Where(Stays).ToHashSet();
+            for(int n=0;n<rows[id-1].Count;n++)if(!Stays(rows[id-1][n]))rows[id-1][n]=Draw(sold);
+        }
         int regular=_project.GameConfiguration.ORAS?10:9;var prices=new HashSet<int>(fixedPrices??[]);
         if(options["Candies"]==1)foreach(int id in ids.Where(id=>id<=regular)){if(!rows[id-1].Contains(50))rows[id-1].Add(50);prices.Add(50);}
         // Wings have the native Gen6 EV effect up to 252; no USUM-only vitamin flag is installed.
         if(options["EVItems"]==1)foreach(int id in ids.Where(id=>id<=regular))foreach(int wing in Enumerable.Range(565,6))
         {if(wing>=_items.Count)throw new InvalidDataException("Faltan las seis plumas EV Gen6.");if(!rows[id-1].Contains(wing))rows[id-1].Add(wing);prices.Add(wing);}
-        if(options["BanCapsule"]==1)foreach(int id in ids)for(int n=0;n<rows[id-1].Count;n++)if(rows[id-1][n]==645)rows[id-1][n]=pool[rng.Next(pool.Length)];
+        if(options["BanCapsule"]==1)foreach(int id in ids)for(int n=0;n<rows[id-1].Count;n++)if(rows[id-1][n]==645)rows[id-1][n]=Draw([..rows[id-1]]);
         if(exactShops is not null)foreach(var shop in exactShops)rows[shop.Key-1]=shop.Value.ToList();
-        if(banned is not null)foreach(int id in ids)for(int n=0;n<rows[id-1].Count;n++)if(banned.Contains(rows[id-1][n]))rows[id-1][n]=pool.Length>0?pool[rng.Next(pool.Length)]:throw new InvalidDataException("Catálogo de tiendas vacío por sus filtros.");
+        if(banned is not null)foreach(int id in ids)for(int n=0;n<rows[id-1].Count;n++)if(banned.Contains(rows[id-1][n]))rows[id-1][n]=pool.Length>0?Draw([..rows[id-1]]):throw new InvalidDataException("Catálogo de tiendas vacío por sus filtros.");
         byte[] output;
         if(_structure is not null)output=_structure.Build(source,rows.Select(r=>r.ToArray()).ToArray());
         else

@@ -121,7 +121,8 @@ internal sealed partial class AuthoredTemplate
         else if(Kind=="FieldItems")File.WriteAllText(path,JsonSerializer.Serialize(new{Format="DefinitiveRandomizer.FieldItems.v1",Generation,BannedItems,AllowedItems,Options},Json));
         else File.WriteAllText(path,Serialize());
     }
-    private static IEnumerable<int> ProgressivePool(GameProjectSession p,string kind)=>kind=="Shops"&&p.Generation==7?GameMartService.ProgressiveCatalog:ProgressiveLegacy.Randomizer.GetRandomItemList(p.GameConfiguration);
+    private static IEnumerable<int> ProgressivePool(GameProjectSession p,string kind)=>kind!="Shops"?ProgressiveLegacy.Randomizer.GetRandomItemList(p.GameConfiguration):
+        ItemPrices.OnlyBuyable(p.GameConfiguration,p.Generation==7?GameMartService.ProgressiveCatalog:ProgressiveLegacy.Randomizer.GetRandomItemList(p.GameConfiguration));
     internal static AuthoredTemplate Progressive(GameProjectSession p,string kind)
     {
         if(kind is "Moves" or "Stats")throw new InvalidDataException("El balance de movimientos y de estadísticas no tiene valores incluidos: importa el CSV que quieras usar.");

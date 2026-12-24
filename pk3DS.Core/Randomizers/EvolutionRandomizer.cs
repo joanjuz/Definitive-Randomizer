@@ -45,11 +45,12 @@ public class EvolutionRandomizer : IRandomizer
     private void Randomize(EvolutionSet evo, int i)
     {
         var evos = evo.PossibleEvolutions;
+        int source = Config.Personal.GetRowSpecies(i, Config.MaxSpeciesID);
         foreach (EvolutionMethod v in evos)
         {
             if (v.Method > 0)
             {
-                v.Species = Randomizer.GetRandomSpecies(v.Species, i);
+                v.Species = Randomizer.GetRandomEvolution(v.Species, i, source);
                 v.Form = FormRandomizer.GetRandomForme(v.Species);
             }
         }

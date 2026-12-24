@@ -69,16 +69,29 @@ public class SpeciesRandomizer
     private const int h = 11;
     #endregion
 
-    internal int GetRandomSpecies(int oldSpecies, int bannedSpecies)
+    /// <summary>
+    /// New target of an evolution. The base stats and the growth are compared with the target it replaces; the type, with the
+    /// Pokémon that evolves (<paramref name="row"/>). A species never evolves into itself. The type and the growth are only
+    /// given up when no species of the pool meets them.
+    /// </summary>
+    internal int GetRandomEvolution(int oldSpecies, int row, int species)
     {
-        // Get a new random species
         PersonalInfo oldpkm = SpeciesStat[oldSpecies];
+        PersonalInfo source = SpeciesStat[row < SpeciesStat.Length ? row : species];
+        int[] pool = InitializeSpeciesList().Where(s => s != species).ToArray();
+        bool type = pool.Any(s => !IsSpeciesTypeBad(source, SpeciesStat[s]));
+        bool growth = pool.Any(s => !IsSpeciesEXPRateBad(oldpkm, SpeciesStat[s]) && (!type || !IsSpeciesTypeBad(source, SpeciesStat[s])));
 
-        loopctr = 0; // altering calculations to prevent infinite loops
-        int newSpecies;
-        while (!GetNewSpecies(bannedSpecies, oldpkm, out newSpecies))
-            loopctr++;
-        return newSpecies;
+        for (loopctr = 0; ; loopctr++)
+        {
+            int newSpecies = RandSpec.Next();
+            PersonalInfo pkm = SpeciesStat[newSpecies];
+            if (newSpecies == species && pool.Length > 0)
+                continue;
+            if (IsSpeciesReplacementBad(newSpecies, oldSpecies) || type && IsSpeciesTypeBad(source, pkm) || growth && IsSpeciesEXPRateBad(oldpkm, pkm) || IsSpeciesBSTBad(oldpkm, pkm))
+                continue;
+            return newSpecies;
+        }
     }
 
     public int GetRandomSpeciesType(int oldSpecies, int type)

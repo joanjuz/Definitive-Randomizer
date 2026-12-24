@@ -1709,7 +1709,7 @@ public partial class SMTE : Form
             SetTemplateNumericValue(NUD_STAB, moves.STABMoveCount);
         }
 
-        var result = TrainerRandomizerTemplateFile.ApplyTrainerRules(template, LevelCapRules, MoveRules);
+        var result = TrainerRandomizerTemplateFile.ApplyTrainerRules(template, LevelCapRules, MoveRules, Trainers.Length);
 
         if (template.LevelCaps is not null)
         {
@@ -3574,6 +3574,7 @@ public partial class SMTE : Form
             stages.Add(new TrainerLevelCapStage
             {
                 TrainerID = rule.TrainerID,
+                Milestone = rule.Group != TrainerLevelCapRule.Regular,
                 OriginalAceLevel = ace,
                 LevelCap = Math.Max(MinimumTrainerLevel, ClampLevel(cap)),
                 GuaranteeMega = rule.GuaranteeMega,
@@ -3858,9 +3859,9 @@ public partial class SMTE : Form
             return _story.Target(trainerID, Configured, id => _originalAces.TryGetValue(id, out int a) && a > 0 ? a : null, PreviousTrainerGap, MinimumTrainerLevel, (double)RegularTrainerCurvePower);
         }
 
-        var nextLegacy=stages.Where(s=>trainerAce<=s.OriginalAceLevel).OrderBy(s=>s.OriginalAceLevel).ThenBy(s=>s.LevelCap).FirstOrDefault();
+        var nextLegacy=stages.Where(s=>s.Milestone&&trainerAce<=s.OriginalAceLevel).OrderBy(s=>s.OriginalAceLevel).ThenBy(s=>s.LevelCap).FirstOrDefault();
         if(nextLegacy is null)return null;
-        var previousLegacy=stages.Where(s=>s.OriginalAceLevel<nextLegacy.OriginalAceLevel).OrderByDescending(s=>s.OriginalAceLevel).ThenBy(s=>s.LevelCap).FirstOrDefault();
+        var previousLegacy=stages.Where(s=>s.Milestone&&s.OriginalAceLevel<nextLegacy.OriginalAceLevel).OrderByDescending(s=>s.OriginalAceLevel).ThenBy(s=>s.LevelCap).FirstOrDefault();
         return pk3DS.Core.Randomizers.TrainerLevelProgression.Target(trainerAce,previousLegacy?.OriginalAceLevel??1,previousLegacy?.LevelCap??1,nextLegacy.OriginalAceLevel,nextLegacy.LevelCap,PreviousTrainerGap);
     }
 
@@ -4268,7 +4269,8 @@ public partial class SMTE : Form
                     bool forceMegaSlot = forceMega && p == tr.Pokemon.Count - 1;
 
                     // replaces Megas with another Mega (Dexio and Lysandre in USUM)
-                    if (MegaDictionary.Values.Any(z => z.Contains(pk.Item)) || forceMegaSlot)
+                    bool heldStone = MegaDictionary.Values.Any(z => z.Contains(pk.Item));
+                    if ((heldStone && CHK_ReplaceMega.Checked) || forceMegaSlot)
                     {
                         int[] mega = GetRandomMegaForType(Type, CHK_TypeTheme.Checked, out int species);
                         pk.Species = species;
@@ -4280,6 +4282,9 @@ public partial class SMTE : Form
                     // every other pkm
                     else
                     {
+                        // Its new species has no use for the old stone when held items are not randomized.
+                        if (heldStone)
+                            pk.Item = 0;
                         if (CHK_BST.Checked)
                         {
                             var range = SpeciesRandomizer.GetProgressiveBSTRange(pk.Level);
@@ -4371,7 +4376,7 @@ public partial class SMTE : Form
                 pk.Moves = CB_Moves.SelectedIndex switch
                 {
                     // Random
-                    1 => move.GetRandomMoveset(Main.Config.Limits.Expanded ? Main.Config.Personal.GetFormIndex(pk.Species, pk.Form) : pk.Species, 4), // the original games keep the types of the base form
+                    1 => move.GetRandomMoveset(Main.Config.Personal.GetFormIndex(pk.Species, pk.Form), 4),
                     // Current LevelUp
                     2 => _power is null
                         ? learn.GetCurrentMoves(pk.Species, pk.Form, pk.Level, 4)
@@ -4497,11 +4502,9 @@ public partial class SMTE : Form
                     }
                     else
                     {
-                        pk.Item =
-                            slotItemPool[
-                                Util.Random32() %
-                                slotItemPool.Length
-                            ];
+                        // «Ban useless items»: nor those that only work on other species.
+                        int[] usable = CHK_BanBadItems?.Checked == true ? pk3DS.Core.HeldItemRules.ForSpecies(slotItemPool, pk.Species, MegaDictionary) : slotItemPool;
+                        pk.Item = usable[Util.Random32() % usable.Length];
                     }
 
                     TrackItemClause(pk.Item, usedHeldItems);
@@ -5706,7 +5709,7 @@ public partial class SMTE : Form
     }
     private static int[] GetRandomMega(out int species)
     {
-        int rnd = Util.Rand.Next(0, MegaDictionary.Count - 1);
+        int rnd = Util.Rand.Next(0, MegaDictionary.Count);
         species = MegaDictionary.Keys.ElementAt(rnd);
         return MegaDictionary.Values.ElementAt(rnd);
     }

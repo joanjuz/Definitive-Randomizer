@@ -1326,7 +1326,7 @@ public partial class RSTE : Form
             if (rMove)
             {
                 move.CandidateFilter = allowed;
-                var pkMoves = move.GetRandomMoveset(pk.Species, 4);
+                var pkMoves = move.GetRandomMoveset(Main.Config.Personal.GetFormIndex(pk.Species, pk.Form), 4);
                 move.CandidateFilter = null;
                 for (int m = 0; m < 4; m++)
                     pk.Moves[m] = (ushort)pkMoves[m];
@@ -2101,7 +2101,7 @@ public partial class RSTE : Form
 
     private static int[] GetRandomMega(out int species)
     {
-        int rnd = Util.Rand.Next(0, MegaDictionary.Count - 1);
+        int rnd = Util.Rand.Next(0, MegaDictionary.Count);
         species = MegaDictionary.Keys.ElementAt(rnd);
         return MegaDictionary.Values.ElementAt(rnd);
     }
