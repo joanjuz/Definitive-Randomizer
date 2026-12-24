@@ -25,6 +25,8 @@ public sealed partial class ProjectHistory
     private readonly string _root, _game, _path;
     private readonly object _gate;
     internal Func<int>? ActiveLanguage {get;set;}
+    /// <summary>What every operation of this project requires besides what it declares (<c>null</c>: nothing, as in the original games).</summary>
+    internal string? Requirement {get;init;}
     public ProjectHistory(string projectRoot, string game, string? storageRoot=null)
     {
         _root=Path.GetFullPath(projectRoot); _game=game;

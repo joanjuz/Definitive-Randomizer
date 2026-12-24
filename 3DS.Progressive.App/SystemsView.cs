@@ -403,6 +403,7 @@ internal sealed class SystemsView : UserControl
             AddButton((StackPanel)tracker.Child,"Exportar datos para Progressive Tracker",()=>_=ExportTrackerDataAsync(Window.GetWindow(this),_project,text=>_status.Text=text));
             stack.Children.Add(tracker);
         }
+        else if(_project.GameConfiguration.Limits.Expanded)stack.Children.Add(Card("Progressive Tracker · Datos del juego",DefinitiveGameData.ExpandedNotice));
         if(MegaAbilityDiagnostics.Supports(_project))
         {
             var megas=Card("Megaevoluciones · Diagnóstico de habilidades",

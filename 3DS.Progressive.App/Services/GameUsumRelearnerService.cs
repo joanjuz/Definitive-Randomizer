@@ -14,6 +14,8 @@ internal sealed record RelearnerPreview(IReadOnlyList<RelearnerFileProposal> Fil
 internal sealed class GameUsumRelearnerService(GameProjectSession project,string? runner=null)
 {
     internal const string ActionId="usum.move-relearner",OriginalEngine="USUMMoveRelearnerPatcher";
+    /// <summary>The engine writes its routines at 0x5B9D04 and 0x5B9FA0 of code.bin, where the USUM Expansion keeps code of its own.</summary>
+    internal const string ExpandedNotice="El recordador de movimientos no está disponible con USUM Expansion: su rutina ocuparía la zona de código que usa el mod. No se modificó ningún archivo.";
     internal bool Supported=>project.GameConfiguration.USUM;
     /// <summary>The original engine; another runner only from the internal P1.4-D4-B test seam, never from a profile.</summary>
     internal string RunnerPath=>runner??BatchRomExecution.RunnerPath;
@@ -28,6 +30,7 @@ internal sealed class GameUsumRelearnerService(GameProjectSession project,string
     {
         cancellation.ThrowIfCancellationRequested();
         if(!Supported)throw new NotSupportedException("USUM Relearner solo admite Ultra Sun y Ultra Moon.");
+        if(project.GameConfiguration.Limits.Expanded)throw new NotSupportedException(ExpandedNotice);
         if(!File.Exists(RunnerPath))
             throw new FileNotFoundException("Falta LegacyBatch/pk3DS.WinForms.exe.",RunnerPath);
         string stage=Path.Combine(Path.GetTempPath(),"progressive-relearner-"+Guid.NewGuid().ToString("N"));

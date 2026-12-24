@@ -21,11 +21,14 @@ public class MoveRandomizer : IRandomizer
         var MaxMoveID = config.Info.MaxMoveID;
         MoveData = config.Moves;
         SpeciesStat = config.Personal.Table;
-        RandMove = new GenericRandomizer(Enumerable.Range(1, MaxMoveID - 1).ToArray());
+        // An enlarged project draws up to its last move and never one without data; the original pool stays as it was.
+        emptyMoves = config.Limits.EmptyMoves;
+        RandMove = new GenericRandomizer(Enumerable.Range(1, config.Limits.Expanded ? MaxMoveID : MaxMoveID - 1).Where(m => !emptyMoves.Contains(m)).ToArray());
         maxMoveID = MaxMoveID;
     }
 
     private readonly int maxMoveID;
+    private readonly IReadOnlySet<int> emptyMoves;
 
     public void Execute()
     {
@@ -83,7 +86,7 @@ public class MoveRandomizer : IRandomizer
     /// </summary>
     private int[] BuildValidLearnset(int[] types, int movecount)
     {
-        var allowed = Enumerable.Range(1, Math.Min(maxMoveID, MoveData.Length) - 1).Where(m => !BannedMoves.Contains(m)).ToList();
+        var allowed = Enumerable.Range(1, Math.Min(maxMoveID, MoveData.Length) - 1).Where(m => !BannedMoves.Contains(m) && !emptyMoves.Contains(m)).ToList();
         int attacksNeeded = rDMG ? Math.Min(rDMGCount, movecount) : 0;
         if (allowed.Count < movecount || allowed.Count(m => MoveData[m].Category != 0) < attacksNeeded)
             throw new InvalidOperationException($"No existe ningún aprendizaje de {movecount} movimientos con {attacksNeeded} ataques que respete las exclusiones.");

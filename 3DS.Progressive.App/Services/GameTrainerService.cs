@@ -50,6 +50,8 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
             input[movePower.Key]=movePower.Value;
         if(!input.ContainsKey(ProgressiveLegacy.TrainerLogicHost.MovePowerGuaranteeKey)&&RandomOptions.SelectMany(g=>g.Fields).FirstOrDefault(f=>f.Key==ProgressiveLegacy.TrainerLogicHost.MovePowerGuaranteeKey) is {} guarantee)
             input[guarantee.Key]=guarantee.Value;
+        // The same for the generations only an enlarged project has: absent, they stay out of the draw.
+        if(Config.Limits.Expanded)foreach(string key in ProfileTrainersExecutor.NewGenerations)input.TryAdd(key,0);
         EditorValues.Validate(RandomOptions,input);
         int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene entrenadores válidos.");

@@ -50,6 +50,13 @@
 
 `--rks-only` verifica Sistema Alfa en otras especies (USUM) y su convivencia con Multitipo: las 4 configuraciones, los dos órdenes de instalación y retirada con bytes exactos, estados parciales y palabras ajenas. `--rks-real <ExeFS US> <ExeFS UM> <RomFS UM> <salida>` repite la matriz con los `code.bin` reales, comprueba mentas, Shiny Rate y Player Level Caps, y los dos editores juntos (historial, deshacer y Global Template), y genera los mods IPS de prueba. Ninguna ejecuta el juego.
 
+`--usum-expansion-only` verifica con tablas sintéticas los juegos ampliados con USUM Expansion: límites leídos de las tablas, rechazo cuando no coinciden, habilidades de nueve bits, sorteos sin huecos, y que los juegos originales conservan sus constantes y listas. Reales, sobre copias:
+
+- `--usum-expansion-real`: recorre la salida de `--seed-matrix-single` y comprueba que ningún ID queda fuera de rango y que aparece contenido nuevo.
+- `--usum-expansion-profile`: el perfil de un proyecto ampliado lo reproduce archivo por archivo, y el juego original lo rechaza.
+- `--usum-expansion-patches`: qué responde cada parche de código, solo y encima de los demás. Informa; no acredita.
+
+
 `--disguise-only` verifica Disfraz en otras especies (USUM): destinos de la rutina, rechazos, editor sin escritura y la clasificación de integridad CRO/CRR asistida con CRO sintéticos. `--disguise-real <RomFS US> <RomFS UM> <ExeFS UM>` instala, retira y reinstala sobre copias reales en memoria, prueba la reparación de integridad CRO/CRR en una sola transacción (vista previa, caducidad, fallo sin escritura, deshacer e idempotencia). `--disguise-integrity-probe <copia UM limpia> <original>` prepara sobre una copia la candidata jugable de HOTFIX-02: Mega Ability Sync, discrepancia CRO/CRR, rechazo sin permiso, reparación con instalación y escenario de combate. `--disguise-integrity-rebuild <copia> <imagen> <reextracción>` la reconstruye y la verifica byte a byte; comprueba Player Level Caps y Mega Ability Sync en los dos órdenes y Persistent Items, y el editor con historial, deshacer y Global Template. Ninguna ejecuta el juego. `--cro-preventive-real <RomFS> <ExeFS>` (US o UM; copias reales en proyectos temporales, no CI) verifica la integridad preventiva de HOTFIX-03 en Player Level Caps, Mega Ability Sync y Persistent Items Gen7. `--cro-editors-only` (CI) verifica INTEG-CRO-04 con CRO sintéticos: el motor de varios CRO (rechazos sin escritura, operación sin cambios, modo heredado), estáticos Gen6, tiendas SM y tutores USUM con historial, caducidad, deshacer y rehacer y recetas con y sin marcador. `--cro-editors-real <RomFS X/Y> <RomFS ORAS> <RomFS Sol/Luna> <RomFS US/UM> <ExeFS US/UM>` (copias reales en proyectos temporales, no CI) repite esas rutas sobre extracciones verificadas, con compras únicas y una secuencia con HOTFIX-02 y HOTFIX-03; tras cada operación, «Integridad CRO/CRR» no tiene nada que reparar. `--cro-editors-candidates <Y extraído> <Ultra Luna extraído> <salida nueva>` (no CI) prepara las candidatas jugables de INTEG-CRO-04 sobre copias de las raíces extraídas: iniciales con su selector, regalos y estáticos en Y; HOTFIX-03, mentas, tiendas, compras únicas, tutores y Disfraz en Ultra Luna. Comprueba la integridad después de cada paso y antes de reconstruir, sin reparación, y hace una reconstrucción Full3DS por candidata, reextraída y comparada con la copia. `-` omite una candidata.
   - Usa la cabecera NCCH real (`HeaderNCCH0.bin` junto a la RomFS).
   - Instalación, retirada, idempotencia, deshacer y rehacer exactos (deshaciendo la entrada «Deshacer» del historial) e integridad correcta tras cada paso.
@@ -636,6 +643,10 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--nds-gen5-random-probe` | 2 o más |  |
 | `--nds-gen5-starters-probe` | 2 o más |  |
 | `--nds-gen5-w2-probe` | exactamente 2 |  |
+| `--usum-expansion-only` | — | sí |
+| `--usum-expansion-real` | copia con la Expansion y salida A de `--seed-matrix-single` |  |
+| `--usum-expansion-profile` | copia con la Expansion, extracción original y salida nueva |  |
+| `--usum-expansion-patches` | extracción USUM y salida nueva |  |
 | `--nds-romhack-probe` | 2 o más |  |
 | `--nds-roundtrip-probe` | 2 o más |  |
 | `--nds-ui-probe` | exactamente 2 |  |

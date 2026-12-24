@@ -157,16 +157,21 @@ internal static class DeterministicMatrixProbe
         {if((File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0)throw new IOException("Do not copy links.");File.Copy(file,Path.Combine(target,Path.GetFileName(file)));}
         foreach(string child in Directory.GetDirectories(source))CopyTree(child,Path.Combine(target,Path.GetFileName(child)));
     }
+    /// <summary>Throws when the integrity of the copy is not credited, as an editor that is about to write a CRO finds it.</summary>
+    private static void CroPreventive(string root)
+    {
+        if(CroPending(GameProjectSession.Open(root,false))>0)throw new InvalidDataException("CRO/CRR hashes do not match");
+    }
     private static int CroPending(GameProjectSession project)=>new GameCroIntegrityService(project).Preview(true).Changes.Count;
 
     /// <summary>Runs the sequence on one copy. <paramref name="recorded"/> is A's record of every step (B only).</summary>
     /// <summary>Each copy keeps its history and restore points in its own state folder next to it (application metadata, never game content).</summary>
     private static string State(string root)=>root+"-state";
     internal static void Use(string root){Directory.CreateDirectory(State(root));Environment.SetEnvironmentVariable("PROGRESSIVE_STATE_DIR",State(root));}
-    private static List<Result> Sequence(string root,Mode mode,ulong master,IReadOnlyList<Result>? recorded,Action<bool,string> check,string label)
+    private static List<Result> Sequence(string root,Mode mode,ulong master,IReadOnlyList<Result>? recorded,Action<bool,string> check,string label,string[]? names=null)
     {
         Use(root);
-        var session=GameProjectSession.Open(root,false);var steps=Steps().Where(s=>s.Applies(session.GameConfiguration)).ToArray();
+        var session=GameProjectSession.Open(root,false);var steps=Steps().Where(s=>s.Applies(session.GameConfiguration)&&(names is not {Length:>0}||names.Contains(s.Name))).ToArray();
         var results=new List<Result>();
         for(int i=0;i<steps.Length;i++)
         {
@@ -189,6 +194,50 @@ internal static class DeterministicMatrixProbe
         return results;
     }
     private static string Files(HistoryEntry entry)=>string.Join(";",entry.Files.OrderBy(f=>f.Path,StringComparer.Ordinal).Select(f=>f.Path+"="+f.BeforeSha256+">"+f.AfterSha256));
+
+    /// <summary>
+    /// <c>--seed-matrix-single &lt;extracción&gt; &lt;salida nueva&gt;</c>: sequence A once, on a light copy (archives over <see cref="Heavy"/>,
+    /// models and textures no step reads, are left empty). Two builds that write the same manifest generate the same game.
+    /// </summary>
+    internal static string Single(string source,string output,Action<bool,string> check)
+    {
+        source=Path.GetFullPath(source);output=Path.GetFullPath(output);
+        if(Directory.Exists(output)||File.Exists(output))throw new IOException("Use a new output folder.");
+        string copy=Path.Combine(output,"A");Light(source,copy);
+        SortedDictionary<string,(long Bytes,string Sha)> All()=>LightGame(copy);
+        Repair(copy);
+        var before=All();Sequence(copy,Mode.Original,MasterA,null,check,Path.GetFileName(source));var after=All();
+        Write(Path.Combine(output,GameManifest),after);
+        var (added,removed,modified)=Compare(before,after);
+        Console.WriteLine($"added {string.Join(", ",added)}; removed {removed.Length}; modified {modified.Length}: {string.Join(", ",modified)}");
+        return copy;
+    }
+    internal static SortedDictionary<string,(long Bytes,string Sha)> LightGame(string copy)=>new(Directory.GetFiles(copy,"*",SearchOption.AllDirectories)
+        .ToDictionary(f=>Path.GetRelativePath(copy,f).Replace('\\','/'),f=>(new FileInfo(f).Length,Hash(f))),StringComparer.Ordinal);
+    /// <summary>The steps of sequence A named (all when empty), as the editors record them, on a copy already made.</summary>
+    internal static void Steps(string copy,Action<bool,string> check,params string[] names)=>Sequence(copy,Mode.Original,MasterA,null,check,Path.GetFileName(copy),names);
+    internal static void Light(string source,string copy)
+    {
+        const long Heavy=40L<<20;
+        Directory.CreateDirectory(copy);
+        foreach(string folder in new[]{"ExtractedRomFS","ExtractedExeFS","RomFS","ExeFS"}.Select(f=>Path.Combine(source,f)).Where(Directory.Exists))
+            foreach(string file in Directory.GetFiles(folder,"*",SearchOption.AllDirectories))
+            {
+                string target=Path.Combine(copy,Path.GetRelativePath(source,file));Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                if(new FileInfo(file).Length>Heavy&&!file.EndsWith(Path.Combine("a","0","8","2"))&&!file.EndsWith(Path.Combine("a","0","8","3")))File.WriteAllBytes(target,[]);else File.Copy(file,target);
+            }
+    }
+    /// <summary>A mod can ship CROs with stale internal hashes: the editors that touch a CRO ask for this repair first, as a user would do it.</summary>
+    internal static void Repair(string copy)
+    {
+        Use(copy);
+        try{CroPreventive(copy);}
+        catch(InvalidDataException e)
+        {
+            Console.WriteLine("CRO/CRR repaired first: "+e.Message.Split('.')[0]);
+            var integrity=new GameCroIntegrityService(GameProjectSession.Open(copy,false));integrity.Apply(integrity.Preview(true));
+        }
+    }
 
     /// <summary><c>--seed-matrix-real &lt;extracción verificada&gt; &lt;salida nueva&gt;</c></summary>
     internal static void Run(string source,string output,Action<bool,string> check)

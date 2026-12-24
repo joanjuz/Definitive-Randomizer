@@ -49,7 +49,7 @@ public sealed partial class GameEncounterService
         {
             G1=options["G1"]==1,G2=options["G2"]==1,G3=options["G3"]==1,
             G4=options["G4"]==1,G5=options["G5"]==1,G6=options["G6"]==1,
-            G7=options["G7"]==1,L=options["Legends"]==1,E=options["Events"]==1,
+            G7=options["G7"]==1,G8=options.GetValueOrDefault("G8")==1,G9=options.GetValueOrDefault("G9")==1,L=options["Legends"]==1,E=options["Events"]==1,
             rBST=false
         };
         int[] allowed=picker.GetAllowedSpeciesPool().Where(id=>id>=1 &&

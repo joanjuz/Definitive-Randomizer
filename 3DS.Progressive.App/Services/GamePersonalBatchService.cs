@@ -92,7 +92,7 @@ public sealed partial class GameProjectSession
                     BatchAlgorithms.ModifyPersonal(after, s, Generation, _config.XY ? 5 : 7, specialCounts);
                 foreach (var row in statRows.Where(r => r.Entry == id)) PokemonStatTemplates.Apply(row, after);
                 if (action == BatchAction.BanTrappingAbilities || s.BanTraps || TrappingAbilitiesBanned)
-                    BatchAlgorithms.BanTraps(after, id, _config.Info.MaxAbilityID);
+                    BatchAlgorithms.BanTraps(after, id, GameLimits.Original(_config.Version).Ability);
                 files[id] = (byte[])after.Write().Clone();
                 string name = Entries.FirstOrDefault(e => e.Index == id)?.Name ?? $"Entrada {id}";
                 changes.AddRange(BatchDifferences.Personal(id, name, before, after, Types, AbilityNames, ItemNames, Generation));

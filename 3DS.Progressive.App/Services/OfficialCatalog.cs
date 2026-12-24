@@ -319,6 +319,8 @@ internal sealed class OfficialCatalog
 
     // ---- selection -------------------------------------------------------------------------------------------------
 
+    /// <summary>Why no official profile is offered for a project with more species than its game.</summary>
+    internal const string ExpandedNotice="Los perfiles oficiales están medidos para los juegos originales y todavía no para USUM Expansion. Puedes crear y aplicar tus propios perfiles.";
     /// <summary>The title of a project from its NCCH header, as the installers already read it; null when absent, ambiguous or not identified.</summary>
     internal static ulong? TitleIdOf(GameProjectSession session)
     {

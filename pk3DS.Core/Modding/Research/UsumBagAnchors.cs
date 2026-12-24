@@ -53,6 +53,11 @@ public static class UsumBagAnchors
     public static IReadOnlyList<(int Start, int End)> MintRanges { get; } =
         MintWindows.Select(w => (w.Offset, w.Offset + w.Length)).Concat(MintStubs.Select(s => (s.Stub, s.Stub + 8))).ToArray();
 
+    // USUM Expansion: this window reaches the first instruction of the next function, where the mod branches to code of its own that only takes its
+    // new item 965 and goes back. The mint function itself, before it, is the original one.
+    private const int ExpansionWindow = 0x0DDA8;
+    private const string ExpansionHash = "7903EAF372534D0C8CF764FEC3C102733552892471D80A2C660FC6221C4505BF";
+
     private static readonly byte[] StubCode = [0x04, 0xF0, 0x1F, 0xE5];
 
     /// <summary>True when every mint anchor is intact (sites themselves are not judged here).</summary>
@@ -66,7 +71,8 @@ public static class UsumBagAnchors
             foreach (int site in MintSites)
                 if (site >= offset && site + 4 <= offset + length)
                     window.AsSpan(site - offset, 4).Clear();
-            if (Convert.ToHexString(SHA256.HashData(window)) != hash)
+            string actual = Convert.ToHexString(SHA256.HashData(window));
+            if (actual != hash && !(offset == ExpansionWindow && actual == ExpansionHash))
             { reason = $"Otra modificación cambió el código del que dependen las mentas (0x{offset:X5})."; return false; }
         }
         Dictionary<int, string> imports;

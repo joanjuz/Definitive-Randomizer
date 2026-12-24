@@ -23,6 +23,11 @@ internal sealed class WildTemplateV1
     public bool G5 { get; set; } = true;
     public bool G6 { get; set; } = true;
     public bool G7 { get; set; } = true;
+    /// <summary>Only recorded by a project with those species (USUM Expansion).</summary>
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public bool? G8 { get; set; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public bool? G9 { get; set; }
     public bool Legendaries { get; set; }
     public bool Events { get; set; }
     public bool MegaForms { get; set; }
@@ -125,6 +130,7 @@ public sealed partial class GameEncounterService
                 :candidate.AdvancedLevelMultiplier,
             ["KeepRange"]=candidate.AdvancedKeepRange?1:0
         };
+        if(Config.Limits.Expanded){defaults["G8"]=candidate.G8.GetValueOrDefault(true)?1:0;defaults["G9"]=candidate.G9.GetValueOrDefault(true)?1:0;}
         // Only replace the active options after validating the entire document.
         if(candidate.ProgressiveBST.Ranges.Count>0)
         {
@@ -150,6 +156,7 @@ public sealed partial class GameEncounterService
         template.G1=On("G1");template.G2=On("G2");template.G3=On("G3");
         template.G4=On("G4");template.G5=On("G5");template.G6=On("G6");
         template.G7=On("G7");
+        if(Config.Limits.Expanded){template.G8=On("G8");template.G9=On("G9");}
         template.Legendaries=On("Legends");
         template.Events=On("Events");
         template.MegaForms=On("MegaForms");
@@ -289,6 +296,11 @@ public sealed partial class GameEncounterService
         if(species<1||species>=stats.Length)return 0;
         int forms=stats[species].FormeCount;
         if(forms<=1)return 0;
+        if(Config.Limits.Expanded)
+        {
+            var pool=ExpandedSpecies.Forms(Config,species,allowMega).Where(f=>f<32&&(allowAlola||f!=1||!Legal.EvolveToAlolanForms.Contains(species))).ToArray();
+            return pool[random.Next(pool.Length)];
+        }
         if(species==658&&!allowMega)return 0;
         if(species is 664 or 665 or 666)return 30;
         if(species==774)return random.Next(7);

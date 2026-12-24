@@ -244,7 +244,8 @@ internal sealed class ProfileBatchView : UserControl
     private void FillOfficials()
     {
         var list=new List<OfficialSelection>();
-        if(_catalog.Catalog is {} catalog)
+        // The official profiles are measured for the original games (OfficialCatalog.ExpandedNotice).
+        if(_catalog.Catalog is {} catalog&&!_project.GameConfiguration.Limits.Expanded)
         {
             string family="";
             try{family=ProfileTarget.Of(_project).Family;}catch(Exception e)when(e is InvalidOperationException or IOException){}

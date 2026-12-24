@@ -25,7 +25,7 @@ public sealed partial class GameProjectSession
     {
         _config = config;
         ProjectRoot = root;
-        History = new ProjectHistory(root,config.Version.ToString()){ActiveLanguage=()=>config.Language};
+        History = new ProjectHistory(root,config.Version.ToString()){ActiveLanguage=()=>config.Language,Requirement=Requirement(config)};
         _personalPath = personalPath;
         _diskFingerprint = SHA256.HashData(File.ReadAllBytes(personalPath));
 
@@ -274,9 +274,9 @@ public sealed partial class GameProjectSession
         // El indice de idioma 2 es ingles, igual al valor por defecto del editor existente.
         var requestedLanguage=AppPreferences.Load().GameTextLanguageIndex;
         // Gen6 original only exposes indices 0..7; unsupported selections
-        // revert to English without changing game files or settings.
+        // revert to English without changing game files or settings. USUM Expansion does not enlarge the Chinese catalogues (8 and 9).
         UiProgress.Stage("Cargando catálogos originales y localización…");
-        config.Initialize(romfs,exefs,config.Generation==6&&requestedLanguage>7
+        config.Initialize(romfs,exefs,(config.Generation==6||config.USUM&&GameLimits.FamilySpecies(Path.Combine(a,"0","1","8"))>GameLimits.Original(GameVersion.USUM).Species)&&requestedLanguage>7
             ?2:requestedLanguage);
 
         var personalPath = Path.Combine(romfs, config.GetGARCFileName("personal"));
@@ -285,9 +285,13 @@ public sealed partial class GameProjectSession
 
         UiProgress.Stage("Indexando especies, formas, movimientos y objetos…");
         var session=new GameProjectSession(config, root, personalPath);
-        if(historyStorage is not null)session.History=new ProjectHistory(root,config.Version.ToString(),historyStorage){ActiveLanguage=()=>config.Language};
+        if(historyStorage is not null)session.History=new ProjectHistory(root,config.Version.ToString(),historyStorage){ActiveLanguage=()=>config.Language,Requirement=Requirement(config)};
         return session;
     }
+
+    /// <summary>Requirement of what is recorded in a project with more species than its game: the original one does not meet it.</summary>
+    internal const string ExpandedSpeciesCapability="capability:expanded-species";
+    private static string? Requirement(GameConfig config)=>config.Limits.Expanded?ExpandedSpeciesCapability:null;
 
     public PersonalValues ReadPersonal(int index)
     {

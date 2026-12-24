@@ -45,6 +45,8 @@ public sealed partial class GameStaticEncounterService
             int speciesBank=Config.GameText.First(row=>row.Name==TextName.SpeciesNames).Index,typeBank=Config.GameText.First(row=>row.Name==TextName.Types).Index;
             if(index>=data.Length||speciesBank>=nameData.Length||typeBank>=nameData.Length)throw new InvalidDataException("Los bancos de selección de iniciales están incompletos.");
             var lines=new TextFile(Config,data[index],Config.RemapCharacters).Lines;var species=new TextFile(Config,nameData[speciesBank],Config.RemapCharacters).Lines;var types=new TextFile(Config,nameData[typeBank],Config.RemapCharacters).Lines;
+            // USUM Expansion leaves the Chinese catalogues as they were: a species they lack takes the name of the active language.
+            if(Config.Limits.Expanded&&species.Length<=Config.MaxSpeciesID)species=[..species,..Config.GetText(TextName.SpeciesNames).Skip(species.Length)];
             if(lines.Length<(Config.USUM?17:4))throw new InvalidDataException("Faltan líneas de selección de iniciales.");
             int[] vanilla=[722,725,728];
             for(int i=0;i<3;i++)

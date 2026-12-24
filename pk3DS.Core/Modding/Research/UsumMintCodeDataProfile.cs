@@ -56,10 +56,21 @@ public static class UsumMintCodeDataProfile
         string failure=NativeFailure(code,moon);
         if(failure.Length!=0)throw new InvalidDataException(failure);
     }
+    private static readonly (int Offset,int Length,string Sha256) ExpansionAbilityReader=(0x4B9C40,0x3C,"DF3B62EE9A3A56B4479EE8535A86F67ADFA310A176E3ADAAE4BE32D143147092");
+    private static readonly System.Collections.Generic.HashSet<(int,int,string)> ExpansionRoutines=
+    [
+        (0x21CC08,0xA8,"06355E2F11A05A645F0296DA50B18F3CCC689D3A2A849F753E5F77B7AE2C3501"),
+        (0x3AB044,0x368,"0F6A8D5E0D861EB3E9CDAE1AEC7FFC3A4F0633DE7862CD0709F3366EC0EE49FA"),(0x3AB04C,0x368,"C9121EAF3EE7C5E63539F7B2308D5CDCA675D3B1CA25E500355EC00A82FCC7B9"),
+    ];
+    private static string Hash(byte[] code,int offset,int length)=>Convert.ToHexString(SHA256.HashData(code.AsSpan(offset,length)));
     private static string NativeFailure(byte[] code,bool moon)
     {
         var profile=UsumMintNativeDependencies.Profiles[moon?1:0];
         var failed=profile.Where(range=>Convert.ToHexString(SHA256.HashData(code.AsSpan(range.Offset,range.Length)))!=range.Sha256).ToArray();
+        // Two routines of the USUM Expansion with the same contract: the loader of personal data accepts more species, and the reader of its
+        // fields gets the three Abilities from a nine-bit reader of its own. Nature and stats are read by the original instructions.
+        if(failed.Length!=0&&Hash(code,ExpansionAbilityReader.Offset,ExpansionAbilityReader.Length)==ExpansionAbilityReader.Sha256)
+            failed=failed.Where(range=>!ExpansionRoutines.Contains((range.Offset,range.Length,Hash(code,range.Offset,range.Length)))).ToArray();
         if(failed.Length==0)return "";
         var first=failed[0];
         // The count tells a targeted change (a few routines) from a compressed, encrypted or foreign

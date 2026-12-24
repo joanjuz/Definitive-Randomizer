@@ -348,6 +348,11 @@ internal static class ProfileRunner
                     else Problem("requirement-unmet",op.Id,"Requiere "+requirement+".");
                     continue;
                 }
+                if(requirement==GameProjectSession.ExpandedSpeciesCapability)
+                {
+                    if(!session.GameConfiguration.Limits.Expanded)Problem("requirement-unmet",op.Id,"El perfil se creó en un juego ampliado con USUM Expansion (especies 808 a 1025) y este proyecto no la tiene.");
+                    continue;
+                }
                 // Delegated only when the recipe itself enforces it when it runs (installer, or a policy that refuses without the patch).
                 if(ProfileV2Legacy.IsLegacyType(op.Type)&&Enforced(op) is {} enforced&&enforced.Contains(requirement))
                 {notes.Add(op.Title+": «"+requirement+"» lo impone la propia receta al ejecutarse.");continue;}

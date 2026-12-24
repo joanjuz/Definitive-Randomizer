@@ -13,6 +13,11 @@ public static class Randomizer
             return 0;
         if (stats[species].FormeCount <= 1)
             return 0;
+        if (Main.Config.Limits.Expanded)
+        {
+            int[] forms = ExpandedSpecies.Forms(Main.Config, species, mega);
+            return forms[Util.Random32() % (uint)forms.Length];
+        }
         if (species is 664 or 665 or 666) // vivillon
             return 30; // save file specific
         if (species == 774) // minior

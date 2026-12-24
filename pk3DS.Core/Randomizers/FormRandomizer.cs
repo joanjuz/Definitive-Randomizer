@@ -14,6 +14,12 @@ public class FormRandomizer(GameConfig game)
         if (stats[species].FormeCount <= 1)
             return 0;
 
+        if (game.Limits.Expanded)
+        {
+            int[] forms = ExpandedSpecies.Forms(game, species, AllowMega);
+            return forms[Util.Random32() % (uint)forms.Length];
+        }
+
         switch (species)
         {
             case 658 when !AllowMega:

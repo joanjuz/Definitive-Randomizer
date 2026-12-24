@@ -31,7 +31,7 @@ public sealed partial class GameMachineTutorService
         if(!CanEditTutorMoves)throw new NotSupportedException("Solo USUM con 67 ranuras de tutores verificadas.");
         var inputs=SessionInputs.Prepare(_project.GameConfiguration,context,"move");
         var pool=Enumerable.Range(1,Math.Max(0,Math.Min(_project.MoveNames.Count,_project.GameConfiguration.Moves.Length)-1))
-            .Where(id=>id<=ushort.MaxValue&&!Legal.Z_Moves.Contains(id)&&
+            .Where(id=>id<=ushort.MaxValue&&!Legal.Z_Moves.Contains(id)&&!_project.GameConfiguration.Limits.EmptyMoves.Contains(id)&&
                 !TutorExceptions.Contains(id)).ToArray();
         if(pool.Length<Tutors.Count)throw new InvalidDataException("No hay suficientes movimientos válidos de tutor.");
         var rng=new Random(seed);

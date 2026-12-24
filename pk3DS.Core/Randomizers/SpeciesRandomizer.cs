@@ -51,6 +51,9 @@ public class SpeciesRandomizer
     public bool G5 = true;
     public bool G6 = true;
     public bool G7 = false;
+    /// <summary>Only for projects whose tables were enlarged; the original games have no species to add.</summary>
+    public bool G8 = false;
+    public bool G9 = false;
     public bool L = false;
     public bool E = false;
     public bool Shedinja = false;
@@ -198,6 +201,8 @@ public class SpeciesRandomizer
         if (G5) AddGen5Species(list);
         if (G6) AddGen6Species(list);
         if (G7) AddGen7Species(list);
+        if (G8) ExpandedSpecies.Add(list, 8, MaxSpeciesID, L, E);
+        if (G9) ExpandedSpecies.Add(list, 9, MaxSpeciesID, L, E);
 
         return list.Count == 0 ? RandomSpeciesList : [.. list];
     }
@@ -274,7 +279,7 @@ public class SpeciesRandomizer
         }
         if (E) list.AddRange(Enumerable.Range(801, 2)); // Magearna, Marshadow
 
-        if (MaxSpeciesID == 807) // USUM
+        if (MaxSpeciesID >= 807) // USUM
         {
             if (L) list.AddRange(Enumerable.Range(803, 4)); // Poipole, Naganadel, Stakataka, Blacephalon
             if (E) list.Add(807); // Zeraora

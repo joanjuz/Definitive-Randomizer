@@ -633,7 +633,7 @@ internal sealed class ProfileStaticsExecutor:ProfileSecondaryExecutor
         if(CroUnused(op,"Los estáticos de Gen7") is {} unused)return unused;
         if(op.Type=="statics.randomize")
             return Has(op.Config,"Profiles")?"La configuración es de estáticos de XY u ORAS.":
-                ProfileControls.CatalogProblem(Integers(op.Config["Options"]),editor.RandomOptions.SelectMany(g=>g.Fields),[]);
+                ProfileControls.CatalogProblem(Integers(op.Config["Options"]),editor.RandomOptions.SelectMany(g=>g.Fields),["G8","G9"]);
         if(op.Type=="statics.gift-baseline")return null;
         if(!editor.SupportsTotemRules)return "Las reglas Totem requieren USUM.";
         var rows=editor.TotemRules().ToDictionary(r=>r.Id,r=>r.RecordId);

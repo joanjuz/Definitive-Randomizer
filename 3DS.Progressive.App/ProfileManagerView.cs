@@ -512,6 +512,7 @@ internal sealed class ProfileManagerView : UserControl
             ulong? title=OfficialCatalog.TitleIdOf(_project);
             foreach(var p in catalog.Manifest.Profiles.Where(p=>p.Families.Any(f=>f.Family==family)))
             {
+                if(_project.GameConfiguration.Limits.Expanded){list.Add(new(p.Key,p.Name,null,OfficialCatalog.ExpandedNotice));continue;}
                 try{list.Add(new(p.Key,p.Name,catalog.Select(p.Key,family,title,[]),null));}
                 catch(OfficialCatalogException e){list.Add(new(p.Key,p.Name,null,e.Message));}
             }
