@@ -190,9 +190,12 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
         return HasBytes(data,TradeHookOffset,TradePatchedHook)
             &&HasBytes(data,TradeWrapperOffset,TradePatchedWrapper);
     }
+    /// <summary>The wrapper goes at 0x4B9C00 of code.bin, where the USUM Expansion keeps code of its own.</summary>
+    internal const string ExpandedTradeNotice="Los intercambios que aceptan cualquier Pokémon no están disponibles con USUM Expansion: su rutina ocuparía la zona de código que usa el mod. No se modificó ningún archivo.";
     public EditorProposal PreviewTradeAcceptAny()
     {
         if(!Config.USUM)throw new NotSupportedException("Accept Any Pokémon solo admite Ultra Sun/Ultra Moon.");
+        if(Config.Limits.Expanded)throw new NotSupportedException(ExpandedTradeNotice);
         string codePath=TradeCodePath();
         byte[] source=File.ReadAllBytes(codePath);
         if(source.Length<TradeWrapperOffset+TradePatchedWrapper.Length)

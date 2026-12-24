@@ -110,7 +110,7 @@ internal abstract class ProfileNativeExecutor:ProfileSecondaryExecutor
         if(ProfileEquivalence.Difference(op.Type,op.Config,capture.Config,new Dictionary<string,byte[]>(),new Dictionary<string,byte[]>(),op.Cro?.Mode) is {} difference)
             throw new ProfileRunException("config-mismatch","«"+op.Title+"» no puede ejecutarse como está declarada: el instalador registraría otra "+difference+". No se ha escrito nada.");
         // The bytes a mechanic changes are its conditions (HistoryRecords.Before): a profile that does not declare one cannot credit the run.
-        if(capture.Preconditions.FirstOrDefault(p=>!op.Preconditions.Any(x=>ProfileRunner.SamePrecondition(x,p))) is {} absent)
+        if(!OfficialCatalog.InstallerChecks(op)&&capture.Preconditions.FirstOrDefault(p=>!op.Preconditions.Any(x=>ProfileRunner.SamePrecondition(x,p))) is {} absent)
             throw new ProfileRunException("precondition-missing","«"+op.Title+"» cambia bytes que el perfil no declara como precondición ("+absent.Kind+" "+absent.Ref+"). No se ha escrito nada.");
         // What the save read without changing it (the rest of a CRO inventory, a story text it left as it was) is evidence of the run. The
         // fingerprints are the save's originals; what it wrote is already checked through its original and recorded as written.

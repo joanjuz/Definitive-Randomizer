@@ -53,6 +53,7 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 | Estable WPF: pulido de interfaz (tutores, modo recordado, contraste, Inicio, Deshacer, Mega Ability Sync) | [PULIDO_ESTABLE_1.0.0.md](PULIDO_ESTABLE_1.0.0.md) |
 | Balance Eris-Ultranova como paquete opcional (sin balance por defecto) | [PLANTILLAS_OPCIONALES_ERIS.md](PLANTILLAS_OPCIONALES_ERIS.md) |
 | Estable WPF: notas v1.0.0 (rama `release/1.0`), todavía no publicada | [RELEASE_1.0.0.md](RELEASE_1.0.0.md) |
+| Acceso anticipado: notas v1.1.0-preview.11 (compatibilidad con USUM Expansion y Boundless Black 2, beta) | [RELEASE_1.1.0_PREVIEW_11.md](RELEASE_1.1.0_PREVIEW_11.md) |
 | Acceso anticipado: notas v1.1.0-preview.10 (opciones de Universal Randomizer y combates inversos en DS, paridad de Espada y Escudo) | [RELEASE_1.1.0_PREVIEW_10.md](RELEASE_1.1.0_PREVIEW_10.md) |
 | Acceso anticipado: notas v1.1.0-preview.9 (crear un perfil desde una ROM, perfiles oficiales y Batch de DS) | [RELEASE_1.1.0_PREVIEW_9.md](RELEASE_1.1.0_PREVIEW_9.md) |
 | Acceso anticipado: notas v1.1.0-preview.8 (anterior; perfiles oficiales de Espada/Escudo y corrección de su página de perfiles) | [RELEASE_1.1.0_PREVIEW_8.md](RELEASE_1.1.0_PREVIEW_8.md) |

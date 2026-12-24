@@ -22,6 +22,7 @@ El programa no incluye archivos de estos mods: los pone el usuario. Los juegos s
 
 - 1025 especies, sus formas y Megas, 920 movimientos, 1023 objetos y habilidades nuevas en los editores.
 - Generaciones 8 y 9 en salvajes, entrenadores, estáticos y evoluciones. Los huecos sin datos no entran en los sorteos.
+- Los perfiles oficiales. Se adaptan al elegirlos: añaden las generaciones 8 y 9 y dejan fuera Mega Ability Sync, el recordador y los intercambios abiertos. El mod no cambia los entrenadores ni los encuentros, así que los niveles y topes medidos siguen valiendo.
 - Perfiles propios y Batch por perfil. Un perfil creado aquí no se aplica a un USUM normal, y lo explica.
 
 ### Parches
@@ -35,13 +36,13 @@ El programa no incluye archivos de estos mods: los pone el usuario. Los juegos s
 | Efectos de Escudo Real, Neblina, Chapoteolodo e Hidrochorro | Sí |
 | Mega Ability Sync | No: el mod guarda las habilidades de otra forma |
 | Efectos de Meditación, Pantalla de Humo, Cerrojo Feérico, Conjuro, Giro Vil, Deseo y Pesadilla | No: el mod cambia ese código |
-| Recordador de movimientos | No: ocuparía la zona de código del mod |
+| Recordador de movimientos e intercambios que aceptan cualquier Pokémon | No: ocuparía la zona de código del mod |
 
 Los parches admitidos se instalan también juntos, y solo escriben en puntos que el mod conserva como en el original o en espacio vacío.
 
 ### Todavía no disponible
 
-- Perfiles oficiales, Batch clásico y Global Template, análisis de ROM y exportación al Tracker.
+- Batch clásico y Global Template, análisis de ROM y exportación al Tracker.
 - Los textos en chino: el mod no los amplía.
 
 ## Boundless Black 2

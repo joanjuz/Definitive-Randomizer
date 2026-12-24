@@ -244,14 +244,12 @@ internal sealed class ProfileBatchView : UserControl
     private void FillOfficials()
     {
         var list=new List<OfficialSelection>();
-        // The official profiles are measured for the original games (OfficialCatalog.ExpandedNotice).
-        if(_catalog.Catalog is {} catalog&&!_project.GameConfiguration.Limits.Expanded)
+        if(_catalog.Catalog is {} catalog)
         {
             string family="";
             try{family=ProfileTarget.Of(_project).Family;}catch(Exception e)when(e is InvalidOperationException or IOException){}
-            ulong? title=OfficialCatalog.TitleIdOf(_project);
             foreach(var p in catalog.Manifest.Profiles.Where(p=>p.Families.Any(f=>f.Family==family)))
-                try{list.Add(catalog.Select(p.Key,family,title,[]));}
+                try{list.Add(catalog.SelectFor(p.Key,family,_project,[]));}
                 catch(OfficialCatalogException){}
         }
         _officials=list;
@@ -287,7 +285,7 @@ internal sealed class ProfileBatchView : UserControl
     internal void SetAddons(IReadOnlyCollection<string> addons)
     {
         if(Busy()||_official is not {} s||_catalog.Catalog is not {} catalog)return;
-        try{ShowOfficial(catalog.Select(s.Profile.Key,s.Family.Family,OfficialCatalog.TitleIdOf(_project),addons));}
+        try{ShowOfficial(catalog.SelectFor(s.Profile.Key,s.Family.Family,_project,addons));}
         catch(OfficialCatalogException e){ShowProfile();_status.Text="No se puede usar esa combinación ("+e.Code+"): "+e.Message;}
     }
     private static IEnumerable<string> AddonNames(OfficialSelection s)=>s.Addons.Select(k=>s.Profile.Addons.FirstOrDefault(a=>a.Key==k)?.Name??k);

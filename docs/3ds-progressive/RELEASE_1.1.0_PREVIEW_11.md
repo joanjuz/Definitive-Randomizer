@@ -1,0 +1,38 @@
+# Definitive Randomizer v1.1.0-preview.11 — acceso anticipado
+
+@DISTRIBUTION_STATUS@
+
+Versión del paquete: **1.1.0-preview.11**. Commit exacto compilado: `@BUILD_COMMIT@`. `VERSION.txt` y `BUILD_PROVENANCE.json` identifican la misma compilación.
+
+@DISTRIBUTION_METADATA@
+
+Versión de **acceso anticipado**. Incluye todo lo de la [1.1.0-preview.10](RELEASE_1.1.0_PREVIEW_10.md) y, por tanto, lo de las versiones anteriores y de la estable 1.0.0. Si buscas la versión más probada, usa la 1.0.0 ([LINEAS_DE_VERSION.md](LINEAS_DE_VERSION.md)).
+
+## Novedades de la preview.11
+
+Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos reales de cada mod. **Todavía no se ha probado en el juego.** El detalle, los pasos y la lista de pruebas están en [COMPATIBILIDAD_CON_MODS.md](COMPATIBILIDAD_CON_MODS.md).
+
+### Pokémon USUM Expansion
+
+- El programa reconoce Ultrasol y Ultraluna ampliados: 1025 especies, formas y Megas nuevas, 920 movimientos, objetos y habilidades.
+- Los randomizadores usan las generaciones 8 y 9.
+- Funcionan tus perfiles, los perfiles oficiales y el Batch por perfil.
+- Se pueden instalar los topes de nivel, los objetos persistentes, Shiny Rate, las mentas, Caramelos Raros con cantidad, Multitipo, Sistema Alfa y Disfraz.
+
+### Boundless Black 2 (español, 1.0.9)
+
+- Se abre como un juego más de Nintendo DS, con sus 1025 especies y el tipo Hada.
+- Se pueden randomizar los salvajes, los entrenadores, los iniciales, los combates fijos, los regalos, los datos de Pokémon, las evoluciones, los intercambios, los objetos y las tiendas de Blanco 2.
+- Funcionan tus perfiles y el Batch.
+
+## Riesgos y limitaciones
+
+- El programa no incluye los mods. En la Expansion hay que añadir aparte el archivo de modelos.
+- **Expansion:** antes del primer cambio, usa «Integridad CRO/CRR» y reconstruye. No funcionan Mega Ability Sync, el recordador de movimientos, los intercambios que aceptan cualquier Pokémon, siete efectos de combate, el Batch clásico, los Global Template, el análisis de ROM ni la exportación al Tracker.
+- **Boundless:** no están los tutores, los combates dobles, la lista de MT, los perfiles oficiales ni las tiendas propias del hack. No se han probado la 1.1.0 ni la edición inglesa.
+- Los juegos sin mods generan los mismos archivos que con la preview.10.
+- Los perfiles oficiales de DS, Espada y Escudo de esta versión no funcionan en la preview.10 ni en anteriores.
+- Siguen vigentes las limitaciones de la preview.10 que no se mencionan aquí. Consulta también [LIMITACIONES_ESTABLE.md](LIMITACIONES_ESTABLE.md).
+- Trabaja siempre con copias y respalda tus partidas.
+
+@DISTRIBUTION_WORKFLOW@

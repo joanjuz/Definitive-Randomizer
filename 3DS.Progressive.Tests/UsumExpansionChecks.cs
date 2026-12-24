@@ -80,6 +80,28 @@ internal static class UsumExpansionChecks
             check(Refusal(()=>new GameUsumRelearnerService(f.Session).PrepareAsync(_=>{}).GetAwaiter().GetResult())==GameUsumRelearnerService.ExpandedNotice,"Expansion_RelearnerIsRefusedWithItsReason");
         }
         else throw new InvalidOperationException("The fixture session has another configuration.");
+        // The official profiles are adapted when chosen: every profile, alone and with each of its add-ons, for both titles.
+        if(OfficialCatalogResources.Current.Catalog is {} catalog)
+        {
+            int seen=0;var bad=new List<string>();
+            foreach(var p in catalog.Manifest.Profiles.Where(p=>p.Families.Any(x=>x.Family=="USUM")))
+                foreach(ulong title in new[]{0x00040000001B5000UL,0x00040000001B5100UL})
+                    foreach(string[] addons in p.Addons.Where(a=>a.Families.Contains("USUM")).Select(a=>new[]{a.Key}).Prepend([]))
+                    {
+                        var plain=catalog.Select(p.Key,"USUM",title,addons);string before=plain.Document.Integrity.DocumentSha256;var s=OfficialCatalog.ForExpansion(plain);seen++;
+                        var document=ProfileV2.Read(ProfileV2.Write(s.Document));var ids=document.Operations.Select(o=>o.Id).ToHashSet();
+                        bool Generations(ProfileV2Operation o,string section,string prefix)=>o.Config[section] is not System.Text.Json.Nodes.JsonObject c||c[prefix+"7"] is not {} seven||c[prefix+"8"]?.ToJsonString()==seven.ToJsonString()&&c[prefix+"9"]?.ToJsonString()==seven.ToJsonString();
+                        if(document.Operations.Any(o=>o.Type is "patch.mega-ability-sync" or "patch.move-relearner" or "trades.accept-any"||!o.Requires.Contains(GameProjectSession.ExpandedSpeciesCapability)||!Generations(o,"Options","G")||!Generations(o,"Controls","CHK_G"))
+                            ||!s.Selection.All(ids.Contains)||s.Selection.Count==0||ProfileV2.SelectionProblem(document,s.Selection.ToArray(),ProfileOperationRegistry.Default) is not null||plain.Document.Integrity.DocumentSha256!=before||catalog.Official(document) is not null
+                            ||!document.Operations.Any(o=>o.Config["Options"]?["G9"] is not null||o.Config["Controls"]?["CHK_G9"] is not null))bad.Add(p.Key+"+"+string.Join("+",addons));
+                    }
+            // The exception of the four installers is only for adapted operations: the original ones keep declaring every byte they change.
+            var original=catalog.Select("OF-03","USUM",0x00040000001B5000UL,[]).Document.Operations;var adapted=OfficialCatalog.ForExpansion(catalog.Select("OF-03","USUM",0x00040000001B5000UL,[])).Document.Operations;
+            check(!original.Any(OfficialCatalog.InstallerChecks)&&!original.Any(o=>OfficialCatalog.InstallerChecks(o with{Preconditions=[]}))
+                &&adapted.Where(OfficialCatalog.InstallerChecks).Select(o=>o.Type).Order().SequenceEqual(["patch.nature-mints","patch.persistent-items","patch.player-level-caps","patch.rare-candy"]),"Expansion_OnlyAdaptedInstallersSkipRecordedHashes");
+            check(seen>=16&&bad.Count==0,$"Expansion_OfficialProfilesAreAdapted ({seen}) "+string.Join(", ",bad));
+        }
+        else throw new InvalidOperationException("The official catalog did not load.");
         // The pocket table grows with the items; the original one still ends at 959.
         var pockets=new byte[Items/2];pk3DS.Core.Modding.Research.UsumItemPocketTable.Write(pockets,1023,4);
         check(pk3DS.Core.Modding.Research.UsumItemPocketTable.Read(pockets,1023)==4,"Expansion_PocketTableCoversNewItems");
@@ -134,7 +156,7 @@ internal static class UsumExpansionChecks
     /// <c>--usum-expansion-real &lt;copia con el mod&gt; &lt;copia randomizada&gt;</c> (read only): reopens a project randomized by
     /// <c>--seed-matrix-single</c> and checks every table against the limits of the project.
     /// </summary>
-    internal static void RunReal(string source,string randomized,Action<bool,string> check)
+    internal static void RunReal(string source,string randomized,Action<bool,string> check,bool everything=true)
     {
         var before=GameProjectSession.Open(source,false);var after=GameProjectSession.Open(randomized,false);
         var game=after.GameConfiguration;var l=game.Limits;
@@ -168,7 +190,7 @@ internal static class UsumExpansionChecks
             }
             Console.WriteLine($"{name}: {changed} values changed; {species.Count(s=>s>807)} of {species.Count} species and {moves.Count(m=>m>728)} of {moves.Count} moves are new");
             check(bad.Count==start,$"{name}: every changed species, form and move exists and can be used"+(bad.Count>start?" · "+string.Join("; ",bad.Skip(start).Take(8)):""));
-            check(changed>0&&(species.Count<60||species.Any(s=>s>807))&&(moves.Count<60||moves.Any(m=>m>728)),$"{name}: the new content takes part");
+            check((changed>0||!everything)&&(species.Count<60||species.Any(s=>s>807))&&(!everything&&species.Count<60||moves.Count<60||moves.Any(m=>m>728)),$"{name}: the new content takes part");
         }
         Editor(new GameEncounterService(before),new GameEncounterService(after),"Salvajes");
         Editor(new GameTrainerService(before),new GameTrainerService(after),"Entrenadores");
@@ -179,11 +201,12 @@ internal static class UsumExpansionChecks
             check(keys.All(k=>editor.RandomOptions.SelectMany(g=>g.Fields).Count(x=>x.Key==k)==1),$"{editor.Title}: offers generations 8 and 9");
 
         int[] levelUp=game.Learnsets.Where((s,i)=>i>0&&!s.Moves.SequenceEqual(original.Learnsets[i].Moves)).SelectMany(s=>s.Moves).Distinct().ToArray();
-        check(levelUp.Any(m=>m>728)&&!levelUp.Any(m=>m>l.Move||l.EmptyMoves.Contains(m)),$"Level Up: {levelUp.Count(m=>m>728)} new moves of {levelUp.Length}, none without data");
+        check((levelUp.Any(m=>m>728)||!everything&&levelUp.Length<60)&&!levelUp.Any(m=>m>l.Move||l.EmptyMoves.Contains(m)),$"Level Up: {levelUp.Count(m=>m>728)} new moves of {levelUp.Length}, none without data");
         int[] targets=game.Evolutions.SelectMany(e=>e.PossibleEvolutions).Where(e=>e.Method>0).Select(e=>e.Species).Distinct().ToArray();
         check(targets.Any(s=>s>807)&&targets.All(s=>s>=1&&s<=l.Species),$"Evoluciones: {targets.Count(s=>s>807)} new species of {targets.Length}");
         int[] abilities=game.Personal.Table.Skip(1).SelectMany(p=>p.Abilities).Distinct().ToArray();
-        check(abilities.Any(a=>a>255)&&!abilities.Any(l.UnusedAbilities.Contains)&&abilities.Max()<=l.Ability,$"Habilidades: {abilities.Count(a=>a>233)} new of {abilities.Length}, none without name");
+        int[] unnamed=abilities.Where(l.UnusedAbilities.Contains).Where(a=>everything||!original.Personal.Table.Any(p=>p.Abilities.Contains(a))).ToArray();
+        check(abilities.Any(a=>a>255)&&unnamed.Length==0&&abilities.Max()<=l.Ability,$"Habilidades: {abilities.Count(a=>a>233)} new of {abilities.Length}, none without name");
         var machines=new GameMachineTutorService(after);
         int[] taught=[..machines.Machines.Select(m=>m.MoveId),..machines.Tutors.Select(t=>t.MoveId)];
         check(taught.All(m=>m>0&&m<=l.Move&&!l.EmptyMoves.Contains(m)),$"MT y tutores: {taught.Count(m=>m>728)} new moves of {taught.Length}");
@@ -220,5 +243,28 @@ internal static class UsumExpansionChecks
         DeterministicMatrixProbe.Use(b);
         var accepted=ProfileRunner.Plan(old,GameProjectSession.Open(b,false),new());
         check(accepted.Executable,"A profile of the original game plans on the enlarged one "+string.Join(" | ",accepted.Problems.Select(p=>p.Operation+" "+p.Message)));
+    }
+
+    /// <summary>
+    /// <c>--usum-expansion-official &lt;copia con el mod&gt; &lt;salida nueva&gt; &lt;OF-xx[,OF-xx…]&gt;</c>: every official profile named, as the manager
+    /// chooses it for an enlarged project, runs on a light copy and leaves only valid content. The source is only read; the copies are deleted.
+    /// </summary>
+    internal static async Task RunOfficial(string mod,string output,string keys,Action<bool,string> check)
+    {
+        output=Path.GetFullPath(output);if(Directory.Exists(output))throw new IOException("Use a new output folder.");
+        var catalog=OfficialCatalogResources.Current.Catalog??throw new InvalidOperationException(OfficialCatalogResources.Current.Error);
+        foreach(string key in keys.Split(','))
+        {
+            string copy=Path.Combine(output,key);DeterministicMatrixProbe.Light(mod,copy);foreach(string header in Directory.GetFiles(mod,"*header.bin"))File.Copy(header,Path.Combine(copy,Path.GetFileName(header)));DeterministicMatrixProbe.Repair(copy);DeterministicMatrixProbe.Use(copy);
+            var selection=catalog.Select(key,GameProjectSession.Open(copy,false),[]);
+            var read=ProfileV2.Read(ProfileV2.Write(selection.Document));
+            check(read.Integrity.DocumentSha256==selection.Document.Integrity.DocumentSha256&&catalog.Official(read) is null,key+": the adapted document is valid and is a user profile once saved");
+            var plan=ProfileRunner.Plan(selection.Document,GameProjectSession.Open(copy,false),new(){Master=20261223,Selection=selection.Selection});
+            check(plan.Executable,key+" plans "+string.Join(" | ",plan.Problems.Select(p=>p.Code+" "+p.Message.Split('\n')[0])));
+            var report=await ProfileRunner.ExecuteAsync(plan,GameProjectSession.Open(copy,false));
+            check(report.Units.Count==selection.Selection.Count,$"{key}: applies its {selection.Selection.Count} operations");
+            RunReal(mod,copy,check,everything:false);
+            Directory.Delete(copy,true);
+        }
     }
 }

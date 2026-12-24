@@ -15,7 +15,7 @@ using ThreeDS.Progressive.Services.Switch;
 /// </summary>
 internal static class SwitchOfficialAuthoring
 {
-    internal const string CatalogVersion="2026.12-of12",MinApp="1.1.0-preview.10",Family=SwitchProfiles.Family;
+    internal const string CatalogVersion="2026.12-of12",MinApp="1.1.0-preview.11",Family=SwitchProfiles.Family;
     private static readonly DateTime Stamp=new(2026,12,22,0,0,0,DateTimeKind.Utc);
 
     /// <summary>Gym leaders and rivals/other bosses, as <see cref="SwordShieldProject.TrainerKind"/> classifies them in both editions (checked by the real probe).</summary>
