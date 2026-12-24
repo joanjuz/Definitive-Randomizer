@@ -157,7 +157,7 @@ public static class Gen5Randomizer
         options = options with { Species = data.Species };
         RejectUnavailable(data.Unavailable, options);
         if (options.StarterItem is not null || options.RandomStarterItem)
-            throw new ArgumentException("Negro, Blanco y Blanco 2 no dan el inicial con un objeto.", nameof(options));
+            throw new ArgumentException("Los juegos de quinta generación no dan el inicial con un objeto.", nameof(options));
         var stats = data.BaseStats();
         var Pick = SpeciesPicker(stats, data.Species.Max, options);
         var files = new Dictionary<string, byte[]>();

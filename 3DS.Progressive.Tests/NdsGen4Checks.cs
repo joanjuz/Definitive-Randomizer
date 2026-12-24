@@ -18,7 +18,7 @@ internal static class NdsGen4Checks
         {
             foreach(var kind in new[]{Gen4Kind.DiamondPearl,Gen4Kind.HeartGoldSoulSilver})
             {
-                var profile=Gen4Profile.All.Single(p=>p.Kind==kind);string name=kind==Gen4Kind.DiamondPearl?"Dp":"Hgss";
+                var profile=Gen4Profile.All.First(p=>p.Kind==kind);string name=kind==Gen4Kind.DiamondPearl?"Dp":"Hgss";
                 string path=Path.Combine(temp,name+".nds");File.WriteAllBytes(path,Synthetic(profile));
                 using var rom=NdsRom.Open(path);var data=Gen4Data.Open(rom,requireOriginalTables:false);
                 var trainers=data.Trainers();var slots=data.Encounters();
@@ -58,7 +58,7 @@ internal static class NdsGen4Checks
                 byte[] wild=Narc.Read(exported.ReadFile(data.PathOf(Gen4Profile.WildPokemon))).Files[0],oldWild=Narc.Read(rom.ReadFile(data.PathOf(Gen4Profile.WildPokemon))).Files[0];
                 check(Enumerable.Range(0,wild.Length).Where(i=>wild[i]!=oldWild[i]).All(i=>newSlots.Any(s=>i>=s.Offset&&i<s.Offset+s.Width)),$"Gen4_{name}_OnlySpeciesBytesChangeInEncounterFiles");
             }
-            string bad=Path.Combine(temp,"bad.nds");var dp=Gen4Profile.All.Single(p=>p.Kind==Gen4Kind.DiamondPearl);File.WriteAllBytes(bad,Synthetic(dp));
+            string bad=Path.Combine(temp,"bad.nds");var dp=Gen4Profile.All.First(p=>p.Kind==Gen4Kind.DiamondPearl);File.WriteAllBytes(bad,Synthetic(dp));
             using(var rom=NdsRom.Open(bad))reject(()=>Gen4Data.Open(rom),"Gen4_StrictOpenRejectsTablesThatAreNotTheOriginals");
             byte[] message=Gen4Message(["","TURTWIG la hoja","Ana Beto"],compressed:2);
             var edited=Gen4Text.Read(Gen4Text.Replace(message,new Dictionary<int,string>{[1]=@"\vFF00\z0003PIKACHU\vFF00\z0000!\nWill you?"}));
@@ -67,7 +67,7 @@ internal static class NdsGen4Checks
             check(new[]{1,17,111,135,213,327}.All(Gen4Randomizer.IsMovableItem)&&!new[]{0,112,134,328,419,420,427,428,464,536,537}.Any(Gen4Randomizer.IsMovableItem),"Gen4_TmsHmsKeyAndExclusiveItemsNeverMove");
             check(Gen4Profile.All.All(p=>p.ShopPrefix.Count==16&&p.FixedShops.All(s=>s<p.ShopCount)&&p.HiddenItemCount>200&&p.Files.ContainsKey(Gen4Profile.Scripts)),"Gen4_ProfilesDescribeItemsAndShops");
             Arm9Checks(check,reject,temp);
-            var hg=Gen4Profile.All.Single(p=>p.Kind==Gen4Kind.HeartGoldSoulSilver);string hackPath=Path.Combine(temp,"hgss-romhack.nds");File.WriteAllBytes(hackPath,Synthetic(hg,romhack:true));
+            var hg=Gen4Profile.All.First(p=>p.Kind==Gen4Kind.HeartGoldSoulSilver);string hackPath=Path.Combine(temp,"hgss-romhack.nds");File.WriteAllBytes(hackPath,Synthetic(hg,romhack:true));
             using(var hackRom=NdsRom.Open(hackPath))
             {
                 reject(()=>Gen4Data.Open(hackRom),"Gen4Romhack_StrictOpenRejectsModifiedTablesAndCutFiles");

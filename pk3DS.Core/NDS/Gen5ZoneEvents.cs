@@ -59,7 +59,13 @@ public sealed record Gen5MapProfile(
         0xC6B5EB86, 0xE31AF7F0, 0x0A549232, 0xFE1792B9, 0x35283BC1, 0xEA1E0890,
         109, 29, 6, "8EBA7880BCBE0A4470BAE51415FF2D6964B679E5DDCB75D3E1CDEA164E4B8E92");
 
-    public static IReadOnlyList<Gen5MapProfile> All { get; } = [Black, White, White2];
+    /// <summary>
+    /// Pokémon Black 2, Spanish edition rev. 0 (IRES/0, SHA-1 e5d4e246…). Measured on its own dump: headers, matrices, blocks, events and terrain textures are
+    /// byte-identical to White 2's; its scripts and texts are its own.
+    /// </summary>
+    public static Gen5MapProfile Black2 { get; } = White2 with { GameCode = "IRES", GameName = "Negro 2", ScriptsCrc32 = 0x702CB68A };
+
+    public static IReadOnlyList<Gen5MapProfile> All { get; } = [Black, White, White2, Black2];
     public static Gen5MapProfile? For(string gameCode, int revision) => All.FirstOrDefault(p => p.GameCode == gameCode && p.Revision == revision);
     public static Gen5MapProfile? For(NdsHeader header) => For(header.GameCode, header.Version);
     public static Gen5MapProfile Require(NdsRom rom, string area) => For(rom.Header)

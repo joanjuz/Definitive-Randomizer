@@ -145,7 +145,7 @@ internal static class ProjectDetector
             if (nameIsCheckpoint)
                 return Result(DetectionStatus.Ambiguous, path, "El nombre indica un checkpoint de eventos, pero el contenido es una ROM de Nintendo DS. Renombra el archivo con su extensión .nds si es la ROM; no se abre con este nombre.", DetectedPlatform.NintendoDS, DetectedKind.DsRom, evidence: evidence);
             if (profile is null)
-                return Result(DetectionStatus.Unsupported, path, $"ROM de Nintendo DS reconocida, pero el juego no está admitido: {h.GameCode} revisión {h.Version} («{h.Title}»). Solo se admiten Diamante, Platino, HeartGold, Negro, Blanco y Blanco 2 en las revisiones acreditadas.", DetectedPlatform.NintendoDS, DetectedKind.DsRom, evidence: evidence);
+                return Result(DetectionStatus.Unsupported, path, $"ROM de Nintendo DS reconocida, pero el juego no está admitido: {h.GameCode} revisión {h.Version} («{h.Title}»). Solo se admiten Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco 2 en las revisiones acreditadas.", DetectedPlatform.NintendoDS, DetectedKind.DsRom, evidence: evidence);
             return Result(DetectionStatus.Compatible, path, $"ROM de Nintendo DS: {profile.Game}.", DetectedPlatform.NintendoDS, DetectedKind.DsRom, profile.Game,
                 evidence.Append("Perfil acreditado: " + profile.GameCode + "/" + profile.Version).Append("El SHA-1 y las tablas del juego los verifica el motor DS al abrir; las tablas modificadas solo abren con «Admitir romhacks»."));
         }

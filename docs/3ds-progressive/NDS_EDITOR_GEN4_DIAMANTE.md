@@ -1,5 +1,7 @@
 # Editor DS: perfil Gen4 de Diamante (ADAE/5)
 
+> **Actualización (1.1.0-preview.11):** Perla, SoulSilver y Negro 2 ya tienen perfil. Consulta [NDS_PERLA_SOULSILVER_NEGRO2.md](NDS_PERLA_SOULSILVER_NEGRO2.md). Lo que sigue describe el estado de este incremento cuando se hizo.
+
 El editor de mapas y eventos de Nintendo DS deja de estar limitado a Platino. Esta entrega añade **Pokémon Diamante USA, revisión 5 (ADAE/5)** con el mismo editor visual. No hay un segundo editor: cada juego tiene un **perfil de eventos Gen4** medido sobre su volcado y el lector existente aplica las rutas, tablas y huellas de ese perfil.
 
 No se añaden Perla, otras revisiones de Diamante, HeartGold/SoulSilver ni Gen5. Si un juego o una revisión no tiene perfil, el editor muestra el aviso habitual y no abre nada.

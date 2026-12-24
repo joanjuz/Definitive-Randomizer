@@ -17,7 +17,7 @@ public sealed record Gen4Profile(string GameCode, byte Version, Gen4Kind Kind, I
         WildPokemon = "WildPokemon", Scripts = "Scripts", Learnsets = "Learnsets", Evolutions = "Evolutions", Moves = "Moves", Trades = "Trades",
         BattleSkillSubSeq = "BattleSkillSubSeq", EggMoves = "EggMoves", ItemData = "ItemData";
 
-    public string Game => Kind switch { Gen4Kind.DiamondPearl => "Diamante", Gen4Kind.Platinum => "Platino", _ => "HeartGold" };
+    public string Game => GameCode[..3] switch { "ADA" => "Diamante", "APA" => "Perla", "CPU" => "Platino", "IPK" => "HeartGold", _ => "SoulSilver" };
 
     public int MoveNamesText { get; init; }
     public int AbilityNamesText { get; init; }
@@ -84,7 +84,34 @@ public sealed record Gen4Profile(string GameCode, byte Version, Gen4Kind Kind, I
     private static IReadOnlyDictionary<int, IReadOnlyList<int>> Texts(string list) => list.Split(' ')
         .ToDictionary(e => int.Parse(e.Split('=')[0]), e => (IReadOnlyList<int>)e.Split('=')[1].Split(',').Select(int.Parse).ToArray());
 
-    public static IReadOnlyList<Gen4Profile> All { get; } =
+    private static Dictionary<string, (string, uint)> With(Gen4Profile sister, params (string Table, string Path, uint Crc)[] own)
+    {
+        var files = sister.Files.ToDictionary(p => p.Key, p => (p.Value.Path, p.Value.Crc32));
+        foreach (var (table, path, crc) in own)
+            files[table] = (path, crc);
+        return files;
+    }
+
+    // Measured on its own dump: only the text, the species data and the wild encounters are other tables than Diamond's (both cartridges carry the
+    // encounters of the two games). The ARM9 differs in addresses; the hidden items, the shops and every position below hold the same bytes.
+    private static Gen4Profile Pearl(Gen4Profile diamond) => diamond with
+    {
+        GameCode = "APAE", Version = 13, Files = With(diamond, (Text, "msgdata/msg.narc", 0x35C0495C),
+            (PokemonStats, "poketool/personal_pearl/personal.narc", 0x075AD59A), (WildPokemon, "fielddata/encountdata/p_enc_data.narc", 0x5AB5DD4F)),
+        Arm9Crc32 = 0xD80458A5, StarterOverlayCrc32 = 0x525F49E6, FieldOverlayCrc32 = 0x233F4A38, BattleOverlayCrc32 = 0x0DD7691D,
+    };
+
+    // Measured on its own dump: its scripts are HeartGold's. The hidden items are 16 bytes earlier; the shops, the tutors and the instructions
+    // changed by the tweaks hold the same bytes at the same positions.
+    private static Gen4Profile SoulSilver(Gen4Profile heartGold) => heartGold with
+    {
+        GameCode = "IPGS", Version = 0, Files = With(heartGold, (Text, "a/0/2/7", 0xBFAE82BF), (WildPokemon, "a/1/3/6", 0xBB578A64), (Trades, "a/1/1/2", 0xB5DA51CC)),
+        Arm9Crc32 = 0xE705FE48, HiddenItemTable = 0xFA548, StarterOverlayCrc32 = 0x88DA5446, FieldOverlayCrc32 = 0x05057EF4,
+        BattleOverlayCrc32 = 0xDD0D85AD, SummaryOverlayCrc32 = 0x7710D077,
+    };
+
+    public static IReadOnlyList<Gen4Profile> All { get; } = [.. Originals(), Pearl(Originals()[0]), SoulSilver(Originals()[2])];
+    private static Gen4Profile[] Originals() =>
     [
         new("ADAE", 5, Gen4Kind.DiamondPearl, new Dictionary<string, (string, uint)>
         {

@@ -18,13 +18,13 @@ internal static class NdsProfiles
         ("Species","species",OperationTypeRegistry.Random),("Trainers","trainers",OperationTypeRegistry.Random),("Data","data",OperationTypeRegistry.Random),("Tweaks","tweaks",OperationTypeRegistry.Random),
         ("Edit","edit",OperationTypeRegistry.FixedValues),("TrainerEdit1","trainer-edit",OperationTypeRegistry.FixedValues),("Learnset","learnset",OperationTypeRegistry.FixedValues),("Fields","fields",OperationTypeRegistry.FixedValues),
     ];
-    private static readonly Dictionary<string,string> Games=new(StringComparer.Ordinal){["ADAE"]="D",["CPUE"]="PT",["IPKE"]="HG",["IRBO"]="B",["IRAS"]="W",["IRDO"]="W2",["IMWE"]="BB2"};
+    private static readonly Dictionary<string,string> Games=new(StringComparer.Ordinal){["ADAE"]="D",["CPUE"]="PT",["IPKE"]="HG",["IRBO"]="B",["IRAS"]="W",["IRDO"]="W2",["IMWE"]="BB2",["APAE"]="P",["IPGS"]="SS",["IRES"]="B2"};
     internal static string GameOf(string code)=>Games.TryGetValue(code,out string? game)?game:throw new ProfileV2Exception("target-unsupported","Este juego de DS no admite perfiles: "+code+".");
-    internal static string NameOf(string game)=>game switch{"D"=>"Diamante","PT"=>"Platino","HG"=>"Oro HeartGold","B"=>"Negro","W"=>"Blanco","W2"=>"Blanco 2","BB2"=>"Boundless Black 2",_=>game};
+    internal static string NameOf(string game)=>game switch{"D"=>"Diamante","PT"=>"Platino","HG"=>"Oro HeartGold","B"=>"Negro","W"=>"Blanco","W2"=>"Blanco 2","P"=>"Perla","SS"=>"Plata SoulSilver","B2"=>"Negro 2","BB2"=>"Boundless Black 2",_=>game};
     internal static bool IsFamily(string family)=>Games.ContainsValue(family);
     internal static string CodeOf(string game)=>Games.Single(g=>g.Value==game).Key;
     /// <summary>The story chronology of the game (<see cref="TrainerStoryProfile"/>).</summary>
-    internal static string StoryKeyOf(string game)=>game switch{"D"=>"DP","PT"=>"Pt","HG"=>"HGSS","B" or "W"=>"BW","W2"=>"B2W2",_=>""};
+    internal static string StoryKeyOf(string game)=>game switch{"D" or "P"=>"DP","PT"=>"Pt","HG" or "SS"=>"HGSS","B" or "W"=>"BW","W2" or "B2"=>"B2W2",_=>""};
     private static bool Seeded(string type)=>type==OperationTypeRegistry.Random;
 
     internal static IEnumerable<ProfileOperationContract> Contracts()=>Kinds.Select(k=>new ProfileOperationContract(new OperationType(Prefix+k.Id,k.Type),Set(Platform),Set([..Games.Values]),ProfileConfigSchema.OpenV1,
@@ -95,11 +95,20 @@ internal static class NdsProfiles
     }
 
     internal const string BoundlessNotice="Boundless Black 2 (beta): son las opciones del perfil de Blanco 2 aplicadas a las 1025 especies y a los datos del hack. Los niveles parten de los del propio hack, que no se han medido, y la tabla de tipos no cambia.";
-    /// <summary>The catalog family a game takes its official profiles from: Boundless Black 2 adapts those of White 2.</summary>
-    internal static string OfficialFamily(string game)=>game=="BB2"?"W2":game;
+    /// <summary>The catalog family a game takes its official profiles from: Pearl, SoulSilver and Black 2 use those of their sister, with the same trainers and tables, and Boundless Black 2 adapts those of White 2.</summary>
+    internal static string OfficialFamily(string game)=>game switch{"BB2" or "B2"=>"W2","P"=>"D","SS"=>"HG",_=>game};
     /// <summary>The official profile of the catalog for this game, with the add-ons chosen: each DS game is a family with one document.</summary>
     internal static OfficialSelection Select(OfficialCatalog catalog,string key,string game,IReadOnlyCollection<string> addons)=>
-        game=="BB2"?ForBoundless(catalog.Select(key,OfficialFamily(game),null,addons)):catalog.Select(key,game,null,addons);
+        game=="BB2"?ForBoundless(catalog.Select(key,OfficialFamily(game),null,addons)):OfficialFamily(game)!=game?ForSister(catalog.Select(key,OfficialFamily(game),null,addons),game):catalog.Select(key,game,null,addons);
+
+    /// <summary>The selection of a game for its sister: the same operations, which only carry options, in a document of its own.</summary>
+    private static OfficialSelection ForSister(OfficialSelection s,string game)
+    {
+        string source=s.Document.Target.Family;
+        return s with{Document=ProfileV2.Seal(s.Document with{Id=OwnId(s,game),Description=s.Document.Description.Replace(NameOf(source),NameOf(game)+", desde el de "+NameOf(source),StringComparison.Ordinal),
+            Target=s.Document.Target with{Family=game,Games=[game]}})};
+    }
+    private static string OwnId(OfficialSelection s,string game)=>new Guid(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(s.Document.Id+"/"+game))[..16]).ToString("D");
 
     /// <summary>
     /// The selection of White 2 for Boundless Black 2. Those profiles only carry options, with no ids of the game, so they hold on the hack; the type
@@ -111,8 +120,7 @@ internal static class NdsProfiles
         var gone=s.Document.Operations.Where(o=>!Kept(o)).Select(o=>o.Id).ToHashSet(StringComparer.Ordinal);
         string[] Rest(string[] ids)=>ids.Where(i=>!gone.Contains(i)).ToArray();
         var operations=s.Document.Operations.Where(o=>!gone.Contains(o.Id)).Select(o=>o with{After=Rest(o.After),Conflicts=Rest(o.Conflicts),DependsOn=o.DependsOn is null?null:Rest(o.DependsOn) is {Length:>0} rest?rest:null}).ToArray();
-        var id=new Guid(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(s.Document.Id+"/BB2"))[..16]);
-        var document=ProfileV2.Seal(s.Document with{Id=id.ToString("D"),Description=s.Document.Description.Replace("Blanco 2","Boundless Black 2, desde el de Blanco 2",StringComparison.Ordinal),
+        var document=ProfileV2.Seal(s.Document with{Id=OwnId(s,"BB2"),Description=s.Document.Description.Replace("Blanco 2","Boundless Black 2, desde el de Blanco 2",StringComparison.Ordinal),
             Target=s.Document.Target with{Family="BB2",Games=["BB2"]},Operations=operations});
         var selection=s.Selection.Where(i=>!gone.Contains(i)).ToArray();
         if(selection.Length==0)throw new OfficialCatalogException("operations-empty",s.Profile.Key+" no tiene operaciones para Boundless Black 2.");

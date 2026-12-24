@@ -666,6 +666,8 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--nds-gen5-w2-probe` | exactamente 2 |  |
 | `--mod-audit-apply` | ROM DS o copia 3DS, salida nueva, plan JSON y semilla |  |
 | `--mod-audit-options` | ROM DS o copia 3DS, salida nueva, secciones y opciones fijadas |  |
+| `--nds-sister-only` | — | sí |
+| `--nds-sister-probe` | Carpeta nueva y ROM de Perla, SoulSilver o Negro 2 |  |
 | `--nds-boundless-only` | — | sí |
 | `--nds-boundless-real` | ROM de Boundless Black 2 y carpeta nueva |  |
 | `--nds-boundless-batch` | ROM de Boundless Black 2 y carpeta nueva |  |

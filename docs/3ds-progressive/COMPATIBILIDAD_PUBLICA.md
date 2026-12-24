@@ -46,15 +46,18 @@ Seis perfiles de **ROM original** identificados por código de juego, revisión 
 | **Negro** | `IRBO` / 0 | Igual que Diamante (Gen5) | Sí | Sí | Sí: fases 0–14 |
 | **Blanco** (España) | `IRAS` / 0 | Igual que Diamante (Gen5) | Sí | Sí | Sí: fases 0–14 |
 | **Blanco 2** (USA/EUR) | `IRDO` / 0 | Igual que Diamante (Gen5) | Sí | Sí | Sí: fases 0–14 |
+| **Perla** (Europa) | `APAE` / 13 | Igual que Diamante | Sí | Sí | No |
+| **SoulSilver** (España) | `IPGS` / 0 | Igual que HeartGold | Sí | Sí | No |
+| **Negro 2** (España) | `IRES` / 0 | Igual que Blanco 2 | Sí | Sí | No |
 
 Qué **no** se acredita en DS:
 
-- **Negro 2, SoulSilver, Perla y otras regiones o revisiones** no tienen perfil y se rechazan.
-- **Modo romhack:** es **beta**. Admite ROM modificadas de los seis juegos sin exigir las huellas de las tablas, pero solo parchea el código del juego (overlays, ARM9) si es el original. Se probaron Renegade Platinum y Volt White 2 con resultado satisfactorio; no es soporte general de romhacks.
-- **Negro, Blanco y Blanco 2** son DSi-enhanced: su ARM9 no se modifica.
+- **Otras regiones o revisiones** no tienen perfil y se rechazan. De Perla, SoulSilver y Negro 2 solo se admite la versión de la tabla, comprobada con la ROM real por análisis de archivos y todavía sin prueba en el juego.
+- **Modo romhack:** es **beta**. Admite ROM modificadas de estos juegos sin exigir las huellas de las tablas, pero solo parchea el código del juego (overlays, ARM9) si es el original. Se probaron Renegade Platinum y Volt White 2 con resultado satisfactorio; no es soporte general de romhacks.
+- **Negro, Blanco, Negro 2 y Blanco 2** son DSi-enhanced: su ARM9 no se modifica.
 - La edición de entrenadores comprobada en combate se confirmó en **Platino**; no se extiende a otros juegos DS ni a controles no probados.
 - **El editor de eventos y mapas solo existe para Platino CPUE/1** y con el alcance de [LIMITACIONES_ESTABLE.md](LIMITACIONES_ESTABLE.md); arrastrar NPC con el ratón y «compartir script» no tienen prueba jugable propia.
-- **Proyectos persistentes (`.drproj`)** en los seis juegos; la aceptación manual del propietario se hizo con Platino.
+- **Proyectos persistentes (`.drproj`)** en todos los juegos de la tabla; la aceptación manual del propietario se hizo con Platino.
 
 ## Nintendo Switch: Espada y Escudo
 

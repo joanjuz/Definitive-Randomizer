@@ -38,9 +38,11 @@ internal static class NdsMoveLists
         {
             string from = moveNames[oldMove], to = moveNames[newMove];
             var l = Lines(file);
+            // The Spanish move list shortens Sandstorm to "Torm. Arena"; the text of TM37 says it in full.
+            string full = from.Replace("Torm. ", "Tormenta ", StringComparison.Ordinal);
             // HeartGold's Roar TM text writes the move in capitals.
             for (int i = 0; i < l.Length; i++)
-                l[i] = l[i].Replace(from, to, StringComparison.Ordinal).Replace(from.ToUpperInvariant(), to.ToUpperInvariant(), StringComparison.Ordinal);
+                l[i] = l[i].Replace(from, to, StringComparison.Ordinal).Replace(full, to, StringComparison.Ordinal).Replace(from.ToUpperInvariant(), to.ToUpperInvariant(), StringComparison.Ordinal);
         }
 
         if (tms.Length > 0)

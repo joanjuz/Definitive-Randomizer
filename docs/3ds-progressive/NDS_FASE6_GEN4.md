@@ -1,5 +1,7 @@
 # NDS fase 6: Gen4 — Diamante, Platino y HeartGold (USA) — 2026-10-30
 
+> **Actualización (1.1.0-preview.11):** Perla, SoulSilver y Negro 2 ya tienen perfil. Consulta [NDS_PERLA_SOULSILVER_NEGRO2.md](NDS_PERLA_SOULSILVER_NEGRO2.md). Lo que sigue describe el estado de este incremento cuando se hizo.
+
 Primera fase de Gen4: lectura de datos y randomizer de **entrenadores y Pokémon salvajes**, con los mismos modos, semilla y registro de cambios que Gen5, y la ventana DS. Iniciales, objetos y tiendas de Gen4 quedan para una fase posterior: la ventana los desactiva y el motor los rechaza.
 
 ## Juegos

@@ -284,9 +284,9 @@ internal sealed class NdsWorkspaceView:UserControl
         var panel=new StackPanel{Margin=new Thickness(24)};
         panel.Children.Add(new TextBlock{Text="Nintendo DS · Gen4 y Gen5 (beta)",FontSize=23,FontWeight=FontWeights.SemiBold});
         var intro=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0),
-            Text="Abre un volcado original de Pokémon Diamante, Platino o HeartGold (USA), Negro (USA/EUR), Blanco (España) o Blanco 2 (USA/EUR) con «Abrir proyecto». "+
+            Text="Abre un volcado original de Pokémon Diamante, Platino o HeartGold (USA), Perla (Europa), SoulSilver (España), Negro (USA/EUR), Blanco (España), Negro 2 (España) o Blanco 2 (USA/EUR) con «Abrir proyecto». "+
                  "Cada sección se edita a mano o se randomiza con vista previa; los cambios se acumulan y «Exportar ROM…» escribe una ROM nueva con su registro. La ROM original no se modifica. "+
-                 "Negro, Blanco y Blanco 2 son DSi-enhanced: la ROM exportada funciona en modo DS y en emuladores, no en modo DSi."};
+                 "Negro, Blanco, Negro 2 y Blanco 2 son DSi-enhanced: la ROM exportada funciona en modo DS y en emuladores, no en modo DSi."};
         intro.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");panel.Children.Add(intro);
         panel.Children.Add(_romhacks.Parent is Panel old?Detach(old,_romhacks):_romhacks);
         var hint=new TextBlock{TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(22,2,0,0),Text="Acepta ROM modificadas de esos juegos si conservan la estructura esperada; las opciones que tocan código del juego solo se activan si ese código es el original."};

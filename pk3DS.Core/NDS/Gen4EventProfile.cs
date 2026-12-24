@@ -115,7 +115,22 @@ public sealed record Gen4EventProfile(
         ItemBallsAreScriptedNpc = true,
     };
 
-    public static IReadOnlyList<Gen4EventProfile> All { get; } = [Platinum, Diamond, HeartGold];
+    /// <summary>
+    /// Pokémon Pearl Europe rev. 13 (APAE/13, SHA-1 b5652db2…). Measured on its own dump: headers, names, matrices, events, scripts, blocks and graphics are
+    /// byte-identical to Diamond's, at the same ARM9 position; only the ARM9 itself and the texts differ.
+    /// </summary>
+    public static Gen4EventProfile Pearl { get; } = Diamond with { GameCode = "APAE", Revision = 13, GameName = "Perla", Arm9Crc32 = 0xD80458A5 };
+
+    /// <summary>
+    /// Pokémon SoulSilver, Spanish edition rev. 0 (IPGS/0, SHA-1 beaae88b…). Measured on its own dump: headers (at 0xF6BD0), matrices, events and scripts are
+    /// byte-identical to HeartGold's; the map blocks and the map textures are its own.
+    /// </summary>
+    public static Gen4EventProfile SoulSilver { get; } = HeartGold with
+    {
+        GameCode = "IPGS", GameName = "SoulSilver", HeaderOffset = 0xF6BD0, Arm9Crc32 = 0xE705FE48, LandDataCrc32 = 0x0DEE71E1, MapTexturesCrc32 = 0xDAA3B103,
+    };
+
+    public static IReadOnlyList<Gen4EventProfile> All { get; } = [Platinum, Diamond, HeartGold, Pearl, SoulSilver];
     public static Gen4EventProfile? For(string gameCode, int revision) => All.FirstOrDefault(p => p.GameCode == gameCode && p.Revision == revision);
     public static Gen4EventProfile? For(NdsHeader header) => header.IsDsiEnhanced ? null : For(header.GameCode, header.Version);
     /// <summary>The profile of a ROM, or an error naming the games that have one. No profile of another game or revision is ever applied.</summary>

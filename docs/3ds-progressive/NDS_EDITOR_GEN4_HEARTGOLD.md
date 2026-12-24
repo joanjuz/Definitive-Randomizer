@@ -1,5 +1,7 @@
 # Editor DS: perfil Gen4 de HeartGold (IPKE/0)
 
+> **Actualización (1.1.0-preview.11):** Perla, SoulSilver y Negro 2 ya tienen perfil. Consulta [NDS_PERLA_SOULSILVER_NEGRO2.md](NDS_PERLA_SOULSILVER_NEGRO2.md). Lo que sigue describe el estado de este incremento cuando se hizo.
+
 El editor de mapas y eventos de Nintendo DS se abre también con **Pokémon HeartGold USA, revisión 0 (IPKE/0)**. Es el mismo editor visual de Platino y Diamante. HeartGold tiene su propio perfil `Gen4EventProfile`, medido sobre su volcado, y un **adaptador de cabeceras**, porque sus cabeceras de mapa colocan los campos en otras posiciones.
 
 No se añaden SoulSilver, otras revisiones de HeartGold ni Gen5. Un juego o una revisión sin perfil muestra el aviso habitual y no abre nada.

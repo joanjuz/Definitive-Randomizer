@@ -127,6 +127,23 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
         [ItemData] = ("a/0/2/4", 0x49779F3A),
     };
 
+    // Spanish Black 2, measured on its own dump: White 2's tables except its encounters and the text, scripts, trades and items of its language. Two
+    // script files differ from White 2's (114 and 298) and neither holds a position used here.
+    private static Gen5Profile Black2(Gen5Profile white2) => white2 with
+    {
+        GameCode = "IRES", Black = true, Files = new Dictionary<string, (string, uint)>(white2.Files.ToDictionary(p => p.Key, p => (p.Value.Path, p.Value.Crc32)))
+        {
+            [TextStrings] = ("a/0/0/2", 0xA2235039),
+            [TextStory] = ("a/0/0/3", 0x149162A9),
+            [Scripts] = ("a/0/5/6", 0x702CB68A),
+            [WildPokemon] = ("a/1/2/7", 0x7EAF56BE),
+            [Trades] = ("a/1/6/3", 0x57C0E599),
+            [ItemData] = ("a/0/2/4", 0x08230E2F),
+        },
+        StarterCryOverlayCrc32 = 0x3585F11B, FieldOverlayCrc32 = 0xB7A8FDD4, BattleOverlayCrc32 = 0xD87994A8, PickupOverlayCrc32 = 0x56E6C955, LowHpOverlayCrc32 = 0x334A52E5,
+        TutorOffset = 0x5153C,
+    };
+
     // Paths of White 2, which the romhack keeps; it has no recorded CRC32 because nothing of it is an original table.
     private static Gen5Profile Boundless(Gen5Profile white2) => white2 with
     {
@@ -155,7 +172,7 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
         AddedShops = true, FixedShops = [.. white2.FixedShops, 80, 81, 82, 83, 85, 86, 88, 89, 96, 97, 98, 100, 101, 102],
     };
 
-    public static IReadOnlyList<Gen5Profile> All { get; } = [.. Originals(), Boundless(Originals()[^1])];
+    public static IReadOnlyList<Gen5Profile> All { get; } = [.. Originals(), Black2(Originals()[^1]), Boundless(Originals()[^1])];
     private static Gen5Profile[] Originals() =>
     [
         new("IRBO", true, BlackFiles())

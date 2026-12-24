@@ -14,6 +14,8 @@ internal static class RunnerCatalog
         new("--nds-boundless-only","",RunnerCategory.Synthetic,true),
         new("--nds-boundless-batch","<ROM de Boundless Black 2> <carpeta nueva>",RunnerCategory.Real,false),
         new("--nds-boundless-officials","<ROM de Boundless Black 2> <carpeta nueva> <OF-xx[,OF-xx…]>",RunnerCategory.Real,false),
+        new("--nds-sister-only","",RunnerCategory.Synthetic,true),
+        new("--nds-sister-probe","<carpeta nueva> <Perla, SoulSilver o Negro 2 privado>",RunnerCategory.Real,false),
         new("--nds-boundless-real","<ROM de Boundless Black 2> <carpeta nueva>",RunnerCategory.Real,false),
         new("--nds-matrix-single","<ROM> <salida .nds>",RunnerCategory.Real,false),
         new("--usum-expansion-official","<copia de USUM con la Expansion> <carpeta nueva de trabajo> <OF-xx[,OF-xx…]>",RunnerCategory.Real,false),

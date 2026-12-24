@@ -29,6 +29,12 @@ Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos real
 - Superguarda prohibida no aparece: el hack exige una marca para leer las habilidades nuevas, y el programa la escribe.
 - «Permitir MO», la compatibilidad de MT por tipo y los objetos aleatorios usan los datos del hack; ya no salen objetos «???».
 
+### Perla, SoulSilver y Negro 2
+
+- Se abren como los demás juegos de Nintendo DS, con las mismas opciones que Diamante, HeartGold y Blanco 2: randomizadores, ajustes, editor de mapas, tus perfiles, los diez perfiles oficiales, Batch y análisis de ROM.
+- Versiones admitidas: **Perla Europa rev. 13** (`APAE`), **SoulSilver España** (`IPGS`) y **Negro 2 España** (`IRES`). Otras regiones se rechazan.
+- Comprobado con las ROM reales por análisis de archivos. **Todavía no se ha probado en el juego.**
+
 ### Perfiles de Pokémon X y Pokémon Y
 
 - Un perfil creado en un proyecto se puede aplicar en el de otra persona, en X o en Y: las zonas de captura, los topes de nivel, las mentas y sus iconos, Persistent Items, Mega Ability Sync y las tiendas con artículos añadidos ya no exigen los mismos bytes que tenía su autor.
