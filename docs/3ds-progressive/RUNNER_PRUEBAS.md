@@ -54,6 +54,7 @@
 
 - `--usum-expansion-real`: recorre la salida de `--seed-matrix-single` y comprueba que ningún ID queda fuera de rango y que aparece contenido nuevo.
 - `--usum-expansion-profile`: el perfil de un proyecto ampliado lo reproduce archivo por archivo, y el juego original lo rechaza.
+- `--usum-expansion-official`: los perfiles oficiales indicados, adaptados como en el gestor, sobre una copia ampliada.
 - `--usum-expansion-patches`: qué responde cada parche de código, solo y encima de los demás. Informa; no acredita.
 
 `--nds-boundless-only` verifica con una ROM sintética el perfil de Boundless Black 2: mapa de especies, habilidades por encima de 255, evoluciones con forma, combates y regalos localizados por instrucción, perfiles, Batch y rechazo entre juegos. Reales, con la ROM solo en lectura:
@@ -655,6 +656,7 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--usum-expansion-only` | — | sí |
 | `--usum-expansion-real` | copia con la Expansion y salida A de `--seed-matrix-single` |  |
 | `--usum-expansion-profile` | copia con la Expansion, extracción original y salida nueva |  |
+| `--usum-expansion-official` | copia con la Expansion, carpeta nueva y claves separadas por comas |  |
 | `--usum-expansion-patches` | extracción USUM y salida nueva |  |
 | `--nds-romhack-probe` | 2 o más |  |
 | `--nds-roundtrip-probe` | 2 o más |  |

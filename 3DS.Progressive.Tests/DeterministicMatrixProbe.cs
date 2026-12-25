@@ -224,7 +224,7 @@ internal static class DeterministicMatrixProbe
             foreach(string file in Directory.GetFiles(folder,"*",SearchOption.AllDirectories))
             {
                 string target=Path.Combine(copy,Path.GetRelativePath(source,file));Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                if(new FileInfo(file).Length>Heavy&&!file.EndsWith(Path.Combine("a","0","8","2"))&&!file.EndsWith(Path.Combine("a","0","8","3")))File.WriteAllBytes(target,[]);else File.Copy(file,target);
+                if(new FileInfo(file).Length>Heavy&&!file.EndsWith(Path.Combine("a","0","8","2"))&&!file.EndsWith(Path.Combine("a","0","8","3"))&&!file.EndsWith(Path.Combine("a","0","1","3"))&&!file.EndsWith(Path.Combine("a","0","4","1")))File.WriteAllBytes(target,[]);else File.Copy(file,target);
             }
     }
     /// <summary>A mod can ship CROs with stale internal hashes: the editors that touch a CRO ask for this repair first, as a user would do it.</summary>

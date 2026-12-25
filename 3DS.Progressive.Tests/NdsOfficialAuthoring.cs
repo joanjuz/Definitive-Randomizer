@@ -14,7 +14,7 @@ using ThreeDS.Progressive.Services.Nds;
 /// </summary>
 internal static class NdsOfficialAuthoring
 {
-    internal const string CatalogVersion="2026.12-of12",MinApp="1.1.0-preview.10";
+    internal const string CatalogVersion="2026.12-of12",MinApp="1.1.0-preview.11";
     private static readonly DateTime Stamp=new(2026,12,22,0,0,0,DateTimeKind.Utc);
     // A romhack without a story chronology has no official profiles yet.
     internal static readonly string[] Families=[..ProfileV2.Platforms[NdsProfiles.Platform].Keys.Where(g=>StoryKey(g).Length>0)];

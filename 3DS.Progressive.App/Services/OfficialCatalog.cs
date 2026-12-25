@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using pk3DS.Core.Modding.Research;
 using pk3DS.Core.Randomizers;
@@ -319,8 +320,56 @@ internal sealed class OfficialCatalog
 
     // ---- selection -------------------------------------------------------------------------------------------------
 
-    /// <summary>Why no official profile is offered for a project with more species than its game.</summary>
-    internal const string ExpandedNotice="Los perfiles oficiales están medidos para los juegos originales y todavía no para USUM Expansion. Puedes crear y aplicar tus propios perfiles.";
+    /// <summary>What an official profile leaves out in a game enlarged with USUM Expansion.</summary>
+    internal const string ExpandedNotice="USUM Expansion (beta): añade las generaciones 8 y 9 y no instala Mega Ability Sync, el recordador de movimientos ni los intercambios que aceptan cualquier Pokémon, que no son compatibles con el mod.";
+    /// <summary>What the Expansion does not admit: it stores abilities in nine bits and keeps its own code where the relearner and the trade wrapper go.</summary>
+    private static readonly string[] NotInExpansion=["patch.mega-ability-sync","patch.move-relearner","trades.accept-any"];
+    /// <summary>
+    /// Installers whose recorded preconditions are hashes of the original texts, items and CRO, which the mod replaces. Each one checks by
+    /// itself every signature and free area it needs before writing, so only the recorded hashes leave.
+    /// </summary>
+    private static readonly string[] SelfChecked=["patch.persistent-items","patch.nature-mints","patch.rare-candy","patch.player-level-caps"];
+    /// <summary>
+    /// Whether an operation adapted by <see cref="ForExpansion"/> relies on the checks of its installer instead of recorded hashes: only those
+    /// four types, only for an enlarged game, and only when it declares no precondition at all. The report records the bytes it found.
+    /// </summary>
+    internal static bool InstallerChecks(ProfileV2Operation o)=>
+        o.Preconditions.Length==0&&SelfChecked.Contains(o.Type)&&o.Requires.Contains(GameProjectSession.ExpandedSpeciesCapability);
+    /// <summary>
+    /// The selection for a game enlarged with USUM Expansion. The mod keeps the trainers, encounters and statics of the game, so the measured
+    /// levels and caps hold; only what the mod does not admit leaves and the generations 8 and 9 join wherever the profile draws species by
+    /// generation. Operations keep their identities. The document gets its own identity and hash: saved, it is a user profile.
+    /// </summary>
+    internal static OfficialSelection ForExpansion(OfficialSelection s)
+    {
+        var gone=s.Document.Operations.Where(o=>NotInExpansion.Contains(o.Type)).Select(o=>o.Id).ToHashSet(StringComparer.Ordinal);
+        string[] Kept(string[] ids)=>ids.Where(i=>!gone.Contains(i)).ToArray();
+        // The wild template repeats its generations inside: it is written as the encounter editor of an enlarged game writes it.
+        var renamed=new Dictionary<string,string>(StringComparer.Ordinal);var embedded=new Dictionary<string,ProfileV2Content>(s.Document.Embedded,StringComparer.Ordinal);
+        foreach(string sha in s.Document.Operations.Where(o=>o.Type=="encounters.randomize").SelectMany(o=>o.Embedded).Distinct())
+        {
+            if(s.Document.Embedded[sha].Text is not {} text)continue;
+            string wide=Regex.Replace(text,"(\r?\n *)\"g7\": (true|false),","$0$1\"g8\": $2,$1\"g9\": $2,",RegexOptions.CultureInvariant);
+            if(wide==text)continue;
+            string now=ProjectHistory.Hash(Encoding.UTF8.GetBytes(wide));renamed[sha]=now;embedded.Remove(sha);embedded[now]=s.Document.Embedded[sha] with{Text=wide};
+        }
+        ProfileV2Operation Adapt(ProfileV2Operation o)
+        {
+            var config=(JsonObject)o.Config.DeepClone();
+            foreach(var (section,prefix) in new[]{("Options","G"),("Controls","CHK_G")})
+                if(config[section] is JsonObject options&&options[prefix+"7"] is {} seven)
+                    foreach(string generation in new[]{"8","9"})options[prefix+generation]=seven.DeepClone();
+            if(config["TemplateSha256"]?.GetValue<string>() is {} template&&renamed.TryGetValue(template,out var changed))config["TemplateSha256"]=changed;
+            return o with{Config=config,Embedded=o.Embedded.Select(e=>renamed.GetValueOrDefault(e,e)).ToArray(),
+                // The hashes of static.crr follow from the CRO of each game: an enlarged one always has others. The one of the whole Shop.cro is the
+                // state the tutors leave before the shops, and here they teach new moves; the shop editor checks the structure it writes.
+                Preconditions=SelfChecked.Contains(o.Type)?[]:o.Preconditions.Where(p=>!p.Ref.StartsWith("RomFS/.crr/static.crr",StringComparison.Ordinal)&&!(p.Kind=="file"&&p.Ref=="RomFS/Shop.cro")).ToArray(),
+                Requires=[..o.Requires,GameProjectSession.ExpandedSpeciesCapability],After=Kept(o.After),Conflicts=Kept(o.Conflicts),
+                DependsOn=o.DependsOn is null?null:Kept(o.DependsOn) is {Length:>0} rest?rest:null};
+        }
+        var document=ProfileV2.Seal(s.Document with{Id=Id(s.Profile.Key,"usum-expansion",s.Entry.File),Embedded=embedded,Operations=s.Document.Operations.Where(o=>!gone.Contains(o.Id)).Select(Adapt).ToArray()});
+        return s with{Document=document,Selection=s.Selection.Where(i=>!gone.Contains(i)).ToArray(),Warnings=[ExpandedNotice,..s.Warnings]};
+    }
     /// <summary>The title of a project from its NCCH header, as the installers already read it; null when absent, ambiguous or not identified.</summary>
     internal static ulong? TitleIdOf(GameProjectSession session)
     {
@@ -330,7 +379,13 @@ internal sealed class OfficialCatalog
 
     /// <summary>Chooses for a project: its family (as <see cref="ProfileRunner"/> identifies it) and its title.</summary>
     internal OfficialSelection Select(string key,GameProjectSession session,IReadOnlyCollection<string> addons)=>
-        Select(key,ProfileTarget.Of(session).Family,TitleIdOf(session),addons);
+        SelectFor(key,ProfileTarget.Of(session).Family,session,addons);
+    /// <summary>The same for a family already identified, adapted when the project is a USUM enlarged with the Expansion.</summary>
+    internal OfficialSelection SelectFor(string key,string family,GameProjectSession session,IReadOnlyCollection<string> addons)
+    {
+        var s=Select(key,family,TitleIdOf(session),addons);
+        return session.GameConfiguration.Limits.Expanded?ForExpansion(s):s;
+    }
 
     internal OfficialSelection Select(string key,string family,ulong? titleId,IReadOnlyCollection<string> addons)
     {

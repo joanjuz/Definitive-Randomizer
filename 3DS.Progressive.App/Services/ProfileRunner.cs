@@ -1057,6 +1057,7 @@ internal sealed class ProfileLegacyExecutor:ProfileOperationExecutor
     internal override string? Compatibility(ProfileV2Document d,IReadOnlyList<ProfileV2Operation> unit,ProfileTarget target,GameProjectSession session)
     {
         if(target.Generation is not (6 or 7))return "El motor heredado requiere Gen6 o Gen7.";
+        if(session.GameConfiguration.Limits.Expanded)return BatchRomExecution.ExpandedNotice;
         if(!File.Exists(BatchRomExecution.RunnerPath))return "Falta el motor heredado (LegacyBatch/pk3DS.WinForms.exe).";
         GlobalTemplateDocument template;
         try{template=ProfileV2Converter.Recipe(d,unit).Template;}

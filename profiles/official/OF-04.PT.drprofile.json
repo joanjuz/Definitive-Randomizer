@@ -20,7 +20,7 @@
     ]
   },
   "compatibility": {
-    "minApp": "1.1.0-preview.10",
+    "minApp": "1.1.0-preview.11",
     "algorithms": {
       "nds.data": 1,
       "nds.species": 1,
@@ -1469,6 +1469,6 @@
   "integrity": {
     "canonical": "drc-json-1",
     "operationsSha256": "1E20521E376343B895C173E7A21812A2AF80BA8BBAE8C69ADA725446D749F959",
-    "documentSha256": "A946638DE1764B110139A97D2CB910AF2E0A9BB6DA15DDC059FB9F6A7100B572"
+    "documentSha256": "65DBCABA27C4EA354F05DC87BC32F6836CF6DB5618E047A93B0AB3025CDF0427"
   }
 }

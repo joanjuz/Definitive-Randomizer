@@ -509,11 +509,9 @@ internal sealed class ProfileManagerView : UserControl
         try{family=ProfileTarget.Of(_project).Family;}catch(Exception e)when(e is InvalidOperationException or IOException){}
         if(_catalog.Catalog is {} catalog&&family.Length>0)
         {
-            ulong? title=OfficialCatalog.TitleIdOf(_project);
             foreach(var p in catalog.Manifest.Profiles.Where(p=>p.Families.Any(f=>f.Family==family)))
             {
-                if(_project.GameConfiguration.Limits.Expanded){list.Add(new(p.Key,p.Name,null,OfficialCatalog.ExpandedNotice));continue;}
-                try{list.Add(new(p.Key,p.Name,catalog.Select(p.Key,family,title,[]),null));}
+                try{list.Add(new(p.Key,p.Name,catalog.SelectFor(p.Key,family,_project,[]),null));}
                 catch(OfficialCatalogException e){list.Add(new(p.Key,p.Name,null,e.Message));}
             }
         }
@@ -559,7 +557,7 @@ internal sealed class ProfileManagerView : UserControl
         if(_dirty&&_doc is not null&&!StudioDialog.Confirm(Window.GetWindow(this),"Perfil sin guardar","«"+_doc.Name+"» tiene cambios sin guardar.","Si abres otro perfil se perderán."))
         {Refresh();return;}
         OfficialSelection selection;
-        try{selection=addons is null?chosen:catalog.Select(key,chosen.Family.Family,OfficialCatalog.TitleIdOf(_project),addons);}
+        try{selection=addons is null?chosen:catalog.SelectFor(key,chosen.Family.Family,_project,addons);}
         catch(OfficialCatalogException e){_status.Text="No se puede usar esa combinación ("+e.Code+"): "+e.Message;Refresh();return;}
         ShowOfficial(selection);
         _status.Text="Perfil oficial «"+choice.Name+"» abierto, de solo lectura. El proyecto no cambió.";
@@ -571,7 +569,7 @@ internal sealed class ProfileManagerView : UserControl
         if(Busy()||_official is not {} s||_catalog.Catalog is not {} catalog)return;
         try
         {
-            var selection=catalog.Select(s.Profile.Key,s.Family.Family,OfficialCatalog.TitleIdOf(_project),addons);
+            var selection=catalog.SelectFor(s.Profile.Key,s.Family.Family,_project,addons);
             ShowOfficial(selection);
             _status.Text=selection.Addons.Count==0?"Sin complementos: se aplicará la selección por defecto.":"Complementos elegidos: "+string.Join(", ",selection.Addons)+".";
         }
