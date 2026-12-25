@@ -89,6 +89,15 @@ internal static class ProfileV2FromHistory
                 {
                     // The record of a studio template use adds nothing when its commits carry the block.
                     if(entry.Files.Count==0&&entry.Parameters.ContainsKey("RecordTemplateUse"))continue;
+                    // «Aplicar economía» was not described before 1.1.0-preview.11: its preset and its items say what it asked for.
+                    if(!h.Links.ContainsKey(entry.Id)&&!h.Diagnostics.Any(d=>d.Entry==entry.Id)&&GameItemService.PresetEdit(entry) is {} prices)
+                    {
+                        HistoryManualCapture.Classify(prices,HistoryManualCapture.Absolute);
+                        var rebuilt=HistoryExtensionFile.Rebuilt(entry,"record.edit",prices,
+                            "Los precios son los del preset «"+entry.Parameters["Preset"]+"»: esta entrada es anterior a su registro y un precio cambiado a mano no quedó anotado.");
+                        Regular(entry,rebuilt,[entry],(JsonObject)prices.DeepClone(),[],[],[]);
+                        continue;
+                    }
                     Lose(entry,null,"entry-undescribed","Sin operación de Historial V3 válida (entrada anterior a la extensión, sin describir o con su extensión rechazada): no se reconstruye.");
                     continue;
                 }
@@ -203,6 +212,13 @@ internal static class ProfileV2FromHistory
             foreach(var (sha,content) in contents)_embedded.TryAdd(sha,content);
             string[] requires=new[]{"game:"+_family.ToLowerInvariant()}.Concat(c.Capabilities).Concat(op.Requires??[]).Distinct(StringComparer.Ordinal).ToArray();
             _applied[(op.ApplicationId,op.OperationId)]=id;
+            // The bytes the author's project held are not conditions of an installer that checks the title and the files by itself (ProfilePortable).
+            if(op.Type==ProfilePortable.Integrity)preconditions.RemoveAll(p=>p.Kind is "file" or "record");
+            else if(_family=="XY"&&ProfilePortable.Admits(op.Type,config)&&preconditions.All(p=>p.Kind is "file" or "record"))
+            {
+                preconditions.Clear();config=ProfilePortable.Configuration(op.Type,config);
+                if(!requires.Contains(ProfilePortable.Capability))requires=[..requires,ProfilePortable.Capability];
+            }
             _ops.Add(new(id,op.Type,op.Algo,Title(entry,op.Type),config,rng,refs,requires,after.ToArray(),[],preconditions.ToArray(),
                 new(omissions.Count==0?"complete":"partial",omissions.Distinct().ToArray()),new(potential),"",null,cro,dependsOn.Count==0?null:dependsOn.ToArray(),inputs));
             foreach(var instance in instances??[op.InstanceId])_instances[instance]=id;

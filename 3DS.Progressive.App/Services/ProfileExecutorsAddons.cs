@@ -221,40 +221,44 @@ internal sealed class ProfilePlayerLevelCapsExecutor:ProfileAddonExecutor
 
 /// <summary>
 /// <c>patch.nature-mints</c>. Ultra Sun and Ultra Moon: «Mentas Gen7» with <see cref="UsumNatureMintService"/> (RealNature semantics: the mint changes
-/// the real nature), its title identity, its trial install and its own checks; installed only. The X/Y installer is an experimental candidate
-/// (<c>ProductionEnabled=false</c>): it is refused, never promoted by a profile. The icons are <c>patch.nature-mints-icons</c>, not this type.
+/// the real nature), its title identity, its trial install and its own checks; installed only. X and Y: <see cref="Gen6NatureMintService"/>, accepted
+/// in game by the owner (2026-11-30), with its composition contract; its records keep the identifiers it had as a candidate. The icons are <c>patch.nature-mints-icons</c>, not this type.
 /// </summary>
 internal sealed class ProfileNatureMintsExecutor:ProfileAddonExecutor
 {
     internal const string Usum="usum.nature-mints.install";
-    internal const string Experimental="Las mentas X/Y son un candidato experimental (ProductionEnabled=false): un perfil no las instala.";
     internal override IReadOnlyCollection<string> Types=>["patch.nature-mints"];
     protected override IReadOnlyDictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>> Instructions=>new Dictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>>
     {
         [Usum]=(c,o)=>c.Literal("State","applied").Object("Parameters",p=>p.Text("Profile").Literal("Semantics","RealNature").Literal("Phase","1")),
-        // Recognized so that it is refused with its reason, not as an unknown instruction.
-        [Gen6NatureMintService.ActionId]=(c,o)=>c.Literal("State","applied").Object("Parameters",p=>p.Text("Profile").Literal("ProductionEnabled","false").Literal("Semantics","RealNature")),
+        [Gen6NatureMintService.ActionId]=(c,o)=>c.Literal("State","applied").Object("Parameters",p=>(ProfilePortable.Declared(o)?p:p.Text("Profile")).Literal("ProductionEnabled","false").Literal("Semantics","RealNature")),
     };
     internal static Func<byte[],UsumNatureMintProfile>? Identity=>ProfileAddonSeam.Current?.Mints;
     /// <summary>What the installer writes: the item table, the pockets, the ten text banks, Bag.cro and static.crr.</summary>
     internal static IEnumerable<string> Written(GameProjectSession session)
     {
         var config=session.GameConfiguration;
-        if(!config.USUM)return [];
         var text=config.GetGARCReference("gametext");
+        if(config.XY)return [Path.Combine(config.RomFS,config.GetGARCFileName("item")),..Enumerable.Range(0,8).Select(l=>Path.Combine(config.RomFS,text.GetRelativeGARC(l).Reference)),..Cros(session),Crr(session)];
+        if(!config.USUM)return [];
         return [Path.Combine(config.RomFS,config.GetGARCFileName("item")),Path.Combine(config.RomFS,"a/1/0/3"),
             ..Enumerable.Range(0,10).Select(l=>Path.Combine(config.RomFS,text.GetRelativeGARC(l).Reference)),Path.Combine(config.RomFS,"Bag.cro"),Crr(session)];
     }
-    protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>Instruction(op)==Usum?Written(session):[];
+    protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>(Instruction(op)==Usum)==session.GameConfiguration.USUM?Written(session):[];
     protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
-        if(Instruction(op)!=Usum)return Experimental;
+        if(Instruction(op)!=Usum)
+        {
+            if(!session.GameConfiguration.XY)return "La instrucción de mentas X/Y no corresponde a este juego.";
+            var state=new Gen6NatureMintService(session,true).Inspect();
+            return state.State is Gen6MintNativeState.Original or Gen6MintNativeState.Installed?null:"Las mentas X/Y no se pueden instalar: "+state.Report;
+        }
         return session.GameConfiguration.USUM?null:"Las mentas Gen7 solo existen en Ultra Sol y Ultra Luna.";
     }
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
         var op=context.Operation;
-        if(Instruction(op)!=Usum)throw new ProfileRunException("executor-incompatible",Experimental+" No se ha escrito nada.");
+        if(Instruction(op)!=Usum)return RunXY(context,staged);
         var service=new UsumNatureMintService(staged,Identity);
         // Its own preflight on the stage: title, executable, ExHeader layout, Bag.cro, items, pockets, texts, CRO inventory and CRR; then a trial install.
         var preview=service.Inspect();
@@ -275,19 +279,38 @@ internal sealed class ProfileNatureMintsExecutor:ProfileAddonExecutor
         },()=>installed?Envelope(op,staged,"applied",new JsonObject{["Phase"]="1",["Profile"]=(Identity??UsumNatureMintCatalog.IdentifyCode)(File.ReadAllBytes(code)).Id,["Semantics"]="RealNature"}):null,
         "Las mentas Gen7 ya estaban instaladas: no se escribe nada.",read);
     }
+    private ProfileUnitResult RunXY(ProfileUnitContext context,GameProjectSession staged)
+    {
+        var op=context.Operation;var service=new Gen6NatureMintService(staged,true);
+        var preview=service.Inspect();bool installed=preview.State==Gen6MintNativeState.Installed;
+        if(preview.State is not (Gen6MintNativeState.Original or Gen6MintNativeState.Installed)||!installed&&preview.Proposal is null)
+            throw new ProfileRunException("executor-incompatible","Las mentas X/Y no se pueden instalar sobre el estado que dejan las operaciones anteriores: "+preview.Report+" No se ha escrito nada.");
+        var read=new List<(string Path,byte[] Fingerprint)>();
+        return Diverted(context,staged,()=>
+        {
+            if(preview.Proposal is not {} proposal)
+            {
+                read.AddRange(InStage(context,Written(staged).Append(Gen6MintRuntimeDependencies.CodePath(staged)).Append(Ncch(staged)).Append(Exheader(staged)).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Where(File.Exists).Select(ReadNow)));
+                return false;
+            }
+            read.AddRange(InStage(context,proposal.Dependencies));
+            service.Apply(preview);return true;
+        },()=>installed?Envelope(op,staged,"applied",new JsonObject{["Profile"]="XY-"+Gen6MintRuntimeDependencies.Title(staged).ToString("X16",Invariant)+"-experiment-v1",["ProductionEnabled"]="false",["Semantics"]="RealNature"}):null,
+        "Las mentas X/Y ya estaban instaladas: no se escribe nada.",read);
+    }
 }
 
 /// <summary>
 /// <c>patch.nature-mints-icons</c>. Ultra Sun and Ultra Moon: «Iconos de mentas Gen7» with <see cref="UsumMintIconService"/>, which needs the mints
 /// installed (that is checked on the stage, so an earlier operation of the same profile may install them). The 21 images come only from the local
 /// folder of the application (<see cref="UsumMintIconDownload.LoadLocal"/>), pinned by source commit and SHA-256 of each PNG and of its conversion:
-/// a profile never downloads them, never names a path and never carries an image. Missing or different images are refused with their name. The X/Y
-/// icons need the experimental X/Y mints: refused.
+/// a profile never downloads them, never names a path and never carries an image. Missing or different images are refused with their name. X and Y:
+/// <see cref="Gen6MintIconService"/>, with the same local images converted to its format.
 /// </summary>
 internal sealed class ProfileNatureMintIconsExecutor:ProfileAddonExecutor
 {
     internal const string Usum="usum.nature-mints.icons.install",UsumConversion="RGB5A1-32-area-v1",XYConversion="XY-BCLIM-30-PaletteRGB5A1-HighNibble-v2";
-    internal const string Experimental="Los iconos de mentas X/Y dependen de las mentas X/Y experimentales (ProductionEnabled=false): un perfil no los instala.";
+    internal const string Missing="Faltan las 21 imágenes de los iconos de mentas en este equipo. Descárgalas con «Descargar iconos de mentas» o desmarca este paso: las mentas funcionan igual sin iconos propios. ";
     internal override IReadOnlyCollection<string> Types=>["patch.nature-mints-icons"];
     protected override IReadOnlyDictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>> Instructions=>new Dictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>>
     {
@@ -299,21 +322,53 @@ internal sealed class ProfileNatureMintIconsExecutor:ProfileAddonExecutor
     protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)
     {
         var config=session.GameConfiguration;
-        if(Instruction(op)!=Usum||!config.USUM)return [];
+        if(Instruction(op)!=Usum)return config.XY?[Gen6MintRuntimeDependencies.CodePath(session),Path.Combine(config.RomFS,Gen6MintIconService.ArchivePath)]:[];
+        if(!config.USUM)return [];
         return [..Directory.GetFiles(config.ExeFS).Where(p=>Path.GetFileName(p) is "code.bin" or ".code.bin"),Path.Combine(config.RomFS,UsumMintIconLayout.ArchivePath)];
     }
     protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
-        if(Instruction(op)!=Usum)return Experimental;
+        if(Instruction(op)!=Usum)
+        {
+            if(!session.GameConfiguration.XY)return "La instrucción de iconos de mentas X/Y no corresponde a este juego.";
+            return Available(Gen6MintIconService.DefaultSources)?null:Missing.TrimEnd();
+        }
         if(!session.GameConfiguration.USUM)return "Los iconos de mentas Gen7 solo existen en Ultra Sol y Ultra Luna.";
         try{_=UsumMintIconDownload.LoadLocal(Cache,Sources);return null;}
         catch(Exception e)when(e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
         {return "Los iconos de mentas no tienen sus 21 imágenes locales acreditadas: "+e.Message;}
     }
+    /// <summary>Whether the 21 pinned images are in the local folder of the application.</summary>
+    internal static bool Available(IReadOnlyList<UsumMintIconSource> sources)
+    {
+        try{_=UsumMintIconDownload.LoadLocal(Cache,sources);return true;}
+        catch(Exception e)when(e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException){return false;}
+    }
+    private ProfileUnitResult RunXY(ProfileUnitContext context,GameProjectSession staged)
+    {
+        var op=context.Operation;var service=new Gen6MintIconService(staged);var state=service.Inspect();
+        bool installed=state.State==Gen6MintNativeState.Installed;
+        if(!installed&&state.State!=Gen6MintNativeState.Original)
+            throw new ProfileRunException("executor-incompatible","Los iconos de mentas no se pueden instalar sobre el estado que dejan las operaciones anteriores: "+state.Report+" No se ha escrito nada.");
+        IReadOnlyList<byte[]> textures=[];
+        if(!installed)
+            try{textures=UsumMintIconDownload.LoadLocal(Cache,Gen6MintIconService.DefaultSources);}
+            catch(Exception e)when(e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+            {throw new ProfileRunException("executor-incompatible",Missing+"No se ha escrito nada.",e);}
+        var read=new List<(string Path,byte[] Fingerprint)>();
+        return Diverted(context,staged,()=>
+        {
+            if(installed){read.AddRange(InStage(context,ProfileNatureMintsExecutor.Written(staged).Concat(Files(op,staged)).Append(Ncch(staged)).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Where(File.Exists).Select(ReadNow)));return false;}
+            var preview=service.Prepare(textures);
+            read.AddRange(InStage(context,preview.Proposal!.Dependencies));
+            service.Apply(preview);return true;
+        },()=>installed?Envelope(op,staged,"applied",new JsonObject{["Source"]="PokeAPI/sprites",["SourceCommit"]=UsumMintIconSources.Commit,["Conversion"]=XYConversion}):null,
+        "Los iconos de mentas ya estaban instalados: no se escribe nada.",read);
+    }
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
         var op=context.Operation;
-        if(Instruction(op)!=Usum)throw new ProfileRunException("executor-incompatible",Experimental+" No se ha escrito nada.");
+        if(Instruction(op)!=Usum)return RunXY(context,staged);
         var service=new UsumMintIconService(staged,ProfileNatureMintsExecutor.Identity,ProfileAddonSeam.Current?.IconSources);
         // On the stage: the mints must be installed (an earlier operation of the profile may have installed them) and the icons original or installed.
         var state=service.Inspect();
@@ -354,8 +409,8 @@ internal sealed class ProfilePersistentItemsExecutor:ProfileAddonExecutor
         [GameGen6PersistentItemsService.ActionId]=(c,o)=>
         {
             string? state=Marker(o.Config["State"]);
-            c.Value("State",n=>IsText(n,t=>t is "enabled" or "disabled"),"debe ser «enabled» (instalar) o «disabled» (retirar)").Object("Parameters",p=>p
-                .Literal("Enable",state=="disabled"?"0":"1")
+            c.Value("State",n=>IsText(n,t=>t is "enabled" or "disabled"),"debe ser «enabled» (instalar) o «disabled» (retirar)").Object("Parameters",p=>_=ProfilePortable.Declared(o)?
+                p.Literal("Enable",state=="disabled"?"0":"1"):p.Literal("Enable",state=="disabled"?"0":"1")
                 .Value("TitleId",n=>IsText(n,t=>t is "0004000000055D00" or "0004000000055E00"),"debe ser el Title ID de Pokémon X o Pokémon Y")
                 .Value("SourceSHA256",n=>IsText(n,t=>Hex(t,64)),"debe ser un SHA-256 en hexadecimal en mayúsculas")
                 .Value("ResultSHA256",n=>IsText(n,t=>Hex(t,64)),"debe ser un SHA-256 en hexadecimal en mayúsculas"));
@@ -376,7 +431,7 @@ internal sealed class ProfilePersistentItemsExecutor:ProfileAddonExecutor
         {
             if(!config.XY)return "La instrucción de Persistent Items X/Y no corresponde a este juego.";
             ulong title=Gen6MintRuntimeDependencies.Title(session);
-            if(title.ToString("X16",Invariant)!=Str(Parameters(op)["TitleId"]))
+            if(!ProfilePortable.Declared(op)&&title.ToString("X16",Invariant)!=Str(Parameters(op)["TitleId"]))
                 return "Persistent Items se registró en "+GameXYPlayerCapsService.TitleName(ulong.Parse(Str(Parameters(op)["TitleId"]),NumberStyles.HexNumber,Invariant))+" y el proyecto es "+GameXYPlayerCapsService.TitleName(title)+".";
             var inspection=GameGen6PersistentItemsService.Inspect(session);
             return inspection.Allowed?null:inspection.Reason;
@@ -440,6 +495,12 @@ internal sealed class ProfileMegaAbilitySyncExecutor:ProfileAddonExecutor
     protected override IReadOnlyDictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>> Instructions=>new Dictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>>
     {
         [Install]=Shape(true),[Update]=Shape(true),[Remove]=Shape(false),
+        [GameGen6MegaAbilitySyncService.ActionId]=(c,o)=>
+        {
+            string? state=Marker(o.Config["State"]);
+            c.Value("State",n=>IsText(n,t=>t is "enabled" or "disabled"),"debe ser «enabled» (instalar) o «disabled» (retirar)")
+                .Object("Parameters",p=>p.Literal("Enable",state=="disabled"?"0":"1").Literal("Protocol",Gen6MegaAbilitySyncPatch.Protocol));
+        },
     };
     private static Action<ProfileConfigCheck,ProfileV2Operation> Shape(bool enable)=>(c,o)=>c.Literal("State",enable?"enabled":"disabled").Object("Parameters",p=>
     {
@@ -447,15 +508,28 @@ internal sealed class ProfileMegaAbilitySyncExecutor:ProfileAddonExecutor
     });
     private static GameMegaAbilitySyncService Service(GameProjectSession session)=>new(session,ProfileAddonSeam.Current?.MegaSync??MegaAbilitySyncProfile.Usum);
     private static string Battle(GameProjectSession session)=>GamePlayerLevelCapService.Find(session.GameConfiguration.RomFS,"Battle.cro",true);
-    protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>[Battle(session),Crr(session)];
+    private static bool IsXY(ProfileV2Operation op)=>Instruction(op)==GameGen6MegaAbilitySyncService.ActionId;
+    protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>IsXY(op)?session.GameConfiguration.XY?[..Cros(session),Crr(session)]:[]:
+        session.GameConfiguration.USUM?[Battle(session),Crr(session)]:[];
     protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
+        if(IsXY(op))
+        {
+            if(!session.GameConfiguration.XY)return "La instrucción de Mega Ability Sync X/Y no corresponde a este juego.";
+            var state=GameGen6MegaAbilitySyncService.InspectProject(session);return state.Available?null:state.Text;
+        }
         if(!session.GameConfiguration.USUM)return "Mega Ability Sync solo existe en Ultra Sol y Ultra Luna.";
         _=Service(session);return null;
     }
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
         var op=context.Operation;bool enable=Enabled(op);
+        if(IsXY(op))
+        {
+            var xy=new GameGen6MegaAbilitySyncService(staged);
+            return Proposal(context,staged,()=>xy.Preview(Options(op),[1]),xy.Apply,()=>[],p=>Envelope(op,staged,enable?"enabled":"disabled",Recorded(p.Parameters)),
+                enable?"Mega Ability Sync X/Y ya estaba instalado: no se escribe nada.":"Mega Ability Sync X/Y ya estaba retirado: no se escribe nada.");
+        }
         using var scope=CroPreventiveIntegrity.Use(RecordedMode(op));
         var service=Service(staged);var config=staged.GameConfiguration;
         return Proposal(context,staged,()=>service.Preview(Options(op),[1]),service.Apply,

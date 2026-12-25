@@ -88,13 +88,15 @@ public sealed class HistoryView : UserControl
         List=new ListBox();ScrollViewer.SetHorizontalScrollBarVisibility(List,ScrollBarVisibility.Disabled);body.Children.Add(List);
         string State(HistoryEntry entry)=>inspection is null||!inspection.Entries.TryGetValue(entry.Id,out var state)?"Sin comprobar":state switch
             {HistoryEntryState.Verified=>"Cadena coherente con archivos actuales",HistoryEntryState.OutOfDate=>"Desfasado: no acredita el estado actual",_=>"Sin comprobación binaria"};
-        string SectionOf(HistoryEntry entry)=>SectionProgress.RouteFor(entry) is string route?SectionCatalog.Label(route):entry.Module;
+        var operations=entries.Any(e=>e.Module==ProfileRunner.Module)?history.ReadExtended().Links:null;
+        string? RouteOf(HistoryEntry entry)=>SectionProgress.RouteFor(entry,operations?.GetValueOrDefault(entry.Id)?.Op);
+        string SectionOf(HistoryEntry entry)=>RouteOf(entry) is string route?SectionCatalog.Label(route):entry.Module;
         string When(HistoryEntry entry)=>entry.Time.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
         string Title(HistoryItem item)=>item.IsRecipe?item.Main.Action:SectionProgress.Describe(item.Main).Title;
         bool IsManual(HistoryEntry entry)=>entry.Kind!="Action"&&entry.Module!="Global Template";
         void RefreshSections()
         {
-            var routes=entries.Select(SectionProgress.RouteFor).OfType<string>().GroupBy(r=>r).OrderByDescending(g=>g.Count()).ToArray();
+            var routes=entries.Select(RouteOf).OfType<string>().GroupBy(r=>r).OrderByDescending(g=>g.Count()).ToArray();
             object? previous=SectionFilter.SelectedItem;
             SectionFilter.ItemsSource=new[]{"Todas las secciones"}.Concat(routes.Select(g=>$"{SectionCatalog.Label(g.Key)} ({g.Count()})")).ToArray();
             SectionFilter.Tag=new string?[]{null}.Concat(routes.Select(g=>g.Key)).ToArray();
@@ -103,7 +105,7 @@ public sealed class HistoryView : UserControl
         bool Matches(HistoryItem item)
         {
             string? section=SectionFilter.Tag is string?[] routes&&SectionFilter.SelectedIndex>0?routes[SectionFilter.SelectedIndex]:null;
-            if(section is not null&&!item.All.Any(e=>SectionProgress.RouteFor(e)==section))return false;
+            if(section is not null&&!item.All.Any(e=>RouteOf(e)==section))return false;
             bool kind=KindFilter.SelectedIndex switch{1=>IsManual(item.Main),2=>!IsManual(item.Main)&&!item.IsRecipe&&item.Main.Module!="Global Template",3=>item.IsRecipe||item.Main.Module=="Global Template",_=>true};
             if(!kind)return false;
             string text=SearchFilter.Text.Trim();

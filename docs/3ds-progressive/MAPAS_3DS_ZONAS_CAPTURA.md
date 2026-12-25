@@ -69,6 +69,10 @@ Hacen falta dos cosas, comprobadas en los datos de cada familia:
 - **Reconstrucción.** Se reconstruyen y releen los GARC de bloques y de zonas, comprobando que los demás miembros no cambian. Si los archivos no coinciden con lo que leyó el editor, no se escribe nada.
 - **Compatibilidad.** El editor «Encuentros» y la randomización encuentran las tablas por su desplazamiento. La tabla creada aparece como una ubicación más, se edita y se randomiza como las demás. En OR/AS esto mantiene sincronizada la copia `EN`.
 
+### Tabla nueva en X/Y
+
+En una zona sin tabla se puede elegir «Tabla nueva (no copia ninguna zona)» y escribir el nivel mínimo y el máximo. La tabla solo tiene hierba normal: 12 Pokémon al azar (generaciones 1–6, sin legendarios ni formas) en ese rango. El resto queda vacío, como en las tablas del juego que solo tienen hierba. El sorteo se guarda con su semilla y viaja en los perfiles. En Rubí Omega/Zafiro Alfa sigue haciendo falta copiar una zona. Sin prueba en juego.
+
 ### Hierba normal en X/Y
 
 Las casillas pintadas (`0x20002004`) usan la **hierba normal**: el primer grupo de 12 slots de la tabla, tras su cabecera de 0x10 bytes. Una tabla copiada de una ruta sin ese grupo (por ejemplo, la Ruta 4 de Y) no daba encuentros en las casillas nuevas. Antes de escribir, el editor examina la hierba de la tabla que usarán (la copiada o la que ya tiene la zona):

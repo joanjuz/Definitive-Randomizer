@@ -21,7 +21,7 @@ internal static class HistoryManualCapture
     internal const string Absolute="absolute",Relative="relative",AfterRandom="after-random";
     private static readonly string[] Games=["XY","ORAS","SM","USUM"];
     /// <summary>Native mechanics save through record editors too; they are not manual data edits.</summary>
-    internal static readonly string[] Native=["GameDisguiseUnlockService","GameGen6PersistentItemsService","GameMegaAbilitySyncService","GameMultitypeUnlockService",
+    internal static readonly string[] Native=["GameDisguiseUnlockService","GameGen6PersistentItemsService","GameGen6MegaAbilitySyncService","GameMegaAbilitySyncService","GameMultitypeUnlockService",
         "GameOPowerService","GamePersistentItemsService","GameRareCandyMultiUseService","GameRksUnlockService"];
     private static readonly string[] SlotEditors=["GameTrainerService","GameEncounterService","GameEvolutionService","GameEggMoveService","GameStaticEncounterService",
         "GameStaticEncounter6Service","GameFieldItems6Service","GameMegaEvolutionService"];
@@ -55,7 +55,7 @@ internal static class HistoryManualCapture
         }
         if(module=="Pokémon"&&action=="Editar Pokémon")
             return new(){["Kind"]="pokemon",["Edits"]=new JsonArray(changes.Select(c=>(JsonNode)new JsonObject{["Record"]=c.Id,["Field"]=c.Field,["Value"]=c.After,["Previous"]=c.Before}).ToArray())};
-        return null;
+        return GameItemService.PriceEdit(module,action,parameters,changes);
     }
     /// <summary>
     /// Whether the meaning of an edit depends on the structure of its record (slots, rows, flags). The contract decides it from the
@@ -68,7 +68,7 @@ internal static class HistoryManualCapture
     internal static bool ReadsStructure(JsonObject config)=>Text(config["Kind"]) switch
     {
         "record"=>SlotEditors.Contains(Text(config["Editor"]))||(config["Edits"] as JsonArray??[]).Any(e=>Text(e?["Field"])?.Contains('.')!=false),
-        "pokemon" or "move" or "typechart" or "machines7" or "tutors7"=>false,
+        "pokemon" or "move" or "typechart" or "machines7" or "tutors7" or GameItemService.PriceKind=>false,
         _=>true,
     };
     /// <summary>
@@ -94,6 +94,7 @@ internal static class HistoryManualCapture
             "typechart"=>Records()&&Fields(f=>f=="Effectiveness"),
             "machines7"=>Records()&&Fields(f=>f=="MoveId"),
             "tutors7"=>Records()&&Fields(f=>f is "MoveId" or "Price"),
+            GameItemService.PriceKind=>Records()&&Fields(f=>f=="Price"),
             _=>false,
         };
     }

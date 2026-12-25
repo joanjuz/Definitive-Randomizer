@@ -333,7 +333,7 @@ internal sealed class OfficialCatalog
     /// Whether an operation adapted by <see cref="ForExpansion"/> relies on the checks of its installer instead of recorded hashes: only those
     /// four types, only for an enlarged game, and only when it declares no precondition at all. The report records the bytes it found.
     /// </summary>
-    internal static bool InstallerChecks(ProfileV2Operation o)=>
+    internal static bool InstallerChecks(ProfileV2Operation o)=>ProfilePortable.Unconditional(o)||
         o.Preconditions.Length==0&&SelfChecked.Contains(o.Type)&&o.Requires.Contains(GameProjectSession.ExpandedSpeciesCapability);
     /// <summary>
     /// The selection for a game enlarged with USUM Expansion. The mod keeps the trainers, encounters and statics of the game, so the measured

@@ -740,11 +740,24 @@ internal sealed partial class Map3dsEditorView : UserControl
         _details.Children.Add(_catchCount);
         if (zones.RequiresTableSource(zone))
         {
-            _details.Children.Add(new TextBlock { Text = zones.HasEncounterTable(zone) ? "Tabla de encuentros que usará la zona:" : "Esta zona no tiene tabla de encuentros. Se creará copiando la de:", TextWrapping = TextWrapping.Wrap, Foreground = Res("TextSoft"), Margin = new Thickness(0, 8, 0, 0) });
-            _catchSource = new ComboBox { Margin = new Thickness(0, 4, 0, 0), DisplayMemberPath = nameof(MapZoneEntry.Name), SelectedValuePath = nameof(MapZoneEntry.Id), ItemsSource = zones.EncounterSources };
+            bool ownTable = _backend is pk3DS.Core.Maps.Gen6.Gen6MapBackend { Game: pk3DS.Core.Maps.Gen6.Gen6Title.XY };
+            _details.Children.Add(new TextBlock { Text = zones.HasEncounterTable(zone) ? "Tabla de encuentros que usará la zona:" : ownTable ? "Esta zona no tiene tabla de encuentros. Elige una nueva o la zona de la que se copia:" : "Esta zona no tiene tabla de encuentros. Se creará copiando la de:", TextWrapping = TextWrapping.Wrap, Foreground = Res("TextSoft"), Margin = new Thickness(0, 8, 0, 0) });
+            _catchSource = new ComboBox { Margin = new Thickness(0, 4, 0, 0), DisplayMemberPath = nameof(MapZoneEntry.Name), SelectedValuePath = nameof(MapZoneEntry.Id), ItemsSource = ownTable ? [new MapZoneEntry(NewCatchTable, "Tabla nueva (no copia ninguna zona)", 0, ""), .. zones.EncounterSources] : zones.EncounterSources };
             System.Windows.Automation.AutomationProperties.SetName(_catchSource, "Zona de la que se copia la tabla de encuentros");
             _catchSource.SelectionChanged += (_, _) => CatchSelectionChanged();
             _details.Children.Add(_catchSource);
+            if (ownTable)
+            {
+                var levels = new WrapPanel { Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
+                levels.Children.Add(new TextBlock { Text = "Niveles: de", Foreground = Res("TextSoft"), VerticalAlignment = VerticalAlignment.Center });
+                levels.Children.Add(_catchMin = Number("Nivel mínimo de la tabla nueva"));
+                levels.Children.Add(new TextBlock { Text = "a", Foreground = Res("TextSoft"), VerticalAlignment = VerticalAlignment.Center });
+                levels.Children.Add(_catchMax = Number("Nivel máximo de la tabla nueva"));
+                _catchMin.Text = "2"; _catchMax.Text = "4";
+                _catchMin.TextChanged += (_, _) => CatchSelectionChanged(); _catchMax.TextChanged += (_, _) => CatchSelectionChanged();
+                _catchSource.SelectionChanged += (_, _) => levels.Visibility = _catchSource.SelectedValue is NewCatchTable ? Visibility.Visible : Visibility.Collapsed;
+                _details.Children.Add(levels);
+            }
         }
         else _details.Children.Add(new TextBlock { Text = "La zona ya tiene tabla de encuentros; se usará esa.", TextWrapping = TextWrapping.Wrap, Foreground = Res("TextSoft"), Margin = new Thickness(0, 8, 0, 0) });
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
@@ -816,11 +829,24 @@ internal sealed partial class Map3dsEditorView : UserControl
         _canvas.SetCatch((EncounterCellsOfZone(), _catchCells.ToArray(), _catchPaintable ?? []));
     }
 
+    private const int NewCatchTable = -1;
+    private TextBox? _catchMin, _catchMax;
+    internal (TextBox Min, TextBox Max)? CatchLevels => _catchMin is { } min && _catchMax is { } max ? (min, max) : null;
+    /// <summary>The source chosen in the panel: a zone, a new table with its levels, or none.</summary>
+    private bool TryCatchSource(out int? source)
+    {
+        source = _catchSource?.SelectedValue is int s ? s : null;
+        if (source != NewCatchTable) return true;
+        if (!int.TryParse(_catchMin?.Text, out int min) || !int.TryParse(_catchMax?.Text, out int max) || min < 1 || max > 100 || max < min) return false;
+        source = pk3DS.Core.Maps.Gen6.Gen6CatchZones.NewTable(min, max);
+        return true;
+    }
+
     /// <summary>Checks the marked cells (and the table source); nothing is written.</summary>
     internal bool PreviewCatch()
     {
         if (_catchCells is null || _catchResult is null || _catchSave is null || CurrentZone is not int zone || _backend is not IMapCatchZones zones) return false;
-        int? source = _catchSource?.SelectedValue is int s ? s : null;
+        if (!TryCatchSource(out int? source)) { _catchResult.Text = "Escribe los niveles de la tabla nueva: de 1 a 100, y el mínimo no puede superar al máximo."; return false; }
         var check = zones.ValidateCatchCells(zone, _catchCells.ToArray(), source);
         string text = check.Reason;
         bool allowed = check.Allowed;
@@ -842,7 +868,7 @@ internal sealed partial class Map3dsEditorView : UserControl
         if (_mover is null || _catchCells is not { Count: > 0 } cells || !_catchChecked || CurrentZone is not int zone || _catchResult is null) return false;
         try
         {
-            int? source = _catchSource?.SelectedValue is int s ? s : null;
+            if (!TryCatchSource(out int? source)) return false;
             string summary = _mover.PaintCatch(_backend, zone, cells.ToArray(), source);
             _backend = _mover.Reload();
             _encounterCells = null;

@@ -147,7 +147,7 @@ internal static class ProfileAddonChecks
         check(new[]{"template.stats","patch.cro-recipes"}.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),
             "Registry_StatsAndCroRecipesStayWithoutExecutor");
         var families=new Dictionary<string,string[]>{["patch.player-level-caps"]=["XY","USUM"],["patch.nature-mints"]=["XY","USUM"],["patch.nature-mints-icons"]=["XY","USUM"],
-            ["patch.persistent-items"]=["XY","USUM"],["patch.alpha-system"]=["USUM"],["patch.mega-ability-sync"]=["USUM"]};
+            ["patch.persistent-items"]=["XY","USUM"],["patch.alpha-system"]=["USUM"],["patch.mega-ability-sync"]=["XY","USUM"]};
         check(families.All(p=>ProfileOperationRegistry.Default.Find(p.Key)!.Families.SetEquals(p.Value)),"Registry_FamiliesFollowTheInstallers");
         check(Profile3dsAddons.Types.All(t=>ProfileOperationRegistry.Default.Find(t) is {RngModes:var r}&&r.SetEquals([ProfileOperationRegistry.RngNone]))&&
               ProfileOperationRegistry.Default.Find("patch.player-level-caps")!.CroModes.Count==2&&Profile3dsAddons.Types.Where(t=>t!="patch.player-level-caps").All(t=>ProfileOperationRegistry.Default.Find(t)!.CroModes.Count==0),
@@ -495,11 +495,16 @@ internal static class ProfileAddonChecks
             check(code=="executor-incompatible"&&message.Contains(expected,StringComparison.Ordinal)&&Same(before,Files(Open(g)))&&journal==HistorySha(Open(g)),label+" ["+(code??"ran")+": "+message+"]");
         }
         var mints=Declared(t,"patch.nature-mints",Config(Gen6NatureMintService.ActionId,"applied","XY","patch.nature-mints",new(){["Profile"]="XY-Experimental",["ProductionEnabled"]="false",["Semantics"]="RealNature"}));
-        await Blocked("X/Y mints: the experimental installer is never run by a profile",mints,"experimental");
+        // The composition contract admits accredited originals only (synthetic files are refused); --profile-apply-real runs them on a real copy.
+        await Blocked("X/Y mints: a project its contract does not accredit is refused before writing",mints,"");
         await Refused(Configure(mints,o=>o["Parameters"]!["ProductionEnabled"]="true"),GameVersion.XY,XYSetup,check,"X/Y mints: a profile cannot promote it to production","config-invalid");
         var icons=Declared(t,"patch.nature-mints-icons",Config(Gen6MintIconService.ActionId,"applied","XY","patch.nature-mints-icons",
             new(){["Source"]="PokeAPI/sprites",["SourceCommit"]=UsumMintIconSources.Commit,["Conversion"]=ProfileNatureMintIconsExecutor.XYConversion}));
-        await Blocked("X/Y icons: they need the experimental mints, refused",icons,"experimental");
+        await Blocked("X/Y icons: a project its contract does not accredit is refused before writing",icons,"");
+        var mega=Declared(t,"patch.mega-ability-sync",Config(GameGen6MegaAbilitySyncService.ActionId,"enabled","XY","patch.mega-ability-sync",new(){["Enable"]="1",["Protocol"]=Gen6MegaAbilitySyncPatch.Protocol}));
+        await Blocked("X/Y Mega Ability Sync: a project its contract does not accredit is refused before writing",mega,"");
+        await Refused(Configure(mega,o=>o["Parameters"]!["Protocol"]="2"),GameVersion.XY,XYSetup,check,"X/Y Mega Ability Sync: another protocol blocks","config-invalid");
+        await Refused(Configure(mega,o=>o["Parameters"]!["Enable"]="0"),GameVersion.XY,XYSetup,check,"X/Y Mega Ability Sync: «Enable» that contradicts the state blocks","config-invalid");
         // Player Level Caps and Persistent Items X/Y: their composition contract admits accredited originals only (synthetic files are refused).
         var caps=Declared(t,"patch.player-level-caps",Config(GameXYPlayerCapsService.ActionId,"enabled","XY","patch.player-level-caps",new(){["Caps"]="12,25,32,34,37,42,48,59,65,68",["Enable"]="1"}));
         await Blocked("X/Y caps: a project its contract does not accredit is refused before writing",caps,"");

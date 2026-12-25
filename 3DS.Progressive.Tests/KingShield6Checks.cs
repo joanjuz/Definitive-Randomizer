@@ -20,6 +20,11 @@ internal static class KingShield6Checks
                 .Where(i=>source[i]!=expected[i]).SequenceEqual(new[]{Gen6PersistentItemsPatcher.KingShield+4})
                 &&(!f.Game.XY||CroIntegrity.Rebuild(expected).SequenceEqual(expected)),tag+"only original ARM minus-two byte and XY CRO hashes changed");
             check(f.Session.History.Read().Entries.Last().Files.Count==2,tag+"move and CRO committed together");
+            check(KingShieldEffect.Inspect(f.Session)==KingShieldState.MinusOne,tag+"the editor shows it as applied");
+            File.WriteAllBytes(cro,source);File.WriteAllBytes(f.MovePath,movesBefore);f.Game.InitializeMoves();check(KingShieldEffect.Inspect(f.Session)==KingShieldState.Original,tag+"the editor shows the original effect");
+            int originalPP=new GameMoveService(f.Session).Read(588).PP;KingShieldEffect.Install(new GameMoveService(f.Session));
+            check(File.ReadAllBytes(cro).SequenceEqual(expected)&&new GameMoveService(f.Session).Read(588).PP==originalPP&&f.Session.History.ReadExtended().Effective().Last().Operation.Type=="template.csv",tag+"the card installs it alone and a profile can carry it");
+            service=new GameMoveService(f.Session);
             Gen6KingShieldSignature.Validate(expected);check(true,tag+"already patched signature accepted");
             byte[] bad=(byte[])source.Clone();Gen6KingShieldSignature.Original.CopyTo(bad,0x800);File.WriteAllBytes(cro,bad);
             byte[] afterMoves=File.ReadAllBytes(f.MovePath);reject(()=>service.PreviewMoves(BatchAction.MoveBalance,settings,[588]),tag+"duplicate original signature blocks preview");

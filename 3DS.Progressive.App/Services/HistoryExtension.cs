@@ -227,6 +227,15 @@ internal static class HistoryExtensionFile
         var expected=Reverse(target,link);
         return reversal.Effect==expected.Effect&&reversal.Instances is not null&&reversal.Instances.SequenceEqual(expected.Instances)?null:"La reversión no coincide con las instancias revertidas.";
     }
+    /// <summary>
+    /// The description of an entry older than the type that describes it, from what the entry itself says. It belongs to that entry and is
+    /// partial by definition: <paramref name="reason"/> says what the entry did not record. It is never written to the extension.
+    /// </summary>
+    internal static HistoryOperationRecord Rebuilt(HistoryEntry entry,string type,JsonObject config,string reason)
+    {
+        var known=OperationTypeRegistry.Get(type);string id=entry.Id.ToString("D");
+        return new(id,id,id,known.Id,known.Algorithm,known.Kind,config,HistoryCanonical.JsonSha256(config),null,[],[],[],"partial",new("rules"),reason);
+    }
     /// <summary>The record of undoing <paramref name="target"/>: undoing an operation reverts it; undoing an undo restores it.</summary>
     internal static HistoryReversalRecord Reverse(Guid target,HistoryExtensionEntry link)=>link.Op is {} op?new(target.ToString("D"),"revert",[op.InstanceId]):
         new(target.ToString("D"),link.Reversal!.Effect=="revert"?"restore":"revert",[..link.Reversal.Instances]);

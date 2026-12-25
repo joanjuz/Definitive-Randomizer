@@ -40,6 +40,10 @@
                                  ToolTip="Buscar movimiento por nombre o número"/>
                         <TextBlock x:Name="CountText" FontSize="12" Foreground="{DynamicResource TextSoft}"
                                    Margin="0,11,0,14"/>
+                        <Button x:Name="KingShieldShortcut" Style="{StaticResource SecondaryButton}" Margin="0,0,0,12" Click="KingShieldShortcut_Click"
+                                ToolTip="Abre Escudo Real y su efecto especial: bajar 1 nivel de Ataque en vez de 2">
+                            <TextBlock Text="★ Efecto especial: Escudo Real" TextWrapping="Wrap" TextAlignment="Center"/>
+                        </Button>
                     </StackPanel>
                     <ListBox x:Name="MoveList" SelectionChanged="MoveList_SelectionChanged"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -59,6 +63,15 @@
                                FontSize="26" FontWeight="SemiBold"/>
                     <TextBlock x:Name="MoveNumberText" Text="Campos básicos"
                                Margin="0,6,0,19" Foreground="{DynamicResource TextSoft}"/>
+                    <Border x:Name="KingShieldCard" Style="{StaticResource MoveCard}" BorderBrush="{DynamicResource Accent}" BorderThickness="2" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="★ EFECTO ESPECIAL DE ESCUDO REAL" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <TextBlock x:Name="KingShieldStateText" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock Text="Este efecto está en el código del combate: no lo cambian «Estado que provoca» ni los demás campos de esta pantalla. Al aplicarlo queda en el historial y se incluye en los perfiles."
+                                       Foreground="{DynamicResource TextSoft}" TextWrapping="Wrap" FontSize="12" Margin="0,6,0,10"/>
+                            <Button x:Name="KingShieldButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Content="Bajar solo 1 nivel de Ataque" Click="KingShieldButton_Click"/>
+                        </StackPanel>
+                    </Border>
                     <Border Style="{StaticResource MoveCard}">
                         <StackPanel>
                             <TextBlock Text="DATOS DEL MOVIMIENTO"

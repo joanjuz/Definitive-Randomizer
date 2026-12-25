@@ -21,7 +21,8 @@ internal sealed class Gen6MintIconService(GameProjectSession project,
     private readonly Guid _owner=Guid.NewGuid();
     private byte[][]? _preparedTextures;
     private static int[] Ids=>Gen6NatureMintCatalog.ExperimentalItemMap.Items.Select(m=>m.ItemId).ToArray();
-    private IReadOnlyList<UsumMintIconSource> Sources=>sources??UsumMintIconSources.All.Select((s,i)=>s with{ItemId=Ids[i]}).ToArray();
+    internal static IReadOnlyList<UsumMintIconSource> DefaultSources=>UsumMintIconSources.All.Select((s,i)=>s with{ItemId=Ids[i]}).ToArray();
+    private IReadOnlyList<UsumMintIconSource> Sources=>sources??DefaultSources;
     private static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
     internal static int OriginalImage(int id)=>id switch{622=>492,623=>493,_=>577};
     internal static bool Mapping(byte[] code,bool installed)=>code.Length>=TableOffset+718*4&&

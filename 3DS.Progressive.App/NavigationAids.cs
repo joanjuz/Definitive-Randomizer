@@ -271,8 +271,50 @@ internal static class SectionProgress
         if(entry.Parameters.TryGetValue("ActionId",out var id)&&!string.IsNullOrWhiteSpace(id))return id;
         return entry.Module==GlobalModule&&entry.Action.Contains('.')&&!entry.Action.Contains(' ')?entry.Action:null;
     }
-    internal static string? RouteFor(HistoryEntry entry)
+    /// <summary>
+    /// The section of an operation a profile ran: the one its editor marks when the same change is made by hand. Null for the types without
+    /// a section of their own.
+    /// </summary>
+    internal static string? RouteForOperation(string type,System.Text.Json.Nodes.JsonObject config)
     {
+        string Text(string key)=>config[key] is System.Text.Json.Nodes.JsonValue v&&v.TryGetValue(out string? s)?s:"";
+        if(type=="record.edit")return Text("Kind") switch
+        {
+            "move"=>"Moves","learnset"=>"LevelUp","item-prices"=>"Items","shops6" or "shops7"=>"Marts","machines7" or "tutors7"=>"MachineTutor",
+            "typechart" or "shiny" or "pickup"=>"PokemonTools","playercaps"=>"Mechanics","crointegrity" or "resources"=>"RomTools",
+            "record"=>Text("Editor") switch
+            {
+                "GameTrainerService"=>"Trainers","GameEncounterService"=>"Encounters","GameEvolutionService"=>"Evolutions","GameItemService"=>"Items",
+                "GameStaticEncounterService" or "GameStaticEncounter6Service"=>"StaticEncounters","GameMachine6Service"=>"MachineTutor","GameMart6Service"=>"Marts",
+                "GameFieldItemsService" or "GameFieldItems6Service"=>"FieldItems","GameEggMoveService" or "GameMegaEvolutionService" or "GameBattleFacilityService"=>"PokemonTools",
+                _=>"Mechanics",
+            },
+            var kind=>kind.StartsWith("personal",StringComparison.Ordinal)||kind.StartsWith("pokemon",StringComparison.Ordinal)?"Pokemon":null,
+        };
+        if(type is "template.csv" or "template.authored")return (Text("TemplateKind") is {Length:>0} kind?kind:Text("Kind")) switch
+        {"Moves"=>"Moves","Stats" or "Pokemon"=>"Pokemon","Evolutions"=>"Evolutions","Shops"=>"Marts","FieldItems"=>"FieldItems",_=>null};
+        // An analysed table marks the section of its editor («machines7» is the Gen7 table of «machines»).
+        if(type=="analysis.values")return Text("Table").TrimEnd('7') switch
+        {
+            "moves"=>"Moves","pokemon"=>"Pokemon","evolutions"=>"Evolutions","megas" or "egg-moves" or "pickup" or "type-chart" or "typechart"=>"PokemonTools","items"=>"Items",
+            "machines" or "tutors"=>"MachineTutor","encounters"=>"Encounters","statics"=>"StaticEncounters","trades"=>"Mechanics","trainers"=>"Trainers","shops"=>"Marts",
+            "field-items"=>"FieldItems",var table=>table.StartsWith("le",StringComparison.Ordinal)?"LevelUp":null,
+        };
+        return type switch
+        {
+            "patch.shiny-rate"=>"PokemonTools","patch.cro-integrity"=>"RomTools","trades.randomize" or "trades.accept-any"=>"Mechanics","records.without-megas"=>"Mechanics",
+            _=>type[..Math.Max(0,type.IndexOf('.'))] switch
+            {
+                "personal"=>"Pokemon","moves"=>"Moves","level-up-moves"=>"LevelUp","machines" or "tutors"=>"MachineTutor","evolutions"=>"Evolutions",
+                "egg-moves" or "pickup" or "map"=>"PokemonTools","trainers"=>"Trainers","encounters"=>"Encounters","statics"=>"StaticEncounters",
+                "field-items"=>"FieldItems","shops"=>"Marts","patch"=>"Mechanics",_=>null,
+            },
+        };
+    }
+    internal static string? RouteFor(HistoryEntry entry,HistoryOperationRecord? operation=null)
+    {
+        // Profiles applied up to 1.1.0-preview.11 stored every operation under «Perfiles»: the operation the history describes says its section.
+        if(entry.Module==ProfileRunner.Module&&operation is not null&&RouteForOperation(operation.Type,operation.Config) is string own)return own;
         // Entries committed since 0.13 keep the section decided when they were saved.
         if(!string.IsNullOrEmpty(entry.Section))return entry.Section;
         if(ActionIdOf(entry) is string id&&Actions.TryGetValue(id,out var known))return known.Route;
@@ -294,6 +336,7 @@ internal static class SectionProgress
         if(Has(m,"mt y")||Has(m,"mt ")||Has(m,"tutores"))return "MachineTutor";
         if(Has(m,"movimientos")||Key(m)=="move")return "Moves";
         if(Has(m,"tiendas"))return "Marts";
+        if(Has(m,"editor de mapas"))return "PokemonTools";
         if(Has(m,"field items")||Has(m,"objetos de campo"))return "FieldItems";
         if(Has(m,"persistent"))return "Mechanics";
         if(Has(m,"objetos"))return "Items";
@@ -311,8 +354,10 @@ internal static class SectionProgress
     /// <summary>«Randomizar entrenadores» · «Global Template · 120 valores» · «Lillie, Hau y 3 más».</summary>
     internal static SavedChange Describe(HistoryEntry entry)
     {
-        string title=ActionIdOf(entry) is string id&&Actions.TryGetValue(id,out var known)?known.Label:entry.Action;
+        bool profile=entry.Module==ProfileRunner.Module&&entry.Action.StartsWith(ProfileRunner.ActionPrefix,StringComparison.Ordinal);
+        string title=ActionIdOf(entry) is string id&&Actions.TryGetValue(id,out var known)?known.Label:profile?entry.Action[ProfileRunner.ActionPrefix.Length..]:entry.Action;
         var parts=new List<string>();
+        if(profile)parts.Add("Perfil");
         if(entry.Module==GlobalModule)parts.Add("Global Template");
         int values=entry.Kind=="Action"?entry.ChangedValueCount:entry.Changes.Count;
         if(values>0)parts.Add(values==1?"1 valor":$"{values:N0} valores");
@@ -322,11 +367,11 @@ internal static class SectionProgress
         return new(entry.Time,title,string.Join(" · ",parts));
     }
     /// <summary>Saved operations per section, newest first.</summary>
-    internal static IReadOnlyDictionary<string,IReadOnlyList<SavedChange>> Changes(HistoryDocument document)
+    internal static IReadOnlyDictionary<string,IReadOnlyList<SavedChange>> Changes(HistoryDocument document,IReadOnlyDictionary<Guid,HistoryExtensionEntry>? links=null)
     {
         var result=new Dictionary<string,List<SavedChange>>();
         foreach(var entry in document.Entries)
-            if(RouteFor(entry) is string route)
+            if(RouteFor(entry,links?.GetValueOrDefault(entry.Id)?.Op) is string route)
             {
                 if(!result.TryGetValue(route,out var list))result[route]=list=[];
                 list.Add(Describe(entry));
@@ -335,6 +380,13 @@ internal static class SectionProgress
     }
     /// <summary>Number of saved operations per section, read from the existing history file.</summary>
     internal static IReadOnlyDictionary<string,int> Count(HistoryDocument document)=>Changes(document).ToDictionary(p=>p.Key,p=>p.Value.Count);
+    /// <summary>The operations of a project per section, each profile operation in its own.</summary>
+    internal static IReadOnlyDictionary<string,IReadOnlyList<SavedChange>> Changes(GameProjectSession session)
+    {
+        var document=session.History.Read();
+        // Only profiles need the operations the extension describes.
+        return document.Entries.Any(e=>e.Module==ProfileRunner.Module)?Changes(document,session.History.ReadExtended().Links):Changes(document);
+    }
     // The sidebar asks after every save: reading a large history again is skipped while the file did not change.
     private static readonly Dictionary<string,((long,DateTime) Stamp,IReadOnlyDictionary<string,IReadOnlyList<SavedChange>> Changes)> Cache=new(StringComparer.OrdinalIgnoreCase);
     internal static IReadOnlyDictionary<string,IReadOnlyList<SavedChange>> TryChanges(GameProjectSession? session)
@@ -344,7 +396,7 @@ internal static class SectionProgress
         {
             var stamp=session.History.Stamp();
             lock(Cache)if(Cache.TryGetValue(session.ProjectRoot,out var cached)&&cached.Stamp==stamp&&stamp.Length>0)return cached.Changes;
-            var changes=Changes(session.History.Read());
+            var changes=Changes(session);
             lock(Cache)Cache[session.ProjectRoot]=(stamp,changes);
             return changes;
         }

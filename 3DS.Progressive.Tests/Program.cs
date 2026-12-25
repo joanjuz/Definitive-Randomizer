@@ -221,6 +221,11 @@ if(args.Length==1&&args[0]=="--nds-boundless-only"){NdsBoundlessChecks.Run(Check
 if(args.Length==3&&args[0]=="--nds-boundless-batch"){NdsBoundlessReal.Batch(args[1],args[2],Check,Reject);Console.WriteLine($"Completed {checks} Boundless Black 2 Batch checks on the real ROM (not in game).");return;}
 if(args.Length==3&&args[0]=="--nds-boundless-real"){NdsBoundlessReal.Run(args[1],args[2],Check);Console.WriteLine($"Completed {checks} Boundless Black 2 checks on the real ROM (not in game).");return;}
 if(args.Length==3&&args[0]=="--nds-matrix-single"){NdsMatrixProbe.Single(args[1],args[2]);return;}
+if(args.Length==4&&args[0]=="--profile-apply-real")
+{
+    await ProfileApplyReal.Run(args[1],args[2],args[3],Check);
+    Console.WriteLine($"Completed {checks} checks of a profile applied to a copy of a real extraction (not in game).");return;
+}
 if(args.Length==3&&args[0]=="--profile-batch-real")
 {
     // No TestState: the copies carry the history kept in the project, as in the application.
@@ -510,6 +515,8 @@ if(args.Length==1&&args[0]=="--profile-native-gameplay-only"){ProfileGameplayChe
 if(args.Length==1&&args[0]=="--profile-native-integrity-only"){ProfileNativeChecks.Run(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 native mechanic checks (patch.cro-integrity, trades.accept-any, patch.o-power, patch.shiny-rate and patch.gen7-adjustments against their installers; strict instructions, byte conditions, CRO inventory and CRR option, idempotence, code.bin aliases, blocked variants, mixed profiles with undo and redo; synthetic binaries, CROs and texts, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-maps-only"){ProfileMapChecks.Run(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 map checks (map.npc-view, map.npc-move, map.nurse, map.catch-zone, map.trainer-facing and map.visible-grass against their editors; strict instructions, conditions, Gen7 identity, X/Y grass seeds, blocked variants, local restorations, mixed profiles; synthetic projects, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-templates-only"){ProfileTemplateChecks.Run(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 template checks (template.csv and template.authored against their editors; custom, shipped and built-in balance, evolutions, the five studio kinds, content and rules, seeds, blocks, native mechanics, mixed profiles; synthetic projects, no ROM, not in game).");return;}
+if(args.Length==1&&args[0]=="--king-shield-only"){KingShield6Checks.Run(Check,Reject);Console.WriteLine($"Completed {checks} King's Shield checks (synthetic, not in game).");return;}
+if(args.Length==1&&args[0]=="--profile-economy-only"){ProfileManualChecks.Economy(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} item price profile checks (record.edit item-prices; synthetic, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-manual-only"){ProfileManualChecks.Run(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 manual edit checks (record.edit and records.without-megas against their editors; absolute, relative and after-random edits, preconditions, CRO modes, History V3, mixed profiles; synthetic projects, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-editors-only"){ProfileSecondaryChecks.Run(Check).GetAwaiter().GetResult();Console.WriteLine($"Completed {checks} Profile V2 secondary editor checks (TMs, tutors, shops, trades, statics, field items and Pickup against their editors; CRO modes, History V3, mixed profiles; synthetic projects, no ROM, not in game).");return;}
 if(args.Length==1&&args[0]=="--profile-v2-only"){ProfileV2Checks.Run(Check,Reject);Console.WriteLine($"Completed {checks} Profile V2 checks (contract, reader and writer, integrity, registry; synthetic, no ROM, no project, not in game).");return;}

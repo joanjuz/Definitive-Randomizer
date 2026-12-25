@@ -431,6 +431,9 @@ internal static class ProfileGameplayChecks
     }
 
     private static ProfileV2Document Edit(ProfileV2Document d,Func<ProfileV2Operation,ProfileV2Operation> edit)=>With(d,d.Operations.Select(edit).ToArray());
+    /// <summary>The same operation as a profile made before <see cref="ProfilePortable"/> declares it: tied to the bytes its history recorded.</summary>
+    private static ProfileV2Document Bound(ProfileV2Document d,HistoryOperationRecord recorded)=>Edit(d,o=>!ProfilePortable.Declared(o)?o:
+        o with {Requires=o.Requires.Where(r=>r!=ProfilePortable.Capability).ToArray(),Preconditions=recorded.Preconditions.Where(p=>p.Kind is "record" or "file").ToArray()});
     private static JsonObject Mutate(JsonObject config,Action<JsonObject> edit){var copy=(JsonObject)config.DeepClone();edit(copy);return copy;}
     private static string Deps(HistoryOperationRecord r)=>" ["+string.Join(", ",r.Dependencies.Select(x=>x.Kind+" "+x.Ref))+"]";
     private static bool Names(HistoryReference x,Fixture f,string path)=>string.Equals(ProjectFileNames.Identity(x.Ref),ProjectFileNames.Identity(Path.GetRelativePath(f.Root,path)),StringComparison.OrdinalIgnoreCase)&&
@@ -449,7 +452,9 @@ internal static class ProfileGameplayChecks
         var reference=records[^1];
         var full=FromHistory(Open(a));var op=full.Operations[^1];
         var d=With(full,op with {After=[]});
-        check(op.Preconditions.Any(p=>p.Kind is "record" or "file"),label+"the bytes it changes travel as conditions");
+        bool portable=version==GameVersion.XY&&item.Type=="patch.catch-zones";
+        check(ProfilePortable.Declared(op)==portable&&(portable?op.Preconditions.Length==0:op.Preconditions.Any(p=>p.Kind is "record" or "file")),
+            label+(portable?"it is portable: the installer checks the files, no byte is a condition":"the bytes it changes travel as conditions"));
         check(d.Embedded.Count==0&&!op.Config.ToJsonString().Contains("catch_zone_patches",StringComparison.OrdinalIgnoreCase)&&op.Config.ToJsonString().Length<600,label+"the profile carries the instruction, never a payload, table or path");
         var target=Open(b);var outer=SeedIntegrationChecks.Perturb();
         var plan=ProfileRunner.Plan(d,target,new());
@@ -479,6 +484,16 @@ internal static class ProfileGameplayChecks
         await Refused(Configure(d,o=>o["Requires"]!["Game"]=other),version,item.Setup,check,label+"a patch recorded in another game blocks","executor-incompatible");
         await Refused(Configure(d,o=>o["Parameters"]!["Extra"]="1"),version,item.Setup,check,label+"an unknown parameter blocks","config-invalid");
         if(item.Toggle)await Refused(Configure(d,o=>o["Parameters"]!["Enable"]="0"),version,item.Setup,check,label+"«Enable» that contradicts the state blocks","config-invalid");
+        if(portable)
+        {
+            // Reapplied: the installer finds its patch. Without the declaration, and in the other family, the conditions are required as always.
+            var now=Files(Open(a));(code,message)=await Try(d,a);
+            check(code is null&&Same(now,Files(Open(a))),label+"reapplying the portable operation writes nothing ["+(code??"ran")+": "+message+"]");
+            await Refused(Edit(d,o=>o with {Preconditions=reference.Preconditions}),version,item.Setup,check,label+"a portable operation declares no condition","requirement-unmet");
+            d=Bound(d,reference);
+            using var old=Project(version,item.Setup);(code,message)=await Try(d,old);
+            check(code is null&&Same(edited,Files(Open(old))),label+"a profile made before, with its conditions, gives the same bytes ["+(code??"ran")+": "+message+"]");
+        }
         // Conditions: never dropped to make it portable, never ignored when wrong.
         await Refused(Edit(d,o=>o with {Preconditions=o.Preconditions.Where(p=>p.Kind=="operation").ToArray()}),version,item.Setup,check,label+"without its byte conditions it is refused","precondition-missing");
         await Refused(Edit(d,o=>o with {Preconditions=o.Preconditions.Select(p=>p.Kind is "record" or "file"?p with {Sha256=new string('A',64)}:p).ToArray()}),version,item.Setup,check,
@@ -532,7 +547,7 @@ internal static class ProfileGameplayChecks
         var version=GameVersion.XY;string manifest=seam.ManifestFor(version);
         using var scope=ProfileGameplaySeam.Use(new(CatchZoneManifest:manifest));
         using var a=Project(version,CatchZones);
-        ApplyCatchZones(Open(a),manifest);var full=FromHistory(Open(a));var op=full.Operations[^1];var d=With(full,op with {After=[]});
+        ApplyCatchZones(Open(a),manifest);var full=FromHistory(Open(a));var op=full.Operations[^1];var d=Bound(With(full,op with {After=[]}),Records(Open(a))[^1]);
         var installed=Files(Open(a));
         // Already installed, without the conditions of a state that is gone: it confirms the state and writes nothing.
         var bare=Edit(d,o=>o with {Preconditions=[]});int count=Records(Open(a)).Length;

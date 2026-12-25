@@ -95,8 +95,8 @@ internal static class ProfileNativeChecks
     private static IEnumerable<Case> Cases()
     {
         GameVersion[] gen6=[GameVersion.XY,GameVersion.ORAS];
-        yield return new("patch.cro-integrity","CRO hashes (UpdateCRR=false)",[GameVersion.XY,GameVersion.USUM],Cros,s=>Repair(s,false));
-        yield return new("patch.cro-integrity","CRO hashes and CRR (UpdateCRR=true)",[GameVersion.XY,GameVersion.USUM],Cros,s=>Repair(s,true));
+        yield return new("patch.cro-integrity","CRO hashes (UpdateCRR=false)",[GameVersion.XY,GameVersion.USUM],Cros,s=>Repair(s,false),Conditions:false);
+        yield return new("patch.cro-integrity","CRO hashes and CRR (UpdateCRR=true)",[GameVersion.XY,GameVersion.USUM],Cros,s=>Repair(s,true),Conditions:false);
         yield return new("trades.accept-any","accept any Pokémon",gen6,f=>Trade6Checks.Setup(f),AcceptAny,Conditions:false);
         yield return new("patch.o-power","O-Power record",gen6,f=>OPowerChecks.Setup(f),s=>EditOPower(s));
         yield return new("patch.shiny-rate","shiny apply",[GameVersion.XY,GameVersion.USUM],Shiny,s=>ApplyShiny(s,300,true));
@@ -200,6 +200,17 @@ internal static class ProfileNativeChecks
         string other=version==GameVersion.XY?"ORAS":version==GameVersion.ORAS?"XY":version==GameVersion.SM?"USUM":"SM";
         await Refused(Configure(d,o=>o["Requires"]!["Game"]=other),version,item.Setup,check,label+"a mechanic recorded in another game blocks","executor-incompatible");
         await Refused(Configure(d,o=>o["Parameters"]!["Extra"]="1"),version,item.Setup,check,label+"an unknown parameter blocks","config-invalid");
+        if(item.Type=="patch.cro-integrity")
+        {
+            // The repair recomputes every hash from the files it finds: the bytes of its author's project are not a condition. Profiles made
+            // before still carry them, and they apply on any project.
+            using var old=Project(version,item.Setup);
+            (code,message)=await Try(Edit(d,o=>o with {Preconditions=[..reference.Preconditions.Where(p=>p.Kind is "record" or "file").Select(p=>p with {Sha256=new string('A',64)})]}),old);
+            check(reference.Preconditions.Any(p=>p.Kind is "record" or "file")&&code is null&&Same(edited,Files(Open(old))),label+"a profile with the bytes of another project still repairs ["+(code??"ran")+": "+message+"]");
+            var repaired=Files(Open(a));(code,message)=await Try(d,a);
+            check(code is null&&Same(repaired,Files(Open(a))),label+"reapplying it writes nothing ["+(code??"ran")+": "+message+"]");
+            return;
+        }
         // Conditions: never dropped to make it portable, never ignored when wrong.
         await Refused(Edit(d,o=>o with {Preconditions=o.Preconditions.Where(p=>p.Kind=="operation").ToArray()}),version,item.Setup,check,label+"without its byte conditions it is refused","precondition-missing");
         await Refused(Edit(d,o=>o with {Preconditions=o.Preconditions.Select(p=>p.Kind is "record" or "file"?p with {Sha256=new string('A',64)}:p).ToArray()}),version,item.Setup,check,

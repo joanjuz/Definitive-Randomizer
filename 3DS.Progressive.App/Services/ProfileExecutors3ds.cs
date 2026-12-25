@@ -216,7 +216,7 @@ internal abstract class Profile3dsExecutor:ProfileOperationExecutor
         // A hand edit that depends on the content it was made over (a slot, a row, a flag) is only the same edit over the same records:
         // the profile must carry those conditions. The editor's own classification decides, never the profile's.
         var needed=NeedsRecords(capture.Config)?capture.Preconditions.Where(p=>p.Kind is "record" or "file").ToArray():[];
-        if(needed.FirstOrDefault(p=>!context.Operation.Preconditions.Any(x=>ProfileRunner.SamePrecondition(x,p))) is {} absent)
+        if(!ProfilePortable.Unconditional(context.Operation)&&needed.FirstOrDefault(p=>!context.Operation.Preconditions.Any(x=>ProfileRunner.SamePrecondition(x,p))) is {} absent)
             throw new ProfileRunException("precondition-missing","«"+context.Operation.Title+"» lleva ediciones a mano que dependen del contenido anterior y el perfil no declara la precondición "+
                 absent.Kind+" "+absent.Ref+". No se ha escrito nada.");
         foreach(var (path,bytes) in files)Put(context,path,bytes);

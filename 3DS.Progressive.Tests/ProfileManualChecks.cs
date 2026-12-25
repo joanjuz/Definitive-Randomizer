@@ -106,6 +106,7 @@ internal static class ProfileManualChecks
         {var e=new GameMachineTutorService(s);e.Machines[2].MoveId=e.Machines[2].MoveId==1?2:1;e.SaveMachines(true);});
         yield return new("tutors7","tutor moves and prices",[GameVersion.USUM],f=>HistoryCaptureChecks.SetupMachines7(f,true),s=>
         {var e=new GameMachineTutorService(s);e.Tutors[3].Price=77;e.Tutors[5].MoveId=e.Tutors[5].MoveId==1?2:1;e.ApplyTutorEdits(e.PreviewTutorEdits());});
+        foreach(var item in Prices())yield return item;
         yield return new("pickup","pickup hand item",[GameVersion.XY,GameVersion.USUM],f=>{ModuleChecks.CreateArchives(f);HistoryCaptureChecks.SetupPickup(f);},s=>
         {var e=new GamePickupService(s);var rows=e.Read();rows[1].Item=rows[1].Item==1?2:1;e.Apply(e.Preview(rows));});
         yield return new("shops6","shop draft by hand",Gen6,f=>{ModuleChecks.CreateArchives(f);Mart6Checks.Setup(f);},s=>
@@ -124,10 +125,81 @@ internal static class ProfileManualChecks
             },"records.without-megas");
     }
 
+    /// <summary>«Aplicar economía» with the preset, with a price changed by hand, and the price multiplier: one edit of absolute prices.</summary>
+    private static IEnumerable<Case> Prices()
+    {
+        yield return new(GameItemService.PriceKind,"economy preset",Every,Economy6Checks.Setup,s=>{var e=new GameItemService(s);e.Apply(e.PreviewEconomy(e.PriceRows()));});
+        yield return new(GameItemService.PriceKind,"economy by hand",Every,Economy6Checks.Setup,s=>
+        {
+            var e=new GameItemService(s);var rows=e.PriceRows();foreach(var row in rows)row.Included=row.Id is 2 or 5 or 6;
+            rows.First(r=>r.Id==2).TargetBuy=770;rows.First(r=>r.Id==5).TargetBuy=20000;rows.First(r=>r.Id==6).TargetBuy=rows.First(r=>r.Id==6).CurrentBuy;
+            e.Apply(e.PreviewEconomy(rows));
+        });
+        yield return new(GameItemService.PriceKind,"price multiplier",Every,Economy6Checks.Setup,s=>{var e=new GameItemService(s);e.Apply(e.Preview(Options(e,("PriceScale",200)),All(e),90));});
+    }
+    /// <summary>Only the prices of the items.</summary>
+    internal static async Task Economy(Action<bool,string> check)
+    {
+        using var state=new TestState();
+        foreach(var item in Prices())
+            foreach(var version in item.Games)
+            {
+                try{await Module(version,item,check);}
+                catch(Exception e){check(false,version+" "+item.Label+": "+e.GetType().Name+" "+e.Message);}
+            }
+        await Steps(check,"Economy",EconomyHistory);
+    }
+    private static async Task EconomyHistory(Action<bool,string> check)
+    {
+        foreach(var version in Every)
+        {
+            string label=version+" economy: ";
+            using var a=Project(version,Economy6Checks.Setup);using var b=Project(version,Economy6Checks.Setup);using var c=Project(version,Economy6Checks.Setup);
+            var e=new GameItemService(Open(a));var rows=e.PriceRows();int kept=rows.First(r=>r.Included).Id;rows.First(r=>r.Id==kept).TargetBuy=rows.First(r=>r.Id==kept).CurrentBuy;
+            e.Apply(e.PreviewEconomy(rows));
+            var d=FromHistory(Open(a));var op=d.Operations.Single();var edits=op.Config["Edits"]!.AsArray();
+            check(edits.Count==rows.Count(r=>r.Included)&&edits.Any(x=>x!["Record"]!.GetValue<int>()==kept)&&d.Coverage.Omitted.Length==0&&op.Coverage.Level=="complete"&&op.Reproduction.Potential=="exact",
+                label+"the profile carries every price asked for, also the ones already in the project, and nothing is omitted");
+            // Over other prices, the named ones end the same and the rest stay as the project had them.
+            var other=new GameItemService(Open(b));var prices=other.PriceRows();foreach(var row in prices){row.Included=true;row.TargetBuy=60;}other.Apply(other.PreviewEconomy(prices));
+            var (code,message)=await Try(d,b);var after=new GameItemService(Open(b)).PriceRows();
+            check(code is null&&after.All(r=>r.CurrentBuy==(rows.First(x=>x.Id==r.Id) is {Included:true} asked?asked.TargetBuy:60)),label+"on a project with other prices ["+(code??"ran")+": "+message+"]");
+            // An edit of one item afterwards keeps its place: it wins.
+            Toggle(new GameItemService(Open(a)),kept,k=>k=="Price");var later=FromHistory(Open(a));
+            (code,message)=await Try(later,c);
+            check(code is null&&later.Operations.Length==2&&Same(Files(Open(a)),Files(Open(c))),label+"a later hand edit of the same item is applied after ["+(code??"ran")+": "+message+"]");
+            foreach(int bad in new[]{15,-10,655360})
+                await Refused(Configure(d,o=>o["Edits"]![0]!["Value"]=bad),version,Economy6Checks.Setup,check,label+"the price "+bad+" blocks","config-invalid");
+            await Refused(Configure(d,o=>o["Edits"]!.AsArray().Add(o["Edits"]![0]!.DeepClone())),version,Economy6Checks.Setup,check,label+"a repeated item blocks","config-invalid");
+            await Refused(Configure(d,o=>o["Edits"]![0]!["Record"]=4000),version,Economy6Checks.Setup,check,label+"an unknown item blocks","executor-incompatible");
+
+            // An entry older than the description: the preset and its items, without the prices.
+            using var g=Project(version,Economy6Checks.Setup);using var h=Project(version,Economy6Checks.Setup);
+            var preset=new GameItemService(Open(g));preset.Apply(preset.PreviewEconomy(preset.PriceRows()));
+            ProfileV2HistoryResult Older(Func<Dictionary<string,string>,Dictionary<string,string>> change)
+            {
+                var journal=Open(g).History.Read();
+                var old=journal with {Entries=journal.Entries.Select(x=>{var p=new Dictionary<string,string>(x.Parameters);p.Remove("Prices");return x with {Parameters=change(p)};}).ToArray()};
+                return ProfileV2FromHistory.Create(new(old,HistoryExtensionState.Absent,new Dictionary<Guid,HistoryExtensionEntry>(),new Dictionary<string,HistoryApplication>(),new HashSet<string>(),[]),_=>null,
+                    new(new DateTime(2026,12,24,0,0,0,DateTimeKind.Utc),"Anterior",ProfileId:Guid.NewGuid(),AppVersion:"1.1.0-preview.11"));
+            }
+            var rebuilt=Older(p=>p).Document;
+            (code,message)=await Try(rebuilt,h);
+            check(code is null&&Same(Files(Open(g)),Files(Open(h))),label+"an older entry gives its preset back ["+(code??"ran")+": "+message+"]");
+            check(rebuilt.Operations.Single() is {Coverage:{Level:"partial",Omitted.Length:1},Reproduction.Potential:"rules"}&&rebuilt.Coverage.Omitted.Length==0,label+"and says that a price changed by hand was not recorded");
+            foreach(var (name,change) in new (string,Func<Dictionary<string,string>,Dictionary<string,string>>)[]{("an item outside the preset",p=>{p["Scope"]+=","+rows.First(r=>!r.Included).Id;return p;}),("an unknown preset",p=>{p["Preset"]="Otro";return p;})})
+            {
+                string? refused=null;try{Older(change);}catch(ProfileV2Exception x){refused=x.Code;}
+                check(refused=="history-nothing-portable",label+"an older entry with "+name+" is not invented ["+refused+"]");
+            }
+        }
+    }
+
     internal static async Task Run(Action<bool,string> check)
     {
         using var state=new TestState();
         Registry(check);
+        await Steps(check,"Economy",EconomyHistory);
         foreach(var item in Cases())
             foreach(var version in item.Games)
             {

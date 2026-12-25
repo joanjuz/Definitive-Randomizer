@@ -25,11 +25,31 @@ Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos real
 - Se pueden randomizar los salvajes, los entrenadores, los iniciales, los combates fijos, los regalos, los datos de Pokémon, las evoluciones, los intercambios, los objetos y las tiendas de Blanco 2.
 - Funcionan tus perfiles y el Batch.
 
+### Perfiles de Pokémon X y Pokémon Y
+
+- Un perfil creado en un proyecto se puede aplicar en el de otra persona, en X o en Y: las zonas de captura, los topes de nivel, las mentas y sus iconos, Persistent Items, Mega Ability Sync y las tiendas con artículos añadidos ya no exigen los mismos bytes que tenía su autor.
+- «Reconstruir hashes CRO y CRR» funciona en cualquier proyecto, también en perfiles creados con versiones anteriores.
+- Las mentas de X/Y y sus iconos se pueden instalar desde un perfil. Si faltan las imágenes de los iconos, el plan ofrece descargarlas.
+- Nuevo **Mega Ability Sync para X/Y** (experimental, sin prueba en juego): [MEGA_ABILITY_SYNC_GEN6_XY.md](MEGA_ABILITY_SYNC_GEN6_XY.md).
+
+### Precios de objetos en los perfiles (juegos de 3DS)
+
+- «Aplicar economía» y el multiplicador de precios de Objetos ya se guardan al crear un perfil desde el historial, con el precio exacto de cada objeto.
+- En un historial anterior a esta versión solo consta el preset: el perfil usa sus precios. Si cambiaste alguno a mano, revísalo.
+- En Perfiles → «Aplicar», un botón lleva a «Semillas», donde está «Nuevas semillas, mismas reglas…».
+
+### Cambios visibles y zonas de captura
+
+- Al aplicar un perfil, cada sección de la barra lateral muestra su número de cambios, igual que con los cambios manuales. También en los proyectos donde ya habías aplicado uno.
+- En Movimientos, un botón y una tarjeta destacada enseñan el efecto especial de Escudo Real: si baja 1 o 2 niveles de Ataque, y permiten cambiarlo.
+- En el editor de mapas de X/Y, una zona de captura puede tener una tabla de encuentros nueva, con los niveles que elijas, sin copiar otra zona.
+
 ## Riesgos y limitaciones
 
 - El programa no incluye los mods. En la Expansion hay que añadir aparte el archivo de modelos.
 - **Expansion:** antes del primer cambio, usa «Integridad CRO/CRR» y reconstruye. No funcionan Mega Ability Sync, el recordador de movimientos, los intercambios que aceptan cualquier Pokémon, siete efectos de combate, el Batch clásico, los Global Template, el análisis de ROM ni la exportación al Tracker.
 - **Boundless:** no están los tutores, los combates dobles, la lista de MT, los perfiles oficiales ni las tiendas propias del hack. No se han probado la 1.1.0 ni la edición inglesa.
+- Un perfil de X/Y con estas operaciones no se puede aplicar en la preview.10 ni en anteriores.
 - Los juegos sin mods generan los mismos archivos que con la preview.10.
 - Los perfiles oficiales de DS, Espada y Escudo de esta versión no funcionan en la preview.10 ni en anteriores.
 - Siguen vigentes las limitaciones de la preview.10 que no se mencionan aquí. Consulta también [LIMITACIONES_ESTABLE.md](LIMITACIONES_ESTABLE.md).

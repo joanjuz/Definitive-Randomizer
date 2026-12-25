@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Button = System.Windows.Controls.Button;
@@ -31,6 +32,7 @@ public partial class MoveEditorView : System.Windows.Controls.UserControl
     {
         InitializeComponent();
         _moves = new GameMoveService(project);
+        KingShieldShortcut.Visibility = KingShieldEffect.Supported(project) && _moves.Entries.Any(m => m.Id == KingShieldEffect.Move) ? Visibility.Visible : Visibility.Collapsed;
         MoveToolsHost.Content = _tools;
         _tools.BackRequested += () => { MoveToolsPanel.Visibility = Visibility.Collapsed; MoveFieldsPanel.Visibility = Visibility.Visible; };
         _tools.Configure(true, project.Generation, false, false, false,
@@ -174,6 +176,47 @@ public partial class MoveEditorView : System.Windows.Controls.UserControl
         finally { _loading = false; }
         UpdatePreview();
         LoadMoveText(entry.Id);
+        ShowKingShield();
+    }
+
+    /// <summary>The card of King's Shield: what its effect does in this project, and the button that changes it.</summary>
+    private void ShowKingShield()
+    {
+        bool shown = _selected?.Id == KingShieldEffect.Move && _project is not null && KingShieldEffect.Supported(_project);
+        KingShieldCard.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        if (!shown) return;
+        var state = KingShieldEffect.Inspect(_project!);
+        KingShieldStateText.Text = state switch
+        {
+            KingShieldState.MinusOne => "Ahora: baja 1 nivel de Ataque a quien lo toca (efecto especial aplicado).",
+            KingShieldState.Original => "Ahora: baja 2 niveles de Ataque a quien lo toca (efecto original).",
+            _ => "No se reconoce el código de combate de este proyecto: el efecto no se puede cambiar.",
+        };
+        KingShieldButton.Visibility = state == KingShieldState.Original ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void KingShieldShortcut_Click(object sender, RoutedEventArgs e)
+    {
+        SearchInput.Text = "";
+        if (_moves.Entries.FirstOrDefault(m => m.Id == KingShieldEffect.Move) is not { } entry) return;
+        MoveList.SelectedItem = entry;
+        MoveList.ScrollIntoView(entry);
+        MoveFieldsPanel.ScrollToTop();
+    }
+
+    private void KingShieldButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is null || !ConfirmDiscard()) return;
+        try
+        {
+            KingShieldEffect.Install(_moves);
+            ShowMove(_selected);
+            StatusLabel.Text = "Escudo Real baja ahora 1 nivel de Ataque. Puedes deshacerlo desde el historial.";
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException or ArgumentException or UnauthorizedAccessException)
+        {
+            StudioDialog.Error(Window.GetWindow(this), "No se cambió Escudo Real", ex.Message);
+        }
     }
 
     private bool TryDraft(out MoveValues? result)

@@ -245,6 +245,10 @@ Cada problema es un diagnóstico con código y operación (`type-unknown`, `conf
 
 Las precondiciones estáticas que se cumplen quedan en el plan y se vuelven a comprobar sobre la instantánea de la que parte la ejecución (`precondition-failed` si ya no se cumplen). Hasta que el staging es una copia privada, solo lee bytes con la huella de esa instantánea (`source-changed` en otro caso).
 
+**Operaciones portátiles de X/Y (`capability:installer-verified`).** El instalador de una mecánica registra el título y los bytes del proyecto en el que se ejecutó. Como condiciones, atarían el perfil a un título y a la randomización exacta de su autor. Al crear un perfil desde el historial de X/Y, `patch.catch-zones`, `patch.player-level-caps`, `patch.nature-mints`, `patch.nature-mints-icons`, `patch.persistent-items`, `patch.mega-ability-sync` y `shops.randomize` cuyas ediciones a mano solo añadan artículos declaran esa capacidad, sin precondiciones ni parámetros ligados al título o a los bytes. El instalador identifica por sí mismo el título, el código y el inventario CRO antes de escribir, y el historial registra lo que encontró. La capacidad en otra familia, en otro tipo o junto a una precondición bloquea (`requirement-unmet`). Los perfiles anteriores, con sus condiciones, siguen valiendo igual.
+
+**Reparación CRO/CRR.** `patch.cro-integrity` recalcula todos los hashes a partir de los archivos que encuentra: las huellas `file` y `record` de su autor no son condición, tampoco en perfiles ya creados. Las carpetas `RomFS`/`ExtractedRomFS` y `ExeFS`/`ExtractedExeFS` nombran el mismo recurso.
+
 **Precondiciones.** Los errores estáticos se separan de las precondiciones dinámicas:
 
 - `operation`: la instancia debe estar vigente en el historial efectivo.
@@ -484,11 +488,14 @@ Tampoco aquí hay un motor nuevo. El ejecutor de `record.edit` abre el staging c
 | `typechart` | Tabla de tipos | XY y ORAS (`DllBattle.cro`, reparación heredada); SM y USUM (`code.bin`) | valores absolutos | `DllBattle.cro` o `code.bin` |
 | `machines7` | MT Gen7 | SM, USUM | valores absolutos | `code.bin`, texto de objetos |
 | `tutors7` | Tutores USUM | USUM | valores absolutos | `code.bin`, `Shop.cro`, `static.crr` |
+| `item-prices` | «Aplicar economía» y multiplicador de precios de Objetos | las cuatro | valores absolutos | objetos |
 | `personal-flags` | compatibilidades (bits de Personal) | las cuatro | relativa | Personal |
 | `pickup` | Pickup a mano | las cuatro (Gen6: solo objetos) | relativa | tabla Pickup o `code.bin` |
 | `shops6`, `shops7` | tiendas a mano | XY, ORAS; SM, USUM | relativa | los de `shops.*` |
 
 Los archivos de `record` son los del ejecutor del mismo editor (estáticos, MT, tiendas, intercambios y tutores Gen6, objetos de campo) o sus tablas (`trdata`/`trpoke`, encuentros, evoluciones, movimientos huevo, objetos, Megas).
+
+**Precios de objetos (`item-prices`).** `Edits` nombra cada objeto con su precio (`Record`, `Field` `Price`, `Value` múltiplo de 10 entre 0 y 655350). «Aplicar economía» registra todos los precios marcados, también los que el objeto ya tenía; el multiplicador, los que cambió. Una entrada anterior a la 1.1.0-preview.11 solo guardó el preset y los objetos: el perfil toma los precios de ese preset y declara cobertura parcial, porque un precio cambiado a mano no quedó anotado. Si un objeto no es del preset, la entrada se omite.
 
 **Bloqueadas, con diagnóstico explícito.**
 - Instalaciones de combate (`GameBattleFacilityService`): el editor depende del título de la instalación, que la captura no registró (`config-invalid`).
@@ -615,6 +622,10 @@ Se reutilizan las del historial (`HistoryRecords.Map`). Se comprueban con la rep
 
 **Dependencias de lectura (R03).** Lo que el editor leyó para acreditar la edición (`EditorProposal.Dependencies`: hoy solo el recordador: los archivos con los que acredita su perfil nativo) se comprueba en el staging con su huella (`source-changed` si cambió o está fuera del proyecto) y se registra como dependencia en Historial V3. No se convierte en precondición del perfil. Un archivo que la propuesta escribe ya se comprueba por su original.
 
+### Tabla de encuentros propia (X/Y)
+
+`TableSource` admite `new`: la zona, que no tenía tabla, recibe una propia en vez de la copia de otra zona. Está vacía salvo la hierba normal, sorteada con la semilla de la operación; exige `Grass: generated` y `GrassLevels: range:mínimo-máximo` (1–100). No depende de otra zona, así que solo declara como precondiciones los bloques pintados y la propia zona. Las versiones anteriores a 1.1.0-preview.11 la rechazan (`config-invalid`).
+
 ### `map.restore`
 
 Sigue sin ejecutor ni portabilidad: el respaldo es local. Al crear un perfil desde el historial, una edición y su restauración se omiten juntas, sin pérdida (diagnóstico informativo `map-restore-simplified`), solo si el diario lo acredita:
@@ -716,17 +727,18 @@ Comprobaciones: `--profile-native-gameplay-only`, que incluye la revisión `--pr
 | `patch.player-level-caps` | USUM | `Instalar Player Level Caps` | `GamePlayerLevelCapService` | habilitado | `Battle.cro`, `code.bin`, `static.crr` | los escritos | tabla registrada en `Settings.Table` (nunca la predeterminada actual) | `legacy`/`preventive` según el registro | `exact` |
 | `patch.player-level-caps` | X, Y | `xy.player-level-caps` | `GameXYPlayerCapsService` | instalar (`enabled`) y retirar (`removed`); ejecutor habilitado, solo admite originales acreditados por su contrato de composición | `code.bin`, ExHeader, cabecera NCCH, CRO, `static.crr` | los escritos | diez caps registrados | la del instalador (reconstruye todos los CRO y la CRR); sin modo CRO | `exact` |
 | `patch.nature-mints` | USUM | `usum.nature-mints.install` | `UsumNatureMintService` | habilitado; otro estado distinto de «no instalado» o «instalado» se rechaza | GARC de objetos, `a/1/0/3`, diez `gametext`, `Bag.cro`, `static.crr` | los escritos, `code.bin` | perfil identificado por el SHA-256 normalizado de `code.bin` | la del instalador | `exact` |
-| `patch.nature-mints` | X, Y | `xy.nature-mints` (`ProductionEnabled=false`) | — | **bloqueado**: candidato experimental; un perfil no lo instala ni lo promueve | — | — | — | — | — |
+| `patch.nature-mints` | X, Y | `xy.nature-mints` (`ProductionEnabled=false`) | `Gen6NatureMintService` | habilitado; el perfil lo instala y nunca cambia `ProductionEnabled` | los del instalador | los escritos | identificado por el instalador; `Profile` solo es evidencia | la del instalador | `exact` |
 | `patch.nature-mints-icons` | USUM | `usum.nature-mints.icons.install` | `UsumMintIconService` | habilitado; requiere las mentas instaladas en el staging | `code.bin`, `a/0/6/1` | los escritos | 21 PNG locales de la caché del editor, fijados por `SourceCommit` y por `PngSha256`/`TextureSha256`; nunca se descargan | — | `exact` |
-| `patch.nature-mints-icons` | X, Y | `xy.nature-mints.icons` | — | **bloqueado**: depende de las mentas X/Y experimentales | — | — | — | — | — |
+| `patch.nature-mints-icons` | X, Y | `xy.nature-mints.icons` | `Gen6MintIconService` | habilitado; requiere las mentas instaladas en el staging | `code.bin`, `a/0/9/4` | los escritos | los mismos 21 PNG locales, con la conversión de X/Y; el perfil nunca los descarga (el gestor y Batch ofrecen un botón) | — | `exact` |
 | `patch.persistent-items` | USUM | `Habilitar Persistent Items` | `GamePersistentItemsService` | habilitado | `Battle.cro`, `static.crr` | los escritos | — | `legacy`/`preventive` según el marcador | `exact` |
 | `patch.persistent-items` | X, Y | `xy.persistent-items` | `GameGen6PersistentItemsService` | instalar y retirar; ejecutor habilitado, solo admite originales acreditados | todos los CRO, `static.crr` | los escritos | `TitleId`, `SourceSHA256`, `ResultSHA256` (calculados por la ejecución) | la del instalador | `exact` |
 | `patch.alpha-system` | USUM | `usum.rks-unlock` | `GameRksUnlockService` | instalar y retirar | `code.bin` | `code.bin`, cabecera NCCH | catálogo de perfiles del instalador | firmas de origen e instaladas | `exact` |
+| `patch.mega-ability-sync` | X, Y | `xy.mega-ability-sync` | `GameGen6MegaAbilitySyncService` | instalar y retirar; solo admite originales acreditados por el contrato de composición; sin prueba en juego | `DllBattle.cro`, los CRO con hashes obsoletos, `static.crr` | los escritos y las dependencias del contrato | protocolo `1` | la del instalador; sin modo CRO | `exact` |
 | `patch.mega-ability-sync` | USUM | `Instalar`/`Actualizar`/`Retirar Mega Ability Sync` | `GameMegaAbilitySyncService` | instalar, actualizar y retirar | `Battle.cro`, `static.crr` | `static.crs`, `code.bin` | perfil `Usum` del motor | `legacy`/`preventive` según el marcador; sin reparación | `exact` |
 
 - **Player Level Caps.** La variante X/Y y la Gen7 son instrucciones distintas. En USUM el ejecutor pasa la tabla al servicio y fuerza el registro (`Apply(..., recordManual: true)`): no depende de `DEFINITIVE_BATCH_REPLAY` ni la modifica; el Batch heredado conserva su comportamiento. Otra tabla es otra operación: la capturada debe coincidir con `Flags` (`config-mismatch`). No existe en Sol/Luna.
 - **Mentas e iconos.** Son dos operaciones independientes: el instalador de mentas no toca los iconos y los iconos no instalan mentas; el estado de las mentas se comprueba en el staging (un perfil con mentas e iconos planifica y se aplica en ese orden). Las dependencias de los iconos son las huellas que lee el propio servicio (`UsumMintIconService.Consulted`). Incluyen lo que lee la inspección de las mentas, como ExHeader y el inventario CRO (`UsumMintPreview.Reads`), al instalar y al confirmar, y se conservan en el mismo orden en el perfil reconstruido; nunca son precondiciones. La carpeta de iconos no viaja en el perfil; si falta una imagen, es un enlace, supera el tamaño o no coincide con su hash, `executor-incompatible` con el nombre del icono, antes de escribir nada. No se incorporan imágenes ni texturas al perfil.
-- **Persistent Items X/Y.** Se exige el Title ID registrado (Pokémon X o Y) y el contrato de composición del servicio; no se relaja para aceptar proyectos aleatorizados.
+- **Persistent Items X/Y.** Salvo en la forma portátil, se exige el Title ID registrado (Pokémon X o Y) y el contrato de composición del servicio; no se relaja para aceptar proyectos aleatorizados.
 - **Sistema Alfa.** Reproduce solo la mecánica, sin asignar habilidades; no es Multitipo (instrucciones y tipos distintos).
 - **Mega Ability Sync.** Solo el motor acreditado y su protocolo `1`; no es Mega desde el inicio ni un aleatorizador de habilidades. Sin reparaciones implícitas.
 - **Composición.** Caps, Persistent Items y Mega Ability Sync comparten `Battle.cro` y `static.crr`: cada instalador se valida de nuevo sobre el staging; una segunda unidad incompatible aborta toda la aplicación sin cambios. No se sobrescriben firmas desconocidas.

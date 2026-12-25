@@ -432,6 +432,7 @@ internal sealed class ProfileManagerView : UserControl
         var regenerate=new WrapPanel();recorded.Children.Add(regenerate);
         var button=Act(regenerate,"Nuevas semillas, mismas reglas…",RegenerateSeeds);
         button.IsEnabled=ops+streams>0;
+        if(ops+streams==0&&derived>0&&d.Seed.Policy==ProfileV2.PerRun)recorded.Children.Add(Soft("No hace falta: este perfil ya sortea semillas nuevas cada vez que lo aplicas.",0,4));
         if(d.Seed.Scheme!=DrSeed.Scheme)recorded.Children.Add(Soft("Una receta convertida ya sortea una semilla nueva en cada aplicación.",0,4));
         else if(kept>0)recorded.Children.Add(Soft($"{kept} operaciones conservarán su semilla registrada (su tipo no deriva semillas o su ejecutor necesita la registrada): repetirán su resultado.",0,4));
         return Scroll(stack);
@@ -461,7 +462,9 @@ internal sealed class ProfileManagerView : UserControl
         _runSeed=new TextBox{MaxLength=20,Margin=new Thickness(22,2,0,4),MaxWidth=260,HorizontalAlignment=HorizontalAlignment.Left,MinWidth=200};AutomationProperties.SetName(_runSeed,"Semilla de la aplicación");seed.Children.Add(_runSeed);
         _runSeed.TextChanged+=(_,_)=>{if(_runOther is not null&&_runSeed.Text.Length>0)_runOther.IsChecked=true;if(_runAnother is not null&&_runSeed.Text.Length>0)_runAnother.IsChecked=true;InvalidatePlan();};
         if(d.Operations.Any(o=>o.Rng.Mode==ProfileOperationRegistry.RngExplicit)||d.Streams is {Length:>0})
-            seed.Children.Add(Soft("Las operaciones con semilla registrada y los flujos heredados del historial usan siempre su propia semilla.",0,2));
+            seed.Children.Add(Soft("Las operaciones con semilla registrada y los flujos heredados del historial usan siempre su propia semilla: repiten el mismo resultado.",0,2));
+        if(ProfileEditing.RegenerationScope(d,executors:_executors) is var (fresh,flows,_)&&fresh+flows>0)
+            Act(seed,"Nuevas semillas en «Semillas»…",()=>DetailTabs!.SelectedIndex=2,EditorPresentation.ActionRole.Tertiary,tip:"Abre la pestaña «Semillas»: allí «Nuevas semillas, mismas reglas…» cambia el resultado de esas operaciones.");
         }
 
         var plan=Card(stack,"Plan");
@@ -950,6 +953,8 @@ internal sealed class ProfileManagerView : UserControl
             _planHeadline.Text=plan.Units.Count==0&&plan.Problems.Count==0?"No hay nada que aplicar.":$"Bloqueado: {plan.Problems.Count} motivos impiden aplicar esta selección.";
             foreach(var p in plan.Problems.Take(30))_planList.Children.Add(Problem("• "+Title(p.Operation)+p.Message+" ("+p.Code+")"));
             if(plan.Problems.Count>30)_planList.Children.Add(Soft($"• … y {plan.Problems.Count-30} más.",0,2));
+            if(MintIconDownloadButton.Needed(plan.Problems.Select(p=>plan.Document.Operations.FirstOrDefault(o=>o.Id==p.Operation)?.Type)))
+                _planList.Children.Add(MintIconDownloadButton.Create(text=>_status.Text=text,MakePlan));
             if(plan.Problems.Any(p=>p.Operation is not null))_planList.Children.Add(Soft("Puedes desmarcar en «Operaciones» lo que no se puede aplicar y planificar de nuevo.",0,6));
         }
         foreach(string n in plan.Notes.Distinct().Take(12))_planList.Children.Add(Soft("• "+n,0,2));

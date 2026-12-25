@@ -19,7 +19,7 @@ internal static class HistoryRegistryCapture
         [GameXYPlayerCapsService.ActionId]="patch.player-level-caps",
         [Gen6NatureMintService.ActionId]="patch.nature-mints",["usum.nature-mints.install"]="patch.nature-mints",
         [Gen6MintIconService.ActionId]="patch.nature-mints-icons",["usum.nature-mints.icons.install"]="patch.nature-mints-icons",
-        [GameGen6PersistentItemsService.ActionId]="patch.persistent-items",
+        [GameGen6PersistentItemsService.ActionId]="patch.persistent-items",[GameGen6MegaAbilitySyncService.ActionId]="patch.mega-ability-sync",
         ["usum.rare-candy-multiuse"]="patch.rare-candy",["oras.rare-candy-multiuse"]="patch.rare-candy",
         ["usum.disguise-unlock"]="patch.disguise",["usum.multitype-unlock"]="patch.multitype",["usum.rks-unlock"]="patch.alpha-system",
         ["opower.edit"]="patch.o-power",["shiny-rate.apply"]="patch.shiny-rate",["shiny-rate.restore"]="patch.shiny-rate",
