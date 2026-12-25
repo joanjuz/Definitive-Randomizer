@@ -1,7 +1,7 @@
 {
   "format": "definitive-randomizer-official-catalog",
   "version": 2,
-  "catalogVersion": "2026.12-of12",
+  "catalogVersion": "2026.12-of13",
   "appVersion": "1.1.0-preview.11",
   "profiles": [
     {
@@ -292,7 +292,7 @@
           "documents": [
             {
               "file": "OF-01.SWSH.drprofile.json",
-              "sha256": "53E449F2993785071FE5DFE56BFCD1FFEA8367AA2E2ED50C878393A32CD39CAE",
+              "sha256": "3907387FCE4F13E4D8A1B3C864A7E048CD40A5532FACF78EC1B2DC7116A1FE19",
               "titles": [
                 "SW",
                 "SH"
@@ -334,7 +334,7 @@
           "documents": [
             {
               "file": "OF-01.D.drprofile.json",
-              "sha256": "F3BFB3EC3273BABDFA1650C0C9F29848B6254AAD5427DAECE79CE5B8D5BEF3F9",
+              "sha256": "2DB00A4F43C74AB9DCD25274B37A716F36BE0F11EA44E12195A6E813B2ADB3F3",
               "titles": [
                 "D"
               ],
@@ -372,7 +372,7 @@
           "documents": [
             {
               "file": "OF-01.PT.drprofile.json",
-              "sha256": "F09E5C23FA3F7843565267663A8FDA8A736F067B4F33AC154BA772C795DC3D30",
+              "sha256": "EC297FDD2B1AF06481B7D700401055F02CAB0CDE6443871484F5ED3D675B3080",
               "titles": [
                 "PT"
               ],
@@ -410,7 +410,7 @@
           "documents": [
             {
               "file": "OF-01.HG.drprofile.json",
-              "sha256": "FAD7C71EDD7B9935883DC01E4E911CC61FD566D906C3E43D8C94FDC873187405",
+              "sha256": "F89811F3004F344811A9534F382C5CCF66A82CBC33544F07B47D8879FAF81248",
               "titles": [
                 "HG"
               ],
@@ -448,7 +448,7 @@
           "documents": [
             {
               "file": "OF-01.B.drprofile.json",
-              "sha256": "B6AF0342CE31AD4BE6DD4F705BA24DADD7CBB633B5573948D72585ADCF45250B",
+              "sha256": "AC50698BCED4DB7211194B2AACE0005AAE1B2116C267CA36E8B86795D0B37E2E",
               "titles": [
                 "B"
               ],
@@ -480,7 +480,7 @@
           "documents": [
             {
               "file": "OF-01.W.drprofile.json",
-              "sha256": "889177FFC1A2936487D6EE9B7CC1F4B3011E4D4D87B490CA85B684C933EACB9B",
+              "sha256": "385291118EA5CA3CBDA6D6D89F7F8CDF7F5EEF7FA6BA439CE86126E2D823FAE7",
               "titles": [
                 "W"
               ],
@@ -512,7 +512,7 @@
           "documents": [
             {
               "file": "OF-01.W2.drprofile.json",
-              "sha256": "B84982DE46F8BAC8E97DE0503636807EDC8844DB8E8D8CB9EA5861706E05C7BF",
+              "sha256": "78DF7AD7D2E8A8B2EF75DD61EE600867D0B83C79ED1CDE8D327B9D062747DB46",
               "titles": [
                 "W2"
               ],
@@ -529,6 +529,32 @@
                   ]
                 }
               ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "BDSP",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)"
+          ],
+          "documents": [
+            {
+              "file": "OF-01.BDSP.drprofile.json",
+              "sha256": "16EACBD7585E4BB613979CDB13EE351E3B2735AA7C036419D5ABAC16F55877E3",
+              "titles": [
+                "BD",
+                "SP"
+              ],
+              "default": [
+                "7a0da4a8-6ca4-8cd5-a766-c6b8e9b2007e",
+                "db40105e-71fe-8fb8-84f1-4fae1143cd83",
+                "81bb9122-1b6e-8e5c-8642-b86019993ec0"
+              ],
+              "addons": [],
               "variants": []
             }
           ],
@@ -888,7 +914,7 @@
           "documents": [
             {
               "file": "OF-02.SWSH.drprofile.json",
-              "sha256": "8B4100833B81D3813B4DDC5C9A40465359E5F141AF899FC17FC6AD4B45493096",
+              "sha256": "7B1FDD275C41DC450CA3ED7CD6D114C605108E028279C72EAC0082DEDBA1C575",
               "titles": [
                 "SW",
                 "SH"
@@ -935,7 +961,7 @@
           "documents": [
             {
               "file": "OF-02.D.drprofile.json",
-              "sha256": "C4FF77AD821C00CCFE44C3B9AEF5CF917FD0E52242D61D7B083CEF630B5FB95E",
+              "sha256": "804772C1902DD5BDBB7C170963617129331140E3DFF93097424A6948174AFF71",
               "titles": [
                 "D"
               ],
@@ -974,7 +1000,7 @@
           "documents": [
             {
               "file": "OF-02.PT.drprofile.json",
-              "sha256": "8E5979857C63AFA6AA63D40157C5D48FF38F679AE15248501E582225DC72D904",
+              "sha256": "77931CED9426EC300652C19246544496AE47BB4C6C92FBBBF07080EC1A51AC04",
               "titles": [
                 "PT"
               ],
@@ -1013,7 +1039,7 @@
           "documents": [
             {
               "file": "OF-02.HG.drprofile.json",
-              "sha256": "55BB4268D630BED3D4984224C86FF36338162FF731667C3907133EF75BF08063",
+              "sha256": "15D23039E06144B4FA014EAAC32891B52E34D2387F08567F9E29D719F0F3CB61",
               "titles": [
                 "HG"
               ],
@@ -1052,7 +1078,7 @@
           "documents": [
             {
               "file": "OF-02.B.drprofile.json",
-              "sha256": "061923E2F590A9B5C8636EB049E85A4163891E0A239DF3419AF0016BFF560370",
+              "sha256": "6F188EB913EFC5712B3859DA6E874309E1E5D7728903577B8885926B77312B45",
               "titles": [
                 "B"
               ],
@@ -1085,7 +1111,7 @@
           "documents": [
             {
               "file": "OF-02.W.drprofile.json",
-              "sha256": "1E36A67CB1DC4D64103F3F95B2A3084D29A38CEEB77EDC81C2A642992DC8DBEB",
+              "sha256": "0E52566C00A73AFB11B99BD2C42294F406D54B005CBA95C63AD56D3159C064C5",
               "titles": [
                 "W"
               ],
@@ -1118,7 +1144,7 @@
           "documents": [
             {
               "file": "OF-02.W2.drprofile.json",
-              "sha256": "0A60F9CB6BD939C7CDCF6DD8E584D1059C20DFDC6CBD2136F12CE6AB66234C98",
+              "sha256": "FE3085BF059E25A05B8573A7D36D4078271F4C914CD1283D7879231AE87F4341",
               "titles": [
                 "W2"
               ],
@@ -1139,6 +1165,33 @@
                   ]
                 }
               ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "BDSP",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-02.BDSP.drprofile.json",
+              "sha256": "697FD29ACF5B26188C0EB543B26D3B54B53FB906F1CFC3907C8B92FABBB077D7",
+              "titles": [
+                "BD",
+                "SP"
+              ],
+              "default": [
+                "dbef8a32-b275-8f72-9703-91e0fb97bc8c",
+                "c20e6d37-72e9-83bd-bd3b-0babeac3a848",
+                "40812e83-076c-8e00-9f0a-d8fe5cbe90b0",
+                "a88365e6-d4bf-846b-b896-7e9674563e73",
+                "58e16464-bae0-8c68-b60d-0deb33a75d89",
+                "0b3d560e-a5dc-8425-9fb8-a9166c4b8302",
+                "89ad383f-0dff-8b18-9523-9c149341de2d"
+              ],
+              "addons": [],
               "variants": []
             }
           ],
@@ -1583,7 +1636,7 @@
           "documents": [
             {
               "file": "OF-03.SWSH.drprofile.json",
-              "sha256": "9971D1BBB5C676B3B52ADE862753A2BE27CB97E116B4D05CECA885CBC4F3803B",
+              "sha256": "63B86EC3504BD3A15CDB6668EC7D30DB7CD865BD1F09AC155467DC0EBB7A8A0C",
               "titles": [
                 "SW",
                 "SH"
@@ -1652,7 +1705,7 @@
           "documents": [
             {
               "file": "OF-03.D.drprofile.json",
-              "sha256": "8C13DE7DF3D939F6AB3A1AC5923CBECE0757A651D4BE25894CF293A2A29C5F04",
+              "sha256": "BBF1E45916BEF7B1795D8839B3347153816A0C800672CFC913348C0A82DFBFDE",
               "titles": [
                 "D"
               ],
@@ -1699,7 +1752,7 @@
           "documents": [
             {
               "file": "OF-03.PT.drprofile.json",
-              "sha256": "21A04C296647E59AA3EE74114D2F0F1CA2A0892D2E54E4817BFD21235BA5866E",
+              "sha256": "CBD31E6375A7466D7E18D74A9ED19DD74248970B1BB0C0FB2C1B8D9CC3308C1A",
               "titles": [
                 "PT"
               ],
@@ -1747,7 +1800,7 @@
           "documents": [
             {
               "file": "OF-03.HG.drprofile.json",
-              "sha256": "0809BD53A6B986C992332E76690C5A63D33465945C0CB66486971C04D1ED6FEE",
+              "sha256": "C3627D4C9919E3BC9FE84BC912035F19618EF2118E9EB2CAC3CF89DC01B16714",
               "titles": [
                 "HG"
               ],
@@ -1795,7 +1848,7 @@
           "documents": [
             {
               "file": "OF-03.B.drprofile.json",
-              "sha256": "41B68A1836331A3F40F85BE9C75876F5EF293E2EBDA2B75036EC378BC0221BBF",
+              "sha256": "38D1E8D4270A6D2D79F9C7ECBBAB927599FAC8E2DE86325F332EC5322A724D6E",
               "titles": [
                 "B"
               ],
@@ -1836,7 +1889,7 @@
           "documents": [
             {
               "file": "OF-03.W.drprofile.json",
-              "sha256": "83DFCF782F7950ADDB1EEEE53F57A796D9CEE0E881D884D45AD864B05EAC46A9",
+              "sha256": "82606C5F916042D5886ADBC5E2FED63CC2391FB318B2E8D15452091E9A78E79C",
               "titles": [
                 "W"
               ],
@@ -1877,7 +1930,7 @@
           "documents": [
             {
               "file": "OF-03.W2.drprofile.json",
-              "sha256": "DEAC0C067591F4724EE0AEA4E764BB2F4E828B3C3E195227C595E6FC17946C69",
+              "sha256": "C699A9049B043DA313F3EA45D563473D02E152B9499F846017750917C4A94780",
               "titles": [
                 "W2"
               ],
@@ -1904,6 +1957,41 @@
                   ]
                 }
               ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "BDSP",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)"
+          ],
+          "documents": [
+            {
+              "file": "OF-03.BDSP.drprofile.json",
+              "sha256": "6BAC2897C8E324A55DBA6DF8631C14321DFDD8CC32ECAE1758D42D5013302F7C",
+              "titles": [
+                "BD",
+                "SP"
+              ],
+              "default": [
+                "abe8038d-fcda-8b14-8ee8-4c0714661f53",
+                "06624560-7219-8875-bdb0-5d48089a3ad5",
+                "39b95e5a-d77a-88e6-bdc9-48dbed504985",
+                "7b218c4d-d774-8018-a4db-7ba9d9d44a6b",
+                "d9a2ee6a-143a-8428-83d8-763f9ce7af1b",
+                "4a0948de-d262-8724-b2ea-ef220a37f906",
+                "7de4571e-77b5-81ab-a9ba-9899c439ecfd",
+                "7d9a0bf8-5f28-838b-a03d-4aa12c8a3373",
+                "9e2b75e0-e488-822f-b88d-6f5374ec3d8d",
+                "5cf7db47-f384-815f-a50c-d52f0beb7cac",
+                "b1ee388f-e25f-8dc3-b72a-00df972a216a",
+                "c36c3a5c-84ca-84e4-b8e4-6eb9f52103d5"
+              ],
+              "addons": [],
               "variants": []
             }
           ],
@@ -2317,7 +2405,7 @@
           "documents": [
             {
               "file": "OF-04.SWSH.drprofile.json",
-              "sha256": "BC8D5E7C3D3783D158B70AE7AF2FCA16E0260661BCC8E3A402C986FD959A8587",
+              "sha256": "C0C09F52112F5EED1DCC13311930776FE3679BD503DCE376F8E7EE06140C9E86",
               "titles": [
                 "SW",
                 "SH"
@@ -2396,7 +2484,7 @@
           "documents": [
             {
               "file": "OF-04.D.drprofile.json",
-              "sha256": "45E98502CDE3267D996F88794D71C2551F537AD1B6E6F9755026050EFE77D57B",
+              "sha256": "9643842CE83FEF2F711529FAECF6D950321A7F804A22985A74BEAEA597D87CE3",
               "titles": [
                 "D"
               ],
@@ -2447,7 +2535,7 @@
           "documents": [
             {
               "file": "OF-04.PT.drprofile.json",
-              "sha256": "1DA26A5780E861CFE015A256635A3D49F2E3371C48AFFD9AE829077C3B293916",
+              "sha256": "B6722416FC1391D3CF2D50BACA93CEB30CFA55B9E3C0CF4E97D5C5054F9D7F55",
               "titles": [
                 "PT"
               ],
@@ -2499,7 +2587,7 @@
           "documents": [
             {
               "file": "OF-04.HG.drprofile.json",
-              "sha256": "D5F69C5F9913DFCF7DCBF82076E466CEAFD6BC9532A44A47D40D5F3AE5B61ABC",
+              "sha256": "3491CDDDDFA00C33285BAD54135FB80A881F84CB9F07D2355C0C4EAFAC096C9C",
               "titles": [
                 "HG"
               ],
@@ -2551,7 +2639,7 @@
           "documents": [
             {
               "file": "OF-04.B.drprofile.json",
-              "sha256": "5FFBB95F6E96E12E86C4357816A76D0468831D50EEEFB855BAAB3482E7B524BB",
+              "sha256": "455C66E45C2636449C0A3DE039D5E1A6B7AB9A64E9462D61021066E0BA57259C",
               "titles": [
                 "B"
               ],
@@ -2596,7 +2684,7 @@
           "documents": [
             {
               "file": "OF-04.W.drprofile.json",
-              "sha256": "7EBC9EB51B6144A587C53126E1471996D931C6E53D1C76D8F9CE0B45A6A4B174",
+              "sha256": "89598ACB79C5E3F8E89D45DA72555FE165D61F5377836F36D156BE4DB9A7638D",
               "titles": [
                 "W"
               ],
@@ -2641,7 +2729,7 @@
           "documents": [
             {
               "file": "OF-04.W2.drprofile.json",
-              "sha256": "3C7CB5847D23ADCDFA67DAD580859B50643090465AFAEAFA84A0475F7FBDB67C",
+              "sha256": "AA9620BE3992CD51E72F9C62B37D423D4C3A4933C9B47F765F0EF6DFF32B57FA",
               "titles": [
                 "W2"
               ],
@@ -2673,6 +2761,45 @@
           ],
           "warnings": [
             "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
+        },
+        {
+          "family": "BDSP",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Experiencia al 150 %",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)"
+          ],
+          "documents": [
+            {
+              "file": "OF-04.BDSP.drprofile.json",
+              "sha256": "F5CED696B68B687D483BF9D7D57C6D623E1C34EAEC18AF875E7FCE6DED107146",
+              "titles": [
+                "BD",
+                "SP"
+              ],
+              "default": [
+                "3e199dd2-c082-8d8d-a83c-1ebf310ae1a5",
+                "20a62438-f90d-8d53-b4c0-474716c835e4",
+                "d60c2317-a4e6-8d7d-8ada-09a734c5e16c",
+                "f5c777cf-a57a-8807-8144-9a43864af934",
+                "6e2f5ea1-5f4c-898f-8072-ed41e1fb6acb",
+                "f67d9d34-0b14-89fb-8d96-b8255cfbd1b2",
+                "9491d920-b039-8a65-83b8-2df9dedde9c5",
+                "cc2bc649-4526-8528-afd7-38b4f5595bcd",
+                "9ac73602-8d8f-8064-b567-8d0636e2d189",
+                "e70059e2-1ae9-8531-a485-4bb2d8352b46",
+                "0f5f31ab-4fbc-88e0-97e3-c1d5e588494a",
+                "813e4d63-ae95-8a57-9628-b7c8643680a2"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "El programa no cambia el nivel de los jugadores en Diamante Brillante y Perla Reluciente: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
           ]
         }
       ],
@@ -3059,7 +3186,7 @@
           "documents": [
             {
               "file": "OF-05.SWSH.drprofile.json",
-              "sha256": "04E8D75D10E98B71273D05E6E80427C0595E7A39312E26872E8BC3627928BBDB",
+              "sha256": "12E6AF3B4D6F641CACD9C33105625190FE12CCC572C10601267EB503E3A3ADD9",
               "titles": [
                 "SW",
                 "SH"
@@ -3137,7 +3264,7 @@
           "documents": [
             {
               "file": "OF-05.D.drprofile.json",
-              "sha256": "7A0E87804F7393B6889BE1C79DD49ECD19A5B30456AE0E48CF6704CF58E77C12",
+              "sha256": "613B061D2B506646E8AEBDD65DAA4B43F3944A34144B2FAD7E3BF30E83ED374E",
               "titles": [
                 "D"
               ],
@@ -3187,7 +3314,7 @@
           "documents": [
             {
               "file": "OF-05.PT.drprofile.json",
-              "sha256": "83B282A2B2259374AB6D4237A6AB34CD776EE8D93DF161AE54E73281E02528E0",
+              "sha256": "8488CE40A103E06AC62CF828DE220DEC7814D9EAAE4CE087442A015926E97DBB",
               "titles": [
                 "PT"
               ],
@@ -3238,7 +3365,7 @@
           "documents": [
             {
               "file": "OF-05.HG.drprofile.json",
-              "sha256": "A39ED6F3E926969511F925795B4C8E1E8F2B720DA7D2379BF77B99DF33318CD6",
+              "sha256": "97F21FC12A25F04CC5CEB0F2F418A326F671DD5A9801D8753D74007333C40A9F",
               "titles": [
                 "HG"
               ],
@@ -3289,7 +3416,7 @@
           "documents": [
             {
               "file": "OF-05.B.drprofile.json",
-              "sha256": "2E150F4BB3F594A011A4018B157E3AF4E3346AF59D92107706BDAFDCB51F7407",
+              "sha256": "528E68CA478167E4FC308A1121118DD7AA35A3B45F0D0F27A353CE8E5CDC84C7",
               "titles": [
                 "B"
               ],
@@ -3333,7 +3460,7 @@
           "documents": [
             {
               "file": "OF-05.W.drprofile.json",
-              "sha256": "1BD5145A8ED2BBF3DC5D5B23031D3C7F276C3C54EF1616A8676440E92C5EDAC1",
+              "sha256": "4F917C4B1059CF9EF795075F3792739FCDF443571BCF74592C0572C68E07F638",
               "titles": [
                 "W"
               ],
@@ -3377,7 +3504,7 @@
           "documents": [
             {
               "file": "OF-05.W2.drprofile.json",
-              "sha256": "08EA30E7BC2B800FA62C760A5FC403FC2FE4846F4621F92B09A5B9B57EAC8151",
+              "sha256": "AD87582D2DC29182B6AE3867404599470E816CC80B588CB2D577865103D0DA4C",
               "titles": [
                 "W2"
               ],
@@ -3409,6 +3536,44 @@
           ],
           "warnings": [
             "Nintendo DS no tiene l\u00EDmites de nivel del jugador: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
+          ]
+        },
+        {
+          "family": "BDSP",
+          "status": "reduced",
+          "missing": [
+            "L\u00EDmites de nivel del jugador",
+            "Intercambios que aceptan cualquier Pok\u00E9mon",
+            "Objetos persistentes (Persistent Items)"
+          ],
+          "documents": [
+            {
+              "file": "OF-05.BDSP.drprofile.json",
+              "sha256": "A1B4AB46C04C6E14F7FB7D6CFF067E060FA8AB2B653405DDC57C60217E2A3822",
+              "titles": [
+                "BD",
+                "SP"
+              ],
+              "default": [
+                "a165cce2-714b-83cf-9069-1d7cb5174661",
+                "46a2da54-8491-8635-8d64-ec63c0ae9d01",
+                "e14f3256-dd48-8193-97a2-1287378c8599",
+                "ab920f23-1f9f-836c-bff9-8f6b45c58109",
+                "28a67da4-9b73-8fdd-806c-e827540fb085",
+                "c1ff92b3-1106-86af-b34b-bf8a732532d8",
+                "c0416079-780e-88f0-aaf2-ae6aca71e8d8",
+                "39e66ec4-bb48-81d9-a679-4f3e1456f4b8",
+                "ef1fd07a-8f9f-8fa5-8efc-8f4bdbc2e783",
+                "88aaaaf1-0578-805b-a13e-17feb193e2ce",
+                "6273c8c4-d92d-8686-95ab-d780d1156dbf",
+                "cdc063e6-4439-8716-81b2-218af35d64e6"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "El programa no cambia el nivel de los jugadores en Diamante Brillante y Perla Reluciente: usa como tope el nivel de cada l\u00EDder, que aparece en el plan y en el informe del lote."
           ]
         }
       ],
@@ -3804,7 +3969,7 @@
           "documents": [
             {
               "file": "OF-06.SWSH.drprofile.json",
-              "sha256": "260C4E5668D70482600B32DFBF4DAA9412F7314B103C0892D2E843A14FE5B0FC",
+              "sha256": "144619C5DB78BE24A0169390BBE8B6302F63932C4E0D25890889DB5CA0E56874",
               "titles": [
                 "SW",
                 "SH"
@@ -3870,7 +4035,7 @@
           "documents": [
             {
               "file": "OF-06.D.drprofile.json",
-              "sha256": "2A93A2F176C7D62352B4444E461A7902EC877CF0E7AF0EB7266ECA95FD7D0753",
+              "sha256": "B3FAABCBF2FBDE167C997E1757AE4BDFD2B0E292DEF8223F10E84CE641AC7FFB",
               "titles": [
                 "D"
               ],
@@ -3920,7 +4085,7 @@
           "documents": [
             {
               "file": "OF-06.PT.drprofile.json",
-              "sha256": "3C082612EB0903B9D51B9DC6A3731B83A64CB574B645796DF3822BCF240E471D",
+              "sha256": "DD7E049DDFB60B12FBE9FAA7B377787ECA5DC0C5EBA1EE5F0742173B1571E3B5",
               "titles": [
                 "PT"
               ],
@@ -3970,7 +4135,7 @@
           "documents": [
             {
               "file": "OF-06.HG.drprofile.json",
-              "sha256": "82CCE55155A30538076ED25A26BFD96033F774016187B1085A09538C4AE6DC41",
+              "sha256": "A201B485A82771E94E5CA1AD6706195131FA464C5C29EAB77A1FAC789E5B8825",
               "titles": [
                 "HG"
               ],
@@ -4020,7 +4185,7 @@
           "documents": [
             {
               "file": "OF-06.B.drprofile.json",
-              "sha256": "EE1E7CD8F235615D97B380EB5307EDE57E9E7C8E3B717A3950034C47FABFC682",
+              "sha256": "1F5ADEAB7E1E63E8E5336B8CFA4A9ABF111707EF2444AE2B507CBD866CD477A7",
               "titles": [
                 "B"
               ],
@@ -4064,7 +4229,7 @@
           "documents": [
             {
               "file": "OF-06.W.drprofile.json",
-              "sha256": "228600591E9CEA0DAE56C44C869C7B56800C34D256241E650CB50CE5616BF4AF",
+              "sha256": "8F0D42479B5F13241691FA8B759B7A89BCB8C30F4ECC2360E143A7D0D6FC0CF4",
               "titles": [
                 "W"
               ],
@@ -4108,7 +4273,7 @@
           "documents": [
             {
               "file": "OF-06.W2.drprofile.json",
-              "sha256": "BBEF639A938B49495708CF589BA8577CADF70362A29C2A94EB23EB52E10E4C69",
+              "sha256": "32ACE8D6A5DECB8D192A84C5DDA155CE756B0EE8D11C9520CF13229820129CE1",
               "titles": [
                 "W2"
               ],
@@ -4142,6 +4307,44 @@
             }
           ],
           "warnings": []
+        },
+        {
+          "family": "BDSP",
+          "status": "reduced",
+          "missing": [
+            "Intercambios que aceptan cualquier Pok\u00E9mon"
+          ],
+          "documents": [
+            {
+              "file": "OF-06.BDSP.drprofile.json",
+              "sha256": "5F43C7A60C14866AF77904E160F70319B2677B5A973D40804B5E60E3673DC2DC",
+              "titles": [
+                "BD",
+                "SP"
+              ],
+              "default": [
+                "8848fffc-892a-8771-ab06-0db5645a06d7",
+                "f9ed0c29-ad7d-835d-a53a-5897388ae480",
+                "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                "b18c8797-c1c3-8610-ae0e-6f98061c94e6"
+              ],
+              "addons": [],
+              "variants": [
+                {
+                  "base": "ef84132d-0e22-8df4-b9b9-20d5d9bdf914",
+                  "options": [
+                    {
+                      "addons": [
+                        "random-species"
+                      ],
+                      "operation": "42652e29-f97f-817e-9938-00742dfbaf5d"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": []
         }
       ],
       "addons": [
@@ -4159,7 +4362,8 @@
             "HG",
             "B",
             "W",
-            "W2"
+            "W2",
+            "BDSP"
           ],
           "conflicts": [],
           "warnings": [
@@ -4459,7 +4663,7 @@
           "documents": [
             {
               "file": "OF-07.SWSH.drprofile.json",
-              "sha256": "DA5F13C06CA2080187897049635382D218BBC8BDBB9A523A048F8E77692607B2",
+              "sha256": "970B178686EB741277A781F177FB889E3115D9394DA3302C7F9E0B64FA9FD2F1",
               "titles": [
                 "SW",
                 "SH"
@@ -4508,7 +4712,7 @@
           "documents": [
             {
               "file": "OF-07.D.drprofile.json",
-              "sha256": "DFFA81385340AE58E3F9414C4F7FCC99CF1324B7C7A3C0D08835D554B24FD72D",
+              "sha256": "EE2A86DAAA93D94D6BB796B881A76E8D8C1493E606CDF5E1E985FE87BD20B639",
               "titles": [
                 "D"
               ],
@@ -4554,7 +4758,7 @@
           "documents": [
             {
               "file": "OF-07.PT.drprofile.json",
-              "sha256": "35762383E6F7A1FFE48EECE97AB7B95083B792C962CE546721017D5F8C25137A",
+              "sha256": "4E82D9501EB9A28F272C0CECACF5D8CB8A0D52704D865EF55617C85BC37B87E1",
               "titles": [
                 "PT"
               ],
@@ -4601,7 +4805,7 @@
           "documents": [
             {
               "file": "OF-07.HG.drprofile.json",
-              "sha256": "1F3085CEAE9CC6753DFE8548D32469E81F9A30C2C0C3483DA2EA968AF64525AD",
+              "sha256": "384C13515EC82FA0DDF2FAC2CCFCB7ED64F914CE8FBAB789407D6D4CD1194D75",
               "titles": [
                 "HG"
               ],
@@ -4648,7 +4852,7 @@
           "documents": [
             {
               "file": "OF-07.B.drprofile.json",
-              "sha256": "74859127EAFFA7FE2EC4D3A19428830ECE84CDD2B1B935522DA9F5BC46C6F047",
+              "sha256": "825E3140DF6B285E027C9D61A788930D84109B3B6A99CEEB81428264126FBD9F",
               "titles": [
                 "B"
               ],
@@ -4688,7 +4892,7 @@
           "documents": [
             {
               "file": "OF-07.W.drprofile.json",
-              "sha256": "1FCE23841912D0E76E985B340AB7A2861F1B03F3D1F6400C6751E3F6D29B84C0",
+              "sha256": "1B0072C65C0D5BC9DCD4F9DA26F270035709A4BC8DA949F52D994437849EB124",
               "titles": [
                 "W"
               ],
@@ -4728,7 +4932,7 @@
           "documents": [
             {
               "file": "OF-07.W2.drprofile.json",
-              "sha256": "B880C10AD592822028898F5356D25D28B61F2356BE5F3DD5D938363D157AFE63",
+              "sha256": "2E204E155D8FDE94516587F1755AE9B9A0CAAAFB3B034437AEBCDE8FEF08AFED",
               "titles": [
                 "W2"
               ],
@@ -4757,6 +4961,40 @@
                   ]
                 }
               ],
+              "variants": []
+            }
+          ],
+          "warnings": []
+        },
+        {
+          "family": "BDSP",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-07.BDSP.drprofile.json",
+              "sha256": "74630BB92C0FFF266EF9234B86128D27F351144425ED38A61A2D8DC728109EA6",
+              "titles": [
+                "BD",
+                "SP"
+              ],
+              "default": [
+                "3f770aff-9bfe-8193-b13d-2904c6828c82",
+                "9c5f5702-4629-8a11-ba5d-1af6d25c2ffa",
+                "cba09fc8-01e8-8f65-99d5-b299302b964b",
+                "bc8a8c0a-5d44-8da4-852a-7dbec86233fd",
+                "9387a4e5-a732-8ed0-881f-98c51af15755",
+                "2c16691b-481f-8e05-a92f-99fac02b6ac5",
+                "e7260e17-91b8-8f63-80ee-ea3b93f35f56",
+                "c72dc7da-c48a-8393-884c-a2bc112baafc",
+                "6b68dbda-5380-8104-85bf-78db9fdb4f19",
+                "fc319d83-8228-8a79-87fd-d6b9f0672ea0",
+                "229f58b7-6d6c-8fa5-9a2b-613af8966661",
+                "b65c1cbb-69de-8bdf-80ec-cd341792a93b",
+                "b607e623-cb33-820b-b458-b191868e25e5",
+                "6fed45f0-6b5f-8455-acad-59a2fadc9a2e"
+              ],
+              "addons": [],
               "variants": []
             }
           ],
@@ -4989,7 +5227,7 @@
           "documents": [
             {
               "file": "OF-08.SWSH.drprofile.json",
-              "sha256": "3A434B98E472A3EF5BDBD5FDFE7329AC84BC866B0A3A1A84365B1172AB2823BA",
+              "sha256": "F77266812497EE606351D5E608BA0A78D3C6758BAFFD7E599081C41008FBF366",
               "titles": [
                 "SW",
                 "SH"
@@ -5031,7 +5269,7 @@
           "documents": [
             {
               "file": "OF-08.D.drprofile.json",
-              "sha256": "39C375693ED91197773419CEA7154529D5A2095A9467CDEDBE3F0148C05EDB5F",
+              "sha256": "C5DE18ED2A853EF05D577A3918CFF8A31C11117CFD0F80A731A203CBD903A14B",
               "titles": [
                 "D"
               ],
@@ -5073,7 +5311,7 @@
           "documents": [
             {
               "file": "OF-08.PT.drprofile.json",
-              "sha256": "532971DBE31837FE7015BE3653B155A1260A7F1B1A8AE4ED2FF26F76F09E472F",
+              "sha256": "89C35F77BBC5E4B1334BA32E68137E33137BD713F25F05AB313B1C1293C87C5F",
               "titles": [
                 "PT"
               ],
@@ -5115,7 +5353,7 @@
           "documents": [
             {
               "file": "OF-08.HG.drprofile.json",
-              "sha256": "4ECE47D80F145DF0FE94B41A37E0574EB1CF57522C478E2CAAB11B04909923CB",
+              "sha256": "8B32D439A5751A5BDB791FC36181A7CF733A73EB82207333CDFDC1A2870B9326",
               "titles": [
                 "HG"
               ],
@@ -5157,7 +5395,7 @@
           "documents": [
             {
               "file": "OF-08.B.drprofile.json",
-              "sha256": "8D02308449E886153B8F31802A01362CFE89FAC7697AF898B58A6049A33C065C",
+              "sha256": "1C3129E9D5E8A6E8F14244A95BCD849D4F78CFE603861859922078A80400A96E",
               "titles": [
                 "B"
               ],
@@ -5193,7 +5431,7 @@
           "documents": [
             {
               "file": "OF-08.W.drprofile.json",
-              "sha256": "3D17B2E34E91A2434F9092810AAC52F285393E9955DF05F9E6B484F4296AC8EF",
+              "sha256": "92659A59AB1E8E3E02B2968807B7A0644DFA92A9232AE0B01DBFB2228810EB95",
               "titles": [
                 "W"
               ],
@@ -5229,7 +5467,7 @@
           "documents": [
             {
               "file": "OF-08.W2.drprofile.json",
-              "sha256": "50462A451C85DB9FD86B076B75EA448F07AFAF93B99E8C721692D3C30E10193C",
+              "sha256": "CA9B906DA06B249CCF5F5528CA45DDC13984E2BE3AB68CBD7B7217D3E1E6BA1A",
               "titles": [
                 "W2"
               ],
@@ -5256,6 +5494,36 @@
           ],
           "warnings": [
             "Las MT y los tutores siguen ense\u00F1ando sus movimientos."
+          ]
+        },
+        {
+          "family": "BDSP",
+          "status": "complete",
+          "missing": [],
+          "documents": [
+            {
+              "file": "OF-08.BDSP.drprofile.json",
+              "sha256": "D256D3746044962FB4DB16D7F42D43F78EE8CC5D296CB651C1A7450CAB63288E",
+              "titles": [
+                "BD",
+                "SP"
+              ],
+              "default": [
+                "a4499bae-a83e-864a-8263-e8f5601ebd96",
+                "111411bc-6131-81ec-b78a-cf158ef8e828",
+                "6675ef22-34bb-864f-9192-abbed06cd752",
+                "2f91e492-95bc-8352-a65b-ce9db53b4dda",
+                "cc1fd874-eab4-8a5a-bb6d-5ac2acd495df",
+                "603ba6fa-05cf-841c-8aa5-0868a45c0c83",
+                "0617be17-b063-85d5-9a7a-9ecac9f6f8ed",
+                "f344d263-efe8-8259-be60-018791b2361a"
+              ],
+              "addons": [],
+              "variants": []
+            }
+          ],
+          "warnings": [
+            "Las MT siguen ense\u00F1ando sus movimientos, y tambi\u00E9n el recordador."
           ]
         }
       ],
@@ -5497,7 +5765,7 @@
           "documents": [
             {
               "file": "OF-09.D.drprofile.json",
-              "sha256": "D586B90379E918BF3F6F477C6DF60515E4CB12A3064B768B58D060B693DF0AA2",
+              "sha256": "D81A1CAD7771C3588789F077DBB02FE8C5DE4C78F6FA15B347E5732B083A1322",
               "titles": [
                 "D"
               ],
@@ -5532,7 +5800,7 @@
           "documents": [
             {
               "file": "OF-09.PT.drprofile.json",
-              "sha256": "72818C71E333020FBEF3165EE9100D9AB54418E299362881A48D9AF808059BCB",
+              "sha256": "584E402ABBF48F374FBF2BB6B46B0C0FC8D4B3D2A7545667731BE4D26FC5110F",
               "titles": [
                 "PT"
               ],
@@ -5567,7 +5835,7 @@
           "documents": [
             {
               "file": "OF-09.HG.drprofile.json",
-              "sha256": "F4537118723ECA079A78773744E8B0BA30C7A7470026CEEBFD7EBC04DDD28D37",
+              "sha256": "BDE6DC86342F0CA2BFEA1019884F1844C43BFD5B66389F99F73EFD76B912957A",
               "titles": [
                 "HG"
               ],
@@ -5602,7 +5870,7 @@
           "documents": [
             {
               "file": "OF-09.B.drprofile.json",
-              "sha256": "4BCAD05E8440301FF24ED6C67EF269C3985922F2899ABC13B63E20DC33166DED",
+              "sha256": "3802E1516FAA0830ECD9BEC7B63C7E5E418E94397FEA3E7AC62F7AB7675FC70C",
               "titles": [
                 "B"
               ],
@@ -5630,7 +5898,7 @@
           "documents": [
             {
               "file": "OF-09.W.drprofile.json",
-              "sha256": "3E4E8D0A8577521D3C0683D9EED1FF5ADD84B2748FF6A0E203102607EC90B006",
+              "sha256": "EF3B8670AF5A74078BE4B17A406047860724FBDB248269555E241692727E46FD",
               "titles": [
                 "W"
               ],
@@ -5658,7 +5926,7 @@
           "documents": [
             {
               "file": "OF-09.W2.drprofile.json",
-              "sha256": "68437838A7C16F7E596B68FF983320801846CF2A9B83F024F27041DF570EC8BD",
+              "sha256": "8CC546380F02A7589B437C9DEF9C1FABE5A3595FBF0D886657EDF9520374EA8C",
               "titles": [
                 "W2"
               ],
@@ -5879,7 +6147,7 @@
           "documents": [
             {
               "file": "OF-10.D.drprofile.json",
-              "sha256": "A278A15723AE408191AF63BE5D574BF28F03413298AA09A2186433D3360F4495",
+              "sha256": "8D6F4EB16A66D64834C30EC49B0D736793DBE76E63E71B65D2748F09E4E4B245",
               "titles": [
                 "D"
               ],
@@ -5920,7 +6188,7 @@
           "documents": [
             {
               "file": "OF-10.PT.drprofile.json",
-              "sha256": "61815EEA5FEE446013D23DF3DEEC64D683A951F1773E1AA8FD7DFEA684993CF9",
+              "sha256": "C1EAC9F0839C1CA0B80129D692ECE491D94EE09DA3F3DE71847AC6DA5CA04624",
               "titles": [
                 "PT"
               ],
@@ -5962,7 +6230,7 @@
           "documents": [
             {
               "file": "OF-10.HG.drprofile.json",
-              "sha256": "D927387E86C960F164CB91FACB29E4C86A93BD1726DD5ACE3C10EA7676C3A0CB",
+              "sha256": "073AE86059A2A007727E08D55397351E68BC831EAFDA5B17F2F3B44076222ED2",
               "titles": [
                 "HG"
               ],
@@ -6004,7 +6272,7 @@
           "documents": [
             {
               "file": "OF-10.B.drprofile.json",
-              "sha256": "D8A4CF0CAA0A82E003124EA247E899574877368F27D5355936EBF40F210D01DC",
+              "sha256": "681EB0DE49CFF40F68BDB3DE6C7F0A17705A80D6CE644899AE36B39C67A02D93",
               "titles": [
                 "B"
               ],
@@ -6038,7 +6306,7 @@
           "documents": [
             {
               "file": "OF-10.W.drprofile.json",
-              "sha256": "3CF42AA933102375825E00CF94D5717025BB950D4DDBA8FE15792F4FE4E6197F",
+              "sha256": "FF7CFF9A24D197107BECB571779BD32948B8C4EED3BF36A8E4731AB425DCFA7F",
               "titles": [
                 "W"
               ],
@@ -6072,7 +6340,7 @@
           "documents": [
             {
               "file": "OF-10.W2.drprofile.json",
-              "sha256": "DD2E845DD5B63E7D8B0331488617D7BD54734F7FC359C33E0686B43301948119",
+              "sha256": "47DBF9C6D81A00816B102DAA9DE0B743873C6BF63DA13231E0ACB19EBABD766C",
               "titles": [
                 "W2"
               ],

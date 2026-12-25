@@ -32,6 +32,10 @@ Junto a las ROM se escribe `<nombre>-lote.json` (`DefinitiveRandomizer.NdsBatch`
 
 El plan y el informe del lote dan el nivel más alto de cada líder, del Alto Mando y del Campeón (`NdsProfiles.LevelGuide`), según la cronología del juego. En un romhack con otros jefes no se muestra.
 
+## Diamante Brillante y Perla Reluciente
+
+Comparten el motor de DS, así que sus operaciones tienen la misma forma con el prefijo `bdsp.` en lugar de `nds.` y sin `Fields`. Se diferencian en el destino: plataforma `switch`, familia `BDSP`, generación 8 y juegos `BD` y `SP`. Un perfil sirve para los dos porque sus secciones tienen los mismos lugares, y nunca se aplica a Diamante y Perla de DS. El origen de la receta es `bdsp-global-v1`.
+
 ## Fuera
 
 Deshacer por operación no está implementado en DS.

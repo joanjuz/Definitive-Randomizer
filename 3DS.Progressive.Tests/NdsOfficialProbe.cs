@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using pk3DS.Core.NDS;
 using pk3DS.Core.Randomizers;
 using ThreeDS.Progressive.Services;
+using ThreeDS.Progressive.Services.Bdsp;
 using ThreeDS.Progressive.Services.Nds;
 
 /// <summary>Real check of the DS official profiles on a clean ROM (read only): each one is applied in memory; OF-03 also goes through a Batch.</summary>
@@ -15,12 +16,12 @@ internal static class NdsOfficialProbe
         Directory.CreateDirectory(output);var clock=System.Diagnostics.Stopwatch.StartNew();int checks=0,failures=0;
         void Check(bool ok,string name){checks++;if(!ok)failures++;Console.WriteLine((ok?"PASS ":"FAIL ")+name+" ["+clock.Elapsed.TotalSeconds.ToString("0")+" s]");}
         var catalog=OfficialCatalog.Load(OfficialCatalogRuntimeChecks.CatalogFolder()!);
-        using var original=NdsProject.Open(rom,false);string code=original.Identity.Profile.GameCode,game=NdsProfiles.GameOf(code);
+        using var original=Open(rom);string code=original.GameCode,game=NdsProfiles.GameOf(code);
         var keys=NdsOfficialAuthoring.Profiles.Where(d=>d.Game==NdsProfiles.OfficialFamily(game)&&(only is null||only.Split(',').Contains(d.Key))).Select(d=>d.Key).ToArray();
         var bst=Bst(original);var story=TrainerStoryProfile.Load(NdsProfiles.StoryKeyOf(game))!;
-        Dictionary<int,int> Aces(NdsProject p)=>p.Trainers().Where(t=>t.Team.Count>0).ToDictionary(t=>t.Id,t=>t.Team.Max(m=>m.Level));
+        Dictionary<int,int> Aces(NdsSession p)=>p.Trainers().Where(t=>t.Team.Count>0).ToDictionary(t=>t.Id,t=>t.Team.Max(m=>m.Level));
         var before=Aces(original);Check(NdsProfiles.LevelGuide(original).Count==story.Stages.Count,game+"_TheChronologyMatchesTheRom");
-        NdsProject Made(OfficialSelection s,ulong master){var p=NdsProject.Open(rom,false);p.ApplyGlobal(NdsProfiles.ToRecipe(s.Document,code,master,0,s.Selection),newSeeds:false);return p;}
+        NdsSession Made(OfficialSelection s,ulong master){var p=original.Clean();p.ApplyGlobal(NdsProfiles.ToRecipe(s.Document,code,master,0,s.Selection),newSeeds:false);return p;}
         foreach(string key in keys)
         {
             var s=NdsProfiles.Select(catalog,key,game,[]);using var made=Made(s,1);
@@ -65,10 +66,10 @@ internal static class NdsOfficialProbe
             if(key!="OF-03")continue;
             var roms=NdsProfiles.Batch(original,s.Document,77,2,output,"lote",s);string[] sums=[..roms.Select(Sum)];
             Check(sums[0]!=sums[1]&&File.Exists(Path.Combine(output,"lote-lote.json"))&&!original.HasChanges,"Batch_TwoDifferentRomsAndAReport");
-            using(var read=NdsProject.Open(roms[1],true)){using var expected=NdsProject.Open(rom,false);expected.ApplyGlobal(NdsProfiles.ToRecipe(s.Document,code,77,1,s.Selection),newSeeds:false);string differ=string.Join(" | ",Enum.GetValues<NdsSection>().Where(x=>read.SectionProblem(x) is null).Select(x=>(x,d:read.Read(x).ToDictionary(c=>c.Key,c=>c.Value),e:expected.Read(x).ToDictionary(c=>c.Key,c=>c.Value))).Where(x=>x.d.Count==0||x.d.Any(c=>!x.e.TryGetValue(c.Key,out int v)||v!=c.Value)).Select(x=>x.x+" "+x.d.Count+"/"+x.e.Count+" "+string.Join(",",x.d.Where(c=>!x.e.TryGetValue(c.Key,out int v)||v!=c.Value).Take(5).Select(c=>c.Key+"="+c.Value+"≠"+(x.e.TryGetValue(c.Key,out int v)?v:-1)))));
+            using(NdsSession read=original is BdspSession both?both.OpenOver(roms[1]):NdsProject.Open(roms[1],true)){using var expected=original.Clean();expected.ApplyGlobal(NdsProfiles.ToRecipe(s.Document,code,77,1,s.Selection),newSeeds:false);string differ=string.Join(" | ",Enum.GetValues<NdsSection>().Where(x=>read.SectionProblem(x) is null).Select(x=>(x,d:read.Read(x).ToDictionary(c=>c.Key,c=>c.Value),e:expected.Read(x).ToDictionary(c=>c.Key,c=>c.Value))).Where(x=>x.d.Count==0||x.d.Any(c=>!x.e.TryGetValue(c.Key,out int v)||v!=c.Value)).Select(x=>x.x+" "+x.d.Count+"/"+x.e.Count+" "+string.Join(",",x.d.Where(c=>!x.e.TryGetValue(c.Key,out int v)||v!=c.Value).Take(5).Select(c=>c.Key+"="+c.Value+"≠"+(x.e.TryGetValue(c.Key,out int v)?v:-1)))));
                 // Read as a romhack, a changed ROM leaves out what is in code (hidden items): every value it shows must be the expected one.
                 Check(differ.Length==0,"Batch_TheSecondRomIsItsOwnRun "+differ);}
-            foreach(string path in roms)File.Delete(path);
+            foreach(string path in roms)if(Directory.Exists(path))Directory.Delete(path,true);else File.Delete(path);
         }
         Console.WriteLine($"Completed {checks} DS official profile checks on {game}, {failures} failures.");return failures==0?0:1;
     }
@@ -76,15 +77,16 @@ internal static class NdsOfficialProbe
     internal static int Batch(string rom,string folder,string key,string name,int count,string master,string[] addons)
     {
         Console.OutputEncoding=System.Text.Encoding.UTF8;Directory.CreateDirectory(folder);
-        using var project=NdsProject.Open(rom,false);var s=NdsProfiles.Select(OfficialCatalog.Load(OfficialCatalogRuntimeChecks.CatalogFolder()!),key,NdsProfiles.GameOf(project.Identity.Profile.GameCode),addons);
+        using var project=Open(rom);var s=NdsProfiles.Select(OfficialCatalog.Load(OfficialCatalogRuntimeChecks.CatalogFolder()!),key,NdsProfiles.GameOf(project.GameCode),addons);
         foreach(string path in NdsProfiles.Batch(project,s.Document,DrSeed.Parse(master),count,folder,name,s))Console.WriteLine(path+" "+Sum(path));
         return 0;
     }
-    private static string Sum(string path){using var f=File.OpenRead(path);return Convert.ToHexString(SHA256.HashData(f));}
-    private static Dictionary<int,int> Bst(NdsProject p)=>p.Read(NdsSection.Pokemon).Where(c=>c.Local.StartsWith("Stat",StringComparison.Ordinal)).GroupBy(c=>c.Entry).ToDictionary(g=>g.Key,g=>g.Sum(c=>c.Value));
+    private static NdsSession Open(string source)=>Directory.Exists(source)?BdspSession.Open(source,null):NdsProject.Open(source,false);
+    private static string Sum(string path)=>NdsProfiles.Sum(path);
+    private static Dictionary<int,int> Bst(NdsSession p)=>p.Read(NdsSection.Pokemon).Where(c=>c.Local.StartsWith("Stat",StringComparison.Ordinal)).GroupBy(c=>c.Entry).ToDictionary(g=>g.Key,g=>g.Sum(c=>c.Value));
     /// <summary>Every table the editors read, as text; the operations of the history are part of it only when they are tweaks (code).</summary>
     /// <param name="readable">The ROM whose sections are compared: one already changed is read as a romhack, without those in code.</param>
-    private static string Print(NdsProject p,NdsProject? readable=null)
+    private static string Print(NdsSession p,NdsSession? readable=null)
     {
         using var sha=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         foreach(var section in Enum.GetValues<NdsSection>())if((readable??p).SectionProblem(section) is null)foreach(var c in p.Read(section))sha.AppendData(System.Text.Encoding.UTF8.GetBytes(c.Key+"="+c.Value+";"));

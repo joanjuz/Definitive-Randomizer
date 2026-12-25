@@ -8,16 +8,18 @@ using ThreeDS.Progressive.Services;
 using ThreeDS.Progressive.Services.Nds;
 
 /// <summary>
-/// The Nintendo DS families of the official catalog (OF-01 to OF-10). Each
-/// game is a family with its own document. As the Sword/Shield ones (<see cref="SwitchOfficialAuthoring"/>), they are built from options
+/// The Nintendo DS families of the official catalog (OF-01 to OF-10), and the one of Brilliant Diamond and Shining Pearl (OF-01 to OF-08), which
+/// are read and changed by the same engine. Each game is a family with its own document; those two share theirs. As the Sword/Shield ones (<see cref="SwitchOfficialAuthoring"/>), they are built from options
 /// and from the story chronology only, with no ROM, so the runner rebuilds them and compares the bytes of the repository.
 /// </summary>
 internal static class NdsOfficialAuthoring
 {
-    internal const string CatalogVersion="2026.12-of12",MinApp="1.1.0-preview.11";
+    internal const string CatalogVersion="2026.12-of13",MinApp="1.1.0-preview.11";
     private static readonly DateTime Stamp=new(2026,12,22,0,0,0,DateTimeKind.Utc);
     // A romhack without a story chronology has no official profiles yet.
-    internal static readonly string[] Families=[..ProfileV2.Platforms[NdsProfiles.Platform].Keys.Where(g=>NdsProfiles.OfficialFamily(g)==g)];
+    internal static readonly string[] Families=[..ProfileV2.Platforms[NdsProfiles.Platform].Keys.Where(g=>NdsProfiles.OfficialFamily(g)==g),NdsProfiles.BdspFamily];
+    private static bool Bdsp(string game)=>game==NdsProfiles.BdspFamily;
+    private static (int Generation,string[] Games) Spec(string game)=>ProfileV2.Platforms[NdsProfiles.PlatformOf(game)][game];
     internal static string StoryKey(string game)=>NdsProfiles.StoryKeyOf(game);
 
     internal sealed record Op(string Slot,string Title,JsonObject Parameters,string? Addon=null,string? VariantOf=null);
@@ -58,7 +60,7 @@ internal static class NdsOfficialAuthoring
         if(HasTutors(game))yield return Data("tutor-compatibility","Compatibilidad de los tutores con los movimientos aprendidos",NdsSection.Tutors,new(0){TutorSanity=true,TutorFollowEvolutions=true});
     }
     internal static bool HasTutors(string game)=>game is "PT" or "HG" or "W2";
-    private static bool Gen4(string game)=>ProfileV2.Platforms[NdsProfiles.Platform][game].Generation==4;
+    private static bool Gen4(string game)=>Spec(game).Generation==4;
 
     private static readonly NdsTrainerCategories All=new(),BossesAndImportant=new(){Normal=false},Bosses=new(){Normal=false,Important=false};
     /// <summary>The trainer extras every random profile has: maximum IVs and AI, useful random items, and the moves of the new species at its level.</summary>
@@ -139,8 +141,9 @@ internal static class NdsOfficialAuthoring
 
     private static readonly string[] Qol=["Intercambios que aceptan cualquier Pokémon","Objetos persistentes (Persistent Items)"];
     private const string NoCaps="Nintendo DS no tiene límites de nivel del jugador: usa como tope el nivel de cada líder, que aparece en el plan y en el informe del lote.";
+    private const string NoCapsBdsp="El programa no cambia el nivel de los jugadores en Diamante Brillante y Perla Reluciente: usa como tope el nivel de cada líder, que aparece en el plan y en el informe del lote.";
     private const string InverseNote="Los movimientos mejorados y los objetos «inteligentes» de los entrenadores se eligen con la tabla de tipos normal: con la inversa no optimizan.";
-    private const string MachinesKeep="Las MT y los tutores siguen enseñando sus movimientos.";
+    private const string MachinesKeep="Las MT y los tutores siguen enseñando sus movimientos.",MachinesKeepBdsp="Las MT siguen enseñando sus movimientos, y también el recordador.";
 
     internal static readonly Def[] Profiles=[..Families.SelectMany(Of)];
     private static IEnumerable<Def> Of(string game)=>new Def[]
@@ -150,15 +153,16 @@ internal static class NdsOfficialAuthoring
         new("OF-03",game,"Randomización progresiva: el BST de salvajes y entrenadores y los niveles de los entrenadores según la historia crecen con la aventura. La potencia de los movimientos por nivel y de los entrenadores sigue la misma curva. Los rivales y jefes tienen mejores movimientos y objetos, y seis Pokémon.",Qol,
             ProgressiveOps(game,OfficialCatalogAuthoring.Standard,Quality(Improved(game),BossesAndImportant,BossesAndImportant,BossesAndImportant,1) with{SixForImportant=true},45),[]),
         new("OF-04",game,"Definitive Progressive para Nuzlocke (curva Suave): movimientos y objetos de entrenador mejorados solo en los jefes.",["Límites de nivel del jugador","Experiencia al 150 %",..Qol],
-            ProgressiveOps(game,OfficialCatalogAuthoring.Soft,Quality(Improved(game),BossesAndImportant,Bosses,Bosses,1),45),[NoCaps]),
+            ProgressiveOps(game,OfficialCatalogAuthoring.Soft,Quality(Improved(game),BossesAndImportant,Bosses,Bosses,1),45),[Bdsp(game)?NoCapsBdsp:NoCaps]),
         new("OF-05",game,"Definitive Progressive para Nuzlocke exigente (curva Exigente): jefes un 10 % por encima de su nivel y el resto en camino hacia ellos, con IV e IA máximos, seis Pokémon para rivales y jefes, y movimientos y objetos mejorados en todas las categorías.",["Límites de nivel del jugador",..Qol],
-            ProgressiveOps(game,OfficialCatalogAuthoring.Hard,Quality(Improved(game),All,All,All,2) with{SixForImportant=true},35),[NoCaps]),
+            ProgressiveOps(game,OfficialCatalogAuthoring.Hard,Quality(Improved(game),All,All,All,2) with{SixForImportant=true},35),[Bdsp(game)?NoCapsBdsp:NoCaps]),
         new("OF-06",game,"Entrenadores con sus especies originales y movimientos y objetos de nivel competitivo en todas las categorías, IV e IA máximos y seis Pokémon para rivales y jefes; salvajes progresivos (curva Estándar) y evoluciones sin intercambio.",["Intercambios que aceptan cualquier Pokémon"],Competitive(game),[]),
         new("OF-07",game,"Todo aleatorio: tipos y categorías de los movimientos, estadísticas, tipos, habilidades y compatibilidades de los Pokémon, evoluciones, movimientos por nivel y huevo, iniciales, salvajes, estáticos, intercambios, entrenadores, tiendas y objetos del suelo.",[],Chaos(game),[]),
-        new("OF-08",game,"Los Pokémon solo aprenden Metrónomo y los entrenadores solo usan Metrónomo, sobre especies aleatorias de BST similar en iniciales, salvajes, estáticos, intercambios y entrenadores.",[],Classic(game,true),[MachinesKeep]),
+        new("OF-08",game,"Los Pokémon solo aprenden Metrónomo y los entrenadores solo usan Metrónomo, sobre especies aleatorias de BST similar en iniciales, salvajes, estáticos, intercambios y entrenadores.",[],Classic(game,true),[Bdsp(game)?MachinesKeepBdsp:MachinesKeep]),
         new("OF-09",game,"Vanilla Plus con combates inversos: la tabla de tipos se invierte (las inmunidades y resistencias pasan a ser superefectivas y lo superefectivo pasa a ser poco eficaz).",Qol,[..VanillaPlus,Inverse],[InverseNote]),
         new("OF-10",game,"Chaos Randomizer con combates inversos: todo aleatorio y la tabla de tipos invertida.",[],[..Chaos(game),Inverse],[]),
-    }.Select(d=>d with{Operations=WithQuickPlay(game,d.Key is "OF-09" or "OF-10"?d.Operations:[..d.Operations,Inverse with{Addon=OfficialCatalogAuthoring.InverseKey}])});
+    // The type chart of Brilliant Diamond and Shining Pearl is in the program of the game: there are no inverse battles.
+    }.Where(d=>!Bdsp(game)||d.Key is not ("OF-09" or "OF-10")).Select(d=>Bdsp(game)?d:d with{Operations=WithQuickPlay(game,d.Key is "OF-09" or "OF-10"?d.Operations:[..d.Operations,Inverse with{Addon=OfficialCatalogAuthoring.InverseKey}])});
 
     private static readonly string[] Gen4Families=[..Families.Where(Gen4)];
     private static readonly OfficialAddon QuickPlay=new("quick-play","Partida rápida",Gen4Families,[],["Texto instantáneo y correr desde el principio; en Platino, además, el Mundo Distorsión es más corto. Cambia el código del juego, comprobado por análisis de archivos."]);
@@ -169,11 +173,11 @@ internal static class NdsOfficialAuthoring
     {
         string Id(string slot)=>OfficialCatalog.OperationId(def.Key,slot);
         string[] Conflicts(Op op)=>[..(op.VariantOf is {} b?[b]:Array.Empty<string>()).Concat(def.Operations.Where(o=>o.VariantOf==op.Slot).Select(o=>o.Slot)).Select(Id)];
-        var operations=def.Operations.Select(op=>NdsProfiles.Operation(op.Parameters,Id(op.Slot),op.Title) with{Conflicts=Conflicts(op)}).ToArray();
-        string now=ProfileV2.Utc(Stamp);var spec=ProfileV2.Platforms[NdsProfiles.Platform][def.Game];
+        var operations=def.Operations.Select(op=>NdsProfiles.Operation(op.Parameters,Id(op.Slot),op.Title,def.Game) with{Conflicts=Conflicts(op)}).ToArray();
+        string now=ProfileV2.Utc(Stamp);var spec=Spec(def.Game);
         var d=new ProfileV2Document(ProfileV2.Format,ProfileV2.Version,OfficialCatalog.ProfileId(def.Key,def.File),name,"Definitive Randomizer",
             "Perfil oficial "+def.Key+" ("+NdsProfiles.NameOf(def.Game)+"). "+def.Summary+" Semilla nueva en cada ejecución.",now,now,new("Definitive Randomizer",CatalogVersion),
-            new(NdsProfiles.Platform,def.Game,spec.Generation,spec.Games),new(MinApp,[]),new(DrSeed.Scheme,ProfileV2.PerRun),operations,[],new("complete",[]),new("none"),new("profile-v2"),[],new("","",""));
+            new(NdsProfiles.PlatformOf(def.Game),def.Game,spec.Generation,spec.Games),new(MinApp,[]),new(DrSeed.Scheme,ProfileV2.PerRun),operations,[],new("complete",[]),new("none"),new("profile-v2"),[],new("","",""));
         byte[] bytes=ProfileV2.Write(d);
         return (bytes,new OfficialDocumentEntry(def.File,Convert.ToHexString(SHA256.HashData(bytes)),spec.Games,[..def.Operations.Where(o=>o.Addon is null).Select(o=>Id(o.Slot))],
             [..def.Operations.Where(o=>o.Addon is not null&&o.VariantOf is null).GroupBy(o=>o.Addon!).Select(g=>new OfficialAddonOperations(g.Key,[..g.Select(o=>Id(o.Slot))]))],
@@ -208,7 +212,7 @@ internal static class NdsOfficialAuthoring
         foreach(var p in documents)File.WriteAllBytes(Path.Combine(output,p.Key),p.Value);
         File.WriteAllBytes(Path.Combine(output,OfficialCatalog.ManifestFile),JsonSerializer.SerializeToUtf8Bytes(manifest,ProfileV2.Options));
         var catalog=OfficialCatalog.Load(output);
-        Console.WriteLine($"Catalog {manifest.CatalogVersion} for {manifest.AppVersion}: {catalog.Documents.Count} documents, {documents.Count} authored ({Profiles.Length} of Nintendo DS).");
+        Console.WriteLine($"Catalog {manifest.CatalogVersion} for {manifest.AppVersion}: {catalog.Documents.Count} documents, {documents.Count} authored ({Profiles.Length} of the DS engine).");
         return 0;
     }
 
@@ -216,19 +220,19 @@ internal static class NdsOfficialAuthoring
     internal static void Check(Action<bool,string> check)
     {
         string folder=OfficialCatalogRuntimeChecks.CatalogFolder()!;var manifest=SwitchOfficialAuthoring.ReadManifest(folder);var (again,documents)=Compose(manifest,manifest.AppVersion);
-        check(JsonSerializer.Serialize(again,ProfileV2.Options)==JsonSerializer.Serialize(manifest,ProfileV2.Options)&&Profiles.Length==60&&documents.All(p=>File.ReadAllBytes(Path.Combine(folder,p.Key)).AsSpan().SequenceEqual(p.Value)),
+        check(JsonSerializer.Serialize(again,ProfileV2.Options)==JsonSerializer.Serialize(manifest,ProfileV2.Options)&&Profiles.Length==68&&documents.All(p=>File.ReadAllBytes(Path.Combine(folder,p.Key)).AsSpan().SequenceEqual(p.Value)),
             "NdsOfficial_TheRepositoryCatalogIsTheAuthoredOne");
         var catalog=OfficialCatalog.Load(folder);
         foreach(var def in Profiles)
         {
-            string code=NdsProfiles.CodeOf(def.Game);
+            string code=Bdsp(def.Game)?"BD":NdsProfiles.CodeOf(def.Game);
             var keys=catalog.Manifest.Profiles.Single(p=>p.Key==def.Key).Addons.Where(a=>a.Families.Contains(def.Game)).Select(a=>a.Key).ToArray();
             var combos=Enumerable.Range(0,1<<keys.Length).Select(m=>keys.Where((_,i)=>(m>>i&1)==1).ToArray()).ToArray();
             bool ok=combos.All(c=>{var s=catalog.Select(def.Key,def.Game,null,c);var recipe=NdsProfiles.ToRecipe(s.Document,code,7,0,s.Selection);
                 return s.Entry.File==def.File&&recipe["Operations"]!.AsArray().Count==s.Selection.Count&&JsonNode.DeepEquals(recipe["Operations"],NdsProfiles.ToRecipe(NdsProfiles.CopyOf(s,Stamp),code,7)["Operations"]);});
             check(ok,"NdsOfficial_"+def.Key+"_"+def.Game+"_EveryAddonCombinationIsARecipe ("+combos.Length+")");
         }
-        check(catalog.Manifest.Profiles.Where(p=>p.Key is "OF-09" or "OF-10").All(p=>Families.All(f=>p.Families.Any(x=>x.Family==f))),"NdsOfficial_InverseProfilesAreOffered");
+        check(catalog.Manifest.Profiles.Where(p=>p.Key is "OF-09" or "OF-10").All(p=>Families.All(f=>p.Families.Any(x=>x.Family==f)!=Bdsp(f))),"NdsOfficial_InverseProfilesAreOffered");
         var one=catalog.Select("OF-03","PT",null,[]);
         check(!JsonNode.DeepEquals(NdsProfiles.ToRecipe(one.Document,"CPUE",7,0,one.Selection),NdsProfiles.ToRecipe(one.Document,"CPUE",7,1,one.Selection)),"NdsOfficial_EveryRomOfABatchHasItsOwnSeeds");
     }

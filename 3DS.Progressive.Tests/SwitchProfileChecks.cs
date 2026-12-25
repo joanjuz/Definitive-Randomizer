@@ -45,7 +45,7 @@ internal static class SwitchProfileChecks
             var manifest=JsonNode.Parse(File.ReadAllText(Path.Combine(Out("1"),"perfil_switch-batch-manifest.json")))!;
             check(Mod(first[0])==Mod(second[0])&&Mod(first[1])==Mod(second[1])&&Mod(first[0])!=Mod(first[1])&&manifest["Profile"]?["Master"]?.GetValue<string>()=="42"&&manifest["Outputs"]![1]!["Rom"]!.GetValue<int>()==1,"SwshProfile_BatchModsFollowRomSeeds");
             check(ProfileOperationRegistry.Default.All.Where(c=>c.Id.StartsWith("nx.",StringComparison.Ordinal)).All(c=>c.Platforms.SetEquals(["switch"])&&c.Families.SetEquals(["SWSH"]))
-                &&ProfileOperationRegistry.Default.All.Where(c=>!c.Id.StartsWith("nx.",StringComparison.Ordinal)).All(c=>!c.Platforms.Contains("switch")),"SwshProfile_NxTypesOnlyOnSwitch");
+                &&ProfileOperationRegistry.Default.All.Where(c=>!c.Id.StartsWith("nx.",StringComparison.Ordinal)&&!c.Id.StartsWith("bdsp.",StringComparison.Ordinal)).All(c=>!c.Platforms.Contains("switch")),"SwshProfile_NxTypesOnlyOnSwitch");
         }
         finally{try{Directory.Delete(temp,true);}catch(IOException){}}
     }

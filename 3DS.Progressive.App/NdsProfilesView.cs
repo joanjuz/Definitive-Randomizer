@@ -20,7 +20,7 @@ namespace ThreeDS.Progressive;
 /// </summary>
 internal sealed class NdsProfilesView:UserControl
 {
-    private readonly NdsProject _project;
+    private readonly NdsSession _project;
     private readonly Action _changed;
     private readonly ProfileLibrary _library;
     private readonly string _game;
@@ -45,9 +45,9 @@ internal sealed class NdsProfilesView:UserControl
     private ProfileV2Document? Document=>_official?.Document??_selected?.Document;
     internal string StatusText=>_status.Text;
 
-    internal NdsProfilesView(NdsProject project,Action changed,ProfileLibrary? library=null,OfficialCatalogState? officialCatalog=null)
+    internal NdsProfilesView(NdsSession project,Action changed,ProfileLibrary? library=null,OfficialCatalogState? officialCatalog=null)
     {
-        _project=project;_changed=changed;_catalog=officialCatalog??OfficialCatalogResources.Current;_library=library??new ProfileLibrary(ProfileLibrary.DefaultRoot);_game=NdsProfiles.GameOf(project.Identity.Profile.GameCode);
+        _project=project;_changed=changed;_catalog=officialCatalog??OfficialCatalogResources.Current;_library=library??new ProfileLibrary(ProfileLibrary.DefaultRoot);_game=NdsProfiles.GameOf(project.GameCode);
         SetResourceReference(BackgroundProperty,"Bg");SetResourceReference(ForegroundProperty,"TextMain");
         var root=new DockPanel{Margin=new Thickness(20,18,20,14)};Content=root;
         var header=new StackPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(header,Dock.Top);root.Children.Add(header);
@@ -58,7 +58,7 @@ internal sealed class NdsProfilesView:UserControl
         grid.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});grid.RowDefinitions.Add(new(){Height=GridLength.Auto});
         var side=new DockPanel();var create=new WrapPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(create,Dock.Top);side.Children.Add(create);
         Act(create,"Crear desde el historial",CreateFromHistory,EditorPresentation.ActionRole.Primary,"Crea un perfil con las operaciones registradas en el historial de este proyecto.");
-        Act(create,"Crear desde una ROM…",()=>OpenAnalysis(),tip:"Analiza una ROM ya hecha de este juego, la compara con la limpia y crea un perfil para repetirla. Solo lee la ROM.");
+        bool mods=project is Services.Bdsp.BdspSession;Act(create,mods?"Crear desde un mod…":"Crear desde una ROM…",()=>OpenAnalysis(),tip:mods?"Analiza un mod ya hecho de este juego, lo compara con el original y crea un perfil para repetirlo. Solo lee el mod.":"Analiza una ROM ya hecha de este juego, la compara con la limpia y crea un perfil para repetirla. Solo lee la ROM.");
         Act(create,"Importar…",Import,tip:"Importa un perfil de este juego. El archivo original no cambia.");
         var folder=new DockPanel{Margin=new Thickness(0,8,0,0)};DockPanel.SetDock(folder,Dock.Bottom);side.Children.Add(folder);
         var open=Act(null,"Abrir carpeta",()=>{Directory.CreateDirectory(_library.Root);Process.Start(new ProcessStartInfo(_library.Root){UseShellExecute=true});},EditorPresentation.ActionRole.Tertiary,"Abre la carpeta de la biblioteca de perfiles.");DockPanel.SetDock(open,Dock.Right);folder.Children.Add(open);
@@ -67,7 +67,7 @@ internal sealed class NdsProfilesView:UserControl
         _list.SelectionChanged+=(_,_)=>{if(!_syncing&&_list.SelectedItem is ListBoxItem {Tag:ProfileLibraryEntry entry}){_official=null;_selected=entry;_plan=null;Clear(_officialList);ShowDetail();}};
         AutomationProperties.SetName(_officialList,"Perfiles oficiales");
         _officialList.SelectionChanged+=(_,_)=>{if(!_syncing&&_officialList.SelectedItem is ListBoxItem {Tag:OfficialSelection s})ShowOfficial(s);};
-        _sourceTabs=ProfileSourceTabs.Create(this,_list,"Crea uno desde el historial del proyecto, desde una ROM ya hecha o importa un perfil.",_officialList,_catalog.Catalog is null?"El catálogo oficial no está disponible ("+_catalog.Code+").":null);side.Children.Add(_sourceTabs);
+        _sourceTabs=ProfileSourceTabs.Create(this,_list,"Crea uno desde el historial del proyecto, desde "+(mods?"un mod ya hecho":"una ROM ya hecha")+" o importa un perfil.",_officialList,_catalog.Catalog is null?"El catálogo oficial no está disponible ("+_catalog.Code+").":null);side.Children.Add(_sourceTabs);
         grid.Children.Add(side);Grid.SetColumn(_detail,2);grid.Children.Add(_detail);
         _status.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");Grid.SetRow(_status,1);Grid.SetColumnSpan(_status,3);grid.Children.Add(_status);
         Unloaded+=(_,_)=>Analysis?.Close();
@@ -78,7 +78,7 @@ internal sealed class NdsProfilesView:UserControl
     /// <summary>Profiles of this game in the shared library; those of other games are there too and are not listed.</summary>
     internal void Refresh()
     {
-        Entries=_library.List().Where(e=>e.Document is {} d&&d.Target.Platform==NdsProfiles.Platform&&d.Target.Games.Contains(_game)).ToArray();_syncing=true;
+        Entries=_library.List().Where(e=>e.Document is {} d&&NdsProfiles.IsFor(d,_game)).ToArray();_syncing=true;
         try
         {
             _list.Items.Clear();
@@ -190,9 +190,9 @@ internal sealed class NdsProfilesView:UserControl
         _selected=null;_official=null;_plan=null;Clear(_list);Clear(_officialList);
         Analysis?.Close();Analysis=new NdsRomAnalysisPanel(_project,(d,missing)=>
         {
-            ShowSaved(_library.Save(d));_status.Text="Perfil creado y guardado en la biblioteca. El proyecto no cambia. Aplícalo sobre el juego sin otros cambios."+(missing>0?" "+missing+" archivos de la ROM tienen cambios que el perfil no puede repetir del todo.":"");
+            ShowSaved(_library.Save(d));_status.Text="Perfil creado y guardado en la biblioteca. El proyecto no cambia. Aplícalo sobre el juego sin otros cambios."+(missing>0?" "+missing+" archivos "+(_project.Output=="ROM"?"de la ROM":"del mod")+" tienen cambios que el perfil no puede repetir del todo.":"");
         },anyBase);
-        _detail.Content=Card(Analysis);_status.Text="La ROM y el juego limpio solo se leen.";
+        _detail.Content=Card(Analysis);_status.Text=(_project is Services.Bdsp.BdspSession?"El mod":"La ROM")+" y el juego limpio solo se leen.";
     }
     private void ShowSaved(ProfileV2Document doc){_official=null;Clear(_officialList);_sourceTabs.SelectedIndex=0;_selected=new ProfileLibraryEntry(_library.PathOf(doc),doc,null,DateTime.UtcNow);_plan=null;Refresh();ShowDetail();}
 
@@ -200,7 +200,7 @@ internal sealed class NdsProfilesView:UserControl
     {
         if(Busy)return;
         var picker=new Microsoft.Win32.OpenFileDialog{Filter="Perfil de Definitive Randomizer (*"+ProfileV2.Extension+")|*"+ProfileV2.Extension};if(picker.ShowDialog(Window.GetWindow(this))!=true)return;
-        var doc=ProfileV2.Load(picker.FileName);if(doc.Target.Platform!=NdsProfiles.Platform||!doc.Target.Games.Contains(_game))throw new InvalidDataException("Este perfil no es de "+GameName+". Ábrelo desde un proyecto de su juego.");
+        var doc=ProfileV2.Load(picker.FileName);if(!NdsProfiles.IsFor(doc,_game))throw new InvalidDataException("Este perfil no es de "+GameName+". Ábrelo desde un proyecto de su juego.");
         ShowSaved(_library.Save(doc));_status.Text="Perfil importado a la biblioteca. El archivo original no cambia.";
     }
     internal async Task PlanAsync()
@@ -216,12 +216,12 @@ internal sealed class NdsProfilesView:UserControl
     internal void Apply()
     {
         if(_plan is null||Busy)return;NdsProfiles.Apply(_project,_plan);_plan=null;_changed();ShowDetail();
-        _status.Text="Perfil aplicado al proyecto. Cada operación está en el historial; exporta la ROM cuando quieras jugarla.";
+        _status.Text="Perfil aplicado al proyecto. Cada operación está en el historial; exporta "+(_project.Output=="ROM"?"la ROM cuando quieras jugarla.":"el mod cuando quieras jugarlo.")+"";
     }
     private void Export()
     {
         if(Document is not {} d)return;
-        var picker=new Microsoft.Win32.SaveFileDialog{Filter="Perfil de Definitive Randomizer (*"+ProfileV2.Extension+")|*"+ProfileV2.Extension,FileName="perfil-ds"+ProfileV2.Extension};if(picker.ShowDialog(Window.GetWindow(this))!=true)return;ProfileV2.Save(d,picker.FileName);_status.Text="Perfil exportado.";
+        var picker=new Microsoft.Win32.SaveFileDialog{Filter="Perfil de Definitive Randomizer (*"+ProfileV2.Extension+")|*"+ProfileV2.Extension,FileName=(_project.Output=="ROM"?"perfil-ds":"perfil-bdsp")+ProfileV2.Extension};if(picker.ShowDialog(Window.GetWindow(this))!=true)return;ProfileV2.Save(d,picker.FileName);_status.Text="Perfil exportado.";
     }
     private void Remove()
     {

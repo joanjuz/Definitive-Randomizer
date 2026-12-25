@@ -118,15 +118,16 @@ internal sealed partial class NdsProject
     }
 
     /// <summary>Data without an editor (trainer AI, yields, forms, move effects, encounter rates), by "record:offset".</summary>
-    internal NdsPreview PreviewFields(string table, IReadOnlyDictionary<string, int> edits) =>
+    internal override NdsPreview PreviewFields(string table, IReadOnlyDictionary<string, int> edits) =>
         new(_id, Revision, "Datos adicionales · " + table, null, NdsRecordFields.Write(Generation, MaxSpecies, table, Table(table), TablePaths.TryGetValue(table, out string? path) ? path : throw new ArgumentException("Tabla desconocida: " + table), edits),
             new JsonObject { ["Kind"] = "Fields", ["Action"] = "Datos adicionales", ["Table"] = table, ["Edits"] = JsonSerializer.SerializeToNode(edits.ToDictionary(p => p.Key, p => p.Value)) });
 
-    /// <summary>Applies one recorded operation with the seeds it carries.</summary>
-    internal NdsPreview Replay(JsonObject operation) => PreviewOperation(operation, newSeed: false);
+    internal override NdsProject Clean() => Open(SourcePath, IsRomhack);
+    internal override IReadOnlyList<string> Batch(Func<int, JsonObject> recipe, bool newSeeds, int count, string folder, string name, IProgress<string>? progress, CancellationToken cancel, Action<NdsSession, string>? done = null) =>
+        BuildBatch(SourcePath, IsRomhack, recipe, newSeeds, count, folder, name, progress, cancel, done);
 
     /// <summary>A second project of the same ROM with the same changes, in memory: a profile is planned on it before it touches this one.</summary>
-    internal NdsProject Twin()
+    internal override NdsProject Twin()
     {
         var recipe = CaptureGlobal();
         var twin = Open(SourcePath, IsRomhack);

@@ -33,7 +33,7 @@ internal sealed class NdsMachineTutorView : UserControl
     }
 
     private const int Struggle=165;
-    private readonly NdsProject _project;
+    private readonly NdsSession _project;
     private readonly ObservableCollection<MoveRow> _machines=[],_tutors=[];
     private readonly TextBlock _status=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,10,0,0)};
     private readonly IReadOnlyList<MoveChoice> _moves;
@@ -42,7 +42,7 @@ internal sealed class NdsMachineTutorView : UserControl
     internal DataGrid MachineGrid {get;}
     internal DataGrid? TutorGrid {get;}
 
-    internal NdsMachineTutorView(NdsProject project)
+    internal NdsMachineTutorView(NdsSession project)
     {
         _project=project;SetResourceReference(BackgroundProperty,"Bg");
         _moves=project.MoveNames.Select((name,id)=>new MoveChoice(id,string.IsNullOrWhiteSpace(name)?$"Movimiento {id:000}":name)).ToArray();

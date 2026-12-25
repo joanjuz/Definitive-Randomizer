@@ -78,7 +78,7 @@ public sealed class TrainerStoryProfile
     /// <summary>Version 2: the trainer's original levels, slot by slot (null when the profile does not record them).</summary>
     public int[]? OriginalTeam(int trainer) => _teams.TryGetValue(trainer, out var levels) ? levels : null;
 
-    /// <summary>Profiles shipped with the app: XY, ORAS, SM, DP, Pt, HGSS, BW, B2W2 and SWSH (embedded JSON).</summary>
+    /// <summary>Profiles shipped with the app: XY, ORAS, SM, DP, Pt, HGSS, BW, B2W2, BDSP and SWSH (embedded JSON).</summary>
     public static TrainerStoryProfile? Load(string key)
     {
         using var stream = typeof(TrainerStoryProfile).Assembly.GetManifestResourceStream("pk3DS.Core.Story." + key + ".json");

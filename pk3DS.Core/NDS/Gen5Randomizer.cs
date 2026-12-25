@@ -264,7 +264,7 @@ public static class Gen5Randomizer
     internal static Dictionary<int, int[]> EvolutionTargets(IReadOnlyList<NdsCell> evolutions) => evolutions.GroupBy(c => c.Entry).ToDictionary(g => g.Key, g =>
     {
         var row = g.ToDictionary(c => c.Local, c => c.Value);
-        return Enumerable.Range(0, 7).Where(i => row.GetValueOrDefault("E" + i + ".Method") != 0 && row.GetValueOrDefault("E" + i + ".Species") > 0)
+        return Enumerable.Range(0, 9).Where(i => row.GetValueOrDefault("E" + i + ".Method") != 0 && row.GetValueOrDefault("E" + i + ".Species") > 0)
             .Select(i => row["E" + i + ".Species"]).Where(s => s != g.Key).Distinct().ToArray();
     });
 
@@ -434,16 +434,23 @@ public static class Gen5Randomizer
     private static void RandomizeTrainers(Gen5Data data, Gen5RandomizerOptions options, SpeciesPick pick,
         Func<string, Narc> work, List<Gen5Change> changes)
     {
-        pick = NdsWildRules.EveryOnce(options.EvenTrainers, options, data.Species.Max, pick);
         var headers = work(Gen5Profile.TrainerData);
         var teams = work(Gen5Profile.TrainerPokemon);
         var stats = data.BaseStats();
         var teamRules = new NdsTeamRules(options, stats, data.Species.Max, s => NdsCells.Read(data, s), data.OriginalEvolutions, () => data.Unavailable.ContainsKey(Gen5Feature.Starters) ? null
             : (data.OriginalStarters(), options.Starters == Gen5StarterMode.Keep ? data.Starters() : ChosenStarters(data, options, stats)));
-        foreach (var trainer in teamRules.Order(data.Trainers().Where(t => options.InScope(t.Id))))
+        RandomizeTeams(data.Trainers(), options, stats, data.Species.Max, pick, teamRules, headers, teams, changes);
+    }
+
+    /// <summary>New species for every team in scope, on trainer files with the Gen5 layout.</summary>
+    internal static void RandomizeTeams(IReadOnlyList<Gen5Trainer> trainers, Gen5RandomizerOptions options, IReadOnlyList<Gen5BaseStats> stats, int maxSpecies, SpeciesPick pick,
+        NdsTeamRules teamRules, Narc headers, Narc teams, List<Gen5Change> changes)
+    {
+        pick = NdsWildRules.EveryOnce(options.EvenTrainers, options, maxSpecies, pick);
+        foreach (var trainer in teamRules.Order(trainers.Where(t => options.InScope(t.Id))))
         {
             string kind = NdsTrainerTools.Kind(trainer.ClassName, trainer.Name);
-            var theme = Theme(options, stats, data.Species.Max, trainer.Id, kind != "Normal");
+            var theme = Theme(options, stats, maxSpecies, trainer.Id, kind != "Normal");
             teamRules.Start(kind);
             string location = $"Entrenador {trainer.Id} · {trainer.ClassName} {trainer.Name}".TrimEnd();
             // New species cannot keep moves picked for the old one: drop custom moves so the game uses level-up moves.

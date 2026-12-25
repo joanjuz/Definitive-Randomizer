@@ -10,7 +10,7 @@ namespace ThreeDS.Progressive.Services.Nds;
 
 /// <summary>
 /// Adapts one DS section to the editor contract shared with 3DS and Sword/Shield: entries, fields with their ranges and names,
-/// manual saves and randomization proposals. Storage stays in <see cref="NdsProject"/>; this view never writes ROM files.
+/// manual saves and randomization proposals. Storage stays in <see cref="NdsSession"/>; this view never writes ROM files.
 /// </summary>
 internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPresentation, IWildEditorPresentation, ITableEditorPresentation, ITrainerRuleTableEditor,
     IOptionTemplateProjectEditor, IOptionTemplatePresentation, IRecordSummary
@@ -28,7 +28,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
     }
 
     private static readonly string[] SpeciesModes = ["Aleatorio", "BST similar", "BST progresivo por nivel"];
-    private readonly NdsProject _project;
+    private readonly NdsSession _project;
     private readonly NdsSection _section;
     private readonly Guid _owner = Guid.NewGuid();
     private readonly ConditionalWeakTable<EditorProposal, NdsPreview> _proposals = new();
@@ -80,7 +80,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
         }
     }
 
-    internal NdsRecordEditor(NdsProject project, NdsSection section)
+    internal NdsRecordEditor(NdsSession project, NdsSection section)
     {
         _project = project;
         _section = section;
@@ -161,7 +161,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
     {
         var json = new System.Text.Json.Nodes.JsonObject
         {
-            ["Format"] = "DS-Options-1", ["Game"] = _project.Identity.Profile.GameCode, ["Section"] = _section.ToString(),
+            ["Format"] = "DS-Options-1", ["Game"] = _project.GameCode, ["Section"] = _section.ToString(),
             ["Options"] = System.Text.Json.JsonSerializer.SerializeToNode(options.OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(p => p.Key, p => p.Value)),
         };
         if (_section == NdsSection.Trainers && _rules is not null)
@@ -177,7 +177,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             throw new InvalidDataException("El template no es de " + Title.ToLowerInvariant() + " de Nintendo DS.");
         _optionValues = json["Options"].Deserialize<Dictionary<string, int>>() ?? [];
         // The rows name trainers of one game: only that game takes them.
-        if (_section == NdsSection.Trainers && json["Game"]?.GetValue<string>() == _project.Identity.Profile.GameCode && json["Rules"] is System.Text.Json.Nodes.JsonArray rules)
+        if (_section == NdsSection.Trainers && json["Game"]?.GetValue<string>() == _project.GameCode && json["Rules"] is System.Text.Json.Nodes.JsonArray rules)
         {
             GetRuleRows();
             foreach (var r in rules.OfType<System.Text.Json.Nodes.JsonObject>())
@@ -202,7 +202,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             new EditorGroup("Estadísticas y movimientos", [new EditorField("CB_Moves", "Movimientos", 0, 0, 3, Choices("Conservar", "Randomizar todos", "Solo por nivel", "Modo Metrónomo")),
                 Flag("CHK_ForceHighPower", "Forzar ataques potentes desde el nivel", 0), new EditorField("NUD_ForceHighPower", "Nivel para los ataques potentes", 50, 1, 100),
                 Flag("CHK_NoFixedDamage", "Sin movimientos de daño fijo (Furia Dragón, Bomba Sónica)", 0), new EditorField("NUD_Damage", "Mínimo de movimientos ofensivos", 2, 0, 4),
-                .. _project.Generation == 5 ? [Flag("CHK_RandomAbilities", "Randomizar habilidades (1 o 2)", 1)] : Array.Empty<EditorField>(),
+                .. _project.Generation >= 5 ? [Flag("CHK_RandomAbilities", "Randomizar habilidades (1 o 2)", 1)] : Array.Empty<EditorField>(),
                 new EditorField("NUD_STAB", "Mínimo de movimientos STAB", 2, 0, 4), Flag("CHK_Damage", "Asegurar un mínimo de movimientos ofensivos", 0), Flag("CHK_STAB", "Asegurar un mínimo de movimientos STAB", 0)]),
             new EditorGroup("Entrenadores", [Flag("CHK_6PKM", "6 Pokémon para entrenadores importantes", 0), new EditorField("NUD_ForceFullyEvolved", "Nivel para la evolución final", 50, 1, 100),
                 new EditorField("NUD_RMin", "Pokémon mínimos por equipo", 1, 1, 6), new EditorField("NUD_RMax", "Pokémon máximos por equipo", 6, 1, 6), Flag("CHK_TypeTheme", "Un tipo por entrenador", 0),
@@ -210,7 +210,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 Flag("Names", "Barajar nombres de entrenador", 0)]),
             new EditorGroup("Reglas", [Flag("CHK_MaxAI", "IA máxima de entrenador", 1), Flag("CHK_MaxDiffPKM", "IV al máximo", 1),
                 new EditorField("NUD_DoubleBattleChance", _project.DoublesProblem is { } problem ? "Probabilidad de combate doble (%) · no disponible: " + problem
-                    : _project.Generation == 5 ? "Probabilidad de combate doble (%) · experimental en Gen5" : "Probabilidad de combate doble (%)", _project.DoublesProblem is null ? 15 : 0, 0, _project.DoublesProblem is null ? 100 : 0),
+                    : _project.Generation >= 5 ? "Probabilidad de combate doble (%) · experimental en Gen5" : "Probabilidad de combate doble (%)", _project.DoublesProblem is null ? 15 : 0, 0, _project.DoublesProblem is null ? 100 : 0),
                 Flag("CHK_RandomDoubleBattles", "Combates dobles", 0), Flag("CHK_LevelCaps", "Límites de nivel", 0)]),
             new EditorGroup("Priorizar mejor estadística", [Flag("CHK_StrongStatBosses", "Jefes", 1), Flag("CHK_StrongStatImportantTrainers", "Entrenadores importantes", 1),
                 Flag("CHK_StrongStatNormalTrainers", "Entrenadores normales", 1), new EditorField("NUD_StrongStatTolerance", "Tolerancia de atacante mixto", 15, 0, 255), Flag("CHK_StrongStat", "Priorizar mejor estadística", 0)]),
@@ -257,7 +257,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 new EditorField("MaxBst", "BST máximo de la especie nueva (0 = sin límite)", 0, 0, 800)], false),
         ],
         NdsSection.Trades => [new EditorGroup(Title, [Flag("Given", "Randomizar el Pokémon que entregan", 1), Flag("Requested", "Randomizar el Pokémon que piden", 1),
-            Flag("Items", "Objetos equipados aleatorios", 0), Flag("Ivs", "IV aleatorios", 0)])],
+            Flag("Items", "Objetos equipados aleatorios", 0), .. _project.Read(NdsSection.Trades).Any(c => c.Local.StartsWith("Iv", StringComparison.OrdinalIgnoreCase)) ? new[] { Flag("Ivs", "IV aleatorios", 0) } : []])],
         // Three distinct random starters; the options and their keys follow the 3DS starters (BasicStarter, Legends).
         NdsSection.Starters => [new EditorGroup(Title, [Flag("BasicStarter", "Iniciales básicos con dos evoluciones (línea de 3 etapas)", 0),
             Flag("Legends", "Permitir Pokémon legendarios", 1),
@@ -325,7 +325,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
         [
             new EditorGroup(Title, [new EditorField("Shuffle", "Objetos normales (MT, MO y objetos clave no se mueven)", 1, 1, 3, [new MoveChoice(1, "Barajar"), new MoveChoice(2, "Aleatorios"), new MoveChoice(3, "Aleatorios sin repetir hasta usarlos todos")])]),
             new EditorGroup("Objetos aleatorios", [Flag("NoBad", "Excluir objetos poco útiles", 0), Flag("NoLuckyEgg", "Excluir Huevo Suerte", 0),
-                .. _project.Generation == 5 ? [Flag("NoCollector", "Excluir objetos de coleccionista", 0)] : Array.Empty<EditorField>(),
+                .. _project.Generation >= 5 ? [Flag("NoCollector", "Excluir objetos de coleccionista", 0)] : Array.Empty<EditorField>(),
                 .. _section == NdsSection.Shops ? [Flag("NoRegular", "Excluir lo que venden todas las tiendas", 0), Flag("NoOverpowered", "Excluir objetos demasiado valiosos (Caramelo Raro, Pepita…)", 0),
                     Flag("Evolution", "Asegurar todos los objetos de evolución", 0), Flag("Battle", "Asegurar los objetos de combate (Ataque X…)", 0)] : Array.Empty<EditorField>()], false),
         ],
@@ -429,7 +429,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 Moves = V("CB_Moves") switch { 1 => NdsTrainerMoveMode.Random, 2 => NdsTrainerMoveMode.LevelUp, 3 => NdsTrainerMoveMode.Metronome, _ => NdsTrainerMoveMode.Keep },
                 HighPowerLevel = V("CHK_ForceHighPower") == 1 ? V("NUD_ForceHighPower", 50) : 0, NoFixedDamage = V("CHK_NoFixedDamage") == 1,
                 MinDamagingMoves = V("CHK_Damage") == 1 ? V("NUD_Damage", 2) : 0, MinStabMoves = V("CHK_STAB") == 1 ? V("NUD_STAB", 2) : 0,
-                RandomAbilities = _project.Generation == 5 && V("CHK_RandomAbilities", 1) == 1,
+                RandomAbilities = _project.Generation >= 5 && V("CHK_RandomAbilities", 1) == 1,
                 BetterMovesets = V("CHK_BetterMovesets") == 1, BetterFor = Categories(options, "CHK_BetterMovesets"), BetterIncludeMachines = V("CHK_BetterMovesetsIncludeTMs") == 1,
                 StrongestStat = V("CHK_StrongStat") == 1, StrongStatFor = Categories(options, "CHK_StrongStat"), StrongStatTolerance = V("NUD_StrongStatTolerance", 15),
                 Items = V("CHK_RandomItems", 1) == 1 ? NdsTrainerItemMode.Random : NdsTrainerItemMode.Keep, SmartItems = V("CHK_SmartHeldItems") == 1,
@@ -485,7 +485,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
         string action = preview.Action;
         var changes = preview.Result.Changes.Select(c => new BatchChange(0, c.Location, c.Field, TrainerBeforeLabel(c) ?? Label(c, c.Before), Label(c, c.After))).ToArray();
         var proposal = new EditorProposal(_owner, action, unchecked((int)seed), [], changes,
-            new Dictionary<string, string> { ["Platform"] = "NDS", ["Game"] = _project.Identity.Profile.GameCode, ["Seed"] = seed.ToString() });
+            new Dictionary<string, string> { ["Platform"] = "NDS", ["Game"] = _project.GameCode, ["Seed"] = seed.ToString() });
         _proposals.Add(proposal, preview);
         return proposal;
     }

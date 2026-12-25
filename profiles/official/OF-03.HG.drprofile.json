@@ -9,7 +9,7 @@
   "modifiedUtc": "2026-12-22T00:00:00Z",
   "generator": {
     "name": "Definitive Randomizer",
-    "version": "2026.12-of12"
+    "version": "2026.12-of13"
   },
   "target": {
     "platform": "nds",
@@ -1469,6 +1469,6 @@
   "integrity": {
     "canonical": "drc-json-1",
     "operationsSha256": "6FF8E572912202E768C13ADCE1EF1B3995EDECD8D0DD9711B600513808DE8474",
-    "documentSha256": "5500C67410480B407C34119774648D752BB4BAC3A7A4389FAFD1A32C00725B9B"
+    "documentSha256": "85808A1BCC01B5FCE28A768DDBF295A56795FAB20BAF5B45B488E139ABE8FD50"
   }
 }

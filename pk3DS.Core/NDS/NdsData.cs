@@ -44,7 +44,7 @@ public sealed class NdsDataSource
     /// <summary>Static encounters found in the scripts of a romhack that has its own; null in the games with a table of positions.</summary>
     internal Func<IReadOnlyList<NdsScriptStatic>>? ScriptStatics { get; private init; }
     /// <summary>Later abilities that only work on their own species, by the ids of the game.</summary>
-    internal bool IsBoundAbility(int ability) => _hack?.BoundAbilities.Contains(ability) == true;
+    internal bool IsBoundAbility(int ability) => _outside is not null ? !_outside.Abilities.Contains(ability) : _hack?.BoundAbilities.Contains(ability) == true;
     /// <summary>High byte of ability <paramref name="slot"/> in the species data, or -1 when abilities are one byte.</summary>
     /// <summary>The game only reads the high bytes of a species that carries the mark.</summary>
     internal static bool HasAbilityMark(ReadOnlySpan<byte> personal, int start) => personal.Slice(start + 4, 3).SequenceEqual(Gen5Profile.AbilityHighMark);
@@ -91,6 +91,35 @@ public sealed class NdsDataSource
         MachineMoves = ReadMachines(arm9, editableMachines);
     }
 
+    /// <summary>
+    /// A game whose tables are not NARCs (Brilliant Diamond and Shining Pearl) but that numbers species, moves, types and items as Gen5 does: the
+    /// randomizers and the trainer tools only need its names, its machines and the abilities it can give.
+    /// </summary>
+    internal sealed record Outside(string GameCode, NdsSpeciesSet Species, IReadOnlyList<string> SpeciesNames, IReadOnlyList<string> MoveNames, IReadOnlyList<string> TypeNames,
+        IReadOnlyList<string> AbilityNames, IReadOnlyList<string> ItemNames, IReadOnlyList<int> MachineMoves, int TmCount, IReadOnlySet<int> Abilities);
+    private readonly Outside? _outside;
+    internal bool IsOutside => _outside is not null;
+
+    internal NdsDataSource(Outside game)
+    {
+        _outside = game;
+        GameCode = game.GameCode;
+        Generation = 5;
+        Species = game.Species;
+        SpeciesNames = game.SpeciesNames;
+        MoveNames = game.MoveNames;
+        TypeNames = game.TypeNames;
+        AbilityNames = game.AbilityNames;
+        ItemNames = game.ItemNames;
+        MachineMoves = game.MachineMoves;
+        Tables = new NdsMoveTables();
+        Personal = "";
+        Copy = key => throw new InvalidOperationException("Este juego no usa el archivo " + key + ".");
+        PathOf = key => throw new InvalidOperationException("Este juego no usa el archivo " + key + ".");
+        Overlay = id => throw new InvalidOperationException("Este juego no tiene overlays.");
+        RawFile = path => throw new InvalidOperationException("Este juego no usa el archivo " + path + ".");
+    }
+
     public static NdsDataSource Of(Gen5Data data) => new(data.Profile.GameCode, 5, data.Species, data.CopyNarc, data.PathOf, data.Text, data.Profile.SpeciesNamesText,
         data.Profile.MoveNamesText, data.Profile.TypeNamesText, data.Profile.AbilityNamesText, data.Profile.ItemNamesText, Gen5Profile.PokemonStats, () => Try(data.ReadArm9),
         data.ReadOverlay, path => throw new InvalidOperationException("Gen5 no usa el archivo " + path + "."), new NdsMoveTables
@@ -128,8 +157,8 @@ public sealed class NdsDataSource
     internal int[] Abilities => G5 ? [24, 25, 26] : [22, 23];
     internal int[] HeldItems => G5 ? [12, 14, 16] : [12, 14];
     internal int MachineBits => G5 ? 40 : 28;
-    public int TmCount => G5 ? 95 : 92;
-    public int HmCount => G5 ? 6 : 8;
+    public int TmCount => _outside?.TmCount ?? (G5 ? 95 : 92);
+    public int HmCount => _outside is not null ? _outside.MachineMoves.Count - _outside.TmCount : G5 ? 6 : 8;
     // Moves.
     internal int MoveType => G5 ? 0 : 4;
     internal int MoveCategory => 2;

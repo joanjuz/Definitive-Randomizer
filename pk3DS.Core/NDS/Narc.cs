@@ -27,6 +27,9 @@ public sealed class Narc
         Files = files;
     }
 
+    /// <summary>A list of files in memory, for rules that work on NARC tables; it has nothing to be written with.</summary>
+    internal Narc(IEnumerable<byte[]> files) : this([], [], 0, [.. files]) { }
+
     public static bool IsNarc(ReadOnlySpan<byte> data) => data.Length >= 4 && data[..4].SequenceEqual("NARC"u8);
 
     public static Narc Read(byte[] data) => Read(data, romhack: false);

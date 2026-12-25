@@ -15,29 +15,29 @@ Estado: **beta**. Comprobado con los archivos reales de los dos juegos. **Sin pr
 ## Uso
 
 1. «Abrir proyecto…» y elige la carpeta (o arrástrala a la ventana).
-2. Elige las opciones en cada sección.
-3. «Generar mod…»: elige dónde crear la carpeta. Se puede preparar para Ryujinx o para una tarjeta SD con Atmosphère.
+2. Edita cada sección a mano o randomízala con vista previa, igual que en los juegos de DS. Los cambios se guardan solos y se pueden deshacer.
+3. «Exportar mod…», en Inicio: elige dónde crear la carpeta, para Ryujinx o para una tarjeta SD con Atmosphère.
 4. Copia el mod donde indica su `LEEME.txt` y empieza una partida nueva.
 
-La carpeta lleva `cambios.txt` (todo lo que cambió) y `receta-bdsp.json` (opciones y semilla). Con la misma receta se obtiene el mismo mod. La extracción nunca se modifica y una carpeta con contenido no se sobrescribe.
+La carpeta lleva `cambios.txt` (todo lo que cambió) y `receta-bdsp.json`, que se carga en «Global Template y Batch» para repetir el mismo mod. La extracción nunca se modifica y una carpeta con contenido no se sobrescribe.
 
-## Qué se puede randomizar
+## Qué se puede hacer
 
-- **Encuentros:** hierba, surf, pesca, Poké Radar, miel, Jardín Trofeo, Gran Pantano y Subsuelo; niveles de los salvajes.
-- **Entrenadores:** especies, niveles, evolución final desde un nivel, tipo de líderes y Alto Mando, inicial del rival e IA.
-- **Iniciales** (al azar o elegidos), combates fijos, regalos, huevos e intercambios.
-- **Pokémon:** reparto de estadísticas, tipos, habilidades con prohibiciones, objetos de los salvajes, ratio de captura, eclosión y evoluciones (también sin intercambio).
-- **Movimientos:** por nivel, huevo, MT01 a MT92 y su compatibilidad, potencia, precisión, PP y tipos.
-- **Objetos** del suelo y ocultos, y tiendas.
+- **Editar y randomizar** Pokémon, movimientos, Level Up, evoluciones, MT, compatibilidad de MT/MO, movimientos huevo, entrenadores, encuentros (con Poké Radar, miel, Jardín Trofeo, Gran Pantano y Subsuelo), combates fijos, regalos y huevos, iniciales, intercambios, objetos del suelo y ocultos, y tiendas.
+- **Entrenadores:** además de lo de DS, naturaleza, IV y EV de cada Pokémon.
+- **Ajustes:** captura fácil, eclosión rápida, sin EV al ganar, precios equilibrados y Caramelo Raro barato.
+- **Perfiles** compartidos por los dos juegos, Global Template y Batch de 1 a 20 mods.
+- **Perfiles oficiales** OF-01 a OF-08, con los niveles según la historia.
+- **Crear un perfil desde un mod** ya hecho, con copia fiel o con la misma estructura.
 
 Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 
 ## Límites
 
-- El maletín de los iniciales sigue mostrando a Turtwig, Chimchar y Piplup: esa imagen está en el programa del juego. El Pokémon recibido, los textos y el equipo del rival sí cambian.
+- La imagen del maletín de los iniciales sigue siendo la de Turtwig, Chimchar y Piplup. El nombre y la categoría que dice la pregunta sí son los nuevos, en los diez idiomas del juego.
 - En los combates fijos, el modelo del mapa es el original. El combate y el grito son los del nuevo.
-- Mesprit y Cresselia, que se mueven por el mapa, no cambian.
-- Todavía no hay edición a mano, perfiles, perfiles oficiales, Batch ni análisis de ROM para estos juegos.
+- Mesprit y Cresselia, que huyen por la región, se cambian con un parche pequeño (`exefs`) que va en el mismo mod. Deben ser dos especies distintas. Si ya los despertaste en una partida, empieza otra.
+- No hay combates dobles nuevos, tutores, tabla de tipos ni texto rápido: dependen del programa del juego o no existen aquí. Por eso no están OF-09 ni OF-10.
 
 ## Datos técnicos
 
@@ -46,19 +46,27 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 - El guion de la Columna Lanza (`d05r0116`) está dos veces en el archivo: se cambian las dos copias.
 - El juego sigue recordando el inicial elegido por su número original (387, 390 o 393). El guion entrega la especie nueva a partir de él, así que el resto de la historia no cambia.
 
+- **Lo que el juego guarda dos veces** cambia junto: tipos en el Subsuelo, formas con los mismos datos, descripciones de las MT, compatibilidad y copias por idioma de los intercambios.
+- **Errantes:** la especie de los dos está en 18 instrucciones de cada juego, medidas por separado. La historia avanza con banderas y no la mira, y tras un combate solo se actualiza el registro si fue contra uno de los dos. El parche es IPS32 y solo se aplica a la compilación indicada arriba.
+- **Cronología** (`Story/BDSP.json`): la de Diamante y Perla, pasada a los entrenadores de estos juegos por nombre, clase y equipo.
+- Un solo motor: `BdspSession` y los juegos de DS comparten `NdsSession`, los editores, los perfiles, Batch y el análisis.
+
 ## Comprobaciones
 
 - `--bdsp-only` y `--bdsp-ui-only`: sintéticas, en el CI.
-- `--bdsp-probe`, `--bdsp-options-probe` y `--bdsp-ui-probe`: con la extracción real. Relectura sin cambios idéntica, todas las opciones juntas y por separado, mismos archivos con la misma semilla, equipos, movimientos, habilidades, evoluciones, MT, tiendas y objetos válidos.
-- Los archivos generados también se abrieron con un lector independiente: mismos objetos, y solo cambian tablas de datos.
+- `--bdsp-probe <extracción> <carpeta> <parte>`: con la extracción real, en partes que se pueden lanzar a la vez. `cells`, edición de cada campo, deshacer, maletín y errantes; `options`, cada opción por separado; `mod`, todo junto, exportado y releído; `profiles`, plan y Batch; `analysis`, perfil desde un mod.
+- `--bdsp-ui-probe`: la ventana real, sección por sección.
+- `--nds-official-real <extracción> <carpeta> [OF-xx,…]`: los perfiles oficiales.
+- Los mods generados también se abrieron con un lector independiente.
 
 ## Lista de pruebas en el juego
 
 1. El juego arranca y permite crear una partida.
-2. Al elegir cada maletín se recibe el inicial nuevo, y el rival usa el suyo en el primer combate.
+2. Cada maletín dice el nombre del inicial nuevo y lo entrega, y el rival usa el suyo en el primer combate.
 3. Salvajes en la Ruta 202, pesca, miel y una guarida del Subsuelo.
 4. Primer gimnasio: el líder conserva su tipo y sus Pokémon atacan.
 5. Un objeto del suelo, uno oculto, una MT (nombre y descripción) y una tienda.
 6. Un combate fijo (Drifloon o un legendario): combate, captura y que no reaparezca.
 7. Un regalo o huevo, y un intercambio.
 8. Una evolución que antes necesitaba intercambio.
+9. Mesprit en el Lago Veraz: se le oye el grito del Pokémon nuevo, y al encontrarlo después por la región es esa especie, se puede capturar y no vuelve a salir.

@@ -200,8 +200,8 @@ internal sealed class ProjectOpenCoordinator
             }
             case DetectedPlatform.NintendoSwitch when detection.Kind == DetectedKind.BdspExtraction:
             {
-                var project = pk3DS.Core.BDSP.BdspProject.Open(detection.Path);
-                return new(DetectedPlatform.NintendoSwitch, detection, new MainWindow.BdspOpening(project, pk3DS.Core.BDSP.BdspRandomizer.SpeciesNames(project)), project.Game.Name);
+                var session = Bdsp.BdspSession.Open(detection.Path, StudioDialog.AutomatedChecks ? null : Bdsp.BdspSession.DefaultStore);
+                return new(DetectedPlatform.NintendoSwitch, detection, session, session.Game);
             }
             case DetectedPlatform.NintendoSwitch:
             {

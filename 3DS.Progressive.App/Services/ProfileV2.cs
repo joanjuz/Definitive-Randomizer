@@ -100,7 +100,7 @@ internal static class ProfileV2
     internal const int Version=2;
     internal const int MaxBytes=4*1024*1024;
     internal const string Fixed="fixed",PerRun="per-run",XySeed=ProfileV2Legacy.XyScheme,LegacySeed=RngContext.LegacyScheme,Base64="base64";
-    internal static readonly IReadOnlySet<string> Sources=new HashSet<string>(StringComparer.Ordinal){"profile-v2","history-v3","gt-v1","profile-v1","swsh-global-v1","nds-global-v1","rom-analysis"};
+    internal static readonly IReadOnlySet<string> Sources=new HashSet<string>(StringComparer.Ordinal){"profile-v2","history-v3","gt-v1","profile-v1","swsh-global-v1","nds-global-v1","bdsp-global-v1","rom-analysis"};
     internal static readonly IReadOnlySet<string> MediaTypes=new HashSet<string>(StringComparer.Ordinal){"text/csv","text/plain","application/json"};
     /// <summary>Platforms this version reads. The model is platform-neutral; DS: one family per game with its nds.* operations. Switch (SWSH-009): Sword/Shield with its nx.* operations.</summary>
     internal static readonly IReadOnlyDictionary<string,IReadOnlyDictionary<string,(int Generation,string[] Games)>> Platforms=
@@ -109,7 +109,7 @@ internal static class ProfileV2
             ["3ds"]=new Dictionary<string,(int,string[])>{["XY"]=(6,["X","Y"]),["ORAS"]=(6,["OR","AS"]),["SM"]=(7,["S","M"]),["USUM"]=(7,["US","UM"])},
             // One family per DS game: entries, texts and tables do not match between them.
             ["nds"]=new Dictionary<string,(int,string[])>{["D"]=(4,["D"]),["PT"]=(4,["PT"]),["HG"]=(4,["HG"]),["B"]=(5,["B"]),["W"]=(5,["W"]),["W2"]=(5,["W2"]),["BB2"]=(5,["BB2"]),["P"]=(4,["P"]),["SS"]=(4,["SS"]),["B2"]=(5,["B2"])},
-            ["switch"]=new Dictionary<string,(int,string[])>{["SWSH"]=(8,["SW","SH"])},
+            ["switch"]=new Dictionary<string,(int,string[])>{["SWSH"]=(8,["SW","SH"]),["BDSP"]=(8,["BD","SP"])},
         };
     // Closed list of configuration keys that would carry game content or a local path. Matched by key, at any depth, never by value text.
     private static readonly HashSet<string> ContentKeys=new(StringComparer.OrdinalIgnoreCase){"contentBase64","bytes","blob","restoreBlob","originalBytes"};
