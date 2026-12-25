@@ -46,6 +46,8 @@ internal sealed partial class NdsProject : IDisposable
     internal int Generation => _gen4 is not null ? 4 : 5;
     internal bool IsRomhack => _gen5?.IsRomhack ?? _gen4!.IsRomhack;
     internal IReadOnlyDictionary<string, string> Unavailable => _gen5?.Unavailable ?? _gen4!.Unavailable;
+    /// <summary>Why the type chart cannot be changed in this game, or null.</summary>
+    internal string? TypeChartProblem => _gen5?.Profile.TypeChartProblem;
     internal bool Allows(string feature) => !Unavailable.ContainsKey(feature);
     internal NdsSpeciesSet Species => _gen4 is not null ? NdsSpeciesSet.Gen4 : _gen5!.Species;
     internal int MaxSpecies => Species.Max;

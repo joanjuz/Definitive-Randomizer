@@ -338,6 +338,8 @@ public static class NdsTweaks
         var changes = new List<Gen5Change>();
         byte[] Overlay(int id) => overlays.TryGetValue(id, out var o) ? o : overlays[id] = data.ReadOverlay(id);
         var p = data.Profile;
+        if (p.TypeChartProblem is { } chart && (options.UpdateTypeEffectiveness || options.TypeChart != NdsTypeChartMode.Keep))
+            throw new NotSupportedException(chart + ".");
         if (options.RunWithoutRunningShoes)
         {
             // The branch taken when the Running Shoes flag is unset is cleared (UPR-ZX runningShoesPrefix).

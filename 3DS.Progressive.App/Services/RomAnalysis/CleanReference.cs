@@ -218,6 +218,8 @@ internal static class CleanReference
     {
         string? game=GameOf(session);
         if(game is null)return new(CleanState.Unknown,null,session.GameName,[]);
+        // The mod replaces most tables and changes often: no fingerprint tells an untouched copy, so the user decides.
+        if(session.GameConfiguration.Limits.Expanded)return new(CleanState.Unknown,game,Names[game]+" con USUM Expansion",[]);
         var changed=new List<string>();
         foreach(var (relative,sha) in Shared(game).Concat(Own[game]))
         {

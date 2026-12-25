@@ -72,12 +72,11 @@ internal static class UsumExpansionChecks
         }
         game.InitializePersonal();
 
-        // The two paths of the original engine are closed with their reason before reading anything.
+        // The classic engine is closed with their reason before reading anything.
         if(ReferenceEquals(f.Session.GameConfiguration,game))
         {
             string? Refusal(Action action){try{action();}catch(NotSupportedException ex){return ex.Message;}return null;}
             check(Refusal(()=>new BatchRomExecution(f.Session).Preflight(new("none.json",Path.GetTempPath(),"x",1,false,false,true)))==BatchRomExecution.ExpandedNotice,"Expansion_ClassicBatchIsRefusedWithItsReason");
-            check(Refusal(()=>new GameUsumRelearnerService(f.Session).PrepareAsync(_=>{}).GetAwaiter().GetResult())==GameUsumRelearnerService.ExpandedNotice,"Expansion_RelearnerIsRefusedWithItsReason");
         }
         else throw new InvalidOperationException("The fixture session has another configuration.");
         // The official profiles are adapted when chosen: every profile, alone and with each of its add-ons, for both titles.
@@ -91,14 +90,14 @@ internal static class UsumExpansionChecks
                         var plain=catalog.Select(p.Key,"USUM",title,addons);string before=plain.Document.Integrity.DocumentSha256;var s=OfficialCatalog.ForExpansion(plain);seen++;
                         var document=ProfileV2.Read(ProfileV2.Write(s.Document));var ids=document.Operations.Select(o=>o.Id).ToHashSet();
                         bool Generations(ProfileV2Operation o,string section,string prefix)=>o.Config[section] is not System.Text.Json.Nodes.JsonObject c||c[prefix+"7"] is not {} seven||c[prefix+"8"]?.ToJsonString()==seven.ToJsonString()&&c[prefix+"9"]?.ToJsonString()==seven.ToJsonString();
-                        if(document.Operations.Any(o=>o.Type is "patch.mega-ability-sync" or "patch.move-relearner" or "trades.accept-any"||!o.Requires.Contains(GameProjectSession.ExpandedSpeciesCapability)||!Generations(o,"Options","G")||!Generations(o,"Controls","CHK_G"))
+                        if(document.Operations.Any(o=>!o.Requires.Contains(GameProjectSession.ExpandedSpeciesCapability)||!Generations(o,"Options","G")||!Generations(o,"Controls","CHK_G"))
                             ||!s.Selection.All(ids.Contains)||s.Selection.Count==0||ProfileV2.SelectionProblem(document,s.Selection.ToArray(),ProfileOperationRegistry.Default) is not null||plain.Document.Integrity.DocumentSha256!=before||catalog.Official(document) is not null
                             ||!document.Operations.Any(o=>o.Config["Options"]?["G9"] is not null||o.Config["Controls"]?["CHK_G9"] is not null))bad.Add(p.Key+"+"+string.Join("+",addons));
                     }
             // The exception of the four installers is only for adapted operations: the original ones keep declaring every byte they change.
             var original=catalog.Select("OF-03","USUM",0x00040000001B5000UL,[]).Document.Operations;var adapted=OfficialCatalog.ForExpansion(catalog.Select("OF-03","USUM",0x00040000001B5000UL,[])).Document.Operations;
             check(!original.Any(OfficialCatalog.InstallerChecks)&&!original.Any(o=>OfficialCatalog.InstallerChecks(o with{Preconditions=[]}))
-                &&adapted.Where(OfficialCatalog.InstallerChecks).Select(o=>o.Type).Order().SequenceEqual(["patch.nature-mints","patch.persistent-items","patch.player-level-caps","patch.rare-candy"]),"Expansion_OnlyAdaptedInstallersSkipRecordedHashes");
+                &&adapted.Where(OfficialCatalog.InstallerChecks).Select(o=>o.Type).Order().SequenceEqual(["patch.mega-ability-sync","patch.move-relearner","patch.nature-mints","patch.persistent-items","patch.player-level-caps","patch.rare-candy","trades.accept-any"]),"Expansion_OnlyAdaptedInstallersSkipRecordedHashes");
             check(seen>=16&&bad.Count==0,$"Expansion_OfficialProfilesAreAdapted ({seen}) "+string.Join(", ",bad));
         }
         else throw new InvalidOperationException("The official catalog did not load.");

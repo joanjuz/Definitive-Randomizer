@@ -12,7 +12,11 @@ public sealed record MegaAbilitySyncCodeAddresses(
     uint MegaFormNo,
     uint GetTokuseiIndex,
     uint GetMemories,
-    uint SetTokuseiNo);
+    uint SetTokuseiNo)
+{
+    /// <summary>The game keeps abilities in nine bits (USUM Expansion): the routine and the packet carry the ninth one.</summary>
+    public bool WideAbilities { get; init; }
+}
 
 /// <summary>Where the patch attaches inside Battle.cro and which routines it relies on.</summary>
 public sealed record MegaAbilitySyncProfile(
@@ -28,6 +32,14 @@ public sealed record MegaAbilitySyncProfile(
     IReadOnlyList<(uint Start, uint End)> DependencyRanges,
     string DependencySha256)
 {
+    /// <summary>
+    /// The return of the Mega Evolution entry. The USUM Expansion ends it with a branch to code of its own, after
+    /// everything the patch depends on; in a game with nine-bit abilities that branch counts as the original return.
+    /// </summary>
+    public uint? MegaReturn { get; init; }
+
+    private const uint OriginalReturn = 0xE8BD8070; // pop {r4, r5, r6, pc}
+
     /// <summary>
     /// Ultra Sun and Ultra Moon ship the same Battle.cro, so one profile covers both. The hash covers the routines
     /// the patch depends on (network start-up, party notification, party reception, the lookup of the buffer that
@@ -55,12 +67,12 @@ public sealed record MegaAbilitySyncProfile(
             (0xAD4F8, 0xAD7B4),
             (0xADC44, 0xADC84),
         ],
-        DependencySha256: "9803B63914EA1A01D792F4836835A11493A891493097AACA5194EA4FA52F7C3F");
+        DependencySha256: "9803B63914EA1A01D792F4836835A11493A891493097AACA5194EA4FA52F7C3F") { MegaReturn = 0x7DDF0 };
 
     public IEnumerable<uint> Sites => [SizeSite, SendSite, ReceiveSite, MegaSite];
 
     /// <summary>Hash of the routines the patch depends on, ignoring the four hooked instructions.</summary>
-    public string ComputeDependencySha256(byte[] cro)
+    public string ComputeDependencySha256(byte[] cro, bool wideAbilities = false)
     {
         if (cro is null)
             return string.Empty;
@@ -77,6 +89,8 @@ public sealed record MegaAbilitySyncProfile(
             {
                 if (at == SizeSite || at == SendSite || at == ReceiveSite || at == MegaSite)
                     hash.AppendData(blank);
+                else if (wideAbilities && at == MegaReturn && cro[at + 3] == 0xEA)
+                    hash.AppendData(BitConverter.GetBytes(OriginalReturn));
                 else
                     hash.AppendData(cro, (int)at, 4);
             }
@@ -140,6 +154,10 @@ public static class MegaAbilitySyncPatch
 
     /// <summary>Layout version of the installed block. Version 1 looked for the appendix only in the packet being deserialized.</summary>
     public const uint PayloadFormat = 2;
+
+    /// <summary>Protocol of the nine-bit variant (USUM Expansion): byte 11 of the appendix has the ninth bits.</summary>
+    public const byte WideProtocolVersion = 2;
+    public const uint WidePayloadFormat = 3;
 
     public const int PartyBytes = 0x618;
     public const int AppendixBytes = 12;
@@ -326,7 +344,61 @@ public static class MegaAbilitySyncPatch
         EntryMega: 135,
         ReceiveReference: 77);
 
+    // Nine-bit variant, generated from the current one by native/3ds/mega-ability-sync-usum/generate_wide.py.
+    private static readonly Layout Wide = new(
+        WidePayloadFormat,
+        [
+            0x5953414D, 0x00000003, 0xE3A00E62, 0xE2800004, 0xE12FFF1E, 0xE92D41F0,
+            0xE1A04000, 0xE1A05001, 0xEB000000, 0xE2856C06, 0xE2866018, 0xE59F023C,
+            0xE5860000, 0xE1A00004, 0xEB000000, 0xE1A08000, 0xE3A07000, 0xE3A05000,
+            0xE3A00000, 0xE1570008, 0x2A000003, 0xE1A00004, 0xE1A01007, 0xEB000000,
+            0xEB000016, 0xE0861007, 0xE5C10004, 0xE3100C01, 0x13A01001, 0x11855711,
+            0xE2877001, 0xE3570006, 0xBAFFFFF0, 0xE5C6500B, 0xE1A00006, 0xEB000001,
+            0xE5C6000A, 0xE8BD81F0, 0xE5D0100B, 0xE221105A, 0xE3A02004, 0xE7D03002,
+            0xE0211003, 0xE2822001, 0xE352000A, 0xBAFFFFFA, 0xE1A00001, 0xE12FFF1E,
+            0xE92D4070, 0xE1B04000, 0x0A000014, 0xE59F01A8, 0xE5900000, 0xE1A01004,
+            0xE59FC1A0, 0xE12FFF3C, 0xE1A05000, 0xE1A00004, 0xEB000000, 0xE1500005,
+            0x0A00000A, 0xE1A00004, 0xE59FC184, 0xE12FFF3C, 0xE1A06000, 0xE1A00004,
+            0xEB000000, 0xE1A01005, 0xE286201A, 0xEB000000, 0xE3C00CFE, 0xE8BD8070,
+            0xE3A00000, 0xE8BD8070, 0xE92D47F0, 0xE5948000, 0xE1A06000, 0xE207A0FF,
+            0xEB000000, 0xE3A09000, 0xE59F0130, 0xE79F0000, 0xE5D0000A, 0xE150000A,
+            0x0A000029, 0xE1A0000A, 0xEB000000, 0xE1B07000, 0x0A000025, 0xE2872C17,
+            0xE1D207B2, 0xE3500003, 0x1A000021, 0xE1D207B0, 0xE59F10F4, 0xE1500001,
+            0x1A00000B, 0xE2875C06, 0xE2855018, 0xE5950000, 0xE59F10D8, 0xE1500001,
+            0x1A000005, 0xE1A00005, 0xEBFFFFBC, 0xE5D5100A, 0xE1500001, 0x1A000000,
+            0xE1A09005, 0xE3A04000, 0xE3A05000, 0xE3590000, 0x10890004, 0x15D05004,
+            0x15D9000B, 0x11A00430, 0x12000001, 0x11855400, 0xE3550000, 0x13855B29,
+            0xE1A00008, 0xEB000005, 0xE1A00006, 0xEB000003, 0xE2844001, 0xE3540006,
+            0xBAFFFFEE, 0xE8BD87F0, 0xE92D4080, 0xE1A07000, 0xEB000000, 0xE1540000,
+            0x2A000005, 0xE1A00007, 0xE1A01004, 0xEB000000, 0xE3A01010, 0xE1A02005,
+            0xEB000000, 0xE8BD8080, 0xE92D4070, 0xE1A04000, 0xEB000000, 0xE1A00004,
+            0xE3A01010, 0xE59FC03C, 0xE12FFF3C, 0xE1A05000, 0xE1A004A5, 0xE3500052,
+            0x1A000003, 0xE594000C, 0xE3C51CFE, 0xE59FC020, 0xE12FFF3C, 0xE8BD8070,
+        ],
+        [
+            (8, Target.Serialize),
+            (14, Target.GetMemberCount),
+            (23, Target.GetMemberPointerConst),
+            (58, Target.GetFormNo),
+            (66, Target.GetMonsNo),
+            (69, Target.PersonalHelper),
+            (78, Target.Deserialize),
+            (86, Target.ClientBuffer),
+            (130, Target.GetMemberCount),
+            (135, Target.GetMemberPointer),
+            (138, Target.SetMemories),
+            (142, Target.MegaEvolve),
+        ],
+        EntryReceive: 74,
+        EntryMega: 140,
+        ReceiveReference: 81);
+
     private static readonly Layout[] Layouts = [Current, Earlier];
+
+    private static bool IsWide(MegaAbilitySyncCodeAddresses code) => code is { WideAbilities: true };
+    private static Layout Newest(MegaAbilitySyncCodeAddresses code) => IsWide(code) ? Wide : Current;
+    /// <summary>Protocol a game with these addresses announces.</summary>
+    public static byte Protocol(MegaAbilitySyncCodeAddresses code) => IsWide(code) ? WideProtocolVersion : ProtocolVersion;
 
     // ---------------------------------------------------------------------------------------------------------
     // Protocol model: the same rules the routine applies, for the installer's checks and for simulations.
@@ -433,6 +505,26 @@ public static class MegaAbilitySyncPatch
             return true;
         }
 
+        // USUM Expansion: "bl store" to a routine that keeps the low byte at 0xC and the rest at 0x33, or, in earlier versions, the ninth
+        // bit in bit 4 of byte 0xD.
+        bool StoresNinthBit(uint at)
+        {
+            if (!Branch(at, 0xEB, out uint routine))
+                return false;
+            return Is(routine, [0xE5C0400C, 0xE1A04424, 0xE5C04033, 0xE12FFF1E]) ||
+                Is(routine, [0xE5C0400C, 0xE5D0100D, 0xE3C11010, 0xE3140C01, 0x13811010, 0xE5C0100D, 0xE12FFF1E]);
+        }
+
+        bool Is(uint at, uint[] expected)
+        {
+            for (int i = 0; i < expected.Length; i++)
+            {
+                if (!Word(at + (uint)i * 4, out uint word) || word != expected[i])
+                    return false;
+            }
+            return true;
+        }
+
         foreach (string name in new[] { ExportMegaEvolve, ExportSetTokuseiIndex, ExportGetTokuseiIndex, ExportGetMemories, ExportSetMemories })
         {
             if (!exports.ContainsKey(name))
@@ -459,7 +551,7 @@ public static class MegaAbilitySyncPatch
             !Word(index + 0x7C, out uint b) || b != 0xE1A01006 ||
             !Word(index + 0x80, out uint c) || c != 0xE8BD4070 ||
             !Branch(index + 0x84, 0xEA, out uint setTokuseiNo) ||
-            !Word(setTokuseiNo + 0x1C, out uint store) || store != 0xE5C0400C)
+            !Word(setTokuseiNo + 0x1C, out uint store) || !(store == 0xE5C0400C || StoresNinthBit(setTokuseiNo + 0x1C)))
         {
             error = "CoreParam::SetTokuseiIndex does not end in the expected Ability store in code.bin.";
             return false;
@@ -485,7 +577,7 @@ public static class MegaAbilitySyncPatch
             megaFormNo,
             exports[ExportGetTokuseiIndex],
             get,
-            setTokuseiNo);
+            setTokuseiNo) { WideAbilities = store != 0xE5C0400C };
 
         error = string.Empty;
         return true;
@@ -565,7 +657,7 @@ public static class MegaAbilitySyncPatch
             targets[target] = stub;
         }
 
-        return BuildPayload(offset, code, profile, targets, earlierFormat ? Earlier : Current);
+        return BuildPayload(offset, code, profile, targets, earlierFormat ? Earlier : Newest(code));
     }
 
     private static byte[] BuildPayload(
@@ -582,7 +674,7 @@ public static class MegaAbilitySyncPatch
             words[index] = Call(offset + (uint)index * 4, targets[target]);
 
         int literals = layout.Template.Length;
-        words[literals + LiteralMagic] = (uint)('M' | 'A' << 8 | 'S' << 16 | ProtocolVersion << 24);
+        words[literals + LiteralMagic] = (uint)('M' | 'A' << 8 | 'S' << 16 | (layout == Wide ? WideProtocolVersion : ProtocolVersion) << 24);
         words[literals + LiteralPacket] = PacketBytes;
         words[literals + LiteralNetDelta] = profile.NetLiteral - (offset + (uint)layout.ReceiveReference * 4 + 8);
         words[literals + LiteralEvolveManager] = code.EvolveManager;
@@ -651,7 +743,7 @@ public static class MegaAbilitySyncPatch
     {
         ArgumentNullException.ThrowIfNull(profile);
 
-        if (!TryReadLayout(cro, profile, out var targets, out string error))
+        if (!TryReadLayout(cro, profile, IsWide(code), out var targets, out string error))
             return new(MegaAbilitySyncState.Unsupported, null, [], error);
 
         var names = new (string Name, string Role, uint Site, Target Original)[]
@@ -691,7 +783,7 @@ public static class MegaAbilitySyncPatch
             uint start = 0;
             bool header = false;
 
-            foreach (var candidate in Layouts)
+            foreach (var candidate in IsWide(code) ? [Wide] : Layouts)
             {
                 uint at = destination - (uint)candidate.Entry(i) * 4;
                 if (!Fits(cro, at, 8) || BitConverter.ToUInt32(cro, (int)at) != HeaderMagic)
@@ -727,7 +819,7 @@ public static class MegaAbilitySyncPatch
 
             bases.Add(start);
 
-            if (layout == Current)
+            if (layout == Newest(code))
             {
                 own++;
                 sites.Add(new(name, role, PatchResourceState.OwnInstall, site, $"Llamada a la rutina instalada en 0x{start:X6}."));
@@ -795,18 +887,18 @@ public static class MegaAbilitySyncPatch
                 return false;
         }
 
-        if (!TryReadLayout(cro, profile, out var targets, out error))
+        if (!TryReadLayout(cro, profile, IsWide(code), out var targets, out error))
             return false;
 
         if (!CroPatchSession.TryCreate(cro, out var session, out error))
             return false;
 
-        if (!session.TryAllocateCode(GuardBytes + PayloadBytes, "mega-ability-sync", out var grant, out error))
+        if (!session.TryAllocateCode(GuardBytes + Newest(code).Bytes, "mega-ability-sync", out var grant, out error))
             return false;
 
         uint start = grant.Offset + GuardBytes;
-        byte[] block = new byte[GuardBytes + PayloadBytes];
-        BuildPayload(start, code, profile, targets, Current).CopyTo(block, GuardBytes);
+        byte[] block = new byte[GuardBytes + Newest(code).Bytes];
+        BuildPayload(start, code, profile, targets, Newest(code)).CopyTo(block, GuardBytes);
 
         if (!session.TryWriteCode(grant, block, out error))
             return false;
@@ -835,7 +927,7 @@ public static class MegaAbilitySyncPatch
             return false;
         }
 
-        if (!TryReadLayout(cro, profile, out var targets, out error))
+        if (!TryReadLayout(cro, profile, IsWide(code), out var targets, out error))
             return false;
 
         byte[] image = (byte[])cro.Clone();
@@ -857,7 +949,7 @@ public static class MegaAbilitySyncPatch
 
         uint[] sites = [profile.SizeSite, profile.SendSite, profile.ReceiveSite, profile.MegaSite];
         for (int i = 0; i < sites.Length; i++)
-            Write(image, sites[i], Call(sites[i], start + (uint)Current.Entry(i) * 4));
+            Write(image, sites[i], Call(sites[i], start + (uint)Newest(code).Entry(i) * 4));
 
         if (!CroSegmentExpander.TryUpdateHashes(image, out error))
             return false;
@@ -905,9 +997,9 @@ public static class MegaAbilitySyncPatch
             return false;
         }
 
-        int installedBytes = inspection.State == MegaAbilitySyncState.Installed ? Current.Bytes : Earlier.Bytes;
+        int installedBytes = inspection.State == MegaAbilitySyncState.Installed ? Newest(code).Bytes : Earlier.Bytes;
 
-        if (!TryReadLayout(cro, profile, out var targets, out error))
+        if (!TryReadLayout(cro, profile, IsWide(code), out var targets, out error))
             return false;
 
         byte[] image = (byte[])cro.Clone();
@@ -935,6 +1027,7 @@ public static class MegaAbilitySyncPatch
     private static bool TryReadLayout(
         byte[] cro,
         MegaAbilitySyncProfile profile,
+        bool wide,
         out Dictionary<Target, uint> targets,
         out string error)
     {
@@ -968,7 +1061,7 @@ public static class MegaAbilitySyncPatch
             targets[target] = stub;
         }
 
-        string dependency = profile.ComputeDependencySha256(cro);
+        string dependency = profile.ComputeDependencySha256(cro, wide);
         if (!string.Equals(dependency, profile.DependencySha256, StringComparison.OrdinalIgnoreCase))
         {
             error = "Las rutinas de combate de las que depende el parche no son las originales: otra revisión u otra modificación las cambió.";

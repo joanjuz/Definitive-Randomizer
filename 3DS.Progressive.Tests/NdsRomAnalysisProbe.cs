@@ -19,9 +19,18 @@ internal static class NdsRomAnalysisProbe
         foreach(var f in report.Files.GroupBy(f=>(f.State,f.What,Detail:f.State==AnalysisFileState.Partial?f.Detail:"")))Console.WriteLine($"  [{f.Key.State}] {f.Count()} × {f.Key.What} {f.Key.Detail} · {f.First().Path}");
         var now=DateTime.UtcNow;
         NdsProject Made(ProfileV2Document d,ulong master){var p=NdsProject.Open(clean,false);NdsProfiles.Apply(p,NdsProfiles.Plan(p,d,master));return p;}
-        var faithful=NdsAnalysisProfile.Faithful(a,report,"Copia fiel",now);Save(faithful,"fiel");
+        // A ROM with everything redrawn may not fit in one profile (the panel says it and lets parts be left out): then each part goes in its own.
+        var copies=new List<ProfileV2Document>();
+        try{copies.Add(NdsAnalysisProfile.Faithful(a,report,"Copia fiel",now));}
+        catch(ProfileV2Exception e)when(e.Message.Contains("límite",StringComparison.Ordinal))
+        {
+            Console.WriteLine("  Un solo perfil no cabe: "+e.Message[..Math.Min(90,e.Message.Length)]);
+            foreach(var p in report.Parts.Where(p=>p.Exact.Count>0))copies.Add(NdsAnalysisProfile.Faithful(a,report,"Copia fiel",now,new HashSet<string>{p.Key}));
+        }
+        for(int i=0;i<copies.Count;i++)Save(copies[i],"fiel"+(i==0?"":i));
         string rom=Path.Combine(output,"fiel.nds");
-        using(var made=Made(faithful,1)){foreach(var (key,wrong,all) in a.Compare(made))Check(wrong==0,$"Faithful_{key}: {all-wrong} de {all} valores iguales");made.Export(rom);}
+        NdsProject Copy(){var p=NdsProject.Open(clean,false);foreach(var d in copies)NdsProfiles.Apply(p,NdsProfiles.Plan(p,d,1));return p;}
+        using(var made=Copy()){foreach(var (key,wrong,all) in a.Compare(made))Check(wrong==0,$"Faithful_{key}: {all-wrong} de {all} valores iguales");made.Export(rom);}
         // The exported ROM, read again from the disk.
         using(var exported=NdsProject.Open(rom,true))
         {
@@ -34,12 +43,18 @@ internal static class NdsRomAnalysisProbe
         {
             // First what is proposed; then everything that can be drawn, as the user may choose.
             var choices=traits.ToDictionary(t=>t.Key,t=>all&&t.Rule is not null?TraitChoice.Randomize:t.Default);string tag=all?"All":"Default";
-            var d=NdsAnalysisProfile.Structure(a,report,traits,choices,"Misma estructura",now);Save(d,"estructura-"+tag.ToLowerInvariant());
+            ProfileV2Document d;
+            // As the user would: the largest parts are left out until the profile fits.
+            while(true)
+                try{d=NdsAnalysisProfile.Structure(a,report,traits,choices,"Misma estructura",now);break;}
+                catch(ProfileV2Exception e)when(e.Message.Contains("límite",StringComparison.Ordinal))
+                {string big=report.Parts.Where(p=>choices.GetValueOrDefault(p.Key,TraitChoice.Omit)!=TraitChoice.Omit).MaxBy(p=>p.Values)!.Key;choices[big]=TraitChoice.Omit;Console.WriteLine("  No cabe: se deja fuera "+big);}
+            Save(d,"estructura-"+tag.ToLowerInvariant());
             using var one=Made(d,1);
             var differ=a.Compare(one).ToDictionary(c=>c.Key,c=>c);
             foreach(var t in traits)if(choices[t.Key]==TraitChoice.Keep)Check(differ[t.Key].Wrong==0,$"{tag}_Kept_{t.Key} {differ[t.Key].Wrong}");else Check(differ[t.Key].Wrong>0,$"{tag}_Drawn_{t.Key} {differ[t.Key].Wrong} de {differ[t.Key].All}");
             foreach(var (key,wrong,n) in a.Compare(one,k=>k.Contains("Level",StringComparison.Ordinal)||k.Contains("Grass.L",StringComparison.Ordinal)||k.EndsWith("|Count",StringComparison.Ordinal)||k.EndsWith(".Method",StringComparison.Ordinal)||k.EndsWith(".Param",StringComparison.Ordinal)))
-                if(n>0)Check(wrong==0,$"{tag}_StructureStays_{key} {wrong} de {n}");
+                if(n>0&&choices.GetValueOrDefault(key)!=TraitChoice.Omit)Check(wrong==0,$"{tag}_StructureStays_{key} {wrong} de {n}");
             if(!all)continue;
             string Print(NdsProject p)=>string.Join(";",NdsRomAnalysis.Read(p,pk3DS.Core.NDS.NdsSection.Trainers).Values.Select(c=>c.Value));
             using var same=Made(d,1);Check(Print(one)==Print(same),"Structure_SameSeedSameRom");using var other=Made(d,2);Check(Print(one)!=Print(other),"Structure_NewSeedNewRom");

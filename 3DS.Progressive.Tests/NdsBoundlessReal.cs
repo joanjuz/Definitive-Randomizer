@@ -33,10 +33,19 @@ internal static class NdsBoundlessReal
             foreach(var property in typeof(NdsTweakOptions).GetProperties().Where(p=>p.PropertyType==typeof(bool)&&p.CanWrite))
             {
                 var options=new NdsTweakOptions{Seed=1};property.SetValue(options,true);string result;
-                try{result=project.PreviewTweaks(options).Result.Changes.Count+" cambios";}
+                try
+                {
+                    var made=project.PreviewTweaks(options).Result;result=made.Changes.Count+" cambios";
+                    foreach(var (id,bytes) in made.Overlays){using var original=NdsRom.Open(rom);result+=$" · overlay {id}: {original.ReadOverlay(id).Zip(bytes).Count(p=>p.First!=p.Second)} bytes";}
+                }
                 catch(Exception e)when(e is InvalidDataException or ArgumentException or NotSupportedException){result="no: "+e.Message;}
                 Console.WriteLine($"Ajuste {property.Name}: {result}");
+                if(property.Name is "RunWithoutRunningShoes" or "GuaranteedCatch" or "DisableLowHpMusic")check(result.StartsWith("1 cambios",StringComparison.Ordinal),"Boundless: "+property.Name+" finds its code");
             }
+            var doubles=project.PreviewTrainers("Combates dobles",new(1),new NdsTrainerOptions(1){MinTeamSize=2,DoubleChance=100}).Result;
+            using(var original=NdsRom.Open(rom))
+                check(doubles.Overlays.Keys.SequenceEqual([36])&&original.ReadOverlay(36).Zip(doubles.Overlays[36]).Count(p=>p.First!=p.Second) is >0 and <24,"Boundless: double battles change a few bytes of the field overlay");
+            check(project.Allows(Gen5Feature.Tutors)&&project.Allows(Gen5Feature.Doubles)&&project.Allows(Gen5Feature.Shops),"Boundless: tutors, double battles and shops are available");
             NdsMatrixProbe.Randomize(project,20261223);recipe=project.CaptureGlobal();project.Export(first);
         }
         using(var again=NdsProject.Open(rom,false)){again.ApplyGlobal((JsonObject)recipe.DeepClone(),newSeeds:false);again.Export(second);}
@@ -44,7 +53,8 @@ internal static class NdsBoundlessReal
         check(NdsMatrixProbe.Sha(rom)==source,"Boundless: the source ROM is unchanged");
         using(var made=NdsProject.Open(first,false))
         {
-            var after=before.Keys.ToDictionary(s=>s,s=>made.Read(s).ToArray());
+            // Once the starters, the tutors or the double battles change, their overlays are no longer the known ones, as in every other game.
+            var after=before.Keys.Where(s=>made.SectionProblem(s) is null).ToDictionary(s=>s,s=>made.Read(s).ToArray());check(before.Keys.Except(after.Keys).All(s=>s is NdsSection.Starters or NdsSection.Tutors or NdsSection.MoveLists),"Boundless: every other section opens again");
             Valid(made,after,"randomized",check);
             foreach(var section in new[]{NdsSection.Encounters,NdsSection.Trainers,NdsSection.Evolutions,NdsSection.Statics,NdsSection.Trades})
             {
@@ -65,7 +75,7 @@ internal static class NdsBoundlessReal
         string[] changed=[..old.Files.Where(f=>f.Path.Length>0&&!old.ReadFile(f.Path).AsSpan().SequenceEqual(now.ReadFile(f.Path))).Select(f=>f.Path)];
         Console.WriteLine("Archivos cambiados: "+string.Join(", ",changed));
         var paths=Gen5Profile.All.Single(p=>p.GameCode=="IMWE").Files.Values.Select(v=>v.Path).ToHashSet();
-        check(changed.All(p=>paths.Contains(p)||p=="overlay/0316"),"Boundless: only the tables of the profile and the starter overlay change");
+        check(changed.All(p=>paths.Contains(p)||p is "overlay/0316" or "overlay/0036"),"Boundless: only the tables of the profile and the overlays of the starters and the tutors change");
     }
 
     /// <summary><c>--nds-boundless-batch &lt;ROM&gt; &lt;carpeta nueva&gt;</c>: a profile of every randomizer and two Batches of two ROMs.</summary>
@@ -74,6 +84,36 @@ internal static class NdsBoundlessReal
         output=Path.GetFullPath(output);if(Directory.Exists(output))throw new IOException("Use a new output folder.");Directory.CreateDirectory(output);
         string source=NdsMatrixProbe.Sha(rom);using var project=NdsProject.Open(rom,false);NdsMatrixProbe.Randomize(project,20261223);
         NdsBoundlessChecks.Profiles(project,rom,output,check,reject);check(NdsMatrixProbe.Sha(rom)==source,"Boundless: the source ROM is unchanged");
+    }
+
+    /// <summary>
+    /// <c>--nds-boundless-officials &lt;ROM&gt; &lt;carpeta nueva&gt; &lt;OF-xx[,OF-xx…]&gt;</c>: each official profile adapted from White 2, alone and with each add-on, on a twin
+    /// of the project; the default selection is applied, exported and read again.
+    /// </summary>
+    internal static void Officials(string rom,string output,string[] keys,Action<bool,string> check)
+    {
+        output=Path.GetFullPath(output);if(Directory.Exists(output))throw new IOException("Use a new output folder.");Directory.CreateDirectory(output);
+        var catalog=OfficialCatalogResources.Current.Catalog??throw new InvalidDataException("No official catalog.");string source=NdsMatrixProbe.Sha(rom);
+        foreach(string key in keys)
+        {
+            using var project=NdsProject.Open(rom,false);var s=NdsProfiles.Select(catalog,key,"BB2",[]);const ulong master=20261224;
+            check(s.Document.Target.Family=="BB2"&&s.Warnings[0]==NdsProfiles.BoundlessNotice&&ProfileV2.Read(ProfileV2.Write(s.Document)).Id==s.Document.Id,key+": a document of its own for Boundless");
+            foreach(var addon in s.Profile.Addons.Where(a=>a.Families.Contains("W2")))
+            {
+                var with=NdsProfiles.Select(catalog,key,"BB2",[addon.Key]);var made=NdsProfiles.Plan(project,with.Document,master,with.Selection);
+                check(made.Changes>0&&with.Addons.SequenceEqual([addon.Key]),$"{key} + {addon.Key}: {made.Operations} operations, {made.Changes} changes");
+            }
+            var plan=NdsProfiles.Plan(project,s.Document,master,s.Selection);
+            check(plan.Recipe.ToJsonString()==NdsProfiles.Plan(project,s.Document,master,s.Selection).Recipe.ToJsonString(),key+": the same master gives the same recipe");
+            NdsProfiles.Apply(project,plan);string path=Path.Combine(output,key+".nds");project.Export(path);
+            using(var again=NdsProject.Open(path,false))
+            {
+                var sections=Enum.GetValues<NdsSection>().Where(x=>again.SectionProblem(x) is null).ToDictionary(x=>x,x=>again.Read(x).ToArray());
+                Valid(again,sections.Where(x=>x.Value.Length>0).ToDictionary(),key,check);
+            }
+            File.Delete(path);
+        }
+        check(NdsMatrixProbe.Sha(rom)==source,"Boundless: the source ROM is unchanged");
     }
 
     private static void Valid(NdsProject project,IReadOnlyDictionary<NdsSection,NdsCell[]> cells,string label,Action<bool,string> check)

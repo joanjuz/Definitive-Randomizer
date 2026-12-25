@@ -85,6 +85,10 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
     public int TutorCount { get; init; }
     public int TutorOffset { get; init; }
     public int TutorStride { get; init; } = 12;
+    /// <summary>Why the type chart cannot be changed, or null.</summary>
+    public string? TypeChartProblem { get; init; }
+    /// <summary>The shop NARC has more lists after those of the game: each one ends in 0xFFFF and is followed by the price of every place, 0 for the usual one.</summary>
+    public bool AddedShops { get; init; }
     public IReadOnlyList<int> ShopItemOffsets { get; init; } = [];
     /// <summary>Items per shop list; in the shop NARC each file holds exactly one list.</summary>
     public IReadOnlyList<int> ShopItemSizes { get; init; } = [2, 2, 3, 4, 4, 6, 7, 7, 8, 8, 8, 8, 8, 9, 9, 9, 11, 11, 11, 11, 14, 16, 16, 17, 18, 19];
@@ -133,10 +137,17 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
             32 => "Nivel de día", 33 => "Nivel de noche", 35 => "Nivel con lluvia", 36 => "Amistad alta de día", 37 => "Amistad alta de noche", 39 => "Amistad alta",
             44 => "Usar objeto (otra forma)", _ => "Método " + m + " del romhack",
         })],
-        // Version 1.0.9: the starter script of White 2, twelve bytes later. The cry and Pickup overlays keep the same tables; the rest of its code is
-        // its own, so nothing else is patched. In another version these two stop matching and their options are turned off.
+        // Version 1.0.9: the starter script of White 2, twelve bytes later. Its overlays are those of Black 2 with calls sent to code of its own.
+        // The routines changed here (doubles, running, catching, low-HP music) are instruction by instruction those of White 2 and are still
+        // called, and the tutor list is the same one entry later. In another version the CRC32 stops matching and the options are turned off.
         StarterOffsets = white2.StarterOffsets.Select(p => (IReadOnlyList<(int, int)>)p.Select(at => (at.File, at.Offset + 12)).ToArray()).ToArray(),
-        StarterCryOverlayCrc32 = 0xD4756D45, PickupOverlayCrc32 = 0x4CB7622C, FieldOverlayCrc32 = 0, BattleOverlayCrc32 = 0, LowHpOverlayCrc32 = 0,
+        StarterCryOverlayCrc32 = 0xD4756D45, PickupOverlayCrc32 = 0x4CB7622C, FieldOverlayCrc32 = 0x6A53D6CE, BattleOverlayCrc32 = 0x3C82042B, LowHpOverlayCrc32 = 0xBA6538B6,
+        TutorOffset = white2.TutorOffset + 12,
+        // Its chart, 18×18 with Fairy, is in the ARM9; the one of the battle overlay is no longer read.
+        TypeChartProblem = "Boundless Black 2 ya usa una tabla de tipos propia, con Hada, dentro del ARM9, que en estos juegos no se modifica",
+        // Files 80-102 are the shops it adds. Only its marts and the vitamin and herb shops are ordinary: the others sell machines, Mega Stones or
+        // items with a price of their own, or are the general store of a town.
+        AddedShops = true, FixedShops = [.. white2.FixedShops, 80, 81, 82, 83, 85, 86, 88, 89, 96, 97, 98, 100, 101, 102],
     };
 
     public static IReadOnlyList<Gen5Profile> All { get; } = [.. Originals(), Boundless(Originals()[^1])];
@@ -497,15 +508,29 @@ public sealed class Gen5Data
         return items;
     }
 
+    private static IReadOnlyList<int> AddedShop(byte[] file)
+    {
+        var items = new List<int>();
+        for (int at = 0; at + 2 <= file.Length; at += 2)
+        {
+            int item = BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan(at));
+            if (item == 0xFFFF)
+                return items;
+            items.Add(item);
+        }
+        return file.Length == 0 ? items : throw new InvalidDataException("Una tienda añadida por el romhack no tiene fin de lista.");
+    }
+
     /// <summary>Every shop list with its items, from the shop overlay (Black/White) or the shop NARC (sequels).</summary>
     public IReadOnlyList<IReadOnlyList<int>> Shops()
     {
         if (Profile.ShopOverlay < 0)
         {
             var files = Narc(Gen5Profile.ShopItems).Files;
-            return Profile.ShopItemSizes.Select((size, shop) => shop >= files.Count || files[shop].Length != size * 2
+            var shops = Profile.ShopItemSizes.Select((size, shop) => shop >= files.Count || files[shop].Length != size * 2
                 ? throw new InvalidDataException($"La tienda {shop} no tiene {size} objetos.")
                 : (IReadOnlyList<int>)Enumerable.Range(0, size).Select(i => (int)BinaryPrimitives.ReadUInt16LittleEndian(files[shop].AsSpan(i * 2))).ToArray()).ToArray();
+            return Profile.AddedShops ? [.. shops, .. files.Skip(shops.Length).Select(AddedShop)] : shops;
         }
         byte[] overlay = ShopOverlay();
         return Profile.ShopItemOffsets.Select((offset, shop) => (IReadOnlyList<int>)Enumerable.Range(0, Profile.ShopItemSizes[shop])

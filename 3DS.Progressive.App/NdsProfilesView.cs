@@ -102,7 +102,7 @@ internal sealed class NdsProfilesView:UserControl
     internal static IReadOnlyList<OfficialSelection> OfficialsOf(OfficialCatalogState state,string game)
     {
         var list=new List<OfficialSelection>();
-        if(state.Catalog is {} catalog)foreach(var p in catalog.Manifest.Profiles.Where(p=>p.Families.Any(f=>f.Family==game)))try{list.Add(NdsProfiles.Select(catalog,p.Key,game,[]));}catch(OfficialCatalogException){}
+        if(state.Catalog is {} catalog)foreach(var p in catalog.Manifest.Profiles.Where(p=>p.Families.Any(f=>f.Family==NdsProfiles.OfficialFamily(game))))try{list.Add(NdsProfiles.Select(catalog,p.Key,game,[]));}catch(OfficialCatalogException){}
         return list;
     }
     internal static ListBoxItem OfficialItem(OfficialSelection s)

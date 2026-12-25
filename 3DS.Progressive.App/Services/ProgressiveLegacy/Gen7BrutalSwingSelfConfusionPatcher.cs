@@ -263,7 +263,7 @@ internal static class Gen7BrutalSwingSelfConfusionPatcher
         if (matches == 0)
         {
             if (count != StockMoveCount ||
-                table != StockMoveTable)
+                table != StockMoveTable + LegacyCroLayout.Shift(data))
             {
                 return false;
             }

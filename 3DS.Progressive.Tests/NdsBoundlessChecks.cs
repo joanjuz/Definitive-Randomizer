@@ -2,6 +2,8 @@ using System.Buffers.Binary;
 using System.IO;
 using System.Text.Json.Nodes;
 using pk3DS.Core.NDS;
+using ThreeDS.Progressive;
+using ThreeDS.Progressive.Services;
 using ThreeDS.Progressive.Services.Nds;
 
 /// <summary>Boundless Black 2 with a synthetic ROM: species ids of its own, abilities above 255, targets with a form, static encounters found by command.</summary>
@@ -20,6 +22,24 @@ internal static class NdsBoundlessChecks
         check(NdsSpeciesSet.Gen5.All.SequenceEqual(Enumerable.Range(1,649))&&NdsSpeciesSet.Gen4.All.SequenceEqual(Enumerable.Range(1,493)),"Boundless_OriginalGamesKeepTheirSpecies");
         check(Gen5Profile.All.Where(p=>p.GameCode!="IMWE").All(p=>!p.Hack&&!p.EnlargedLists&&p.AbilityHighOffset<0&&p.ExtraEvolutionMethods.Count==0&&p.GraphicsOf(649)==649*20),"Boundless_OriginalProfilesCarryNothingOfIt");
 
+        // The compressors of the hack pad the footer of an overlay past the usual eleven bytes; the console skips what the footer says.
+        byte[] plain=[..Enumerable.Range(0,4096).Select(i=>(byte)(i%64<48?i%7:i*31>>3))],packed=pk3DS.Core.CTR.BLZCoder.Compress(plain);
+        int footer=packed[^5],encoded=BinaryPrimitives.ReadInt32LittleEndian(packed.AsSpan(packed.Length-8))&0xFFFFFF,extra=BinaryPrimitives.ReadInt32LittleEndian(packed.AsSpan(packed.Length-4));const int pad=16;
+        byte[] padded=[..packed.AsSpan(0,packed.Length-8),..new byte[pad],..new byte[8]];
+        BinaryPrimitives.WriteInt32LittleEndian(padded.AsSpan(padded.Length-8),encoded+pad|footer+pad<<24);BinaryPrimitives.WriteInt32LittleEndian(padded.AsSpan(padded.Length-4),extra-pad);
+        check(pk3DS.Core.CTR.BLZCoder.Decompress(packed).AsSpan().SequenceEqual(plain)&&pk3DS.Core.CTR.BLZCoder.Decompress(padded).AsSpan().SequenceEqual(plain),"Boundless_AnOverlayWithAPaddedFooterIsRead");
+
+        var catalog=OfficialCatalogResources.Current.Catalog!;var officials=NdsProfilesView.OfficialsOf(OfficialCatalogResources.Current,"BB2");
+        check(officials.Count==10&&officials.All(s=>s.Document.Target.Family=="BB2"&&s.Warnings[0]==NdsProfiles.BoundlessNotice&&s.Selection.Count>0
+            &&s.Document.Operations.All(o=>o.Config["parameters"]?["Options"]?["TypeChart"]?.GetValue<string>() is null or "Keep")&&s.Selection.All(i=>s.Document.Operations.Any(o=>o.Id==i))),"Boundless_EveryOfficialProfileIsAdaptedWithoutTheTypeChart");
+        foreach(var s in officials)
+        {
+            var white=NdsProfiles.Select(catalog,s.Profile.Key,"W2",[]);
+            check(white.Document.Id!=s.Document.Id&&white.Document.Target.Family=="W2"&&!white.Warnings.Contains(NdsProfiles.BoundlessNotice)&&ProfileV2.Read(ProfileV2.Write(s.Document)).Integrity==s.Document.Integrity,"Boundless_"+s.Profile.Key+"_IsItsOwnDocument");
+            foreach(var addon in s.Profile.Addons.Where(a=>a.Families.Contains("W2")))
+                check(NdsProfiles.Select(catalog,s.Profile.Key,"BB2",[addon.Key]).Selection.Count>0,"Boundless_"+s.Profile.Key+"_Accepts_"+addon.Key);
+        }
+
         string temp=Directory.CreateTempSubdirectory("boundless").FullName;
         try
         {
@@ -30,6 +50,15 @@ internal static class NdsBoundlessChecks
             using var project=NdsProject.Open(rom,false);
             check(project.IsRomhack&&project.Identity.Profile.GameCode=="IMWE"&&project.Species.Max==1085,"Boundless_OpensAsARomhackWithoutAsking");
             check(!project.Allows(Gen5Feature.Tutors)&&!project.Allows(Gen5Feature.Doubles)&&!project.Allows(Gen5Feature.Starters),"Boundless_CodeThatIsNotTheExpectedOneTurnsItsOptionsOff");
+
+            string? refusal=null;try{project.PreviewTweaks(new(){Seed=1,TypeChart=NdsTypeChartMode.Inverse});}catch(NotSupportedException e){refusal=e.Message;}
+            check(refusal?.Contains("ARM9",StringComparison.Ordinal)==true,"Boundless_TheTypeChartInTheArm9IsRefused");
+            var shops=project.Read(NdsSection.Shops);
+            check(shops.Where(c=>c.Entry==84).Select(c=>c.Value).SequenceEqual([46,47,49])&&shops.Where(c=>c.Entry==80).All(c=>c.EntryName.EndsWith("fija",StringComparison.Ordinal))&&!shops.Any(c=>c.Entry is >=32 and <80),"Boundless_AddedShopsEndAtTheirMark");
+            var stocked=project.PreviewRandom("Tiendas",new(5){Shops=Gen5ItemMode.Random}).Result;var stock=Narc.Read(stocked.Files.Values.Single()).Files;
+            check(stock[80].AsSpan().SequenceEqual(AddedShop([770,771],[30000,100000]))&&!stock[84].AsSpan().SequenceEqual(AddedShop([46,47,49],[0,0,0]))&&stock[84].AsSpan(6).SequenceEqual(AddedShop([46,47,49],[0,0,0]).AsSpan(6)),"Boundless_RandomShopsKeepSpecialPricesAndMarks");
+            var ranked=project.PreviewRandom("Entrenadores",new(9){Trainers=Gen5SpeciesMode.ProgressiveBst}).Result;
+            check(ranked.Changes.Count>0,"Boundless_AProgressiveDrawTakesLevelsPast100");
 
             int Value(NdsSection s,string local,int entry)=>project.Read(s).Single(c=>c.Entry==entry&&c.Local==local).Value;
             string[] slots=[..project.Read(NdsSection.Pokemon).Where(c=>c.Entry==1&&c.Kind==NdsValueKind.Ability).Select(c=>c.Local)];
@@ -85,6 +114,8 @@ internal static class NdsBoundlessChecks
     // Cry and two battles with the same species; a gift with form 7; an egg; then a battle command with an unused row, which is not one.
     private static byte[] StaticScript()=>U16(0xAB,710,0, 0x174,710,75,1,0x177, 0x174,710,60,1,0x28, 0,0,0x10C,0x8010,25,7,5, 0x10F,0x8010,1084,0, 0x174,700,50,1,0x177,2);
 
+    private static byte[] AddedShop(int[] items,int[] prices){var list=U16([..items,0xFFFF]).ToList();if(list.Count%4!=0)list.AddRange([0,0]);return [..list,..prices.SelectMany(BitConverter.GetBytes)];}
+
     private static byte[] Rom(bool swapAnchor=false)
     {
         static byte[] Narc(IEnumerable<byte[]> files)=>NdsGen5RandomizerChecks.BuildNarc(files.ToArray());
@@ -120,8 +151,9 @@ internal static class NdsBoundlessChecks
         Put(Gen5Profile.Trades,[NdsGen5RandomizerChecks.Trade(108,4,0x4C,0x5C,25,100,1)]);
         // One more team than trainers, as in the romhack.
         Put(Gen5Profile.TrainerData,[new byte[20],header(0,1),header(0,1)]);
-        Put(Gen5Profile.TrainerPokemon,[[],[..U16(0,12,710,0)],[..U16(0,15,20,0)],[..U16(0,15,21,0)]]);
+        Put(Gen5Profile.TrainerPokemon,[[],[..U16(0,12,710,0)],[..U16(0,103,20,0)],[..U16(0,15,21,0)]]);
         Put(Gen5Profile.TrainerTextBoxes,[new byte[8]]);Put(Gen5Profile.WildPokemon,[wild]);
+        Put(Gen5Profile.ShopItems,Enumerable.Range(0,85).Select(i=>i<32?U16([..Enumerable.Range(0,profile.ShopItemSizes[i]).Select(k=>4+k)]):i switch{80=>AddedShop([770,771],[30000,100000]),84=>AddedShop([46,47,49],[0,0,0]),>80=>AddedShop([4,17],[0,0]),_=>[]}));
         return NdsGen5RandomizerChecks.BuildRom(files,"IMWE");
     }
 

@@ -400,9 +400,7 @@ public static partial class LevelCapPatch
             return false;
         }
 
-        long at =
-            blockOffset +
-            prologueSize;
+        long at = TableStart(cro, blockOffset, prologueSize);
 
         var entries =
             new List<LevelCapEntry>();
@@ -1030,8 +1028,64 @@ public static partial class LevelCapPatch
             $"{block.Length} bytes; EXP gain now asks the player level cap");
     }
 
+    // USUM Expansion: the room of .text is shared with other routines, so the table goes in read-only data and word 11 loads its address
+    // (ldr r5, [pc, #0x7C]) from a literal after the routine instead of computing it.
+    private const int TableWord = 11, TableLiteral = PrologueSize;
+    private const uint LoadTable = 0xE59F507C;
+
+    private static bool HasSeparateTable(byte[] bin, uint at) =>
+        TryReadWord(bin, at + (TableWord * 4), out uint word) && word == LoadTable &&
+        TryReadWord(bin, at + TableLiteral, out uint table) && table >= UsumExpansionCode.Data && table < UsumExpansionCode.DataEnd;
+
+    private static long TableStart(byte[] bin, uint at, int prologueSize) =>
+        HasSeparateTable(bin, at) ? BitConverter.ToUInt32(bin, (int)at + TableLiteral) - UsumExpansionCode.CodeBase : (long)at + prologueSize;
+
+    private static LevelCapSite InstallCandyExpanded(byte[] code, byte[] block)
+    {
+        const uint at = UsumExpansionCode.Caps - UsumExpansionCode.CodeBase, data = UsumExpansionCode.Data - UsumExpansionCode.CodeBase;
+        LevelCapSite Fail(string why) => new("code.bin", false, false, 0, CandyHook, why);
+
+        LevelCapHookState state = GetCandyState(code, out uint existing);
+        if (state != LevelCapHookState.Stock && state != LevelCapHookState.Applied)
+            return Fail("hook is neither stock nor this level-cap patch - this is not a supported USUM Expansion code.bin state");
+        byte[] result = (byte[])code.Clone();
+        if (state == LevelCapHookState.Applied)
+        {
+            if (!TryGetInstalledBlockLength(code, existing, out int length))
+                return Fail("the existing level-cap routine was found, but its table terminator is invalid");
+            if (HasSeparateTable(code, existing))
+            {
+                Array.Clear(result, (int)existing, PrologueSize + 4);
+                Array.Clear(result, (int)TableStart(code, existing, PrologueSize), length - PrologueSize);
+            }
+            else
+            {
+                Array.Clear(result, (int)existing, length);
+            }
+        }
+
+        byte[] routine = [.. block.AsSpan(0, PrologueSize), .. BitConverter.GetBytes((uint)UsumExpansionCode.Data)];
+        WriteWord(routine, TableWord * 4, LoadTable);
+        byte[] table = block[PrologueSize..];
+        if (table.Length > UsumExpansionCode.DataEnd - UsumExpansionCode.Data)
+            return Fail("the table does not fit in the read-only page");
+        if (result.AsSpan((int)at, routine.Length).IndexOfAnyExcept((byte)0) >= 0 || result.AsSpan((int)data, table.Length).IndexOfAnyExcept((byte)0) >= 0)
+            return Fail("the room left by USUM Expansion is already in use");
+        routine.CopyTo(result, (int)at);
+        table.CopyTo(result, (int)data);
+        WriteWord(result, CandyHook + 8, BranchLink(CandyHook + 8, at + EntryCandy));
+        bool changed = !result.AsSpan().SequenceEqual(code);
+        result.CopyTo(code, 0);
+        return new("code.bin", true, changed, at, CandyHook + 8, changed
+            ? $"{routine.Length + table.Length} bytes; Rare Candy now asks the player level cap (USUM Expansion)"
+            : "Rare Candy already uses this Player Level Caps table");
+    }
+
     private static LevelCapSite InstallCandy(byte[] code, byte[] block)
     {
+        if (UsumExpansionCode.Present(code))
+            return InstallCandyExpanded(code, block);
+
         LevelCapHookState state = GetCandyState(code, out uint existing);
         if (state == LevelCapHookState.Applied)
         {
@@ -1252,9 +1306,7 @@ public static partial class LevelCapPatch
             return false;
         }
 
-        long tableStart =
-            (long)at +
-            prologueSize;
+        long tableStart = TableStart(bin, at, prologueSize);
 
         if (tableStart < 0 ||
             tableStart + entrySize > bin.Length)
@@ -1543,7 +1595,8 @@ public static partial class LevelCapPatch
             if (BitConverter.ToUInt32(
                     bin,
                     checked((int)at) +
-                    (i * 4)) != Routine[i])
+                    (i * 4)) != Routine[i] &&
+                !(i == TableWord && HasSeparateTable(bin, at)))
             {
                 return false;
             }

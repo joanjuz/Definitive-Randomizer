@@ -320,24 +320,25 @@ internal sealed class OfficialCatalog
 
     // ---- selection -------------------------------------------------------------------------------------------------
 
-    /// <summary>What an official profile leaves out in a game enlarged with USUM Expansion.</summary>
-    internal const string ExpandedNotice="USUM Expansion (beta): añade las generaciones 8 y 9 y no instala Mega Ability Sync, el recordador de movimientos ni los intercambios que aceptan cualquier Pokémon, que no son compatibles con el mod.";
-    /// <summary>What the Expansion does not admit: it stores abilities in nine bits and keeps its own code where the relearner and the trade wrapper go.</summary>
-    private static readonly string[] NotInExpansion=["patch.mega-ability-sync","patch.move-relearner","trades.accept-any"];
+    /// <summary>What changes in an official profile for a game enlarged with USUM Expansion.</summary>
+    internal const string ExpandedNotice="USUM Expansion (beta): añade las generaciones 8 y 9. El resto del perfil se aplica entero.";
+    /// <summary>Operations the Expansion does not admit. None at present.</summary>
+    private static readonly string[] NotInExpansion=[];
     /// <summary>
     /// Installers whose recorded preconditions are hashes of the original texts, items and CRO, which the mod replaces. Each one checks by
     /// itself every signature and free area it needs before writing, so only the recorded hashes leave.
     /// </summary>
-    private static readonly string[] SelfChecked=["patch.persistent-items","patch.nature-mints","patch.rare-candy","patch.player-level-caps"];
+    private static readonly string[] SelfChecked=["patch.persistent-items","patch.nature-mints","patch.rare-candy","patch.player-level-caps",
+        "patch.mega-ability-sync","patch.move-relearner","trades.accept-any"];
     /// <summary>
     /// Whether an operation adapted by <see cref="ForExpansion"/> relies on the checks of its installer instead of recorded hashes: only those
-    /// four types, only for an enlarged game, and only when it declares no precondition at all. The report records the bytes it found.
+    /// types, only for an enlarged game, and only when it declares no precondition at all. The report records the bytes it found.
     /// </summary>
     internal static bool InstallerChecks(ProfileV2Operation o)=>ProfilePortable.Unconditional(o)||
         o.Preconditions.Length==0&&SelfChecked.Contains(o.Type)&&o.Requires.Contains(GameProjectSession.ExpandedSpeciesCapability);
     /// <summary>
     /// The selection for a game enlarged with USUM Expansion. The mod keeps the trainers, encounters and statics of the game, so the measured
-    /// levels and caps hold; only what the mod does not admit leaves and the generations 8 and 9 join wherever the profile draws species by
+    /// levels and caps hold; what the mod does not admit (<see cref="NotInExpansion"/>) leaves and the generations 8 and 9 join wherever the profile draws species by
     /// generation. Operations keep their identities. The document gets its own identity and hash: saved, it is a user profile.
     /// </summary>
     internal static OfficialSelection ForExpansion(OfficialSelection s)
