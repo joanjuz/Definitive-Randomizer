@@ -11,7 +11,7 @@ public partial class MainWindow
     /// <param name="leaveConfirmed">The universal "Abrir proyecto" already settled the visible workspace.</param>
     internal void ShowNdsWorkspace(bool leaveConfirmed)
     {
-        if(_closed||UiProgress.IsInteractionBlocked||_switchWorkspace?.Busy==true||_ndsWorkspace?.Busy==true)return;
+        if(_closed||UiProgress.IsInteractionBlocked||_switchWorkspace?.Busy==true||_ndsWorkspace?.Busy==true||BdspWorkspace?.Busy==true)return;
         if(!leaveConfirmed&&SwitchHost.Visibility==Visibility.Visible&&SwitchHost.Content is SwitchWorkspaceView current&&!current.CanLeave())return;
         if(_ndsWorkspace is null){_ndsWorkspace=new NdsWorkspaceView(this);_ndsWorkspace.ContextChanged+=RefreshNdsHeader;_ndsWorkspace.OpenRequested=path=>OpenPathAsync(path);}
         HomeHost.Visibility=Visibility.Collapsed;EditorShell.Visibility=Visibility.Collapsed;

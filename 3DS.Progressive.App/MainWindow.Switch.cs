@@ -23,7 +23,7 @@ public partial class MainWindow
     }
     private void OpenSwitchPrototype()
     {
-        if(_closed||UiProgress.IsInteractionBlocked)return;
+        if(_closed||UiProgress.IsInteractionBlocked||BdspWorkspace?.Busy==true)return;
         if(_switchWorkspace is null){_switchWorkspace=new SwitchWorkspaceView(this,()=>Home_Click(BrandHomeButton,new RoutedEventArgs()));_switchWorkspace.ContextChanged+=RefreshSwitchHeader;}
         HomeHost.Visibility=Visibility.Collapsed;EditorShell.Visibility=Visibility.Collapsed;
         SwitchHost.Content=_switchWorkspace;SwitchHost.Visibility=Visibility.Visible;

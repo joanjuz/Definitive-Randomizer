@@ -10,7 +10,7 @@ namespace ThreeDS.Progressive.Services.ProjectDetection;
 
 internal enum DetectedPlatform { None, NintendoDS, Nintendo3DS, NintendoSwitch }
 
-internal enum DetectedKind { None, DsRom, DsEventCheckpoint, Extracted3dsFolder, SwitchExtraction, DsProject }
+internal enum DetectedKind { None, DsRom, DsEventCheckpoint, Extracted3dsFolder, SwitchExtraction, DsProject, BdspExtraction }
 
 /// <summary>
 /// Outcome classes of the detector. Only <see cref="Compatible"/> is a candidate: the engine of the platform still verifies everything
@@ -224,6 +224,7 @@ internal static class ProjectDetector
 
     private static ProjectDetection DetectFolder(string root)
     {
+        if (pk3DS.Core.BDSP.BdspProject.LooksLike(root)) return DetectBdsp(root);
         var folders = Directory.GetDirectories(root);
         // The same rules GameProjectSession.Open uses to find the two halves of an extracted 3DS game.
         string? romfs3ds = folders.FirstOrDefault(x => Path.GetFileName(x).Contains("rom", StringComparison.OrdinalIgnoreCase) && Directory.Exists(Path.Combine(x, "a")));
@@ -285,6 +286,22 @@ internal static class ProjectDetector
         }
         return Result(DetectionStatus.Compatible, root, $"Extracción descifrada de 3DS: {game}.", DetectedPlatform.Nintendo3DS, DetectedKind.Extracted3dsFolder, game,
             evidence.Append("El motor 3DS carga los catálogos, comprueba guardados interrumpidos y valida el proyecto al abrir."));
+    }
+
+    /// <summary>Brilliant Diamond and Shining Pearl: the engine itself identifies the executable and checks that the data are the original ones.</summary>
+    private static ProjectDetection DetectBdsp(string root)
+    {
+        try
+        {
+            var game = pk3DS.Core.BDSP.BdspProject.Open(root).Game;
+            return Result(DetectionStatus.Compatible, root, $"Extracción de {game.Name} 1.3.0.", DetectedPlatform.NintendoSwitch, DetectedKind.BdspExtraction, game.Name,
+                [$"Title ID {game.TitleId}", $"Build ID {game.BuildId}", "Archivos de datos originales comprobados."]);
+        }
+        catch (InvalidDataException ex)
+        {
+            return Result(Directory.GetDirectories(root).Any(d => Path.GetFileName(d).Equals("exefs", StringComparison.OrdinalIgnoreCase)) ? DetectionStatus.Unsupported : DetectionStatus.Incomplete, root,
+                "Parece Diamante Brillante o Perla Reluciente, pero no se puede abrir. " + ex.Message, DetectedPlatform.NintendoSwitch, DetectedKind.BdspExtraction);
+        }
     }
 
     private static ProjectDetection DetectSwitch(string root, bool personal)

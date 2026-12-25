@@ -68,6 +68,15 @@ Solo la versión **1.3.2** de cada juego. Espada y Escudo tienen perfiles, runti
 | **Espada 1.3.2** | Diez editores de datos, entrenadores, encuentros, objetos, tiendas, movimientos/Level Up/evoluciones, MT/TR/tutores, Global/Batch de mods, runtime propio (encuentros, level caps, EXP) | Sí (`--swsh-*`) | Sí (extracción del propietario) | Sí, en **Ryujinx** (propietario) |
 | **Escudo 1.3.2** | Igual, con su propio perfil y runtime | Sí | Sí | Sí, en **Ryujinx**: las opciones de 0.9.0-preview.1 |
 
+### Diamante Brillante y Perla Reluciente (beta)
+
+Solo la versión **1.3.0** de cada juego, sin mods. La aplicación genera un mod de datos con las opciones y la semilla elegidas ([SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md](SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md)).
+
+| Juego | Implementado | Automático | Archivos reales | En juego |
+|---|---|---|---|---|
+| **Diamante Brillante 1.3.0** | Randomizador de encuentros, Subsuelo, entrenadores, iniciales, fijos, regalos, Pokémon, movimientos, MT, objetos y tiendas. Sin edición a mano, perfiles ni Batch | Sí (`--bdsp-*`) | Sí | No |
+| **Perla Reluciente 1.3.0** | Igual | Sí | Sí | No |
+
 Qué **no** se acredita en Switch:
 
 - **Consola real / hardware ni Atmosphère.** No se declaran validados.

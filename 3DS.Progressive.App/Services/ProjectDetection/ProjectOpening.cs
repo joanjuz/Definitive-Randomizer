@@ -198,6 +198,11 @@ internal sealed class ProjectOpenCoordinator
                 var session = GameProjectSession.Open(detection.Path, options.RecoverInterrupted3ds);
                 return new(DetectedPlatform.Nintendo3DS, detection, session, session.GameName);
             }
+            case DetectedPlatform.NintendoSwitch when detection.Kind == DetectedKind.BdspExtraction:
+            {
+                var project = pk3DS.Core.BDSP.BdspProject.Open(detection.Path);
+                return new(DetectedPlatform.NintendoSwitch, detection, new MainWindow.BdspOpening(project, pk3DS.Core.BDSP.BdspRandomizer.SpeciesNames(project)), project.Game.Name);
+            }
             case DetectedPlatform.NintendoSwitch:
             {
                 var project = SwordShieldProject.Open(detection.Path);

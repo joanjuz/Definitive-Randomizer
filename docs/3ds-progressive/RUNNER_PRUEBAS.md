@@ -666,6 +666,11 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--nds-gen5-w2-probe` | exactamente 2 |  |
 | `--mod-audit-apply` | ROM DS o copia 3DS, salida nueva, plan JSON y semilla |  |
 | `--mod-audit-options` | ROM DS o copia 3DS, salida nueva, secciones y opciones fijadas |  |
+| `--bdsp-only` | — | sí |
+| `--bdsp-ui-only` | — | sí |
+| `--bdsp-probe` | Extracción 1.3.0 de Diamante Brillante o Perla Reluciente, carpeta nueva y semilla |  |
+| `--bdsp-options-probe` | La misma extracción y `1` o `2` (mitad de las opciones) |  |
+| `--bdsp-ui-probe` | La misma extracción y carpeta nueva |  |
 | `--nds-sister-only` | — | sí |
 | `--nds-sister-probe` | Carpeta nueva y ROM de Perla, SoulSilver o Negro 2 |  |
 | `--nds-boundless-only` | — | sí |

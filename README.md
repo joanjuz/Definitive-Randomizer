@@ -27,6 +27,7 @@ Features in the preview move to a free stable release once they have enough evid
 | Nintendo 3DS | X / Y, Omega Ruby / Alpha Sapphire, Sun / Moon, Ultra Sun / Ultra Moon | An already **decrypted** extraction (the app does not decrypt games) | Rebuilt game files |
 | Nintendo DS | Diamond (USA), Pearl (Europe), Platinum (USA), HeartGold (USA), SoulSilver (Spain), Black, White (Spain), Black 2 (Spain), White 2 (USA/EUR) — exact original ROMs | The `.nds` ROM | A **new** ROM; the original is never modified |
 | Nintendo Switch | Sword and Shield, game version **1.3.2** only | An extraction of the game | A mod in Ryujinx format |
+| Nintendo Switch | Brilliant Diamond and Shining Pearl, game version **1.3.0** only (beta, not tested in-game yet) | An extraction of the game | A mod for Ryujinx or Atmosphère |
 
 Other games, regions and revisions are rejected instead of being edited blindly. A DS romhack mode is available in beta.
 

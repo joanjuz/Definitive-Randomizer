@@ -257,6 +257,7 @@ public partial class MainWindow : Window
     private async void OpenProjectByPlatform_Click(object sender, RoutedEventArgs e)
     {
         if(NdsVisible){await _ndsWorkspace!.OpenAsync();RefreshNdsHeader();return;}
+        if(BdspVisible){OpenUniversalProject();return;}
         if(SwitchHost.Visibility==Visibility.Visible&&_switchWorkspace is not null){await _switchWorkspace.OpenAsync();return;}
         if (_closed||UiProgress.IsInteractionBlocked||!ConfirmDiscard() || !ConfirmAuxiliaryLeave())
             return;
@@ -657,7 +658,7 @@ public partial class MainWindow : Window
         await OpenSectionAsync("RestoreSelected");
         KeepStatus("Archivos seleccionados restaurados, verificados y registrados en el historial.");
     }
-    private async void Rebuild_Click(object sender,RoutedEventArgs e){if(NdsVisible){await _ndsWorkspace!.ExportAsync();RefreshNdsHeader();return;}if(SwitchHost.Visibility==Visibility.Visible&&_switchWorkspace is not null){await _switchWorkspace.ExportAsync();return;}NavigateSystem("Rebuild");}
+    private async void Rebuild_Click(object sender,RoutedEventArgs e){if(NdsVisible){await _ndsWorkspace!.ExportAsync();RefreshNdsHeader();return;}if(BdspVisible){await BdspWorkspace!.ExportAsync();return;}if(SwitchHost.Visibility==Visibility.Visible&&_switchWorkspace is not null){await _switchWorkspace.ExportAsync();return;}NavigateSystem("Rebuild");}
 
     private async void Backup_Click(object sender,RoutedEventArgs e)
     {
@@ -1362,7 +1363,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        if(_backupRunning||_switchWorkspace is not null&&!_switchWorkspace.CanLeave()||_ndsWorkspace is not null&&!_ndsWorkspace.CanLeave()){e.Cancel=true;base.OnClosing(e);return;}
+        if(_backupRunning||BdspWorkspace?.Busy==true||_switchWorkspace is not null&&!_switchWorkspace.CanLeave()||_ndsWorkspace is not null&&!_ndsWorkspace.CanLeave()){e.Cancel=true;base.OnClosing(e);return;}
         if(_ndsWorkspace?.Project is {HasChanges:true,IsPersistent:false} nds&&!StudioDialog.AutomatedChecks&&!StudioDialog.Confirm(this,"Nintendo DS","Hay cambios sin exportar en "+nds.Game+". ¿Cerrar y descartarlos?")){e.Cancel=true;base.OnClosing(e);return;}
         if (!ConfirmDiscard() || !ConfirmAuxiliaryLeave())
             e.Cancel = true;
