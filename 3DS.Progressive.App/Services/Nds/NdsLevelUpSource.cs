@@ -25,7 +25,7 @@ internal sealed class NdsLevelUpSource : ILevelUpSource
     internal NdsLevelUpSource(NdsProject project)
     {
         _project = project;
-        Entries = Enumerable.Range(1, project.MaxSpecies).Select(s => new PokemonListEntry(s, s < project.SpeciesNames.Count ? project.SpeciesNames[s] : $"#{s:000}")).ToArray();
+        Entries = project.Species.All.Select(s => new PokemonListEntry(s, s < project.SpeciesNames.Count ? project.SpeciesNames[s] : $"#{s:000}")).ToArray();
         MaxMoves = project.LearnsetLimit;
         Moves = project.MoveNames.Select((name, id) => new MoveChoice(id, string.IsNullOrWhiteSpace(name) ? $"Movimiento {id:000}" : name)).ToArray();
     }

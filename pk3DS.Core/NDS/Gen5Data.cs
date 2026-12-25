@@ -20,7 +20,24 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
 
     /// <summary>Black 2/White 2: shops live in their own NARC and the starter script fix is different.</summary>
     public bool Sequel { get; init; }
-    public string Game => Sequel ? (Black ? "Negro 2" : "Blanco 2") : Black ? "Negro" : "Blanco";
+    /// <summary>A romhack with a game code of its own: there is no original to compare with, so it only opens as a romhack.</summary>
+    public bool Hack { get; init; }
+    /// <summary>Species names a <see cref="Hack"/> must have at these ids, spelled the same in every language: the species list is the expected one.</summary>
+    public IReadOnlyDictionary<int, string> SpeciesAnchors { get; init; } = new Dictionary<int, string>();
+    public NdsSpeciesSet Species { get; init; } = NdsSpeciesSet.Gen5;
+    /// <summary>Species data offset with the high byte of each ability, for a romhack with more than 255 (-1: abilities are one byte).</summary>
+    public int AbilityHighOffset { get; init; } = -1;
+    /// <summary>Later abilities that only work on their own species.</summary>
+    public IReadOnlySet<int> BoundAbilities { get; init; } = new HashSet<int>();
+    /// <summary>Moves and abilities without a name or data are empty places of an enlarged list and are never drawn.</summary>
+    public bool EnlargedLists { get; init; }
+    /// <summary>First of the 20 graphics files of a species.</summary>
+    public int GraphicsOf(int species) => Hack && species >= 709 ? LaterGraphics + (species - 709) * 20 : species * 20;
+    // Boundless keeps the graphics of the forms of the original game where they were and appends the later species.
+    private const int LaterGraphics = 15045;
+    /// <summary>Evolution methods after the original ones (28 on). Only those that start with «Nivel» keep a level as their parameter.</summary>
+    public IReadOnlyList<string> ExtraEvolutionMethods { get; init; } = [];
+    public string Game => Hack ? "Boundless Black 2" : Sequel ? (Black ? "Negro 2" : "Blanco 2") : Black ? "Negro" : "Blanco";
     public int SpeciesNamesText { get; init; } = 70;
     public int TrainerNamesText { get; init; } = 190;
     public int TrainerClassesText { get; init; } = 191;
@@ -101,7 +118,29 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
         [ItemData] = ("a/0/2/4", 0x49779F3A),
     };
 
-    public static IReadOnlyList<Gen5Profile> All { get; } =
+    // Paths of White 2, which the romhack keeps; it has no recorded CRC32 because nothing of it is an original table.
+    private static Gen5Profile Boundless(Gen5Profile white2) => white2 with
+    {
+        GameCode = "IMWE", Black = true, Hack = true, Files = white2.Files.ToDictionary(p => p.Key, p => (p.Value.Path, 0u)),
+        Species = NdsSpeciesSet.Boundless, AbilityHighOffset = 0x35, EnlargedLists = true,
+        SpeciesAnchors = new Dictionary<int, string> { [1] = "Bulbasaur", [649] = "Genesect", [710] = "Froakie", [1084] = "Terapagos", [1085] = "Pecharunt" },
+        // Stance Change, Shields Down, Schooling, Disguise, Battle Bond, Power Construct, Comatose, RKS System, Gulp Missile, Ice Face, Hunger Switch,
+        // As One, Zero to Hero, Commander, Embody Aspect, Tera Shift, Tera Shell and Teraform Zero, by the ids of its own list.
+        BoundAbilities = new HashSet<int> { 176, 197, 208, 209, 210, 211, 213, 225, 241, 248, 258, 266, 267, 278, 279, 303, 304, 305, 306 },
+        // Read from the species that use each one; the others keep their number.
+        ExtraEvolutionMethods = [.. Enumerable.Range(28, 18).Select(m => m switch
+        {
+            32 => "Nivel de día", 33 => "Nivel de noche", 35 => "Nivel con lluvia", 36 => "Amistad alta de día", 37 => "Amistad alta de noche", 39 => "Amistad alta",
+            44 => "Usar objeto (otra forma)", _ => "Método " + m + " del romhack",
+        })],
+        // Version 1.0.9: the starter script of White 2, twelve bytes later. The cry and Pickup overlays keep the same tables; the rest of its code is
+        // its own, so nothing else is patched. In another version these two stop matching and their options are turned off.
+        StarterOffsets = white2.StarterOffsets.Select(p => (IReadOnlyList<(int, int)>)p.Select(at => (at.File, at.Offset + 12)).ToArray()).ToArray(),
+        StarterCryOverlayCrc32 = 0xD4756D45, PickupOverlayCrc32 = 0x4CB7622C, FieldOverlayCrc32 = 0, BattleOverlayCrc32 = 0, LowHpOverlayCrc32 = 0,
+    };
+
+    public static IReadOnlyList<Gen5Profile> All { get; } = [.. Originals(), Boundless(Originals()[^1])];
+    private static Gen5Profile[] Originals() =>
     [
         new("IRBO", true, BlackFiles())
         {
@@ -216,6 +255,7 @@ public sealed class Gen5Data
 
     public NdsIdentityResult Identity { get; }
     public Gen5Profile Profile { get; }
+    public NdsSpeciesSet Species => Profile.Species;
     /// <summary>Created by <see cref="WithDraft"/>: reads changed tables first and cannot export.</summary>
     public bool IsDraft => _base is not null;
     /// <summary>Opened with <see cref="OpenRomhack"/>: tables are modified, code binaries are checked one by one.</summary>
@@ -257,6 +297,11 @@ public sealed class Gen5Data
     /// <summary>Script file as it is in the ROM, before any draft change (code patches are detected against it).</summary>
     internal byte[] OriginalScript(int index) => (_base ?? this).Narc(Gen5Profile.Scripts).Files[index];
 
+    /// <summary>Static encounters of a romhack, found once in the scripts of the opened ROM.</summary>
+    internal IReadOnlyList<NdsScriptStatic> ScriptStatics() => _base is not null ? _base.ScriptStatics()
+        : _statics ??= NdsScriptStatics.Find(Narc(Gen5Profile.Scripts), Species, Profile.PokedexGivenScript);
+    private IReadOnlyList<NdsScriptStatic>? _statics;
+
     /// <summary>Trainers as they are in the ROM, before any draft change.</summary>
     internal IReadOnlyList<Gen5Trainer> OriginalTrainers() => (_base ?? this).Trainers();
 
@@ -278,8 +323,11 @@ public sealed class Gen5Data
             {
                 unavailable[feature] = $"{data.PathOf(key)} no se puede leer ({ex.Message})";
             }
-        if (data.SpeciesNames().Count <= Gen5Randomizer.MaxSpecies || data.BaseStats().Count <= Gen5Randomizer.MaxSpecies)
-            throw new InvalidDataException("El romhack no tiene los nombres o las estadísticas de las 649 especies donde los espera el perfil.");
+        int max = data.Species.Max;
+        if (data.SpeciesNames().Count <= max || data.BaseStats().Count <= max)
+            throw new InvalidDataException($"El romhack no tiene los nombres o las estadísticas de {(data.Profile.Hack ? "sus" : "las")} {data.Species.All.Count()} especies donde los espera el perfil.");
+        if (data.Profile.SpeciesAnchors.Any(a => data.SpeciesNames()[a.Key] != a.Value))
+            throw new InvalidDataException($"Esta versión de {data.Profile.Game} ordena sus especies de otra manera: el perfil corresponde a la 1.0.9.");
         data.Text(data.Profile.ItemNamesText);
         data.Text(data.Profile.MoveNamesText);
         data.Trainers();
@@ -328,6 +376,9 @@ public sealed class Gen5Data
     {
         var identity = NdsIdentity.Identify(rom);
         var profile = ProfileFor(rom);
+        // A romhack with its own code has no original: it is always checked and opened as a romhack.
+        if (profile.Hack)
+            return OpenRomhack(rom);
         var data = new Gen5Data(rom, identity, profile, requireOriginalTables);
         // Strict mode verifies every table up front; a verification view only reads what it is asked for.
         if (requireOriginalTables)
@@ -415,6 +466,8 @@ public sealed class Gen5Data
             return (byte[])draft.Clone();
         if (_base is not null)
             return _base.Overlay(id, crc);
+        if (Profile.Hack && crc == 0)
+            throw new InvalidDataException($"{Profile.Game} cambia el código que usa esa opción (overlay {id}): no está disponible.");
         byte[] overlay = _rom.ReadOverlay(id);
         uint actual = Crc32(overlay);
         // Code is never patched unless it is the original, romhacks included.
@@ -450,7 +503,7 @@ public sealed class Gen5Data
         if (Profile.ShopOverlay < 0)
         {
             var files = Narc(Gen5Profile.ShopItems).Files;
-            return Profile.ShopItemSizes.Select((size, shop) => files[shop].Length != size * 2
+            return Profile.ShopItemSizes.Select((size, shop) => shop >= files.Count || files[shop].Length != size * 2
                 ? throw new InvalidDataException($"La tienda {shop} no tiene {size} objetos.")
                 : (IReadOnlyList<int>)Enumerable.Range(0, size).Select(i => (int)BinaryPrimitives.ReadUInt16LittleEndian(files[shop].AsSpan(i * 2))).ToArray()).ToArray();
         }
@@ -473,7 +526,8 @@ public sealed class Gen5Data
     {
         var headers = Narc(Gen5Profile.TrainerData).Files;
         var teams = Narc(Gen5Profile.TrainerPokemon).Files;
-        if (headers.Count != teams.Count)
+        // A romhack may leave spare teams at the end; every trainer still needs its own.
+        if (_romhack ? teams.Count < headers.Count : headers.Count != teams.Count)
             throw new InvalidDataException("Las tablas de entrenadores y equipos Gen5 no tienen el mismo número de entradas.");
         var names = Text(Profile.TrainerNamesText);
         var classes = Text(Profile.TrainerClassesText);

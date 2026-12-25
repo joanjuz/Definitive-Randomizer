@@ -267,7 +267,7 @@ internal static class NdsGen5RandomizerChecks
         return BuildRom(files,"IRBO");
     }
 
-    private static byte[] Gen5Message(string[] lines)
+    internal static byte[] Gen5Message(string[] lines)
     {
         var body=new List<byte>();var table=new List<byte>();int tableLength=lines.Length*8;
         foreach(string line in lines)

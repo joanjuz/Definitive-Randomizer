@@ -191,7 +191,7 @@ public static class NdsDataRandomizer
                 var pokemon = Table(NdsSection.Pokemon);
                 var parents = Parents(Table(NdsSection.Evolutions));
                 int abilityMax = source.AbilityNames.Count - 1;
-                int[] abilities = Enumerable.Range(1, Math.Max(0, abilityMax)).Where(a => !BannedAbilities.Contains(a) || a == WonderGuard && options.AllowWonderGuard)
+                int[] abilities = Enumerable.Range(1, Math.Max(0, abilityMax)).Where(a => source.IsNamed(source.AbilityNames, a) && !source.IsBoundAbility(a)).Where(a => !BannedAbilities.Contains(a) || a == WonderGuard && options.AllowWonderGuard)
                     .Where(a => !(options.BanTrapAbilities && a is ShadowTag or ArenaTrap))
                     .Where(a => !(options.BanNegativeAbilities && NegativeAbilities.Contains(a)) && !(options.BanWeakAbilities && WeakAbilities.Contains(a))).ToArray();
                 var newTypes = new Dictionary<int, (int, int)>();
@@ -253,7 +253,7 @@ public static class NdsDataRandomizer
                     if (options.SetCatchRate > 0)
                         Set(species, "CatchRate", Math.Min(255, options.SetCatchRate), pokemon);
                     if (options.StandardizeGrowth)
-                        Set(species, "Growth", IsLegendary(species) && !options.GrowthForAll ? 5 : options.GrowthRate, pokemon);
+                        Set(species, "Growth", source.Species.IsLegendary(species) && !options.GrowthForAll ? 5 : options.GrowthRate, pokemon);
                     // Half of the slots stay empty, as in the games, so wild Pokémon do not all hold something.
                     for (int i = 1; options.WildHeldItems && row.ContainsKey("Item" + i); i++)
                         Set(species, "Item" + i, Pick($"wilditem/{species}/{i}", 2) == 0 ? 0 : NdsTrainerTools.HeldItemIds[Pick($"wilditem/{species}/{i}/id", NdsTrainerTools.HeldItemIds.Count)], pokemon);
@@ -451,14 +451,15 @@ public static class NdsDataRandomizer
                 {
                     if (!options.InScope(entry))
                         continue;
-                    if (options.StaticLevelPercent != 0 && row.TryGetValue("Level", out int level))
-                        Set(entry, "Level", Math.Clamp((int)Math.Round(level * (100 + options.StaticLevelPercent) / 100.0), 1, 100), statics);
+                    if (options.StaticLevelPercent != 0 && row.ContainsKey("Level"))
+                        foreach (var (local, level) in row.Where(c => c.Key.StartsWith("Level", StringComparison.Ordinal)))
+                            Set(entry, local, Math.Clamp((int)Math.Round(level * (100 + options.StaticLevelPercent) / 100.0), 1, 100), statics);
                     if (options.Statics == NdsStaticMode.Keep)
                         continue;
                     int species = row["Species"];
                     int[] candidates = options.Statics switch
                     {
-                        NdsStaticMode.SwapLegendaries => all.Where(s => IsLegendary(s) == IsLegendary(species)).ToArray(),
+                        NdsStaticMode.SwapLegendaries => all.Where(s => source.Species.IsLegendary(s) == source.Species.IsLegendary(species)).ToArray(),
                         NdsStaticMode.SimilarBst => all.Where(s => Math.Abs(Bst(s) - Bst(species)) <= Math.Max(30, Bst(species) / 10)).ToArray(),
                         _ => all,
                     };
@@ -466,10 +467,10 @@ public static class NdsDataRandomizer
                         || options.StaticSimilarBst || options.StaticLegendToLegend))
                     {
                         // 3DS filters: a legendary keeps a legendary when asked; otherwise generations, legendaries and similar BST.
-                        bool Allowed(int s) => s >= 1 && (options.StaticGenerations == 0 || (options.StaticGenerations >> (GenerationOf(s) - 1) & 1) == 1)
-                            && !(options.StaticBanMythicals && IsMythical(s)) && !(options.StaticBanGameLegends && IsLegendary(s) && !IsMythical(s));
-                        var filtered = options.StaticLegendToLegend && IsLegendary(species) ? all.Where(IsLegendary).ToArray() : all.Where(Allowed).ToArray();
-                        if (options.StaticSimilarBst && !(options.StaticLegendToLegend && IsLegendary(species)))
+                        bool Allowed(int s) => s >= 1 && (options.StaticGenerations == 0 || (options.StaticGenerations >> (source.Species.GenerationOf(s) - 1) & 1) == 1)
+                            && !(options.StaticBanMythicals && source.Species.IsMythical(s)) && !(options.StaticBanGameLegends && source.Species.IsLegendary(s) && !source.Species.IsMythical(s));
+                        var filtered = options.StaticLegendToLegend && source.Species.IsLegendary(species) ? all.Where(source.Species.IsLegendary).ToArray() : all.Where(Allowed).ToArray();
+                        if (options.StaticSimilarBst && !(options.StaticLegendToLegend && source.Species.IsLegendary(species)))
                         {
                             int bst = Bst(species), tolerance = Math.Max(1, bst * options.StaticBstTolerance / 100);
                             var near = filtered.Where(s => Math.Abs(Bst(s) - bst) <= tolerance).ToArray();
@@ -487,15 +488,15 @@ public static class NdsDataRandomizer
             case NdsSection.Trades:
             {
                 var trades = Table(NdsSection.Trades);
-                int max = source.MaxSpecies;
+                int[] ids = [.. source.Species.All];
                 foreach (var (entry, row) in trades)
                 {
                     if (!options.InScope(entry))
                         continue;
                     if (options.TradeGiven)
-                        Set(entry, "Given", 1 + Pick($"trade/{entry}/given", max), trades);
+                        Set(entry, "Given", ids[Pick($"trade/{entry}/given", ids.Length)], trades);
                     if (options.TradeRequested && row["Requested"] > 0)
-                        Set(entry, "Requested", 1 + Pick($"trade/{entry}/requested", max), trades);
+                        Set(entry, "Requested", ids[Pick($"trade/{entry}/requested", ids.Length)], trades);
                     if (options.TradeItems)
                         Set(entry, "Item", NdsTrainerTools.HeldItemIds[Pick($"trade/{entry}/item", NdsTrainerTools.HeldItemIds.Count)], trades);
                     for (int i = 0; options.TradeIvs && row.ContainsKey("Iv" + i); i++)

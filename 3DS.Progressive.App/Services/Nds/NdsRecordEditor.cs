@@ -96,7 +96,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
 
     private IReadOnlyList<MoveChoice>? Choices(NdsCell cell) => cell.Kind switch
     {
-        NdsValueKind.Species => _species ??= Names(_project.SpeciesNames, 0, _project.MaxSpecies),
+        NdsValueKind.Species => _species ??= [.. Names(_project.SpeciesNames, 0, _project.MaxSpecies).Where(c => c.Id == 0 || _project.Species.Exists(c.Id))],
         NdsValueKind.Item => _items ??= Names(_project.ItemNames, 0, _project.ItemNames.Count - 1),
         NdsValueKind.Move => _moves ??= Names(_project.MoveNames, 0, _project.MoveNames.Count - 1),
         NdsValueKind.Type => _types ??= _project.TypeNames.Select((n, i) => new MoveChoice(i, n)).ToArray(),
@@ -337,19 +337,19 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
 
     // Generation boxes as in 3DS (newest first in the trainer randomizer), up to this game's generation.
     private IEnumerable<EditorField> Generations(string prefix, bool trainerStyle) =>
-        (trainerStyle ? Enumerable.Range(1, _project.Generation).Reverse() : Enumerable.Range(1, _project.Generation))
+        (trainerStyle ? Enumerable.Range(1, _project.Species.Generations).Reverse() : Enumerable.Range(1, _project.Species.Generations))
         .Select(g => Flag(prefix + g, (trainerStyle ? "Generación " : "Generación ") + g, 1));
 
     // Allowed generations as a bit mask (0 = all of them).
     private int GenerationMask(IReadOnlyDictionary<string, int> options, string prefix)
     {
         int mask = 0;
-        for (int g = 1; g <= _project.Generation; g++)
+        for (int g = 1; g <= _project.Species.Generations; g++)
             if (options.GetValueOrDefault(prefix + g, 1) == 1)
                 mask |= 1 << (g - 1);
         if (mask == 0)
             throw new ArgumentException("Elige al menos una generación.");
-        return mask == (1 << _project.Generation) - 1 ? 0 : mask;
+        return mask == (1 << _project.Species.Generations) - 1 ? 0 : mask;
     }
 
     private static NdsTrainerCategories Categories(IReadOnlyDictionary<string, int> options, string prefix) => new()

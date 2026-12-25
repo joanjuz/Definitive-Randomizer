@@ -38,7 +38,17 @@ public sealed class NdsDataSource
 {
     public int Generation { get; }
     public string GameCode { get; }
-    public int MaxSpecies { get; }
+    public int MaxSpecies => Species.Max;
+    public NdsSpeciesSet Species { get; }
+    private readonly Gen5Profile? _hack;
+    /// <summary>Static encounters found in the scripts of a romhack that has its own; null in the games with a table of positions.</summary>
+    internal Func<IReadOnlyList<NdsScriptStatic>>? ScriptStatics { get; private init; }
+    /// <summary>Later abilities that only work on their own species, by the ids of the game.</summary>
+    internal bool IsBoundAbility(int ability) => _hack?.BoundAbilities.Contains(ability) == true;
+    /// <summary>High byte of ability <paramref name="slot"/> in the species data, or -1 when abilities are one byte.</summary>
+    internal int AbilityHigh(int slot) => _hack is { AbilityHighOffset: >= 0 } p ? p.AbilityHighOffset + slot : -1;
+    /// <summary>False for the unused places of an enlarged list: no name, or a move without PP.</summary>
+    internal bool IsNamed(IReadOnlyList<string> names, int id) => _hack is not { EnlargedLists: true } || names[id].Trim(' ', '-', '?').Length > 0;
     public IReadOnlyList<string> SpeciesNames { get; }
     public IReadOnlyList<string> MoveNames { get; }
     public IReadOnlyList<string> TypeNames { get; }
@@ -57,16 +67,17 @@ public sealed class NdsDataSource
     /// <summary>Copy of one of the game's plain files (HeartGold tutor compatibility), with the draft's changes.</summary>
     internal Func<string, byte[]> RawFile { get; }
 
-    private NdsDataSource(string gameCode, int generation, int maxSpecies, Func<string, Narc> copy, Func<string, string> pathOf, Func<int, IReadOnlyList<string>> text,
+    private NdsDataSource(string gameCode, int generation, NdsSpeciesSet species, Func<string, Narc> copy, Func<string, string> pathOf, Func<int, IReadOnlyList<string>> text,
         int speciesText, int moveText, int typeText, int abilityText, int itemText, string personal, Func<byte[]?> arm9,
-        Func<int, byte[]> overlay, Func<string, byte[]> rawFile, NdsMoveTables tables, bool editableMachines)
+        Func<int, byte[]> overlay, Func<string, byte[]> rawFile, NdsMoveTables tables, bool editableMachines, Gen5Profile? hack = null)
     {
+        _hack = hack;
         Overlay = overlay;
         RawFile = rawFile;
         Tables = tables;
         GameCode = gameCode;
         Generation = generation;
-        MaxSpecies = maxSpecies;
+        Species = species;
         Copy = copy;
         PathOf = pathOf;
         Personal = personal;
@@ -78,21 +89,21 @@ public sealed class NdsDataSource
         MachineMoves = ReadMachines(arm9, editableMachines);
     }
 
-    public static NdsDataSource Of(Gen5Data data) => new(data.Profile.GameCode, 5, Gen5Randomizer.MaxSpecies, data.CopyNarc, data.PathOf, data.Text, data.Profile.SpeciesNamesText,
+    public static NdsDataSource Of(Gen5Data data) => new(data.Profile.GameCode, 5, data.Species, data.CopyNarc, data.PathOf, data.Text, data.Profile.SpeciesNamesText,
         data.Profile.MoveNamesText, data.Profile.TypeNamesText, data.Profile.AbilityNamesText, data.Profile.ItemNamesText, Gen5Profile.PokemonStats, () => Try(data.ReadArm9),
         data.ReadOverlay, path => throw new InvalidOperationException("Gen5 no usa el archivo " + path + "."), new NdsMoveTables
         {
             EggNarc = !data.Unavailable.ContainsKey(Gen5Feature.EggMoves), EggNarcPerSpecies = true,
             TutorOverlay = data.Profile.FieldOverlay, TutorCount = data.Unavailable.ContainsKey(Gen5Feature.Tutors) ? 0 : data.Profile.TutorCount,
             TutorOffset = data.Profile.TutorOffset, TutorStride = data.Profile.TutorStride, CompatInPersonal = true, CompatOffset = 0x3C,
-        }, editableMachines: false);
+        }, editableMachines: false, hack: data.Profile.Hack ? data.Profile : null) { ScriptStatics = data.Profile.Hack ? data.ScriptStatics : null };
 
     public static NdsDataSource Of(Gen4Data data)
     {
         var p = data.Profile;
         bool hgss = p.Kind == Gen4Kind.HeartGoldSoulSilver, eggs = !data.Unavailable.ContainsKey(Gen5Feature.EggMoves);
         bool arm9 = !data.Unavailable.ContainsKey(Gen5Feature.Shops);
-        return new(p.GameCode, 4, Gen4Data.MaxSpecies, data.CopyNarc, data.PathOf, data.Text, p.SpeciesNamesText, p.MoveNamesText, p.TypeNamesText, p.AbilityNamesText,
+        return new(p.GameCode, 4, NdsSpeciesSet.Gen4, data.CopyNarc, data.PathOf, data.Text, p.SpeciesNamesText, p.MoveNamesText, p.TypeNamesText, p.AbilityNamesText,
             p.ItemNamesText, Gen4Profile.PokemonStats, () => arm9 ? Try(data.Arm9) : null, data.ReadOverlay, data.ReadRawFile, new NdsMoveTables
             {
                 EggOverlay = !hgss && eggs ? p.FieldOverlay : -1, EggNarc = hgss && eggs,
@@ -139,7 +150,9 @@ public sealed class NdsDataSource
         "Nivel en campo magnético", "Nivel junto a Roca Musgo", "Nivel junto a Roca Hielo",
     ];
     /// <summary>Evolution methods by number; Gen5 inserts the Karrablast/Shelmet trade at 7 and shifts the rest.</summary>
-    public IReadOnlyList<string> EvolutionMethods => G5 ? [.. Gen4Methods[..7], "Intercambio (Karrablast/Shelmet)", .. Gen4Methods[7..]] : Gen4Methods;
+    public IReadOnlyList<string> EvolutionMethods => G5 ? [.. Gen4Methods[..7], "Intercambio (Karrablast/Shelmet)", .. Gen4Methods[7..], .. _hack?.ExtraEvolutionMethods ?? []] : Gen4Methods;
+    /// <summary>Species of an evolution target: an enlarged game keeps the form in the bits above it (a new target is written with form 0).</summary>
+    internal int EvolutionTarget(int value) => _hack is { EnlargedLists: true } ? value & 0x7FF : value;
     internal int LevelMethod => 4;
     public bool IsTradeMethod(int method) => method is 5 or 6 || G5 && method == 7;
 
@@ -195,7 +208,7 @@ public static partial class NdsCells
             case NdsSection.Pokemon:
             {
                 var personal = s.Copy(s.Personal).Files;
-                for (int species = 1; species <= s.MaxSpecies && species < personal.Count; species++)
+                foreach (int species in s.Species.All.Where(x => x < personal.Count))
                 {
                     byte[] p = personal[species];
                     Location L(string group, string field, string local, int value, int min, int max, NdsValueKind kind, int offset, int width, IReadOnlyList<string>? options = null) =>
@@ -205,7 +218,7 @@ public static partial class NdsCells
                     list.Add(L("Tipos", "Tipo 1", "Type1", p[6], 0, typeMax, NdsValueKind.Type, 6, 1));
                     list.Add(L("Tipos", "Tipo 2", "Type2", p[7], 0, typeMax, NdsValueKind.Type, 7, 1));
                     for (int i = 0; i < s.Abilities.Length; i++)
-                        list.Add(L("Habilidades", i == 2 ? "Habilidad oculta" : "Habilidad " + (i + 1), "Ability" + (i + 1), p[s.Abilities[i]], 0, abilityMax, NdsValueKind.Ability, s.Abilities[i], 1));
+                        list.Add(L("Habilidades", i == 2 ? "Habilidad oculta" : "Habilidad " + (i + 1), "Ability" + (i + 1), p[s.Abilities[i]] | (s.AbilityHigh(i) is >= 0 and var high ? p[high] << 8 : 0), 0, abilityMax, NdsValueKind.Ability, s.Abilities[i], 1) with { HighOffset = s.AbilityHigh(i) });
                     list.Add(L("Captura y crianza", "Ratio de captura", "CatchRate", p[s.CatchRate], 0, 255, NdsValueKind.Number, s.CatchRate, 1));
                     list.Add(L("Captura y crianza", "Crecimiento", "Growth", Math.Min((int)p[s.Growth], 5), 0, 5, NdsValueKind.Option, s.Growth, 1, NdsDataSource.GrowthNames));
                     list.Add(L("Captura y crianza", "Ratio de género", "Gender", p[s.GenderRatio], 0, 255, NdsValueKind.Number, s.GenderRatio, 1));
@@ -221,6 +234,8 @@ public static partial class NdsCells
                 for (int move = 1; move <= moveMax && move < moves.Count; move++)
                 {
                     byte[] m = moves[move];
+                    if (!s.IsNamed(s.MoveNames, move))
+                        continue;
                     Location L(string field, string local, int value, int min, int max, NdsValueKind kind, int offset, IReadOnlyList<string>? options = null) =>
                         new(new NdsCell(move, s.MoveNames[move], "Movimiento", field, local, value, min, max, kind) { Options = options }, Target.File, Gen5Profile.Moves, move, -1, offset, 1);
                     list.Add(L("Tipo", "Type", m[s.MoveType], 0, typeMax, NdsValueKind.Type, s.MoveType));
@@ -235,7 +250,7 @@ public static partial class NdsCells
             case NdsSection.Learnsets:
             {
                 var sets = s.Copy(Gen5Profile.Learnsets).Files;
-                for (int species = 1; species <= s.MaxSpecies && species < sets.Count; species++)
+                foreach (int species in s.Species.All.Where(x => x < sets.Count))
                 {
                     byte[] l = sets[species];
                     for (int i = 0; ; i++)
@@ -264,7 +279,7 @@ public static partial class NdsCells
             case NdsSection.Evolutions:
             {
                 var evolutions = s.Copy(Gen5Profile.Evolutions).Files;
-                for (int species = 1; species <= s.MaxSpecies && species < evolutions.Count; species++)
+                foreach (int species in s.Species.All.Where(x => x < evolutions.Count))
                 {
                     byte[] e = evolutions[species];
                     for (int i = 0; i < 7 && i * 6 + 6 <= e.Length; i++)
@@ -273,17 +288,27 @@ public static partial class NdsCells
                             new(new NdsCell(species, Name(species), "Evolución " + (i + 1), field, local, value, min, max, kind) { Options = options }, Target.File, Gen5Profile.Evolutions, species, -1, offset, 2);
                         list.Add(L("Método", "E" + i + ".Method", Math.Min(BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(i * 6)), s.EvolutionMethods.Count - 1), 0, s.EvolutionMethods.Count - 1, NdsValueKind.Option, i * 6, s.EvolutionMethods));
                         list.Add(L("Parámetro (nivel u objeto)", "E" + i + ".Param", BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(i * 6 + 2)), 0, 0xFFFF, NdsValueKind.Number, i * 6 + 2));
-                        list.Add(L("Especie", "E" + i + ".Species", BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(i * 6 + 4)), 0, s.MaxSpecies, NdsValueKind.Species, i * 6 + 4));
+                        list.Add(L("Especie", "E" + i + ".Species", s.EvolutionTarget(BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(i * 6 + 4))), 0, s.MaxSpecies, NdsValueKind.Species, i * 6 + 4));
                     }
                 }
                 break;
             }
             case NdsSection.Statics:
             {
-                if (!NdsStaticsData.ByGame.TryGetValue(s.GameCode, out var statics))
-                    break;
                 var scripts = s.Copy(Gen5Profile.Scripts).Files;
                 int U16(int file, int offset) => file < scripts.Count && offset + 2 <= scripts[file].Length ? BinaryPrimitives.ReadUInt16LittleEndian(scripts[file].AsSpan(offset)) : -1;
+                // Found in the scripts of the ROM as it was opened, so a draft that changes species keeps the same entries.
+                foreach (var st in s.ScriptStatics?.Invoke() ?? [])
+                {
+                    string name = $"{Name(st.Species)} · guion {st.File}";
+                    list.Add(new(new NdsCell(st.Entry, name, st.Kind, "Especie", "Species", U16(st.File, st.Positions[0]), 1, s.MaxSpecies, NdsValueKind.Species),
+                        Target.File, Gen5Profile.Scripts, st.File, -1, st.Positions[0], 2) { Copies = st.Positions.Skip(1).Select(at => (st.File, at)).ToArray(), Forms = st.Forms });
+                    for (int k = 0; k < st.Levels.Count; k++)
+                        list.Add(new(new NdsCell(st.Entry, name, st.Kind, "Nivel" + (k > 0 ? " " + (k + 1) : ""), "Level" + (k > 0 ? k + 1 : ""), U16(st.File, st.Levels[k]), 1, 100, NdsValueKind.Number),
+                            Target.File, Gen5Profile.Scripts, st.File, -1, st.Levels[k], 2));
+                }
+                if (!NdsStaticsData.ByGame.TryGetValue(s.GameCode, out var statics))
+                    break;
                 for (int i = 0; i < statics.Count; i++)
                 {
                     var st = statics[i];
@@ -334,7 +359,7 @@ public static partial class NdsCells
                 if (t.EggNarc && t.EggNarcPerSpecies)
                 {
                     var eggs = s.Copy(Gen5Profile.EggMoves).Files;
-                    for (int species = 1; species <= s.MaxSpecies && species < eggs.Count; species++)
+                    foreach (int species in s.Species.All.Where(x => x < eggs.Count))
                     {
                         byte[] e = eggs[species];
                         int count = e.Length >= 2 ? BinaryPrimitives.ReadUInt16LittleEndian(e) : 0;
@@ -372,7 +397,7 @@ public static partial class NdsCells
                 var moves = s.TutorMoves();
                 var personal = t.CompatInPersonal ? s.Copy(s.Personal).Files : null;
                 byte[]? compat = t.CompatOverlay >= 0 ? s.Overlay(t.CompatOverlay) : t.CompatFile is { } file ? s.RawFile(file) : null;
-                for (int species = 1; species <= s.MaxSpecies; species++)
+                foreach (int species in s.Species.All)
                     for (int i = 0; i < t.TutorCount; i++)
                     {
                         (int offset, int bit) = personal is not null ? Bw2TutorBit(i) : (t.CompatOffset + (species - 1) * t.CompatBytes + i / 8, i % 8);
@@ -406,7 +431,7 @@ public static partial class NdsCells
             {
                 var personal = s.Copy(s.Personal).Files;
                 int bits = s.TmCount + s.HmCount;
-                for (int species = 1; species <= s.MaxSpecies && species < personal.Count; species++)
+                foreach (int species in s.Species.All.Where(x => x < personal.Count))
                 {
                     byte[] p = personal[species];
                     for (int bit = 0; bit < bits && s.MachineBits + bit / 8 < p.Length; bit++)
