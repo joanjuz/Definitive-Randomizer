@@ -19,7 +19,9 @@ internal static class OperationSeeds
     /// <summary>Whether a direct editor action is running now, the only case that receives <c>dr-seed-1</c> seeds.</summary>
     internal static bool Applies=>!HistoryCapture.IsSuppressed;
     /// <summary>A new operation of the editor: fresh master, its own identity, no Batch ROM index.</summary>
-    internal static RngContext NewOperation()=>RngContext.ForOperation(DrSeed.NewMaster(),Guid.NewGuid());
+    internal static RngContext NewOperation()=>Fixed is {} master?RngContext.ForOperation(master,new Guid(1,2,3,4,5,6,7,8,9,10,11)):RngContext.ForOperation(DrSeed.NewMaster(),Guid.NewGuid());
+    /// <summary>Test hook: every new operation of the editors gets this master, so two previews differ only by their options.</summary>
+    internal static ulong? Fixed {get;set;}
     /// <summary>A new operation for a direct editor action; null for a replay, which keeps creating its own legacy seed.</summary>
     internal static RngContext? ForEditor()=>Applies?NewOperation():null;
     /// <summary>

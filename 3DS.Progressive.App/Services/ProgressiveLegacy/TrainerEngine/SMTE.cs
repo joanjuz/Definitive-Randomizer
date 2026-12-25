@@ -4371,7 +4371,7 @@ public partial class SMTE : Form
                 pk.Moves = CB_Moves.SelectedIndex switch
                 {
                     // Random
-                    1 => move.GetRandomMoveset(pk.Species, 4),
+                    1 => move.GetRandomMoveset(Main.Config.Limits.Expanded ? Main.Config.Personal.GetFormIndex(pk.Species, pk.Form) : pk.Species, 4), // the original games keep the types of the base form
                     // Current LevelUp
                     2 => _power is null
                         ? learn.GetCurrentMoves(pk.Species, pk.Form, pk.Level, 4)

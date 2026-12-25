@@ -37,6 +37,8 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
     private IReadOnlyList<MoveChoice>? _species, _items, _moves, _types, _abilities;
 
     internal event Action? Changed;
+    /// <summary>Test hook: the seed of the next previews, so two of them differ only by their options.</summary>
+    internal uint? FixedSeed { get; set; }
     internal NdsSection Section => _section;
     public string Title => NdsProject.SectionName(_section);
     public bool UsesTrainerLayout => _section == NdsSection.Trainers;
@@ -382,7 +384,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
         Refresh();
         if (scope.Count == 0)
             throw new ArgumentException("No hay entradas en el alcance elegido.");
-        uint seed = SwitchSeed.New32();
+        uint seed = FixedSeed ?? SwitchSeed.New32();
         if (IsData(_section))
             return Propose(DataPreview(options, scope, seed), seed);
         int V(string key, int fallback = 0) => options.GetValueOrDefault(key, fallback);

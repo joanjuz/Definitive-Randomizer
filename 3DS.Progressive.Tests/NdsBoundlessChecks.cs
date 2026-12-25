@@ -63,6 +63,9 @@ internal static class NdsBoundlessChecks
             int Value(NdsSection s,string local,int entry)=>project.Read(s).Single(c=>c.Entry==entry&&c.Local==local).Value;
             string[] slots=[..project.Read(NdsSection.Pokemon).Where(c=>c.Entry==1&&c.Kind==NdsValueKind.Ability).Select(c=>c.Local)];
             check(Value(NdsSection.Pokemon,slots[0],1)==300&&Value(NdsSection.Pokemon,slots[1],1)==34,"Boundless_AbilitiesUseTheHighByte");
+            check(Value(NdsSection.Pokemon,slots[1],2)==34,"Boundless_AHighByteWithoutItsMarkDoesNotCount");
+            project.Apply(project.PreviewEdits(NdsSection.Pokemon,new Dictionary<string,int>{["2:"+slots[0]]=281}));
+            check(Value(NdsSection.Pokemon,slots[0],2)==281&&Value(NdsSection.Pokemon,slots[1],2)==34&&AsTheGame(project,temp)[2].SequenceEqual([281,34,0]),"Boundless_AHighAbilityIsWrittenWithItsMark");
             check(Value(NdsSection.Evolutions,"E0.Species",1)==2&&Value(NdsSection.Evolutions,"E0.Method",3)==32&&Value(NdsSection.Evolutions,"E0.Method",4)==45,"Boundless_TargetsAreReadWithoutTheirForm");
             check(project.Read(NdsSection.Pokemon).All(c=>c.Entry is <650 or >709),"Boundless_UnusedRowsAreNotEntries");
 
@@ -80,12 +83,23 @@ internal static class NdsBoundlessChecks
             check(project.Read(NdsSection.Learnsets).Where(c=>c.Kind==NdsValueKind.Move).All(c=>c.Value is not (600 or 601)),"Boundless_UnusedMovesAreNeverDrawn");
             var abilities=project.Read(NdsSection.Pokemon).Where(c=>c.Kind==NdsValueKind.Ability).Select(c=>c.Value).ToArray();
             check(abilities.Any(a=>a>255)&&abilities.All(a=>a is not 310&&a<Abilities),"Boundless_LaterAbilitiesTakePartWithoutUnnamedOnes");
+            check(AsTheGame(project,temp).Where((_,s)=>valid.Exists(s)).SelectMany(x=>x).ToHashSet() is var inGame&&!inGame.Contains(25)&&inGame.IsSubsetOf(abilities.Append(0)),"Boundless_TheGameReadsTheAbilitiesThatWereDrawn");
+            var floor=project.PreviewRandom("Tiendas",new(5){Shops=Gen5ItemMode.Even}).Result.Changes;
+            check(floor.Count>0&&floor.All(c=>c.After is not (113 or 426)),"Boundless_ItemsWithoutNameAreNeverDrawn");
             string a=Path.Combine(temp,"a.nds"),b=Path.Combine(temp,"c.nds");project.Export(a);
             JsonObject recipe=project.CaptureGlobal();
             using(var again=NdsProject.Open(rom,false)){again.ApplyGlobal(recipe,newSeeds:false);again.Export(b);}
             check(NdsMatrixProbe.Sha(a)==NdsMatrixProbe.Sha(b),"Boundless_TheRecipeRepeatsTheRom");
             check(NdsMatrixProbe.Sha(rom)==source,"Boundless_TheSourceIsNotChanged");
             Profiles(project,rom,temp,check,reject);
+            int[] machines=[..Enumerable.Range(1,92),15,19,57,70,127,291,93,94,95];machines[14]=200;machines[18]=201;machines[56]=202;machines[69]=203;
+            string coded=Path.Combine(temp,"arm9.nds");File.WriteAllBytes(coded,WithArm9(Rom(),machines));
+            using(var code=NdsProject.Open(coded,false))
+            {
+                check(code.Source.MachineMoves.SequenceEqual([..machines[..92],93,94,95,15,19,57,70,127,291]),"Boundless_TheTmListIsFoundInAPackedArm9ThatRepeatsItsStart");
+                var learn=code.PreviewData("Level Up",NdsSection.Learnsets,new NdsDataOptions(8){Learnsets=NdsLearnsetMode.Random,AllowHmMoves=false}).Result.Changes;
+                check(learn.Count>0&&learn.Where(c=>c.Field.Contains("ovimiento",StringComparison.Ordinal)).All(c=>c.After is not (15 or 19 or 57 or 70 or 127 or 291)),"Boundless_HmMovesStayOutOfTheDraws");
+            }
             // Every place that names a static changes at once, and its form goes back to 0.
             using var made=NdsRom.Open(a);var scripts=Narc.Read(made.ReadFile("a/0/5/6")).Files[StaticFile];
             int U16(int at)=>BinaryPrimitives.ReadUInt16LittleEndian(scripts.AsSpan(at));
@@ -110,6 +124,27 @@ internal static class NdsBoundlessChecks
         check(again.Read(NdsSection.Encounters).Where(c=>c.Kind==NdsValueKind.Species&&c.Value!=0).All(c=>again.Species.Exists(c.Value)),"Boundless_ARomOfTheBatchOpensAndIsValid");
     }
 
+    /// <summary>Abilities of every row as the code of the romhack reads them: the high byte counts with the mark 42 32 01 at 0x39.</summary>
+    private static int[][] AsTheGame(NdsProject project,string folder)
+    {
+        string path=Path.Combine(folder,Guid.NewGuid().ToString("N")+".nds");project.Export(path);using var made=NdsRom.Open(path);
+        return [..Narc.Read(made.ReadFile("a/0/1/6")).Files.Select(p=>p.Length<0x3C?[]:Enumerable.Range(0,3).Select(i=>p[24+i]|(p[0x39]==0x42&&p[0x3A]==0x32&&p[0x3B]==1?p[0x35+i]<<8:0)).ToArray())];
+    }
+
+    /// <summary>An ARM9 packed with a padded footer that repeats the start of the TM list before something that is not one.</summary>
+    private static byte[] WithArm9(byte[] rom,int[] machines)
+    {
+        var code=Enumerable.Range(0,0x20000).Select(i=>(byte)(i%64<48?i%7:i*31>>3)).ToArray();
+        U16([0x0387,0x0388,..machines]).CopyTo(code,0x18000);U16([0x0387,0x0388,..Enumerable.Range(905,101)]).CopyTo(code,0x1C000);
+        byte[] packed=pk3DS.Core.CTR.BLZCoder.Compress(code);int footer=packed[^5],encoded=BinaryPrimitives.ReadInt32LittleEndian(packed.AsSpan(packed.Length-8))&0xFFFFFF,extra=BinaryPrimitives.ReadInt32LittleEndian(packed.AsSpan(packed.Length-4));
+        // The whole file is encoded here, so the check of the stored size holds; seventeen bytes of footer in all.
+        int pad=17-footer;byte[] stored=[..packed.AsSpan(0,packed.Length-8),..new byte[pad],..new byte[8]];
+        BinaryPrimitives.WriteInt32LittleEndian(stored.AsSpan(stored.Length-8),encoded+pad|17<<24);BinaryPrimitives.WriteInt32LittleEndian(stored.AsSpan(stored.Length-4),extra-pad);
+        int at=rom.Length-0x10000;byte[] made=[..rom.AsSpan(0,at),..stored,..Enumerable.Repeat((byte)0xFF,0x10000)];
+        BinaryPrimitives.WriteInt32LittleEndian(made.AsSpan(0x20),at);BinaryPrimitives.WriteInt32LittleEndian(made.AsSpan(0x2C),stored.Length);BinaryPrimitives.WriteInt32LittleEndian(made.AsSpan(0x80),at+stored.Length);
+        BinaryPrimitives.WriteUInt16LittleEndian(made.AsSpan(0x15E),NdsRom.Crc16(made.AsSpan(0,0x15E)));return made;
+    }
+
     private static byte[] U16(params int[] v)=>v.SelectMany(x=>BitConverter.GetBytes((ushort)x)).ToArray();
     // Cry and two battles with the same species; a gift with form 7; an egg; then a battle command with an unused row, which is not one.
     private static byte[] StaticScript()=>U16(0xAB,710,0, 0x174,710,75,1,0x177, 0x174,710,60,1,0x28, 0,0,0x10C,0x8010,25,7,5, 0x10F,0x8010,1084,0, 0x174,700,50,1,0x177,2);
@@ -126,13 +161,14 @@ internal static class NdsBoundlessChecks
         if(swapAnchor)(names[710],names[711])=(names[711],names[710]);
         var text=Enumerable.Range(0,490).Select(_=>Array.Empty<byte>()).ToArray();
         text[90]=Text(names);text[382]=Text(["","Ana","Beto"]);text[383]=Text(["Clase"]);text[398]=Text(Enumerable.Range(0,18).Select(i=>"Tipo"+i));
-        text[64]=Text(Enumerable.Range(0,Items).Select(i=>"Objeto"+i));text[403]=Text(Enumerable.Range(0,Moves).Select(i=>i is 600 or 601?"-----":"Mov"+i));
+        text[64]=Text(Enumerable.Range(0,Items).Select(i=>i is 113 or 426?"???":"Objeto"+i));text[403]=Text(Enumerable.Range(0,Moves).Select(i=>i is 600 or 601?"-----":"Mov"+i));
         text[374]=Text(Enumerable.Range(0,Abilities).Select(i=>i==310?"--":"Hab"+i));
         int size=NdsRomRecord(profile);
         var stats=Enumerable.Range(0,Rows).Select(s=>
         {
             var p=new byte[size];for(int i=0;i<6;i++)p[i]=(byte)Math.Clamp(s/6+i*7,10,255);p[6]=11;p[7]=3;p[8]=45;p[24]=65;p[25]=34;
-            if(s==1){p[24]=300-256;p[0x35]=1;}
+            if(s==1){p[24]=300-256;p[0x35]=1;p[0x39]=0x42;p[0x3A]=0x32;p[0x3B]=1;}
+            if(s==2){p[24]=90;p[0x36]=1;}
             if(s==709)p[6]=p[7]=231;
             return p;
         });

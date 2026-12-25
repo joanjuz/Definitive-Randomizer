@@ -43,6 +43,13 @@ public static class ExpandedSpecies
         [845] = [1, 2], [875] = [1], [877] = [1], [888] = [1], [889] = [1], [890] = [1], [898] = [1, 2], [964] = [1], [1017] = [1, 2, 3], [1024] = [1, 2],
     };
 
+    /// <summary>
+    /// Abilities that only work on their own species: Zen Mode, Stance Change, Shields Down, Schooling, Battle Bond, Power Construct, Gulp Missile, Ice Face, Hunger Switch, Zero to Hero, Commander and Tera Shift. On another one
+    /// they do nothing, and Ice Face is worse: the mod changes its holder to form 1 without looking at the species, which most do not have.
+    /// Multitype, RKS System and Disguise stay: patches of this program make them work on any species.
+    /// </summary>
+    public static readonly int[] BoundAbilities = [161, 176, 197, 208, 210, 211, 241, 248, 258, 278, 279, 307];
+
     public static int[] Legendaries(GameConfig config) => !config.USUM ? Legal.Legendary_SM
         : config.Limits.Expanded ? Within(config, [.. Legal.Legendary_USUM, .. Legendary89]) : Legal.Legendary_USUM;
     public static int[] Mythicals(GameConfig config) => config.Limits.Expanded ? Within(config, [.. Legal.Mythical_USUM, .. Mythical89]) : Legal.Mythical_USUM;

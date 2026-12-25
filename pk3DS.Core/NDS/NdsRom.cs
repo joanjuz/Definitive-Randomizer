@@ -116,14 +116,15 @@ public sealed class NdsRom : IDisposable
         return new Arm9Layout(offset, ram, size, after, moduleParams, compressed);
     }
 
-    // BLZ footer: header length 8-11 and a compressed length close to the stored size (UPR-ZX NDSRom.getARM9).
+    // BLZ footer: header length and a compressed length close to the stored size (UPR-ZX NDSRom.getARM9). The games use 8-11;
+    // Boundless Black 2 pads its own to 17.
     private bool HasBlzFooter(uint offset, uint size)
     {
         if (size < 8)
             return false;
         byte[] footer = ReadAt(offset + size - 8, 8);
         uint packed = U32(footer, 0) & 0xFFFFFF;
-        return footer[3] is >= 0x08 and <= 0x0B && packed > size * 9L / 10 && packed < size * 11L / 10;
+        return footer[3] is >= 0x08 and <= 0x11 && packed > size * 9L / 10 && packed < size * 11L / 10;
     }
 
     /// <summary>ARM9 binary as the game runs it: BLZ-decompressed when its module parameters mark it compressed.</summary>

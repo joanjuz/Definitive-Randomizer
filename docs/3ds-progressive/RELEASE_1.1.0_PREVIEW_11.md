@@ -15,7 +15,7 @@ Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos real
 ### Pokémon USUM Expansion
 
 - El programa reconoce Ultrasol y Ultraluna ampliados: 1025 especies, formas y Megas nuevas, 920 movimientos, objetos y habilidades.
-- Los randomizadores usan las generaciones 8 y 9.
+- Los randomizadores usan las generaciones 8 y 9, y no reparten habilidades que solo sirven a su propia especie.
 - Funcionan tus perfiles, los perfiles oficiales y el Batch por perfil.
 - Se pueden instalar los topes de nivel, los objetos persistentes, Shiny Rate, las mentas, Caramelos Raros con cantidad, Multitipo, Sistema Alfa, Disfraz, Mega Ability Sync, el recordador de movimientos, los intercambios que aceptan cualquier Pokémon y los once efectos de combate.
 - El análisis de ROM compara tu juego con el mismo mod sin randomizar.
@@ -26,6 +26,8 @@ Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos real
 - Se pueden randomizar los salvajes, los entrenadores, los iniciales, los combates fijos, los regalos, los datos de Pokémon, las evoluciones, los intercambios, los objetos, los tutores, los combates dobles y las tiendas, también las que añade el hack.
 - Ajustes: correr sin Deportivas, captura garantizada, sin música de PS bajos, eclosión rápida y otros.
 - Funcionan tus perfiles, los diez perfiles oficiales, el Batch y el análisis de ROM.
+- Superguarda prohibida no aparece: el hack exige una marca para leer las habilidades nuevas, y el programa la escribe.
+- «Permitir MO», la compatibilidad de MT por tipo y los objetos aleatorios usan los datos del hack; ya no salen objetos «???».
 
 ### Perfiles de Pokémon X y Pokémon Y
 
