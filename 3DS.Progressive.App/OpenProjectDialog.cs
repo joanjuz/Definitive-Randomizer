@@ -125,7 +125,7 @@ internal sealed class OpenProjectDialog : Window
         var headerGrid = new Grid(); headerGrid.Children.Add(title); headerGrid.Children.Add(close); header.Child = headerGrid; grid.Children.Add(header);
 
         var body = new StackPanel { Margin = new Thickness(23, 20, 23, 16) };
-        var intro = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Elige o pega la ruta de una ROM de Nintendo DS, un checkpoint de eventos DS, la carpeta de una extracción de Nintendo 3DS o la de una extracción de Espada/Escudo. La aplicación detecta el juego y abre su editor." };
+        var intro = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Elige o pega la ruta de una ROM de Nintendo DS, un checkpoint de eventos DS, la carpeta de una extracción de Nintendo 3DS o la de una extracción de Switch (Espada, Escudo, Diamante Brillante o Perla Reluciente). La aplicación detecta el juego y abre su editor." };
         intro.SetResourceReference(TextBlock.ForegroundProperty, "TextSoft"); body.Children.Add(intro);
         var pathLabel = new Label { Content = "_Ruta del archivo o carpeta", Target = _path, Padding = new Thickness(0, 14, 0, 4) }; body.Children.Add(pathLabel);
         Describe(_path, "OpenProjectPath", "Ruta del archivo o carpeta del proyecto"); body.Children.Add(_path);
@@ -181,7 +181,7 @@ internal sealed class OpenProjectDialog : Window
         using var dialog = new System.Windows.Forms.FolderBrowserDialog
         {
             SelectedPath = Directory.Exists(preferences.DefaultProjectFolder) ? preferences.DefaultProjectFolder : string.Empty,
-            Description = "Selecciona la carpeta raíz de una extracción de Nintendo 3DS (RomFS + ExeFS) o de Espada/Escudo (exefs + romfs).", ShowNewFolderButton = false,
+            Description = "Selecciona la carpeta raíz de una extracción de Nintendo 3DS (RomFS + ExeFS) o de Switch (exefs + romfs).", ShowNewFolderButton = false,
         };
         return dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK ? dialog.SelectedPath : null;
     }

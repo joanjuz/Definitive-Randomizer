@@ -212,6 +212,7 @@ public partial class MainWindow
             if (window._closed || window.Dispatcher.HasShutdownStarted) return "La aplicación se está cerrando.";
             if (UiProgress.IsInteractionBlocked) return "Hay una operación en curso. Espera a que termine para abrir otro proyecto.";
             if (window._switchWorkspace?.Busy == true) return "El editor de Espada/Escudo está ocupado. Espera a que termine para abrir otro proyecto.";
+            if (window.BdspWorkspace?.Busy == true) return "Se está generando un mod de Diamante Brillante o Perla Reluciente. Espera a que termine para abrir otro proyecto.";
             if (window._ndsWorkspace?.Busy == true) return "El editor de Nintendo DS está ocupado. Espera a que termine para abrir otro proyecto.";
             if (target == DetectedPlatform.Nintendo3DS && (window._backupRunning || window._globalOperationActive)) return "Hay una copia de seguridad o una operación global en curso en el proyecto de 3DS.";
             return null;
@@ -242,6 +243,8 @@ public partial class MainWindow
         public bool ConfirmReplace(ProjectDetection detection, ReplacementInfo current)
         {
             string name = current.Description;
+            // Brilliant Diamond and Shining Pearl have a workspace of their own: the open Sword/Shield project stays, only its page must be settled.
+            if (detection.Kind == DetectedKind.BdspExtraction) return window._switchWorkspace?.CanReplaceProject() ?? true;
             switch (detection.Platform)
             {
                 case DetectedPlatform.NintendoDS:
@@ -271,6 +274,7 @@ public partial class MainWindow
             switch (prepared.Platform)
             {
                 case DetectedPlatform.NintendoDS: await window.InstallNdsAsync(prepared, options); return true;
+                case DetectedPlatform.NintendoSwitch when prepared.Project is BdspOpening: window.InstallBdsp(prepared); return true;
                 case DetectedPlatform.NintendoSwitch: window.InstallSwitch(prepared); return true;
                 case DetectedPlatform.Nintendo3DS: window.Install3ds(prepared); return true;
                 default: return false;

@@ -164,6 +164,10 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 - Fase 13, reglas de entrenador (equipos, movimientos, objetos, IV, IA), combates dobles y tabla BST editable: [NDS_FASE13_ENTRENADORES_BST.md](NDS_FASE13_ENTRENADORES_BST.md)
 - Fase 14, movimientos huevo, tutores, lista de MT de Gen4, objeto del inicial, nombres de entrenador y más ajustes (tabla de tipos, captura, Recogida, Gen5): [NDS_FASE14_TUTORES_HUEVO_AJUSTES.md](NDS_FASE14_TUTORES_HUEVO_AJUSTES.md)
 
+## Diamante Brillante y Perla Reluciente (Switch)
+
+[SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md](SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md): requisitos, opciones, límites y lista de pruebas en el juego.
+
 ## Espada/Escudo (Switch)
 
 MT del suelo, SWSH-002-MT: [SWITCH_MT_CAMPO.md](SWITCH_MT_CAMPO.md).

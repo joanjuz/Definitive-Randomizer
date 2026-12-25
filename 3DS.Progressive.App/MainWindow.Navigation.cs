@@ -215,6 +215,7 @@ public partial class MainWindow
     {
         NdsWorkspaceView nds=>nds.PaletteEntries("Nintendo DS"),
         SwitchWorkspaceView swsh=>swsh.PaletteEntries("Espada/Escudo"),
+        BdspWorkspaceView bdsp=>bdsp.PaletteEntries("Diamante Brillante y Perla Reluciente"),
         _=>null
     };
     /// <summary>Destinations for the open game: the same topics the guided tour knows, plus general actions.</summary>

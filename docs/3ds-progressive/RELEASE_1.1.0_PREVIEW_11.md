@@ -35,6 +35,14 @@ Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos real
 - Versiones admitidas: **Perla Europa rev. 13** (`APAE`), **SoulSilver España** (`IPGS`) y **Negro 2 España** (`IRES`). Otras regiones se rechazan.
 - Comprobado con las ROM reales por análisis de archivos. **Todavía no se ha probado en el juego.**
 
+### Diamante Brillante y Perla Reluciente (Switch)
+
+- Se abre la carpeta extraída del juego con la actualización **1.3.0** y se genera un mod para Ryujinx o Atmosphère. La extracción no se modifica.
+- Randomiza encuentros, Subsuelo, entrenadores, iniciales, combates fijos, regalos, intercambios, datos de los Pokémon, evoluciones, movimientos, MT, objetos y tiendas.
+- Cada mod incluye la lista de cambios y una receta para repetirlo.
+- El maletín sigue mostrando los iniciales originales, aunque recibes los nuevos. Todavía no hay edición a mano, perfiles ni Batch en estos juegos.
+- Comprobado con los archivos reales. **Todavía no se ha probado en el juego.** Detalle: [SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md](SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md).
+
 ### Perfiles de Pokémon X y Pokémon Y
 
 - Un perfil creado en un proyecto se puede aplicar en el de otra persona, en X o en Y: las zonas de captura, los topes de nivel, las mentas y sus iconos, Persistent Items, Mega Ability Sync y las tiendas con artículos añadidos ya no exigen los mismos bytes que tenía su autor.
