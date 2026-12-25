@@ -1,5 +1,7 @@
 # Editor DS Gen5: Pokémon Blanco 2 (IRDO/0)
 
+> **Actualización (1.1.0-preview.11):** Perla, SoulSilver y Negro 2 ya tienen perfil. Consulta [NDS_PERLA_SOULSILVER_NEGRO2.md](NDS_PERLA_SOULSILVER_NEGRO2.md). Lo que sigue describe el estado de este incremento cuando se hizo.
+
 El editor de mapas y eventos de Nintendo DS se abre con **Pokémon Blanco 2 USA/EUR, revisión 0 (IRDO/0)**. Usa el lector Gen5 de Negro y Blanco con un perfil propio, `Gen5MapProfile.White2`. Blanco 2 tiene los mismos formatos de cabecera, matriz, bloque y evento, pero sus tablas son otras: rutas, tamaños, CRC y huella propios.
 
 Negro 2 no se habilita: no hay volcado identificado.

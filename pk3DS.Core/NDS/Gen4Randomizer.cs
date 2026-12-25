@@ -72,7 +72,7 @@ public static class Gen4Randomizer
     {
         var profile = data.Profile;
         if (profile.StarterItemScript < 0)
-            throw new ArgumentException("HeartGold no da el inicial con un objeto.", nameof(options));
+            throw new ArgumentException("HeartGold y SoulSilver no dan el inicial con un objeto.", nameof(options));
         byte[] script = scripts.Files[profile.StarterItemScript];
         if (!StarterItemAt(script, profile.StarterItemOffset))
             throw new InvalidDataException("El script del inicial no tiene la forma esperada.");
@@ -241,7 +241,7 @@ public static class Gen4Randomizer
             return 0;
         int at = found[0], second = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(at + 13)) + at + 17;
         if (second < 0 || second + 6 > file.Length || file[second] != 0x11 || BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan(second + 4)) != original[1])
-            throw new InvalidDataException("Un script del rival de HeartGold no compara los iniciales originales.");
+            throw new InvalidDataException("Un script del rival no compara los iniciales originales.");
         BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(at + 8), (ushort)chosen[0]);
         BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(second + 4), (ushort)chosen[1]);
         return 1;
@@ -268,7 +268,10 @@ public static class Gen4Randomizer
         {
             var stats = data.BaseStats();
             var types = data.Text(profile.TypeNamesText);
-            string TypeText(string type) => TitleCase(type) + "-type";
+            // "Grass-type" or "de tipo Planta"; the Spanish type list shortens two names that the text writes in full.
+            string TypeText(string type) => profile.GameCode[3] == 'S'
+                ? "de tipo " + type switch { "ELÉCT." => "Eléctrico", "SINIE." => "Siniestro", _ => TitleCase(type) }
+                : TitleCase(type) + "-type";
             string Type(int species) => TypeText(types[stats[species].Type1]);
             // Types changed before the starters: the line still names the original one, the only type it has.
             string Written(int line, string expected) => lines[line].Contains(expected, StringComparison.Ordinal) ? expected

@@ -53,7 +53,10 @@ public sealed record Gen5BuildingProfile(
     public static Gen5BuildingProfile White2 { get; } = new("IRDO", 0, Gen5PackRule.AreaTable, "a/2/2/5", "a/2/2/6", "a/1/7/4", "a/1/7/5",
         409, 70, 93, 0x149DE4BD, 0x12455102, 0x16498A06, 0x620D5A09, 0x0F7A4CFB);
 
-    public static IReadOnlyList<Gen5BuildingProfile> All { get; } = [Black, White, White2];
+    /// <summary>Black 2 IRES/0: White 2's area table and interiors; its own exterior packs and textures.</summary>
+    public static Gen5BuildingProfile Black2 { get; } = White2 with { GameCode = "IRES", ExteriorPacksCrc32 = 0x7C15301B, ExteriorTexturesCrc32 = 0x885A04D0 };
+
+    public static IReadOnlyList<Gen5BuildingProfile> All { get; } = [Black, White, White2, Black2];
     public static Gen5BuildingProfile? For(string gameCode, int revision) => All.FirstOrDefault(p => p.GameCode == gameCode && p.Revision == revision);
 
     /// <summary>

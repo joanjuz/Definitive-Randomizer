@@ -37,8 +37,8 @@ La versión estable cubre el alcance descrito en la matriz de compatibilidad. **
 
 ## Nintendo DS
 
-- Seis juegos con perfil exacto (ver la matriz). **Negro 2, SoulSilver, Perla** y otras regiones/revisiones no se admiten.
-- **Modo romhack en beta.** El código del juego (overlays, ARM9) solo se parchea si es el original. Negro, Blanco y Blanco 2 son DSi-enhanced y su ARM9 no se modifica.
+- Nueve juegos con perfil exacto (ver la matriz). Perla (Europa, rev. 13), SoulSilver (España) y Negro 2 (España) se añadieron en la 1.1.0-preview.11 y no tienen prueba en el juego. Otras regiones o revisiones no se admiten.
+- **Modo romhack en beta.** El código del juego (overlays, ARM9) solo se parchea si es el original. Negro, Blanco, Negro 2 y Blanco 2 son DSi-enhanced y su ARM9 no se modifica.
 - Las confirmaciones jugables corresponden a lo que se indica en la matriz. La edición de entrenadores (PR #56) se comprobó en combate **solo en Platino** (un Pokémon, cuatro movimientos y objeto); no se extrapola a otros juegos DS, a controles no probados, a formas arbitrarias ni a una partida completa.
 - **Proyectos DS persistentes:** el archivo `Juego.nds.drproj` se guarda junto a la ROM. No hay un «Deshacer» general de tablas como el de 3DS. Los diálogos de ubicación alternativa y de recuperación no tienen revisión manual documentada.
 - **Editor de eventos y mapas DS: solo Platino USA (CPUE/1).** Mover NPC existentes (campos o ratón), añadir/duplicar/copiar/pegar NPC, copiar una Enfermera Joy con su comportamiento y compartir el script de un NPC de mensaje, con checkpoints y restauración; lienzo de matrices, terreno y estructuras **de solo lectura**. Confirmado en juego por el propietario: la edición manual de X/Y y el intercambio de NPC, y una Enfermera Joy copiada de Ciudad Jubileo a Pueblo Hojaverde. El arrastre con el ratón, la edición estructural general y «compartir script» no tienen prueba jugable propia. **No** hay edición de scripts arbitrarios, destinos (warps), activadores, geometría, estructuras ni entrenadores nuevos, ni soporte de otros juegos, revisiones o romhacks.

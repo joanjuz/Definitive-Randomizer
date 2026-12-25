@@ -229,7 +229,7 @@ public partial class MainWindow
             entries.Add(new("Extraer ROM","Herramientas ROM","Extrae una ROM de 3DS en una carpeta nueva para editarla.",SectionCatalog.Keywords("Extraction"),()=>ExtractRom_Click(ExtractRomButton,new RoutedEventArgs())));
             Action("Restaurar backup…","Restaura un backup verificado en una carpeta nueva.","respaldo copia",()=>RestoreBackup_Click(RestoreBackupButton,new RoutedEventArgs()));
             Action("Espada/Escudo · editor Switch","Abre el editor de Espada/Escudo para exportar mods.","switch sword shield mod",OpenSwitchPrototype);
-            Action("Nintendo DS · Gen4/Gen5 (beta)","Diamante, Platino, HeartGold, Negro, Blanco y Blanco 2.","ds nds negro blanco platino heartgold diamante",OpenNdsRandomizer);
+            Action("Nintendo DS · Gen4/Gen5 (beta)","Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco 2.","ds nds negro blanco platino heartgold soulsilver diamante perla",OpenNdsRandomizer);
             Action("Vista guiada","Recorrido por la aplicación; no aplica cambios.","ayuda tour f1",()=>OpenTour());
             return entries;
         }

@@ -79,13 +79,13 @@ public static class NdsTweaks
         if ((options.FastestText || options.RunWithoutRunningShoes || options.ReusableTms || options.ForgettableHms || options.CheapRareCandy) && Problem(data) is { } problem)
             throw new ArgumentException("Ajustes no disponibles: " + problem + ".", nameof(options));
         if (options.DisableLowHpMusic)
-            throw new ArgumentException("Quitar la música de PS bajos solo está disponible en Negro, Blanco y Blanco 2.", nameof(options));
+            throw new ArgumentException("Quitar la música de PS bajos solo está disponible en los juegos de quinta generación.", nameof(options));
         if (options.FastDistortionWorld && data.Profile.Kind != Gen4Kind.Platinum)
             throw new ArgumentException("El Mundo Distorsión rápido solo existe en Platino.", nameof(options));
         if (options.NoFreeLuckyEgg)
-            throw new ArgumentException("Solo Negro, Blanco y Blanco 2 regalan el Huevo Suerte.", nameof(options));
+            throw new ArgumentException("Solo los juegos de quinta generación regalan el Huevo Suerte.", nameof(options));
         if (options.RotomTypes && data.Profile.Kind == Gen4Kind.DiamondPearl)
-            throw new ArgumentException("Diamante no tiene las formas de Rotom.", nameof(options));
+            throw new ArgumentException("Diamante y Perla no tienen las formas de Rotom.", nameof(options));
         var changes = new List<Gen5Change>();
         byte[]? arm9 = null;
         var scripts = new Lazy<Narc>(() => data.CopyNarc(Gen4Profile.Scripts));
@@ -333,7 +333,7 @@ public static class NdsTweaks
     public static Gen5RandomizerResult Apply(Gen5Data data, NdsTweakOptions options)
     {
         if (options.FastestText || options.NationalDexAtStart || options.FastDistortionWorld || options.ReusableTms || options.ForgettableHms || options.FasterBars || options.LowerCaseNames || options.RotomTypes)
-            throw new ArgumentException("Negro, Blanco y Blanco 2 no admiten ese ajuste: está en el ARM9 DSi o en el script de los iniciales.", nameof(options));
+            throw new ArgumentException("Los juegos de quinta generación no admiten ese ajuste: está en el ARM9 DSi o en el script de los iniciales.", nameof(options));
         var overlays = new Dictionary<int, byte[]>();
         var changes = new List<Gen5Change>();
         byte[] Overlay(int id) => overlays.TryGetValue(id, out var o) ? o : overlays[id] = data.ReadOverlay(id);

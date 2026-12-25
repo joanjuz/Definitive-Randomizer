@@ -1,5 +1,7 @@
 # NDS fase 8: perfil de romhacks — 2026-10-31
 
+> **Actualización (1.1.0-preview.11):** Perla, SoulSilver y Negro 2 ya tienen perfil. Consulta [NDS_PERLA_SOULSILVER_NEGRO2.md](NDS_PERLA_SOULSILVER_NEGRO2.md). Lo que sigue describe el estado de este incremento cuando se hizo.
+
 Modo **romhack** para ROM modificadas de los juegos admitidos (Diamante, Platino, HeartGold, Negro, Blanco ES, Blanco 2). Es un perfil aparte de los originales: el modo original no cambia y sigue rechazando cualquier tabla que no coincida con su CRC32.
 
 ## Cómo funciona

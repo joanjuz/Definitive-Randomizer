@@ -12,7 +12,7 @@ public static class NdsStaticsData
 {
     public sealed record Static(string Name, IReadOnlyList<(int File, int Offset)> Species, (int File, int Offset)? Level);
 
-    public static readonly IReadOnlyDictionary<string, IReadOnlyList<Static>> ByGame = new Dictionary<string, IReadOnlyList<Static>>
+    public static readonly IReadOnlyDictionary<string, IReadOnlyList<Static>> ByGame = WithSisters(new()
     {
         ["IRBO"] =
         [
@@ -210,5 +210,14 @@ public static class NdsStaticsData
             new("Primo's Slugma Egg", [(860, 0x1BA), (860, 0x1C1)], null),
             new("Secret Tentacool", [(878, 0x90)], (878, 0x92)),
         ],
-    };
+    });
+
+    // Pearl, SoulSilver and Black 2 hold the same species at the same script positions as their sister (checked on their dumps).
+    private static Dictionary<string, IReadOnlyList<Static>> WithSisters(Dictionary<string, IReadOnlyList<Static>> games)
+    {
+        games["APAE"] = games["ADAE"];
+        games["IPGS"] = games["IPKE"];
+        games["IRES"] = games["IRDO"];
+        return games;
+    }
 }

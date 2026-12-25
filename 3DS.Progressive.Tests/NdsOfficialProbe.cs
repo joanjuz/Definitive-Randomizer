@@ -16,7 +16,7 @@ internal static class NdsOfficialProbe
         void Check(bool ok,string name){checks++;if(!ok)failures++;Console.WriteLine((ok?"PASS ":"FAIL ")+name+" ["+clock.Elapsed.TotalSeconds.ToString("0")+" s]");}
         var catalog=OfficialCatalog.Load(OfficialCatalogRuntimeChecks.CatalogFolder()!);
         using var original=NdsProject.Open(rom,false);string code=original.Identity.Profile.GameCode,game=NdsProfiles.GameOf(code);
-        var keys=NdsOfficialAuthoring.Profiles.Where(d=>d.Game==game&&(only is null||only.Split(',').Contains(d.Key))).Select(d=>d.Key).ToArray();
+        var keys=NdsOfficialAuthoring.Profiles.Where(d=>d.Game==NdsProfiles.OfficialFamily(game)&&(only is null||only.Split(',').Contains(d.Key))).Select(d=>d.Key).ToArray();
         var bst=Bst(original);var story=TrainerStoryProfile.Load(NdsProfiles.StoryKeyOf(game))!;
         Dictionary<int,int> Aces(NdsProject p)=>p.Trainers().Where(t=>t.Team.Count>0).ToDictionary(t=>t.Id,t=>t.Team.Max(m=>m.Level));
         var before=Aces(original);Check(NdsProfiles.LevelGuide(original).Count==story.Stages.Count,game+"_TheChronologyMatchesTheRom");
@@ -61,7 +61,7 @@ internal static class NdsOfficialProbe
             }
             if(key is not ("OF-07" or "OF-10"))Check(original.Read(NdsSection.Pokemon).Zip(made.Read(NdsSection.Pokemon)).All(p=>p.First.Value==p.Second.Value),key+"_PokemonDataStays");
             using var again=Made(s,1);using var other=Made(s,2);string a=Print(made),b=Print(again),c=Print(other);Check(a==b,key+"_SameSeedSameTables");if(random)Check(a!=c,key+"_NewSeedNewTables");
-            foreach(string addon in s.Profile.Addons.Where(x=>x.Families.Contains(game)).Select(x=>x.Key)){using var with=Made(NdsProfiles.Select(catalog,key,game,[addon]),1);Check(Print(with)!=a,key+"_Addon_"+addon);}
+            foreach(string addon in s.Profile.Addons.Where(x=>x.Families.Contains(NdsProfiles.OfficialFamily(game))).Select(x=>x.Key)){using var with=Made(NdsProfiles.Select(catalog,key,game,[addon]),1);Check(Print(with)!=a,key+"_Addon_"+addon);}
             if(key!="OF-03")continue;
             var roms=NdsProfiles.Batch(original,s.Document,77,2,output,"lote",s);string[] sums=[..roms.Select(Sum)];
             Check(sums[0]!=sums[1]&&File.Exists(Path.Combine(output,"lote-lote.json"))&&!original.HasChanges,"Batch_TwoDifferentRomsAndAReport");

@@ -133,7 +133,7 @@ internal sealed class NdsProfilesView:UserControl
         Heading("Estado en "+NdsProfiles.NameOf(game));
         stack.Children.Add(new TextBlock{Text=s.Reduced?"Reducido: en este juego le faltan piezas del perfil.":"Completo: incluye todas las piezas del perfil.",TextWrapping=TextWrapping.Wrap});
         foreach(string m in s.Family.Missing)stack.Children.Add(Soft("• Falta: "+m,2));
-        var addons=s.Profile.Addons.Where(a=>a.Families.Contains(game)).ToArray();if(addons.Length==0)return;
+        var addons=s.Profile.Addons.Where(a=>a.Families.Contains(NdsProfiles.OfficialFamily(game))).ToArray();if(addons.Length==0)return;
         Heading("Complementos");
         foreach(var a in addons)
         {

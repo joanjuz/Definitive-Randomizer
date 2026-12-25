@@ -77,7 +77,7 @@ internal static class NdsGen4HeartGoldChecks
         check(new[] { Platinum, Diamond }.All(p => p is { MaxTrainerSight: 6, LandDataHasSoundSection: false, ItemBallsAreScriptedNpc: false, IndoorBuildModelPath: null }
             && p.MapMatrixPath == Gen4EventProfile.MatrixPath && p.MapNamesPath == Gen4EventProfile.NamesPath && p.BuildModelPath == PlatinumMapAssets.BuildModelPath && p.AreaDataPath == PlatinumMapAssets.AreaDataPath),
             "Hgss_DiamondAndPlatinumKeepEveryPreviousValue");
-        check(Gen4EventProfile.SupportedLabels.Contains("HeartGold IPKE/0") && Gen4EventProfile.All.Count == 3, "Hgss_SupportedGamesNameHeartGold");
+        check(Gen4EventProfile.SupportedLabels.Contains("HeartGold IPKE/0") && Gen4EventProfile.All.Count == 5, "Hgss_SupportedGamesNameHeartGold");
 
         // ---- headers: the same maps through the Johto layout; the Sinnoh layout would read other tables
         var sinnoh = NdsTrainerVisionChecks.Make(); var f = Make(); var hg = f.Read(); var pt = sinnoh.Read();

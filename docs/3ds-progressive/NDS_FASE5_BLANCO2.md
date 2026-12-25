@@ -1,5 +1,7 @@
 # NDS fase 5: Blanco 2 (USA/EUR) — 2026-10-30
 
+> **Actualización (1.1.0-preview.11):** Perla, SoulSilver y Negro 2 ya tienen perfil. Consulta [NDS_PERLA_SOULSILVER_NEGRO2.md](NDS_PERLA_SOULSILVER_NEGRO2.md). Lo que sigue describe el estado de este incremento cuando se hizo.
+
 Blanco 2 usa el mismo randomizer Gen5 que Negro y Blanco: entrenadores, encuentros, iniciales, objetos del mapa y tiendas. El código de cada juego vive en su perfil (`Gen5Profile` en `pk3DS.Core/NDS/Gen5Data.cs`); `Gen5Randomizer.cs` ya no tiene números propios de Negro/Blanco.
 
 ## Alcance

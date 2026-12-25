@@ -76,7 +76,7 @@ internal static class NdsProjectTransactionChecks
         {
             string gen5Base = Path.Combine(temp, "base.nds"); File.WriteAllBytes(gen5Base, NdsGen5RandomizerChecks.SyntheticBlackRomhack());
             var fixtures = Gen4Profile.All.Select(p => (p.GameCode, Bytes: NdsGen4Checks.SyntheticRom(p, true))).Concat(Gen5Profile.All.Where(p=>!p.Hack).Select(p => (p.GameCode, Bytes: NdsTrainerParityChecks.SyntheticGen5(p, gen5Base)))).ToList();
-            check(fixtures.Count == 6, "NdsProjectTx_SixProfilesAreExercised");
+            check(fixtures.Count == 9, "NdsProjectTx_NineProfilesAreExercised");
             foreach (var (code, bytes) in fixtures)
             {
                 string folder = Directory.CreateDirectory(Path.Combine(temp, code)).FullName, rom = Path.Combine(folder, code + ".nds"); File.WriteAllBytes(rom, bytes);
