@@ -58,7 +58,7 @@ internal static class GlobalEditorTemplateBridge
         ["RemoveLocks"]="CHK_RemoveShinyLock",["TotemAura"]="CHK_RandomAura",
         ["ForceFinal"]="CHK_ForceFullyEvolved",["FinalLevel"]="NUD_ForceFullyEvolved",
         ["G1"]="CHK_G1",["G2"]="CHK_G2",["G3"]="CHK_G3",["G4"]="CHK_G4",
-        ["G5"]="CHK_G5",["G6"]="CHK_G6",["G7"]="CHK_G7"
+        ["G5"]="CHK_G5",["G6"]="CHK_G6",["G7"]="CHK_G7",["G8"]="CHK_G8",["G9"]="CHK_G9"
     };
     internal static bool HasSettings(GlobalTemplateDocument document,string key,int generation)=>
         document.Section("ProgressiveApp")?[key] is not null ||

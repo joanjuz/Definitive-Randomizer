@@ -58,6 +58,7 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
             Field("G3","Generación 3",1,0,1),Field("G4","Generación 4",1,0,1),
             Field("G5","Generación 5",1,0,1),Field("G6","Generación 6",1,0,1),
             Field("G7","Generación 7",1,0,1),
+            ..NewGenerations(),
             Field("Legends","Permitir Pokémon legendarios",1,0,1),
             Field("Events","Permitir Pokémon de evento",1,0,1),
             Field("SimilarBST","Limitar especies por BST similar",0,0,1),
@@ -405,17 +406,17 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
         {
             G1=options["G1"]==1,G2=options["G2"]==1,G3=options["G3"]==1,
             G4=options["G4"]==1,G5=options["G5"]==1,G6=options["G6"]==1,
-            G7=options["G7"]==1,L=options["Legends"]==1,E=options["Events"]==1,rBST=false
+            G7=options["G7"]==1,G8=options.GetValueOrDefault("G8")==1,G9=options.GetValueOrDefault("G9")==1,L=options["Legends"]==1,E=options["Events"]==1,rBST=false
         };
-        var legendary=new HashSet<int>(Config.USUM?Legal.Legendary_USUM:Legal.Legendary_SM);
+        var legendary=new HashSet<int>(ExpandedSpecies.Legendaries(Config));int[] mythical=ExpandedSpecies.Mythicals(Config);
         var pool=filter.GetAllowedSpeciesPool().Where(species=>species>0&&
             species<=Config.MaxSpeciesID&&species<Config.Personal.Table.Length).ToArray();
         if(options["NoLegendGifts"]==1&&giftOrTrade)
-            pool=pool.Where(id=>!legendary.Contains(id)&&!Legal.Mythical_USUM.Contains(id)
+            pool=pool.Where(id=>!legendary.Contains(id)&&!mythical.Contains(id)
                 &&id is not (772 or 789 or 790 or 803)).ToArray();
         if(!giftOrTrade&&options["LegendToLegend"]==1&&
-            (legendary.Contains(original)||Legal.Mythical_USUM.Contains(original)))
-            pool=legendary.Concat(Legal.Mythical_USUM).Distinct().Where(s=>s>0&&s<=Config.MaxSpeciesID).ToArray();
+            (legendary.Contains(original)||mythical.Contains(original)))
+            pool=legendary.Concat(mythical).Distinct().Where(s=>s>0&&s<=Config.MaxSpeciesID).ToArray();
         int tolerance=options["SimilarBST"]==1?options["BST"]:0;
         if(tolerance>0&&original>0&&original<Config.Personal.Table.Length)
         {
@@ -428,6 +429,11 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
     // Match the original species-based Force Totem rule, rather than the
     // separate USUM table of encounters used by individual Totem profiles.
     internal static readonly int[] TotemSpecies=[20,105,735,738,743,746,752,754,758,777,778,784];
+    private int PickForm(int species,bool mega,Random random)
+    {
+        if(!Config.Limits.Expanded)return PickLegacyForm(species,mega,Config.Personal.Table,random);
+        int[] forms=ExpandedSpecies.Forms(Config,species,mega);return forms[random.Next(forms.Length)];
+    }
     internal static int PickLegacyForm(int species,bool mega,pk3DS.Core.Structures.PersonalInfo.PersonalInfo[] stats,Random random)
     {
         if(stats[species].FormeCount<=1)return 0;
@@ -457,7 +463,7 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
         return fallback!=0?fallback:throw new InvalidDataException("No existe un movimiento dañino para garantizar un inicial jugable.");
     }
     internal static int[] GiftMovePool(GameConfig config)=>Enumerable.Range(1,Math.Max(0,config.Moves.Length-1))
-        .Where(move=>!Legal.Z_Moves.Contains(move)&&move is not (165 or 464 or 621)).ToArray();
+        .Where(move=>!Legal.Z_Moves.Contains(move)&&move is not (165 or 464 or 621)&&!config.Limits.EmptyMoves.Contains(move)).ToArray();
     internal static int RandomTotemAura(bool usum,int encounterIndex,int aura,Random random)
     {
         if(usum&&!TotemEntryIds.Contains(encounterIndex)||aura is <1 or >15)return aura;
@@ -468,11 +474,11 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
     }
     private int[] FinalPool(bool playerReceived,IReadOnlyDictionary<string,int> options)
     {
-        IEnumerable<int> pool=Legal.FinalEvolutions_7;
-        if(options["Legends"]==1)pool=pool.Concat(Config.USUM?Legal.Legendary_USUM:Legal.Legendary_SM);
-        if(options["Events"]==1)pool=pool.Concat(Legal.Mythical_USUM);
+        IEnumerable<int> pool=ExpandedSpecies.FinalEvolutions(Config);int[] legendary=ExpandedSpecies.Legendaries(Config),mythical=ExpandedSpecies.Mythicals(Config);
+        if(options["Legends"]==1)pool=pool.Concat(legendary);
+        if(options["Events"]==1)pool=pool.Concat(mythical);
         if(playerReceived&&options["NoLegendGifts"]==1)
-            pool=pool.Where(s=>!Legal.Legendary_USUM.Contains(s)&&!Legal.Mythical_USUM.Contains(s)&&s is not (772 or 789 or 790 or 803));
+            pool=pool.Where(s=>!Legal.Legendary_USUM.Contains(s)&&!legendary.Contains(s)&&!mythical.Contains(s)&&s is not (772 or 789 or 790 or 803));
         return pool.Distinct().Where(s=>s>0&&s<=Config.MaxSpeciesID&&s<Config.Personal.Table.Length).ToArray();
     }
     private protected override bool UsesOperationSeeds=>true;
@@ -497,13 +503,13 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
             // Original explicit starter/Totem pools override generation and BST
             // filters. Legend-to-legend has precedence over Force Totem.
             bool legendOverride=options["LegendToLegend"]==1&&
-                (Legal.Legendary_USUM.Contains(original)||Legal.Mythical_USUM.Contains(original));
-            int[] special=(basic?Legal.BasicStarters_7:forceTotem&&!legendOverride?FinalPool(false,options):[])
+                (Legal.Legendary_USUM.Contains(original)||ExpandedSpecies.Legendaries(Config).Contains(original)||ExpandedSpecies.Mythicals(Config).Contains(original));
+            int[] special=(basic?ExpandedSpecies.BasicStarters(Config):forceTotem&&!legendOverride?FinalPool(false,options):[])
                 .Where(s=>s>0&&s<=Config.MaxSpeciesID&&s<Config.Personal.Table.Length).ToArray();
             values["Species"]=basic||forceTotem&&!legendOverride
                 ?special.Length>0?special[random.Next(special.Length)]:throw new InvalidDataException("No hay especies compatibles en el perfil de iniciales/Totem.")
                 :PickFilteredSpecies(original,values["Level"],slot.File!=1,options,random);
-            values["Form"]=PickLegacyForm(values["Species"],options.GetValueOrDefault("AllowMega")==1,Config.Personal.Table,random);
+            values["Form"]=PickForm(values["Species"],options.GetValueOrDefault("AllowMega")==1,random);
         }
         if(values["Level"]>0&&options["ScaleLevels"]==1)
             values["Level"]=Math.Clamp((int)Math.Round(values["Level"]*options["LevelScale"]/100.0)
@@ -515,7 +521,7 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
                 var finals=FinalPool(slot.File!=1,options);
                 if(finals.Length==0)throw new InvalidDataException("El filtro no deja evoluciones finales válidas.");
                 if(!finals.Contains(values["Species"]))values["Species"]=finals[random.Next(finals.Length)];
-                values["Form"]=PickLegacyForm(values["Species"],options.GetValueOrDefault("AllowMega")==1,Config.Personal.Table,random);
+                values["Form"]=PickForm(values["Species"],options.GetValueOrDefault("AllowMega")==1,random);
             }
             values["Nature"]=slot.File switch{0=>-1,1=>0,_=>random.Next(25)};
             if(slot.File==1)

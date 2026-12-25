@@ -215,6 +215,7 @@ if(args.Length==4&&args[0]=="--disguise-real")
 }
 if(args.Length==3&&args[0]=="--hotfix03-candidate-probe"){using var probeState=new TestState();Hotfix03CandidateProbe.Probe(args[1],args[2]);return;}
 if(args.Length==4&&args[0]=="--hotfix03-candidate-rebuild"){Hotfix03CandidateProbe.Rebuild(args[1],args[2],args[3]);return;}
+if(args.Length==3&&args[0]=="--usum-expansion-patches"){UsumExpansionPatchProbe.Run(args[1],args[2]);return;}
 if(args.Length==3&&args[0]=="--profile-batch-real")
 {
     // No TestState: the copies carry the history kept in the project, as in the application.
@@ -244,6 +245,26 @@ if(args.Length==3&&args[0]=="--seed-matrix-real")
 {
     using var matrixState=new TestState();DeterministicMatrixProbe.Run(args[1],args[2],Check);
     Console.WriteLine($"Completed {checks} deterministic matrix checks on private copies of a real extraction (not in game).");return;
+}
+if(args.Length==3&&args[0]=="--seed-matrix-single")
+{
+    using var singleState=new TestState();DeterministicMatrixProbe.Single(args[1],args[2],Check);
+    Console.WriteLine($"Completed {checks} checks of one seeded sequence on a light private copy (not in game).");return;
+}
+if(args.Length==1&&args[0]=="--usum-expansion-only")
+{
+    using var expansionState=new TestState();UsumExpansionChecks.Run(Check);
+    Console.WriteLine($"Completed {checks} USUM Expansion checks with synthetic tables.");return;
+}
+if(args.Length==4&&args[0]=="--usum-expansion-profile")
+{
+    await UsumExpansionChecks.RunProfile(args[1],args[2],args[3],Check);
+    Console.WriteLine($"Completed {checks} profile checks on a real USUM Expansion copy (light copies; not in game).");return;
+}
+if(args.Length==3&&args[0]=="--usum-expansion-real")
+{
+    using var expansionState=new TestState();UsumExpansionChecks.RunReal(args[1],args[2],Check);
+    Console.WriteLine($"Completed {checks} checks of a randomized USUM Expansion copy (read only; not in game).");return;
 }
 if(args.Length==4&&args[0]=="--seed-matrix-verify")
 {

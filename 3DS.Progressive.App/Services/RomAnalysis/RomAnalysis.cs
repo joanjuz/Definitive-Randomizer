@@ -43,6 +43,8 @@ internal static class RomAnalyzer
     {
         if(CleanReference.FamilyOf(clean) is not {} family||CleanReference.FamilyOf(target) is not {} other)throw new NotSupportedException("El análisis de ROM solo admite los juegos de Nintendo 3DS de sexta y séptima generación.");
         if(family!=other)throw new InvalidDataException("La ROM es de "+CleanReference.TextOf(other)+" y la base limpia, de "+CleanReference.TextOf(family)+". Usa la base del mismo juego.");
+        if(clean.GameConfiguration.Limits.Expanded||target.GameConfiguration.Limits.Expanded)
+            throw new NotSupportedException("El análisis de ROM todavía no admite juegos ampliados con USUM Expansion: no hay una base limpia con la que compararlos.");
         var check=CleanReference.Check(clean,token);
         if(check.State==CleanState.Modified||check.State==CleanState.Unknown&&!declaredClean)
             throw new InvalidDataException(check.State==CleanState.Modified?"La base no está limpia: cambian "+string.Join(", ",check.Changed)+".":"No se reconoce la base como un juego limpio.");

@@ -277,6 +277,12 @@ internal static class ProjectDetector
         }
         if (game is null)
             return Result(DetectionStatus.Unsupported, root, $"Extracción de 3DS con una estructura RomFS no reconocida ({count} archivos GARC). Se admiten X/Y (271), OR/AS (299), Sol/Luna (311) y UltraSol/UltraLuna (333), y se reconocen las demos de OR/AS (301) y de Sol/Luna (239). ¿Es una extracción incompleta o de otro juego?", DetectedPlatform.Nintendo3DS, DetectedKind.Extracted3dsFolder, evidence: evidence);
+        // A mod with more species (USUM Expansion) has the same archives; its family table tells how many species it holds.
+        if (version == GameVersion.USUM && GameLimits.FamilySpecies(Path.Combine(a, "0", "1", "8")) is { } species && species > GameLimits.Original(GameVersion.USUM).Species)
+        {
+            game += " con USUM Expansion";
+            evidence = [.. evidence, $"Tablas ampliadas a {species} especies"];
+        }
         return Result(DetectionStatus.Compatible, root, $"Extracción descifrada de 3DS: {game}.", DetectedPlatform.Nintendo3DS, DetectedKind.Extracted3dsFolder, game,
             evidence.Append("El motor 3DS carga los catálogos, comprueba guardados interrumpidos y valida el proyecto al abrir."));
     }

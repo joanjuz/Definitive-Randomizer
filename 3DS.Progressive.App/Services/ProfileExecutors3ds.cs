@@ -439,7 +439,8 @@ internal sealed class ProfileTrainersExecutor:Profile3dsExecutor
     internal override bool InputsComplete(ProfileV2Operation op,GameProjectSession session)=>
         session.Generation!=6||(op.Inputs??[]).Any(i=>i.Ref.StartsWith("external:trainer_",StringComparison.Ordinal));
     /// <summary>Controls a run recorded before Progressive Move Power existed does not have: the restored template decides them.</summary>
-    internal static readonly string[] HistoricalControls=[ProgressiveLegacy.TrainerLogicHost.MovePowerKey,ProgressiveLegacy.TrainerLogicHost.MovePowerGuaranteeKey];
+    internal static readonly string[] NewGenerations=["CHK_G8","CHK_G9"];
+    internal static readonly string[] HistoricalControls=[ProgressiveLegacy.TrainerLogicHost.MovePowerKey,ProgressiveLegacy.TrainerLogicHost.MovePowerGuaranteeKey,..NewGenerations];
     private static readonly System.Text.RegularExpressions.Regex RuleKey=new(@"^Rule\.([1-9][0-9]{0,5})\.[A-Za-z]+$");
     protected override string? Validate(ProfileV2Operation op)=>
         new ProfileConfigCheck(op.Config).Scope().Integers("Controls").Sha("TemplateSha256",op.Embedded).Problem()??
@@ -527,7 +528,7 @@ internal sealed class ProfileEncountersExecutor:Profile3dsExecutor
         var options=Integers(config["Options"]);
         editor.RestoreRangeOptions(options);
         // «FormBST» (P2.4) is recorded only when on; without it the operation runs as before.
-        return ProfileControls.CatalogProblem(options,editor.RandomOptions.SelectMany(g=>g.Fields),["FormBST"]);
+        return ProfileControls.CatalogProblem(options,editor.RandomOptions.SelectMany(g=>g.Fields),["FormBST","G8","G9"]);
     }
     private static string? Template(JsonObject config,Func<string,byte[]> content)=>
         config["TemplateSha256"] is {} sha?System.Text.Encoding.UTF8.GetString(content(sha.GetValue<string>())):null;

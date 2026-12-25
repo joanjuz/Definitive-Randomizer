@@ -106,6 +106,7 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
                     Field("G3","Generación 3",1,0,1),Field("G4","Generación 4",1,0,1),
                     Field("G5","Generación 5",1,0,1),Field("G6","Generación 6",1,0,1),
                     Field("G7","Generación 7",Config.Generation==7?1:0,0,Config.Generation==7?1:0),
+                    ..NewGenerations(),
                     Field("Legends","Incluir legendarios",0,0,1),
                     Field("Events","Incluir legendarios de evento",0,0,1),
                     Field("SimilarBST","Mantener BST similar",0,0,1),
@@ -281,13 +282,13 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
         }
         if(options["SimilarBST"]==1&&options["Progressive"]==1)
             throw new ArgumentException("Elige solo un modo BST: similar o progresivo.");
-        if(!Enumerable.Range(1,Config.Generation).Any(i=>options[$"G{i}"]==1))
+        if(!Enumerable.Range(1,Config.Limits.Expanded?9:Config.Generation).Any(i=>options.GetValueOrDefault($"G{i}")==1))
             throw new ArgumentException("Selecciona al menos una generación.");
         var picker=new SpeciesRandomizer(Config)
         {
             G1=options["G1"]==1,G2=options["G2"]==1,G3=options["G3"]==1,
             G4=options["G4"]==1,G5=options["G5"]==1,G6=options["G6"]==1,
-            G7=Config.Generation==7&&options["G7"]==1,
+            G7=Config.Generation==7&&options["G7"]==1,G8=options.GetValueOrDefault("G8")==1,G9=options.GetValueOrDefault("G9")==1,
             L=options["Legends"]==1,E=options["Events"]==1,rBST=false
         };
         int[] allowed=picker.GetAllowedSpeciesPool().Where(species=>species>=1&&

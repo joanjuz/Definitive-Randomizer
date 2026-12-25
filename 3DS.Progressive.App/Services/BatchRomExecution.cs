@@ -74,8 +74,10 @@ internal sealed class BatchRomExecution
         var config=project.GameConfiguration;
         _game=config.USUM?"USUM":config.SM?"SM":config.ORAS?"ORAS":"XY";
     }
+    internal const string ExpandedNotice="El Batch clásico y los Global Template no admiten juegos con USUM Expansion: su motor solo conoce el contenido del juego original. Usa Perfiles o el Batch por perfil.";
     internal (GlobalTemplateDocument Template,IReadOnlyList<string> Warnings) Preflight(RomBatchOptions options)
     {
+        if(_project.GameConfiguration.Limits.Expanded)throw new NotSupportedException(ExpandedNotice);
         if(_project.Generation is not (6 or 7))throw new NotSupportedException("Batch requiere Gen6 o Gen7.");
         if(options.Count is <1 or >50)throw new ArgumentOutOfRangeException(nameof(options.Count),
             "Se admiten de 1 a 50 ROMs por lote.");

@@ -45,7 +45,7 @@ internal static class MegaAbilityDiagnostics
             var entry = table[id];
             for (int form = 1; form < entry.FormeCount; form++)
             {
-                if (!Legal.IsMegaForm(id, form)) continue;
+                if (!ExpandedSpecies.IsMegaForm(config, id, form)) continue;
                 int index = entry.FormeIndex(id, form);
                 if (index <= 0 || index >= table.Length || index == id) continue;
                 string name = (id < species.Length ? species[id] : "Especie " + id) + " · forma " + form;

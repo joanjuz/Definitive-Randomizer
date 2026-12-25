@@ -308,7 +308,7 @@ public class PersonalRandomizer : IRandomizer
         do newabil = rnd.Next(1, Game.Info.MaxAbilityID + 1);
         while ((newabil == WonderGuard && !AllowWonderGuard) ||
                (BanTrappingAbilities && IsTrappingAbility(newabil)) ||
-               BannedAbilities.Contains(newabil));
+               BannedAbilities.Contains(newabil) || Game.Limits.UnusedAbilities.Contains(newabil));
         return newabil;
     }
 }

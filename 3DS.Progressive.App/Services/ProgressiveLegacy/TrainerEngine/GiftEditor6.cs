@@ -1,7 +1,7 @@
 using pk3DS.Core;
 namespace ThreeDS.Progressive.Services.ProgressiveLegacy;
 internal static class GiftEditor6 {
-public static Dictionary<int,int[]> GetMegaDictionary(GameConfig config)=>config.XY?MegaDictionaryXY:MegaDictionaryAO.Concat(MegaDictionaryXY).ToDictionary(p=>p.Key,p=>p.Value);
+public static Dictionary<int,int[]> GetMegaDictionary(GameConfig config)=>config.Limits.Expanded?config.Limits.MegaStones.ToDictionary(p=>p.Key,p=>p.Value):config.XY?MegaDictionaryXY:MegaDictionaryAO.Concat(MegaDictionaryXY).ToDictionary(p=>p.Key,p=>p.Value);
 private static readonly Dictionary<int, int[]> MegaDictionaryXY = new()
     {
         {003, [659] }, // Venusaur @ Venusaurite

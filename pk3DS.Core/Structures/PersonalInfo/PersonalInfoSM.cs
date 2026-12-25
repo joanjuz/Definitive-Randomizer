@@ -29,6 +29,23 @@ public class PersonalInfoSM : PersonalInfoXY
         return Data;
     }
 
+    /// <summary>
+    /// The IDs of <see cref="PersonalInfoXY.Abilities"/> with the ninth bit that USUM Expansion keeps in the last byte of the record (bits 0, 1 and
+    /// 2, one per slot). That byte is zero in every record of the original games, so their abilities read and write the same as before.
+    /// </summary>
+    public override int[] Abilities
+    {
+        get => [.. base.Abilities.Select((a, i) => a | (Data[0x53] >> i & 1) << 8)];
+        set
+        {
+            if (value?.Length != 3) return;
+            base.Abilities = value;
+            int high = 0;
+            for (int i = 0; i < 3; i++) high |= (value[i] >> 8 & 1) << i;
+            Data[0x53] = (byte)(Data[0x53] & ~7 | high);
+        }
+    }
+
     // No accessing for 3C-4B
 
     public int SpecialZ_Item { get => BitConverter.ToUInt16(Data, 0x4C); set => BitConverter.GetBytes((ushort)value).CopyTo(Data, 0x4C); }

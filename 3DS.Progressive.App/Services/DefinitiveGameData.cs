@@ -15,10 +15,13 @@ namespace ThreeDS.Progressive.Services;
 internal static class DefinitiveGameData
 {
     internal const string Format = "PokeJuz.DefinitiveGameData";
-    internal static bool Supports(GameProjectSession project) => project.GameConfiguration.USUM;
+    /// <summary>The v1 contract holds 807 species and 728 moves: a project with more is not exported, never cut.</summary>
+    internal const string ExpandedNotice="El Tracker todavía no admite juegos con USUM Expansion: su formato de datos llega a la especie 807 y este proyecto tiene más. No se exporta nada incompleto.";
+    internal static bool Supports(GameProjectSession project) => project.GameConfiguration.USUM && !project.GameConfiguration.Limits.Expanded;
 
     internal static JsonObject Build(GameProjectSession project)
     {
+        if (project.GameConfiguration.Limits.Expanded) throw new InvalidOperationException(ExpandedNotice);
         if (!Supports(project)) throw new InvalidOperationException("Definitive Game Data v1 admite solo Ultra Sol y Ultra Luna.");
         project.History.RejectPending();
         var config = project.GameConfiguration;

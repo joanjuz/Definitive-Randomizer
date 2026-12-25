@@ -48,6 +48,6 @@ public static class UsumItemPocketTable
         int at=item/2;table[at]=(byte)((item&1)==0?(table[at]&15)|(pocket<<4):(table[at]&240)|pocket);
     }
     private static void Validate(byte[] table,int item) {
-        if(table.Length!=480||item is <0 or >=960)throw new InvalidDataException("Tabla de bolsillos USUM o ID fuera de límites (960 registros).");
+        if(table.Length<480||item<0||item>=table.Length*2)throw new InvalidDataException($"Tabla de bolsillos USUM o ID fuera de límites ({table.Length*2} registros).");
     }
 }

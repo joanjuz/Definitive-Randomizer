@@ -59,14 +59,15 @@ public sealed partial class ProjectHistory
     }
 
     /// <summary>Rejects a malformed description before anything is written.</summary>
-    private static HistoryOperationRecord Describe(HistoryOperation operation)
+    private HistoryOperationRecord Describe(HistoryOperation operation)
     {
         var type=OperationTypeRegistry.Get(operation.Type);var config=(JsonObject)operation.Config.DeepClone();
+        string[] requires=[..operation.Requires];if(Requirement is {} own&&!requires.Contains(own,StringComparer.Ordinal))requires=[..requires,own];
         var record=new HistoryOperationRecord(operation.OperationId.ToString("D"),Guid.NewGuid().ToString("D"),operation.ApplicationId.ToString("D"),
             type.Id,type.Algorithm,type.Kind,config,HistoryCanonical.JsonSha256(config),operation.Rng?.Describe(),
             [..operation.Dependencies],[..operation.Preconditions],operation.Embedded.Select(Hash).Distinct().ToArray(),
             operation.Coverage,new(operation.Potential),operation.Reason,
-            operation.Requires.Count>0?[..operation.Requires]:null,operation.DependsOn.Count>0?[..operation.DependsOn]:null,
+            requires.Length>0?requires:null,operation.DependsOn.Count>0?[..operation.DependsOn]:null,
             operation.Mandatory.Count>0?[..operation.Mandatory]:null);
         if(HistoryExtensionFile.Problem(record) is {} problem)throw new InvalidDataException(problem);
         if(!HistoryExtensionFile.Valid(operation.Application))throw new InvalidDataException("La aplicación de la operación no es válida.");

@@ -8,6 +8,11 @@ internal static class RunnerCatalog
 {
     internal static readonly RunnerOption[] Options=
     [
+        new("--usum-expansion-only","",RunnerCategory.Synthetic,true),
+        new("--usum-expansion-patches","<extracción USUM> <salida nueva>",RunnerCategory.Real,false),
+        new("--usum-expansion-profile","<copia de USUM con la Expansion> <extracción original> <salida nueva>",RunnerCategory.Real,false),
+        new("--usum-expansion-real","<copia de USUM con la Expansion> <salida A de --seed-matrix-single>",RunnerCategory.Real,false),
+        new("--seed-matrix-single","<extracción 3DS (solo lectura)> <carpeta nueva de salida>",RunnerCategory.Real,false),
         new("--nds-trainers-only","",RunnerCategory.Synthetic,true),
         new("--nds-trainers-probe","<salida nueva> <rom>…",RunnerCategory.Real,false),
         new("--usum-mint-icons-real-copies","<salida nueva> <Ultra Sol fase 1> <Ultra Luna fase 1>",RunnerCategory.Real,false),

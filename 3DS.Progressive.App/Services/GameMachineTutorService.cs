@@ -125,7 +125,7 @@ public sealed partial class GameMachineTutorService
         int[] excluded=[165,621,166,226];
         var inputs=SessionInputs.Prepare(_project.GameConfiguration,rng,"move");
         var pool=Enumerable.Range(1,Math.Max(0,Math.Min(_project.MoveNames.Count,_project.GameConfiguration.Moves.Length)-1))
-            .Where(id=>!Legal.Z_Moves.Contains(id)&&!excluded.Contains(id)).ToArray();
+            .Where(id=>!Legal.Z_Moves.Contains(id)&&!excluded.Contains(id)&&!_project.GameConfiguration.Limits.EmptyMoves.Contains(id)).ToArray();
         if(pool.Length<100)throw new InvalidDataException("No hay suficientes movimientos válidos para randomizar MT.");
         // Rows edited by hand before this randomization: the excluded ones keep them and they shape the draw.
         for(int i=0;i<Machines.Count;i++)

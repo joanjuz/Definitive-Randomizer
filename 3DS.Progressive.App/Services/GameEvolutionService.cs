@@ -80,6 +80,8 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
         var engine=new EvolutionRandomizer(Config,sets);
         engine.Randomizer.rBST=options["OriginalBST"]==1;engine.Randomizer.rEXP=options["Experience"]==1;
         engine.Randomizer.rType=options["Type"]==1;engine.Randomizer.L=options["Legends"]==1;engine.Randomizer.E=options["Events"]==1;
+        // The original games draw from generations 1 to 6 (engine default); an enlarged one uses every species it has.
+        if(Config.Limits.Expanded)engine.Randomizer.G7=engine.Randomizer.G8=engine.Randomizer.G9=true;
         int seed=rng?.Seed32??RandomNumberGenerator.GetInt32(int.MaxValue);if(rng is null)Util.ReseedRand(seed);engine.Randomizer.Initialize();
         switch(options["Operation"]){case 1:engine.Execute();break;case 2:engine.ExecuteEvolveEveryLevel();engine.Execute();break;case 3:engine.ExecuteTrade();break;}
         var changes=new List<BatchChange>();

@@ -56,7 +56,9 @@ internal sealed class UsumNatureMintService(GameProjectSession project,Func<byte
         var files=new List<FileChange>();
         string itemPath=Path.Combine(config.RomFS,config.GetGARCFileName("item"));byte[] itemSource=Read(itemPath);
         var items=new GARC.MemGARC(itemSource).Files;
-        if(items.Length!=960)throw new InvalidDataException("La tabla USUM de objetos no tiene 960 entradas.");
+        // 960 in the original game; an enlarged one keeps its own count in every table.
+        int count=config.Limits.Expanded?config.Limits.Item+1:960;
+        if(items.Length!=count)throw new InvalidDataException($"La tabla USUM de objetos no tiene {count} entradas.");
         foreach(var mint in UsumNatureMintCatalog.Mints){
             var record=items[mint.ItemId];
             if(installed){if(!record.AsSpan(2).SequenceEqual(ItemRecord().AsSpan(2)))return Modified("Propiedades de la menta #"+mint.ItemId+" modificadas externamente.");}
@@ -67,7 +69,7 @@ internal sealed class UsumNatureMintService(GameProjectSession project,Func<byte
         if(!installed)files.Add(new(itemPath,itemSource,GarcTransaction.Build(itemSource,config.GetGARCReference("item"),items)));
         string pocketPath=Path.Combine(config.RomFS,"a/1/0/3");byte[] pocketSource=Read(pocketPath);
         var pocketArchive=new GARC.MemGARC(pocketSource);var pockets=pocketArchive.Files;
-        if(pockets.Length<1||pockets[0].Length!=480)throw new InvalidDataException("Falta la tabla de bolsillos USUM (480 bytes).");
+        if(pockets.Length<1||pockets[0].Length!=count/2)throw new InvalidDataException($"Falta la tabla de bolsillos USUM ({count/2} bytes).");
         foreach(var mint in UsumNatureMintCatalog.Mints){
             int pocket=UsumItemPocketTable.Read(pockets[0],mint.ItemId);
             if(installed&&pocket!=1)return Modified("Bolsillo de una menta modificado externamente.");
@@ -86,7 +88,7 @@ internal sealed class UsumNatureMintService(GameProjectSession project,Func<byte
             string[] natures=new TextFile(config,records[92],config.RemapCharacters).Lines;
             foreach(int bank in new[]{39,40,41,42}){
                 string[] lines=new TextFile(config,records[bank],config.RemapCharacters).Lines;
-                if(lines.Length!=960||natures.Length!=26)throw new InvalidDataException("Textos de objetos/naturalezas fuera del perfil USUM.");
+                if(lines.Length!=count&&lines.Length!=960||natures.Length!=26)throw new InvalidDataException("Textos de objetos/naturalezas fuera del perfil USUM.");
                 if(!installed){
                     string key=language+":"+bank;
                     string hash=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("\0",UsumNatureMintCatalog.Mints.Select(m=>lines[m.ItemId])))));

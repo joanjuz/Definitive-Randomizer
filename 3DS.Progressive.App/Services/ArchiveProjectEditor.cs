@@ -214,7 +214,7 @@ public abstract class ArchiveProjectEditor : IProjectEditor
         {
             var before=ReadRecord(entry.Id,records);var values=EditorValues.Flatten(before);bool changed=false;
             foreach(string key in values.Keys.Where(k=>k.EndsWith("Form",StringComparison.Ordinal)).ToArray())
-                if(values.TryGetValue(key[..^4]+"Species",out int species)&&Legal.IsMegaForm(species,values[key])){values[key]=0;changed=true;}
+                if(values.TryGetValue(key[..^4]+"Species",out int species)&&ExpandedSpecies.IsMegaForm(Config,species,values[key])){values[key]=0;changed=true;}
             if(!changed)continue;
             WriteRecord(entry.Id,values,records);
             changes.AddRange(EditorValues.Diff(entry.Id,entry.Name,before,ReadRecord(entry.Id,records)));
@@ -227,6 +227,8 @@ public abstract class ArchiveProjectEditor : IProjectEditor
     {if(!_choices.TryGetValue(text,out var choices))_choices[text]=choices=Config.GetText(text).Select((n,i)=>new MoveChoice(i,n)).ToArray();return choices;}
     protected IReadOnlyList<MoveChoice> SpeciesChoices=>_speciesChoices??=Choices(TextName.SpeciesNames).Take(Config.MaxSpeciesID+1).ToArray();
     protected EditorField Field(string key,string label,int value,int min=0,int max=255,IReadOnlyList<MoveChoice>? choices=null)=>new(key,label,value,min,max,choices);
+    /// <summary>Switches of the species an enlarged project adds; none in the original games.</summary>
+    protected IEnumerable<EditorField> NewGenerations()=>Config.Limits.Expanded?[Field("G8","Generación 8",1,0,1),Field("G9","Generación 9",1,0,1)]:[];
     protected int PickSpecies(int original,Random random,int tolerance)
     {
         int[] pool=Enumerable.Range(1,Math.Min(Config.MaxSpeciesID,Config.Personal.Table.Length-1)).ToArray();

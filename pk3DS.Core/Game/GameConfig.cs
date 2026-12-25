@@ -21,6 +21,9 @@ public class GameConfig
     public TextVariableCode[] Variables { get; private set; }
     public TextReference[] GameText { get; private set; }
     public GameInfo Info { get; private set; }
+    private GameLimits _limits;
+    /// <summary>Last species, move, item and ability: those of the game, or those of its tables when a mod enlarged them.</summary>
+    public GameLimits Limits => _limits ??= GameLimits.Original(Version);
 
     /// <summary>
     /// Whether or not to remap characters in text files to proper unicode. Defaults to false.
@@ -253,6 +256,7 @@ public class GameConfig
 
     private void InitializeGameInfo()
     {
+        _limits = GameLimits.Read(this);
         Info = new GameInfo(this);
     }
 
@@ -344,7 +348,7 @@ public class GameConfig
     public bool ORAS => Version is GameVersion.ORAS or GameVersion.ORASDEMO;
     public bool SM => Version is GameVersion.SM or GameVersion.SMDEMO;
     public bool USUM => Version == GameVersion.USUM;
-    public int MaxSpeciesID => XY || ORAS ? Legal.MaxSpeciesID_6 : SM ? Legal.MaxSpeciesID_7_SM : Legal.MaxSpeciesID_7_USUM;
+    public int MaxSpeciesID => Limits.Species;
     public int GARCVersion => XY || ORAS ? GARC.VER_4 : GARC.VER_6;
 
     public int Generation

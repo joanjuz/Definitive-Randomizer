@@ -52,7 +52,13 @@ internal static class EditorValues
     internal static void Validate(IEnumerable<EditorGroup> groups,IReadOnlyDictionary<string,int> values)
     {
         foreach(var field in groups.SelectMany(g=>g.Fields))
-            if(!values.TryGetValue(field.Key,out int v)||v<field.Min||v>field.Max)
+            if(!values.TryGetValue(field.Key,out int v))
+            {
+                // Recorded before the project had those species: the generation stays out of the draw.
+                if(field.Key is "G8" or "G9")continue;
+                throw new ArgumentException($"{field.Label}: debe estar entre {field.Min} y {field.Max}.");
+            }
+            else if(v<field.Min||v>field.Max)
                 throw new ArgumentException($"{field.Label}: debe estar entre {field.Min} y {field.Max}.");
     }
     internal static IReadOnlyList<BatchChange> Diff(int id,string name,IEnumerable<EditorGroup> before,IEnumerable<EditorGroup> after)

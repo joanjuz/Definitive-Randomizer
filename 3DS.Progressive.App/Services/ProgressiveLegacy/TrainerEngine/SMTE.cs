@@ -106,14 +106,17 @@ public partial class SMTE : Form
     private readonly int[] BossTrainers = Main.Config.USUM
         ? UPRZXBossTrainers_USUM
         : UPRZXBossTrainers_SM;
-    private int[] FinalEvo = Legal.FinalEvolutions_7;
-    private readonly int[] Legendary = Main.Config.USUM ? Legal.Legendary_USUM : Legal.Legendary_SM;
-    private readonly int[] Mythical = Main.Config.USUM ? Legal.Mythical_USUM : Legal.Mythical_SM;
+    private int[] FinalEvo = ExpandedSpecies.FinalEvolutions(Main.Config);
+    private readonly int[] Legendary = ExpandedSpecies.Legendaries(Main.Config);
+    private readonly int[] Mythical = Main.Config.USUM ? ExpandedSpecies.Mythicals(Main.Config) : Legal.Mythical_SM;
     private static Dictionary<int, int[]> MegaDictionary;
     private int index = -1;
     private PictureBox[] pba;
     private CheckBox[] AIBits;
     private CheckBox CHK_ProgressiveBST;
+    // Only in a project with those species (USUM Expansion); null in the original games.
+    private CheckBox CHK_G8;
+    private CheckBox CHK_G9;
     private Button B_SetManualBST;
     private CheckBox CHK_LevelCaps;
     private Button B_SetLevelCaps;
@@ -200,6 +203,13 @@ public partial class SMTE : Form
         AddBetterMovesetControls();
         AddStrongStatControls();
         AddProgressiveBSTControls();
+        if (Main.Config.Limits.Expanded)
+        {
+            CHK_G8 = new CheckBox { Name = "CHK_G8", Text = "Gen 8", Checked = true, AutoSize = true, Location = new Point(CHK_G7.Left, CHK_G7.Bottom + 6) };
+            CHK_G9 = new CheckBox { Name = "CHK_G9", Text = "Gen 9", Checked = true, AutoSize = true, Location = new Point(CHK_G7.Left + 60, CHK_G7.Bottom + 6) };
+            Tab_PKM1.Controls.Add(CHK_G8);
+            Tab_PKM1.Controls.Add(CHK_G9);
+        }
 
         mnuView.Click += ClickView;
         mnuSet.Click += ClickSet;
@@ -461,6 +471,13 @@ public partial class SMTE : Form
         if (formCount <= 1)
         {
             yield return 0;
+            yield break;
+        }
+
+        if (Main.Config.Limits.Expanded)
+        {
+            foreach (int form in ExpandedSpecies.Forms(Main.Config, species, CHK_RandomMegaForm.Checked))
+                yield return form;
             yield break;
         }
 
@@ -4039,6 +4056,8 @@ public partial class SMTE : Form
             G5 = CHK_G5.Checked,
             G6 = CHK_G6.Checked,
             G7 = CHK_G7.Checked,
+            G8 = CHK_G8?.Checked == true,
+            G9 = CHK_G9?.Checked == true,
 
             E = CHK_E.Checked,
             L = CHK_L.Checked,
@@ -4053,6 +4072,7 @@ public partial class SMTE : Form
         var banned = new List<int>(usualBan.Concat(Legal.Z_Moves)); // Struggle, Hyperspace Fury, Dark Void
         if (CHK_NoFixedDamage.Checked)
             banned.AddRange(MoveRandomizer.FixedDamageMoves);
+        banned.AddRange(Main.Config.Limits.EmptyMoves);
         var move = new MoveRandomizer(Main.Config)
         {
             BannedMoves = banned,
@@ -5640,7 +5660,7 @@ public partial class SMTE : Form
 
     private void CHK_RandomPKM_CheckedChanged(object sender, EventArgs e)
     {
-        foreach (CheckBox c in new[] { CHK_G1, CHK_G2, CHK_G3, CHK_G4, CHK_G5, CHK_G6, CHK_G7, CHK_L, CHK_E, CHK_BST })
+        foreach (CheckBox c in new[] { CHK_G1, CHK_G2, CHK_G3, CHK_G4, CHK_G5, CHK_G6, CHK_G7, CHK_G8, CHK_G9, CHK_L, CHK_E, CHK_BST }.Where(c => c is not null))
         {
             c.Enabled = CHK_RandomPKM.Checked;
             c.Checked = CHK_RandomPKM.Checked;

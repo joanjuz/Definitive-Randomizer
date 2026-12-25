@@ -102,6 +102,7 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 
 - Megaevoluciones y habilidades en USUM (diagnóstico, investigación abierta): [MEGAS_HABILIDADES_USUM_DIAGNOSTICO.md](MEGAS_HABILIDADES_USUM_DIAGNOSTICO.md).
 - Mega Ability Sync en USUM (habilidad de las megaevoluciones entre dos juegos; confirmado en un combate real el 13/11/2026 con el parche en los dos): [MEGA_ABILITY_SYNC_USUM.md](MEGA_ABILITY_SYNC_USUM.md).
+- Compatibilidad con mods (Pokémon USUM Expansion; beta, pendiente de prueba en juego): [COMPATIBILIDAD_CON_MODS.md](COMPATIBILIDAD_CON_MODS.md).
 - Capacidades de parches (informe de solo lectura): [CAPACIDADES_DE_PARCHES.md](CAPACIDADES_DE_PARCHES.md).
 - Caramelos Raros personalizados en Rubí Omega (usar varios a la vez desde la Bolsa; confirmado en juego por el propietario): [CARAMELOS_RAROS_PERSONALIZADOS_OR.md](CARAMELOS_RAROS_PERSONALIZADOS_OR.md).
 - Caramelos Raros personalizados en Ultra Sol y Ultra Luna (`Bag.cro`, ventana de cantidad de la tienda, compatible con las mentas; prototipo confirmado en juego): [CARAMELOS_RAROS_PERSONALIZADOS_USUM.md](CARAMELOS_RAROS_PERSONALIZADOS_USUM.md).
