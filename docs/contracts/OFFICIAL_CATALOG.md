@@ -107,7 +107,7 @@ El resultado es el documento, las identidades seleccionadas en el orden del docu
 
 ## Perfiles incluidos
 
-`profiles/official/` contiene el manifiesto del catálogo `2026.12-of12` y los documentos de diez perfiles. Los de 3DS son los de `2026.12-of09`, sin cambios; los de Espada/Escudo se describen en «Espada/Escudo», y los de DS en «Nintendo DS». Todos son para la versión de la aplicación del manifiesto. OF-09 (Inverse Vanilla) y OF-10 (Inverse Chaos) son OF-01 y OF-07 con la tabla de tipos inversa como última operación; los otros ocho perfiles tienen el complemento `inverse` (Combates inversos), que añade esa misma operación. La tabla se valida analizando los archivos generados: celdas invertidas y, en Gen6, `DllBattle.cro` y su entrada de `static.crr` coherentes.
+`profiles/official/` contiene el manifiesto del catálogo `2026.12-of13` y los documentos de diez perfiles. Los de 3DS son los de `2026.12-of09`, sin cambios; los de Espada/Escudo se describen en «Espada/Escudo», los de DS en «Nintendo DS» y los de Diamante Brillante y Perla Reluciente en su apartado. Todos son para la versión de la aplicación del manifiesto. OF-09 (Inverse Vanilla) y OF-10 (Inverse Chaos) son OF-01 y OF-07 con la tabla de tipos inversa como última operación; los otros ocho perfiles tienen el complemento `inverse` (Combates inversos), que añade esa misma operación. La tabla se valida analizando los archivos generados: celdas invertidas y, en Gen6, `DllBattle.cro` y su entrada de `static.crr` coherentes.
 
 | Perfil | XY | ORAS | SM | USUM |
 | --- | --- | --- | --- | --- |
@@ -213,7 +213,7 @@ El gestor de perfiles muestra, encima de la biblioteca, los perfiles del catálo
 - **Duplicar para editar (D-11).** `ProfileV2.Duplicate` crea una copia con identidad nueva, el nombre con «(copia)» y `provenance.duplicatedFrom` igual a la identidad oficial. Se guarda en la biblioteca del usuario, donde es un perfil de usuario: `Official(copia)` devuelve `null`.
 - **Otra versión (D-12).** Si el catálogo no corresponde a la versión de la aplicación, la sección lo dice en una línea y no ofrece nada que ejecutar.
 
-## Espada/Escudo (`2026.12-of12`)
+## Espada/Escudo (`2026.12-of13`)
 
 Un documento por perfil (`OF-0n.SWSH`) sirve a las dos ediciones: las opciones no dependen de la edición y las reglas por entrenador nombran a los líderes de ambas. Solo usa tipos `nx.*` ([SWSH_PROFILE_V2.md](SWSH_PROFILE_V2.md)), en el orden que exige la receta: aleatorias y, al final, `nx.runtime.*`.
 
@@ -235,7 +235,7 @@ Un documento por perfil (`OF-0n.SWSH`) sirve a las dos ediciones: las opciones n
 - **Batch.** El manifiesto del lote registra las operaciones elegidas en `Profile.Operations`.
 - **Autoría.** `--official-author` genera los documentos solo con opciones, sin extracciones; `--official-catalog-only` y `--swsh-profiles-only` comprueban que coinciden con los del repositorio y que los de 3DS conservan sus bytes. `--swsh-official-real` los aplica y analiza en una extracción.
 
-## Nintendo DS (`2026.12-of12`)
+## Nintendo DS (`2026.12-of13`)
 
 Cada juego es una familia con su documento (`OF-0n.D`, `.PT`, `.HG`, `.B`, `.W`, `.W2`). Solo usa tipos `nds.*` ([NDS_PROFILE_V2.md](NDS_PROFILE_V2.md)). La autoría está en `NdsOfficialAuthoring.cs`.
 
@@ -254,6 +254,14 @@ Cada juego es una familia con su documento (`OF-0n.D`, `.PT`, `.HG`, `.B`, `.W`,
 - **Complementos.** `quick-play` en Gen4 (texto instantáneo y correr desde el principio; en Platino, Mundo Distorsión corto) y `random-species` en OF-06. Gen5 no tiene `quick-play` porque su ARM9 no se modifica.
 - **Objetos del suelo.** Se barajan: el conjunto de objetos del juego no cambia.
 - **Comprobación.** `--nds-official-only` con datos sintéticos y `--nds-official-real` con una ROM limpia.
+
+## Diamante Brillante y Perla Reluciente (`2026.12-of13`)
+
+Una familia de la plataforma `switch`, `BDSP`, con un documento por perfil (`OF-0n.BDSP`) para los dos juegos. Usa tipos `bdsp.*`, con las mismas opciones que los de DS, y la misma autoría.
+
+- **Perfiles:** OF-01 a OF-08, con el mismo estado y las mismas piezas ausentes que en DS. No hay OF-09, OF-10, `inverse` ni `quick-play`: la tabla de tipos y la velocidad del texto están en el programa del juego.
+- **Niveles:** la cronología es `BDSP.json`.
+- **Comprobación:** `--nds-official-only` y, con una extracción limpia, `--nds-official-real`.
 
 ## Batch con perfiles oficiales
 

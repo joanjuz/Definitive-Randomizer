@@ -74,7 +74,7 @@ Solo la versión **1.3.0** de cada juego, sin mods. La aplicación genera un mod
 
 | Juego | Implementado | Automático | Archivos reales | En juego |
 |---|---|---|---|---|
-| **Diamante Brillante 1.3.0** | Randomizador de encuentros, Subsuelo, entrenadores, iniciales, fijos, regalos, Pokémon, movimientos, MT, objetos y tiendas. Sin edición a mano, perfiles ni Batch | Sí (`--bdsp-*`) | Sí | No |
+| **Diamante Brillante 1.3.0** | Edición a mano y randomizador de encuentros, Subsuelo, entrenadores, iniciales, fijos (también los errantes), regalos, Pokémon, movimientos, MT, objetos y tiendas; perfiles, ocho perfiles oficiales, Batch y perfil desde un mod | Sí (`--bdsp-*`) | Sí | No |
 | **Perla Reluciente 1.3.0** | Igual | Sí | Sí | No |
 
 Qué **no** se acredita en Switch:

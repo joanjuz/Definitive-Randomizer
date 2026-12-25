@@ -19,7 +19,7 @@ namespace ThreeDS.Progressive;
 /// </summary>
 internal sealed class NdsBatchPanel:UserControl
 {
-    private readonly NdsProject _project;private readonly Func<JsonObject?> _template;private readonly Func<string,Func<IProgress<string>,IReadOnlyList<string>>,Task<IReadOnlyList<string>>> _run;
+    private readonly NdsSession _project;private readonly Func<JsonObject?> _template;private readonly Func<string,Func<IProgress<string>,IReadOnlyList<string>>,Task<IReadOnlyList<string>>> _run;
     private readonly ProfileLibrary _library;private readonly OfficialCatalogState _catalog;private readonly string _game;
     private readonly ListBox _list=new(){BorderThickness=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Stretch},_officials=new(){BorderThickness=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Stretch};
     private readonly System.Windows.Controls.TabControl _tabs;private readonly StackPanel _chosen=new();private readonly Button _clear;
@@ -32,10 +32,10 @@ internal sealed class NdsBatchPanel:UserControl
     internal string ResultText=>_result.Text;
 
     /// <param name="run">Runs the build with the page blocked and its progress shown; it returns the ROMs written.</param>
-    internal NdsBatchPanel(NdsProject project,Func<JsonObject?> template,Func<string,Func<IProgress<string>,IReadOnlyList<string>>,Task<IReadOnlyList<string>>> run,ProfileLibrary? library=null,OfficialCatalogState? officialCatalog=null)
+    internal NdsBatchPanel(NdsSession project,Func<JsonObject?> template,Func<string,Func<IProgress<string>,IReadOnlyList<string>>,Task<IReadOnlyList<string>>> run,ProfileLibrary? library=null,OfficialCatalogState? officialCatalog=null)
     {
-        _project=project;_template=template;_run=run;_library=library??new ProfileLibrary(ProfileLibrary.DefaultRoot);_catalog=officialCatalog??OfficialCatalogResources.Current;_game=NdsProfiles.GameOf(project.Identity.Profile.GameCode);
-        SetResourceReference(ForegroundProperty,"TextMain");_name=new(){Text="Definitive-"+project.Identity.Profile.GameCode,MinWidth=200};
+        _project=project;_template=template;_run=run;_library=library??new ProfileLibrary(ProfileLibrary.DefaultRoot);_catalog=officialCatalog??OfficialCatalogResources.Current;_game=NdsProfiles.GameOf(project.GameCode);
+        SetResourceReference(ForegroundProperty,"TextMain");_name=new(){Text="Definitive-"+project.GameCode,MinWidth=200};
         var grid=new Grid();Content=grid;grid.ColumnDefinitions.Add(new(){Width=new GridLength(270)});grid.ColumnDefinitions.Add(new(){Width=new GridLength(16)});grid.ColumnDefinitions.Add(new());
         AutomationProperties.SetName(_list,"Perfiles de la biblioteca para el lote");AutomationProperties.SetName(_officials,"Perfiles oficiales para el lote");
         _tabs=ProfileSourceTabs.Create(this,_list,"Crea perfiles en la sección Perfiles.",_officials,_catalog.Catalog is null?"El catálogo oficial no está disponible ("+_catalog.Code+").":null);_tabs.Height=360;_tabs.VerticalAlignment=VerticalAlignment.Top;grid.Children.Add(_tabs);
@@ -45,7 +45,7 @@ internal sealed class NdsBatchPanel:UserControl
         _clear=new Button{Content="Usar el Global Template",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,8,0,0),ToolTip="Deja el perfil y genera el lote con el template creado o cargado arriba."};EditorPresentation.StyleAction(_clear,EditorPresentation.ActionRole.Tertiary);_clear.Click+=(_,_)=>Use(null,null);right.Children.Add(_clear);
         var fields=new WrapPanel{Margin=new Thickness(0,10,0,0)};right.Children.Add(fields);
         void Field(string label,string name,FrameworkElement control){AutomationProperties.SetName(control,name);var p=new StackPanel{Margin=new Thickness(0,0,12,8)};p.Children.Add(new TextBlock{Text=label,Margin=new Thickness(0,0,0,4)});p.Children.Add(control);fields.Children.Add(p);}
-        Field("ROMs (1-20)","Cantidad de ROMs",_count);Field("Nombre base","Nombre base",_name);Field("Semilla del lote · vacía = nueva","Semilla del lote",_master);
+        Field((project.Output=="ROM"?"ROMs":"Mods")+" (1-20)",project.Output=="ROM"?"Cantidad de ROMs":"Cantidad de mods",_count);Field("Nombre base","Nombre base",_name);Field("Semilla del lote · vacía = nueva","Semilla del lote",_master);
         var build=new Button{Content="Generar lote…",HorizontalAlignment=HorizontalAlignment.Left};AutomationProperties.SetName(build,"Generar lote");EditorPresentation.StyleAction(build,EditorPresentation.ActionRole.Primary);right.Children.Add(build);right.Children.Add(_result);
         build.Click+=async(_,_)=>
         {
@@ -63,7 +63,7 @@ internal sealed class NdsBatchPanel:UserControl
         try
         {
             _list.Items.Clear();
-            foreach(var e in _library.List().Where(e=>e.Document is {} d&&d.Target.Platform==NdsProfiles.Platform&&d.Target.Games.Contains(_game)))
+            foreach(var e in _library.List().Where(e=>e.Document is {} d&&NdsProfiles.IsFor(d,_game)))
             {
                 var detail=new TextBlock{Text=e.Document!.Operations.Length+(e.Document.Operations.Length==1?" operación":" operaciones")};detail.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");
                 var item=new ListBoxItem{Tag=e.Document,Content=new StackPanel{Margin=new Thickness(2,4,2,4),Children={new TextBlock{Text=e.Name,FontWeight=FontWeights.SemiBold,TextTrimming=TextTrimming.CharacterEllipsis},detail}}};AutomationProperties.SetName(item,"Perfil "+e.Name);
@@ -81,10 +81,10 @@ internal sealed class NdsBatchPanel:UserControl
         try{if(s is null)_officials.SelectedItem=null;if(d is null||s is not null)_list.SelectedItem=null;if(d is not null)_tabs.SelectedIndex=s is null?0:1;}finally{_syncing=false;}
         bool fixedSeed=d?.Seed.Policy==ProfileV2.Fixed;if(fixedSeed)_master.Text=d!.Seed.Master!;_master.IsEnabled=d is not null&&!fixedSeed;_clear.Visibility=d is null?Visibility.Collapsed:Visibility.Visible;
         _chosen.Children.Clear();TextBlock Text(string text,bool heading=false){var t=new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,4)};if(heading){t.FontSize=17;t.FontWeight=FontWeights.SemiBold;}else t.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");_chosen.Children.Add(t);return t;}
-        if(d is null){Text("Sin perfil: se usa el Global Template",true);Text("Elige un perfil de tu biblioteca o uno oficial. Sin perfil, cada ROM repite el template de arriba con semillas nuevas.");return;}
+        if(d is null){Text("Sin perfil: se usa el Global Template",true);Text("Elige un perfil de tu biblioteca o uno oficial. Sin perfil, cada "+_project.Output+" repite el template de arriba con semillas nuevas.");return;}
         Text(d.Name,true);if(!string.IsNullOrWhiteSpace(d.Description))Text(d.Description);
         if(s is not null)NdsProfilesView.OfficialCards(_chosen,s,_game,true,SetAddons);
-        Text("Cada ROM tiene su propia semilla, derivada de la del lote. El informe del lote guarda lo necesario para repetirlo y el nivel de cada jefe.").Margin=new Thickness(0,12,0,0);
+        Text("Cada "+_project.Output+" tiene su propia semilla, derivada de la del lote. El informe del lote guarda lo necesario para repetirlo y el nivel de cada jefe.").Margin=new Thickness(0,12,0,0);
     }
     internal void SetAddons(IReadOnlyCollection<string> addons)
     {
@@ -100,9 +100,9 @@ internal sealed class NdsBatchPanel:UserControl
         var template=_template()?.DeepClone() as JsonObject;_busy=true;IsEnabled=false;
         try
         {
-            var written=await _run("Generando lote…",progress=>profile is null?NdsProject.BuildBatch(_project.SourcePath,_project.IsRomhack,template!,count,folder,name,progress,CancellationToken.None):NdsProfiles.Batch(_project,profile,master,count,folder,name,official,progress));
+            var written=await _run("Generando lote…",progress=>profile is null?_project.Batch(_=>template!,true,count,folder,name,progress,CancellationToken.None):NdsProfiles.Batch(_project,profile,master,count,folder,name,official,progress));
             if(profile is not null)_master.Text=profile.Seed.Policy==ProfileV2.Fixed?profile.Seed.Master!:DrSeed.Format(master);
-            _result.Text=$"{written.Count} ROM generadas y verificadas en {folder}."+(profile is null?"":" Semilla del lote: "+_master.Text+". El informe es "+name+"-lote.json.");
+            _result.Text=(_project.Output=="ROM"?$"{written.Count} ROM generadas y verificadas en {folder}.":$"{written.Count} mods generados en {folder}.")+(profile is null?"":" Semilla del lote: "+_master.Text+". El informe es "+name+"-lote.json.");
         }
         catch(Exception ex)when(ex is IOException or InvalidDataException or InvalidOperationException or ArgumentException or UnauthorizedAccessException or ProfileV2Exception){_result.Text="No se pudo generar el lote: "+ex.Message;}
         finally{_busy=false;IsEnabled=true;}

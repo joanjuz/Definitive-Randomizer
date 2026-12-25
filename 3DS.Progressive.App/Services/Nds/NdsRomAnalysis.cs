@@ -28,30 +28,35 @@ internal sealed class NdsRomAnalysis:IDisposable
     ];
     private static readonly Dictionary<string,string> FieldTables=new(){["pokemon"]=Gen5Profile.PokemonStats,["moves"]=Gen5Profile.Moves,["trainers"]=Gen5Profile.TrainerData,["encounters"]=Gen5Profile.WildPokemon,["trades"]=Gen5Profile.Trades};
     private readonly string _clean,_hack;
+    private readonly Func<NdsSession> _open;
+    // What only a DS ROM has: tables by file, scripts and code.
+    private readonly NdsProject? _hackRom,_cleanRom;
     private readonly bool _anyBase;
     private readonly IReadOnlyDictionary<NdsSection,string> _refused,_notes;
     private readonly Dictionary<NdsSection,Dictionary<string,NdsCell>> _located=[];
     private readonly HashSet<string> _skipped=[];
     /// <summary>The clean game with the tables of the ROM over it.</summary>
-    internal NdsProject Hack {get;}
-    internal NdsProject Clean {get;}
+    internal NdsSession Hack {get;}
+    internal NdsSession Clean {get;}
     internal Dictionary<string,IReadOnlyList<NdsValue>> Values {get;}=[];
-    internal string GameCode=>Hack.Identity.Profile.GameCode;
+    internal string GameCode=>Hack.GameCode;
 
-    internal NdsRomAnalysis(string clean,string hack,bool anyBase=false){_clean=clean;_anyBase=anyBase;_hack=hack;Hack=NdsProject.OpenOver(clean,hack,out _refused,out _notes,anyBase);Clean=NdsProject.Open(clean,anyBase);}
+    internal NdsRomAnalysis(string clean,string hack,bool anyBase=false){_clean=clean;_anyBase=anyBase;_hack=hack;Hack=_hackRom=NdsProject.OpenOver(clean,hack,out _refused,out _notes,anyBase);Clean=_cleanRom=NdsProject.Open(clean,anyBase);_open=()=>NdsProject.Open(_clean,_anyBase);}
+    /// <summary>A mod of Brilliant Diamond or Shining Pearl over the game it changes.</summary>
+    internal NdsRomAnalysis(Bdsp.BdspSession game,string mod){_clean=game.Files.Root;_hack=mod;var hack=game.OpenOver(mod);Hack=hack;_refused=new Dictionary<NdsSection,string>();_notes=new Dictionary<NdsSection,string>();Clean=game.Clean();_open=game.Clean;}
     public void Dispose(){Hack.Dispose();Clean.Dispose();}
     /// <summary>A section as the ROM has it. What scripts hold is found by its context, never read at a fixed position.</summary>
     internal Dictionary<string,NdsCell> Of(NdsSection section)=>_located.TryGetValue(section,out var cells)?cells:_located[section]=Locate(section);
     private Dictionary<string,NdsCell> Locate(NdsSection section)
     {
-        if(section is not (NdsSection.Statics or NdsSection.Starters))return Read(Hack,section);
+        if(_hackRom is not {} hackRom||_cleanRom is not {} cleanRom||section is not (NdsSection.Statics or NdsSection.Starters))return Read(Hack,section);
         var clean=Read(Clean,section);IReadOnlyDictionary<string,int> found;
-        if(section==NdsSection.Statics)found=NdsScriptLocator.Statics(GameCode,Hack.MaxSpecies,Clean.Table(Gen5Profile.Scripts),Hack.Table(Gen5Profile.Scripts));
+        if(section==NdsSection.Statics)found=NdsScriptLocator.Statics(GameCode,Hack.MaxSpecies,cleanRom.Table(Gen5Profile.Scripts),hackRom.Table(Gen5Profile.Scripts));
         else
         {
-            var starters=Hack.FindStarters(Clean);found=starters is null||starters.Distinct().Count()!=3?new Dictionary<string,int>():starters.Select((s,i)=>("0:Starter"+(i+1),s)).ToDictionary(x=>x.Item1,x=>x.s);
+            var starters=hackRom.FindStarters(cleanRom);found=starters is null||starters.Distinct().Count()!=3?new Dictionary<string,int>():starters.Select((s,i)=>("0:Starter"+(i+1),s)).ToDictionary(x=>x.Item1,x=>x.s);
             // The item of the starter is in a script: it is only read where that script has not moved.
-            if(found.Count>0&&Hack.ReadStarterProblem() is null&&Read(Hack,section).TryGetValue("0:Item",out var item))found=found.Append(new("0:Item",item.Value)).ToDictionary(p=>p.Key,p=>p.Value);
+            if(found.Count>0&&hackRom.ReadStarterProblem() is null&&Read(Hack,section).TryGetValue("0:Item",out var item))found=found.Append(new("0:Item",item.Value)).ToDictionary(p=>p.Key,p=>p.Value);
         }
         return clean.Where(p=>found.ContainsKey(p.Key)).ToDictionary(p=>p.Key,p=>p.Value with{Value=found[p.Key]});
     }
@@ -66,7 +71,7 @@ internal sealed class NdsRomAnalysis:IDisposable
     internal static string CodeOf(string path){using var rom=NdsRom.Open(path);return NdsIdentity.Profiles.FirstOrDefault(p=>p.GameCode==rom.Header.GameCode&&p.Version==rom.Header.Version)?.GameCode??throw new InvalidDataException($"Juego de NDS no admitido: {rom.Header.GameCode} revisión {rom.Header.Version} ({rom.Header.Title}).");}
 
     /// <summary>A section of a project as values by key; the level-up moves by position, whatever the length of the list.</summary>
-    internal static Dictionary<string,NdsCell> Read(NdsProject p,NdsSection section)
+    internal static Dictionary<string,NdsCell> Read(NdsSession p,NdsSection section)
     {
         if(section==NdsSection.Learnsets)return p.ReadAllLearnsets().SelectMany(l=>l.Value.OrderBy(m=>m.Level).SelectMany((m,i)=>new[]
         {
@@ -74,12 +79,20 @@ internal sealed class NdsRomAnalysis:IDisposable
         })).ToDictionary(c=>c.Key);
         return (section==NdsSection.Trainers?p.ReadTrainerFields():p.Read(section)).ToDictionary(c=>c.Key);
     }
-    private static string Name(NdsProject p,int species)=>species<p.SpeciesNames.Count?p.SpeciesNames[species]:"#"+species;
+    private static string Name(NdsSession p,int species)=>species<p.SpeciesNames.Count?p.SpeciesNames[species]:"#"+species;
 
     internal NdsRomReport Run(Action<string>? progress=null,CancellationToken token=default)
     {
-        var parts=new List<NdsChanges>();var notes=new List<string>();using var made=NdsProject.Open(_clean,_anyBase);
-        foreach(var (key,section) in Sections)
+        var parts=new List<NdsChanges>();var notes=new List<string>();using var made=_open();
+        if(made is Bdsp.BdspSession bdsp&&Hack is Bdsp.BdspSession mod)
+        {
+            // First of all: one of them adds a product to the shops.
+            Values["tweaks"]=[];var exact=new List<JsonObject>();
+            if(mod.Data.FindTweaks() is {} tweaks){var p=bdsp.PreviewTweaks(tweaks);bdsp.Apply(p);exact.Add(p.Recipe);}
+            parts.Add(new("tweaks","Ajustes del juego",exact.Count,exact,[]));
+        }
+        // The starters bring those of the rival with them, and his teams may have been changed later.
+        foreach(var (key,section) in made is Bdsp.BdspSession?[..Sections.OrderBy(s=>s.Section==NdsSection.Starters?0:1)]:Sections)
         {
             token.ThrowIfCancellationRequested();string title=NdsProject.SectionName(section);progress?.Invoke("Comparando "+title.ToLowerInvariant()+"…");
             if(made.SectionProblem(section) is not null)continue;
@@ -91,9 +104,9 @@ internal sealed class NdsRomAnalysis:IDisposable
         return new(NdsProfiles.GameOf(GameCode),parts,files,notes);
     }
 
-    private NdsChanges Part(NdsProject made,string key,NdsSection section,string title,CancellationToken token)
+    private NdsChanges Part(NdsSession session,string key,NdsSection section,string title,CancellationToken token)
     {
-        var old=Read(made,section);var now=Of(section);var excluded=new List<string>();var exact=new List<JsonObject>();
+        var made=session;var rom=session as NdsProject;var old=Read(made,section);var now=Of(section);var excluded=new List<string>();var exact=new List<JsonObject>();
         Values[key]=now.Where(p=>old.ContainsKey(p.Key)).Select(p=>new NdsValue(p.Key,p.Value.Entry,p.Value.Local,old[p.Key].Value,p.Value.Value,old[p.Key].Kind)).ToArray();
         void Do(NdsPreview p){if(p.Result.Changes.Count==0)return;made.Apply(p);exact.Add(p.Recipe);}
         if(_notes.TryGetValue(section,out string? note))excluded.Add(note);
@@ -144,9 +157,9 @@ internal sealed class NdsRomAnalysis:IDisposable
             foreach(var gone in old.Values.Where(c=>key!="encounters"&&!now.ContainsKey(c.Key)).GroupBy(c=>c.Entry))excluded.Add(gone.First().EntryName+(section is NdsSection.Statics or NdsSection.Starters?": no se encuentra en los scripts de la ROM.":": tiene "+gone.Count()+" valores menos que en el juego limpio."));
             Batch(groups,x=>{var all=x.SelectMany(d=>d).ToDictionary(p=>p.Key,p=>p.Value);return section==NdsSection.Trainers?made.PreviewTrainerEdits(all):made.PreviewEdits(section,all);});
         }
-        if(FieldTables.TryGetValue(key,out string? table)&&made.HasTable(table))
+        if(rom is not null&&FieldTables.TryGetValue(key,out string? table)&&rom.HasTable(table))
         {
-            var edits=NdsRecordFields.Differences(made.Generation,made.MaxSpecies,table,made.Table(table),Hack.Table(table),out _);
+            var edits=NdsRecordFields.Differences(made.Generation,made.MaxSpecies,table,rom.Table(table),_hackRom!.Table(table),out _);
             // A species left out of the cells would come back here as the bytes of its slot.
             if(key=="encounters"){var zones=_skipped.Where(k=>k.StartsWith("encounters|",StringComparison.Ordinal)).Select(k=>k["encounters|".Length..].Split(':')[0]).ToHashSet();foreach(string k in edits.Keys.Where(k=>zones.Contains(Zone(k,made.Generation).ToString())).ToArray())edits.Remove(k);}
             if(edits.Count>0)Do(made.PreviewFields(table,edits));
@@ -168,10 +181,18 @@ internal sealed class NdsRomAnalysis:IDisposable
             if(local[1]-'0'>=now["Count"]||local.EndsWith(".Item",StringComparison.Ordinal)&&now["HasItems"]==0||local.Contains(".Move",StringComparison.Ordinal)&&now["HasMoves"]==0)edits.Remove(key);
         }
         for(int i=0;i<now["Count"];i++)if(edits.ContainsKey($"{id}:P{i}.Species"))edits[$"{id}:P{i}.Form"]=now[$"P{i}.Form"];
+        // Brilliant Diamond and Shining Pearl store both, and a new species or level brings its own unless they are given.
+        if(!now.ContainsKey("P0.Nature"))return;
+        for(int i=0;i<now["Count"];i++)
+        {
+            bool species=edits.ContainsKey($"{id}:P{i}.Species");
+            foreach(string field in species?["Ability","Gender","Move1","Move2","Move3","Move4"]:edits.ContainsKey($"{id}:P{i}.Level")?["Move1","Move2","Move3","Move4"]:Array.Empty<string>())
+                if(now.TryGetValue($"P{i}.{field}",out int v))edits[$"{id}:P{i}.{field}"]=v;
+        }
     }
 
     /// <summary>Values of the ROM a made project does not have, by part, among those the analysis says it repeats.</summary>
-    internal IEnumerable<(string Key,int Wrong,int All)> Compare(NdsProject made,Func<string,bool>? only=null)
+    internal IEnumerable<(string Key,int Wrong,int All)> Compare(NdsSession made,Func<string,bool>? only=null)
     {
         foreach(var (key,section) in Sections)
         {
@@ -191,9 +212,9 @@ internal sealed class NdsRomAnalysis:IDisposable
     {
         foreach(string key in made.TablePaths.Keys)
         {
-            var a=made.Table(key).Files;var b=Hack.Table(key).Files;int n=Math.Max(a.Count,b.Count),different=0;
-            var headsA=key=="TrainerPokemon"?made.Table("TrainerData").Files:null;var headsB=headsA is null?null:Hack.Table("TrainerData").Files;
-            for(int i=0;i<n;i++)if(i>=a.Count||i>=b.Count||!a[i].AsSpan().SequenceEqual(b[i])&&!Read(made,key,a[i],headsA,i).SequenceEqual(Read(Hack,key,b[i],headsB,i)))different++;
+            var a=made.Table(key).Files;var b=_hackRom!.Table(key).Files;int n=Math.Max(a.Count,b.Count),different=0;
+            var headsA=key=="TrainerPokemon"?made.Table("TrainerData").Files:null;var headsB=headsA is null?null:_hackRom.Table("TrainerData").Files;
+            for(int i=0;i<n;i++)if(i>=a.Count||i>=b.Count||!a[i].AsSpan().SequenceEqual(b[i])&&!Read(made,key,a[i],headsA,i).SequenceEqual(Read(_hackRom,key,b[i],headsB,i)))different++;
             yield return (key,different,n);
         }
         // Tools leave old data or padding after what the game reads: the members of a team, a list up to its end mark, and zeros at the end.
@@ -206,8 +227,10 @@ internal sealed class NdsRomAnalysis:IDisposable
         }
     }
 
-    private IReadOnlyList<AnalysisFile> Files(NdsProject made,List<string> notes,CancellationToken token)
+    private IReadOnlyList<AnalysisFile> Files(NdsSession session,List<string> notes,CancellationToken token)
     {
+        if(session is Bdsp.BdspSession mod)return mod.Differences((Bdsp.BdspSession)Hack,token);
+        var made=(NdsProject)session;
         var list=new List<AnalysisFile>();using var clean=NdsRom.Open(_clean);using var hack=NdsRom.Open(_hack);
         var tables=CompareTables(made).ToDictionary(t=>made.TablePaths[t.Table],t=>t);var before=clean.Files.Where(f=>!string.IsNullOrEmpty(f.Path)).GroupBy(f=>f.Path).ToDictionary(g=>g.Key,g=>g.First());
         foreach(var f in hack.Files.Where(f=>!string.IsNullOrEmpty(f.Path)))
@@ -229,7 +252,7 @@ internal sealed class NdsRomAnalysis:IDisposable
             token.ThrowIfCancellationRequested();if(!clean.Overlays.Any(x=>x.Id==o.Id)){list.Add(new("overlay "+o.Id,AnalysisFileState.NotIncluded,"Código del juego","Código nuevo."));continue;}
             if(!(Try(()=>hack.ReadOverlay(o.Id))??[]).AsSpan().SequenceEqual(Try(()=>clean.ReadOverlay(o.Id))??[]))list.Add(new("overlay "+o.Id,AnalysisFileState.NotIncluded,"Código del juego","Los cambios de código no se copian, solo las tablas que contiene."));
         }
-        if(Hack.Source.TypeNames.Count>0&&Hack.Table(Hack.Generation==4?Gen4Profile.Text:Gen5Profile.TextStrings).Files.Count!=made.Table(Hack.Generation==4?Gen4Profile.Text:Gen5Profile.TextStrings).Files.Count)notes.Add("La ROM añade textos al juego: los nombres nuevos no se repiten.");
+        if(Hack.Source.TypeNames.Count>0&&_hackRom!.Table(Hack.Generation==4?Gen4Profile.Text:Gen5Profile.TextStrings).Files.Count!=made.Table(Hack.Generation==4?Gen4Profile.Text:Gen5Profile.TextStrings).Files.Count)notes.Add("La ROM añade textos al juego: los nombres nuevos no se repiten.");
         return list;
     }
     private static string What(string table)=>table switch
@@ -238,7 +261,7 @@ internal sealed class NdsRomAnalysis:IDisposable
         "WildPokemon"=>"Pokémon salvajes","Moves"=>"Movimientos","Learnsets"=>"Movimientos por nivel","Evolutions"=>"Evoluciones","EggMoves"=>"Movimientos huevo","Trades"=>"Intercambios","ShopItems"=>"Tiendas",_=>table,
     };
 
-    internal JsonObject Recipe(IEnumerable<JsonObject> operations)=>new(){["Format"]=NdsProject.GlobalFormat,["Version"]=1,["Game"]=GameCode,["Title"]=Hack.Game,["Operations"]=new JsonArray(operations.Select(o=>(JsonNode?)o.DeepClone()).ToArray())};
+    internal JsonObject Recipe(IEnumerable<JsonObject> operations)=>new(){["Format"]=Hack.RecipeFormat,["Version"]=1,["Game"]=GameCode,["Title"]=Hack.Game,["Operations"]=new JsonArray(operations.Select(o=>(JsonNode?)o.DeepClone()).ToArray())};
 }
 
 /// <summary>What characterizes one part of a ROM and how it can be drawn again. <see cref="Draw"/> runs over the values of the ROM.</summary>
@@ -391,13 +414,13 @@ internal static class NdsRuleInference
 internal static class NdsAnalysisProfile
 {
     internal static ProfileV2Document Faithful(NdsRomAnalysis a,NdsRomReport report,string name,DateTime utcNow,IReadOnlySet<string>? included=null)=>
-        Build(a,report.Parts.Where(p=>included?.Contains(p.Key)??true).SelectMany(p=>p.Exact),name,utcNow,"Repite exactamente los datos de una ROM de Nintendo DS.");
+        Build(a,report.Parts.Where(p=>included?.Contains(p.Key)??true).SelectMany(p=>p.Exact),name,utcNow,a.Hack is Bdsp.BdspSession?"Repite exactamente los datos de un mod de "+a.Hack.Game+".":"Repite exactamente los datos de una ROM de Nintendo DS.");
     internal static ProfileV2Document Structure(NdsRomAnalysis a,NdsRomReport report,IReadOnlyList<NdsTrait> traits,IReadOnlyDictionary<string,TraitChoice> choices,string name,DateTime utcNow)
     {
         var chosen=traits.Where(t=>choices.GetValueOrDefault(t.Key,t.Default)!=TraitChoice.Omit).ToArray();
         // Everything the ROM set goes first; what is drawn later starts from it (levels, team sizes, strength, evolution methods).
         return Build(a,chosen.SelectMany(t=>report.Parts.First(p=>p.Key==t.Key).Exact).Concat(chosen.Where(t=>choices.GetValueOrDefault(t.Key,t.Default)==TraitChoice.Randomize).SelectMany(t=>t.Draw)),name,utcNow,
-            "Conserva la estructura de una ROM de Nintendo DS y vuelve a sortear su parte aleatoria.");
+            a.Hack is Bdsp.BdspSession?"Conserva la estructura de un mod de "+a.Hack.Game+" y vuelve a sortear su parte aleatoria.":"Conserva la estructura de una ROM de Nintendo DS y vuelve a sortear su parte aleatoria.");
     }
     private static ProfileV2Document Build(NdsRomAnalysis a,IEnumerable<JsonObject> operations,string name,DateTime utcNow,string description)
     {

@@ -13,7 +13,7 @@ internal sealed class BdspScript(UnityValue table)
     private const int Command = 0, Number = 1, Work = 2, Text = 5;
     // Commands, by their number in EvCmdID.
     private const int Return = 29, CallIf = 33, Load = 60, Voice = 112, FieldItem = 187, AddPokemon = 218, AddEgg = 219, ExtraName = 322, FirstName = 323, RivalName = 324, SupportName = 325, FirstNumber = 326,
-        Retry = 346, Wild = 401, SpecialWild = 402, FirstBattle = 403, ByVersion = 840, SpecialGift = 1214;
+        Retry = 346, Wild = 401, SpecialWild = 402, FirstBattle = 403, ByVersion = 840, SeenEntry = 1132, SpecialGift = 1214;
     /// <summary>The scripts of 1.3.0 with a scripted battle, a gift or an egg.</summary>
     internal static readonly HashSet<string> HoldsPokemon = ["d02", "d05r0114", "d05r0115", "d05r0116", "d10r0202", "d10r0301", "d10r0302", "d10r0303", "d10r0401", "d10r0402", "d10r0403", "d10r0501", "d10r0502", "d10r0601", "d10r0902",
         "d16r0103", "d17r0104", "d18", "d20r0106", "d25r0106", "d27r0101", "d28r0103", "d29r0103", "d30r0101", "r209", "c05", "d24r0105", "c05r0901", "t03"];
@@ -32,33 +32,50 @@ internal sealed class BdspScript(UnityValue table)
     private static void Set(UnityValue a, int value) => a["data"].Int = BitConverter.SingleToInt32Bits(value);
     private static readonly HashSet<int> BattleCommands = [Wild, SpecialWild, FirstBattle];
 
-    internal int[] Battles() => [.. All().Where(c => BattleCommands.Contains(Id(c.Args)) && IsNumber(c.Args[1])).Select(c => Value(c.Args[1])).Distinct()];
+    /// <summary>
+    /// A place of the script that names a species: a battle, the cry before it, the checks that go with it, an egg or a gift. Their order is the same
+    /// before and after any change, because what the starters add is left out.
+    /// </summary>
+    internal sealed record Spot(int Species, bool Battle, bool Gift, bool Egg, UnityValue? Argument, UnityValue? LevelArgument, int Level, UnityValue Label, int Index);
 
-    /// <summary>The battle, the cry before it and the check that lets it be tried again must name the same species.</summary>
-    internal void ReplaceBattle(int old, int now)
+    internal IReadOnlyList<Spot> Spots()
     {
-        foreach (var (_, _, a) in All().ToArray())
-            if (Id(a) is Wild or SpecialWild or FirstBattle or Voice or Retry or ByVersion)
-                foreach (var arg in a.Items.Skip(1).Take(Id(a) is ByVersion or Retry ? 3 : 1).Where(x => IsNumber(x) && Value(x) == old))
-                    _pending.Add((arg, now));
-    }
-    private readonly List<(UnityValue Arg, int Value)> _pending = [];
-    internal void Apply() { foreach (var (arg, value) in _pending) Set(arg, value); _pending.Clear(); }
-
-    internal (int Species, bool Egg)[] Gifts() => [.. All().Where(c => Id(c.Args) is AddEgg or SpecialGift && IsNumber(c.Args[1])).Select(c => Id(c.Args) == AddEgg ? (Value(c.Args[1]), true) : (Special[Value(c.Args[1])].Species, false)).Distinct()];
-
-    internal void ReplaceGift(int old, int now)
-    {
-        foreach (var (label, index, a) in All().ToArray())
+        var spots = new List<Spot>();
+        foreach (var (label, index, a) in All())
         {
+            if (label["Label"].Text.StartsWith("dr_", StringComparison.Ordinal))
+                continue;
             int id = Id(a);
-            if (id == AddEgg && Value(a[1]) == old)
-                _pending.Add((a[1], now));
-            else if (id == ExtraName && IsNumber(a[2]) && Value(a[2]) == old)
-                _pending.Add((a[2], now));
-            else if (id == SpecialGift && Special[Value(a[1])] is var gift && gift.Species == old)
-                Replace(label, index, Make((Command, AddPokemon), (Number, now), (Number, gift.Level), (Number, 0), (a[2]["argType"].Int, a[2]["data"].Int)));
+            void Add(int at, bool battle = false, bool gift = false, bool egg = false, int level = 0)
+            {
+                if (at < a.Count && IsNumber(a[at]))
+                    spots.Add(new(Value(a[at]), battle, gift, egg, a[at], level > 0 && level < a.Count && IsNumber(a[level]) ? a[level] : null, level > 0 && level < a.Count && IsNumber(a[level]) ? Value(a[level]) : 0, label, index));
+            }
+            if (BattleCommands.Contains(id)) Add(1, battle: true, level: 2);
+            else if (id is Voice or SeenEntry) Add(1);
+            else if (id is Retry or ByVersion) for (int i = 1; i <= 3; i++) Add(i);
+            else if (id == AddEgg) Add(1, gift: true, egg: true);
+            else if (id == ExtraName) Add(2);
+            else if (id == AddPokemon) Add(1, gift: true, level: 2);
+            else if (id == SpecialGift && Special[Value(a[1])] is var gift) spots.Add(new(gift.Species, false, true, false, null, null, gift.Level, label, index));
         }
+        return spots;
+    }
+
+    internal void SetSpecies(int spot, int species) => Change(spot, species, null);
+    internal void SetLevel(int spot, int level) => Change(spot, null, level);
+    private void Change(int spot, int? species, int? level)
+    {
+        var s = Spots()[spot];
+        if (s.Argument is null)
+        {
+            // The special gifts of the game always give the same Pokémon: an ordinary one takes their place.
+            var a = Args(s.Label["Commands"].Items[s.Index]);
+            Replace(s.Label, s.Index, Make((Command, AddPokemon), (Number, species ?? s.Species), (Number, level ?? s.Level), (Number, 0), (a[2]["argType"].Int, a[2]["data"].Int)));
+            return;
+        }
+        if (species is { } now) Set(s.Argument, now);
+        if (level is { } at && s.LevelArgument is { } argument) Set(argument, at);
     }
 
     /// <summary>Commands or labels in plain text, for checks.</summary>
@@ -80,9 +97,23 @@ internal sealed class BdspScript(UnityValue table)
     }
 
     // ---- starters ----------------------------------------------------------------------------------------------------------------
+    private UnityValue? Added(string prefix, int i) => table["Scripts"].Items.FirstOrDefault(s => s["Label"].Text == $"{prefix}_{i + 1}_{table["m_Name"].Text}");
+    private bool Renew(string prefix, int[] species)
+    {
+        if (Added(prefix, 0) is null)
+            return false;
+        for (int i = 0; i < 3; i++)
+            Set(Args(Added(prefix, i)!["Commands"].Items[0])[2], species[i]);
+        return true;
+    }
+    /// <summary>What each case gives now.</summary>
+    internal int[] StarterSpecies() => [.. Starters.Select((s, i) => Added("dr_gift", i) is { } label ? Value(Args(label["Commands"].Items[0])[2]) : s)];
+
     /// <summary>Gives the new species of the chosen case. The game keeps remembering the case by its original number.</summary>
     internal void StarterGift(int[] starters)
     {
+        if (Renew("dr_gift", starters))
+            return;
         var (label, index, args) = All().Single(c => Id(c.Args) == AddPokemon);
         AddLabels("dr_gift", FreeWork, starters);
         int species = args[1]["data"].Int;
@@ -98,10 +129,13 @@ internal sealed class BdspScript(UnityValue table)
         // The rival takes the one that beats the player's; the partner, the one that is left.
         foreach (var (command, prefix, shift) in new[] { (FirstName, "dr_first", 0), (RivalName, "dr_rival", 1), (SupportName, "dr_partner", 2) })
         {
+            int[] order = [starters[shift], starters[(shift + 1) % 3], starters[(shift + 2) % 3]];
+            if (Renew(prefix, order))
+                continue;
             var uses = All().Where(c => Id(c.Args) == command).Reverse().ToArray();
             if (uses.Length == 0)
                 continue;
-            AddLabels(prefix, FreeWork, [starters[shift], starters[(shift + 1) % 3], starters[(shift + 2) % 3]]);
+            AddLabels(prefix, FreeWork, order);
             foreach (var (label, index, a) in uses)
             {
                 Replace(label, index, Make((Command, ExtraName), (Number, Value(a[1])), (Work, FreeWork), (Number, 0), (Number, 0)));

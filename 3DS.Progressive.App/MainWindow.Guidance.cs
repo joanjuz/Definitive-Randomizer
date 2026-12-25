@@ -31,7 +31,7 @@ public partial class MainWindow
     private void Home_Click(object sender,RoutedEventArgs e)
     {
         if(_closed||UiProgress.IsInteractionBlocked)return;
-        if(_switchWorkspace?.Busy==true||_ndsWorkspace?.Busy==true||BdspWorkspace?.Busy==true)return;if(NdsVisible&&!_ndsWorkspace!.CanLeave())return;HideSwitchWorkspace();
+        if(_switchWorkspace?.Busy==true||_ndsWorkspace?.Busy==true||BdspWorkspace?.Busy==true)return;if(NdsVisible&&!_ndsWorkspace!.CanLeave()||BdspVisible&&!BdspWorkspace!.CanLeave())return;HideSwitchWorkspace();
         RefreshStart();SetHomeVisible(true);
     }
     /// <summary>Applies a work mode. An explicit choice (Inicio, search) is remembered for the next projects; the guided tour's temporary switch is not.</summary>

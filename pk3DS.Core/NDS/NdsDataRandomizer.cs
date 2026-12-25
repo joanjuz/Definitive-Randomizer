@@ -172,7 +172,7 @@ public static class NdsDataRandomizer
     public static Gen5RandomizerResult Generate(Gen4Data data, NdsSection section, NdsDataOptions options) =>
         NdsCells.Write(data, section, Edits(NdsDataSource.Of(data), section, s => NdsCells.Read(data, s), options));
 
-    private static Dictionary<string, int> Edits(NdsDataSource source, NdsSection section, Func<NdsSection, IReadOnlyList<NdsCell>> read, NdsDataOptions options)
+    internal static Dictionary<string, int> Edits(NdsDataSource source, NdsSection section, Func<NdsSection, IReadOnlyList<NdsCell>> read, NdsDataOptions options)
     {
         var edits = new Dictionary<string, int>();
         int Pick(string key, int count) => Gen5Randomizer.Index(options.Seed, key, count);
@@ -636,7 +636,7 @@ public static class NdsDataRandomizer
     {
         private readonly Dictionary<int, HashSet<int>> _to = [], _from = [];
         private readonly Dictionary<int, HashSet<int>> _original = evolutions.ToDictionary(e => e.Key,
-            e => Enumerable.Range(0, 7).Where(i => e.Value.GetValueOrDefault("E" + i + ".Method") != 0).Select(i => e.Value.GetValueOrDefault("E" + i + ".Species")).Where(s => s > 0).ToHashSet());
+            e => Enumerable.Range(0, 9).Where(i => e.Value.GetValueOrDefault("E" + i + ".Method") != 0).Select(i => e.Value.GetValueOrDefault("E" + i + ".Species")).Where(s => s > 0).ToHashSet());
         private readonly int[] _all = [.. pokemon.Keys.Order()];
 
         internal static bool ShareType(IReadOnlyDictionary<int, Dictionary<string, int>> pokemon, int a, int b) =>

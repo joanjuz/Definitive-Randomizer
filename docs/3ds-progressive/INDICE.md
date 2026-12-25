@@ -166,7 +166,7 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 
 ## Diamante Brillante y Perla Reluciente (Switch)
 
-[SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md](SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md): requisitos, opciones, límites y lista de pruebas en el juego.
+[SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md](SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md): requisitos, edición, perfiles, límites y lista de pruebas en el juego.
 
 ## Espada/Escudo (Switch)
 

@@ -29,15 +29,53 @@ public sealed class BdspProject
     };
 
     private readonly string _assets;
+    /// <summary>The game files of a mod, which take the place of those of the extraction.</summary>
+    private readonly string? _mod;
     public string Root { get; }
     public BdspGame Game { get; }
 
-    private BdspProject(string root, string romfs, BdspGame game)
+    private BdspProject(string root, string romfs, BdspGame game, string? mod = null)
     {
         Root = root;
         Game = game;
+        _romfs = romfs;
+        _mod = mod;
         _assets = Path.Combine(romfs, AssetFolder);
     }
+    private readonly string _romfs;
+    /// <summary>The two Pokémon that flee around the region.</summary>
+    internal IReadOnlyList<int> Roamers { get; private init; } = BdspRoamers.Original;
+    /// <summary>Changes of a mod to the program of the game that are not understood.</summary>
+    public int OtherPatches { get; private init; }
+    /// <summary>The program of the extraction has the roaming Pokémon where the patch changes them.</summary>
+    public bool RoamersMatch() => BdspRoamers.Matches(Game, File.ReadAllBytes(Path.Combine(Child(Root, "exefs")!, "main")));
+
+    /// <summary>
+    /// This game with a mod over it, to read what the mod changes. The folder can be the mod of Ryujinx (with romfs inside), the one of a console
+    /// (atmosphere/contents/…) or the romfs itself.
+    /// </summary>
+    public BdspProject Over(string folder)
+    {
+        folder = Path.GetFullPath(folder);
+        if (!Directory.Exists(folder))
+            throw new InvalidDataException("La carpeta del mod no existe.");
+        string[] romfs = [folder, Path.Combine(folder, "romfs"), Path.Combine(folder, "contents", Game.TitleId, "romfs"), Path.Combine(folder, Game.TitleId, "romfs"), Path.Combine(folder, "atmosphere", "contents", Game.TitleId, "romfs")];
+        string found = romfs.Select(r => Path.Combine(r, AssetFolder)).FirstOrDefault(Directory.Exists)
+            ?? throw new InvalidDataException("Esa carpeta no contiene un mod de " + Game.Name + ": falta " + AssetFolder + ".");
+        if (Path.GetFullPath(found).Equals(Path.GetFullPath(_assets), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Esa carpeta es el juego abierto, no un mod.");
+        // The patch of the two roaming Pokémon is outside romfs; the mod of another tool may have one that is not read.
+        string top = folder;
+        while (Path.GetFileName(top) is "romfs" or "contents" or "atmosphere" || Path.GetFileName(top).Equals(Game.TitleId, StringComparison.OrdinalIgnoreCase))
+            top = Path.GetDirectoryName(top)!;
+        string[] patches = [.. new[] { Path.Combine(top, "exefs"), Path.Combine(top, "exefs_patches"), Path.Combine(top, "atmosphere", "exefs_patches") }.Where(Directory.Exists)
+            .SelectMany(d => Directory.EnumerateFiles(d, "*.ips", SearchOption.AllDirectories)).Where(f => Path.GetFileNameWithoutExtension(f).TrimEnd('0').Equals(Game.BuildId.TrimEnd('0'), StringComparison.OrdinalIgnoreCase))];
+        var read = patches.Select(f => BdspRoamers.Read(Game, File.ReadAllBytes(f))).ToArray();
+        return new(Root, _romfs, Game, found) { Roamers = read.FirstOrDefault(r => r is not null) ?? BdspRoamers.Original, OtherPatches = read.Count(r => r is null) };
+    }
+    /// <summary>The files of the mod, as the game names them.</summary>
+    public IReadOnlyList<string> ModFiles() => _mod is null ? [] : [.. Directory.EnumerateFiles(_mod, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(_mod, f).Replace('\\', '/')).Order(StringComparer.Ordinal)];
+    public bool Has(string file) => File.Exists(Path.Combine(_assets, file));
 
     /// <summary>Whether a folder has the shape of one of these games, without judging its version.</summary>
     public static bool LooksLike(string root) => Child(root, "romfs") is { } r && File.Exists(Path.Combine(r, AssetFolder, Personal));
@@ -71,6 +109,8 @@ public sealed class BdspProject
 
     private string PathOf(string file)
     {
+        if (_mod is not null && Path.Combine(_mod, file) is var own && File.Exists(own))
+            return own;
         string path = Path.Combine(_assets, file);
         return File.Exists(path) ? path : throw new InvalidDataException("Falta " + file + " en el RomFS.");
     }
@@ -83,7 +123,7 @@ public sealed class BdspProject
     /// Writes a mod: <c>&lt;folder&gt;/romfs/…</c>, the layout of the mod folder of Ryujinx, or <c>atmosphere/contents/&lt;title&gt;/romfs/…</c>.
     /// The folder must be new or empty; the files appear in it only when all of them are written.
     /// </summary>
-    public void Export(string folder, BdspResult result, bool atmosphere, IReadOnlyDictionary<string, string> notes)
+    public void Export(string folder, IReadOnlyDictionary<string, byte[]> files, bool atmosphere, IReadOnlyDictionary<string, string> notes, byte[]? patch = null)
     {
         folder = Path.GetFullPath(folder);
         if (Inside(folder, Root))
@@ -94,11 +134,17 @@ public sealed class BdspProject
         string data = Path.Combine(stage, atmosphere ? "atmosphere/contents/" + Game.TitleId + "/romfs" : "romfs", AssetFolder);
         try
         {
-            foreach (var (file, bytes) in result.Files)
+            foreach (var (file, bytes) in files)
             {
                 string path = Path.Combine(data, file);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 File.WriteAllBytes(path, bytes);
+            }
+            if (patch is not null)
+            {
+                string path = Path.Combine(stage, BdspRoamers.PathIn(Game, atmosphere));
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllBytes(path, patch);
             }
             foreach (var (name, text) in notes)
                 File.WriteAllText(Path.Combine(stage, name), text);
@@ -120,45 +166,98 @@ public sealed class BdspProject
     }
 }
 
-public sealed record BdspChange(string Section, string Where, string Before, string After);
-public sealed record BdspResult(IReadOnlyDictionary<string, byte[]> Files, IReadOnlyList<BdspChange> Changes);
-
-/// <summary>The bundles of a project while they are being changed: each table is read once and only the changed files are written.</summary>
-internal sealed class BdspTables(BdspProject project)
+/// <summary>
+/// The tables of a project while they are being changed. Each one is read once and shared; a fork copies a table the first time it is asked for
+/// writing, so earlier states stay as they were (previews and undo) and only the changed files are written.
+/// </summary>
+internal sealed class BdspTables
 {
-    private sealed class Loaded { public UnityBundle Bundle = null!; public UnityAssets Assets = null!; public byte[] Original = []; public Dictionary<UnityAssets.Asset, UnityValue> Open = []; }
-    private readonly Dictionary<string, Loaded> _files = [];
-
-    private Loaded File(string file)
+    private sealed record Source(byte[] Main, UnityAssets Assets);
+    private sealed class Shared(BdspProject project)
     {
-        if (_files.TryGetValue(file, out var l))
-            return l;
-        var bundle = UnityBundle.Read(project.Read(file));
-        return _files[file] = new Loaded { Bundle = bundle, Original = bundle.Main, Assets = UnityAssets.Read(bundle.Main) };
+        public readonly BdspProject Project = project;
+        public readonly Dictionary<string, Source> Files = [];
+        public readonly Dictionary<(string, long), UnityValue> Values = [];
+    }
+    private readonly Shared _shared;
+    private readonly Dictionary<(string File, long Id), UnityValue> _before, _own = [];
+
+    /// <summary>The two roaming Pokémon, which are not in a table.</summary>
+    internal int[] Roamers { get; }
+
+    internal BdspTables(BdspProject project) { _shared = new(project); _before = []; Roamers = [.. project.Roamers]; }
+    private BdspTables(BdspTables from)
+    {
+        _shared = from._shared;
+        Roamers = [.. from.Roamers];
+        _before = new(from._before);
+        foreach (var (key, value) in from._own)
+            _before[key] = value;
+    }
+    internal BdspTables Fork() => new(this);
+    /// <summary>The same project without any change.</summary>
+    internal BdspTables Original => new(_shared);
+    private BdspTables(Shared shared) { _shared = shared; _before = []; Roamers = [.. shared.Project.Roamers]; }
+
+    private Source File(string file)
+    {
+        lock (_shared)
+        {
+            if (_shared.Files.TryGetValue(file, out var known))
+                return known;
+            byte[] main = UnityBundle.Read(_shared.Project.Read(file)).Main;
+            return _shared.Files[file] = new(main, UnityAssets.Read(main));
+        }
     }
     internal IEnumerable<string> Assets(string file) => File(file).Assets.Assets.Select(a => a.Name);
-    internal UnityValue Table(string file, string asset)
-        => Copies(file, asset) is [var only] ? only : throw new InvalidDataException($"{file}: se esperaba una sola tabla {asset}.");
+    private UnityAssets.Asset[] Named(string file, string asset) => [.. File(file).Assets.Assets.Where(a => a.Name == asset)];
+    private static UnityValue One(UnityValue[] found, string file, string asset) => found is [var only] ? only : throw new InvalidDataException($"{file}: se esperaba una sola tabla {asset}.");
+
+    /// <summary>A table to change: this state gets its own copy.</summary>
+    internal UnityValue Table(string file, string asset) => One(Copies(file, asset), file, asset);
+    /// <summary>A table to read; the result is shared and must not be changed.</summary>
+    internal UnityValue Peek(string file, string asset) => One(PeekCopies(file, asset), file, asset);
 
     /// <summary>Every table with this name: the script of Spear Pillar is twice in the game.</summary>
-    internal UnityValue[] Copies(string file, string asset)
+    internal UnityValue[] Copies(string file, string asset) => [.. Named(file, asset).Select(a => _own.TryGetValue((file, a.Id), out var v) ? v : _own[(file, a.Id)] = Peek(file, a).Clone())];
+    internal UnityValue[] PeekCopies(string file, string asset) => [.. Named(file, asset).Select(a => Peek(file, a))];
+
+    private UnityValue Peek(string file, UnityAssets.Asset asset)
     {
-        var f = File(file);
-        return [.. f.Assets.Assets.Where(a => a.Name == asset).Select(a => f.Open.TryGetValue(a, out var v) ? v : f.Open[a] = f.Assets.Open(a))];
+        var key = (file, asset.Id);
+        if (_own.TryGetValue(key, out var own) || _before.TryGetValue(key, out own))
+            return own;
+        lock (_shared)
+            return _shared.Values.TryGetValue(key, out var v) ? v : _shared.Values[key] = File(file).Assets.Open(asset);
+    }
+
+    /// <summary>Tables of a file with other values in another state, by name; those only one of the two has count too.</summary>
+    internal IReadOnlyList<string> Different(BdspTables other, string file)
+    {
+        var (mine, theirs) = (File(file).Assets.Assets, other.File(file).Assets.Assets);
+        var left = theirs.GroupBy(a => a.Id).ToDictionary(g => g.Key, g => g.First());
+        var names = new List<string>();
+        foreach (var asset in mine)
+            if (!left.Remove(asset.Id, out var same) || !Peek(file, asset).Same(other.Peek(file, same)))
+                names.Add(asset.Name);
+        return [.. names.Concat(left.Values.Select(a => a.Name)).Distinct()];
     }
 
     internal Dictionary<string, byte[]> Changed()
     {
         var files = new Dictionary<string, byte[]>();
-        foreach (var (path, f) in _files)
+        foreach (var file in _before.Keys.Concat(_own.Keys).Distinct().GroupBy(k => k.File))
         {
-            foreach (var (name, value) in f.Open)
-                f.Assets.Save(name, value);
-            byte[] main = f.Assets.Write();
-            if (main.AsSpan().SequenceEqual(f.Original))
+            var source = File(file.Key);
+            var assets = UnityAssets.Read(source.Main);
+            foreach (var (_, id) in file)
+                assets.Save(assets.Assets.Single(a => a.Id == id), Peek(file.Key, assets.Assets.Single(a => a.Id == id)));
+            byte[] main = assets.Write();
+            if (main.AsSpan().SequenceEqual(source.Main))
                 continue;
-            f.Bundle.Main = main;
-            files[path] = f.Bundle.Write();
+            var bundle = UnityBundle.Read(_shared.Project.Read(file.Key));
+            bundle.Main = main;
+            files[file.Key] = bundle.Write();
         }
         return files;
     }

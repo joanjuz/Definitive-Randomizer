@@ -63,6 +63,13 @@ public sealed class UnityValue
     }
 
     /// <summary>A copy to be added to a list of the same type.</summary>
+    internal bool Same(UnityValue other) => Type.Kind switch
+    {
+        UnityKind.Record => Fields.Length == other.Fields.Length && Fields.Zip(other.Fields).All(p => p.First.Same(p.Second)),
+        UnityKind.List => Items.Count == other.Items.Count && Items.Zip(other.Items).All(p => p.First.Same(p.Second)),
+        UnityKind.Integer => Integer == other.Integer, UnityKind.Single => Single.Equals(other.Single), UnityKind.Double => Double.Equals(other.Double),
+        _ => (Raw ?? []).AsSpan().SequenceEqual(other.Raw ?? []),
+    };
     public UnityValue Clone() => new(Type)
     {
         Integer = Integer, Single = Single, Double = Double, Raw = Raw is null ? null : (byte[])Raw.Clone(),

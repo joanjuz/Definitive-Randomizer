@@ -270,6 +270,42 @@ public static partial class NdsTrainerTools
         return new Gen5RandomizerResult(files, changes, new Dictionary<int, byte[]>()) { Arm9 = arm9 };
     }
 
+    // ---- games with tables of their own (Brilliant Diamond and Shining Pearl) -------------------------------------------------
+    // Their teams go through the same rules as Gen5 files; a last byte remembers the place each Pokémon had, since the rules can add or drop some.
+    private static readonly Layout OutsideLayout = new(true, 8, 1, 2);
+
+    internal static (Narc Headers, Narc Teams) Encode(IReadOnlyList<Gen5Trainer> trainers, Func<int, bool> bestAi, bool places)
+    {
+        int count = trainers.Max(t => t.Id) + 1;
+        var headers = Enumerable.Range(0, count).Select(_ => new byte[20]).ToArray();
+        var teams = Enumerable.Range(0, count).Select(_ => Array.Empty<byte>()).ToArray();
+        foreach (var t in trainers)
+        {
+            byte[] header = headers[t.Id];
+            (header[0], header[1], header[2], header[3], header[12]) = ((byte)t.Flags, (byte)t.TrainerClass, (byte)t.BattleType, (byte)t.Team.Count, (byte)(bestAi(t.Id) ? 7 : 0));
+            teams[t.Id] = WriteTeam(places ? OutsideLayout : new Layout(true, 8, 0, 2), [.. t.Team.Select((p, slot) =>
+            {
+                byte[] raw = new byte[8];
+                (raw[0], raw[1]) = ((byte)p.Difficulty, (byte)(p.AbilitySlot << 4 | p.GenderFlag));
+                BinaryPrimitives.WriteUInt16LittleEndian(raw.AsSpan(2), (ushort)p.Level);
+                BinaryPrimitives.WriteUInt16LittleEndian(raw.AsSpan(4), (ushort)p.Species);
+                BinaryPrimitives.WriteUInt16LittleEndian(raw.AsSpan(6), (ushort)p.Form);
+                return new Member { Base = raw, Gen5 = true, Item = p.HeldItem, Moves = [.. p.Moves], Trailing = places ? [(byte)slot] : [] };
+            })], t.Flags);
+        }
+        return (new Narc(headers), new Narc(teams));
+    }
+
+    internal static IReadOnlyList<(Gen5TrainerPokemon Pokemon, int From)> Decode(Narc headers, Narc teams, int id, bool places)
+    {
+        byte[] header = headers.Files[id];
+        return [.. ReadTeam(places ? OutsideLayout : new Layout(true, 8, 0, 2), teams.Files[id], header[0], header[3]).Select((m, slot) => (new Gen5TrainerPokemon(m.Species,
+            BinaryPrimitives.ReadUInt16LittleEndian(m.Base.AsSpan(6)), m.Level, m.Base[0], m.Base[1] >> 4, m.Base[1] & 0xF, m.Item, m.Moves), places ? m.Trailing[0] : slot))];
+    }
+
+    internal static void Generate(NdsDataSource source, Func<NdsSection, IReadOnlyList<NdsCell>> read, IReadOnlyList<Gen5Trainer> trainers, Narc headers, Narc teams, NdsTrainerOptions options,
+        List<Gen5Change> changes, string storyKey) => Run(OutsideLayout, trainers, headers, teams, Tables.Of(source, read), options, gen4Partners: false, changes, storyKey);
+
     private sealed record Tables(NdsDataSource Source, IReadOnlyDictionary<int, Dictionary<string, int>> Pokemon, IReadOnlyDictionary<int, Dictionary<string, int>> Learnsets,
         IReadOnlyDictionary<int, Dictionary<string, int>> Moves, IReadOnlyDictionary<int, Dictionary<string, int>> Machines, IReadOnlySet<int> Evolves)
     {
@@ -494,7 +530,7 @@ public static partial class NdsTrainerTools
                 }
             }
             var itemMode = options.SmartItems && options.SmartItemsFor.Has(kind) && options.Items != NdsTrainerItemMode.None ? NdsTrainerItemMode.Smart : options.Items;
-            var pool = options.ConsumableItems ? layout.Gen5 ? [.. Consumables, .. Gems] : Consumables : options.BanBadItems ? HeldItems.Where(item => !WeakItems.Contains(item)).ToArray() : HeldItems;
+            var pool = options.ConsumableItems ? layout.Gen5 && !tables.Source.IsOutside ? [.. Consumables, .. Gems] : Consumables : options.BanBadItems ? HeldItems.Where(item => !WeakItems.Contains(item)).ToArray() : HeldItems;
             if (itemMode == NdsTrainerItemMode.None)
             {
                 newFlags &= ~2;

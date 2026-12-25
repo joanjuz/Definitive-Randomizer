@@ -12,7 +12,7 @@ namespace ThreeDS.Progressive.Services.Nds;
 internal sealed class NdsLevelUpSource : ILevelUpSource
 {
     private const int Metronome = 118, Struggle = 165;
-    private readonly NdsProject _project;
+    private readonly NdsSession _project;
     private readonly ConditionalWeakTable<LevelUpBatchPreview, NdsPreview> _previews = new();
     internal event Action? Changed;
 
@@ -22,7 +22,7 @@ internal sealed class NdsLevelUpSource : ILevelUpSource
     public int MaxMoves { get; }
     public IReadOnlyList<int> RandomMovePool => Moves.Where(m => m.Id > 0 && m.Id != Struggle).Select(m => m.Id).ToArray();
 
-    internal NdsLevelUpSource(NdsProject project)
+    internal NdsLevelUpSource(NdsSession project)
     {
         _project = project;
         Entries = project.Species.All.Select(s => new PokemonListEntry(s, s < project.SpeciesNames.Count ? project.SpeciesNames[s] : $"#{s:000}")).ToArray();

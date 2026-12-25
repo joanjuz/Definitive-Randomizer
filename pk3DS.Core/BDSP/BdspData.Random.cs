@@ -1,0 +1,321 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using pk3DS.Core.NDS;
+
+namespace pk3DS.Core.BDSP;
+
+// Randomizers. The choices are the ones of the DS games (same rules, options and seeds by place); here they are only read from and written to these tables.
+public sealed partial class BdspData
+{
+    /// <summary>Why no trainer can be turned into a double battle.</summary>
+    public const string DoublesProblem = "aquí los combates dobles son siempre de dos entrenadores, y no hay ninguno de uno solo con el que comprobarlo";
+
+    public (BdspData Next, IReadOnlyList<Gen5Change> Changes) Randomize(Gen5RandomizerOptions options)
+    {
+        options = options with { Species = NdsSpeciesSet.Gen4 };
+        if (options.StarterItem is not null || options.RandomStarterItem)
+            throw new ArgumentException("Estos juegos no dan el inicial con un objeto.", nameof(options));
+        var stats = BaseStats();
+        var pick = Gen5Randomizer.SpeciesPicker(stats, LastSpecies, options);
+        var changes = new List<Gen5Change>();
+        var state = this;
+        void Step((BdspData Next, IReadOnlyList<Gen5Change> Changes) step) { state = step.Next; changes.AddRange(step.Changes); }
+        // The starters go first, so a rival that keeps his has the new one.
+        if (options.Starters != Gen5StarterMode.Keep)
+            Step(state.SetStarters(options.Starters == Gen5StarterMode.Custom ? [.. options.CustomStarters ?? throw new ArgumentException("Faltan los iniciales personalizados.", nameof(options))]
+                : Gen5Randomizer.PickStarters(options.Seed, LastSpecies, Gen5Randomizer.StarterPool(options, () => Read(NdsSection.Evolutions), LastSpecies, stats), options.StarterTypes, stats)));
+        if (options.Trainers != Gen5SpeciesMode.Keep)
+            Step(state.RandomTeams(options, stats, pick));
+        if (options.Wild != Gen5SpeciesMode.Keep)
+            Step(state.Write(NdsSection.Encounters, state.RandomWild(options, stats, pick)));
+        if (options.FieldItems != Gen5ItemMode.Keep)
+        {
+            var slots = state.Read(NdsSection.FieldItems).Where(c => options.InScope(c.Entry) && Movable(c.Value)).ToArray();
+            int[] items = NdsItemPools.Field(options, 5, true, [.. slots.Select(c => c.Value)], Works);
+            Step(state.Write(NdsSection.FieldItems, slots.Zip(items).ToDictionary(z => z.First.Key, z => z.Second)));
+        }
+        if (options.Shops != Gen5ItemMode.Keep)
+        {
+            var slots = state.Read(NdsSection.Shops).Where(c => options.InScope(c.Entry) && !c.EntryName.EndsWith("· fija", StringComparison.Ordinal) && Movable(c.Value)).ToArray();
+            int[] items = NdsItemPools.Shops(options, 5, true, [.. slots.Select(c => c.Value)], [.. slots.Select(c => c.Entry)], i => Works(i) && Price(i) > 0);
+            Step(state.Write(NdsSection.Shops, slots.Zip(items).ToDictionary(z => z.First.Key, z => z.Second)));
+        }
+        if (options.AdjustsTrainers || options.WildLevelPercent != 0 || options.WildLevelFlat != 0)
+            foreach (var (section, edits) in Gen5Randomizer.Adjustments(options, state.Read).ToArray())
+                Step(state.Write(section, edits));
+        return (state, changes);
+    }
+
+    private bool Movable(int item) => Gen5Randomizer.IsMovableItem(item) && Pocket(item) is not (-1 or KeyItems or NotInBag or TmPocket);
+
+    private Dictionary<string, int> RandomWild(Gen5RandomizerOptions options, IReadOnlyList<Gen5BaseStats> stats, SpeciesPick pick)
+    {
+        pick = NdsWildRules.EveryOnce(options.CatchEmAll, options, LastSpecies, pick);
+        var edits = new Dictionary<string, int>();
+        var cells = Read(NdsSection.Encounters);
+        var levels = cells.Where(c => c.Local.EndsWith(".MaxLevel", StringComparison.Ordinal)).ToDictionary(c => c.Key, c => c.Value);
+        // The lists without levels of their own: the ones the game gives there, and the middle of the Grand Underground.
+        int Level(NdsCell c) => levels.TryGetValue(c.Key.Replace(".Species", ".MaxLevel", StringComparison.Ordinal), out int level) ? level
+            : c.Entry switch { TrophyGarden => 20, GreatMarsh => 25, Honey => 15, _ => 40 };
+        foreach (var area in cells.Where(c => c.Kind == NdsValueKind.Species && options.InScope(c.Entry)).GroupBy(c => c.Entry))
+        {
+            var unique = Gen5Randomizer.UniquePicker(options, NdsWildRules.Themed(options, stats, LastSpecies, area.Key.ToString(System.Globalization.CultureInfo.InvariantCulture), pick));
+            foreach (var c in area)
+            {
+                // The Solaceon Ruins keep Unown: their letters are drawn apart from the species.
+                if (c.Value == Unown)
+                    continue;
+                // Everything that appears in the grass is one table with replacements by hour, so a species stays the same species in all of them.
+                int type = int.Parse(c.Local[1..c.Local.IndexOf('.')], System.Globalization.CultureInfo.InvariantCulture), table = area.Key >= TrophyGarden || type < Grass.Length ? 0 : type;
+                edits[c.Key] = unique(options.Wild, options.WildGlobalMapping ? $"wild/{c.Value}" : $"wild/{area.Key}/{table}/{c.Value}", c.Value, Level(c), null);
+            }
+        }
+        return edits;
+    }
+
+    // ---- the rival and the partner ----------------------------------------------------------------------------------------------------
+    /// <summary>Which starter, and how many times evolved, each species of the three lines is: the ones of now, and the original ones.</summary>
+    private Dictionary<int, (int Starter, int Depth)> StarterLines()
+    {
+        var lines = new Dictionary<int, (int, int)>();
+        void Add(IReadOnlyList<int> starters, Dictionary<int, int[]> next)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                int[] stage = [starters[i]];
+                for (int depth = 0; depth < 4 && stage.Length > 0; depth++)
+                {
+                    foreach (int s in stage)
+                        lines.TryAdd(s, (i, depth));
+                    stage = [.. stage.SelectMany(s => next.GetValueOrDefault(s) ?? [])];
+                }
+            }
+        }
+        var (now, first) = (Gen5Randomizer.EvolutionTargets(Read(NdsSection.Evolutions)), Gen5Randomizer.EvolutionTargets(Original.Read(NdsSection.Evolutions)));
+        Add(Starters(), now);
+        Add(Starters(), first);
+        Add(StarterFirst, first);
+        return lines;
+    }
+
+    private static int Evolved(int species, int times, Dictionary<int, int[]> next, uint seed)
+    {
+        for (; times > 0 && next.TryGetValue(species, out var into) && into.Length > 0; times--)
+            species = into[Gen5Randomizer.Index(seed, $"rival/{species}", into.Length)];
+        return species;
+    }
+
+    private void RivalStarters(BdspTables t, int[] now, List<Gen5Change> changes)
+    {
+        var lines = StarterLines();
+        var next = Gen5Randomizer.EvolutionTargets(Read(NdsSection.Evolutions));
+        var table = t.Table(M, "TrainerTable");
+        foreach (var trainer in Trainers())
+        {
+            string label = table["TrainerData"][trainer.Id]["NameLabel"].Text;
+            if (!new[] { "_TR_RIVAL_", "_TR_HERO_", "_TR_HEROINE_" }.Any(x => label.Contains(x, StringComparison.Ordinal)))
+                continue;
+            for (int slot = 0; slot < trainer.Team.Count; slot++)
+            {
+                var p = trainer.Team[slot];
+                if (!lines.TryGetValue(p.Species, out var line) || Evolved(now[line.Starter], line.Depth, next, 0) is var species && species == p.Species)
+                    continue;
+                PutMember(table["TrainerPoke"][trainer.Id], slot, p, p with { Species = species, Moves = MovesAt(species, p.Level) });
+                changes.Add(new Gen5Change($"Entrenador {trainer.Id} · {trainer.ClassName} {trainer.Name} · Pokémon {slot + 1} · nivel {p.Level}", "Especie", p.Species, species));
+            }
+        }
+    }
+
+    private void PutMember(UnityValue row, int slot, Gen5TrainerPokemon before, Gen5TrainerPokemon now)
+    {
+        string p = Slots[slot];
+        row[p + "MonsNo"].Int = now.Species;
+        row[p + "Level"].Int = now.Level;
+        row[p + "Item"].Int = now.HeldItem;
+        for (int k = 0; k < 4; k++)
+            row[$"{p}Waza{k + 1}"].Int = now.Moves[k];
+        if (now.Species != before.Species)
+        {
+            row[p + "FormNo"].Int = 0;
+            row[p + "Sex"].Int = 3;
+        }
+        if (now.Species != before.Species || now.AbilitySlot != before.AbilitySlot)
+            row[p + "Tokusei"].Int = _t.Peek(P, "PersonalTable")["Personal"][now.Species][AbilityFields[Math.Clamp(now.AbilitySlot, 1, 3) - 1]].Int;
+        if (now.Difficulty == 255 && before.Difficulty != 255)
+            foreach (string f in TalentFields)
+                row[p + "Talent" + f].Int = 31;
+    }
+
+    // ---- trainers ------------------------------------------------------------------------------------------------------------------------
+    private (BdspData Next, IReadOnlyList<Gen5Change> Changes) RandomTeams(Gen5RandomizerOptions options, IReadOnlyList<Gen5BaseStats> stats, SpeciesPick pick)
+    {
+        var trainers = Trainers();
+        var changes = new List<Gen5Change>();
+        var next = Gen5Randomizer.EvolutionTargets(Read(NdsSection.Evolutions));
+        var rival = options.RivalKeepsStarter ? StarterLines().ToDictionary(l => l.Key, l => Evolved(Starters()[l.Value.Starter], l.Value.Depth, next, options.Seed)) : null;
+        var rules = new NdsTeamRules(options, stats, LastSpecies, Read, () => Original.Read(NdsSection.Evolutions), () => null, rival);
+        var (headers, teams) = NdsTrainerTools.Encode(trainers, _ => false, places: false);
+        Gen5Randomizer.RandomizeTeams(trainers, options, stats, LastSpecies, pick, rules, headers, teams, changes);
+        var state = With(t =>
+        {
+            var table = t.Table(M, "TrainerTable")["TrainerPoke"];
+            foreach (var trainer in trainers.Where(x => options.InScope(x.Id)))
+                foreach (var (p, slot) in NdsTrainerTools.Decode(headers, teams, trainer.Id, places: false))
+                    // As on DS, a new team knows what its species learn by level.
+                    PutMember(table[trainer.Id], slot, trainer.Team[slot], p with { Moves = MovesAt(p.Species, p.Level) });
+        });
+        return (state, changes);
+    }
+
+    /// <summary>The team rules of the DS games: levels, size, moves, items, IVs and AI.</summary>
+    public (BdspData Next, IReadOnlyList<Gen5Change> Changes) TrainerRules(NdsTrainerOptions options)
+    {
+        if (options.DoubleChance > 0)
+            throw new ArgumentException("Combates dobles no disponibles: " + DoublesProblem + ".", nameof(options));
+        var trainers = Trainers();
+        var changes = new List<Gen5Change>();
+        var data = _t.Peek(M, "TrainerTable")["TrainerData"];
+        var (headers, teams) = NdsTrainerTools.Encode(trainers, id => (data[id]["AIBit"].Int & BestAi) == BestAi, places: true);
+        NdsTrainerTools.Generate(Source, Read, trainers, headers, teams, options, changes, "BDSP");
+        var state = With(t =>
+        {
+            var table = t.Table(M, "TrainerTable");
+            foreach (var trainer in trainers.Where(x => options.InScope(x.Id) && x.Team.Count > 0))
+            {
+                var (row, old) = (table["TrainerPoke"][trainer.Id], _t.Peek(M, "TrainerTable")["TrainerPoke"][trainer.Id]);
+                var team = NdsTrainerTools.Decode(headers, teams, trainer.Id, places: true);
+                for (int slot = 0; slot < 6; slot++)
+                {
+                    if (slot >= team.Count)
+                    {
+                        CopyMember(old, Slots[slot], row, Slots[slot], blank: true);
+                        continue;
+                    }
+                    var (p, from) = team[slot];
+                    CopyMember(old, Slots[from], row, Slots[slot]);
+                    PutMember(row, slot, trainer.Team[from], p);
+                }
+                if (options.MaxAi)
+                    table["TrainerData"][trainer.Id]["AIBit"].Int |= BestAi;
+            }
+            if (options.ShuffleNames || options.ShuffleClassNames)
+                ShuffleTexts(table, trainers, options, changes);
+        });
+        return (state.Settle(this, changes), changes);
+    }
+    /// <summary>What gym leaders and the Elite Four use.</summary>
+    private const int BestAi = 111;
+
+    // Only ordinary trainers trade names and classes: the story, the caps and the rival's rules look at the others.
+    private void ShuffleTexts(UnityValue table, IReadOnlyList<Gen5Trainer> trainers, NdsTrainerOptions options, List<Gen5Change> changes)
+    {
+        void Shuffle(UnityValue[] places, string what, IReadOnlyDictionary<string, string> texts)
+        {
+            string[] labels = [.. places.Select(p => p.Text)];
+            int[] order = Gen5Randomizer.Shuffle([.. Enumerable.Range(0, labels.Length)], options.Seed, what);
+            for (int i = 0; i < places.Length; i++)
+                if (labels[order[i]] != labels[i])
+                {
+                    places[i].Text = labels[order[i]];
+                    changes.Add(new Gen5Change($"{what} · {texts[labels[i]]} → {texts[labels[order[i]]]}", "Texto", 0, 0));
+                }
+        }
+        if (options.ShuffleNames)
+            Shuffle([.. trainers.Where(t => t.Name.Length > 0 && NdsTrainerTools.Kind(t.ClassName, t.Name) == "Normal").Select(t => table["TrainerData"][t.Id]["NameLabel"])], "Nombres de entrenador", _lists.TrainerNames);
+        if (options.ShuffleClassNames)
+            Shuffle([.. table["TrainerType"].Items.Select(x => x["LabelTrType"]).Where(l => _lists.TrainerClasses.TryGetValue(l.Text, out string? name) && name.Length > 0 && NdsTrainerTools.Kind(name, "x") == "Normal")],
+                "Clases de entrenador", _lists.TrainerClasses);
+    }
+
+    // ---- data ----------------------------------------------------------------------------------------------------------------------------
+    public (BdspData Next, IReadOnlyList<Gen5Change> Changes) RandomizeData(NdsSection section, NdsDataOptions options)
+    {
+        var edits = NdsDataRandomizer.Edits(Source, section, Read, options);
+        if (section == NdsSection.Evolutions && options.RemoveTradeEvolutions && !options.EvolveEveryLevel)
+            StonesForBranches(edits);
+        if (section == NdsSection.Statics && Read(section).Where(c => c.Entry >= Statics().Count).ToArray() is [var one, var two] && edits.GetValueOrDefault(one.Key, one.Value) == edits.GetValueOrDefault(two.Key, two.Value))
+            edits[two.Key] = edits.GetValueOrDefault(one.Key, one.Value) == BdspRoamers.Original[1] ? BdspRoamers.Original[0] : BdspRoamers.Original[1];
+        return Write(section, edits);
+    }
+
+    // Two evolutions at the same level would leave one out of reach: with more than one way to evolve, a trade becomes a stone.
+    private void StonesForBranches(Dictionary<string, int> edits)
+    {
+        int[] stones = [84, 81, 82, 83, 85, 80];
+        foreach (var species in Read(NdsSection.Evolutions).GroupBy(c => c.Entry))
+        {
+            var row = species.ToDictionary(c => c.Local, c => c.Value);
+            int[] ways = [.. Enumerable.Range(0, 9).Where(i => row.GetValueOrDefault($"E{i}.Method") != 0)];
+            if (ways.Length < 2)
+                continue;
+            var taken = ways.Where(i => row[$"E{i}.Method"] == 8).Select(i => row[$"E{i}.Param"]).ToHashSet();
+            foreach (int i in ways.Where(i => row[$"E{i}.Method"] is 5 or 6 or 7 && edits.ContainsKey($"{species.Key}:E{i}.Method")))
+            {
+                int stone = stones.First(taken.Add);
+                (edits[$"{species.Key}:E{i}.Method"], edits[$"{species.Key}:E{i}.Param"]) = (8, stone);
+            }
+        }
+    }
+
+    // ---- tweaks --------------------------------------------------------------------------------------------------------------------------
+    /// <summary>The tweaks of the DS games that are data here; the ones that need the program of the game are refused.</summary>
+    public (BdspData Next, IReadOnlyList<Gen5Change> Changes) Tweaks(NdsTweakOptions options)
+    {
+        var known = new NdsTweakOptions { FastEggHatching = options.FastEggHatching, NoEvYields = options.NoEvYields, GuaranteedCatch = options.GuaranteedCatch, BalancedPrices = options.BalancedPrices,
+            CheapRareCandy = options.CheapRareCandy, Seed = options.Seed };
+        if (options != known)
+            throw new ArgumentException("Uno de los ajustes no existe en Diamante Brillante y Perla Reluciente.", nameof(options));
+        var changes = new List<Gen5Change>();
+        var next = With(t =>
+        {
+            void Every(string field, int value, string what)
+            {
+                int n = 0;
+                foreach (var row in t.Table(P, "PersonalTable")["Personal"].Items.Skip(1).Where(r => r[field].Int != value)) { row[field].Int = value; n++; }
+                if (n > 0) changes.Add(new Gen5Change("Ajustes del juego", what, 0, n));
+            }
+            if (options.FastEggHatching) Every("egg_birth", 1, "Especies con eclosión rápida");
+            if (options.NoEvYields) Every("exp_value", 0, "Especies sin puntos de esfuerzo");
+            if (options.GuaranteedCatch) Every("get_rate", 255, "Especies con la captura más fácil");
+            if (options.BalancedPrices)
+            {
+                var items = t.Table(P, "ItemTable")["Item"];
+                foreach (var (item, price) in NdsItemPrices.Gen5.Where(p => Works(p.Key) && Pocket(p.Key) != TmPocket && items[p.Key]["price"].Int != p.Value && items[p.Key]["price"].Int > 0))
+                {
+                    changes.Add(new Gen5Change(ItemNames[item], "Precio", items[item]["price"].Int, price));
+                    items[item]["price"].Int = price;
+                }
+            }
+            if (options.CheapRareCandy)
+            {
+                t.Table(P, "ItemTable")["Item"][RareCandy]["price"].Int = 10;
+                var shop = t.Table(M, "ShopTable")["FS"];
+                if (!shop.Items.Any(r => r["ItemNo"].Int == RareCandy && r["ZoneID"].Int == -1))
+                {
+                    var row = shop[0].Clone();
+                    (row["ItemNo"].Int, row["BadgeNum"].Int, row["ZoneID"].Int) = (RareCandy, 0, -1);
+                    shop.Items.Add(row);
+                }
+                changes.Add(new Gen5Change("Todas las tiendas Pokémon", "Producto nuevo (10 ₽)", 0, RareCandy));
+            }
+        });
+        return (next, changes);
+    }
+
+    /// <summary>The tweaks this state has and the original does not, or null; for the analysis of a mod.</summary>
+    public NdsTweakOptions? FindTweaks()
+    {
+        bool Every(string field, int value) => _t.Peek(P, "PersonalTable")["Personal"].Items.Skip(1).All(r => r[field].Int == value);
+        var (items, first) = (_t.Peek(P, "ItemTable")["Item"], Original._t.Peek(P, "ItemTable")["Item"]);
+        var priced = NdsItemPrices.Gen5.Where(p => Works(p.Key) && Pocket(p.Key) != TmPocket && first[p.Key]["price"].Int > 0 && first[p.Key]["price"].Int != p.Value).ToArray();
+        var found = new NdsTweakOptions
+        {
+            FastEggHatching = Every("egg_birth", 1), NoEvYields = Every("exp_value", 0), GuaranteedCatch = Every("get_rate", 255),
+            BalancedPrices = priced.All(p => p.Key == RareCandy || items[p.Key]["price"].Int == p.Value),
+            CheapRareCandy = items[RareCandy]["price"].Int == 10 && _t.Peek(M, "ShopTable")["FS"].Items.Any(r => r["ItemNo"].Int == RareCandy && r["ZoneID"].Int == -1),
+        };
+        return found == new NdsTweakOptions() ? null : found;
+    }
+}

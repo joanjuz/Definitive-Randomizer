@@ -109,8 +109,12 @@ internal sealed class NdsTeamRules
 
     /// <param name="starters">Original starters and the ones the game has after the operation; null when the game does not support changing them.</param>
     internal NdsTeamRules(Gen5RandomizerOptions options, IReadOnlyList<Gen5BaseStats> stats, int maxSpecies, Func<NdsSection, IReadOnlyList<NdsCell>> read,
-        Func<IReadOnlyList<NdsCell>> originalEvolutions, Func<(IReadOnlyList<int> Before, IReadOnlyList<int> After)?> starters)
+        Func<IReadOnlyList<NdsCell>> originalEvolutions, Func<(IReadOnlyList<int> Before, IReadOnlyList<int> After)?> starters,
+        IReadOnlyDictionary<int, int>? rival = null)
     {
+        // A game that already knows what each member of the rival's team becomes.
+        foreach (var (before, after) in rival ?? new Dictionary<int, int>())
+            _rival[before] = after;
         _options = options;
         _stats = stats;
         _all = [.. Enumerable.Range(1, maxSpecies).Where(options.Allowed)];
