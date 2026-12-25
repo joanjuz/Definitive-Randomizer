@@ -154,7 +154,7 @@ internal static class RuleInference
         var options=new Dictionary<string,int>{["CHK_RandomGift"]=0,["CHK_MaxDiffAI"]=0,["CHK_RandomAbilities"]=0,["CHK_MaxDiffPKM"]=0,["CB_Moves"]=0,["CHK_ForceHighPower"]=0,["CHK_NoFixedDamage"]=0,["CHK_Damage"]=0,
             ["CHK_STAB"]=0,["CHK_RandomPKM"]=0,["CHK_StoryMEvos"]=0,["CHK_RandomItems"]=0,
             // The same switches of the Gen7 engine, which has them on by default.
-            ["CHK_MaxAI"]=0,["CHK_RandomShiny"]=0,["CHK_ReplaceMega"]=0,["CHK_RandomMegaForm"]=0,["CHK_RandomClass"]=0,["CHK_6PKM"]=0};
+            ["CHK_MaxAI"]=0,["CHK_RandomShiny"]=0,["CHK_ReplaceMega"]=1,["CHK_RandomMegaForm"]=0,["CHK_RandomClass"]=0,["CHK_6PKM"]=0};
         // Gen7 has no mark for a chosen moveset: an empty one is the one of its level.
         bool Moveset(SortedDictionary<string,string> r,string slot)=>c.Gen7?Enumerable.Range(0,4).Any(i=>V(r,slot+"Move"+i)>0):V(r,"HasMoves")==1;
         var evidence=new List<string>();

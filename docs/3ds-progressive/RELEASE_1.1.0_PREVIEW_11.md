@@ -48,13 +48,23 @@ Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos real
 - En Movimientos, un botón y una tarjeta destacada enseñan el efecto especial de Escudo Real: si baja 1 o 2 niveles de Ataque, y permiten cambiarlo.
 - En el editor de mapas de X/Y, una zona de captura puede tener una tabla de encuentros nueva, con los niveles que elijas, sin copiar otra zona.
 
+### Correcciones en los randomizadores (juegos sin mods)
+
+- **Entrenadores, objetos:** «Excluir objetos poco útiles» ya no deja Balls, medicinas, piedras evolutivas, fósiles ni objetos que solo sirven a otra especie. En Smart Items, «Fuerte» reparte más variedad.
+- **Entrenadores, Megas (Gen 7):** «Asegurar Megaevoluciones del postgame» ya se puede desactivar. Viene activada, como hasta ahora. En 3DS, la última Mega de la lista también puede salir.
+- **Entrenadores, reglas individuales (3DS):** también funcionan en entrenadores corrientes, sin cambiar el nivel de los demás.
+- **Entrenadores, movimientos (3DS):** el mínimo de STAB usa los tipos de la forma regional.
+- **Tiendas (3DS):** al randomizar no salen objetos sin precio, como Master Ball gratis, ni se repite un producto en la misma tienda. Una lista elegida a mano se respeta.
+- **Evoluciones (3DS):** una especie ya no puede evolucionar a sí misma, y «Compartir tipo con especie previa» compara con el Pokémon que evoluciona.
+- **Negro/Blanco y Negro 2/Blanco 2:** ya no salen objetos «???».
+
 ## Riesgos y limitaciones
 
 - El programa no incluye los mods. En la Expansion hay que añadir aparte el archivo de modelos.
 - **Expansion:** antes del primer cambio, usa «Integridad CRO/CRR» y reconstruye. No funcionan el Batch clásico, los Global Template ni la exportación al Tracker.
 - **Boundless:** no se pueden cambiar la tabla de tipos ni la lista de MT, y los niveles de los perfiles oficiales no se han medido en este juego. No se han probado la 1.1.0 ni la edición inglesa.
 - Un perfil de X/Y con estas operaciones no se puede aplicar en la preview.10 ni en anteriores.
-- Los juegos sin mods generan los mismos archivos que con la preview.10.
+- **Semillas:** en los juegos de 3DS, y en Negro/Blanco y Negro 2/Blanco 2, la misma semilla o el mismo perfil puede dar otro resultado que en la preview.10 en entrenadores, objetos, tiendas y evoluciones, por las correcciones de arriba. Lo ya randomizado no cambia.
 - Los perfiles oficiales de DS, Espada y Escudo de esta versión no funcionan en la preview.10 ni en anteriores.
 - Siguen vigentes las limitaciones de la preview.10 que no se mencionan aquí. Consulta también [LIMITACIONES_ESTABLE.md](LIMITACIONES_ESTABLE.md).
 - Trabaja siempre con copias y respalda tus partidas.

@@ -139,7 +139,7 @@ public sealed partial class GameMart6Service : IProjectEditor
         else
         {
             if(options["SpecialOnly"]==1)ids=ids.Where(id=>id>=11).ToArray();
-            var admitted=Gen6MintItemPolicy.AdmitPool(_project,ProgressiveLegacy.Randomizer.GetRandomItemList(_project.GameConfiguration),Gen6MintInclusion);
+            var admitted=Gen6MintItemPolicy.AdmitPool(_project,ItemPrices.OnlyBuyable(_project.GameConfiguration,ProgressiveLegacy.Randomizer.GetRandomItemList(_project.GameConfiguration)),Gen6MintInclusion);
             mintEvidence=admitted.Evidence;int[] pool=admitted.Pool.Where(i=>i>0&&i<_items.Count).Distinct().ToArray();
             if(pool.Length==0)throw new InvalidDataException("No hay objetos legales para las tiendas.");
             int cursor=pool.Length;
@@ -148,6 +148,11 @@ public sealed partial class GameMart6Service : IProjectEditor
                 int at=_offsets[id-1]+i*2,current=BitConverter.ToUInt16(source,at);
                 if(Protected.Contains(current)||(options["KeepX"]==1&&current is >=55 and <=62))continue;
                 if(cursor==pool.Length){rng.Shuffle(pool);cursor=0;}
+                // A shop does not sell the same item twice while others are left: neither one already drawn nor one that stays.
+                int Slot(byte[] table,int slot)=>BitConverter.ToUInt16(table,_offsets[id-1]+slot*2);
+                bool Stays(int item)=>Protected.Contains(item)||options["KeepX"]==1&&item is >=55 and <=62;
+                var sold=Enumerable.Range(0,i).Select(n=>Slot(next,n)).Concat(Enumerable.Range(0,_counts[id-1]).Select(n=>Slot(source,n)).Where(Stays)).ToHashSet();
+                if(pool.Any(item=>!sold.Contains(item)))while(sold.Contains(pool[cursor])){cursor++;if(cursor==pool.Length){rng.Shuffle(pool);cursor=0;}}
                 BitConverter.GetBytes((ushort)pool[cursor++]).CopyTo(next,at);
             }
         }

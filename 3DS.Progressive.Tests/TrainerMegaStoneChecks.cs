@@ -39,8 +39,8 @@ internal static class TrainerMegaStoneChecks
             }
 
             // Random items and Smart Items: the replaced Mega holders keep their stone; the others still get items.
-            foreach(var (label,values) in new[]{("random items",new[]{("CHK_RandomPKM",1),("CHK_RandomItems",1)}),
-                ("Smart Items",new[]{("CHK_RandomPKM",1),("CHK_RandomItems",1),("CHK_SmartHeldItems",1),("CHK_SmartItemsNormalTrainers",1),("CHK_SmartItemsImportantTrainers",1),("CHK_SmartItemsBosses",1),("CB_SmartHeldItemModeNormal",2),("CB_SmartHeldItemModeImportant",2),("CB_SmartHeldItemModeBoss",2)})})
+            foreach(var (label,values) in new[]{("random items",new[]{("CHK_RandomPKM",1),("CHK_RandomItems",1),("CHK_ReplaceMega",1)}),
+                ("Smart Items",new[]{("CHK_RandomPKM",1),("CHK_RandomItems",1),("CHK_ReplaceMega",1),("CHK_SmartHeldItems",1),("CHK_SmartItemsNormalTrainers",1),("CHK_SmartItemsImportantTrainers",1),("CHK_SmartItemsBosses",1),("CB_SmartHeldItemModeNormal",2),("CB_SmartHeldItemModeImportant",2),("CB_SmartHeldItemModeBoss",2)})})
             {
                 int total=0,wrong=0,others=0,withItem=0;
                 for(int seed=1;seed<=30;seed++)
@@ -57,6 +57,19 @@ internal static class TrainerMegaStoneChecks
                 // The synthetic project has no item names, so the Smart pickers return no item: only the shared gate is checked there.
                 if(label=="random items")check(withItem*2>others,v+" ("+label+") the other Pokémon still receive items ("+withItem+" of "+others+")");
             }
+
+            // «Ensure Post-Game Mega Evolutions» off: the holder is one more Pokémon, and no stone stays with a species that cannot use it.
+            int megas=0,strays=0;
+            foreach(int items in new[]{0,1})for(int seed=1;seed<=30;seed++)
+            {
+                var (_,teams)=Run(null,seed,("CHK_RandomPKM",1),("CHK_RandomItems",items));
+                for(int t=1;t<=3;t++)
+                {
+                    var first=Pk(teams[t],0);bool held=stones.Values.Any(s=>s.Contains(first.Item)),own=held&&stones.TryGetValue(first.Species,out var ok)&&ok.Contains(first.Item);
+                    if(own)megas++;if(items==0&&held&&!own)strays++;
+                }
+            }
+            check(megas<18&&strays==0,v+" without «Ensure Mega Evolutions» the holders are no longer Megas ("+megas+" of 180) nor keep a useless stone ("+strays+")");
 
             // Items off: the original stone stays untouched with the original species.
             var kept=Run(null,5,("CHK_RandomItems",0));

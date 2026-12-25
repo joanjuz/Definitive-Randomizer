@@ -21,7 +21,7 @@ internal static class SmartTrainerItemPicker
             .Select(Convert.ToInt32)
             .Where(i => i > 0 && i < itemNames.Length)
             .Where(i => !string.IsNullOrWhiteSpace(itemNames[i]))
-            .Where(i => !IsNeverUsefulTrainerItem(Normalize(itemNames[i])))
+            .Where(i => !IsNeverUsefulTrainerItem(Normalize(itemNames[i])) && !pk3DS.Core.HeldItemRules.IsUseless(i))
             .Distinct()
             .ToArray();
     }
@@ -178,12 +178,13 @@ internal static class SmartTrainerItemPicker
             return PickSafeFallback(pool, itemNames);
 
         int best = candidates.Max(c => c.Score);
-        int floor = Math.Max(1, best - 10);
+        // «Strong» accepts more good items than «Competitive»: otherwise a third of the trainers held the same one.
+        int floor = Math.Max(1, best - (qualityMode == 1 ? 22 : 10));
 
         var top = candidates
             .Where(c => c.Score >= floor)
             .OrderByDescending(c => c.Score)
-            .Take(6)
+            .Take(qualityMode == 1 ? 12 : 6)
             .ToArray();
 
         int total = top.Sum(c => Math.Max(1, c.Score));

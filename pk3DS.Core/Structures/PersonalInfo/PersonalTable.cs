@@ -87,6 +87,20 @@ public class PersonalTable
         return this[species].FormeIndex(species, forme);
     }
 
+    /// <summary>Species of a row: its own number, or the one it is a form of.</summary>
+    public int GetRowSpecies(int row, int maxSpecies)
+    {
+        for (int s = 1; row > maxSpecies && s <= maxSpecies; s++)
+        {
+            for (int f = 1; f < this[s].FormeCount; f++)
+            {
+                if (GetFormIndex(s, f) == row)
+                    return s;
+            }
+        }
+        return row;
+    }
+
     public PersonalInfo GetFormEntry(int species, int forme)
     {
         return this[GetFormIndex(species, forme)];

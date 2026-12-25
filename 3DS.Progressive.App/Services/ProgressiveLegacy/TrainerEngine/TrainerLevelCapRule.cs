@@ -4,6 +4,9 @@ namespace ThreeDS.Progressive.Services.ProgressiveLegacy;
 
 public sealed class TrainerLevelCapRule
 {
+    /// <summary>Group of an ordinary trainer with a rule of its own; it is no milestone for the levels of the others.</summary>
+    public const string Regular = "Regular";
+
     public bool Enabled { get; set; } = true;
     public int TrainerID { get; set; }
     public string Group { get; set; } = string.Empty;
@@ -48,6 +51,8 @@ public sealed class TrainerLevelCapRule
 public sealed class TrainerLevelCapStage
 {
     public int TrainerID { get; set; }
+    /// <summary>Its cap guides the trainers before it.</summary>
+    public bool Milestone { get; set; } = true;
     public int OriginalAceLevel { get; set; }
     public int LevelCap { get; set; }
     public bool GuaranteeMega { get; set; }

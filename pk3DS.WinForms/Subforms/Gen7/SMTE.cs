@@ -4160,7 +4160,8 @@ public partial class SMTE : Form
                     bool forceMegaSlot = forceMega && p == tr.Pokemon.Count - 1;
 
                     // replaces Megas with another Mega (Dexio and Lysandre in USUM)
-                    if (MegaDictionary.Values.Any(z => z.Contains(pk.Item)) || forceMegaSlot)
+                    bool heldStone = MegaDictionary.Values.Any(z => z.Contains(pk.Item));
+                    if ((heldStone && CHK_ReplaceMega.Checked) || forceMegaSlot)
                     {
                         int[] mega = GetRandomMegaForType(Type, CHK_TypeTheme.Checked, out int species);
                         pk.Species = species;
@@ -4172,6 +4173,9 @@ public partial class SMTE : Form
                     // every other pkm
                     else
                     {
+                        // Its new species has no use for the old stone when held items are not randomized.
+                        if (heldStone)
+                            pk.Item = 0;
                         if (CHK_BST.Checked)
                         {
                             var range = SpeciesRandomizer.GetProgressiveBSTRange(pk.Level);
@@ -4263,7 +4267,7 @@ public partial class SMTE : Form
                 pk.Moves = CB_Moves.SelectedIndex switch
                 {
                     // Random
-                    1 => move.GetRandomMoveset(pk.Species, 4),
+                    1 => move.GetRandomMoveset(Main.Config.Personal.GetFormIndex(pk.Species, pk.Form), 4),
                     // Current LevelUp
                     2 => _power is null
                         ? learn.GetCurrentMoves(pk.Species, pk.Form, pk.Level, 4)
@@ -4389,11 +4393,9 @@ public partial class SMTE : Form
                     }
                     else
                     {
-                        pk.Item =
-                            slotItemPool[
-                                Util.Random32() %
-                                slotItemPool.Length
-                            ];
+                        // «Ban useless items»: nor those that only work on other species.
+                        int[] usable = CHK_BanBadItems?.Checked == true ? pk3DS.Core.HeldItemRules.ForSpecies(slotItemPool, pk.Species, MegaDictionary) : slotItemPool;
+                        pk.Item = usable[Util.Random32() % usable.Length];
                     }
 
                     TrackItemClause(pk.Item, usedHeldItems);
@@ -5598,7 +5600,7 @@ public partial class SMTE : Form
     }
     private static int[] GetRandomMega(out int species)
     {
-        int rnd = Util.Rand.Next(0, MegaDictionary.Count - 1);
+        int rnd = Util.Rand.Next(0, MegaDictionary.Count);
         species = MegaDictionary.Keys.ElementAt(rnd);
         return MegaDictionary.Values.ElementAt(rnd);
     }

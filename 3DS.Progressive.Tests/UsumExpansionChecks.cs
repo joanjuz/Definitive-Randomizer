@@ -53,6 +53,18 @@ internal static class UsumExpansionChecks
         check(l.EmptyMoves.SetEquals([730,757])&&!l.EmptyMoves.Contains(729),"Expansion_MovesWithoutDataAreExcluded");
         check(!l.UnusedAbilities.Contains(310)&&l.UnusedAbilities.Contains(301)&&l.UnusedAbilities.Contains(318)&&l.UnusedAbilities.Where(a=>a<=233).ToHashSet().SetEquals([161,176,197,208,210,211]),"Expansion_AbilitiesWithoutOwnerOrNameAreExcluded");
         check(ExpandedSpecies.BoundAbilities.All(l.UnusedAbilities.Contains)&&!new[]{121,209,225}.Any(l.UnusedAbilities.Contains),"Expansion_AbilitiesOfOneSpeciesAreExcludedUnlessAPatchOpensThem");
+        // Random evolutions: never into itself (nor a form into its own species), and the shared type is the one of the Pokémon that evolves.
+        byte[] Route(int target){var bytes=new byte[64];for(int k=0;k<8;k++){BitConverter.GetBytes((ushort)4).CopyTo(bytes,k*8);BitConverter.GetBytes((ushort)target).CopyTo(bytes,k*8+4);bytes[k*8+7]=20;}return bytes;}
+        var typed=game.Personal.Table.Take(808).Select(p=>p.Types.ToArray()).ToArray();
+        for(int s=1;s<=807;s++)game.Personal[s].Types=[s%18,s%18];
+        var routes=Enumerable.Range(0,808).Select(s=>(EvolutionSet)new EvolutionSet7(Route(s==0?1:s%807+1))).ToArray();
+        using(RngContext.ForOperation(11,Guid.NewGuid()).Scope())
+        {
+            var engine=new EvolutionRandomizer(game,routes);engine.Randomizer.rBST=false;engine.Randomizer.rType=true;engine.Randomizer.L=engine.Randomizer.E=engine.Randomizer.G7=true;engine.Randomizer.Initialize();engine.Execute();
+        }
+        check(Enumerable.Range(1,807).All(s=>routes[s].PossibleEvolutions.All(e=>e.Species!=s&&e.Species%18==s%18)),"Evolutions_NeverIntoItselfAndSharingTheTypeOfTheOneThatEvolves");
+        for(int s=1;s<=807;s++)game.Personal[s].Types=typed[s];
+        check(game.Personal.GetRowSpecies(25,game.MaxSpeciesID)==25&&Enumerable.Range(1,game.MaxSpeciesID).Where(s=>game.Personal[s].FormeCount>1).All(s=>game.Personal.GetRowSpecies(game.Personal.GetFormIndex(s,1),game.MaxSpeciesID)==s),"Personal_FormRowsKnowTheirSpecies");
         // «Expandir» to fewer moves than the set has, with its levels kept.
         var longer=new Learnset[]{new Learnset6([33,0,1,0,45,0,3,0,52,0,7,0,55,0,9,0,0xFF,0xFF,0xFF,0xFF])};
         using(RngContext.ForOperation(7,Guid.NewGuid()).Scope())new LearnsetRandomizer(game,longer){Expand=true,ExpandTo=2,Spread=false}.Execute();

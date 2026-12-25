@@ -33,7 +33,7 @@ internal static class NdsItemPools
         .Where(i => !(generation == 5 && i is >= 592 and <= 615) && !(shop && i == MasterBall))
         .Where(i => !shop || !(options.BanRegularShopItems && Regular.Contains(i)) && !(options.BanOverpoweredShopItems && Overpowered(i, generation))).ToArray();
 
-    /// <param name="exists">A romhack leaves out the ids it has no item for.</param>
+    /// <param name="exists">Leaves out the ids the game has no item for.</param>
     internal static int[] Field(Gen5RandomizerOptions options, int generation, bool sequel, int[] items, Func<int, bool>? exists = null)
     {
         if (options.FieldItems == Gen5ItemMode.Shuffle)

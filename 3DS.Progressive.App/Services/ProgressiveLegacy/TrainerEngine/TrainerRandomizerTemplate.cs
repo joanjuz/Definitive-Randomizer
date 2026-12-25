@@ -259,9 +259,21 @@ public static class TrainerRandomizerTemplateFile
     public static TrainerTemplateApplyResult ApplyTrainerRules(
         TrainerRandomizerTemplate template,
         IList<TrainerLevelCapRule> levelCapRules,
-        IList<TrainerMoveRule> moveRules)
+        IList<TrainerMoveRule> moveRules,
+        int trainerCount = 0)
     {
         var result = new TrainerTemplateApplyResult();
+
+        // The lists only bring Important trainers and Bosses. An ordinary one joins them when the template asks something of it.
+        var asked = (template.LevelCaps?.Trainers ?? []).Where(e => e.Use).Select(e => e.TrainerID)
+            .Concat((template.TrainerMoveRules?.Trainers ?? []).Where(e => e.Use || e.EVs >= 0).Select(e => e.TrainerID));
+        foreach (int id in asked.Where(id => id > 0 && id < trainerCount).Distinct().ToArray())
+        {
+            if (levelCapRules.All(r => r.TrainerID != id))
+                levelCapRules.Add(new TrainerLevelCapRule { Enabled = false, TrainerID = id, Group = TrainerLevelCapRule.Regular, Trainer = "#" + id });
+            if (moveRules.All(r => r.TrainerID != id))
+                moveRules.Add(new TrainerMoveRule { Enabled = false, TrainerID = id, Group = TrainerLevelCapRule.Regular, Trainer = "#" + id });
+        }
 
         if (template.LevelCaps is not null)
         {

@@ -624,11 +624,9 @@ public static class Gen5Randomizer
         && item is not (>= 120 and <= 133) and not (>= 328 and <= 425) and not (>= 428 and <= 503) and not (>= 505 and <= 536)
         and not 574 and not 578 and not 579 and not 616 and not 617 and not (>= 618 and <= 620) and not (>= 621);
 
-    /// <summary>Items a romhack has; null for the original games, whose results do not change.</summary>
-    private static Func<int, bool>? ExistingItems(Gen5Data data)
+    /// <summary>Items with a name: the lists have gaps the games call «???».</summary>
+    private static Func<int, bool> ExistingItems(Gen5Data data)
     {
-        if (!data.Profile.EnlargedLists)
-            return null;
         var names = data.Text(data.Profile.ItemNamesText);
         return i => i < names.Count && names[i].Trim(' ', '-', '?').Length > 0;
     }

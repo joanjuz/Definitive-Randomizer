@@ -1017,6 +1017,7 @@ public partial class RSTE : Form
             stages.Add(new TrainerLevelCapStage
             {
                 TrainerID = rule.TrainerID,
+                Milestone = rule.Group != TrainerLevelCapRule.Regular,
                 OriginalAceLevel = ace,
                 LevelCap = ClampLevel(cap),
                 GuaranteeMega = rule.GuaranteeMega,
@@ -1109,9 +1110,9 @@ public partial class RSTE : Form
             return fromStory;
         }
 
-        var next = stages.Where(s=>trainerAce<=s.OriginalAceLevel).OrderBy(s=>s.OriginalAceLevel).ThenBy(s=>s.LevelCap).FirstOrDefault();
+        var next = stages.Where(s=>s.Milestone&&trainerAce<=s.OriginalAceLevel).OrderBy(s=>s.OriginalAceLevel).ThenBy(s=>s.LevelCap).FirstOrDefault();
         if(next is null)return null;
-        var previous=stages.Where(s=>s.OriginalAceLevel<next.OriginalAceLevel).OrderByDescending(s=>s.OriginalAceLevel).ThenBy(s=>s.LevelCap).FirstOrDefault();
+        var previous=stages.Where(s=>s.Milestone&&s.OriginalAceLevel<next.OriginalAceLevel).OrderByDescending(s=>s.OriginalAceLevel).ThenBy(s=>s.LevelCap).FirstOrDefault();
         return pk3DS.Core.Randomizers.TrainerLevelProgression.Target(trainerAce,previous?.OriginalAceLevel??1,previous?.LevelCap??1,next.OriginalAceLevel,next.LevelCap,rLevelCapPreviousGap,(double)rLevelCapCurvePower);
     }
 
@@ -1307,7 +1308,7 @@ public partial class RSTE : Form
             if (mevo && p == last && stones != null)
                 pk.Item = (ushort)stones[Rand() % stones.Length];
             else if (rItem && rTrainerHeldItemTemplate is null && !rSmartTrainerItems)
-                pk.Item = (ushort)slotItemPool[Rand() % slotItemPool.Length];
+                pk.Item = RandomHeldItem(slotItemPool, pk.Species);
 
             if (rForceFullyEvolved && pk.Level >= rForceFullyEvolvedLevel && !rFinalEvo.Contains(pk.Species))
             {
@@ -1324,7 +1325,7 @@ public partial class RSTE : Form
             if (rMove)
             {
                 move.CandidateFilter = allowed;
-                var pkMoves = move.GetRandomMoveset(pk.Species, 4);
+                var pkMoves = move.GetRandomMoveset(Main.Config.Personal.GetFormIndex(pk.Species, pk.Form), 4);
                 move.CandidateFilter = null;
                 for (int m = 0; m < 4; m++)
                     pk.Moves[m] = (ushort)pkMoves[m];
@@ -1435,7 +1436,7 @@ public partial class RSTE : Form
             if (rItem && rTrainerHeldItemTemplate is { RuleCount: 0 } && !(mevo && p == last))
             {
                 if (!smartPass && slotItemPool.Length > 0)
-                    pk.Item = (ushort)slotItemPool[Rand() % slotItemPool.Length];
+                    pk.Item = RandomHeldItem(slotItemPool, pk.Species);
             }
             else if (rItem && rTrainerHeldItemTemplate is not null && !(mevo && p == last))
             {
@@ -2105,9 +2106,16 @@ public partial class RSTE : Form
 
     private static Dictionary<int, int[]> MegaDictionary;
 
+    /// <summary>With «Ban useless items», nor those that only work on other species.</summary>
+    private static ushort RandomHeldItem(int[] pool, int species)
+    {
+        int[] usable = rBanBadTrainerItems ? pk3DS.Core.HeldItemRules.ForSpecies(pool, species, MegaDictionary) : pool;
+        return (ushort)usable[Rand() % usable.Length];
+    }
+
     private static int[] GetRandomMega(out int species)
     {
-        int rnd = Util.Rand.Next(0, MegaDictionary.Count - 1);
+        int rnd = Util.Rand.Next(0, MegaDictionary.Count);
         species = MegaDictionary.Keys.ElementAt(rnd);
         return MegaDictionary.Values.ElementAt(rnd);
     }

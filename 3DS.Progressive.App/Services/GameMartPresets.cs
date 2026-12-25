@@ -85,7 +85,7 @@ public sealed partial class GameMartService
     {
         using var preset=TrackPreset();
         bool mint=MintInclusion??_project.MintItems.Include;
-        int[] candidates=_project.MintItems.Pool(customPool??ItemPool,mint,id=>(banned is null||!banned.Contains(id)));
+        int[] candidates=_project.MintItems.Pool(customPool??(bp?ItemPool:ItemPrices.OnlyBuyable(_project.GameConfiguration,ItemPool)),mint,id=>(banned is null||!banned.Contains(id)));
         int[] pool=candidates.Where(id=>id>0&&id<_project.ItemNames.Count&&(banned is null||!banned.Contains(id))&&
             (!_banCapsule||id!=AbilityCapsuleUSUM)).ToArray();
         if(pool.Length==0)throw new InvalidDataException("No hay objetos válidos para randomizar.");
@@ -122,6 +122,15 @@ public sealed partial class GameMartService
                 if(!bp&&((ProtectedItems.Contains(before)&&!(unprotected?.Contains(before)??false))||(protectX&&SpeedrunXItems.Contains(before))))continue;
                 if(cursor==pool.Length){Shuffle();cursor=0;}
                 int next=pool[cursor++];
+                bool Bad(int id)=>requireDifferent&&(id==before||(!protectX&&SpeedrunXItems.Contains(before)&&SpeedrunXItems.Contains(id)));
+                // A shop does not sell the same item twice while others are left (rows still to draw do not count).
+                var sold=shop.Rows.TakeWhile(r=>r!=row).Concat(shop.Rows.Where(r=>!bp&&(ProtectedItems.Contains(r.ItemId)||protectX&&SpeedrunXItems.Contains(r.ItemId)))).Select(r=>r.ItemId).ToHashSet();
+                if(sold.Contains(next)&&pool.Any(id=>!sold.Contains(id)&&!Bad(id)))
+                    while(sold.Contains(next)||Bad(next))
+                    {
+                        if(cursor==pool.Length){Shuffle();cursor=0;}
+                        next=pool[cursor++];
+                    }
                 // Disabling protection must actually change a store made solely
                 // of X items. Never replace an X item with another X item.
                 if(requireDifferent&&(next==before||(!protectX&&SpeedrunXItems.Contains(before)&&SpeedrunXItems.Contains(next))))
@@ -146,7 +155,11 @@ public sealed partial class GameMartService
         int candy=RequireItem("Rare Candy","Caramelo Raro");
         if(!SupportsExpansion)
         {
-            int count=0;foreach(var shop in RegularShops.Take(8))if(shop.Rows[^1].ItemId!=candy){shop.Rows[^1].ItemId=candy;count++;}
+            int count=0;foreach(var shop in RegularShops.Take(8))if(shop.Rows[^1].ItemId!=candy)
+            {
+                foreach(var row in shop.Rows.Where(r=>r.ItemId==candy))row.ItemId=shop.Rows[^1].ItemId;
+                shop.Rows[^1].ItemId=candy;count++;
+            }
             _setCandyPrice=true;RecipeState=(RecipeState??new()) with{Candies=true};_presets.Add("marts.add-rare-candies:SM-fixed-slots");Step(_presets[^1]);return count;
         }
         var missing=RegularShops.Take(8).Where(s=>s.Rows.All(r=>r.ItemId!=candy)).ToArray();
@@ -213,10 +226,14 @@ public sealed partial class GameMartService
         int[] pool=_project.MintItems.Pool(customPool??ItemPool,mint,id=>banned is null||!banned.Contains(id))
             .Where(id=>id>0&&id<_project.ItemNames.Count&&(banned is null||!banned.Contains(id))&&id!=capsule&&(!ProtectedItems.Contains(id)||mint&&UsumMintItemPolicy.Ids.Contains(id))).Distinct().ToArray();
         if(pool.Length==0)throw new InvalidOperationException("No hay reemplazos válidos para Cápsula Habilidad.");
-        var rng=new Random(seed);int changed=0;
+        var rng=new Random(seed);int changed=0;int[] priced=ItemPrices.OnlyBuyable(_project.GameConfiguration,pool);
         foreach(var shop in RegularShops.Concat(BpShops))
             foreach(var row in shop.Rows)
-                if(row.ItemId==capsule){row.ItemId=pool[rng.Next(pool.Length)];changed++;}
+                if(row.ItemId==capsule)
+                {
+                    int[] free=(shop.IsBP||customPool is not null?pool:priced).Where(id=>shop.Rows.All(r=>r.ItemId!=id)).ToArray();if(free.Length==0)free=pool;
+                    row.ItemId=free[rng.Next(free.Length)];changed++;
+                }
         _mintOperation|=mint;_banCapsule=true;RecipeState=(RecipeState??new()) with{BanCapsule=true};_presets.Add("marts.ban-ability-capsule");Step(_presets[^1],seed,customPool,banned,mint);
         // One draw per capsule replaced: 0 means the step ran with its seed but found nothing to draw for.
         _steps[^1]["Draws"]=changed;

@@ -121,6 +121,13 @@ internal static class ModRandomAudit
             (string,int,Action) Result(EditorProposal p,Action<EditorProposal> apply)=>(Hash(p.Changes.Select(c=>c.Id+"|"+c.Field+"|"+c.Key+"|"+c.After)),p.Changes.Count,()=>apply(p));
             Unit Editor(string name,IProjectEditor e)=>new(name,[..e.RandomOptions.SelectMany(g=>g.Fields)],o=>{OperationSeeds.Fixed=Seed;return Result(e.Preview(o,Scope(e.Entries)),e.Apply);},
                 ()=>e.Entries.Select(x=>new{x.Id,x.Name,Values=EditorValues.Flatten(e.Read(x.Id))}).ToArray());
+            if(s.Generation==6)
+            {
+                yield return Editor("Evolutions",new GameEvolutionService(s));
+                yield return Editor("Trainers",new GameTrainerService(s));
+                yield return Editor("Marts",new GameMart6Service(s));
+                yield break;
+            }
             // The switches and numbers of «Randomizar Pokémon» and «Randomizar movimientos», by the properties the view fills in.
             EditorField[] Batch(params string[] names)=>[..names.Select(n=>{var p=typeof(BatchSettings).GetProperty(n)!;return p.PropertyType==typeof(bool)?new EditorField(n,n,0,0,1):new EditorField(n,n,n=="Deviation"?25:50,0,100);})];
             BatchSettings Settings(IReadOnlyDictionary<string,int> o){var made=new BatchSettings();foreach(var (k,v) in o){var p=typeof(BatchSettings).GetProperty(k)!;p.SetValue(made,p.PropertyType==typeof(bool)?v==1:(object)(decimal)v);}return made;}
