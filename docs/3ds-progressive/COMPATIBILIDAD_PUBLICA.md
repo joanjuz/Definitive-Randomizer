@@ -23,7 +23,7 @@ Requiere una extracción **ya descifrada** (la aplicación no descifra ROMs come
 | **X / Y** | Editores y randomizadores de Pokémon, movimientos, evoluciones, entrenadores, encuentros, objetos y tiendas; Progressive; Global/Batch | Sí (suites sintéticas de las cuatro familias) | **Sí, en ambos.** Históricas: proceso empaquetado con preservación de 656 archivos por fuente; en **X**, preflight WPF → backend → reconstrucción Trimmed3DS y Full3DS con extracción exacta; Catch + Wild y lectura/propuesta WPF en X e Y. Reciente (09/11/2026): ciclo guardar → reabrir → Deshacer **solo en X**, 9 comprobaciones, 659 archivos restaurados byte a byte | Sin prueba jugable documentada en esta línea | La prueba reciente no se atribuye a Y. |
 | **Omega Ruby / Alpha Sapphire** | Igual que X/Y, más tutores BP y herramientas Gen6 propias | Sí | **Sí, en ambos.** Históricas: 60 tutores/precios exactos en copias de OR y AS sin cambiar las fuentes; Catch + Wild en ambos; en **OR**, flujo WPF → backend → reconstrucción → extracción con 658 archivos preservados. Reciente: guardar → reabrir → Deshacer **solo en Omega Ruby**, 9 comprobaciones, 661 archivos | Sin prueba jugable documentada en esta línea | La prueba reciente y la reconstrucción no se atribuyen a Alpha Sapphire. |
 | **Sol / Luna** | Editores y randomizadores; Global/Batch | Sí | **Sí, en ambos.** Históricas: ocho extracciones reales, con ambas de Sol/Luna; en Sol y en Luna, preflight WPF → backend → reconstrucción → extracción con un cambio exacto y 668 archivos iguales; tiendas de Luna con reextracción exacta. Reciente: guardar → reabrir → Deshacer **solo en Sol**, 9 comprobaciones, 671 archivos | Sin prueba jugable documentada en esta línea | La prueba reciente no se atribuye a Luna. El balance de movimientos y las mecánicas Progressive están **excluidos a propósito**. Sin mentas. |
-| **Ultra Sol** | Todo lo anterior, más las extensiones Progressive (level caps, Relearner, tutores, Megas, distribución de mentas) | Sí | Sí: reconstrucción Full3DS con reextracción exacta de 750 archivos; instalación, reapertura y Deshacer exacto (14 archivos); regresión sobre una copia randomizada real | **Mentas, iconos, distribución, Global Template, Batch y ROM generada** (propietario, emulador); además, el propietario comprobó las mentas con una ROM previamente randomizada | Resto de funciones de USUM: ver la lista de pendientes en [LIMITACIONES_ESTABLE.md](LIMITACIONES_ESTABLE.md). |
+| **Ultra Sol** | Todo lo anterior, más las extensiones Progressive (level caps, Relearner, tutores, Megas, distribución de mentas) | Sí | Sí: reconstrucción Full3DS con reextracción exacta de 750 archivos; instalación, reapertura y Deshacer exacto (14 archivos); regresión sobre una copia randomizada real | **Mentas, iconos, distribución, Global Template, Batch y ROM generada** (propietario, emulador); además, el propietario comprobó las mentas con una ROM previamente randomizada. **Enfermera añadida desde el editor de mapas** (propietario) | Resto de funciones de USUM: ver la lista de pendientes en [LIMITACIONES_ESTABLE.md](LIMITACIONES_ESTABLE.md). |
 | **Ultra Luna** | Igual que Ultra Sol | Sí | Sí: instalación, reapertura y Deshacer exacto (14 archivos) en copia real; reconocimiento de una copia con mentas instaladas | **Mega Ability Sync** en un combate real por enlace entre dos Ultra Luna randomizadas de forma distinta, con el parche en ambas (propietario, 13/11/2026, caso principal). Mentas: **no comprobadas** jugando | Mentas con perfil propio; no se extiende la confirmación de Ultra Sol. |
 
 Región y revisión en 3DS: la aplicación identifica el título por la cabecera NCCH. Para las **mentas**, la instalación **no exige que `code.bin` ni sus segmentos completos coincidan con una referencia**: comprueba la identidad del título, el tamaño y el mapa del ejecutable, las **dependencias nativas concretas** que usa el parche (62 rangos por perfil) y la integridad de Bag, objetos, textos y CRO/CRR. Un cambio ajeno a esas dependencias no bloquea las mentas; un cambio en una dependencia necesaria se rechaza con un diagnóstico que indica cuál. No se anuncia soporte de «todas las revisiones» ni de cualquier ROM hack, y no hay instalación forzada. Detalle en [MENTAS_GEN7_USUM_COMPATIBILIDAD.md](MENTAS_GEN7_USUM_COMPATIBILIDAD.md). **La aceptación técnica no fijó regiones ni revisiones concretas de las copias 3DS usadas**, así que esta matriz no las enumera.
@@ -46,9 +46,9 @@ Seis perfiles de **ROM original** identificados por código de juego, revisión 
 | **Negro** | `IRBO` / 0 | Igual que Diamante (Gen5) | Sí | Sí | Sí: fases 0–14 |
 | **Blanco** (España) | `IRAS` / 0 | Igual que Diamante (Gen5) | Sí | Sí | Sí: fases 0–14 |
 | **Blanco 2** (USA/EUR) | `IRDO` / 0 | Igual que Diamante (Gen5) | Sí | Sí | Sí: fases 0–14 |
-| **Perla** (Europa) | `APAE` / 13 | Igual que Diamante | Sí | Sí | No |
-| **SoulSilver** (España) | `IPGS` / 0 | Igual que HeartGold | Sí | Sí | No |
-| **Negro 2** (España) | `IRES` / 0 | Igual que Blanco 2 | Sí | Sí | No |
+| **Perla** (Europa) | `APAE` / 13 | Igual que Diamante | Sí | Sí | Sí: una ROM randomizada (propietario, 26/12/2026) |
+| **SoulSilver** (España) | `IPGS` / 0 | Igual que HeartGold | Sí | Sí | Sí: una ROM randomizada (propietario, 26/12/2026) |
+| **Negro 2** (España) | `IRES` / 0 | Igual que Blanco 2 | Sí | Sí | Sí: una ROM randomizada (propietario, 26/12/2026) |
 
 Qué **no** se acredita en DS:
 
@@ -74,8 +74,8 @@ Solo la versión **1.3.0** de cada juego, sin mods. La aplicación genera un mod
 
 | Juego | Implementado | Automático | Archivos reales | En juego |
 |---|---|---|---|---|
-| **Diamante Brillante 1.3.0** | Edición a mano y randomizador de encuentros, Subsuelo, entrenadores, iniciales, fijos (también los errantes), regalos, Pokémon, movimientos, MT, objetos y tiendas; perfiles, ocho perfiles oficiales, Batch y perfil desde un mod | Sí (`--bdsp-*`) | Sí | No |
-| **Perla Reluciente 1.3.0** | Igual | Sí | Sí | No |
+| **Diamante Brillante 1.3.0** | Edición a mano y randomizador de encuentros, Subsuelo, entrenadores, iniciales, fijos (también los errantes), regalos, Pokémon, movimientos, MT, objetos y tiendas; perfiles, ocho perfiles oficiales, Batch y perfil desde un mod | Sí (`--bdsp-*`) | Sí | Sí, en **Ryujinx**: un mod randomizado (propietario, 26/12/2026) |
+| **Perla Reluciente 1.3.0** | Igual | Sí | Sí | Sí, en **Ryujinx**: un mod randomizado (propietario, 26/12/2026) |
 
 Qué **no** se acredita en Switch:
 
