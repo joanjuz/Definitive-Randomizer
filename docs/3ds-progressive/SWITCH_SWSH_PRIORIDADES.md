@@ -54,7 +54,7 @@ El hash de nombres usa la base específica de pkNX/GFPack `0xCBF29CE484222645`, 
 ## Mod preparado y prueba manual pendiente
 
 Carpeta nueva autorizada:
-`C:/Users/Joanj/AppData/Roaming/Ryujinx/mods/contents/0100abf008968000/DR-Prueba-Entrenadores-Encuentros-Items-20261021`
+`C:/Users/usuario/AppData/Roaming/Ryujinx/mods/contents/0100abf008968000/DR-Prueba-Entrenadores-Encuentros-Items-20261021`
 
 Semilla 20261021, cinco módulos marcados, BST similar activo. No incluye cambios de personal_total.bin: permite probar este bloque por separado. Se copiaron y verificaron SHA-256 de los 440 archivos. No se sustituyeron ni cambiaron configuraciones de los mods anteriores. Cerrar el juego y desactivar otros mods de entrenadores/encuentros/placement (incluido Divine Sword) antes de probar. Para aislar el diagnóstico, dejar únicamente este mod activo.
 

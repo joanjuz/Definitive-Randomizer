@@ -43,4 +43,50 @@ internal static class PerformanceProbe
         Process.GetCurrentProcess().Refresh();
         Console.WriteLine($"TIEMPO memoria máxima {Process.GetCurrentProcess().PeakWorkingSet64>>20} MB");
     }
+    /// <summary>
+    /// Opens the main window out of sight as a person would (the background loads included) and measures, for each section, how long it
+    /// takes and the longest time the window stops answering.
+    /// </summary>
+    internal static void Window(string root)
+    {
+        Console.OutputEncoding=System.Text.Encoding.UTF8;
+        Exception? failure=null;
+        var thread=new Thread(()=>
+        {
+            try
+            {
+                var app=new ThreeDS.Progressive.App();app.InitializeComponent();WpfTestHost.SuppressStartup();
+                System.Threading.SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+                ThreeDS.Progressive.StudioDialog.AutomatedChecks=true;
+                var main=new ThreeDS.Progressive.MainWindow{Left=-20000,Top=-20000,Width=1500,Height=950,ShowInTaskbar=false,ShowActivated=false,WindowStartupLocation=System.Windows.WindowStartupLocation.Manual};
+                main.Show();main.LoadProject(GameProjectSession.Open(root,false));
+                ThreeDS.Progressive.StudioDialog.AutomatedChecks=false;
+                var clock=Stopwatch.StartNew();double last=0,longest=0;
+                var pulse=new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Send){Interval=TimeSpan.FromMilliseconds(5)};
+                pulse.Tick+=(_,_)=>{double now=clock.Elapsed.TotalMilliseconds;longest=Math.Max(longest,now-last);last=now;};pulse.Start();
+                var open=typeof(ThreeDS.Progressive.MainWindow).GetMethod("OpenSectionAsync",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!;
+                main.Dispatcher.InvokeAsync(async()=>
+                {
+                    try
+                    {
+                        foreach(string section in new[]{"Trainers","StaticEncounters","Evolutions","EggMoves","Encounters","FieldItems","MapEditor3ds"})
+                        {
+                            await Task.Delay(50);longest=0;last=clock.Elapsed.TotalMilliseconds;double start=last;
+                            await (Task)open.Invoke(main,[section])!;
+                            await main.Dispatcher.InvokeAsync(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                            double now=clock.Elapsed.TotalMilliseconds;
+                            Console.WriteLine($"VENTANA {section} {now-start:0} ms · sin responder como mucho {Math.Max(longest,now-last):0} ms · {main.SectionHost.Content?.GetType().Name}");
+                        }
+                    }
+                    catch(Exception e){failure=e;}
+                    finally{ThreeDS.Progressive.StudioDialog.AutomatedChecks=true;pulse.Stop();main.Dispatcher.InvokeShutdown();}
+                });
+                System.Windows.Threading.Dispatcher.Run();
+            }
+            catch(Exception e){failure=e;}
+        });
+        thread.SetApartmentState(ApartmentState.STA);thread.Start();
+        if(!thread.Join(TimeSpan.FromSeconds(90)))throw new TimeoutException("La ventana no terminó de abrir las secciones.");
+        if(failure is not null)throw failure;
+    }
 }

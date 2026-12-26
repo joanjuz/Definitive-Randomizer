@@ -24,6 +24,6 @@ La comparación jugable F/G comunicada por el usuario aisló `dex_animations.act
 - Runner propio: Switch 316, Switch UI 96, paridad/Global/Batch 195, rediseño WPF 95, UI compartida 398. Total: **1100 comprobaciones satisfactorias**.
 - Casos concretos: `Poke_UIRetiredDexAbsentOtherFeaturesRemain`, `Poke_UIRetiredRecipeRejectedWithoutApplying`, `Poke_RetiredDexRejectedByNormalization`, `Poke_RetiredDexCannotGenerateConfig`, `Poke_RetiredDexCannotExportRecipe`, `Poke_RetiredDexRejectedInLegacyRecipe`, `Poke_RetiredDexExplicitlyOffAndSerializedIdsPreserved`, `Switch_Global_RetiredDexRejectedBeforeReplay`, `Switch_Global_RetiredDexRejectedByBatchPreflight`, `Switch_Global_RetiredDexPreservesSessionAndCreatesNoBatchOutput`.
 - Las comprobaciones UI son de componentes fuera de pantalla, no una interacción real con el escritorio. No se repitió la jugabilidad después de compilar: se conserva la evidencia previa F/G del usuario.
-- `git diff --check` correcto. Logs/binlogs: `C:/Users/Joanj/AppData/Local/Temp/DR-retire-dex-20261023`.
+- `git diff --check` correcto. Logs/binlogs: `C:/Users/usuario/AppData/Local/Temp/DR-retire-dex-20261023`.
 
 Pendiente: reparar y validar el hook nativo antes de volver a ofrecer esta opción. Reiniciar la aplicación usando la compilación actual para ver su retirada; no se publicaron ni reemplazaron distribuciones instaladas.

@@ -669,7 +669,7 @@ if(args.Length==4&&args[0]=="--bdsp-probe"){BdspChecks.Probe(args[1],args[2],arg
 if(args.Length==1&&args[0]=="--nds-sister-only"){NdsSisterChecks.Run(Check);Console.WriteLine($"Completed {checks} checks of Pearl, SoulSilver and Black 2 (synthetic).");return;}
 if(args.Length==3&&args[0]=="--nds-stack-probe"){NdsSisterChecks.Stack(args[1],args[2],Check);Console.WriteLine($"Completed {checks} checks on the real ROM.");return;}
 if(args.Length==1&&args[0]=="--codec-only"){CodecChecks.Run(Check);Console.WriteLine($"Completed {checks} codec, archive and error report checks (synthetic).");return;}
-if(args.Length is 2 or 3&&args[0]=="--performance-probe"){PerformanceProbe.Run(args[1],args.Length==3?args[2]:null);return;}
+if(args.Length is 2 or 3&&args[0]=="--performance-probe"){if(args.Length==3&&args[2]=="Window")PerformanceProbe.Window(args[1]);else PerformanceProbe.Run(args[1],args.Length==3?args[2]:null);return;}
 if(args.Length==3&&args[0]=="--nds-sister-probe"){NdsSisterChecks.Probe(args[1],args[2],Check);Console.WriteLine($"Completed {checks} checks on the real ROM.");return;}
 if(args.Length==3&&args[0]=="--nds-gen4-map-editor-probe"){NdsGen4ProfileChecks.Probe(args[1],args[2]);return;}
 if(args.Length==1&&args[0]=="--nds-gen4-hgss-only"){NdsGen4HeartGoldChecks.Run(Check);Console.WriteLine($"Completed {checks} DS HeartGold map editor checks (synthetic).");return;}

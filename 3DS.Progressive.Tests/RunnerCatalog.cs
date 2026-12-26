@@ -17,7 +17,7 @@ internal static class RunnerCatalog
         new("--nds-sister-only","",RunnerCategory.Synthetic,true),
         new("--nds-stack-probe","<ROM DS limpia> <OF-xx>",RunnerCategory.Real,false),
         new("--codec-only","",RunnerCategory.Synthetic,true),
-        new("--performance-probe","<extracción 3DS> [editores: Trainers,Wild,FieldItems…]",RunnerCategory.Real,false),
+        new("--performance-probe","<extracción 3DS> [Window o editores: Trainers,Wild,FieldItems…]",RunnerCategory.Real,false),
         new("--nds-sister-probe","<carpeta nueva> <Perla, SoulSilver o Negro 2 privado>",RunnerCategory.Real,false),
         new("--bdsp-only","",RunnerCategory.Synthetic,true),
         new("--bdsp-ui-only","",RunnerCategory.Synthetic,true),

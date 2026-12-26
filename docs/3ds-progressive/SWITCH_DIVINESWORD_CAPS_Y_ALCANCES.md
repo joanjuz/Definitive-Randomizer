@@ -41,7 +41,7 @@ No se modificaron motores 3DS, datos originales, distribuciones instaladas ni mo
 
 Las pruebas detectaron un conflicto local de nombre de variable durante compilación, corregido, y un fixture de potencia mínima que inicialmente contenía un movimiento ya válido, corregido para probar la sustitución de uno inválido. No quedan fallos de esas comprobaciones.
 
-Logs y binlogs: `C:/Users/Joanj/AppData/Local/Temp/DR-DivineSword-20261022`.
+Logs y binlogs: `C:/Users/usuario/AppData/Local/Temp/DR-DivineSword-20261022`.
 
 ## Pendientes manuales
 

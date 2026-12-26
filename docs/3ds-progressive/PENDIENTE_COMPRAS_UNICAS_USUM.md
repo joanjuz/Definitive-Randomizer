@@ -38,7 +38,7 @@ Ejecución final: 31 comprobaciones ARM correctas.
 
 También pasaron rejects_unknown_shop, rejects_unknown_code y rejects_unknown_crs. Rechazaron las entradas incorrectas sin generar un resultado exitoso. Total: 34 comprobaciones correctas.
 
-Resultados locales: C:/Users/Joanj/AppData/Local/Temp/DR-ShopStock-PoC-final/prototype-results.json y prototype-hooks.asm. Las dependencias están aisladas; no se añadieron a la aplicación ni al Python del sistema.
+Resultados locales: C:/Users/usuario/AppData/Local/Temp/DR-ShopStock-PoC-final/prototype-results.json y prototype-hooks.asm. Las dependencias están aisladas; no se añadieron a la aplicación ni al Python del sistema.
 
 ## Bloqueo de almacenamiento
 

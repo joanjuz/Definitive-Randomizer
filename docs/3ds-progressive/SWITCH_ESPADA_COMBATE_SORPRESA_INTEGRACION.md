@@ -45,7 +45,7 @@ El resto de los archivos pendientes de Switch pertenecen al trabajo previo de es
 
 ## Mod preparado y protocolo manual
 
-Carpeta nueva: `C:/Users/Joanj/AppData/Roaming/Ryujinx/mods/contents/0100abf008968000/DR-Prueba-Combate-Sorpresa-20261022`.
+Carpeta nueva: `C:/Users/usuario/AppData/Roaming/Ryujinx/mods/contents/0100abf008968000/DR-Prueba-Combate-Sorpresa-20261022`.
 
 Contiene solo exefs/main, exefs/subsdk9, manifiesto y LEEME. Los cuatro archivos copiados se verificaron por SHA256. No se modificaron otros mods, activaciones ni guardados. Es la salida nativa sola, no la salida de prueba combinada que cambiaba HP de una entrada.
 

@@ -47,7 +47,7 @@ No se modifica la aplicación instalada, la ROM fuente ni las partidas del usuar
 
 Se detectaron y corrigieron durante la integración dos regresiones: lectura de la opción exclusiva USUM en el asistente SM y requisito indebido de Shop.cro en proyectos mínimos que no aplicaban la política. Se repitieron satisfactoriamente las suites afectadas. También se corrigieron los metadatos de un fixture y su ubicación de historial aislado, sin relajar contratos de producción.
 
-Evidencia local: D:/Progra/Pokemon/Randomizer/ValidacionComprasUnicas20261020-final/integrated-arm-results.json y C:/Users/Joanj/AppData/Local/Temp/DR-stock-integration-state/*-verified.log. Los binlogs quedan en ese directorio temporal. No incluyen una afirmación de gameplay real de la integración nueva.
+Evidencia local: D:/Progra/Pokemon/Randomizer/ValidacionComprasUnicas20261020-final/integrated-arm-results.json y C:/Users/usuario/AppData/Local/Temp/DR-stock-integration-state/*-verified.log. Los binlogs quedan en ese directorio temporal. No incluyen una afirmación de gameplay real de la integración nueva.
 
 ## Corrección tras prueba jugable: guardado del prototipo y cierre del aviso
 

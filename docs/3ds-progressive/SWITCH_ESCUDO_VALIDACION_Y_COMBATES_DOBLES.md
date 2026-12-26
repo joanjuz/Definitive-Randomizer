@@ -113,7 +113,7 @@ La comparación normalizada por archivo y código de advertencia da **27 adverte
 
 ## Salidas y comprobación manual para cerrar compatibilidad
 
-Logs/binlogs y estados internos de pruebas: `C:/Users/Joanj/AppData/Local/Temp/DR-Shield-validation-20261023`.
+Logs/binlogs y estados internos de pruebas: `C:/Users/usuario/AppData/Local/Temp/DR-Shield-validation-20261023`.
 Salidas aisladas: `D:/Progra/Pokemon/Randomizer/ValidacionEscudo20261023`.
 El mod **diagnóstico**, no una distribución final, `Final-Escudo` incluye runtime de Escudo, encuentros de combate aleatorios, caps DivineSword, EXP y 100 % de conversión a doble en equipos elegibles. No incluye toda la randomización de datos de las otras carpetas de prueba. `Final-Escudo-batch/compatibility_01` y `_02` comprueban Batch independiente. Las carpetas anteriores sin prefijo Final contienen pruebas parciales o de formatos; no deben confundirse con una configuración recomendada para jugar.
 

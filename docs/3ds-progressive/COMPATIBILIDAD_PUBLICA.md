@@ -56,7 +56,7 @@ Qué **no** se acredita en DS:
 - **Modo romhack:** es **beta**. Admite ROM modificadas de estos juegos sin exigir las huellas de las tablas, pero solo parchea el código del juego (overlays, ARM9) si es el original. Se probaron Renegade Platinum y Volt White 2 con resultado satisfactorio; no es soporte general de romhacks.
 - **Negro, Blanco, Negro 2 y Blanco 2** son DSi-enhanced: su ARM9 no se modifica.
 - La edición de entrenadores comprobada en combate se confirmó en **Platino**; no se extiende a otros juegos DS ni a controles no probados.
-- **El editor de eventos y mapas solo existe para Platino CPUE/1** y con el alcance de [LIMITACIONES_ESTABLE.md](LIMITACIONES_ESTABLE.md); arrastrar NPC con el ratón y «compartir script» no tienen prueba jugable propia.
+- **El editor de eventos y mapas** existe para Platino (CPUE/1), Diamante (ADAE/5), HeartGold (IPKE/0), Negro (IRBO/0), Blanco (IRAS/0) y Blanco 2 (IRDO/0). Añadir NPC nuevos y la Enfermera Joy son solo de Platino, con el alcance de [LIMITACIONES_ESTABLE.md](LIMITACIONES_ESTABLE.md); arrastrar NPC con el ratón y «compartir script» no tienen prueba jugable propia.
 - **Proyectos persistentes (`.drproj`)** en todos los juegos de la tabla; la aceptación manual del propietario se hizo con Platino.
 
 ## Nintendo Switch: Espada y Escudo

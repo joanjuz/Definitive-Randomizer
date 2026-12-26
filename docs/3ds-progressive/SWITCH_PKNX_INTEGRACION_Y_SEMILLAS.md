@@ -8,7 +8,7 @@ El mod indicado por el usuario, `Definitive-SWSH-20261022-115430-7fe1b0`, export
 
 Se verificó el hash del runtime del mod (`AB13EC3B…563331`) y, con Ryujinx cerrado, se instalaron sus opciones completas en la SD, con una nueva semilla criptográfica de 63 bits. No se modificó el mod original ni la extracción. La configuración anterior se conservó en:
 
-`C:/Users/Joanj/AppData/Roaming/Ryujinx/sdcard/config/swsh-mods-exl/config.toml.before-full-pool-92728e38fd.bak`
+`C:/Users/usuario/AppData/Roaming/Ryujinx/sdcard/config/swsh-mods-exl/config.toml.before-full-pool-92728e38fd.bak`
 
 La SD quedó con 664 especies y semilla `9195966967876602368`. El usuario debe volver a iniciar el juego para comprobar el resultado jugable. Las opciones adicionales que había marcado se conservaron; su comportamiento completo no se considera validado por corregir el pool.
 
