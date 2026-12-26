@@ -1,6 +1,6 @@
 # Diamante Brillante y Perla Reluciente (Switch)
 
-Estado: **beta**. Comprobado con los archivos reales de los dos juegos. **Sin prueba en el juego.**
+Estado: **beta**. Comprobado con los archivos reales de los dos juegos y probado en Ryujinx con un mod randomizado de cada uno.
 
 ## Qué necesitas
 

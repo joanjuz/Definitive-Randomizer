@@ -52,7 +52,7 @@ Seis perfiles de **ROM original** identificados por código de juego, revisión 
 
 Qué **no** se acredita en DS:
 
-- **Otras regiones o revisiones** no tienen perfil y se rechazan. De Perla, SoulSilver y Negro 2 solo se admite la versión de la tabla, comprobada con la ROM real por análisis de archivos y todavía sin prueba en el juego.
+- **Otras regiones o revisiones** no tienen perfil y se rechazan. De Perla, SoulSilver y Negro 2 solo se admite la versión de la tabla, comprobada con la ROM real por análisis de archivos y probada en el juego.
 - **Modo romhack:** es **beta**. Admite ROM modificadas de estos juegos sin exigir las huellas de las tablas, pero solo parchea el código del juego (overlays, ARM9) si es el original. Se probaron Renegade Platinum y Volt White 2 con resultado satisfactorio; no es soporte general de romhacks.
 - **Negro, Blanco, Negro 2 y Blanco 2** son DSi-enhanced: su ARM9 no se modifica.
 - La edición de entrenadores comprobada en combate se confirmó en **Platino**; no se extiende a otros juegos DS ni a controles no probados.
