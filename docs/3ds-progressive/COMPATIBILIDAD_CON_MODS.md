@@ -1,6 +1,6 @@
 # Compatibilidad con mods
 
-Estado: **beta**. Comprobado sobre los archivos de cada mod; falta la prueba en juego.
+Estado: **beta**. Comprobado sobre los archivos de cada mod y probado en el juego con Ultrasol Expansion y Boundless Black 2 randomizados.
 
 | Mod | Versión comprobada | Juego |
 | --- | --- | --- |

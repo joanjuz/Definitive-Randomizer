@@ -10,7 +10,7 @@ Versión de **acceso anticipado**. Incluye todo lo de la [1.1.0-preview.10](RELE
 
 ## Novedades de la preview.11
 
-Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos reales de cada mod. **Todavía no se ha probado en el juego.** El detalle, los pasos y la lista de pruebas están en [COMPATIBILIDAD_CON_MODS.md](COMPATIBILIDAD_CON_MODS.md).
+Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos reales de cada mod y se ha probado en el juego con Ultrasol Expansion y Boundless Black 2 randomizados. El detalle, los pasos y la lista de pruebas están en [COMPATIBILIDAD_CON_MODS.md](COMPATIBILIDAD_CON_MODS.md).
 
 ### Pokémon USUM Expansion
 
@@ -33,7 +33,7 @@ Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos real
 
 - Se abren como los demás juegos de Nintendo DS, con las mismas opciones que Diamante, HeartGold y Blanco 2: randomizadores, ajustes, editor de mapas, tus perfiles, los diez perfiles oficiales, Batch y análisis de ROM.
 - Versiones admitidas: **Perla Europa rev. 13** (`APAE`), **SoulSilver España** (`IPGS`) y **Negro 2 España** (`IRES`). Otras regiones se rechazan.
-- Comprobado con las ROM reales por análisis de archivos. **Todavía no se ha probado en el juego.**
+- Comprobado con las ROM reales por análisis de archivos y probado en el juego con una ROM randomizada de cada uno.
 
 - Corregido: «Caramelo Raro barato» deshacía en HeartGold y SoulSilver los iniciales, los objetos ocultos y las tiendas ya cambiados, y en los demás juegos de DS, las tiendas. Ajustar niveles en una operación aparte también partía de los datos originales.
 
@@ -43,7 +43,7 @@ Compatibilidad con dos mods, en **beta**. Se ha comprobado con los archivos real
 - Se trabaja como en los juegos de Nintendo DS: cada sección se edita a mano o se randomiza con vista previa, los cambios se guardan solos y se pueden deshacer.
 - Incluye tus perfiles, ocho perfiles oficiales, Global Template, Batch y la creación de un perfil desde un mod ya hecho.
 - El maletín muestra los iniciales nuevos, con su nombre en todos los idiomas. Mesprit y Cresselia también se pueden cambiar.
-- Comprobado con los archivos reales. **Todavía no se ha probado en el juego.** Detalle: [SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md](SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md).
+- Comprobado con los archivos reales y probado en Ryujinx con un mod randomizado de cada juego. Detalle: [SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md](SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md).
 
 ### Perfiles de Pokémon X y Pokémon Y
 
