@@ -671,6 +671,7 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--bdsp-probe` | Extracción 1.3.0 de Diamante Brillante o Perla Reluciente, carpeta nueva y parte (`cells`, `options`, `mod`, `profiles` o `analysis`; son independientes) |  |
 | `--bdsp-ui-probe` | La misma extracción y carpeta nueva |  |
 | `--nds-sister-only` | — | sí |
+| `--nds-stack-probe` | ROM DS limpia y perfil oficial (`OF-xx`): tras cada operación, ninguna tabla vuelve a la original |  |
 | `--nds-sister-probe` | Carpeta nueva y ROM de Perla, SoulSilver o Negro 2 |  |
 | `--nds-boundless-only` | — | sí |
 | `--nds-boundless-real` | ROM de Boundless Black 2 y carpeta nueva |  |

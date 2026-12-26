@@ -118,10 +118,14 @@ internal static class BdspChecks
         var scripts=UnityAssets.Read(UnityBundle.Read(p.Data.ChangedFiles()[BdspProject.Scripts]).Main);
         C(scripts.Assets.Where(a=>a.Name is "d27r0101" or "r201" or "t02r0101").All(a=>scripts.Open(a)["Scripts"].Items.Select(s=>s["Label"].Text).Where(l=>l.StartsWith("dr_",StringComparison.Ordinal)) is var l&&l.Distinct().Count()==l.Count()),"TheSecondChangeAddsNothingToTheScripts");
         // Mesprit and Cresselia: the program of this game has them where the patch says, and a mod with others is read back.
-        C(p.Files.RoamersMatch(),"TheRoamingPairIsWhereThePatchChangesIt");p.Reset();var pair=p.Read(NdsSection.Statics).TakeLast(2).ToArray();
+        C(p.Files.CodeMatches(),"TheProgramIsAsMeasuredWhereThePatchChangesIt");
+        // The picture of the briefcase: 39 words of code, read back, alone and next to the roaming pair.
+        var game=p.Files.Game;var picture=p.Data.CodePatch()!;C(picture.Length==9+39*10&&BdspCodePatch.Read(game,picture,out var none)&&none is null,"TheBriefcaseShowsTheNewStarters");
+        var broken=(byte[])picture.Clone();broken[5+3*10+9]^=1;C(!BdspCodePatch.Read(game,broken,out _),"AnotherPatchIsNotTakenForThisOne");p.Reset();var pair=p.Read(NdsSection.Statics).TakeLast(2).ToArray();
         C(pair[0].Value==481&&pair[1].Value==488&&p.Data.CodePatch() is null,"TheRoamingPairIsInTheList "+pair[0].EntryName+", "+pair[1].EntryName);
         C(Refused(()=>p.PreviewEdits(NdsSection.Statics,new Dictionary<string,int>{[pair[0].Key]=488})),"TheRoamingPairMustDiffer");
-        p.Apply(p.PreviewEdits(NdsSection.Statics,new Dictionary<string,int>{[pair[0].Key]=144,[pair[1].Key]=1}));C(p.Data.CodePatch() is {Length:189}&&p.Read(NdsSection.Statics).TakeLast(2).Select(c=>c.Value).SequenceEqual([144,1]),"TheRoamingPairChanges");
+        p.Apply(p.PreviewEdits(NdsSection.Statics,new Dictionary<string,int>{[pair[0].Key]=144,[pair[1].Key]=1}));C(p.Data.CodePatch() is {Length:189} two&&BdspCodePatch.Read(game,two,out var flee)&&flee!.SequenceEqual([144,1])&&p.Read(NdsSection.Statics).TakeLast(2).Select(c=>c.Value).SequenceEqual([144,1]),"TheRoamingPairChanges");
+        p.Apply(p.PreviewEdits(NdsSection.Starters,new Dictionary<string,int>{["0:Starter1"]=74}));C(p.Data.CodePatch() is {} both&&both.Length==9+57*10&&BdspCodePatch.Read(game,both,out var fled)&&fled!.SequenceEqual([144,1]),"BothPatchesShareOneFile");
         p.Reset();C(form.Count==p.ReadTrainerFields().Count,"TheFormKeepsItsFields "+form.Count);
         C(SameKeys(p),"BothGamesHaveTheSamePlaces");
     }

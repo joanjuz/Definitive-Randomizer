@@ -34,7 +34,7 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 
 ## Límites
 
-- La imagen del maletín de los iniciales sigue siendo la de Turtwig, Chimchar y Piplup. El nombre y la categoría que dice la pregunta sí son los nuevos, en los diez idiomas del juego.
+- El maletín muestra el modelo 3D, el grito, el nombre y la categoría de los iniciales nuevos. El modelo y el grito dependen del parche `exefs` del mod: sin él se ven Turtwig, Chimchar y Piplup, aunque se reciban los nuevos.
 - En los combates fijos, el modelo del mapa es el original. El combate y el grito son los del nuevo.
 - Mesprit y Cresselia, que huyen por la región, se cambian con un parche pequeño (`exefs`) que va en el mismo mod. Deben ser dos especies distintas. Si ya los despertaste en una partida, empieza otra.
 - No hay combates dobles nuevos, tutores, tabla de tipos ni texto rápido: dependen del programa del juego o no existen aquí. Por eso no están OF-09 ni OF-10.
@@ -46,6 +46,7 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 - El guion de la Columna Lanza (`d05r0116`) está dos veces en el archivo: se cambian las dos copias.
 - El juego sigue recordando el inicial elegido por su número original (387, 390 o 393). El guion entrega la especie nueva a partir de él, así que el resto de la historia no cambia.
 
+- **Imagen de los iniciales:** `Demo_Gosanke` carga tres modelos con la especie escrita en el código y guarda la elección como posición. El parche cambia 39 palabras: las tres especies, la lista de gritos y el final del método que muestra el modelo, reescrito para aplicar además la escala de menú (`PokemonInfo.StatusScale`). La cámara es fija y los modelos tienen tamaño real; sin esa escala, los grandes saldrían cortados.
 - **Lo que el juego guarda dos veces** cambia junto: tipos en el Subsuelo, formas con los mismos datos, descripciones de las MT, compatibilidad y copias por idioma de los intercambios.
 - **Errantes:** la especie de los dos está en 18 instrucciones de cada juego, medidas por separado. La historia avanza con banderas y no la mira, y tras un combate solo se actualiza el registro si fue contra uno de los dos. El parche es IPS32 y solo se aplica a la compilación indicada arriba.
 - **Cronología** (`Story/BDSP.json`): la de Diamante y Perla, pasada a los entrenadores de estos juegos por nombre, clase y equipo.
@@ -62,7 +63,7 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 ## Lista de pruebas en el juego
 
 1. El juego arranca y permite crear una partida.
-2. Cada maletín dice el nombre del inicial nuevo y lo entrega, y el rival usa el suyo en el primer combate.
+2. Cada maletín enseña el inicial nuevo entero y con su grito, dice su nombre y lo entrega, y el rival usa el suyo en el primer combate.
 3. Salvajes en la Ruta 202, pesca, miel y una guarida del Subsuelo.
 4. Primer gimnasio: el líder conserva su tipo y sus Pokémon atacan.
 5. Un objeto del suelo, uno oculto, una MT (nombre y descripción) y una tienda.

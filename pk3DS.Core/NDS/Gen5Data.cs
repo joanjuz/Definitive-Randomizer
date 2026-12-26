@@ -308,8 +308,10 @@ public sealed class Gen5Data
     /// <summary>
     /// View of this ROM with some tables already changed: <paramref name="files"/> by ROM path and decompressed overlays by id
     /// replace the originals when read. Used to stack edits and randomizations before one export; a draft view never exports.
+    /// A draft of a draft keeps what the first one had changed: an operation that stacks its own steps must not go back to the original ROM.
     /// </summary>
-    public Gen5Data WithDraft(IReadOnlyDictionary<string, byte[]> files, IReadOnlyDictionary<int, byte[]> overlays) => new(_base ?? this, files, overlays);
+    public Gen5Data WithDraft(IReadOnlyDictionary<string, byte[]> files, IReadOnlyDictionary<int, byte[]> overlays) =>
+        new(_base ?? this, Gen4Data.Stack(_draftFiles, files), Gen4Data.Stack(_draftOverlays, overlays));
 
     private Gen5Data(Gen5Data root, IReadOnlyDictionary<string, byte[]> files, IReadOnlyDictionary<int, byte[]> overlays)
         : this(root._rom, root.Identity, root.Profile, requireOriginalTables: false, romhack: root._romhack)

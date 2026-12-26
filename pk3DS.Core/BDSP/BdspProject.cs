@@ -47,8 +47,8 @@ public sealed class BdspProject
     internal IReadOnlyList<int> Roamers { get; private init; } = BdspRoamers.Original;
     /// <summary>Changes of a mod to the program of the game that are not understood.</summary>
     public int OtherPatches { get; private init; }
-    /// <summary>The program of the extraction has the roaming Pokémon where the patch changes them.</summary>
-    public bool RoamersMatch() => BdspRoamers.Matches(Game, File.ReadAllBytes(Path.Combine(Child(Root, "exefs")!, "main")));
+    /// <summary>The program of the extraction has the roaming Pokémon and the pictures of the starters where the patch changes them.</summary>
+    public bool CodeMatches() => BdspCodePatch.Matches(Game, File.ReadAllBytes(Path.Combine(Child(Root, "exefs")!, "main")));
 
     /// <summary>
     /// This game with a mod over it, to read what the mod changes. The folder can be the mod of Ryujinx (with romfs inside), the one of a console
@@ -64,14 +64,14 @@ public sealed class BdspProject
             ?? throw new InvalidDataException("Esa carpeta no contiene un mod de " + Game.Name + ": falta " + AssetFolder + ".");
         if (Path.GetFullPath(found).Equals(Path.GetFullPath(_assets), StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Esa carpeta es el juego abierto, no un mod.");
-        // The patch of the two roaming Pokémon is outside romfs; the mod of another tool may have one that is not read.
+        // The patch of the program is outside romfs; the mod of another tool may have one that is not read.
         string top = folder;
         while (Path.GetFileName(top) is "romfs" or "contents" or "atmosphere" || Path.GetFileName(top).Equals(Game.TitleId, StringComparison.OrdinalIgnoreCase))
             top = Path.GetDirectoryName(top)!;
         string[] patches = [.. new[] { Path.Combine(top, "exefs"), Path.Combine(top, "exefs_patches"), Path.Combine(top, "atmosphere", "exefs_patches") }.Where(Directory.Exists)
             .SelectMany(d => Directory.EnumerateFiles(d, "*.ips", SearchOption.AllDirectories)).Where(f => Path.GetFileNameWithoutExtension(f).TrimEnd('0').Equals(Game.BuildId.TrimEnd('0'), StringComparison.OrdinalIgnoreCase))];
-        var read = patches.Select(f => BdspRoamers.Read(Game, File.ReadAllBytes(f))).ToArray();
-        return new(Root, _romfs, Game, found) { Roamers = read.FirstOrDefault(r => r is not null) ?? BdspRoamers.Original, OtherPatches = read.Count(r => r is null) };
+        var read = patches.Select(f => (Known: BdspCodePatch.Read(Game, File.ReadAllBytes(f), out var pair), Pair: pair)).ToArray();
+        return new(Root, _romfs, Game, found) { Roamers = read.FirstOrDefault(r => r.Pair is not null).Pair ?? BdspRoamers.Original, OtherPatches = read.Count(r => !r.Known) };
     }
     /// <summary>The files of the mod, as the game names them.</summary>
     public IReadOnlyList<string> ModFiles() => _mod is null ? [] : [.. Directory.EnumerateFiles(_mod, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(_mod, f).Replace('\\', '/')).Order(StringComparer.Ordinal)];
@@ -142,7 +142,7 @@ public sealed class BdspProject
             }
             if (patch is not null)
             {
-                string path = Path.Combine(stage, BdspRoamers.PathIn(Game, atmosphere));
+                string path = Path.Combine(stage, BdspCodePatch.PathIn(Game, atmosphere));
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 File.WriteAllBytes(path, patch);
             }

@@ -254,7 +254,9 @@ internal sealed class BdspSession : NdsSession
         (atmosphere ? "Copia la carpeta «atmosphere» a la raíz de la tarjeta SD.\r\n"
             : $"En Ryujinx: clic derecho en el juego, «Abrir carpeta de mods», y copia ahí esta carpeta completa (con «romfs» dentro).\r\nID del título: {Files.Game.TitleId}\r\n") +
         "Necesita el juego con la actualización 1.3.0. Empieza una partida nueva y no lo combines con otro mod que cambie los mismos archivos.\r\n" +
-        (_data.CodePatch() is null ? "" : atmosphere ? "La carpeta «exefs_patches» cambia los dos Pokémon que huyen por la región: cópiala también.\r\n" : "La carpeta «exefs» cambia los dos Pokémon que huyen por la región: déjala junto a «romfs».\r\n") +
+        (!_data.RoamersChange && !_data.StartersChange ? "" : $"La carpeta «{(atmosphere ? "exefs_patches" : "exefs")}» cambia " +
+            string.Join(" y ", new[] { _data.StartersChange ? "la imagen de los iniciales en el maletín" : "", _data.RoamersChange ? "los dos Pokémon que huyen por la región" : "" }.Where(t => t.Length > 0)) +
+            (atmosphere ? ": cópiala también.\r\n" : ": déjala junto a «romfs».\r\n")) +
         $"Para repetir este mismo mod, carga «{RecipeName}» en «Global Template y Batch».\r\n";
 
     internal override string Output => "mod";

@@ -37,6 +37,9 @@ internal static class NdsGen4Checks
                 var editedTrainers=draft.Trainers();var editedWild=NdsCells.Read(draft,NdsSection.Encounters);
                 check(written.Changes.Count==3&&editedTrainers[0].Team[1].Species==25&&editedTrainers[1].Team[0] is {Level:77,HeldItem:4,Moves.Count:4}&&editedWild[0].Value==150
                     &&editedWild.Single(c=>c.Key==level.Key).Value==level.Value+1&&draft.IsDraft,$"Gen4Cells_{name}_WriteEditsReadBackThroughADraft");
+                // A draft over a draft keeps the first one: "cheap Rare Candy" went back to the original ARM9 and undid the starters.
+                byte[] marked=[1,2,3,4];var stacked=data.WithDraft(written.Files,new Dictionary<int,byte[]>(),marked).WithDraft(writtenWild.Files,new Dictionary<int,byte[]>(),null);
+                check(stacked.Arm9().SequenceEqual(marked)&&stacked.Trainers()[0].Team[1].Species==25&&NdsCells.Read(stacked,NdsSection.Encounters)[0].Value==150&&data.Trainers()[0].Team[1].Species==388,$"Gen4Cells_{name}_ADraftOverADraftKeepsBoth");
                 reject(()=>NdsCells.Write(data,NdsSection.Trainers,new Dictionary<string,int>{["1:P1.Species"]=494}),$"Gen4Cells_{name}_RejectsValuesOutOfRange");
                 reject(()=>Gen4Randomizer.Generate(data,new Gen5RandomizerOptions(3){Starters=Gen5StarterMode.Custom,CustomStarters=[1,1,4]}),$"Gen4_{name}_RejectsRepeatedCustomStarters");
                 reject(()=>Gen4Randomizer.Generate(data,new Gen5RandomizerOptions(3){Starters=Gen5StarterMode.Custom,CustomStarters=[1,4,494]}),$"Gen4_{name}_RejectsStartersOutsideGen4");
