@@ -215,7 +215,7 @@ La vista previa es un marcador con la dirección, no el modelo 3D.
 - **Imagen 3DS de Ultra Luna:**
   - v1–v5, con la curación del Centro: ver más arriba.
   - **v6**, con la curación de Lylia, `UL-enfermera-pueblo-lilii-v6.3ds`: **aprobada en el juego por el propietario** (24-11-2026). En Pueblo Lilii, casilla 148, 115, cura al equipo y el juego sigue con normalidad. Dice las frases de Lylia.
-  - Ultra Sol: copia real 8/8, sin prueba en el juego.
+  - Ultra Sol: copia real 8/8 y aprobada después en el juego por el propietario.
 
 ## Limitaciones
 
@@ -223,8 +223,8 @@ La vista previa es un marcador con la dirección, no el modelo 3D.
   - En X la secuencia del Centro funcionó fuera de un Centro.
   - Su script coloca la cámara con valores pensados para los Centros; en otros juegos y lugares no se ha comprobado.
 - **Rubí Omega / Zafiro Alfa:** el mecanismo está acreditado de forma estática, pero no se ha escrito ninguna copia real.
-- **Gen7 (Ultra Sol / Ultra Luna):** aprobada en el juego solo en **Ultra Luna**, en Pueblo Lilii (v6).
-  - Ultra Sol tiene el mismo cambio comprobado en una copia real, sin prueba en el juego.
+- **Gen7 (Ultra Sol / Ultra Luna):** aprobada en el juego en **Ultra Luna**, en Pueblo Lilii (v6), y en **Ultra Sol**.
+  - Ultra Sol usa el mismo cambio, comprobado también en una copia real.
   - Sus frases son las de Lylia, no las de la enfermera del Centro.
   - Solo áreas de una zona de NPC.
   - No se encontró en el código la tabla que asocia los números de script a los scripts comunes; el despacho global se apoya en los datos (incluido el script de zona que lanza el caso 30571 desde otra área).
