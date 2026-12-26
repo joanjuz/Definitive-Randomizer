@@ -129,7 +129,6 @@ internal sealed class BdspWorkspaceView:UserControl
         },"La carpeta incluye la lista de cambios y una receta que repite el mismo mod.");
         Card(panel,"Lo que no cambia en estos juegos",p=>
         {
-            p.Children.Add(Soft("• El maletín dice el nombre de los iniciales nuevos, pero la imagen sigue siendo la de Turtwig, Chimchar y Piplup.",6));
             p.Children.Add(Soft("• En los combates fijos, el mapa muestra el modelo original; el combate y el grito son los del Pokémon nuevo.",6));
             p.Children.Add(Soft("• Mesprit y Cresselia, que huyen por la región, se cambian en «Estáticos y regalos». Donde despiertan se ve el modelo original; empieza una partida nueva para no mezclar los de antes.",6));
         });

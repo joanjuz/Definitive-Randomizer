@@ -247,9 +247,18 @@ public sealed class Gen4Data
     /// <summary>
     /// View of this ROM with some tables already changed: <paramref name="files"/> by ROM path and decompressed overlays by id
     /// and a decompressed ARM9 replace the originals when read. Used to stack edits and randomizations before one export; a draft view never exports.
+    /// A draft of a draft keeps what the first one had changed: an operation that stacks its own steps must not go back to the original ROM.
     /// </summary>
     public Gen4Data WithDraft(IReadOnlyDictionary<string, byte[]> files, IReadOnlyDictionary<int, byte[]> overlays, byte[]? arm9) =>
-        new(_base ?? this, files, overlays, arm9);
+        new(_base ?? this, Stack(_draftFiles, files), Stack(_draftOverlays, overlays), arm9 ?? (IsDraft ? _arm9 : null));
+
+    internal static Dictionary<TKey, byte[]> Stack<TKey>(IReadOnlyDictionary<TKey, byte[]>? below, IReadOnlyDictionary<TKey, byte[]> above) where TKey : notnull
+    {
+        var all = below is null ? new Dictionary<TKey, byte[]>() : new Dictionary<TKey, byte[]>(below);
+        foreach (var (key, bytes) in above)
+            all[key] = bytes;
+        return all;
+    }
 
     private Gen4Data(Gen4Data root, IReadOnlyDictionary<string, byte[]> files, IReadOnlyDictionary<int, byte[]> overlays, byte[]? arm9)
         : this(root._rom, root.Identity, root.Profile, requireOriginalTables: false, romhack: root._romhack)

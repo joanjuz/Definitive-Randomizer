@@ -83,4 +83,45 @@ internal static class NdsSisterChecks
         foreach(string path in new[]{copy,built,restored,random})File.Delete(path);
         check(Sum(source)==hash,"SisterReal_SourceUnchanged");
     }
+
+    /// <summary>
+    /// <c>--nds-stack-probe</c>: applies a profile one operation at a time, then the adjustments that stack steps of their own, and after each one looks for
+    /// tables that went back to the original ROM. A value can return by chance; most of a table cannot.
+    /// </summary>
+    internal static void Stack(string source,string profile,Action<bool,string> check)
+    {
+        using var project=NdsProject.Open(source,false);string game=NdsProfiles.GameOf(project.Identity.Profile.GameCode);var s=NdsProfiles.Select(OfficialCatalogResources.Current.Catalog!,profile,game,[]);
+        Dictionary<string,int> Snapshot()
+        {
+            var all=new Dictionary<string,int>();
+            foreach(var section in Enum.GetValues<NdsSection>())
+            {
+                IReadOnlyList<NdsCell> cells;try{cells=project.Read(section);}catch(Exception e) when(e is InvalidOperationException or NotSupportedException or ArgumentException){continue;}
+                foreach(var c in cells)all[section+"/"+(section==NdsSection.FieldItems&&c.Group.Contains("ocult",StringComparison.OrdinalIgnoreCase)?"ocultos":"")+"/"+c.Key]=c.Value;
+            }
+            return all;
+        }
+        var original=Snapshot();var before=original;var touched=new HashSet<string>();int steps=0;
+        void Look(string name)
+        {
+            var after=Snapshot();var lost=new List<string>();
+            foreach(var g in before.Where(p=>original.TryGetValue(p.Key,out int o)&&o!=p.Value).GroupBy(p=>p.Key[..p.Key.LastIndexOf('/')]))
+            {
+                int all=g.Count(),back=g.Count(p=>after.GetValueOrDefault(p.Key,-1)==original[p.Key]);touched.Add(g.Key);
+                if(back*2>all)lost.Add($"{g.Key} {back}/{all}");
+            }
+            steps++;check(lost.Count==0,$"Stack_{game}_{profile}_{steps}_{name} {string.Join("; ",lost)}");before=after;
+        }
+        var recipe=NdsProfiles.Plan(project,s.Document,3,s.Selection).Recipe;
+        foreach(var operation in recipe["Operations"]!.AsArray())
+        {
+            var one=(System.Text.Json.Nodes.JsonObject)recipe.DeepClone();one["Operations"]=new System.Text.Json.Nodes.JsonArray(operation!.DeepClone());
+            project.ApplyGlobal(one,newSeeds:false);Look(operation["Action"]?.ToString()??"operación");
+        }
+        project.Apply(project.PreviewRandom("Tiendas",new Gen5RandomizerOptions(8){Shops=Gen5ItemMode.Shuffle}));Look("Tiendas");
+        project.Apply(project.PreviewTweaks(new NdsTweakOptions{CheapRareCandy=true}));Look("Caramelo Raro");
+        project.Apply(project.PreviewRandom("Niveles salvajes",new Gen5RandomizerOptions(9){WildLevelPercent=10}));Look("Niveles salvajes");
+        project.Apply(project.PreviewRandom("Niveles de entrenadores",new Gen5RandomizerOptions(9){TrainerLevelPercent=10}));Look("Niveles de entrenadores");
+        check(touched.Count>=8,"Stack_"+game+"_LooksAtManyTables "+string.Join(", ",touched));
+    }
 }

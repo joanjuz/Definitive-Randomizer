@@ -38,7 +38,22 @@ public sealed partial class BdspData
     /// <summary>A mod over the game: names, shops, battles and gifts are looked for where the original has them.</summary>
     public BdspData Over(BdspProject mod) => new(mod, new BdspTables(mod), _lists, Original);
     /// <summary>The changes to the program of the game (a patch file), or null when there are none.</summary>
-    public byte[]? CodePatch() => _t.Roamers.SequenceEqual(BdspRoamers.Original) ? null : BdspRoamers.Patch(Project.Game, _t.Roamers);
+    public byte[]? CodePatch()
+    {
+        var changes = new List<(int, uint)>();
+        if (RoamersChange)
+            changes.AddRange(BdspRoamers.Changes(Project.Game, _t.Roamers));
+        if (StartersChange)
+        {
+            var starters = Starters();
+            var models = _t.Peek(M, "PokemonInfo")["Catalog"].Items;
+            changes.AddRange(BdspStarterView.Changes(Project.Game, starters, [.. starters.Select(s => BdspStarterView.Scale(s, models.First(m => m["MonsNo"].Int == s)["StatusScale"].Float))]));
+        }
+        return BdspCodePatch.Write(changes);
+    }
+    /// <summary>What the patch is for: the pair that flees around the region, and the picture of each starter.</summary>
+    public bool RoamersChange => !_t.Roamers.SequenceEqual(BdspRoamers.Original);
+    public bool StartersChange => !Starters().SequenceEqual(BdspStarterView.Original);
     /// <summary>Tables of a file that are not the same in both states.</summary>
     public IReadOnlyList<string> Different(BdspData other, string file) => _t.Different(other._t, file);
 
