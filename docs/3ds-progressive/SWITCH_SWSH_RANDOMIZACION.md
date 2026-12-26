@@ -49,7 +49,7 @@ Compilación Release final con --no-incremental: 0 errores, 78 advertencias en a
 
 Con la extracción de Espada facilitada por el usuario y la semilla 20261021 se generó un mod Ryujinx aislado: 740 entradas elegibles, 11 especies protegidas, 230 habilidades candidatas, 3620 valores modificados y 3730 bytes distintos. Se verificaron repetición determinista, offsets permitidos, slots normales distintos, pool, número de tipos y origen idéntico. SHA-256 del recurso final: F6F862DC6D748BDEA85BED4B9148B5B67D7F72BD561012C50C0E1B2471A60EED.
 
-Salida de integración: C:/Users/Joanj/AppData/Local/Temp/DR-SWSH-randomization-20261021/Espada-20261021-Ryujinx. Se preparó primero en esa carpeta de integración y después se copió una carpeta nueva a la ubicación de Ryujinx solicitada previamente por el usuario: C:/Users/Joanj/AppData/Roaming/Ryujinx/mods/contents/0100abf008968000/DR-Prueba-Tipos-Habilidades-20261021. Se verificó de nuevo el SHA-256 instalado. Los mods anteriores no se sustituyeron ni se cambiaron sus estados de activación.
+Salida de integración: C:/Users/usuario/AppData/Local/Temp/DR-SWSH-randomization-20261021/Espada-20261021-Ryujinx. Se preparó primero en esa carpeta de integración y después se copió una carpeta nueva a la ubicación de Ryujinx solicitada previamente por el usuario: C:/Users/usuario/AppData/Roaming/Ryujinx/mods/contents/0100abf008968000/DR-Prueba-Tipos-Habilidades-20261021. Se verificó de nuevo el SHA-256 instalado. Los mods anteriores no se sustituyeron ni se cambiaron sus estados de activación.
 
 ## Pendiente de prueba dentro del juego
 

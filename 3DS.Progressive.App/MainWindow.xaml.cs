@@ -353,6 +353,18 @@ public partial class MainWindow : Window
     private string? _statusAfterOperation;
     private void ShowStatusAfterOperation(){if(_statusAfterOperation is { } text){StatusText.Text=text;_statusAfterOperation=null;}}
     private void KeepStatus(string text){StatusText.Text=text;_statusAfterOperation=text;}
+    /// <summary>
+    /// What the sections with large archives read from the project before their view exists. It runs outside the window's thread, which
+    /// otherwise stops answering while a slow or sleeping disk returns the files.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string,Func<GameProjectSession,object>> BackgroundLoads=new Dictionary<string,Func<GameProjectSession,object>>
+    {
+        ["Trainers"]=session=>new GameTrainerService(session),
+        ["StaticEncounters"]=session=>session.Generation==6?new GameStaticEncounter6Service(session):new GameStaticEncounterService(session),
+        ["Evolutions"]=session=>new GameEvolutionService(session),
+        ["EggMoves"]=session=>new GameEggMoveService(session),
+        ["MapEditor3ds"]=session=>Map3dsEditorView.CreateBackend(session),
+    };
     /// <summary>Opens one section of the editor; awaitable so that a caller can report a result after the section is on screen.</summary>
     private async Task OpenSectionAsync(string section)
     {
@@ -363,7 +375,7 @@ public partial class MainWindow : Window
         if(_appliedOptionsTask is {IsCompleted:false} pending){try{await pending;}catch(Exception){}if(_closed||_session is null)return;}
         if(!ConfirmDiscard()||!ConfirmAuxiliaryLeave())return;
         if(HasUnsavedChanges()&&_previous is not null)ShowEntry(_previous);
-        using var interaction=section is "Encounters" or "FieldItems"?UiProgress.BlockInteraction():null;
+        using var interaction=section is "Encounters" or "FieldItems"||BackgroundLoads.ContainsKey(section)?UiProgress.BlockInteraction():null;
         _sectionLoadCancellation?.Cancel();
         var cancellation=new CancellationTokenSource();_sectionLoadCancellation=cancellation;
         int loadVersion=++_sectionLoadVersion;
@@ -389,12 +401,18 @@ public partial class MainWindow : Window
                 fieldEditor=StudioDialog.AutomatedChecks?Load():await Task.Run(Load,cancellation.Token);
                 if(_closed||cancellation.IsCancellationRequested||loadVersion!=_sectionLoadVersion||!ReferenceEquals(_session,session))return;
             }
+            object? loaded=null;
+            if(BackgroundLoads.TryGetValue(section,out var load))
+            {
+                var session=_session;
+                loaded=StudioDialog.AutomatedChecks?load(session):await Task.Run(()=>load(session),cancellation.Token);
+                if(!ReferenceEquals(_session,session))return;
+            }
             if(_closed||cancellation.IsCancellationRequested||loadVersion!=_sectionLoadVersion)return;
             UserControl view=section switch
             {
-                "Trainers"=>CreateEditor(new GameTrainerService(_session)),
+                "Trainers" or "StaticEncounters" or "Evolutions" or "EggMoves"=>CreateEditor((IProjectEditor)loaded!),
                 "Encounters"=>CreateEditor(encounterEditor!),
-                "StaticEncounters"=>CreateEditor(_session.Generation==6 ? new GameStaticEncounter6Service(_session) : new GameStaticEncounterService(_session)),
                 "Tutor6" when _session.GameConfiguration.ORAS=>new Gen6TutorView(_session,CreateEditor(new GameTutor6Service(_session)),_gen6TutorCompatibilityState),
                 "MachineTutor"=>_session.Generation==6 ? new Gen6MachineView(_session,CreateEditor(new GameMachine6Service(_session)),_gen6CompatibilityState) : _machineTutorView=CreateMachineTutorView(),
                 "LevelUp"=>_levelUpView=new LevelUpView(_session),
@@ -411,8 +429,6 @@ public partial class MainWindow : Window
                 "FieldItems"=>CreateEditor(fieldEditor!),
                 "GameText"=>_gameTextView=new GameTextView(_session),
                 "StoryText"=>_storyTextView=new GameTextView(_session,story:true),
-                "Evolutions"=>CreateEditor(new GameEvolutionService(_session)),
-                "EggMoves"=>CreateEditor(new GameEggMoveService(_session)),
                 "MegaEvolutions"=>CreateEditor(new GameMegaEvolutionService(_session)),
                 "FacilityNormal"=>CreateEditor(new GameBattleFacilityService(_session,false)),
                 "FacilityAlternate"=>CreateEditor(new GameBattleFacilityService(_session,true)),
@@ -431,7 +447,7 @@ public partial class MainWindow : Window
                     _globalTemplateView?.LoadedSourcePath)),
 
                 "OWSE"=>new OwseDevView(_session),
-                "MapEditor3ds"=>new Map3dsEditorView(_session),
+                "MapEditor3ds"=>new Map3dsEditorView((pk3DS.Core.Maps.IMapEditorBackend)loaded!,Map3dsMover.For(_session)),
                 "Rebuild"=>_romRebuildView=new RomRebuildView(_session),
                 "CroIntegrity"=>_croIntegrityView=new CroIntegrityView(_session),
                 "GarcShuffle" when _session.Generation==6=>new GarcShuffleView(_session),

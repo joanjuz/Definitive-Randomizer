@@ -31,7 +31,7 @@ Extracción de Espada 1.3.2 suministrada por el usuario, sin modificarla. Semill
 - El runner real comprueba cambios limitados a campos conocidos, repetición determinista, snapshots del origen y exportación reabierta.
 
 Mod nuevo, copia verificada SHA-256 de 440 archivos:
-`C:/Users/Joanj/AppData/Roaming/Ryujinx/mods/contents/0100abf008968000/DR-Prueba-Items-Corregidos-20261022`
+`C:/Users/usuario/AppData/Roaming/Ryujinx/mods/contents/0100abf008968000/DR-Prueba-Items-Corregidos-20261022`
 
 No se sobrescribieron mods anteriores ni se alteró su configuración. Para probarlo, cerrar el juego y dejar únicamente este mod activo, desactivando el diagnóstico anterior y Divine Sword. Probar objetos aún no recogidos: el mod no restablece las marcas de recogida del guardado. Este mod **no** introduce todavía encuentros sorpresa.
 

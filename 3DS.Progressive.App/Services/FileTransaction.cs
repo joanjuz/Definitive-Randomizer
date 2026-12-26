@@ -1,12 +1,22 @@
-﻿using System.IO;
+using System.IO;
 using System.Security.Cryptography;
 
 namespace ThreeDS.Progressive.Services;
 
 /// <summary>Frozen bytes and a source fingerprint; never holds the live configuration.</summary>
-internal sealed class FileChange(string path, byte[] original, byte[] proposed)
+internal sealed class FileChange
 {
-    internal string Path { get; } = ExistingFilePath(path);
+    internal FileChange(string path, byte[] original, byte[] proposed) : this(path, (byte[])original.Clone(), (byte[])proposed.Clone(), true) { }
+    private FileChange(string path, byte[] original, byte[] proposed, bool _)
+    {
+        Path = ExistingFilePath(path); _original = original; _proposed = proposed; Fingerprint = SHA256.HashData(original);
+    }
+    /// <summary>
+    /// Keeps the given arrays instead of copying them: the caller hands them over and must not touch them again. For the map archive
+    /// of the seventh generation, which is hundreds of megabytes.
+    /// </summary>
+    internal static FileChange Own(string path, byte[] original, byte[] proposed) => new(path, original, proposed, true);
+    internal string Path { get; }
     // The replacement takes this exact spelling. RomFS lookup is case sensitive,
     // so retain the existing directory entry even if a caller used a different
     // spelling (for example DLLBattle versus DllBattle).
@@ -19,9 +29,12 @@ internal sealed class FileChange(string path, byte[] original, byte[] proposed)
         return Directory.EnumerateFiles(directory)
             .FirstOrDefault(candidate => string.Equals(System.IO.Path.GetFileName(candidate), name, StringComparison.OrdinalIgnoreCase)) ?? full;
     }
-    private readonly byte[] _original = (byte[])original.Clone();
-    private readonly byte[] _proposed = (byte[])proposed.Clone();
-    internal byte[] Fingerprint { get; } = SHA256.HashData(original);
+    private readonly byte[] _original;
+    private readonly byte[] _proposed;
+    internal byte[] Fingerprint { get; }
+    /// <summary>The bytes themselves, to compare, hash or write them without a copy.</summary>
+    internal ReadOnlySpan<byte> OriginalBytes => _original;
+    internal ReadOnlySpan<byte> ProposedBytes => _proposed;
     internal byte[] Original() => (byte[])_original.Clone();
     internal byte[] Proposed() => (byte[])_proposed.Clone();
     internal bool Changed => !_original.AsSpan().SequenceEqual(_proposed);
@@ -76,8 +89,8 @@ internal static class FileTransaction
                 GarcTransaction.ReadUnchanged(f.Path, f.Fingerprint);
                 string temp = f.Path + ".studio-" + token + ".tmp";
                 slots.Add(new Slot(f, temp, ExclusiveFile.RetiredPath(f.Path, token)));
-                WriteFlushed(temp, f.Proposed());
-                if (!File.ReadAllBytes(temp).AsSpan().SequenceEqual(f.Proposed()))
+                WriteFlushed(temp, f.ProposedBytes);
+                if (!File.ReadAllBytes(temp).AsSpan().SequenceEqual(f.ProposedBytes))
                     throw new IOException("No coincide la propuesta preparada: " + f.Path);
                 ExclusiveFile.CopyMetadata(f.Path, temp);
             }
@@ -98,13 +111,13 @@ internal static class FileTransaction
             {
                 var f = slot.File;
                 slot.Replacement = ExclusiveFile.Open(slot.Staged);
-                if (!slot.Replacement.ReadAll().AsSpan().SequenceEqual(f.Proposed()))
+                if (!slot.Replacement.ReadAll().AsSpan().SequenceEqual(f.ProposedBytes))
                     throw new IOException("No coincide la propuesta preparada: " + f.Path);
                 slot.Original!.MoveTo(slot.Retired);
                 slot.Vacated = true;
                 slot.Replacement.MoveTo(f.Path);
                 slot.Installed = true;
-                if (!slot.Replacement.ReadAll().AsSpan().SequenceEqual(f.Proposed()))
+                if (!slot.Replacement.ReadAll().AsSpan().SequenceEqual(f.ProposedBytes))
                     throw new IOException("Falló la relectura del archivo guardado: " + f.Path);
                 afterReplace?.Invoke(++replaced);
             }
@@ -149,14 +162,14 @@ internal static class FileTransaction
         // Both handles stayed open, so nobody else could have written these bytes.
         if (slot.Installed)
         {
-            if (!slot.Replacement!.ReadAll().AsSpan().SequenceEqual(slot.File.Proposed()))
+            if (!slot.Replacement!.ReadAll().AsSpan().SequenceEqual(slot.File.ProposedBytes))
                 throw new IOException("El archivo fue modificado por otro proceso.");
             slot.Replacement.MoveTo(slot.Staged);
             slot.Installed = false;
         }
         slot.Original!.MoveTo(slot.File.Path);
         slot.Vacated = false;
-        if (!slot.Original.ReadAll().AsSpan().SequenceEqual(slot.File.Original()))
+        if (!slot.Original.ReadAll().AsSpan().SequenceEqual(slot.File.OriginalBytes))
             throw new IOException("La restauración no coincide.");
     }
     // The commit already succeeded: a scanner holding a finished file must not turn it into a failure.
@@ -164,6 +177,6 @@ internal static class FileTransaction
     {try{file?.DeleteOnClose();}catch(IOException){}}
     private static void BestEffortDelete(string path)
     {try{if(File.Exists(path))File.Delete(path);}catch(IOException){}catch(UnauthorizedAccessException){}}
-    private static void WriteFlushed(string path,byte[] bytes)
+    private static void WriteFlushed(string path,ReadOnlySpan<byte> bytes)
     {using var stream=new FileStream(path,FileMode.Create,FileAccess.Write,FileShare.None);stream.Write(bytes);stream.Flush(true);}
 }

@@ -21,6 +21,8 @@ public class GARCFile(GARC.MemGARC g, GARCReference r, string p)
 public class LazyGARCFile(GARC.LazyGARC g, GARCReference r, string p)
 {
     public int FileCount => g.FileCount;
+    /// <inheritdoc cref="GARC.LazyGARC.Preload"/>
+    public void Preload(System.Collections.Generic.IEnumerable<int> files, System.Threading.CancellationToken cancellationToken = default) => g.Preload(files, cancellationToken);
 
     public byte[][] Files
     {

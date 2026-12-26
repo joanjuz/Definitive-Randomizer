@@ -33,7 +33,7 @@ Se conservan las modificaciones pendientes anteriores; esta lista no representa 
 - --swsh-only: 312 comprobaciones sintéticas aprobadas.
 - --swsh-visual-preview: ocho imágenes renderizadas y examinadas: Pokémon a 900x620, 1280x800 y 1600x900; Movimientos, Field Items, Runtime, Caps y Tools a 1280x800. Datos de la extracción Espada leídos sin modificarlos.
 
-Evidencia local: C:/Users/Joanj/AppData/Local/Temp/DR-Switch-visual-20261022/. Logs, binlogs y renders-v1 están fuera del repositorio.
+Evidencia local: C:/Users/usuario/AppData/Local/Temp/DR-Switch-visual-20261022/. Logs, binlogs y renders-v1 están fuera del repositorio.
 
 ## Límites y comprobaciones manuales pendientes
 

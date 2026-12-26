@@ -6,13 +6,13 @@ Se utiliza el runtime PUBLICADO de JonatanUHC, sin modificarlo ni ejecutar su ge
 
 ## Archivos y configuración instalados
 
-Carpeta: `C:\Users\Joanj\AppData\Roaming\Ryujinx\mods\contents\0100abf008968000\DR-Prueba-PokeFeur-Combate-20261022`.
+Carpeta: `C:\Users\usuario\AppData\Roaming\Ryujinx\mods\contents\0100abf008968000\DR-Prueba-PokeFeur-Combate-20261022`.
 
 - exefs/subsdk9: assets/exlaunch/0100ABF008968000/subsdk9_ryujinx del commit indicado.
 - exefs/main.npdm: la variante main.npdm_ryujinx publicada para el mismo título. Se comprobó META/ACI0, título correcto y flags de arquitectura 0x07. Amplía capacidades SVC/FS respecto al original para el runtime; solo se sustituye metadata dentro del mod, nunca en la extracción original. No se amplían permisos de Windows ni se modifica el ejecutable de Ryujinx.
 - No se incluye exefs/main: usa el código original del juego.
 - config-prueba.toml, LEEME, licencia y manifiesto con hashes/procedencia.
-- Configuración activa nueva: `C:\Users\Joanj\AppData\Roaming\Ryujinx\sdcard\config\swsh-mods-exl\config.toml`. Se exigió que no existiese para no sobrescribir ajustes previos. Su copia del mod es idéntica byte a byte. Es una configuración compartida por el runtime PokeFeur si se usa en otros mods; los módulos DR propios no la leen.
+- Configuración activa nueva: `C:\Users\usuario\AppData\Roaming\Ryujinx\sdcard\config\swsh-mods-exl\config.toml`. Se exigió que no existiese para no sobrescribir ajustes previos. Su copia del mod es idéntica byte a byte. Es una configuración compartida por el runtime PokeFeur si se usa en otros mods; los módulos DR propios no la leen.
 
 [randomizer]: active=true, visible_mode="vanilla", battle_mode="random", battle_pool=[1,4,7], seed=20261022, reset_discoveries=false. Todos los demás active=false, incluidos runtime_pc y runtime_status (estos tienen default true en el contrato y se desactivaron explícitamente). EXP Share permanece enabled=true como vanilla, multiplicador 1.0 desactivado. No se copiaron extras AMX, textos, scripts PC ni tablas ROMFS: sus funciones están apagadas y el generador oficial los condiciona a esas funciones.
 

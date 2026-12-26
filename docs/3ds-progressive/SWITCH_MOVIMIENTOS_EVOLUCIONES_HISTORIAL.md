@@ -69,7 +69,7 @@ Las capturas WPF incluyen una operación real de Level Up Moves con 12.233 difer
 
 Pruebas clave: `Switch_Polish_LevelThreeWithZeroMinimumUsesFirstFutureAttackAndWarns`, `Switch_Polish_FallbackNeverBypassesBannedMoves`, `Switch_Polish_BetterMovesIncludesCompatibleTM`, `Switch_Polish_BetterMovesIncludesCompatibleTR`, `Switch_Polish_SmartItemQualityIsIndependentPerTrainer`, `Switch_Polish_AllThreeTradeMethodsBecomeLevelThirtySeven`, `Switch_Polish_TradeConversionPreservesDestinationsFormsAndOtherMethods`, `Switch_Polish_HistoryFormatsOnlyCurrentPageOfTenThousand`, `Switch_Polish_HistoryExportIncludesAllPages`.
 
-Logs y binlogs: `C:/Users/Joanj/AppData/Local/Temp/DR-SWSH-rules-history-20261022`.
+Logs y binlogs: `C:/Users/usuario/AppData/Local/Temp/DR-SWSH-rules-history-20261022`.
 
 ## Pendiente de validación manual
 

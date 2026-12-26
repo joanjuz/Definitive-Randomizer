@@ -98,7 +98,7 @@ Cobertura añadida: `Swsh_Personal_NationalSpeciesDoesNotUseGraphicsModelId`, `S
 
 Por petición expresa del usuario se instaló una subcarpeta nueva en:
 
-`C:/Users/Joanj/AppData/Roaming/Ryujinx/mods/contents/0100abf008968000/DR-Diagnostico-Iniciales-Hada`
+`C:/Users/usuario/AppData/Roaming/Ryujinx/mods/contents/0100abf008968000/DR-Diagnostico-Iniciales-Hada`
 
 Contiene `romfs/bin/pml/personal/personal_total.bin`, manifiesto y LEEME. Solo se cambiaron tres bytes: Type1 de las entradas base 810, 813 y 816 a Hada (17). Grookey queda Hada/Planta; Scorbunny Hada/Fuego; Sobble Hada/Agua. No cambia sus evoluciones ni otras especies. Se verificó independientemente el diff exacto, que no cambia la longitud y que la extracción fuente permanece idéntica. SHA-256 exportado e instalado: `E9DB6BA917A3B19D221FD49DC9B6B6A6B71EBA50548114F65695B5FFCBF93C46`.
 

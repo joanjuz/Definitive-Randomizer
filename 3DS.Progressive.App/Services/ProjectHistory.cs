@@ -141,7 +141,7 @@ public sealed partial class ProjectHistory
                 if(operation is not null)described=Describe(operation);
             }
             var entry=new HistoryEntry(Guid.NewGuid(),DateTimeOffset.UtcNow,module,action,bulk?[]:values,options,
-                actual.Select(f=>new HistoryFile(Path.GetRelativePath(_root,f.Path),Hash(f.Original()),Hash(f.Proposed()))).ToArray(),bulk?"Action":"Edit",values.Length);
+                actual.Select(f=>new HistoryFile(Path.GetRelativePath(_root,f.Path),Hash(f.OriginalBytes),Hash(f.ProposedBytes))).ToArray(),bulk?"Action":"Edit",values.Length);
             entry=entry with {Section=section??SectionProgress.RouteFor(entry)};
             byte[] proposed=JsonSerializer.SerializeToUtf8Bytes(document with {Version=2,Entries=document.Entries.Append(entry).ToArray()},Json);
             var extension=PrepareExtension(document,proposed,entry.Id,operation,described);
@@ -243,7 +243,8 @@ public sealed partial class ProjectHistory
             Convert.ToString(p.GetValue(before),System.Globalization.CultureInfo.InvariantCulture)??"",
             Convert.ToString(p.GetValue(after),System.Globalization.CultureInfo.InvariantCulture)??""))
         .Where(c=>c.Before!=c.After);
-    internal static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
+    internal static string Hash(ReadOnlySpan<byte> bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
+    internal static string Hash(byte[] bytes)=>Hash(bytes.AsSpan());
     internal static Dictionary<string,string> Settings(BatchSettings settings,IEnumerable<int>? scope=null,
         IEnumerable<(string Path,byte[] Fingerprint)>? dependencies=null,int? total=null)
     {

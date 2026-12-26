@@ -19,6 +19,90 @@ public static class LZSS
     }
 
     /// <summary>
+    /// The same result as <see cref="Decompress(Stream,long,Stream)"/> for data already in memory, without a stream call per byte.
+    /// Returns <c>null</c> where that method throws: the data is not a complete LZ-0x11 file.
+    /// </summary>
+    public static byte[] TryDecompress(ReadOnlySpan<byte> data)
+    {
+        if (data.Length == 0 || data[0] != 0x11)
+            return null;
+        // Missing header bytes count as zero, as in the stream version.
+        Span<byte> header = stackalloc byte[8];
+        header.Clear();
+        data[..Math.Min(8, data.Length)].CopyTo(header);
+        int size = header[1] | (header[2] << 8) | (header[3] << 16), read = 4;
+        if (size == 0)
+        {
+            size = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(header[4..]);
+            read = 8;
+        }
+        // Grows with the real output: the declared size of a file that only looks compressed is not to be trusted.
+        byte[] output = new byte[(int)Math.Clamp(size, 0, Math.Min(Array.MaxLength, Math.Max(0x1000L, data.Length * 8L)))];
+        int written = 0, flags = 0, mask = 1;
+        while (written < size)
+        {
+            if (mask == 1)
+            {
+                if (read >= data.Length) return null;
+                flags = data[read++];
+                mask = 0x80;
+            }
+            else
+            {
+                mask >>= 1;
+            }
+            if (read >= data.Length) return null;
+            int first = data[read++];
+            if ((flags & mask) == 0)
+            {
+                if (written == output.Length) Grow(ref output, written + 1L);
+                output[written++] = (byte)first;
+                continue;
+            }
+            int length = first >> 4, displacement;
+            if (length == 0)
+            {
+                if (read + 1 >= data.Length) return null;
+                int second = data[read++], third = data[read++];
+                length = (((first & 0x0F) << 4) | (second >> 4)) + 0x11;
+                displacement = (((second & 0x0F) << 8) | third) + 1;
+            }
+            else if (length == 1)
+            {
+                if (read + 2 >= data.Length) return null;
+                int second = data[read++], third = data[read++], fourth = data[read++];
+                length = (((first & 0x0F) << 12) | (second << 4) | (third >> 4)) + 0x111;
+                displacement = (((third & 0x0F) << 8) | fourth) + 1;
+            }
+            else
+            {
+                if (read >= data.Length) return null;
+                length++;
+                displacement = (((first & 0x0F) << 8) | data[read++]) + 1;
+            }
+            if (displacement > written) return null;
+            if ((long)written + length > output.Length) Grow(ref output, (long)written + length);
+            if (displacement >= length)
+            {
+                output.AsSpan(written - displacement, length).CopyTo(output.AsSpan(written));
+            }
+            else // the block repeats what it is writing
+            {
+                for (int i = 0; i < length; i++) output[written + i] = output[written - displacement + i];
+            }
+            written += length;
+        }
+        // The input may be 4-byte aligned.
+        if (read < data.Length && (read & ~3) + 4 < data.Length)
+            return null;
+        if (written != output.Length) Array.Resize(ref output, written);
+        return output;
+    }
+
+    private static void Grow(ref byte[] output, long needed) =>
+        Array.Resize(ref output, (int)Math.Min(Array.MaxLength, Math.Max(needed, output.Length * 2L)));
+
+    /// <summary>
     /// Decompresses the given stream, writing the decompressed data to the given output stream.
     /// Assumes <c>Supports(instream)</c> returns <c>true</c>.
     /// After this call, the input stream will be positioned at the end of the compressed stream,
@@ -734,34 +818,22 @@ public static class LZUtil
         if (newLength == 0)
             return 0;
         int maxLength = 0;
-        // try every possible 'disp' value (disp = oldLength - i)
-        for (int i = 0; i < oldLength - minDisp; i++)
+        // Try every possible 'disp' value (disp = oldLength - i) from the start of the old data to the end, to mimic the original
+        // implementation: the first longest block wins. Only a block that starts with one byte more than the best so far improves
+        // it, so the search jumps straight to the next one. The copied data may also come from what is being compressed.
+        var wanted = new ReadOnlySpan<byte>(newPtr, newLength);
+        for (int i = 0, last = oldLength - minDisp; i < last; i++)
         {
-            // work from the start of the old data to the end, to mimic the original implementation's behaviour
-            // (and going from start to end or from end to start does not influence the compression ratio anyway)
-            byte* currentOldStart = oldPtr + i;
-            int currentLength = 0;
-            // determine the length we can copy if we go back (oldLength - i) bytes
-            // always check the next 'newLength' bytes, and not just the available 'old' bytes,
-            // as the copied data can also originate from what we're currently trying to compress.
-            for (int j = 0; j < newLength; j++)
-            {
-                // stop when the bytes are no longer the same
-                if (*(currentOldStart + j) != *(newPtr + j))
-                    break;
-                currentLength++;
-            }
+            int next = new ReadOnlySpan<byte>(oldPtr + i, last - i + maxLength).IndexOf(wanted[..(maxLength + 1)]);
+            if (next < 0)
+                break;
+            i += next;
+            maxLength = new ReadOnlySpan<byte>(oldPtr + i, newLength).CommonPrefixLength(wanted);
+            disp = oldLength - i;
 
-            // update the optimal value
-            if (currentLength > maxLength)
-            {
-                maxLength = currentLength;
-                disp = oldLength - i;
-
-                // if we cannot do better anyway, stop trying.
-                if (maxLength == newLength)
-                    break;
-            }
+            // if we cannot do better anyway, stop trying.
+            if (maxLength == newLength)
+                break;
         }
         return maxLength;
     }

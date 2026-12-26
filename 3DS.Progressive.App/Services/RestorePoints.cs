@@ -23,7 +23,7 @@ internal static class RestorePoints
     internal const long MaxBytes=256L*1024*1024;
     private static readonly JsonSerializerOptions Json=new(){WriteIndented=true};
     private static string Root(string storage)=>Path.Combine(storage,FolderName);
-    private static string Hash(byte[] data)=>Convert.ToHexString(SHA256.HashData(data));
+    private static string Hash(ReadOnlySpan<byte> data)=>Convert.ToHexString(SHA256.HashData(data));
 
     internal static void Save(string storage,string projectRoot,HistoryEntry entry,IReadOnlyList<FileChange> files,string? group=null)
     {
@@ -32,15 +32,15 @@ internal static class RestorePoints
             BeforeSave?.Invoke(entry.Id);
             var game=files.Where(f=>f.Changed).ToArray();
             // An operation without file changes gets an empty point: undoing it only records that it no longer applies.
-            if(game.Length==0&&!entry.Parameters.ContainsKey(ProjectHistory.NoFileChanges)||game.Sum(f=>(long)f.Original().Length)>MaxBytes)return;
+            if(game.Length==0&&!entry.Parameters.ContainsKey(ProjectHistory.NoFileChanges)||game.Sum(f=>(long)f.OriginalBytes.Length)>MaxBytes)return;
             string folder=Path.Combine(Root(storage),entry.Id.ToString("N"));
             Directory.CreateDirectory(folder);
             var rows=new List<RestorePointFile>();
             for(int i=0;i<game.Length;i++)
             {
-                byte[] original=game[i].Original();string blob=$"{i:000}.bin";
+                var original=game[i].OriginalBytes;string blob=$"{i:000}.bin";
                 File.WriteAllBytes(Path.Combine(folder,blob),original);
-                rows.Add(new(Path.GetRelativePath(projectRoot,game[i].Path),Hash(original),Hash(game[i].Proposed()),blob));
+                rows.Add(new(Path.GetRelativePath(projectRoot,game[i].Path),Hash(original),Hash(game[i].ProposedBytes),blob));
             }
             var title=ThreeDS.Progressive.SectionProgress.Describe(entry).Title;
             File.WriteAllText(Path.Combine(folder,"manifest.json"),JsonSerializer.Serialize(new RestorePointManifest(entry.Id,entry.Time,title,entry.Section,rows,group),Json));

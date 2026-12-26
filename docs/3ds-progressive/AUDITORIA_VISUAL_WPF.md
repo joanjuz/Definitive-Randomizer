@@ -164,7 +164,7 @@ Suites del runner propio ejecutadas sobre Release:
 | --editor-modules-only | 408 |
 | **Total** | **1.320 en 14 suites** |
 
-La suite visual también pasó en Debug. No se registraron errores de binding en las vistas renderizadas. Los registros locales de este seguimiento están en C:\Users\Joanj\AppData\Local\Temp\DR-WpfFix-20261016.
+La suite visual también pasó en Debug. No se registraron errores de binding en las vistas renderizadas. Los registros locales de este seguimiento están en C:\Users\usuario\AppData\Local\Temp\DR-WpfFix-20261016.
 
 ### Límites y pasos manuales
 

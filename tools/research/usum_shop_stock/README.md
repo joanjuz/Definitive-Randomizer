@@ -67,7 +67,7 @@ Huellas adicionales:
 Validación final: 35 comprobaciones en el modo anterior, 45 en almacenamiento candidato con archivos
 originales y las mismas 45 con Shop.cro/code.bin randomizados. También rechaza tres archivos alterados
 y la variante ampliada sin autorización explícita del argumento. Los conteos se solapan.
-Resultados locales: `C:/Users/Joanj/AppData/Local/Temp/DR-ShopStock-20261020/validation-summary.json`.
+Resultados locales: `C:/Users/usuario/AppData/Local/Temp/DR-ShopStock-20261020/validation-summary.json`.
 
 Referencias de contraste (no sustituyen la evidencia binaria local):
 - https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Saves/Substructures/Gen7/EventWork7.cs

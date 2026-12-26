@@ -32,7 +32,9 @@ public abstract class ArchiveProjectEditor : IProjectEditor
         if(name!="encdata")return new GARC.MemGARC(source).Files;
         var lazy=new LazyGARCFile(new GARC.LazyGARC(source),reference,path);
         var decoded=new byte[lazy.FileCount][];
-        for(int i=0;i<decoded.Length;i++){cancellationToken.ThrowIfCancellationRequested();if(NeedsArchiveRecord(name,i))decoded[i]=lazy[i];}
+        int[] needed=Enumerable.Range(0,decoded.Length).Where(i=>NeedsArchiveRecord(name,i)).ToArray();
+        lazy.Preload(needed,cancellationToken);
+        foreach(int i in needed)decoded[i]=lazy[i];
         return Config.Generation==6?Gen6EncounterArchiveOrder.EditorOrder(source,decoded):decoded;
     }
     protected ArchiveProjectEditor(GameProjectSession project,params string[] archives):this(project,default,archives){}
@@ -175,13 +177,15 @@ public abstract class ArchiveProjectEditor : IProjectEditor
         if(p.Key!="encdata")return new FileChange(p.Value.Path,source,GarcTransaction.Build(source,p.Value.Ref,records[p.Key],preserveRecordSize:false));
         var lazy=new GARC.LazyGARC(source);
         var physical=Config.Generation==6?Gen6EncounterArchiveOrder.PhysicalOrder(source,records[p.Key]):records[p.Key];
+        int[] present=Enumerable.Range(0,physical.Length).Where(i=>physical[i] is not null).ToArray();
+        lazy.Preload(present);
         for(int i=0;i<physical.Length;i++)
             if(physical[i] is not null&&!lazy[i].AsSpan().SequenceEqual(physical[i]))lazy[i]=physical[i];
         byte[] output=lazy.Save();
-        var verify=new GARC.LazyGARC(output);
+        var verify=new GARC.LazyGARC(output);verify.Preload(present);
         for(int i=0;i<physical.Length;i++)
             if(physical[i] is not null&&!verify[i].AsSpan().SequenceEqual(physical[i]))throw new InvalidDataException("Falló la verificación de encuentros comprimidos.");
-        return new FileChange(p.Value.Path,source,output);
+        return FileChange.Own(p.Value.Path,source,output);
     }).ToArray();
     public void Apply(EditorProposal proposal)
     {

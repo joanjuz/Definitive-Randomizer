@@ -53,7 +53,7 @@ Skills aplicadas: pk3ds-progressive-safety, wpf, redesign-existing-projects (cri
 
 ## Validación
 
-Los logs y binlogs se guardan fuera del repositorio en C:/Users/Joanj/AppData/Local/Temp/DR-Switch-parity-20261022/.
+Los logs y binlogs se guardan fuera del repositorio en C:/Users/usuario/AppData/Local/Temp/DR-Switch-parity-20261022/.
 
 - Compilación Release de pk3DS.slnx: 0 errores.
 - Compilación Release de 3DS.Progressive.Tests y referencias App/Core/WinForms, también con --no-incremental: 0 errores. Hubo 78/88 emisiones de advertencias según el paso WPF; la comparación normalizada por archivo/código/mensaje con la línea base visual encontró cero advertencias nuevas.

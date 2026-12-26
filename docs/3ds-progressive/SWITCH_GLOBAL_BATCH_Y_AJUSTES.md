@@ -35,7 +35,7 @@ La rama contiene además cambios previos de la integración Switch; no se han de
 - Runner: `--swsh-parity-only` 168; `--swsh-ui-only` 77; `--swsh-only` 312; `--visual-redesign-only` 95; `--guidance-only` 233; `--all-ui-only` 398; `--synthetic-only` 4055. Total: 5338 comprobaciones satisfactorias.
 - Datos reales de Espada: `Switch_Global_RealSpecialShopsPreview` (759 diferencias en el alcance de 161 inventarios especiales); `Switch_Global_RealPersonalTrainerRulesAndRuntimeReplay` (778 diferencias); `Switch_Global_RealBatchExportsTwoIsolatedMods` (2 mods en temporal). Son comprobaciones de datos/exportación, no de jugabilidad.
 - 21 capturas WPF a 96 DPI, incluyendo Global y Batch; recorrido renderizado sin errores de binding. Inspección visual de ambas nuevas pantallas. Se ajustó después únicamente la alineación vertical del resumen y se recompiló y repitió la suite Switch UI.
-- `git diff --check`: correcto. Registros y binlogs conservados en `C:/Users/Joanj/AppData/Local/Temp/DR-Switch-global-20261022`.
+- `git diff --check`: correcto. Registros y binlogs conservados en `C:/Users/usuario/AppData/Local/Temp/DR-Switch-global-20261022`.
 
 Pruebas de regresión clave: `Switch_Global_OnlySpecialShopsRandomizationPreservesNormalInventories`, `Switch_Global_SpecialScopeProtectsInventoriesSharedWithProgressionShops`, `Switch_Global_ChangingEvolutionMethodUpdatesArgumentControlAndPreservesValue`, `Switch_Global_MachinesShowGameCorrectZeroBasedNumbers`, `Switch_Global_FailedPreviewDoesNotPartiallyApply`, `Switch_Global_RejectsPreviewAfterHistoryChangesEvenWhenBytesMatch`, `Switch_Global_BatchUsesDistinctSeedsPerMod`, `Switch_Global_BatchCancellationKeepsCompletedModsAndManifest`.
 

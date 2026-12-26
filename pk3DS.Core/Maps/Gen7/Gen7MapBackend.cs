@@ -577,6 +577,8 @@ public sealed partial class Gen7MapBackend : IMapEditorBackend, IMapResourceProv
         if (!config.USUM) throw new NotSupportedException("El adaptador de mapas Gen7 solo admite por ahora Ultra Sol / Ultra Luna.");
         var worlds = config.GetlzGARCData("encdata");
         var chunks = new GARC.LazyGARC(System.IO.File.ReadAllBytes(System.IO.Path.Combine(config.RomFS, "a/0/8/6")));
+        // The list of areas reads one file of every world.
+        worlds.Preload(Enumerable.Range(0, worlds.FileCount / SlotsPerWorld).Select(w => (w * SlotsPerWorld) + 2));
         object gate = new();
         byte[] W(int i) { lock (gate) return worlds[i]; }
         byte[] C(int i) { lock (gate) return chunks[i]; }

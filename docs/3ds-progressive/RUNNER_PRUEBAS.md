@@ -672,6 +672,8 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--bdsp-ui-probe` | La misma extracción y carpeta nueva |  |
 | `--nds-sister-only` | — | sí |
 | `--nds-stack-probe` | ROM DS limpia y perfil oficial (`OF-xx`): tras cada operación, ninguna tabla vuelve a la original |  |
+| `--codec-only` | — | sí |
+| `--performance-probe` | Extracción 3DS y, opcional, editores: tiempos, memoria y SHA-256 de cada propuesta con semilla fija. `Window` mide cada sección en la ventana real. Solo lectura |  |
 | `--nds-sister-probe` | Carpeta nueva y ROM de Perla, SoulSilver o Negro 2 |  |
 | `--nds-boundless-only` | — | sí |
 | `--nds-boundless-real` | ROM de Boundless Black 2 y carpeta nueva |  |
