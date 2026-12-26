@@ -264,7 +264,7 @@ public sealed partial class BdspData
     public (BdspData Next, IReadOnlyList<Gen5Change> Changes) Tweaks(NdsTweakOptions options)
     {
         var known = new NdsTweakOptions { FastEggHatching = options.FastEggHatching, NoEvYields = options.NoEvYields, GuaranteedCatch = options.GuaranteedCatch, BalancedPrices = options.BalancedPrices,
-            CheapRareCandy = options.CheapRareCandy, Seed = options.Seed };
+            CheapRareCandy = options.CheapRareCandy, TradeAnyPokemon = options.TradeAnyPokemon, Seed = options.Seed };
         if (options != known)
             throw new ArgumentException("Uno de los ajustes no existe en Diamante Brillante y Perla Reluciente.", nameof(options));
         var changes = new List<Gen5Change>();
@@ -300,6 +300,11 @@ public sealed partial class BdspData
                 }
                 changes.Add(new Gen5Change("Todas las tiendas Pokémon", "Producto nuevo (10 ₽)", 0, RareCandy));
             }
+            if (options.TradeAnyPokemon && !BdspTrades.TakesAny(t))
+            {
+                BdspTrades.TakeAny(t);
+                changes.Add(new Gen5Change("Ajustes del juego", "Intercambios que aceptan cualquier Pokémon", 0, Trades));
+            }
         });
         return (next, changes);
     }
@@ -313,6 +318,7 @@ public sealed partial class BdspData
         var found = new NdsTweakOptions
         {
             FastEggHatching = Every("egg_birth", 1), NoEvYields = Every("exp_value", 0), GuaranteedCatch = Every("get_rate", 255),
+            TradeAnyPokemon = TradesTakeAny,
             BalancedPrices = priced.All(p => p.Key == RareCandy || items[p.Key]["price"].Int == p.Value),
             CheapRareCandy = items[RareCandy]["price"].Int == 10 && _t.Peek(M, "ShopTable")["FS"].Items.Any(r => r["ItemNo"].Int == RareCandy && r["ZoneID"].Int == -1),
         };

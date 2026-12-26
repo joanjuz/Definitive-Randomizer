@@ -324,6 +324,8 @@ public sealed partial class BdspData
                         if (edits.ContainsKey(trade + ":Given") || edits.ContainsKey(trade + ":Level"))
                             MovesAt(species, row["level"].Int).Select((m, i) => row["waza"][i].Int = m).ToArray();
                     }
+                // What is asked for is also in the script and in the window; the dialogue names both.
+                BdspTrades.Follow(t, Original._t, edits.Keys.Where(k => k.EndsWith(":Given", StringComparison.Ordinal) || k.EndsWith(":Requested", StringComparison.Ordinal)).Select(k => cells[k].Cell.Entry).ToHashSet());
                 break;
             }
             case NdsSection.Shops:

@@ -25,7 +25,7 @@ La carpeta lleva `cambios.txt` (todo lo que cambió) y `receta-bdsp.json`, que s
 
 - **Editar y randomizar** Pokémon, movimientos, Level Up, evoluciones, MT, compatibilidad de MT/MO, movimientos huevo, entrenadores, encuentros (con Poké Radar, miel, Jardín Trofeo, Gran Pantano y Subsuelo), combates fijos, regalos y huevos, iniciales, intercambios, objetos del suelo y ocultos, y tiendas.
 - **Entrenadores:** además de lo de DS, naturaleza, IV y EV de cada Pokémon.
-- **Ajustes:** captura fácil, eclosión rápida, sin EV al ganar, precios equilibrados y Caramelo Raro barato.
+- **Ajustes:** captura fácil, eclosión rápida, sin EV al ganar, precios equilibrados, Caramelo Raro barato e intercambios que aceptan cualquier Pokémon.
 - **Perfiles** compartidos por los dos juegos, Global Template y Batch de 1 a 20 mods.
 - **Perfiles oficiales** OF-01 a OF-08, con los niveles según la historia.
 - **Crear un perfil desde un mod** ya hecho, con copia fiel o con la misma estructura.
@@ -36,6 +36,8 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 
 - El maletín muestra el modelo 3D, el grito, el nombre y la categoría de los iniciales nuevos. El modelo y el grito dependen del parche `exefs` del mod: sin él se ven Turtwig, Chimchar y Piplup, aunque se reciban los nuevos.
 - En los combates fijos, el modelo del mapa es el original. El combate y el grito son los del nuevo.
+- Con «Intercambios: aceptar cualquier Pokémon», los cuatro personajes aceptan cualquiera que no sea un huevo; el diálogo sigue nombrando el suyo. El ajuste cambia la ventana, el guion y una comprobación del programa (`exefs`). **Copia siempre `exefs` junto a `romfs`:** sin él, el juego se detiene al entregar otra especie.
+- Al cambiar la especie pedida o la entregada, el diálogo dice los nombres nuevos en los diez idiomas. Los adjetivos del texto original no cambian («Pokémon Pez Ala»).
 - Mesprit y Cresselia, que huyen por la región, se cambian con un parche pequeño (`exefs`) que va en el mismo mod. Deben ser dos especies distintas. Si ya los despertaste en una partida, empieza otra.
 - No hay combates dobles nuevos, tutores, tabla de tipos ni texto rápido: dependen del programa del juego o no existen aquí. Por eso no están OF-09 ni OF-10.
 
@@ -47,7 +49,7 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 - El juego sigue recordando el inicial elegido por su número original (387, 390 o 393). El guion entrega la especie nueva a partir de él, así que el resto de la historia no cambia.
 
 - **Imagen de los iniciales:** `Demo_Gosanke` carga tres modelos con la especie escrita en el código y guarda la elección como posición. El parche cambia 39 palabras: las tres especies, la lista de gritos y el final del método que muestra el modelo, reescrito para aplicar además la escala de menú (`PokemonInfo.StatusScale`). La cámara es fija y los modelos tienen tamaño real; sin esa escala, los grandes saldrían cortados.
-- **Lo que el juego guarda dos veces** cambia junto: tipos en el Subsuelo, formas con los mismos datos, descripciones de las MT, compatibilidad y copias por idioma de los intercambios.
+- **Lo que el juego guarda dos veces** cambia junto: tipos en el Subsuelo, formas con los mismos datos, descripciones de las MT, compatibilidad y copias por idioma de los intercambios, con la especie que piden el guion y la ventana.
 - **Errantes:** la especie de los dos está en 18 instrucciones de cada juego, medidas por separado. La historia avanza con banderas y no la mira, y tras un combate solo se actualiza el registro si fue contra uno de los dos. El parche es IPS32 y solo se aplica a la compilación indicada arriba.
 - **Cronología** (`Story/BDSP.json`): la de Diamante y Perla, pasada a los entrenadores de estos juegos por nombre, clase y equipo.
 - Un solo motor: `BdspSession` y los juegos de DS comparten `NdsSession`, los editores, los perfiles, Batch y el análisis.

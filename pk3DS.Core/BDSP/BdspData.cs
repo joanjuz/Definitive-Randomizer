@@ -49,11 +49,15 @@ public sealed partial class BdspData
             var models = _t.Peek(M, "PokemonInfo")["Catalog"].Items;
             changes.AddRange(BdspStarterView.Changes(Project.Game, starters, [.. starters.Select(s => BdspStarterView.Scale(s, models.First(m => m["MonsNo"].Int == s)["StatusScale"].Float))]));
         }
+        if (TradesTakeAny)
+            changes.AddRange(BdspTrades.Changes(Project.Game));
         return BdspCodePatch.Write(changes);
     }
     /// <summary>What the patch is for: the pair that flees around the region, and the picture of each starter.</summary>
     public bool RoamersChange => !_t.Roamers.SequenceEqual(BdspRoamers.Original);
     public bool StartersChange => !Starters().SequenceEqual(BdspStarterView.Original);
+    /// <summary>The in-game trades take any Pokémon, which the patch also needs to allow.</summary>
+    public bool TradesTakeAny => BdspTrades.TakesAny(_t);
     /// <summary>Tables of a file that are not the same in both states.</summary>
     public IReadOnlyList<string> Different(BdspData other, string file) => _t.Different(other._t, file);
 

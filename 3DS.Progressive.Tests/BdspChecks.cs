@@ -67,7 +67,7 @@ internal static class BdspChecks
         Data(NdsSection.Trades,new(seed){TradeGiven=true,TradeRequested=true,TradeItems=true});
         p.Apply(p.PreviewRandom("Objetos",any with{FieldItems=Gen5ItemMode.Random,BanBadItems=true}));
         p.Apply(p.PreviewRandom("Tiendas",any with{Shops=Gen5ItemMode.Random}));
-        p.Apply(p.PreviewTweaks(new(){FastEggHatching=true,BalancedPrices=true,CheapRareCandy=true}));
+        p.Apply(p.PreviewTweaks(new(){FastEggHatching=true,BalancedPrices=true,CheapRareCandy=true,TradeAnyPokemon=true}));
     }
 
     /// <summary><c>--bdsp-probe &lt;extraction&gt; &lt;new folder&gt; &lt;part&gt;</c>: the extraction is only read. The parts do not depend on each other.</summary>
@@ -126,6 +126,7 @@ internal static class BdspChecks
         C(Refused(()=>p.PreviewEdits(NdsSection.Statics,new Dictionary<string,int>{[pair[0].Key]=488})),"TheRoamingPairMustDiffer");
         p.Apply(p.PreviewEdits(NdsSection.Statics,new Dictionary<string,int>{[pair[0].Key]=144,[pair[1].Key]=1}));C(p.Data.CodePatch() is {Length:189} two&&BdspCodePatch.Read(game,two,out var flee)&&flee!.SequenceEqual([144,1])&&p.Read(NdsSection.Statics).TakeLast(2).Select(c=>c.Value).SequenceEqual([144,1]),"TheRoamingPairChanges");
         p.Apply(p.PreviewEdits(NdsSection.Starters,new Dictionary<string,int>{["0:Starter1"]=74}));C(p.Data.CodePatch() is {} both&&both.Length==9+57*10&&BdspCodePatch.Read(game,both,out var fled)&&fled!.SequenceEqual([144,1]),"BothPatchesShareOneFile");
+        p.Reset();Trades(p,C);
         p.Reset();C(form.Count==p.ReadTrainerFields().Count,"TheFormKeepsItsFields "+form.Count);
         C(SameKeys(p),"BothGamesHaveTheSamePlaces");
     }
@@ -166,7 +167,7 @@ internal static class BdspChecks
             ("Moves",p=>p.PreviewData("x",NdsSection.Moves,d with{MovePower=true,MoveTypes=true,MoveCategories=true}),[P]),("Learnsets",p=>p.PreviewData("x",NdsSection.Learnsets,d with{Learnsets=NdsLearnsetMode.Random,StartWithFour=true,SpreadLevelsTo=70,OrderByPower=true}),[P,M]),("Egg",p=>p.PreviewData("x",NdsSection.EggMoves,d with{EggMoves=NdsLearnsetMode.Random}),[P]),
             ("NoTrade",p=>p.PreviewData("x",NdsSection.Evolutions,d with{RemoveTradeEvolutions=true}),[P]),("Easier",p=>p.PreviewData("x",NdsSection.Evolutions,d with{EasierEvolutions=true,RemoveTimeEvolutions=true,MaxEvolutionLevel=30}),[P]),("EveryLevel",p=>p.PreviewData("x",NdsSection.Evolutions,d with{EvolveEveryLevel=true}),[P]),("RandomEvolutions",p=>p.PreviewData("x",NdsSection.Evolutions,d with{RandomEvolutions=true,EvolutionThreeStages=true,EvolutionNoConvergence=true}),[P]),
             ("Machines",p=>p.PreviewData("x",NdsSection.Machines,d with{Machines=NdsMachineMode.Full}),[P]),("MachineSanity",p=>p.PreviewData("x",NdsSection.Machines,d with{MachineSanity=true,MachineFollowEvolutions=true}),[P]),("TmMoves",p=>p.PreviewData("x",NdsSection.MoveLists,d with{RandomTmMoves=true}),[P,..texts]),
-            ("Statics",p=>p.PreviewData("x",NdsSection.Statics,d with{Statics=NdsStaticMode.Random,StaticLevelPercent=20}),[E]),("Trades",p=>p.PreviewData("x",NdsSection.Trades,d with{TradeGiven=true,TradeRequested=true}),[M]),
+            ("Statics",p=>p.PreviewData("x",NdsSection.Statics,d with{Statics=NdsStaticMode.Random,StaticLevelPercent=20}),[E]),("Trades",p=>p.PreviewData("x",NdsSection.Trades,d with{TradeGiven=true,TradeRequested=true}),[M,E,BdspProject.UiTables,..texts]),("TradesGiven",p=>p.PreviewData("x",NdsSection.Trades,d with{TradeGiven=true}),[M,..texts]),("TradeItems",p=>p.PreviewData("x",NdsSection.Trades,d with{TradeItems=true}),[M]),("AnyTrade",p=>p.PreviewTweaks(new(){TradeAnyPokemon=true}),[E,BdspProject.UiTables]),
             ("Hatching",p=>p.PreviewTweaks(new(){FastEggHatching=true}),[P]),("NoEffort",p=>p.PreviewTweaks(new(){NoEvYields=true}),[P]),("Catch",p=>p.PreviewTweaks(new(){GuaranteedCatch=true}),[P]),("Prices",p=>p.PreviewTweaks(new(){BalancedPrices=true}),[P]),("Candy",p=>p.PreviewTweaks(new(){CheapRareCandy=true}),[P,M]),
         ];
         var lines=new System.Collections.Concurrent.ConcurrentBag<(string,bool,string)>();foreach(var s in Sections)game.Read(s);
@@ -178,6 +179,36 @@ internal static class BdspChecks
         foreach(var (name,ok,text) in lines.OrderBy(l=>l.Item1))C(ok,"Option_"+name+" "+text);
         bool Refused(Func<BdspSession,NdsPreview> f){try{f(game.Clean());return false;}catch(ArgumentException){return true;}}
         C(Refused(p=>p.PreviewTrainers("x",o,t with{DoubleChance=50}))&&Refused(p=>p.PreviewTweaks(new(){TypeChart=NdsTypeChartMode.Inverse}))&&Refused(p=>p.PreviewRandom("x",o with{RandomStarterItem=true,Starters=Gen5StarterMode.Random})),"WhatTheseGamesLackIsRefused");
+    }
+
+    /// <summary>A trade asks for the same Pokémon in the table, the script, the window and the dialogue; with the tweak, for none, and the program agrees.</summary>
+    private static void Trades(BdspSession p,Action<bool,string> C)
+    {
+        string[] scripts=["c03r0201","c04r0301","c09r0101","w226r0101"],labels=["73-msg_c03r0201_girl3_01","9-msg_c04r0301_babyboy1_01","196-msg_c09r0101_woman2_01","63-msg_w226r0101_01_03"],files=["1","2","2","3"];
+        // From the files that are written, not from the session.
+        (int[] Script,int[] Window,string[] Texts) Made(string language)
+        {
+            var changed=p.Data.ChangedFiles();UnityValue Open(string file,string asset){var a=UnityAssets.Read(UnityBundle.Read(changed.TryGetValue(file,out var b)?b:p.Files.Read(file)).Main);return a.Open(a.Assets.Single(x=>x.Name==asset));}
+            return ([..scripts.Select(s=>new BdspScript(Open(BdspProject.Scripts,s)).TradeAsks())],[..Open(BdspProject.UiTables,"UIDatabase")["BoxOpenParam"].Items.Skip(15).Take(4).Select(b=>b["MonsNo"][0].Int)],
+                [..labels.Select((l,i)=>string.Join(" ",Open("Message/"+language,language+"_dp_scenario"+files[i])["labelDataArray"].Items.Single(x=>x["labelName"].Text==l)["wordDataArray"].Items.Select(w=>w["str"].Text)))]);
+        }
+        int[] Asked()=>[..p.Read(NdsSection.Trades).Where(c=>c.Local=="Requested").Select(c=>c.Value)];
+        var first=Made("spanish");C(first.Script.SequenceEqual([66,418,308,456])&&first.Window.SequenceEqual(first.Script)&&Asked().SequenceEqual(first.Script)&&!p.Data.TradesTakeAny&&p.Data.CodePatch() is null,"TheOriginalTradesAgree "+string.Join(" | ",first.Texts));
+        // The second trade asks for what the first gave and the other way round: names must not be mixed.
+        p.Apply(p.PreviewEdits(NdsSection.Trades,new Dictionary<string,int>{["0:Requested"]=63,["0:Given"]=66,["1:Requested"]=25,["2:Requested"]=133,["3:Requested"]=7}));
+        var other=Made("spanish");C(other.Script.SequenceEqual([63,25,133,7])&&other.Window.SequenceEqual(other.Script)&&Asked().SequenceEqual(other.Script)&&p.Data.CodePatch() is null,"AskingForAnotherChangesEveryPlace");
+        C(other.Texts.Select((t,i)=>t.Contains(p.SpeciesNames[other.Script[i]],StringComparison.Ordinal)&&(i==0||!t.Contains(p.SpeciesNames[first.Script[i]],StringComparison.Ordinal))).All(x=>x)&&other.Texts[0].Contains("Machop",StringComparison.Ordinal),"TheDialogueSaysTheNewNames "+string.Join(" | ",other.Texts));
+        var all=p.Data.ChangedFiles();var silent=BdspProject.Languages.Where(l=>
+        {
+            var names=UnityAssets.Read(UnityBundle.Read(p.Files.Read(BdspProject.Names)).Main);var own=names.Open(names.Assets.Single(x=>x.Name==l+"_ss_monsname"))["labelDataArray"].Items;var a=UnityAssets.Read(UnityBundle.Read(all["Message/"+l]).Main);
+            return !labels.Select((t,i)=>string.Join(" ",a.Open(a.Assets.Single(x=>x.Name==l+"_dp_scenario"+files[i]))["labelDataArray"].Items.Single(x=>x["labelName"].Text==t)["wordDataArray"].Items.Select(w=>w["str"].Text)).Contains(own.Single(n=>n["labelName"].Text==$"MONSNAME_{other.Script[i]:000}")["wordDataArray"][0]["str"].Text,StringComparison.Ordinal)).All(x=>x);
+        }).ToArray();C(silent.Length==0,"TheTenLanguagesSayTheNewNames "+string.Join(", ",silent));
+        p.Apply(p.PreviewTweaks(new(){TradeAnyPokemon=true}));var any=Made("english");
+        C(any.Script.All(s=>s==0)&&any.Window.All(s=>s==0)&&p.Data.TradesTakeAny&&Asked().SequenceEqual(other.Script)&&p.Data.CodePatch() is {Length:19} patch&&BdspCodePatch.Read(p.Files.Game,patch,out var none)&&none is null,"AnyPokemonIsTaken "+string.Join(" | ",any.Texts));
+        var bad=p.Data.CodePatch()!;bad[11]^=1;C(!BdspCodePatch.Read(p.Files.Game,bad,out _),"AnotherPatchInTheTradesIsNotTaken");
+        p.Apply(p.PreviewEdits(NdsSection.Trades,new Dictionary<string,int>{["1:Requested"]=1}));C(Made("english") is var still&&still.Script.All(s=>s==0)&&still.Window.All(s=>s==0),"ALaterEditKeepsTakingAny");
+        p.Undo();p.Undo();var back=Made("spanish");C(back.Script.SequenceEqual(other.Script)&&back.Window.SequenceEqual(other.Script)&&p.Data.CodePatch() is null,"UndoBringsTheSpeciesBack");
+        p.Undo();C(p.Data.ChangedFiles().Count==0,"UndoLeavesTheOriginal");
     }
 
     /// <summary>What a made game cannot have, or nothing.</summary>

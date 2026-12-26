@@ -54,7 +54,7 @@ internal static class BdspRoamers
     internal static bool Matches(BdspGame game, Func<int, uint> word) => Places[game.Key].Select((p, i) => word(p) == Word(i, Original[i % 2])).All(x => x);
 }
 
-/// <summary>The changes to the program of the game, in one patch file (IPS32): the roaming pair and the pictures of the starters.</summary>
+/// <summary>The changes to the program of the game, in one patch file (IPS32): the roaming pair, the pictures of the starters and the trades.</summary>
 internal static class BdspCodePatch
 {
     /// <summary>The offsets of a patch count from the start of the file, header included.</summary>
@@ -89,7 +89,7 @@ internal static class BdspCodePatch
             if (BinaryPrimitives.ReadUInt16BigEndian(patch.AsSpan(at + 4)) != 4 || !words.TryAdd((int)BinaryPrimitives.ReadUInt32BigEndian(patch.AsSpan(at)) - Header, BinaryPrimitives.ReadUInt32LittleEndian(patch.AsSpan(at + 6))))
                 return false;
         int[]? pair = null;
-        if (!BdspRoamers.Take(game, words, ref pair) || !BdspStarterView.Take(game, words) || words.Count > 0)
+        if (!BdspRoamers.Take(game, words, ref pair) || !BdspStarterView.Take(game, words) || !BdspTrades.Take(game, words) || words.Count > 0)
             return false;
         roamers = pair;
         return true;
@@ -101,7 +101,7 @@ internal static class BdspCodePatch
         int offset = BinaryPrimitives.ReadInt32LittleEndian(nso.AsSpan(0x10)), size = BinaryPrimitives.ReadInt32LittleEndian(nso.AsSpan(0x18)), packed = BinaryPrimitives.ReadInt32LittleEndian(nso.AsSpan(0x60));
         byte[] text = (nso[0x0C] & 1) != 0 ? Lz4.Decompress(nso.AsSpan(offset, packed), size) : nso.AsSpan(offset, size).ToArray();
         uint Word(int place) => BinaryPrimitives.ReadUInt32LittleEndian(text.AsSpan(place));
-        return BdspRoamers.Matches(game, Word) && BdspStarterView.Matches(game, Word);
+        return BdspRoamers.Matches(game, Word) && BdspStarterView.Matches(game, Word) && BdspTrades.Matches(game, Word);
     }
 
     /// <summary>Where the patch goes: next to romfs in the mod folder of Ryujinx, or in the patches folder of Atmosphère.</summary>
