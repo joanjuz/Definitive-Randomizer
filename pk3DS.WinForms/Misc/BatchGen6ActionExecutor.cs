@@ -12,6 +12,8 @@ namespace pk3DS.WinForms;
 
 internal static class BatchGen6ActionExecutor
 {
+    /// <summary>The app, beside this engine: both share the same runtime, Core and templates.</summary>
+    private static string AppAssemblyPath=>System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"3DS.Progressive.dll");
     internal static readonly HashSet<string> Supported=new(StringComparer.OrdinalIgnoreCase)
     {"xy.persistent-items","xy.nature-mints.install","xy.nature-mints.icons.install","xy.player-level-caps","manual-edits.apply",BatchSequenceExecutor.Marker,"rng.seed","moves.balance","moves.randomize","moves.metronome","personal.randomize","personal.modify-all","pokemon-stats.apply",
      "evolutions.randomize","evolutions.every-level","evolutions.remove-trade","evolutions.normalize","level-up-moves.randomize","level-up-moves.metronome","egg-moves.randomize","trades.accept-any","trades.randomize-offers","trainers.randomize","static-encounters.randomize","static-encounters.modify-levels","starters.randomize","tms.randomize","field-items.randomize","marts.randomize","marts.add-rare-candies","marts.add-ev-items","marts.ban-ability-capsule","items.fix-economy","pickup.randomize","wild-encounters.randomize","wild-encounters.modify-levels","wild-encounters.scale-levels","tms.sanity","tms.follow-evolutions","catchzones.enable","shiny-rate.apply","move-tutors.randomize","move-tutors.sanity","move-tutors.follow-evolutions"};
@@ -88,7 +90,7 @@ internal static class BatchGen6ActionExecutor
     {
         string json=System.Text.Json.JsonSerializer.Serialize(template);var o=pk3DS.Core.Modding.Research.Gen6MintExecutionContract.ReadOptions(json);
         if(!o.InstallMints&&!o.InstallIcons&&!o.IncludeMarts&&!o.IncludeFieldItems&&!template.Actions.Any(a=>a.Id.Equals("xy.persistent-items",StringComparison.OrdinalIgnoreCase)||a.Id.Equals("xy.player-level-caps",StringComparison.OrdinalIgnoreCase)))return false;
-        string path=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));
+        string path=AppAssemblyPath;
         var bridge=Assembly.LoadFrom(path).GetType("ThreeDS.Progressive.Services.Gen6MintRecipeBridge",true);
         try{bridge.GetMethod(method,BindingFlags.Public|BindingFlags.Static).Invoke(null,new object[]{Directory.GetParent(Main.RomFSPath).FullName,json});}
         catch(TargetInvocationException ex)when(ex.InnerException!=null){ExceptionDispatchInfo.Capture(ex.InnerException).Throw();}
@@ -98,7 +100,7 @@ internal static class BatchGen6ActionExecutor
     {
         if(!template.Actions.Any(a=>a.Id.Equals("manual-edits.apply",StringComparison.OrdinalIgnoreCase)))return;
         Main.SaveGameText();
-        string path=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));
+        string path=AppAssemblyPath;
         var bridge=Assembly.LoadFrom(path).GetType("ThreeDS.Progressive.Services.ManualEditTemplate",true);
         string previousSeed=Environment.GetEnvironmentVariable("DEFINITIVE_TEMPLATE_SEED");
         Environment.SetEnvironmentVariable("DEFINITIVE_TEMPLATE_SEED",unchecked((int)Util.Random32()).ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -116,7 +118,7 @@ internal static class BatchGen6ActionExecutor
     internal static bool TryWild7Native(GlobalRandomizationTemplate template)
     {
         string json=System.Text.Json.JsonSerializer.Serialize(template);using(var doc=System.Text.Json.JsonDocument.Parse(json))if(!doc.RootElement.TryGetProperty("ProgressiveApp",out var native)||!native.TryGetProperty("Wild",out _))return false;
-        string path=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));var bridge=Assembly.LoadFrom(path).GetType("ThreeDS.Progressive.Services.NativeGen7WildBridge",true);
+        string path=AppAssemblyPath;var bridge=Assembly.LoadFrom(path).GetType("ThreeDS.Progressive.Services.NativeGen7WildBridge",true);
         try{bridge.GetMethod("Execute",BindingFlags.Public|BindingFlags.Static).Invoke(null,new object[]{System.IO.Directory.GetParent(Main.RomFSPath).FullName,json,unchecked((int)Util.Random32())});}catch(TargetInvocationException ex)when(ex.InnerException!=null){ExceptionDispatchInfo.Capture(ex.InnerException).Throw();}return true;
     }
     internal const string TradedObedienceActionId="player.traded-obedience",NoMegasActionId="pokemon.no-obtainable-megas",UltraWarpHintActionId="usum.ultra-warp-hint";
@@ -128,7 +130,7 @@ internal static class BatchGen6ActionExecutor
         if(selected.Length==0)return;
         if(selected.Contains(UltraWarpHintActionId)&&!Main.Config.USUM)throw new NotSupportedException("The Ultra Warp Ride hint requires Ultra Sun / Ultra Moon.");
         Main.SaveGameText();
-        string path=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));
+        string path=AppAssemblyPath;
         var bridge=Assembly.LoadFrom(path).GetType("ThreeDS.Progressive.Services.Gen7Adjustments",true);
         foreach(string id in selected)
         {
@@ -146,7 +148,7 @@ internal static class BatchGen6ActionExecutor
         if(!selected&&!File.Exists(shopPath))return;
         byte[] shop=File.ReadAllBytes(shopPath);
         if(!selected&&pk3DS.Core.Modding.Research.Gen7SinglePurchaseStock.Read(shop) is null)return;
-        Main.SaveGameText();string path=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));
+        Main.SaveGameText();string path=AppAssemblyPath;
         var bridge=Assembly.LoadFrom(path).GetType("ThreeDS.Progressive.Services.NativeGen7MartBridge",true);
         try{bridge.GetMethod("FinalizeSinglePurchase",BindingFlags.Static|BindingFlags.Public).Invoke(null,new object[]{Directory.GetParent(Main.RomFSPath).FullName,selected,System.Text.Json.JsonSerializer.Serialize(template)});}
         catch(TargetInvocationException ex)when(ex.InnerException!=null){ExceptionDispatchInfo.Capture(ex.InnerException).Throw();}
@@ -155,7 +157,7 @@ internal static class BatchGen6ActionExecutor
     internal static void FinalizeMints(GlobalRandomizationTemplate template)
     {
         if(!template.Actions.Any(a=>a.Id.Equals("marts.add-nature-mints",StringComparison.OrdinalIgnoreCase)))return;
-        Main.SaveGameText();string path=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));
+        Main.SaveGameText();string path=AppAssemblyPath;
         var bridge=Assembly.LoadFrom(path).GetType("ThreeDS.Progressive.Services.NativeGen7MartBridge",true);
         try{bridge.GetMethod("FinalizeMints",BindingFlags.Static|BindingFlags.Public).Invoke(null,new object[]{Directory.GetParent(Main.RomFSPath).FullName,System.Text.Json.JsonSerializer.Serialize(template)});}
         catch(TargetInvocationException ex)when(ex.InnerException!=null){ExceptionDispatchInfo.Capture(ex.InnerException).Throw();}
@@ -164,14 +166,14 @@ internal static class BatchGen6ActionExecutor
     internal static bool TryMartNative(GlobalRandomizationTemplate template)
     {
         string json=System.Text.Json.JsonSerializer.Serialize(template);using(var document=System.Text.Json.JsonDocument.Parse(json))if(!document.RootElement.TryGetProperty("ProgressiveApp",out var native)||!native.TryGetProperty("Gen7Marts",out _))return false;
-        Main.SaveGameText();string assemblyPath=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));var bridge=Assembly.LoadFrom(assemblyPath).GetType("ThreeDS.Progressive.Services.NativeGen7MartBridge",true);
+        Main.SaveGameText();string assemblyPath=AppAssemblyPath;var bridge=Assembly.LoadFrom(assemblyPath).GetType("ThreeDS.Progressive.Services.NativeGen7MartBridge",true);
         try{bridge.GetMethod("Execute",BindingFlags.Static|BindingFlags.Public).Invoke(null,new object[]{System.IO.Directory.GetParent(Main.RomFSPath).FullName,json,unchecked((int)Util.Random32())});}catch(TargetInvocationException ex)when(ex.InnerException!=null){ExceptionDispatchInfo.Capture(ex.InnerException).Throw();}
         Main.Config.InitializeGameText();return true;
     }
     internal static bool TryMachineNative(GlobalRandomizationTemplate template,string key)
     {
         string json=System.Text.Json.JsonSerializer.Serialize(template);using(var document=System.Text.Json.JsonDocument.Parse(json))if(!document.RootElement.TryGetProperty("ProgressiveApp",out var native)||!native.TryGetProperty("Gen7Machines",out _))return false;
-        Main.SaveGameText();string assemblyPath=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));var bridge=Assembly.LoadFrom(assemblyPath).GetType("ThreeDS.Progressive.Services.NativeGen7MachineBridge",true);
+        Main.SaveGameText();string assemblyPath=AppAssemblyPath;var bridge=Assembly.LoadFrom(assemblyPath).GetType("ThreeDS.Progressive.Services.NativeGen7MachineBridge",true);
         try{bridge.GetMethod("Execute",BindingFlags.Static|BindingFlags.Public).Invoke(null,new object[]{System.IO.Directory.GetParent(Main.RomFSPath).FullName,json,unchecked((int)Util.Random32()),key});}catch(TargetInvocationException ex)when(ex.InnerException!=null){ExceptionDispatchInfo.Capture(ex.InnerException).Throw();}
         Main.Config.InitializePersonal();Main.Config.InitializeGameText();return true;
     }
@@ -179,7 +181,7 @@ internal static class BatchGen6ActionExecutor
     {
         string id=key=="FieldItems"?"field-items.randomize":"items.fix-economy";if(!template.Actions.Any(action=>action.Id.Equals(id,StringComparison.OrdinalIgnoreCase)))return false;
         string json=System.Text.Json.JsonSerializer.Serialize(template);using(var document=System.Text.Json.JsonDocument.Parse(json))if(!document.RootElement.TryGetProperty("ProgressiveApp",out var native)||!native.TryGetProperty(key,out _))return false;
-        Main.SaveGameText();string assemblyPath=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));var bridge=Assembly.LoadFrom(assemblyPath).GetType("ThreeDS.Progressive.Services.NativeGen7FieldBridge",true);
+        Main.SaveGameText();string assemblyPath=AppAssemblyPath;var bridge=Assembly.LoadFrom(assemblyPath).GetType("ThreeDS.Progressive.Services.NativeGen7FieldBridge",true);
         try{bridge.GetMethod("Execute",BindingFlags.Static|BindingFlags.Public).Invoke(null,new object[]{System.IO.Directory.GetParent(Main.RomFSPath).FullName,json,unchecked((int)Util.Random32()),key});}catch(TargetInvocationException ex)when(ex.InnerException!=null){ExceptionDispatchInfo.Capture(ex.InnerException).Throw();}
         Main.Config.InitializeGameText();return true;
     }
@@ -189,7 +191,7 @@ internal static class BatchGen6ActionExecutor
         string json=System.Text.Json.JsonSerializer.Serialize(template);
         using(var document=System.Text.Json.JsonDocument.Parse(json))
             if(!document.RootElement.TryGetProperty("ProgressiveApp",out var native)||!native.TryGetProperty("MasterBatches",out var batches)||!batches.TryGetProperty(module,out _))return false;
-        string assemblyPath=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));
+        string assemblyPath=AppAssemblyPath;
         Main.SaveGameText();
         var bridge=Assembly.LoadFrom(assemblyPath).GetType("ThreeDS.Progressive.Services.NativeMasterBatchBridge",true);
         try{bridge.GetMethod("Execute",BindingFlags.Static|BindingFlags.Public).Invoke(null,new object[]{System.IO.Directory.GetParent(Main.RomFSPath).FullName,json,unchecked((int)Util.Random32()),module});}
@@ -199,7 +201,7 @@ internal static class BatchGen6ActionExecutor
     }
     internal static void ExecuteNative(string root,string templateJson,int seed)
     {
-            string assemblyPath=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));
+            string assemblyPath=AppAssemblyPath;
             if(!System.IO.File.Exists(assemblyPath))throw new System.IO.FileNotFoundException("Falta el motor nativo de Definitive Randomizer.",assemblyPath);
             var bridge=Assembly.LoadFrom(assemblyPath).GetType("ThreeDS.Progressive.Services.NativeBatchGen6Bridge",true);
             var method=bridge.GetMethod("Execute",BindingFlags.Static|BindingFlags.Public);
@@ -208,14 +210,14 @@ internal static class BatchGen6ActionExecutor
     }
     internal static void ExecuteStaticGen7Native(string root,string templateJson,int seed)
     {
-        string assemblyPath=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));
+        string assemblyPath=AppAssemblyPath;
         var bridge=Assembly.LoadFrom(assemblyPath).GetType("ThreeDS.Progressive.Services.NativeBatchGen7StaticBridge",true);
         try{bridge.GetMethod("Execute",BindingFlags.Static|BindingFlags.Public).Invoke(null,new object[]{root,templateJson,seed});}
         catch(TargetInvocationException ex)when(ex.InnerException!=null){ExceptionDispatchInfo.Capture(ex.InnerException).Throw();}
     }
     internal static void RebuildNative(string root,string target,bool trimmed)
     {
-        string assemblyPath=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));
+        string assemblyPath=AppAssemblyPath;
         var bridge=Assembly.LoadFrom(assemblyPath).GetType("ThreeDS.Progressive.Services.NativeBatchRomBridge",true);
         string lastStage="";var clock=System.Diagnostics.Stopwatch.StartNew();
         Action<string,int,int> progress=(stage,value,max)=>{BatchBridgeProgress.RebuildStage(stage,value,max);if(stage!=lastStage){BatchRuntime.Log($"Rebuild [{clock.Elapsed.TotalSeconds:F1}s] {stage}");lastStage=stage;}};
@@ -229,19 +231,19 @@ internal static class BatchGen6ActionExecutor
         Extensions(template,"Validate");
         // Old recipes keep their original path without new file reads or RNG draws.
         if(json.IndexOf("Gen7MintItems",StringComparison.Ordinal)<0 && !(template.Actions?.Any(a=>a.Id=="marts.add-nature-mints")??false))return;
-        string path=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));
+        string path=AppAssemblyPath;
         var bridge=Assembly.LoadFrom(path).GetType("ThreeDS.Progressive.Services.UsumMintItemPolicy",true);
         try{bridge.GetMethod("ValidateBatch",BindingFlags.Static|BindingFlags.Public).Invoke(null,new object[]{System.IO.Directory.GetParent(Main.RomFSPath).FullName,json});}
         catch(TargetInvocationException ex)when(ex.InnerException!=null){ExceptionDispatchInfo.Capture(ex.InnerException).Throw();}
     }
     internal static void ApplyPickup7Native(string root,int seed,GlobalRandomizationTemplate template=null)
     {
-        string path=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));var bridge=Assembly.LoadFrom(path).GetType("ThreeDS.Progressive.Services.NativeBatchRomBridge",true);
+        string path=AppAssemblyPath;var bridge=Assembly.LoadFrom(path).GetType("ThreeDS.Progressive.Services.NativeBatchRomBridge",true);
         try{bridge.GetMethod(template==null?"ApplyPickup":"ApplyPickupRecipe",BindingFlags.Static|BindingFlags.Public).Invoke(null,template==null?new object[]{root,seed}:new object[]{root,seed,System.Text.Json.JsonSerializer.Serialize(template)});}catch(TargetInvocationException ex)when(ex.InnerException!=null){ExceptionDispatchInfo.Capture(ex.InnerException).Throw();}
     }
     internal static void ApplyShinyNative(string root,int rerolls,bool everything)
     {
-        string assemblyPath=System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(BatchGen6ActionExecutor).Assembly.Location),"..","3DS.Progressive.dll"));
+        string assemblyPath=AppAssemblyPath;
         var bridge=Assembly.LoadFrom(assemblyPath).GetType("ThreeDS.Progressive.Services.NativeBatchRomBridge",true);
         try{bridge.GetMethod("ApplyShiny",BindingFlags.Static|BindingFlags.Public).Invoke(null,new object[]{root,rerolls,everything});}
         catch(TargetInvocationException ex)when(ex.InnerException!=null){ExceptionDispatchInfo.Capture(ex.InnerException).Throw();}
