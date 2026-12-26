@@ -13,8 +13,8 @@ internal sealed class RecoveryJournal : IDisposable
     private readonly FileStream _lease;
     private Manifest _manifest;
     private RecoveryJournal(string directory,FileStream lease,Manifest manifest){_directory=directory;_lease=lease;_manifest=manifest;}
-    private static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
-    private static void Write(string path,byte[] bytes)
+    private static string Hash(ReadOnlySpan<byte> bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
+    private static void Write(string path,ReadOnlySpan<byte> bytes)
     {using var stream=new FileStream(path,FileMode.Create,FileAccess.Write,FileShare.None);stream.Write(bytes);stream.Flush(true);}
     private void Save()
     {
@@ -40,7 +40,7 @@ internal sealed class RecoveryJournal : IDisposable
     }
     internal static RecoveryJournal Begin(string directory,string root,string history,IReadOnlyList<FileChange> files,string? extension=null)
     {
-        var manifest=new Manifest(1,false,Guid.NewGuid().ToString("N"),files.Select(f=>new Entry(f.Path,Hash(f.Original()),Hash(f.Proposed()))).ToArray());
+        var manifest=new Manifest(1,false,Guid.NewGuid().ToString("N"),files.Select(f=>new Entry(f.Path,Hash(f.OriginalBytes),Hash(f.ProposedBytes))).ToArray());
         ValidateTargets(manifest,root,history,extension);
         var lease=new FileStream(directory+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         try
@@ -49,7 +49,7 @@ internal sealed class RecoveryJournal : IDisposable
             Directory.CreateDirectory(directory);
             var journal=new RecoveryJournal(directory,lease,manifest);
             journal.Save();
-            for(int i=0;i<files.Count;i++)Write(Path.Combine(directory,i+".original"),files[i].Original());
+            for(int i=0;i<files.Count;i++)Write(Path.Combine(directory,i+".original"),files[i].OriginalBytes);
             journal._manifest=manifest with {Ready=true};
             journal.Save();return journal;
         }

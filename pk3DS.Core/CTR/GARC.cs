@@ -489,7 +489,10 @@ public static class GARC
         return garc;
     }
 
-    public static MemGARC PackGARC(byte[][] data, int version, int contentpadnearest)
+    public static MemGARC PackGARC(byte[][] data, int version, int contentpadnearest) =>
+        PackGARC(Array.ConvertAll(data, d => new ReadOnlyMemory<byte>(d)), version, contentpadnearest);
+
+    private static MemGARC PackGARC(ReadOnlyMemory<byte>[] data, int version, int contentpadnearest)
     {
         if (contentpadnearest < 0)
             contentpadnearest = 4;
@@ -542,10 +545,10 @@ public static class GARC
         garc.fatb.HeaderSize = 0xC + op;
 
         // Set up the Header Info
-        string tempFile = Path.GetTempFileName();
-        try
-        {
-        using (var newGARC = new FileStream(tempFile, FileMode.Create))
+        // Built in memory, in one array of the final size: these archives reach hundreds of megabytes.
+        long total = (version == VER_6 ? 0x24L : 0x1CL) + garc.fato.HeaderSize + garc.fatb.HeaderSize + 0xC + od;
+        byte[] GARCdata;
+        using (var newGARC = new MemoryStream(checked((int)total)))
         using (var gw = new BinaryWriter(newGARC))
         {
             #region Write GARC Headers
@@ -623,7 +626,7 @@ public static class GARC
             long largestPadded = 0; // Required memory to allocate to handle the largest PADDED file (Ver6 only)
             for (int i = 0; i < data.Length; i++)
             {
-                byte[] e = data[i];
+                var e = data[i].Span;
 
                 // Update largest file length if necessary
                 int len = e.Length;
@@ -664,13 +667,11 @@ public static class GARC
                 gw.Write(garc.ContentLargestUnpadded); // Write Largest Without Padding
                 gw.Write(garc.ContentPadToNearest);
             }
+            gw.Flush();
+            GARCdata = newGARC.Length == newGARC.GetBuffer().Length ? newGARC.GetBuffer() : newGARC.ToArray();
         }
 
-        byte[] GARCdata = File.ReadAllBytes(tempFile);
-        DeleteFileWithRetry(tempFile);
         return new MemGARC(GARCdata);
-        }
-        finally { if(File.Exists(tempFile))File.Delete(tempFile); }
     }
 
     public class MemGARC(byte[] data)
@@ -748,16 +749,11 @@ public static class GARC
                 if (data[0] != 0x11)
                     return;
 
-                try
-                {
-                    using (var newMS = new MemoryStream())
-                    {
-                        LZSS.Decompress(new MemoryStream(data), data.Length, newMS);
-                        Data = newMS.ToArray();
-                    }
-                    WasCompressed = true;
-                }
-                catch { }
+                // Data that only looks compressed stays as it is.
+                if (LZSS.TryDecompress(data) is not { } plain)
+                    return;
+                Data = plain;
+                WasCompressed = true;
             }
 
             public byte[] Save()
@@ -789,6 +785,14 @@ public static class GARC
             return data;
         }
 
+        private ReadOnlyMemory<byte> Raw(int file)
+        {
+            var sub = garc.fatb.Entries[file].SubEntries[0];
+            if (!sub.Exists)
+                throw new ArgumentException("SubFile does not exist.");
+            return Data.AsMemory(checked((int)(sub.Start + garc.DataOffset)), sub.Length);
+        }
+
         public byte[] this[int file]
         {
             get
@@ -807,16 +811,20 @@ public static class GARC
             }
         }
 
+        /// <summary>Decompresses the given files at once on several cores; reading them afterwards returns the same bytes as without it.</summary>
+        public void Preload(System.Collections.Generic.IEnumerable<int> files, System.Threading.CancellationToken cancellationToken = default)
+        {
+            var pending = files.Where(i => i >= 0 && i < FileCount && Storage[i] is null).Distinct().ToArray();
+            System.Threading.Tasks.Parallel.ForEach(pending, new System.Threading.Tasks.ParallelOptions { CancellationToken = cancellationToken },
+                i => Storage[i] = new GARCEntry(GetFile(i)));
+        }
+
         public byte[] Save()
         {
-            byte[][] data = new byte[FileCount][];
-            for (int i = 0; i < data.Length; i++)
-            {
-                if (Storage[i]?.Saved != true) // retrieve original
-                    data[i] = GetFile(i, 0);
-                else // use modified
-                    data[i] = Storage[i].Save();
-            }
+            var data = new ReadOnlyMemory<byte>[FileCount];
+            // Untouched files are taken from the archive as they are, without a copy; each modified one is compressed on its own.
+            System.Threading.Tasks.Parallel.For(0, data.Length, i =>
+                data[i] = Storage[i]?.Saved != true ? Raw(i) : Storage[i].Save());
 
             var ng = PackGARC(data, garc.Version, (int)garc.ContentPadToNearest);
             garc = ng.garc;

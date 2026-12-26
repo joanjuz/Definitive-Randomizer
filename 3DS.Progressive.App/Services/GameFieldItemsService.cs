@@ -45,6 +45,7 @@ public sealed partial class GameFieldItemsService : IProjectEditor,IOptionTempla
         byte[] source=File.ReadAllBytes(_path);_sha=SHA256.HashData(source);
         var lazy=new GARC.LazyGARC(source);
         _itemChoices=Array.AsReadOnly(_project.ItemNames.Select((name,index)=>new MoveChoice(index,string.IsNullOrWhiteSpace(name)?$"Objeto {index:000}":name)).ToArray());
+        lazy.Preload(Enumerable.Range(0,lazy.FileCount/11).Select(area=>area*11),cancellationToken);
         var entries=new List<RecordEntry>();
         for(int area=0;area<lazy.FileCount/11;area++)
         {
@@ -224,7 +225,7 @@ public sealed partial class GameFieldItemsService : IProjectEditor,IOptionTempla
             ["IncludeMints"]=IncludeMints,["TemplateSha256"]=ProjectHistory.Hash(template)};
         var capture=HistoryCapture.Seeded("field-items.randomize",captured,rng,mintDependency?.Files.Select(f=>(f.Path,f.Fingerprint)).ToArray(),[template]);
         return new EditorProposal(_owner,"Randomizar Field Items",seed,
-            [new FileChange(_path,source,output)],changes,
+            [FileChange.Own(_path,source,output)],changes,
             UsumMintItemPolicy.Parameters(new Dictionary<string,string> {["ActionId"]="field-items.randomize",["Scope"]=ids.Length==Entries.Count?"All":string.Join(",",ids),["Seed"]=seed.ToString()},IncludeMints),mintDependency?.Files){Capture=capture};
     }
     public void Apply(EditorProposal proposal)
@@ -239,6 +240,7 @@ public sealed partial class GameFieldItemsService : IProjectEditor,IOptionTempla
         _sha=SHA256.HashData(bytes);
         var source=new GARC.LazyGARC(bytes);
         _displayStamp=DisplayFileStamp.Capture(_path);
+        source.Preload(_locations.Values.Select(slot=>slot.Area*11));
         foreach(int id in _locations.Keys.ToArray())
         {
             var slot=_locations[id];

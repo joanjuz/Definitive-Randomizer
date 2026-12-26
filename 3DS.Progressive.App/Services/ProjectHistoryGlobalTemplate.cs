@@ -17,7 +17,7 @@ public sealed partial class ProjectHistory
             if(!File.Exists(_path))File.WriteAllBytes(_path,JsonSerializer.SerializeToUtf8Bytes(current,Json));
             byte[] original=File.ReadAllBytes(_path);var entries=new List<HistoryEntry>(current.Entries);
             var changed=files.Where(file=>file.Changed).ToArray();
-            var resultFiles=changed.Select(file=>new HistoryFile(Path.GetRelativePath(_root,file.Path),Hash(file.Original()),Hash(file.Proposed()))).ToArray();
+            var resultFiles=changed.Select(file=>new HistoryFile(Path.GetRelativePath(_root,file.Path),Hash(file.OriginalBytes),Hash(file.ProposedBytes))).ToArray();
             entries.AddRange(GlobalTemplateEntries(template,seed,resultFiles,null,changed.Length==0));
             // The application is one operation, described on its master entry; the per action rows are not operations.
             var master=entries[current.Entries.Count];string batch=master.Parameters["GlobalApplication"];

@@ -60,7 +60,7 @@ public sealed partial class ProjectHistory
             foreach(var step in steps)
             {
                 var changed=step.Files.Where(f=>f.Changed).ToArray();
-                var files=changed.Select(f=>new HistoryFile(Path.GetRelativePath(_root,f.Path),Hash(f.Original()),Hash(f.Proposed()))).ToArray();
+                var files=changed.Select(f=>new HistoryFile(Path.GetRelativePath(_root,f.Path),Hash(f.OriginalBytes),Hash(f.ProposedBytes))).ToArray();
                 var record=step.Operation is null?null:Describe(step.Operation);
                 HistoryEntry master;
                 if(step.Template is {} template)
