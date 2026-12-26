@@ -157,7 +157,7 @@ internal sealed class BatchRomBuilderView : UserControl
         fields.Children.Add(warning);
         _summary.Text="Revisa la ruta del template y genera una vista previa antes de construir.";
         if(!_engine.BackendAvailable)_progress.Text=
-            "El ejecutor original no está empaquetado. El botón Construir solo se habilitará al incluir LegacyBatch.";
+            "El ejecutor original no está empaquetado. El botón Construir solo se habilitará al incluir pk3DS.WinForms.exe.";
     }
     private ProgressBar NewBar()=>new()
     {

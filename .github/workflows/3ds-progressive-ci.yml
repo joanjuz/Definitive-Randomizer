@@ -74,7 +74,7 @@ jobs:
       - name: Compilar 3DS Progressive
         run: dotnet build .\3DS.Progressive.App\3DS.Progressive.App.csproj -c Release -r win-x64 --no-restore '-bl:validation-logs/build-app-{}.binlog'
       # Tests has a custom executable runner; dotnet test would not run these checks.
-      # Keep apphosts enabled: Global/Batch verifies the LegacyBatch executable layout.
+      # Keep apphosts enabled: Global/Batch runs the original engine beside the app.
       - name: Compilar runner WPF y dependencias WinForms
         run: dotnet build .\3DS.Progressive.Tests\3DS.Progressive.Tests.csproj -c Release -p:UseAppHost=true '-bl:validation-logs/build-tests-{}.binlog'
       - name: Regresiones visuales y de integracion fuera de pantalla
@@ -239,14 +239,14 @@ jobs:
         run: .\3DS.Progressive.App\Tools\Mobipeg\Preparar-Mobipeg.ps1
       - name: Publicar version preliminar autocontenida
         run: dotnet publish .\3DS.Progressive.App\3DS.Progressive.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o .\preview-output '-bl:validation-logs/publish-app-{}.binlog'
-      - name: Publicar motor original Gen7 para Batch ROM Builder
+      # The original engine is published beside the app and shares its runtime: a second copy must never come back.
+      - name: Verificar motor original y plantillas compartidas
+        shell: pwsh
         run: |
-          dotnet publish .\pk3DS.WinForms\pk3DS.WinForms.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o .\preview-output\LegacyBatch '-bl:validation-logs/publish-legacy-{}.binlog'
-          New-Item -ItemType Directory -Force .\preview-output\LegacyBatch\custom_balance_templates | Out-Null
-          Copy-Item .\custom_balance_templates\moves_gen*.csv .\preview-output\LegacyBatch\custom_balance_templates\
-          Copy-Item .\custom_balance_templates\evolutions_gen*.csv .\preview-output\LegacyBatch\custom_balance_templates\
-          Copy-Item .\custom_balance_templates\pokemon_stats_gen7.csv .\preview-output\LegacyBatch\custom_balance_templates\
-          Copy-Item .\preview-output\LegacyBatch\custom_balance_templates\* .\preview-output\custom_balance_templates\ -Force
+          foreach ($file in 'pk3DS.WinForms.exe','pk3DS.WinForms.dll','pk3DS.WinForms.deps.json','pk3DS.WinForms.runtimeconfig.json') {
+            if (!(Test-Path ".\preview-output\$file")) { throw "Packaged preview must contain $file" }
+          }
+          if (Test-Path .\preview-output\LegacyBatch) { throw 'The original engine must share the runtime of the app' }
           Copy-Item .\pk3DS.WinForms\Templates\field_items.txt .\preview-output\custom_balance_templates\field_items.txt
           if (!(Test-Path .\preview-output\custom_balance_templates\field_items.txt)) {
             throw 'Packaged preview must contain field_items.txt at the shared root'

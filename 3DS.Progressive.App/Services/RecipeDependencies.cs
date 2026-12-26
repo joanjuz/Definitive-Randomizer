@@ -13,7 +13,7 @@ namespace ThreeDS.Progressive.Services;
 internal static class RecipeDependencies
 {
     internal static IEnumerable<string> Folders(GlobalTemplateDocument document,string? projectRoot)=>
-        new[]{Path.GetDirectoryName(document.SourcePath)??"",AppContext.BaseDirectory,Path.GetDirectoryName(BatchRomExecution.RunnerPath)!,projectRoot??""}
+        new[]{Path.GetDirectoryName(document.SourcePath)??"",AppContext.BaseDirectory,projectRoot??""}
         .Where(r=>r.Length>0).SelectMany(root=>new[]{root,Path.Combine(root,"custom_balance_templates"),Path.Combine(root,"Templates")});
 
     internal static byte[]? Embedded(JsonObject asset)
@@ -86,7 +86,8 @@ internal static class RecipeDependencies
         foreach(string folder in new[]{"custom_balance_templates","Templates"})
         {
             string target=Path.Combine(root,folder);Directory.CreateDirectory(target);
-            foreach(string sourceFolder in new[]{Path.Combine(Path.GetDirectoryName(BatchRomExecution.RunnerPath)!,folder),Path.Combine(AppContext.BaseDirectory,folder)}.Where(Directory.Exists))
+            string sourceFolder=Path.Combine(AppContext.BaseDirectory,folder);
+            if(Directory.Exists(sourceFolder))
                 foreach(string file in Directory.EnumerateFiles(sourceFolder))File.Copy(file,Path.Combine(target,Path.GetFileName(file)),true);
         }
         if(document.Section("Assets") is not JsonArray assets)return;

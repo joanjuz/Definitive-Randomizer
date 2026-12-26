@@ -160,7 +160,7 @@ internal sealed class ProfileMoveRelearnerExecutor:ProfileGameplayExecutor
     protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
         if(!session.GameConfiguration.USUM)return "El recordador nativo solo existe en Ultra Sol y Ultra Luna.";
-        if(!File.Exists(Service(session).RunnerPath))return "Falta el motor original del recordador (LegacyBatch/pk3DS.WinForms.exe).";
+        if(!File.Exists(Service(session).RunnerPath))return "Falta el motor original del recordador (pk3DS.WinForms.exe).";
         string story=Path.GetFileName(Story(session));
         // The names the service records: the story text bank and ExeFS code, under either of its names (one resource).
         return Names(Str(Parameters(op)["ModifiedFiles"])).FirstOrDefault(n=>!n.Equals(story,StringComparison.OrdinalIgnoreCase)&&!ProjectFileNames.IsCode(n)) is {} other?

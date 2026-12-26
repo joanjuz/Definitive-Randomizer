@@ -29,7 +29,7 @@ internal sealed class GameUsumRelearnerService(GameProjectSession project,string
         cancellation.ThrowIfCancellationRequested();
         if(!Supported)throw new NotSupportedException("USUM Relearner solo admite Ultra Sun y Ultra Moon.");
         if(!File.Exists(RunnerPath))
-            throw new FileNotFoundException("Falta LegacyBatch/pk3DS.WinForms.exe.",RunnerPath);
+            throw new FileNotFoundException("Falta pk3DS.WinForms.exe.",RunnerPath);
         string stage=Path.Combine(Path.GetTempPath(),"progressive-relearner-"+Guid.NewGuid().ToString("N"));
         string request=Path.Combine(Path.GetTempPath(),"progressive-relearner-job-"+Guid.NewGuid().ToString("N")+".json");
         string root=Path.GetFullPath(project.ProjectRoot);

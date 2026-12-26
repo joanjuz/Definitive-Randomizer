@@ -10,7 +10,7 @@
     <AssemblyName>3DS.Progressive</AssemblyName>
     <Product>Definitive Randomizer</Product>
     <Title>Definitive Randomizer</Title>
-    <Version>1.1.0-preview.11</Version>
+    <Version>1.1.0-preview.12</Version>
     <RootNamespace>ThreeDS.Progressive</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
@@ -51,14 +51,8 @@
     <LegacyBatchOutput Condition="'$(RuntimeIdentifier)' != '' and '$(AppendRuntimeIdentifierToOutputPath)' != 'false'">$(LegacyBatchOutput)\$(RuntimeIdentifier)</LegacyBatchOutput>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="$(LegacyBatchOutput)\pk3DS.WinForms.exe" Condition="'$(UseAppHost)' != 'false'" Link="LegacyBatch\pk3DS.WinForms.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="$(LegacyBatchOutput)\pk3DS.WinForms.dll;$(LegacyBatchOutput)\pk3DS.Core.dll;$(LegacyBatchOutput)\pk3DS.WinForms.deps.json;$(LegacyBatchOutput)\pk3DS.WinForms.runtimeconfig.json"
-      Link="LegacyBatch\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="..\custom_balance_templates\*.csv;..\custom_balance_templates\*.json"
-      Link="LegacyBatch\custom_balance_templates\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="..\pk3DS.WinForms\Templates\trainer_*.txt"
-      Link="LegacyBatch\Templates\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="..\pk3DS.WinForms\catch_zone_patches\*.json"
-      Link="LegacyBatch\catch_zone_patches\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The original engine runs beside the app and shares its .NET runtime, Core and templates. The project reference already
+         brings its apphost, deps.json and runtimeconfig.json; ReferenceOutputAssembly=false leaves out only the assembly. -->
+    <Content Include="$(LegacyBatchOutput)\pk3DS.WinForms.dll" Link="pk3DS.WinForms.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

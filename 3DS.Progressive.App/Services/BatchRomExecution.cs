@@ -65,9 +65,9 @@ internal sealed class BatchRomExecution
     {"xy.persistent-items","xy.nature-mints.install","xy.nature-mints.icons.install","xy.player-level-caps","manual-edits.apply",RecipeSequence.Marker,"rng.seed","moves.balance","moves.randomize","moves.metronome","personal.randomize","personal.modify-all","pokemon-stats.apply",
      "evolutions.randomize","evolutions.every-level","evolutions.remove-trade","evolutions.normalize","level-up-moves.randomize","level-up-moves.metronome","egg-moves.randomize","trades.accept-any","trades.randomize-offers","trainers.randomize","static-encounters.randomize","static-encounters.modify-levels","starters.randomize","tms.randomize","field-items.randomize","marts.randomize","marts.add-rare-candies","marts.add-ev-items","marts.ban-ability-capsule","items.fix-economy","pickup.randomize","wild-encounters.randomize","wild-encounters.modify-levels","wild-encounters.scale-levels","tms.sanity","tms.follow-evolutions","catchzones.enable","shiny-rate.apply","move-tutors.randomize","move-tutors.sanity","move-tutors.follow-evolutions"};
     private readonly string _game;
-    internal static string RunnerPath=>Path.Combine(AppContext.BaseDirectory,
-        "LegacyBatch","pk3DS.WinForms.exe");
-    internal bool BackendAvailable=>File.Exists(RunnerPath);
+    /// <summary>The original engine, beside the app: both use the same .NET runtime, Core and templates.</summary>
+    internal static string RunnerPath=>Path.Combine(AppContext.BaseDirectory,"pk3DS.WinForms.exe");
+    internal bool BackendAvailable=>File.Exists(RunnerPath)&&File.Exists(Path.ChangeExtension(RunnerPath,".dll"));
     internal BatchRomExecution(GameProjectSession project)
     {
         _project=project;
@@ -115,7 +115,6 @@ internal sealed class BatchRomExecution
         }
         var dirs=new[]{AppContext.BaseDirectory,
             Path.Combine(AppContext.BaseDirectory,"custom_balance_templates"),
-            Path.Combine(Path.GetDirectoryName(RunnerPath)??"","custom_balance_templates"),
             Path.GetDirectoryName(options.TemplatePath)??""};
         var assetDirs=_project.GameConfiguration.XY?dirs.Prepend(Path.Combine(Path.GetDirectoryName(options.TemplatePath)??"","custom_balance_templates")):dirs;
         var warnings=template.CheckAssets(assetDirs).ToList();

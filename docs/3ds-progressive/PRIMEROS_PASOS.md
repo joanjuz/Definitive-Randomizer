@@ -12,7 +12,7 @@ Guía breve para quien usa la aplicación WPF por primera vez. Describe el flujo
 
 1. Descarga el ZIP desde [Releases](https://github.com/joanjuz/Definitive-Randomizer/releases) y, si quieres, comprueba su SHA-256 con el archivo `SHA256SUMS.txt` que acompaña a la publicación.
 2. **Extrae el ZIP completo en una carpeta nueva.** No lo ejecutes desde dentro del ZIP ni lo copies sobre una versión anterior.
-3. Abre `DefinitiveRandomizer.exe`. Mantén juntas las demás DLL y las carpetas `LegacyBatch`, `Tools`, `Templates`, `custom_balance_templates` y `catch_zone_patches`: la aplicación las necesita.
+3. Abre `DefinitiveRandomizer.exe`. Mantén juntas los demás archivos y las carpetas `Tools`, `Templates`, `custom_balance_templates` y `catch_zone_patches`: la aplicación las necesita.
 4. Si actualizas, extrae en otra carpeta y copia después tus recetas personales.
 
 Los ejecutables **no tienen firma digital**. Windows o SmartScreen pueden avisar de «editor desconocido». Comprueba que descargaste el ZIP de este repositorio y que su SHA-256 coincide; no desactives las protecciones de Windows.
