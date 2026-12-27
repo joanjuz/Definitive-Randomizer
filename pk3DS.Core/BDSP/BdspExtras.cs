@@ -10,7 +10,7 @@ namespace pk3DS.Core.BDSP;
 /// <summary>What the player gets from changes that need code of their own in the program of the game; nothing of it is in the tables.</summary>
 public sealed record BdspExtras
 {
-    /// <summary>A repellent lasts until another one is used, which turns it off and is not spent.</summary>
+    /// <summary>One more object, sold in every Pokémon shop: a repellent that is turned on and off and is not used up.</summary>
     public bool EndlessRepel { get; init; }
     /// <summary>Nine levels separated by commas: until each of the eight badges, and until the League is won. Empty: no caps.</summary>
     public string LevelCaps { get; init; } = "";
@@ -21,6 +21,8 @@ public sealed record BdspExtras
     /// <summary>Two more options in the menu of a Pokémon of the team.</summary>
     public bool RememberMoves { get; init; }
     public bool RenameInMenu { get; init; }
+    /// <summary>Affection does nothing in a battle: no more experience, critical hits, dodging, enduring, cures or messages. Friendship itself does not change.</summary>
+    public bool NoAffection { get; init; }
 
     public const int CapCount = 9, MostRolls = 1024;
     /// <summary>One Pokémon in how many is shiny with these rolls, each of them one in 4096.</summary>
@@ -41,7 +43,7 @@ public sealed record BdspExtras
 internal static class BdspOwnCode
 {
     /// <summary>Lists of place, original word and new word. The table of caps and the first word of each menu option depend on what is chosen.</summary>
-    private sealed record Code(uint[][] Repel, uint[][] Caps, uint[][] Menu, uint[][] Candy, int CapTable, uint[] NoMoves, uint[] NoName, uint[][] Rolls);
+    private sealed record Code(uint[][] Repel, uint[][] Caps, uint[][] Menu, uint[][] Candy, int CapTable, uint[] NoMoves, uint[] NoName, uint[][] Rolls, uint[][] Affection);
     private static readonly Lazy<Dictionary<string, Code>> All = new(() =>
     {
         using var s = typeof(BdspOwnCode).Assembly.GetManifestResourceStream("pk3DS.Core.BDSP.Code.json")!;
@@ -62,6 +64,8 @@ internal static class BdspOwnCode
             words.AddRange(Menu(code, extras.RememberMoves, extras.RenameInMenu));
         if (extras.ShinyRolls > 1)
             words.AddRange(Rolls(code, extras.ShinyRolls));
+        if (extras.NoAffection)
+            words.AddRange(New(code.Affection));
         return words;
     }
     private static IEnumerable<(int Place, uint Word)> New(uint[][] list) => list.Select(w => ((int)w[0], w[2]));
@@ -96,7 +100,7 @@ internal static class BdspOwnCode
             foreach (uint[] p in places)
                 words.Remove((int)p[0]);
             extras = new() { EndlessRepel = extras.EndlessRepel || made.EndlessRepel, EndlessCandy = extras.EndlessCandy || made.EndlessCandy, LevelCaps = extras.LevelCaps + made.LevelCaps, ShinyRolls = extras.ShinyRolls + made.ShinyRolls,
-                RememberMoves = extras.RememberMoves || made.RememberMoves, RenameInMenu = extras.RenameInMenu || made.RenameInMenu };
+                RememberMoves = extras.RememberMoves || made.RememberMoves, RenameInMenu = extras.RenameInMenu || made.RenameInMenu, NoAffection = extras.NoAffection || made.NoAffection };
             return true;
         }
         BdspExtras? Caps()
@@ -107,7 +111,7 @@ internal static class BdspOwnCode
             string text = string.Join(',', table.Take(BdspExtras.CapCount));
             try { _ = BdspExtras.Caps(text); return new() { LevelCaps = text }; } catch (ArgumentException) { return null; }
         }
-        bool ok = One(code.Repel, () => new() { EndlessRepel = true }) && One(code.Candy, () => new() { EndlessCandy = true }) && One(code.Caps, Caps)
+        bool ok = One(code.Repel, () => new() { EndlessRepel = true }) && One(code.Candy, () => new() { EndlessCandy = true }) && One(code.Affection, () => new() { NoAffection = true }) && One(code.Caps, Caps)
             && One(code.Menu, () => (At(code.NoMoves[0]) != code.NoMoves[1], At(code.NoName[0]) != code.NoName[1]) is var (moves, name) && (moves || name) ? new() { RememberMoves = moves, RenameInMenu = name } : null)
             && One(code.Rolls, () => (int)(At(code.Rolls[3][0]) >> 10 & 0xFFF) is >= 2 and <= BdspExtras.MostRolls and var rolls ? new() { ShinyRolls = rolls } : null);
         found = extras;
@@ -117,7 +121,7 @@ internal static class BdspOwnCode
     internal static bool Matches(BdspGame game, Func<int, uint> word)
     {
         var code = All.Value[game.Key];
-        return code.Repel.Concat(code.Caps).Concat(code.Menu).Concat(code.Candy).Concat(code.Rolls).All(w => word((int)w[0]) == w[1]);
+        return code.Repel.Concat(code.Caps).Concat(code.Menu).Concat(code.Candy).Concat(code.Rolls).Concat(code.Affection).All(w => word((int)w[0]) == w[1]);
     }
 
     // ---- texts ---------------------------------------------------------------------------------------------------------------------------
@@ -159,11 +163,12 @@ internal static class BdspOwnCode
         }
     }
 
-    // ---- the endless candy -----------------------------------------------------------------------------------------------------------------
-    /// <summary>The Candy Jar: the game has its row and its name, but never gives it.</summary>
-    internal const int Jar = 124, JarPrice = 10;
-    internal const string JarName = "Caramelo Infinito";
-    // Important (it cannot be sold); not to be held, and valid, which the jar is not.
+    // ---- the endless candy and the endless repellent -----------------------------------------------------------------------------------------
+    /// <summary>The Candy Jar and the pocket for power-ups: the game has their rows and names, but never gives them.</summary>
+    internal const int Jar = 124, Spray = 125, OwnPrice = 10;
+    internal const string JarName = "Caramelo Infinito", SprayName = "Repelente Infinito";
+    private const int MaxRepel = 77;
+    // Important (it cannot be sold); not to be held, and valid, which the rows of the game are not.
     private const int CannotSell = 1 << 1, CanHold = 1 << 6;
     private static readonly Dictionary<string, (string One, string Many, string[] Says)> Candy = new()
     {
@@ -179,28 +184,60 @@ internal static class BdspOwnCode
         ["trad_chinese"] = ("無限糖果", "無限糖果", ["無論使用多少次都不會用完的糖果。", "餵給寶可夢後，", "能讓１隻寶可夢的等級提高１級。"]),
     };
 
+    private static readonly Dictionary<string, (string One, string Many, string[] Says)> Repellent = new()
+    {
+        ["english"] = ("Endless Repel", "Endless Repels", ["Keeps weak wild Pokémon away until it is used", "again, which turns it off. It never runs out."]),
+        ["french"] = ("Repousse Infini", "Repousses Infinis", ["Éloigne les Pokémon sauvages faibles jusqu’à ce", "qu’on l’utilise à nouveau. Il ne s’épuise jamais."]),
+        ["german"] = ("Endlosschutz", "Endlosschutz", ["Hält schwache wilde Pokémon fern, bis man ihn", "erneut einsetzt. Er geht niemals zur Neige."]),
+        ["italian"] = ("Repellente infinito", "Repellenti infiniti", ["Tiene lontani i Pokémon selvatici deboli finché", "non lo si usa di nuovo. Non finisce mai."]),
+        ["spanish"] = (SprayName, "Repelentes Infinitos", ["Evita encuentros con Pokémon salvajes débiles.", "Úsalo otra vez para apagarlo. Nunca se gasta."]),
+        ["jpn"] = ("なくならないスプレー", "なくならないスプレー", ["なんど　つかっても　なくならない　スプレー。", "よわい　やせいの　ポケモンが　でなくなる。", "もういちど　つかうと　とまる。"]),
+        ["jpn_kanji"] = ("なくならないスプレー", "なくならないスプレー", ["何度　使っても　なくならない　スプレー。", "弱い　野生の　ポケモンが　出なくなる。", "もう一度　使うと　止まる。"]),
+        ["korean"] = ("무한스프레이", "무한스프레이", ["아무리 써도 없어지지 않는 스프레이.", "약한 야생 포켓몬이 나오지 않게 된다.", "다시 사용하면 꺼진다."]),
+        ["simp_chinese"] = ("无限喷雾", "无限喷雾", ["无论使用多少次都不会用完的喷雾。", "弱小的野生宝可梦将不会出现。", "再次使用后，效果就会消失。"]),
+        ["trad_chinese"] = ("無限噴霧", "無限噴霧", ["無論使用多少次都不會用完的噴霧。", "弱小的野生寶可夢將不會出現。", "再次使用後，效果就會消失。"]),
+    };
+
     /// <summary>The jar works as a Rare Candy, with its picture, and every Pokémon shop sells it.</summary>
-    internal static void AddCandy(BdspTables tables)
+    internal static void AddCandy(BdspTables tables) => AddItem(tables, BdspData.RareCandy, Jar, Candy);
+
+    /// <summary>The same with a Max Repel, and the text of the Bag when it is turned off, with the name that the new code asks for.</summary>
+    internal static void AddRepel(BdspTables tables)
+    {
+        AddItem(tables, MaxRepel, Spray, Repellent);
+        foreach (string language in BdspProject.Languages)
+        {
+            var labels = tables.Table(TextFile(language), language + "_ss_bag")["labelDataArray"];
+            if (labels.Items.Any(l => l["labelName"].Text == OffLabel))
+                continue;
+            var made = tables.Peek(TextFile(language), language + "_dp_scenario3")["labelDataArray"].Items.Single(l => l["labelName"].Text == "91-msg_spray_01").Clone();
+            (made["labelIndex"].Int, made["arrayIndex"].Int, made["labelName"].Text) = (labels.Count, labels.Count, OffLabel);
+            labels.Items.Add(made);
+        }
+    }
+    private const string OffLabel = "DP_menu_msg2_2255_01";
+
+    private static void AddItem(BdspTables tables, int like, int item, Dictionary<string, (string One, string Many, string[] Says)> texts)
     {
         var items = tables.Table(BdspProject.Personal, "ItemTable")["Item"];
-        var made = items[BdspData.RareCandy].Clone();
-        (made["no"].Int, made["price"].Int, made["flags0"].Int) = (Jar, JarPrice, (made["flags0"].Int | CannotSell) & ~CanHold);
-        items.Items[Jar] = made;
+        var made = items[like].Clone();
+        (made["no"].Int, made["price"].Int, made["flags0"].Int) = (item, OwnPrice, (made["flags0"].Int | CannotSell) & ~CanHold);
+        items.Items[item] = made;
         var shop = tables.Table(BdspProject.Masterdatas, "ShopTable")["FS"];
         var row = shop[0].Clone();
-        (row["ItemNo"].Int, row["BadgeNum"].Int, row["ZoneID"].Int) = (Jar, 0, -1);
+        (row["ItemNo"].Int, row["BadgeNum"].Int, row["ZoneID"].Int) = (item, 0, -1);
         shop.Items.Add(row);
-        foreach (var (language, (one, many, says)) in Candy)
+        foreach (var (language, (one, many, says)) in texts)
         {
             foreach (string form in new[] { "", "_acc", "_classified", "_acc_classified", "_plural", "_plural_classified" })
                 Write("ss_itemname" + form, "ITEMNAME_", [form.StartsWith("_plural", StringComparison.Ordinal) ? many : one]);
             Write("ss_iteminfo", "ITEMINFO_", says);
 
-            // The gender and the size of the letters are those of the Rare Candy.
+            // The gender and the size of the letters are those of the object it is like.
             void Write(string table, string label, string[] lines)
             {
                 var rows = tables.Table(TextFile(language), language + "_" + table)["labelDataArray"].Items;
-                var (from, to) = (rows.Single(l => l["labelName"].Text == label + "050"), rows.FindIndex(l => l["labelName"].Text == label + Jar));
+                var (from, to) = (rows.Single(l => l["labelName"].Text == label + like.ToString("000")), rows.FindIndex(l => l["labelName"].Text == label + item));
                 var text = from.Clone();
                 (text["labelIndex"].Int, text["arrayIndex"].Int, text["labelName"].Text) = (rows[to]["labelIndex"].Int, rows[to]["arrayIndex"].Int, rows[to]["labelName"].Text);
                 var words = text["wordDataArray"];
@@ -219,16 +256,4 @@ internal static class BdspOwnCode
         }
     }
     private static float Width(string text) => text.Sum(c => c < 0x2000 ? 14.5f : 31f);
-
-    /// <summary>With a repellent active, the Bag says that it wore off instead of that another one cannot be used.</summary>
-    internal static void RepelText(BdspTables tables)
-    {
-        foreach (string language in BdspProject.Languages)
-        {
-            var off = tables.Peek(TextFile(language), language + "_dp_scenario3")["labelDataArray"].Items.Single(l => l["labelName"].Text == "91-msg_spray_01");
-            var row = tables.Table(TextFile(language), language + "_ss_bag")["labelDataArray"].Items.Single(l => l["labelName"].Text == "SS_bag_111");
-            foreach (string field in new[] { "attributeValueArray", "tagDataArray", "wordDataArray" })
-                row[field].CopyItems(off[field]);
-        }
-    }
 }

@@ -53,7 +53,7 @@ public sealed record NdsTweakOptions
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TradeAnyPokemon { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only: held items that are used up or lost come back after the battle.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PersistentItems { get; init; }
-    /// <summary>Brilliant Diamond and Shining Pearl only, all of them with code of their own (see <c>BdspExtras</c>).</summary>
+    /// <summary>Brilliant Diamond and Shining Pearl only, all of them with code of their own (see <c>BdspExtras</c>). One more object: a repellent that is turned on and off and is not used up.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EndlessRepel { get; init; }
     /// <summary>One more object: a candy that raises one level and is not used up.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EndlessCandy { get; init; }
@@ -63,7 +63,9 @@ public sealed record NdsTweakOptions
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ShinyRolls { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RememberMoves { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RenameInMenu { get; init; }
-    [JsonIgnore] internal bool NeedsSwitchCode => EndlessRepel || EndlessCandy || !string.IsNullOrEmpty(PlayerLevelCaps) || ShinyRolls != 0 || RememberMoves || RenameInMenu;
+    /// <summary>Affection does nothing in a battle.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoAffection { get; init; }
+    [JsonIgnore] internal bool NeedsSwitchCode => EndlessRepel || EndlessCandy || !string.IsNullOrEmpty(PlayerLevelCaps) || ShinyRolls != 0 || RememberMoves || RenameInMenu || NoAffection;
     [JsonIgnore] public bool NeedsSeed => RandomPickupItems || InverseImmunities || TypeChart > NdsTypeChartMode.Inverse;
     public uint Seed { get; init; }
 }
@@ -352,7 +354,7 @@ public static class NdsTweaks
 
     private const string TradesOnly = "Los juegos de DS no tienen el ajuste de intercambios con cualquier Pokémon.";
     private const string ItemsOnly = "Los juegos de DS no tienen el ajuste de objetos persistentes.";
-    private const string SwitchOnly = "El repelente sin límite, el Caramelo Infinito, los topes de nivel, los shiny y el menú del equipo solo existen en Diamante Brillante y Perla Reluciente.";
+    private const string SwitchOnly = "El Repelente Infinito, el Caramelo Infinito, los topes de nivel, los shiny, el menú del equipo y quitar el afecto solo existen en Diamante Brillante y Perla Reluciente.";
 
     /// <summary>Black, White and White 2: tweaks in overlays only (their ARM9 is DSi and never modified).</summary>
     public static Gen5RandomizerResult Apply(Gen5Data data, NdsTweakOptions options)

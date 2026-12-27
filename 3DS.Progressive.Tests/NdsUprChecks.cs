@@ -189,7 +189,7 @@ internal static class NdsUprChecks
         var current=game.Chart();game.Tweak(new(){TypeChart=NdsTypeChartMode.Inverse,InverseImmunities=true,Seed=4});check(Count(game.Chart(),0)==7&&Same(game.Chart(),current.With(NdsTypeChartMode.Inverse,4,true)),T("ChartInverse"));
         bool g4=game.Gen4,rotom=game.Kind is not null and not Gen4Kind.DiamondPearl;
         var all=new NdsTweakOptions{ReusableTms=g4,ForgettableHms=g4,FasterBars=g4,LowerCaseNames=g4,RotomTypes=rotom,FastEggHatching=true,NoEvYields=true,BalancedPrices=true,CheapRareCandy=true,NoFreeLuckyEgg=!g4};
-        foreach(var other in new NdsTweakOptions[]{new(){EndlessRepel=true},new(){EndlessCandy=true},new(){PlayerLevelCaps="16,30,38,46,54,58,65,81,100"},new(){ShinyRolls=8},new(){RememberMoves=true},new(){RenameInMenu=true}})
+        foreach(var other in new NdsTweakOptions[]{new(){EndlessRepel=true},new(){EndlessCandy=true},new(){PlayerLevelCaps="16,30,38,46,54,58,65,81,100"},new(){ShinyRolls=8},new(){RememberMoves=true},new(){RenameInMenu=true},new(){NoAffection=true}})
             try{game.Tweak(other);check(false,T("SwitchOnlyTweaksAreRefused"));}catch(ArgumentException){}
         check(true,T("SwitchOnlyTweaksAreRefused"));
         var made=game.Tweak(all);foreach(var c in made.Changes.Where(c=>c.Location.StartsWith("Ajustes",StringComparison.Ordinal)))Console.WriteLine($"  {c.Location}: {c.Field} {c.Before} → {c.After}");

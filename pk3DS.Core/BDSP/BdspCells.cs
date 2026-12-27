@@ -200,6 +200,38 @@ public sealed partial class BdspData
         }
     }
 
+    // How often each species appears in a hideaway at each of the six moments of the story, by the moment it is first there.
+    private static readonly int[][] HideawayWeights = [[50, 40, 35, 30, 30, 10], [0, 50, 40, 35, 30, 10], [0, 0, 50, 40, 35, 10], [0, 0, 0, 50, 40, 10], [0, 0, 0, 0, 50, 10], [0, 0, 0, 0, 0, 15]];
+
+    /// <summary>The game draws a hideaway with a weight of each species, and most of them have none: a species that is new there gets the one of its moment.</summary>
+    /// <remarks>Without it the game takes always the last of the candidates. What already has a weight keeps it.</remarks>
+    private void WeighHideaways(BdspTables t)
+    {
+        var first = new Dictionary<int, int>();
+        var moved = new HashSet<int>();
+        foreach (string asset in _t.Assets(U).Where(a => a.StartsWith("UgEncount_", StringComparison.Ordinal)))
+        {
+            var (now, was) = (t.Table(U, asset)["table"].Items, Original._t.Peek(U, asset)["table"].Items);
+            for (int i = 0; i < now.Count; i++)
+            {
+                int species = now[i]["monsno"].Int, moment = now[i]["zukanflag"].Int;
+                if (species <= 0 || moment is < 1 or > 6)
+                    continue;
+                first[species] = Math.Min(first.GetValueOrDefault(species, 6), moment);
+                if (i >= was.Count || was[i]["monsno"].Int != species)
+                    moved.Add(species);
+            }
+        }
+        foreach (var row in t.Table(U, "UgPokemonData")["table"].Items.Where(x => moved.Contains(x["monsno"].Int)))
+        {
+            int from = first[row["monsno"].Int] - 1;
+            var weights = row["flagrate"].Items;
+            for (int i = from; i < weights.Count && i < 6; i++)
+                if (weights[i].Int == 0)
+                    weights[i].Int = HideawayWeights[from][i];
+        }
+    }
+
     /// <summary>Copies, defaults and checks that a manual edit brings with it.</summary>
     private void Follow(NdsSection section, BdspTables t, IReadOnlyDictionary<string, int> edits, IReadOnlyDictionary<string, Location> cells)
     {
@@ -251,6 +283,10 @@ public sealed partial class BdspData
                 }
                 break;
             }
+            case NdsSection.Encounters:
+                if (edits.Keys.Any(k => cells[k].Cell.Entry >= Hideaway))
+                    WeighHideaways(t);
+                break;
             case NdsSection.Pokemon:
             {
                 var rows = t.Table(P, "PersonalTable")["Personal"];
@@ -432,7 +468,7 @@ public sealed partial class BdspData
                 var levels = table(U, "UgEncountLevel")["Data"].Items;
                 for (int i = 0; i < levels.Count; i++)
                 {
-                    string group = "Subsuelo con " + i + (i == 1 ? " medalla" : " medallas");
+                    string group = i == 0 ? "Subsuelo con 0 o 1 medallas" : i == levels.Count - 1 ? "Subsuelo tras completar la historia" : $"Subsuelo con {i + 1} medallas";
                     yield return At(new(UndergroundLevels, "Subsuelo · niveles", group, "nivel mínimo", $"T{i}.S0.MinLevel", levels[i]["MinLv"].Int, 1, 100, NdsValueKind.Number), levels[i]["MinLv"]);
                     yield return At(new(UndergroundLevels, "Subsuelo · niveles", group, "nivel máximo", $"T{i}.S0.MaxLevel", levels[i]["MaxLv"].Int, 1, 100, NdsValueKind.Number), levels[i]["MaxLv"]);
                 }

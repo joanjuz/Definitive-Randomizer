@@ -25,7 +25,7 @@ La carpeta lleva `cambios.txt` (todo lo que cambió) y `receta-bdsp.json`, que s
 
 - **Editar y randomizar** Pokémon, movimientos, Level Up, evoluciones, MT, compatibilidad de MT/MO, movimientos huevo, entrenadores, encuentros (con Poké Radar, miel, Jardín Trofeo, Gran Pantano y Subsuelo), combates fijos, regalos y huevos, iniciales, intercambios, objetos del suelo y ocultos, y tiendas.
 - **Entrenadores:** además de lo de DS, naturaleza, IV y EV de cada Pokémon.
-- **Ajustes:** captura fácil, eclosión rápida, sin EV al ganar, precios equilibrados, Caramelo Raro barato, intercambios que aceptan cualquier Pokémon, objetos persistentes, repelente sin límite, Caramelo Infinito, topes de nivel por medalla, probabilidad de shiny, y recordar movimientos y cambiar el mote desde el menú del equipo.
+- **Ajustes:** captura fácil, eclosión rápida, sin EV al ganar, precios equilibrados, Caramelo Raro barato, intercambios que aceptan cualquier Pokémon, objetos persistentes, Repelente Infinito, Caramelo Infinito, topes de nivel por medalla, probabilidad de shiny, y recordar movimientos y cambiar el mote desde el menú del equipo, y quitar la mecánica de afecto.
 - **Perfiles** compartidos por los dos juegos, Global Template y Batch de 1 a 20 mods.
 - **Perfiles oficiales** OF-01 a OF-08, con los niveles según la historia.
 - **Crear un perfil desde un mod** ya hecho, con copia fiel o con la misma estructura.
@@ -38,9 +38,10 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 - En los combates fijos, el modelo del mapa es el original. El combate y el grito son los del nuevo.
 - Con «Intercambios: aceptar cualquier Pokémon», los cuatro personajes aceptan cualquiera que no sea un huevo; el diálogo sigue nombrando el suyo. El ajuste cambia la ventana, el guion y una comprobación del programa (`exefs`). **Copia siempre `exefs` junto a `romfs`:** sin él, el juego se detiene al entregar otra especie.
 - Con «Objetos persistentes», los objetos equipados que se gastan, se lanzan o te quitan vuelven al terminar el combate. El juego ya devolvía los que no se gastan, solo contra entrenadores; el ajuste cambia esa rutina (`exefs`, 11 instrucciones medidas en cada juego). Contra un entrenador vuelve siempre lo que llevabas; contra un salvaje, solo si el Pokémon acaba sin objeto, para que conserves lo robado o cambiado. No afecta a la Torre Batalla ni a los combates en línea. Si capturas al salvaje que te robó el objeto, te quedas con los dos.
-- **Repelente sin límite:** dura hasta que usas otro repelente, que lo apaga y no se gasta.
+- **Repelente Infinito:** objeto nuevo, a la venta en todas las tiendas Pokémon por 10 ₽. Se enciende al usarlo y se apaga al volver a usarlo; no se gasta ni se puede vender o equipar. Si había otro repelente activo, lo sustituye. Los repelentes normales no cambian. Ocupa el hueco del «Bolsillo Mejoras» (objeto 125), que el juego no entrega, usa el icono del Repelente Máximo y nunca entra en los sorteos. Apágalo antes de quitar el mod: sin él, el efecto duraría 32 767 pasos.
 - **Caramelo Infinito:** objeto nuevo, a la venta en todas las tiendas Pokémon por 10 ₽. Sube un nivel como el Caramelo Raro, no se gasta, respeta los topes y no se puede vender ni equipar. Ocupa el hueco del «Tarro de Caramelos» (objeto 124), que el juego no entrega, y usa el icono del Caramelo Raro. Nunca entra en los sorteos de objetos.
 - **Topes de nivel de tus Pokémon:** nueve números, uno hasta vencer a cada líder y el último hasta ganar la Liga; después no hay tope. En el tope no se gana experiencia, ni en combate ni al capturar. El Caramelo Raro no sube de nivel, pero sí sirve para evolucionar, como en el nivel 100. Un Pokémon capturado o recibido por encima del tope conserva su nivel.
+- **Sin afecto en combate:** quita la experiencia extra, los críticos, esquivar, aguantar con 1 PS, las curaciones y los mensajes que da una amistad alta. La amistad no cambia: las evoluciones y los movimientos que dependen de ella siguen igual. Son 2 instrucciones, en la comprobación por la que pasan todos esos efectos.
 - **Probabilidad de shiny:** se repite la tirada del juego (2 a 128 veces desde la ventana). Afecta a salvajes, Subsuelo, regalos, huevos y entrenadores. Los intercambios de la historia nunca son shiny.
 - **Menú del equipo:** «Recordar movimiento» solo aparece si hay algo que recordar; es gratis. «Cambiar mote» usa el teclado del Evaluador de Motes; vacío, recupera el nombre de la especie. No aparecen en los huevos ni en las cajas.
 - Estos ajustes necesitan `exefs`. Falta probarlos dentro del juego.
@@ -59,16 +60,17 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 
 - **Imagen de los iniciales (desactivada, `BdspStarterView.Written`; un mod antiguo que la tenga se sigue leyendo):** `Demo_Gosanke` carga tres modelos con la especie escrita en el código y guarda la elección como posición. El parche cambia 39 palabras: las tres especies, la lista de gritos y el final del método que muestra el modelo, reescrito para aplicar además la escala de menú (`PokemonInfo.StatusScale`). La cámara es fija y los modelos tienen tamaño real; sin esa escala, los grandes saldrían cortados.
 - **Niveles según la historia:** la cronología lleva `keepLevels`. Mientras el tope de un jefe no sea menor que su nivel original, ningún entrenador de su tramo baja del suyo.
+- **Guaridas del Subsuelo:** el juego sortea con un peso por especie y momento de la historia, y 287 especies no tienen ninguno. Las que llegan nuevas a una guarida reciben el peso de su momento; sin él salía siempre la última candidata.
 - **Lo que el juego guarda dos veces** cambia junto: tipos en el Subsuelo, formas con los mismos datos, descripciones de las MT, compatibilidad y copias por idioma de los intercambios, con la especie que piden el guion y la ventana.
 - **Errantes:** la especie de los dos está en 18 instrucciones de cada juego, medidas por separado. La historia avanza con banderas y no la mira, y tras un combate solo se actualiza el registro si fue contra uno de los dos. El parche es IPS32 y solo se aplica a la compilación indicada arriba.
-- **Código propio** (`BDSP/Code.json`): el repelente, los topes, el menú y el Caramelo Infinito necesitan instrucciones nuevas (13, 104, 257 y 4). Van en una tabla de depuración que el juego no ejecuta. La fuente, comentada, es `tools/bdsp-code/build.py`, con cada dirección medida por separado en los dos juegos. Los shiny solo cambian 4 instrucciones. Los nombres de las dos opciones se añaden al final de `ss_pokelist` y de la tabla `ContextMenu`.
+- **Código propio** (`BDSP/Code.json`): el Repelente Infinito, los topes, el menú y el Caramelo Infinito necesitan instrucciones nuevas (62, 104, 257 y 4). Van en una tabla de depuración que el juego no ejecuta. La fuente, comentada, es `tools/bdsp-code/build.py`, con cada dirección medida por separado en los dos juegos. Los shiny solo cambian 4 instrucciones. Los nombres de las dos opciones se añaden al final de `ss_pokelist` y de la tabla `ContextMenu`.
 - **Cronología** (`Story/BDSP.json`): la de Diamante y Perla, pasada a los entrenadores de estos juegos por nombre, clase y equipo.
 - Un solo motor: `BdspSession` y los juegos de DS comparten `NdsSession`, los editores, los perfiles, Batch y el análisis.
 
 ## Comprobaciones
 
 - `--bdsp-only` y `--bdsp-ui-only`: sintéticas, en el CI.
-- `--bdsp-probe <extracción> <carpeta> <parte>`: con la extracción real, en partes que se pueden lanzar a la vez. `cells`, edición de cada campo, deshacer, maletín y errantes; `extras`, repelente, Caramelo Infinito, topes, shiny y menú; `options`, cada opción por separado; `mod`, todo junto, exportado y releído; `profiles`, plan y Batch; `analysis`, perfil desde un mod.
+- `--bdsp-probe <extracción> <carpeta> <parte>`: con la extracción real, en partes que se pueden lanzar a la vez. `cells`, edición de cada campo, deshacer, maletín y errantes; `extras`, Repelente Infinito, Caramelo Infinito, topes, shiny y menú; `options`, cada opción por separado; `mod`, todo junto, exportado y releído; `profiles`, plan y Batch; `analysis`, perfil desde un mod.
 - `--bdsp-ui-probe`: la ventana real, sección por sección.
 - `--nds-official-real <extracción> <carpeta> [OF-xx,…]`: los perfiles oficiales.
 - Los mods generados también se abrieron con un lector independiente.
@@ -84,6 +86,6 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 7. Un regalo o huevo, y un intercambio.
 8. Una evolución que antes necesitaba intercambio.
 9. Mesprit en el Lago Veraz: se le oye el grito del Pokémon nuevo, y al encontrarlo después por la región es esa especie, se puede capturar y no vuelve a salir.
-10. Repelente: andar más pasos de los que dura, usar otro para apagarlo y ver que no se gasta.
+10. Repelente Infinito: encenderlo, andar más de 250 pasos, apagarlo y ver que no se gasta. Con uno normal activo, encender el infinito; con el infinito activo, el normal se rechaza.
 11. Tope: ganar combates al llegar a él, usar un Caramelo Raro y uno Infinito (se compra en la tienda y la cantidad no baja), y repetirlo tras la medalla siguiente.
 12. Menú del equipo: recordar un movimiento con hueco y con cuatro movimientos, cancelar en cada pantalla, y cambiar y vaciar el mote.

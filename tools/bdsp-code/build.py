@@ -14,6 +14,9 @@ FUNCTIONS = {
     'Merge': (0x18f8a40, 0x1d479a0),
     'IsUseSpray': (0x1aeb720, 0x1f540a0),
     'SetSpray': (0x1aeb7e0, 0x1f54160),
+    'SprayData': (0x2cf2840, 0x238dd50),
+    'SubItem': (0x1aea450, 0x1f52dd0),
+    'ItemId': (0x1ca61f0, 0x210eb70),
     'Remindable': (0x2047aa0, 0x2494730),
     'AddMove': (0x2047370, 0x2494000),
     'MoveIndex': (0x2045f30, 0x2492bc0),
@@ -36,6 +39,8 @@ FUNCTIONS = {
     'Action1': (0x253deb0, 0x28172f0),
 }
 SLOTS = {
+    'SprayBusy': (0x4bad2f8, 0x4bd39a0),      # the name of a text of the Bag: SS_bag_111
+    'SprayOff': (0x4b93598, 0x4bba260),       # DP_menu_msg2_2255_01, which the Bag does not have: ours is added to it
     'StateToken': (0x4c29e78, 0x4b99ff8),
     'State': (0x4c29e80, 0x4b9a000),
     'MovesToken': (0x4c2afe8, 0x4b9b328),
@@ -51,7 +56,11 @@ SLOTS = {
 }
 PLACES = {
     'SprayCount': (0x1aebad0, 0x1f54450),
+    'SprayKind': (0x1bde7f0, 0x2047170),
     'SprayUse': (0x1bde854, 0x20471d4),
+    'SpraySays': (0x1bde898, 0x2047218),
+    'SpraySet': (0x1bdf004, 0x2047984),
+    'SprayItem': (0x1bdf020, 0x20479a0),
     'RollStart': (0x2053990, 0x24a0620),
     'RollLoopA': (0x20539ec, 0x24a067c),
     'RollLoopB': (0x2053a00, 0x24a0690),
@@ -68,27 +77,78 @@ PLACES = {
     'TypedYes': (0x19aef24, 0x1e178a4),
     'TypedNo': (0x19aef4c, 0x1e178cc),
     'TypedEnd': (0x19aef9c, 0x1e1791c),
+    'Affection': (0x20378d0, 0x2484560),      # MainModule.IsFriendshipActive: everything affection does in a battle asks it first
     'Free': (0x1b2ad30, 0x1f936b0),
 }
 FREE_AT = 0x40000         # far from the start of that constructor
 MOVES, NAME = 112, 113    # the two new rows of the menu, after the 112 of the game
 ADR = 0x00ADD000
+REPEL = 125               # the Endless Repel: a pocket for power-ups that the game never gives
+MAX_REPEL, FOREVER = 77, 0x7FFF    # what is kept while it is on; no repellent of the game has that many steps, and the counter has a sign
 MAGIC = 0x7D52            # what tells our use of the keyboard from the one of the scripts
 
 # {F.x} is a function, {P.x} a place, {S.x:reg} loads the address kept in a slot of the game.
 CODE = {
-'Repel': ('SprayUse bl repel', """
-repel:                              // using a repellent with another one active turns it off, and the object is not used up
+'Repel': ('SprayKind bl kind; SprayUse bl repel; SpraySays bl says; SpraySet bl start; SprayItem bl kept; SprayCount bl count', """
+kind:                               // w8 = the object chosen in the Bag: the Endless Repel is a repellent too
+    mov w9, #{REPEL}
+    cmp w8, #79
+    ccmp w8, w9, #4, ne
+    ret
+repel:                              // w20 = the object: is another repellent active? The endless one is turned off, or takes the place of any other
     stp x29, x30, [sp, #-0x10]!
     mov x29, sp
+    and w8, w20, #0xffff
+    cmp w8, #{REPEL}
+    b.eq 1f
     bl {F.IsUseSpray}
-    tbz w0, #0, 1f
+    b 2f
+1:  sub sp, sp, #0x60
+    mov x8, sp
+    mov x0, xzr
+    bl {F.SprayData}
+    ldrh w8, [sp, #0x4a]
+    add sp, sp, #0x60
+    mov w9, #{FOREVER}
+    cmp w8, w9
     mov w0, wzr
+    b.ne 2f
     mov w1, wzr
     mov x2, xzr
     bl {F.SetSpray}
     mov w0, #1
-1:  ldp x29, x30, [sp], #0x10
+2:  ldp x29, x30, [sp], #0x10
+    ret
+says:                               // x21 + 0x18 = the object: the Bag says that it was turned off, or that another one is still active
+    stp x29, x30, [sp, #-0x10]!
+    mov x29, sp
+    ldr x0, [x21, #0x18]
+    mov x1, xzr
+    bl {F.ItemId}
+    {S.SprayBusy:x9}
+    {S.SprayOff:x8}
+    and w10, w0, #0xffff
+    cmp w10, #{REPEL}
+    csel x8, x8, x9, eq
+    ldp x29, x30, [sp], #0x10
+    ret
+start:                              // w0 = the object, w1 = its steps
+    and w8, w0, #0xffff
+    cmp w8, #{REPEL}
+    b.ne 1f
+    mov w0, #{MAX_REPEL}
+    mov w1, #{FOREVER}
+1:  b {F.SetSpray}
+kept:                               // w0 = the object, w1 = how many are used up
+    and w8, w0, #0xffff
+    cmp w8, #{REPEL}
+    csel w1, wzr, w1, eq
+    b {F.SubItem}
+count:                              // w8 = steps left, w19 = steps taken
+    mov w9, #{FOREVER}
+    cmp w8, w9
+    sub w8, w8, w19
+    csel w8, w9, w8, eq
     ret
 """),
 'Caps': ('ExpMerge bl exp; CandyMax bl candy; CandyLevel bl level', """
@@ -528,7 +588,7 @@ def build(game, text):
     asm = lambda source, at: struct.unpack(f'<{len(e := ks.asm(source, at)[0]) // 4}I', bytes(e))
     out, at = {}, PLACES['Free'][game] + FREE_AT
     for name, (hooks, source) in CODE.items():
-        source = source.format(F=Part(FUNCTIONS, game), P=Part(PLACES, game), S=Slot(SLOTS, game), MOVES=MOVES, NAME=NAME, MAGIC=MAGIC)
+        source = source.format(F=Part(FUNCTIONS, game), P=Part(PLACES, game), S=Slot(SLOTS, game), MOVES=MOVES, NAME=NAME, MAGIC=MAGIC, REPEL=REPEL, MAX_REPEL=MAX_REPEL, FOREVER=FOREVER)
         source = '\n'.join(line.split('//')[0] for line in source.splitlines())
         source = local(source)
         source = re.sub(r'adr x(\d+), (\w+)', lambda m: f'.word {ADR | int(m[1]):#x}\n    b {m[2]}', source)
@@ -543,8 +603,6 @@ def build(game, text):
             place, op, label = hook.split()
             where = PLACES[place][game]
             words.append((where, word(where), asm(f'{op} {mark(label):#x}', where)[0]))
-        if name == 'Repel':       # the steps are not counted down
-            words.append((PLACES['SprayCount'][game], word(PLACES['SprayCount'][game]), asm('nop', 0)[0]))
         out[name] = [list(w) for w in words]
         if name == 'Caps':
             out['CapTable'] = mark('table')
@@ -553,6 +611,8 @@ def build(game, text):
             out['NoName'] = [mark('wantname'), asm(f'b {mark("wantname") + 12:#x}', mark('wantname'))[0]]
         at += (len(words) * 4 + 0x1F) & ~0xF
     out['Rolls'] = [[PLACES[p][game], word(PLACES[p][game])] for p in ('RollStart', 'RollLoopA', 'RollLoopB', 'EggRolls')]
+    start = PLACES['Affection'][game]
+    out['Affection'] = [[start + 4 * i, word(start + 4 * i), w] for i, w in enumerate(asm('mov w0, wzr\nret', start))]     # never active
     return out
 
 
