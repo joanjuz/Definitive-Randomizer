@@ -89,7 +89,8 @@ public sealed partial class BdspData
 
     public IReadOnlyList<string> SpeciesNames => _lists.Species;
     public IReadOnlyList<string> MoveNames => _lists.Moves;
-    public IReadOnlyList<string> ItemNames => _lists.Items;
+    public IReadOnlyList<string> ItemNames => !_t.Extras.EndlessCandy ? _lists.Items : _withCandy ??= [.. _lists.Items.Select((n, i) => i == BdspOwnCode.Jar ? BdspOwnCode.JarName : n)];
+    private string[]? _withCandy;
     public IReadOnlyList<string> TypeNames => _lists.Types;
     public IReadOnlyList<string> AbilityNames => _lists.Abilities;
 
@@ -101,7 +102,7 @@ public sealed partial class BdspData
 
     internal bool Usable(int move) => _lists.Usable.Contains(move);
     /// <summary>Items the game itself lays on the ground, hides or sells, and the ones a Pokémon can hold in it: they all work.</summary>
-    internal bool Works(int item) => _lists.Given.Contains(item) || NdsTrainerTools.HeldItemIds.Contains(item);
+    internal bool Works(int item) => item != BdspOwnCode.Jar && (_lists.Given.Contains(item) || NdsTrainerTools.HeldItemIds.Contains(item));
     internal int Pocket(int item) => _lists.Pocket(item);
     internal int Price(int item) => item > 0 && item < _t.Peek(P, "ItemTable")["Item"].Count ? _t.Peek(P, "ItemTable")["Item"][item]["price"].Int : 0;
 

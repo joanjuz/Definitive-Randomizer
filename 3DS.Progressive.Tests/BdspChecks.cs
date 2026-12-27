@@ -67,7 +67,7 @@ internal static class BdspChecks
         Data(NdsSection.Trades,new(seed){TradeGiven=true,TradeRequested=true,TradeItems=true});
         p.Apply(p.PreviewRandom("Objetos",any with{FieldItems=Gen5ItemMode.Random,BanBadItems=true}));
         p.Apply(p.PreviewRandom("Tiendas",any with{Shops=Gen5ItemMode.Random}));
-        p.Apply(p.PreviewTweaks(new(){FastEggHatching=true,BalancedPrices=true,CheapRareCandy=true,TradeAnyPokemon=true,PersistentItems=true,EndlessRepel=true,PlayerLevelCaps="16,30,38,46,54,58,65,81,100",ShinyRolls=8,RememberMoves=true,RenameInMenu=true}));
+        p.Apply(p.PreviewTweaks(new(){FastEggHatching=true,BalancedPrices=true,CheapRareCandy=true,TradeAnyPokemon=true,PersistentItems=true,EndlessRepel=true,EndlessCandy=true,PlayerLevelCaps="16,30,38,46,54,58,65,81,100",ShinyRolls=8,RememberMoves=true,RenameInMenu=true}));
     }
 
     /// <summary><c>--bdsp-probe &lt;extraction&gt; &lt;new folder&gt; &lt;part&gt;</c>: the extraction is only read. The parts do not depend on each other.</summary>
@@ -169,7 +169,7 @@ internal static class BdspChecks
             ("NoTrade",p=>p.PreviewData("x",NdsSection.Evolutions,d with{RemoveTradeEvolutions=true}),[P]),("Easier",p=>p.PreviewData("x",NdsSection.Evolutions,d with{EasierEvolutions=true,RemoveTimeEvolutions=true,MaxEvolutionLevel=30}),[P]),("EveryLevel",p=>p.PreviewData("x",NdsSection.Evolutions,d with{EvolveEveryLevel=true}),[P]),("RandomEvolutions",p=>p.PreviewData("x",NdsSection.Evolutions,d with{RandomEvolutions=true,EvolutionThreeStages=true,EvolutionNoConvergence=true}),[P]),
             ("Machines",p=>p.PreviewData("x",NdsSection.Machines,d with{Machines=NdsMachineMode.Full}),[P]),("MachineSanity",p=>p.PreviewData("x",NdsSection.Machines,d with{MachineSanity=true,MachineFollowEvolutions=true}),[P]),("TmMoves",p=>p.PreviewData("x",NdsSection.MoveLists,d with{RandomTmMoves=true}),[P,..texts]),
             ("Statics",p=>p.PreviewData("x",NdsSection.Statics,d with{Statics=NdsStaticMode.Random,StaticLevelPercent=20}),[E]),("Trades",p=>p.PreviewData("x",NdsSection.Trades,d with{TradeGiven=true,TradeRequested=true}),[M,E,BdspProject.UiTables,..texts]),("TradesGiven",p=>p.PreviewData("x",NdsSection.Trades,d with{TradeGiven=true}),[M,..texts]),("TradeItems",p=>p.PreviewData("x",NdsSection.Trades,d with{TradeItems=true}),[M]),("AnyTrade",p=>p.PreviewTweaks(new(){TradeAnyPokemon=true}),[E,BdspProject.UiTables]),
-            ("KeepItems",p=>p.PreviewTweaks(new(){PersistentItems=true}),[]),("Repel",p=>p.PreviewTweaks(new(){EndlessRepel=true}),texts),("PlayerCaps",p=>p.PreviewTweaks(new(){PlayerLevelCaps="16,30,38,46,54,58,65,81,100"}),[]),("Shiny",p=>p.PreviewTweaks(new(){ShinyRolls=16}),[]),("Remember",p=>p.PreviewTweaks(new(){RememberMoves=true}),[BdspProject.UiTables,..texts]),("Rename",p=>p.PreviewTweaks(new(){RenameInMenu=true}),[BdspProject.UiTables,..texts]),("LongerLearnsets",p=>p.PreviewData("x",NdsSection.Learnsets,d with{Learnsets=NdsLearnsetMode.Random,LearnExpandTo=25}),[P,M]),("Hatching",p=>p.PreviewTweaks(new(){FastEggHatching=true}),[P]),("NoEffort",p=>p.PreviewTweaks(new(){NoEvYields=true}),[P]),("Catch",p=>p.PreviewTweaks(new(){GuaranteedCatch=true}),[P]),("Prices",p=>p.PreviewTweaks(new(){BalancedPrices=true}),[P]),("Candy",p=>p.PreviewTweaks(new(){CheapRareCandy=true}),[P,M]),
+            ("KeepItems",p=>p.PreviewTweaks(new(){PersistentItems=true}),[]),("Repel",p=>p.PreviewTweaks(new(){EndlessRepel=true}),texts),("EndlessCandy",p=>p.PreviewTweaks(new(){EndlessCandy=true}),[P,M,..texts]),("PlayerCaps",p=>p.PreviewTweaks(new(){PlayerLevelCaps="16,30,38,46,54,58,65,81,100"}),[]),("Shiny",p=>p.PreviewTweaks(new(){ShinyRolls=16}),[]),("Remember",p=>p.PreviewTweaks(new(){RememberMoves=true}),[BdspProject.UiTables,..texts]),("Rename",p=>p.PreviewTweaks(new(){RenameInMenu=true}),[BdspProject.UiTables,..texts]),("LongerLearnsets",p=>p.PreviewData("x",NdsSection.Learnsets,d with{Learnsets=NdsLearnsetMode.Random,LearnExpandTo=25}),[P,M]),("Hatching",p=>p.PreviewTweaks(new(){FastEggHatching=true}),[P]),("NoEffort",p=>p.PreviewTweaks(new(){NoEvYields=true}),[P]),("Catch",p=>p.PreviewTweaks(new(){GuaranteedCatch=true}),[P]),("Prices",p=>p.PreviewTweaks(new(){BalancedPrices=true}),[P]),("Candy",p=>p.PreviewTweaks(new(){CheapRareCandy=true}),[P,M]),
         ];
         var lines=new System.Collections.Concurrent.ConcurrentBag<(string,bool,string)>();foreach(var s in Sections)game.Read(s);
         Parallel.ForEach(all,new ParallelOptions{MaxDegreeOfParallelism=4},x=>
@@ -236,8 +236,8 @@ internal static class BdspChecks
     private static void Extras(BdspSession p,Action<bool,string> C)
     {
         const string caps="16,30,38,46,54,58,65,81,100";var game=p.Files.Game;
-        NdsTweakOptions[] each=[new(){EndlessRepel=true},new(){PlayerLevelCaps=caps},new(){ShinyRolls=2},new(){ShinyRolls=128},new(){RememberMoves=true},new(){RenameInMenu=true},new(){RememberMoves=true,RenameInMenu=true},
-            new(){EndlessRepel=true,PlayerLevelCaps="5,5,20,20,20,50,60,70,100",ShinyRolls=8,RememberMoves=true,RenameInMenu=true}];int[] words=[13,104,4,4,257,257,257,378];
+        NdsTweakOptions[] each=[new(){EndlessRepel=true},new(){EndlessCandy=true},new(){PlayerLevelCaps=caps},new(){ShinyRolls=2},new(){ShinyRolls=128},new(){RememberMoves=true},new(){RenameInMenu=true},new(){RememberMoves=true,RenameInMenu=true},
+            new(){EndlessRepel=true,EndlessCandy=true,PlayerLevelCaps="5,5,20,20,20,50,60,70,100",ShinyRolls=8,RememberMoves=true,RenameInMenu=true}];int[] words=[13,4,104,4,4,257,257,257,382];
         for(int i=0;i<each.Length;i++)
         {
             p.Apply(p.PreviewTweaks(each[i]));var patch=p.Data.CodePatch()!;bool read=BdspCodePatch.Read(game,patch,out _,out bool items,out var found);
@@ -256,6 +256,18 @@ internal static class BdspChecks
             bool ok=list.Select((x,i)=>x["labelIndex"].Int==i&&x["arrayIndex"].Int==i).All(x=>x)&&list.Count(x=>x["labelName"].Text is "SS_pokelist_60" or "SS_pokelist_61")==2&&Text(bag)==Text(off)&&Text(bag).Length>0;
             return (Ok:ok,Line:$"{l}: {Text(list[^2])} / {Text(list[^1])} / {Text(bag)}");
         }).ToArray();foreach(var line in said)Console.WriteLine("  "+line.Line);C(said.All(x=>x.Ok),"TheTenLanguagesHaveTheTexts");
+        // The candy: the row of the Rare Candy with its own number, valid, not for sale nor to be held; sold once in every shop, never drawn; named and described in ten languages with letters each one already has.
+        var goods=Open(BdspProject.Personal,"ItemTable")["Item"];var (rare,jar)=(goods[50],goods[124]);C(jar["no"].Int==124&&jar["price"].Int==10&&(jar["flags0"].Int&0x80000042)==2&&rare["price"].Int==4800&&jar.FieldNames.Except(["no","price","flags0"]).All(f=>jar[f].Int==rare[f].Int)&&goods.Items.Select((r,i)=>r["no"].Int==i).All(x=>x),"TheCandyWorksAsARareCandy");
+        C(p.Read(NdsSection.Shops).Where(c=>c.Value==124).ToArray() is{Length:1}sold&&sold[0].EntryName.StartsWith("Todas las tiendas",StringComparison.Ordinal)&&p.ItemNames[124]=="Caramelo Infinito","EveryShopSellsTheCandyOnce");
+        foreach(string l in BdspProject.Languages)
+        {
+            var before=UnityAssets.Read(UnityBundle.Read(p.Files.Read("Message/"+l)).Main);var letters=before.Assets.Where(a=>a.Name.Contains("ss_item",StringComparison.Ordinal)||a.Name.Contains("dp_scenario",StringComparison.Ordinal)||a.Name.Contains("ss_",StringComparison.Ordinal)).SelectMany(a=>before.Open(a)["labelDataArray"].Items).SelectMany(r=>r["wordDataArray"].Items).SelectMany(w=>w["str"].Text).ToHashSet();
+            string[] forms=["ss_itemname","ss_itemname_acc","ss_itemname_classified","ss_itemname_acc_classified","ss_itemname_plural","ss_itemname_plural_classified","ss_iteminfo"];var made=UnityAssets.Read(UnityBundle.Read(p.Data.ChangedFiles()["Message/"+l]).Main);
+            var rows1=forms.Select(f=>made.Open(l+"_"+f)["labelDataArray"].Items).ToArray();var mine=rows1.Select(r=>r[124]).ToArray();string all=string.Join("|",mine.Select(Text));
+            string[] added=[..Open("Message/"+l,l+"_ss_pokelist")["labelDataArray"].Items.TakeLast(2).Select(Text)];string none=new([..(all+string.Concat(added)).Where(c=>c!='|'&&!letters.Contains(c)).Distinct()]);
+            C(none==""&&mine.All(r=>r["labelIndex"].Int==124&&r["arrayIndex"].Int==124&&r["wordDataArray"].Items.All(w=>w["strWidth"].Float<=760))&&mine.Take(6).All(r=>r["labelName"].Text=="ITEMNAME_124")&&mine[6]["labelName"].Text=="ITEMINFO_124","TheCandyIsNamed_"+l+" "+Text(mine[0])+" "+none);
+        }
+        p.Apply(p.PreviewRandom("Tiendas",new Gen5RandomizerOptions(3){Shops=Gen5ItemMode.Random,FieldItems=Gen5ItemMode.Random}));C(p.Read(NdsSection.Shops).Count(c=>c.Value==124)==1&&p.Read(NdsSection.FieldItems).All(c=>c.Value!=124),"TheCandyIsNeverDrawn");p.Undo();
         C(p.PreviewTweaks(each[^1]).Result.Changes.Count==0&&p.PreviewTweaks(new(){ShinyRolls=16,PlayerLevelCaps=caps}).Result.Changes.Count==2,"DoingItAgainAddsNothing");
         p.Apply(p.PreviewTweaks(new(){PersistentItems=true,TradeAnyPokemon=true}));p.Apply(p.PreviewEdits(NdsSection.Statics,p.Read(NdsSection.Statics).TakeLast(2).Select((c,i)=>(c.Key,Value:i==0?144:1)).ToDictionary(x=>x.Key,x=>x.Value)));
         string folder=Path.Combine(Path.GetTempPath(),"bdsp-extras-"+Guid.NewGuid().ToString("N"));
@@ -264,7 +276,7 @@ internal static class BdspChecks
             foreach(bool console in new[]{false,true})
             {
                 string made=Path.Combine(folder,console?"sd":"ryujinx");p.Export(made,console);var mod=p.Files.Over(made);
-                C(mod is{OtherPatches:0}&&p.Data.Over(mod).FindTweaks()==each[^1] with{PersistentItems=true,TradeAnyPokemon=true}&&File.ReadAllText(Path.Combine(made,"LEEME.txt")) is var help&&new[]{"repelente","topes de nivel","1 entre 512","menú de cada"}.All(t=>help.Contains(t,StringComparison.Ordinal)),"AModWithEverythingIsReadBack "+(console?"consola":"Ryujinx"));
+                C(mod is{OtherPatches:0}&&p.Data.Over(mod).FindTweaks()==each[^1] with{PersistentItems=true,TradeAnyPokemon=true}&&File.ReadAllText(Path.Combine(made,"LEEME.txt")) is var help&&new[]{"repelente","Caramelo Infinito","topes de nivel","1 entre 512","menú de cada"}.All(t=>help.Contains(t,StringComparison.Ordinal)),"AModWithEverythingIsReadBack "+(console?"consola":"Ryujinx"));
             }
         }
         finally{if(Directory.Exists(folder))Directory.Delete(folder,true);}

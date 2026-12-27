@@ -59,6 +59,7 @@ PLACES = {
     'ExpMerge': (0x18f8590, 0x1d474f0),
     'CandyMax': (0x185cc00, 0x1cabb60),
     'CandyLevel': (0x1c5ad80, 0x20c3700),
+    'UseItem': (0x185eb84, 0x1cadae4),
     'MenuAdd': (0x19fa0c4, 0x1e62a44),
     'MenuChosen': (0x19fbf7c, 0x1e648fc),
     'MenuEnd': (0x19fc0fc, 0x1e64a7c),
@@ -461,6 +462,12 @@ typed:                              // w1 = accepted, x20 = the text, x19 = the 
     mov x2, xzr
     bl {F.ItemSetup}
 4:  b {P.TypedEnd}
+"""),
+'Candy': ('UseItem bl endless', """
+endless:                            // w24 = the object just used, w22 = how many: the Endless Candy (a jar the game never gives) stays in the Bag
+    cmp w24, #124
+    csel w1, wzr, w22, eq
+    ret
 """),
 }
 

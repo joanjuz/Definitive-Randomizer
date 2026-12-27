@@ -147,6 +147,8 @@ internal sealed class BdspWorkspaceView:UserControl
         panel.Children.Add(Soft("Las bayas, la Banda Focus y los demás objetos que se gastan, se lanzan o te quitan vuelven al terminar el combate, contra entrenadores y contra salvajes. Lo que robes o cambies a un Pokémon salvaje te lo quedas. No afecta a la Torre Batalla ni a los combates en línea. También necesita la carpeta exefs.",4));
         var repel=Box("Repelente sin límite de pasos");
         panel.Children.Add(Soft("Un repelente dura hasta que usas otro: ese segundo apaga el efecto y no se gasta.",4));
+        var candies=Box("Caramelo Infinito: un objeto nuevo");
+        panel.Children.Add(Soft("Se compra en cualquier tienda Pokémon por 10 ₽. Sube un nivel y no se gasta, así que basta con uno. No se puede vender ni equipar, y respeta los topes de nivel. El Caramelo Raro sigue como siempre.",4));
         var remember=Box("Recordar movimientos desde el menú del equipo");var rename=Box("Cambiar el mote desde el menú del equipo");
         panel.Children.Add(Soft("Son dos opciones más al elegir un Pokémon del equipo, gratis y en los diez idiomas. La primera solo aparece si tiene algo que recordar. Si dejas el mote vacío, recupera el nombre de su especie.",4));
         var shinyRow=new WrapPanel{Margin=new Thickness(0,12,0,0)};panel.Children.Add(shinyRow);shinyRow.Children.Add(new TextBlock{Text="Probabilidad de shiny",VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,10,0)});
@@ -167,7 +169,7 @@ internal sealed class BdspWorkspaceView:UserControl
         Act(row,"Aplicar ajustes",()=>
         {
             var options=new NdsTweakOptions{GuaranteedCatch=catching.IsChecked==true,FastEggHatching=eggs.IsChecked==true,NoEvYields=effort.IsChecked==true,BalancedPrices=prices.IsChecked==true,CheapRareCandy=candy.IsChecked==true,TradeAnyPokemon=trades.IsChecked==true,PersistentItems=items.IsChecked==true,
-                EndlessRepel=repel.IsChecked==true,RememberMoves=remember.IsChecked==true,RenameInMenu=rename.IsChecked==true,ShinyRolls=rolls[shiny.SelectedIndex],PlayerLevelCaps=caps.IsChecked==true?string.Join(',',boxes.Select(b=>b.Text.Trim())):null};
+                EndlessRepel=repel.IsChecked==true,EndlessCandy=candies.IsChecked==true,RememberMoves=remember.IsChecked==true,RenameInMenu=rename.IsChecked==true,ShinyRolls=rolls[shiny.SelectedIndex],PlayerLevelCaps=caps.IsChecked==true?string.Join(',',boxes.Select(b=>b.Text.Trim())):null};
             if(options==new NdsTweakOptions()){result.Text="Elige al menos un ajuste.";return;}
             Session!.Apply(Session.PreviewTweaks(options));Changed();result.Text="Ajustes aplicados; se escribirán al exportar.";
         },EditorPresentation.ActionRole.Primary);
