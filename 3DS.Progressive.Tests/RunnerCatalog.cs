@@ -22,7 +22,7 @@ internal static class RunnerCatalog
         new("--bdsp-only","",RunnerCategory.Synthetic,true),
         new("--bdsp-ui-only","",RunnerCategory.Synthetic,true),
         new("--bdsp-ui-probe","<extracción 1.3.0> <carpeta nueva>",RunnerCategory.Real,false),
-        new("--bdsp-probe","<extracción 1.3.0> <carpeta nueva> <cells, options, mod, profiles o analysis>",RunnerCategory.Real,false),
+        new("--bdsp-probe","<extracción 1.3.0> <carpeta nueva> <cells, extras, options, mod, profiles o analysis>",RunnerCategory.Real,false),
         new("--nds-boundless-real","<ROM de Boundless Black 2> <carpeta nueva>",RunnerCategory.Real,false),
         new("--nds-matrix-single","<ROM> <salida .nds>",RunnerCategory.Real,false),
         new("--usum-expansion-official","<copia de USUM con la Expansion> <carpeta nueva de trabajo> <OF-xx[,OF-xx…]>",RunnerCategory.Real,false),

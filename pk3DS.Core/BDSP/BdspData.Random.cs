@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using pk3DS.Core.NDS;
+using pk3DS.Core.Randomizers;
 
 namespace pk3DS.Core.BDSP;
 
@@ -296,7 +297,8 @@ public sealed partial class BdspData
     public (BdspData Next, IReadOnlyList<Gen5Change> Changes) Tweaks(NdsTweakOptions options)
     {
         var known = new NdsTweakOptions { FastEggHatching = options.FastEggHatching, NoEvYields = options.NoEvYields, GuaranteedCatch = options.GuaranteedCatch, BalancedPrices = options.BalancedPrices,
-            CheapRareCandy = options.CheapRareCandy, TradeAnyPokemon = options.TradeAnyPokemon, PersistentItems = options.PersistentItems, Seed = options.Seed };
+            CheapRareCandy = options.CheapRareCandy, TradeAnyPokemon = options.TradeAnyPokemon, PersistentItems = options.PersistentItems,
+            EndlessRepel = options.EndlessRepel, PlayerLevelCaps = options.PlayerLevelCaps, ShinyRolls = options.ShinyRolls, RememberMoves = options.RememberMoves, RenameInMenu = options.RenameInMenu, Seed = options.Seed };
         if (options != known)
             throw new ArgumentException("Uno de los ajustes no existe en Diamante Brillante y Perla Reluciente.", nameof(options));
         var changes = new List<Gen5Change>();
@@ -342,8 +344,44 @@ public sealed partial class BdspData
                 t.ItemsReturn = true;
                 changes.Add(new Gen5Change("Ajustes del juego", "Objetos equipados que vuelven tras el combate", 0, 1));
             }
+            var had = t.Extras;
+            if (options.EndlessRepel && !had.EndlessRepel)
+            {
+                BdspOwnCode.RepelText(t);
+                changes.Add(new Gen5Change("Ajustes del juego", "Repelente sin límite de pasos", 0, 1));
+            }
+            if (options.PlayerLevelCaps is { Length: > 0 } caps && string.Join(',', BdspExtras.Caps(caps)) is var levels && levels != had.LevelCaps)
+            {
+                t.Extras = t.Extras with { LevelCaps = levels };
+                changes.Add(new Gen5Change("Ajustes del juego", "Topes de nivel de tus Pokémon: " + levels.Replace(",", ", "), 0, BdspExtras.CapCount));
+            }
+            if (options.ShinyRolls is < 0 or 1 or > BdspExtras.MostRolls)
+                throw new ArgumentException($"Las tiradas de shiny deben estar entre 2 y {BdspExtras.MostRolls}.", nameof(options));
+            if (options.ShinyRolls != 0 && had.ShinyRolls != options.ShinyRolls)
+            {
+                changes.Add(new Gen5Change("Ajustes del juego", "Tiradas para que salga un shiny", Math.Max(1, had.ShinyRolls), options.ShinyRolls));
+                t.Extras = t.Extras with { ShinyRolls = options.ShinyRolls };
+            }
+            if ((options.RememberMoves && !had.RememberMoves) || (options.RenameInMenu && !had.RenameInMenu))
+                BdspOwnCode.AddMenuRows(t);
+            if (options.RememberMoves && !had.RememberMoves)
+                changes.Add(new Gen5Change("Menú del equipo", "Recordar movimiento", 0, 1));
+            if (options.RenameInMenu && !had.RenameInMenu)
+                changes.Add(new Gen5Change("Menú del equipo", "Cambiar mote", 0, 1));
+            t.Extras = t.Extras with { EndlessRepel = had.EndlessRepel || options.EndlessRepel, RememberMoves = had.RememberMoves || options.RememberMoves, RenameInMenu = had.RenameInMenu || options.RenameInMenu };
         });
         return (next, changes);
+    }
+
+    /// <summary>The highest level of each Leader and of the League as they are now: the caps that leave nobody stronger than the next one.</summary>
+    public int[] LeaderLevels()
+    {
+        var levels = Trainers().Where(t => t.Team.Count > 0).ToDictionary(t => t.Id, t => t.Team.Max(m => m.Level));
+        int[] stages = [.. TrainerStoryProfile.Load("BDSP")!.Stages.Select(s => s.Milestones.Max(m => levels[m]))];
+        int[] caps = [.. stages.Take(BdspExtras.CapCount - 1), stages.Skip(BdspExtras.CapCount - 1).Max()];
+        for (int i = 1; i < caps.Length; i++)
+            caps[i] = Math.Max(caps[i], caps[i - 1]);
+        return caps;
     }
 
     /// <summary>The tweaks this state has and the original does not, or null; for the analysis of a mod.</summary>
@@ -356,6 +394,7 @@ public sealed partial class BdspData
         {
             FastEggHatching = Every("egg_birth", 1), NoEvYields = Every("exp_value", 0), GuaranteedCatch = Every("get_rate", 255),
             TradeAnyPokemon = TradesTakeAny, PersistentItems = ItemsReturn,
+            EndlessRepel = Extras.EndlessRepel, PlayerLevelCaps = Extras.LevelCaps is { Length: > 0 } caps ? caps : null, ShinyRolls = Extras.ShinyRolls, RememberMoves = Extras.RememberMoves, RenameInMenu = Extras.RenameInMenu,
             BalancedPrices = priced.All(p => p.Key == RareCandy || items[p.Key]["price"].Int == p.Value),
             CheapRareCandy = items[RareCandy]["price"].Int == 10 && _t.Peek(M, "ShopTable")["FS"].Items.Any(r => r["ItemNo"].Int == RareCandy && r["ZoneID"].Int == -1),
         };

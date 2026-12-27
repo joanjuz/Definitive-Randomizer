@@ -668,7 +668,7 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--mod-audit-options` | ROM DS o copia 3DS, salida nueva, secciones y opciones fijadas |  |
 | `--bdsp-only` | — | sí |
 | `--bdsp-ui-only` | — | sí |
-| `--bdsp-probe` | Extracción 1.3.0 de Diamante Brillante o Perla Reluciente, carpeta nueva y parte (`cells`, `options`, `mod`, `profiles` o `analysis`; son independientes) |  |
+| `--bdsp-probe` | Extracción 1.3.0 de Diamante Brillante o Perla Reluciente, carpeta nueva y parte (`cells`, `extras`, `options`, `mod`, `profiles` o `analysis`; son independientes) |  |
 | `--bdsp-ui-probe` | La misma extracción y carpeta nueva |  |
 | `--nds-sister-only` | — | sí |
 | `--nds-stack-probe` | ROM DS limpia y perfil oficial (`OF-xx`): tras cada operación, ninguna tabla vuelve a la original |  |

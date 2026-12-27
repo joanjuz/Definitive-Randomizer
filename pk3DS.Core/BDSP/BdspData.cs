@@ -53,6 +53,7 @@ public sealed partial class BdspData
             changes.AddRange(BdspTrades.Changes(Project.Game));
         if (ItemsReturn)
             changes.AddRange(BdspHeldItems.Changes(Project.Game));
+        changes.AddRange(BdspOwnCode.Changes(Project.Game, Extras));
         return BdspCodePatch.Write(changes);
     }
     /// <summary>What the patch is for: the pair that flees around the region, and the picture of each starter.</summary>
@@ -63,6 +64,8 @@ public sealed partial class BdspData
     public bool TradesTakeAny => BdspTrades.TakesAny(_t);
     /// <summary>Held items come back after a battle; only the patch has it.</summary>
     public bool ItemsReturn => _t.ItemsReturn;
+    /// <summary>The repellent, the caps, the shiny rolls and the menu of the team.</summary>
+    public BdspExtras Extras => _t.Extras;
     /// <summary>Tables of a file that are not the same in both states.</summary>
     public IReadOnlyList<string> Different(BdspData other, string file) => _t.Different(other._t, file);
 

@@ -47,6 +47,8 @@ public sealed class BdspProject
     internal IReadOnlyList<int> Roamers { get; private init; } = BdspRoamers.Original;
     /// <summary>Held items come back after a battle.</summary>
     internal bool ItemsReturn { get; private init; }
+    /// <summary>What only the program has: the repellent, the caps, the shiny rolls and the menu of the team.</summary>
+    internal BdspExtras Extras { get; private init; } = new();
     /// <summary>Changes of a mod to the program of the game that are not understood.</summary>
     public int OtherPatches { get; private init; }
     /// <summary>The program of the extraction has the roaming Pokémon and the pictures of the starters where the patch changes them.</summary>
@@ -75,8 +77,8 @@ public sealed class BdspProject
         // A mod can be only a change to the program.
         if (data is null && patches.Length == 0)
             throw new InvalidDataException("Esa carpeta no contiene un mod de " + Game.Name + ": falta " + AssetFolder + ".");
-        var read = patches.Select(f => (Known: BdspCodePatch.Read(Game, File.ReadAllBytes(f), out var pair, out bool items), Pair: pair, Items: items)).ToArray();
-        return new(Root, _romfs, Game, found) { Roamers = read.FirstOrDefault(r => r.Pair is not null).Pair ?? BdspRoamers.Original, ItemsReturn = read.Any(r => r.Items), OtherPatches = read.Count(r => !r.Known) };
+        var read = patches.Select(f => (Known: BdspCodePatch.Read(Game, File.ReadAllBytes(f), out var pair, out bool items, out var extras), Pair: pair, Items: items, Extras: extras)).ToArray();
+        return new(Root, _romfs, Game, found) { Roamers = read.FirstOrDefault(r => r.Pair is not null).Pair ?? BdspRoamers.Original, ItemsReturn = read.Any(r => r.Items), Extras = read.Select(r => r.Extras).FirstOrDefault(e => e != new BdspExtras()) ?? new(), OtherPatches = read.Count(r => !r.Known) };
     }
     /// <summary>The files of the mod, as the game names them.</summary>
     public IReadOnlyList<string> ModFiles() => _mod is null || !Directory.Exists(_mod) ? [] : [.. Directory.EnumerateFiles(_mod, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(_mod, f).Replace('\\', '/')).Order(StringComparer.Ordinal)];
@@ -191,13 +193,15 @@ internal sealed class BdspTables
     internal int[] Roamers { get; }
     /// <summary>Held items come back after a battle: only in the program.</summary>
     internal bool ItemsReturn { get; set; }
+    internal BdspExtras Extras { get; set; }
 
-    internal BdspTables(BdspProject project) { _shared = new(project); _before = []; Roamers = [.. project.Roamers]; ItemsReturn = project.ItemsReturn; }
+    internal BdspTables(BdspProject project) { _shared = new(project); _before = []; Roamers = [.. project.Roamers]; ItemsReturn = project.ItemsReturn; Extras = project.Extras; }
     private BdspTables(BdspTables from)
     {
         _shared = from._shared;
         Roamers = [.. from.Roamers];
         ItemsReturn = from.ItemsReturn;
+        Extras = from.Extras;
         _before = new(from._before);
         foreach (var (key, value) in from._own)
             _before[key] = value;
@@ -205,7 +209,7 @@ internal sealed class BdspTables
     internal BdspTables Fork() => new(this);
     /// <summary>The same project without any change.</summary>
     internal BdspTables Original => new(_shared);
-    private BdspTables(Shared shared) { _shared = shared; _before = []; Roamers = [.. shared.Project.Roamers]; ItemsReturn = shared.Project.ItemsReturn; }
+    private BdspTables(Shared shared) { _shared = shared; _before = []; Roamers = [.. shared.Project.Roamers]; ItemsReturn = shared.Project.ItemsReturn; Extras = shared.Project.Extras; }
 
     private Source File(string file)
     {
