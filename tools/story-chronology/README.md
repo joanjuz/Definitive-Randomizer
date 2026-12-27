@@ -45,6 +45,15 @@ python -I xy_report.py <salida> <nombre de la extracción> xy_v2_provenance.csv 
 
 `XY.json` (versión 1) no se regenera: las plantillas sin versión siguen reproduciéndolo.
 
+## Diamante Brillante y Perla Reluciente (`BDSP.json`)
+
+`bdsp_chronology.py` sitúa a cada entrenador por la guía de Bulbapedia (*Walkthrough:Pokémon Brilliant Diamond and Shining Pearl*, partes 1–30, en `STORY_CACHE`) y por el mapa donde está. Los que piden Surf, Treparrocas u otro requisito van a la etapa en que se alcanzan. Las revanchas se sitúan por nivel y figuran en `optional`: se escalan, pero no cuentan en las posiciones de su ventana.
+
+```
+dotnet 3DS.Progressive.Tests.dll --trainer-dump <extracción 1.3.0> dumps/BD.json
+python bdsp_chronology.py dumps/BD.json ../../pk3DS.Core/Story/BDSP.json informe.tsv
+```
+
 ## Uso
 
 ```

@@ -54,7 +54,7 @@ internal static class BdspRoamers
     internal static bool Matches(BdspGame game, Func<int, uint> word) => Places[game.Key].Select((p, i) => word(p) == Word(i, Original[i % 2])).All(x => x);
 }
 
-/// <summary>The changes to the program of the game, in one patch file (IPS32): the roaming pair, the pictures of the starters and the trades.</summary>
+/// <summary>The changes to the program of the game, in one patch file (IPS32): the roaming pair, the pictures of the starters, the trades and the held items.</summary>
 internal static class BdspCodePatch
 {
     /// <summary>The offsets of a patch count from the start of the file, header included.</summary>
@@ -78,10 +78,12 @@ internal static class BdspCodePatch
         return o.ToArray();
     }
 
-    /// <summary>Whether a patch is one of these, and the roaming pair it sets if it does. The starters are read from the script, which gives them.</summary>
-    internal static bool Read(BdspGame game, byte[] patch, out int[]? roamers)
+    /// <summary>Whether a patch is one of these, the roaming pair it sets if it does and whether held items come back. The rest is read from the tables.</summary>
+    internal static bool Read(BdspGame game, byte[] patch, out int[]? roamers) => Read(game, patch, out roamers, out _);
+    internal static bool Read(BdspGame game, byte[] patch, out int[]? roamers, out bool itemsReturn)
     {
         roamers = null;
+        itemsReturn = false;
         if (patch.Length <= 9 || (patch.Length - 9) % 10 != 0 || !patch.AsSpan(0, 5).SequenceEqual("IPS32"u8) || !patch.AsSpan(patch.Length - 4).SequenceEqual("EEOF"u8))
             return false;
         var words = new Dictionary<int, uint>();
@@ -89,8 +91,9 @@ internal static class BdspCodePatch
             if (BinaryPrimitives.ReadUInt16BigEndian(patch.AsSpan(at + 4)) != 4 || !words.TryAdd((int)BinaryPrimitives.ReadUInt32BigEndian(patch.AsSpan(at)) - Header, BinaryPrimitives.ReadUInt32LittleEndian(patch.AsSpan(at + 6))))
                 return false;
         int[]? pair = null;
-        if (!BdspRoamers.Take(game, words, ref pair) || !BdspStarterView.Take(game, words) || !BdspTrades.Take(game, words) || words.Count > 0)
+        if (!BdspRoamers.Take(game, words, ref pair) || !BdspStarterView.Take(game, words) || !BdspTrades.Take(game, words) || !BdspHeldItems.Take(game, words, out bool items) || words.Count > 0)
             return false;
+        itemsReturn = items;
         roamers = pair;
         return true;
     }
@@ -101,7 +104,7 @@ internal static class BdspCodePatch
         int offset = BinaryPrimitives.ReadInt32LittleEndian(nso.AsSpan(0x10)), size = BinaryPrimitives.ReadInt32LittleEndian(nso.AsSpan(0x18)), packed = BinaryPrimitives.ReadInt32LittleEndian(nso.AsSpan(0x60));
         byte[] text = (nso[0x0C] & 1) != 0 ? Lz4.Decompress(nso.AsSpan(offset, packed), size) : nso.AsSpan(offset, size).ToArray();
         uint Word(int place) => BinaryPrimitives.ReadUInt32LittleEndian(text.AsSpan(place));
-        return BdspRoamers.Matches(game, Word) && BdspStarterView.Matches(game, Word) && BdspTrades.Matches(game, Word);
+        return BdspRoamers.Matches(game, Word) && BdspStarterView.Matches(game, Word) && BdspTrades.Matches(game, Word) && BdspHeldItems.Matches(game, Word);
     }
 
     /// <summary>Where the patch goes: next to romfs in the mod folder of Ryujinx, or in the patches folder of Atmosphère.</summary>

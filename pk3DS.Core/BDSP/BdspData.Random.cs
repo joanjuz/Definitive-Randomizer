@@ -232,12 +232,44 @@ public sealed partial class BdspData
     // ---- data ----------------------------------------------------------------------------------------------------------------------------
     public (BdspData Next, IReadOnlyList<Gen5Change> Changes) RandomizeData(NdsSection section, NdsDataOptions options)
     {
+        if (options.LearnExpandTo != 0 && (options.LearnExpandTo < 0 || options.LearnExpandTo > LearnsetLimit))
+            throw new ArgumentException($"Este juego admite entre 1 y {LearnsetLimit} movimientos por nivel por especie.", nameof(options));
+        if (section == NdsSection.Learnsets && options.Learnsets == NdsLearnsetMode.Random && LongerLearnsets(options) is { Count: > 0 } longer)
+        {
+            var grown = ReplaceLearnsets(longer);
+            var made = grown.Next.RandomizeData(section, options with { LearnExpandTo = 0, StartWithFour = false, SpreadLevelsTo = 0 });
+            return (made.Next, [.. grown.Changes, .. made.Changes]);
+        }
         var edits = NdsDataRandomizer.Edits(Source, section, Read, options);
         if (section == NdsSection.Evolutions && options.RemoveTradeEvolutions && !options.EvolveEveryLevel)
             StonesForBranches(edits);
         if (section == NdsSection.Statics && Read(section).Where(c => c.Entry >= Statics().Count).ToArray() is [var one, var two] && edits.GetValueOrDefault(one.Key, one.Value) == edits.GetValueOrDefault(two.Key, two.Value))
             edits[two.Key] = edits.GetValueOrDefault(one.Key, one.Value) == BdspRoamers.Original[1] ? BdspRoamers.Original[0] : BdspRoamers.Original[1];
         return Write(section, edits);
+    }
+
+    /// <summary>
+    /// The lists that have to grow, with the levels they will have and moves to be replaced: Abra learns a single move by level, so random moves alone
+    /// would leave it with one. "Start with four moves" also needs four.
+    /// </summary>
+    private Dictionary<int, IReadOnlyList<NdsLearnsetMove>> LongerLearnsets(NdsDataOptions options)
+    {
+        int wanted = Math.Max(options.LearnExpandTo, options.StartWithFour ? 4 : 0);
+        var all = Learnsets().Where(p => options.InScope(p.Key)).ToArray();
+        if (!all.Any(p => p.Value.Count < wanted))
+            return [];
+        return all.ToDictionary(p => p.Key, p =>
+        {
+            int count = Math.Max(p.Value.Count, wanted), last = p.Value.Count == 0 ? 1 : p.Value.Max(m => m.Level), end = Math.Max(last, 50);
+            var list = new NdsLearnsetMove[count];
+            for (int i = 0; i < count; i++)
+            {
+                int level = options.StartWithFour && i < 4 ? 1 : options.SpreadLevelsTo > 0 ? Math.Max(1, i * options.SpreadLevelsTo / count)
+                    : i < p.Value.Count ? p.Value[i].Level : last + (end - last) * (i - p.Value.Count + 1) / (count - p.Value.Count);
+                list[i] = new(i < p.Value.Count ? p.Value[i].Move : p.Value.Count > 0 ? p.Value[0].Move : 33, level);
+            }
+            return (IReadOnlyList<NdsLearnsetMove>)list;
+        });
     }
 
     // Two evolutions at the same level would leave one out of reach: with more than one way to evolve, a trade becomes a stone.
@@ -264,7 +296,7 @@ public sealed partial class BdspData
     public (BdspData Next, IReadOnlyList<Gen5Change> Changes) Tweaks(NdsTweakOptions options)
     {
         var known = new NdsTweakOptions { FastEggHatching = options.FastEggHatching, NoEvYields = options.NoEvYields, GuaranteedCatch = options.GuaranteedCatch, BalancedPrices = options.BalancedPrices,
-            CheapRareCandy = options.CheapRareCandy, TradeAnyPokemon = options.TradeAnyPokemon, Seed = options.Seed };
+            CheapRareCandy = options.CheapRareCandy, TradeAnyPokemon = options.TradeAnyPokemon, PersistentItems = options.PersistentItems, Seed = options.Seed };
         if (options != known)
             throw new ArgumentException("Uno de los ajustes no existe en Diamante Brillante y Perla Reluciente.", nameof(options));
         var changes = new List<Gen5Change>();
@@ -305,6 +337,11 @@ public sealed partial class BdspData
                 BdspTrades.TakeAny(t);
                 changes.Add(new Gen5Change("Ajustes del juego", "Intercambios que aceptan cualquier Pokémon", 0, Trades));
             }
+            if (options.PersistentItems && !t.ItemsReturn)
+            {
+                t.ItemsReturn = true;
+                changes.Add(new Gen5Change("Ajustes del juego", "Objetos equipados que vuelven tras el combate", 0, 1));
+            }
         });
         return (next, changes);
     }
@@ -318,7 +355,7 @@ public sealed partial class BdspData
         var found = new NdsTweakOptions
         {
             FastEggHatching = Every("egg_birth", 1), NoEvYields = Every("exp_value", 0), GuaranteedCatch = Every("get_rate", 255),
-            TradeAnyPokemon = TradesTakeAny,
+            TradeAnyPokemon = TradesTakeAny, PersistentItems = ItemsReturn,
             BalancedPrices = priced.All(p => p.Key == RareCandy || items[p.Key]["price"].Int == p.Value),
             CheapRareCandy = items[RareCandy]["price"].Int == 10 && _t.Peek(M, "ShopTable")["FS"].Items.Any(r => r["ItemNo"].Int == RareCandy && r["ZoneID"].Int == -1),
         };

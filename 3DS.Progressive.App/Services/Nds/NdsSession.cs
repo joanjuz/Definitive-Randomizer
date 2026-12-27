@@ -54,6 +54,8 @@ internal abstract class NdsSession : IDisposable
     internal abstract IReadOnlyList<NdsLearnsetMove> ReadLearnset(int species);
     internal abstract IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> ReadAllLearnsets();
     internal abstract int LearnsetLimit { get; }
+    /// <summary>The engine makes the level-up lists longer by itself (<see cref="NdsDataOptions.LearnExpandTo"/>), so the recipe keeps rules and seed.</summary>
+    internal virtual bool ExpandsLearnsets => false;
     internal abstract IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>>? LearnsetsOf(NdsPreview preview);
     internal abstract IReadOnlyList<Gen5Trainer> Trainers();
     internal abstract IReadOnlyList<Gen5Trainer> OriginalTrainers();

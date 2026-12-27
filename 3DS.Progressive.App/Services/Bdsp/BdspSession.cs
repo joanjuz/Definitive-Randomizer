@@ -97,6 +97,7 @@ internal sealed class BdspSession : NdsSession
     internal override IReadOnlyList<NdsLearnsetMove> ReadLearnset(int species) => _data.Learnset(species);
     internal override IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> ReadAllLearnsets() => _data.Learnsets();
     internal override int LearnsetLimit => _data.LearnsetLimit;
+    internal override bool ExpandsLearnsets => true;
     internal override IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>>? LearnsetsOf(NdsPreview preview) => ((BdspData)preview.State!).Learnsets();
     internal override IReadOnlyList<Gen5Trainer> Trainers() => _data.Trainers();
     internal override IReadOnlyList<Gen5Trainer> OriginalTrainers() => _data.Original.Trainers();
@@ -230,7 +231,7 @@ internal sealed class BdspSession : NdsSession
         if (!HasChanges)
             throw new InvalidOperationException("No hay cambios que exportar.");
         var files = _data.ChangedFiles();
-        if (files.Count == 0)
+        if (files.Count == 0 && _data.CodePatch() is null)
             throw new InvalidOperationException("Los cambios dejan el juego como el original: no hay nada que exportar.");
         Files.Export(folder, files, atmosphere, new Dictionary<string, string>
         {
@@ -254,8 +255,8 @@ internal sealed class BdspSession : NdsSession
         (atmosphere ? "Copia la carpeta «atmosphere» a la raíz de la tarjeta SD.\r\n"
             : $"En Ryujinx: clic derecho en el juego, «Abrir carpeta de mods», y copia ahí esta carpeta completa (con «romfs» dentro).\r\nID del título: {Files.Game.TitleId}\r\n") +
         "Necesita el juego con la actualización 1.3.0. Empieza una partida nueva y no lo combines con otro mod que cambie los mismos archivos.\r\n" +
-        (!_data.RoamersChange && !_data.StartersChange && !_data.TradesTakeAny ? "" : $"La carpeta «{(atmosphere ? "exefs_patches" : "exefs")}» cambia " +
-            string.Join("; ", new[] { _data.StartersChange ? "la imagen de los iniciales en el maletín" : "", _data.RoamersChange ? "los dos Pokémon que huyen por la región" : "", _data.TradesTakeAny ? "la comprobación de los intercambios, que sin ella detienen el juego" : "" }.Where(t => t.Length > 0)) +
+        (!_data.RoamersChange && !_data.StartersChange && !_data.TradesTakeAny && !_data.ItemsReturn ? "" : $"La carpeta «{(atmosphere ? "exefs_patches" : "exefs")}» cambia " +
+            string.Join("; ", new[] { _data.StartersChange ? "la imagen de los iniciales en el maletín" : "", _data.RoamersChange ? "los dos Pokémon que huyen por la región" : "", _data.TradesTakeAny ? "la comprobación de los intercambios, que sin ella detienen el juego" : "", _data.ItemsReturn ? "los objetos equipados, que vuelven tras el combate" : "" }.Where(t => t.Length > 0)) +
             (atmosphere ? ": cópiala también.\r\n" : ": déjala junto a «romfs».\r\n")) +
         $"Para repetir este mismo mod, carga «{RecipeName}» en «Global Template y Batch».\r\n";
 

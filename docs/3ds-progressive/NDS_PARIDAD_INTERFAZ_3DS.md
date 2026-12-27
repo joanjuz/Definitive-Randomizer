@@ -89,7 +89,7 @@ Cada sección de DS usa ahora las mismas opciones que su editor de 3DS:
 - los mismos **valores por defecto**;
 - los mismos **grupos**.
 
-El núcleo DS se amplió para hacerlas funcionar. Lo que los juegos de DS no tienen (formas Mega, shinies, SOS, movimientos Z, calidad de Smart Items) no aparece. Las opciones propias de DS van en grupos aparte («Más opciones», «Al estilo de Universal Randomizer»).
+El núcleo DS se amplió para hacerlas funcionar. Lo que los juegos de DS no tienen (formas Mega, shinies, SOS, movimientos Z, calidad de Smart Items) no aparece. Las opciones propias de DS van en grupos aparte («Más opciones» y los grupos por tema: «Composición de los equipos», «Nivel y fuerza», «Reparto de especies»…).
 
 | Sección | Opciones de 3DS | Cambios en el núcleo DS |
 |---|---|---|

@@ -47,7 +47,7 @@ internal sealed class NdsLevelUpSource : ILevelUpSource
     {
         if (settings.SpreadTo is < 1 or > 100 || settings.StabPercent is < 0 or > 100 || settings.Expand && (settings.ExpandTo < 1 || settings.ExpandTo > MaxMoves))
             throw new ArgumentException("Revisa el nivel final, el porcentaje STAB y la cantidad de movimientos.");
-        if (settings.Expand && settings.PowerCaps is not null && !metronome)
+        if (settings.Expand && settings.PowerCaps is not null && !metronome && !_project.ExpandsLearnsets)
             throw new ArgumentException("«Limitar la potencia según el nivel» no se puede combinar con ampliar la cantidad de movimientos.");
         var current = _project.ReadAllLearnsets();
         NdsPreview preview;
@@ -62,10 +62,11 @@ internal sealed class NdsLevelUpSource : ILevelUpSource
                 Learnsets = NdsLearnsetMode.Random, SameTypePercent = settings.BiasByType ? settings.StabPercent : 0, AllowHmMoves = settings.AllowHms,
                 StartWithFour = settings.StartWithFour, SpreadLevelsTo = settings.Spread ? settings.SpreadTo : 0, ExcludeFixedDamage = settings.ExcludeFixedDamage,
                 OrderByPower = settings.ScalePowerByLevel, PowerCaps = settings.PowerCaps ?? [],
+                LearnExpandTo = settings.Expand && _project.ExpandsLearnsets ? Math.Min(settings.ExpandTo, MaxMoves) : 0,
             };
             preview = _project.PreviewData(action + " · Level Up", NdsSection.Learnsets, options);
             // «Expandir cantidad»: the DS randomizer keeps each list's length, so the lists grow here and are saved whole (the recipe keeps them).
-            if (settings.Expand)
+            if (settings.Expand && !_project.ExpandsLearnsets)
             {
                 int target = Math.Min(settings.ExpandTo, MaxMoves);
                 action = $"Randomizar todos · {target} movimientos";

@@ -67,7 +67,7 @@ internal static class BdspChecks
         Data(NdsSection.Trades,new(seed){TradeGiven=true,TradeRequested=true,TradeItems=true});
         p.Apply(p.PreviewRandom("Objetos",any with{FieldItems=Gen5ItemMode.Random,BanBadItems=true}));
         p.Apply(p.PreviewRandom("Tiendas",any with{Shops=Gen5ItemMode.Random}));
-        p.Apply(p.PreviewTweaks(new(){FastEggHatching=true,BalancedPrices=true,CheapRareCandy=true,TradeAnyPokemon=true}));
+        p.Apply(p.PreviewTweaks(new(){FastEggHatching=true,BalancedPrices=true,CheapRareCandy=true,TradeAnyPokemon=true,PersistentItems=true}));
     }
 
     /// <summary><c>--bdsp-probe &lt;extraction&gt; &lt;new folder&gt; &lt;part&gt;</c>: the extraction is only read. The parts do not depend on each other.</summary>
@@ -126,7 +126,7 @@ internal static class BdspChecks
         C(Refused(()=>p.PreviewEdits(NdsSection.Statics,new Dictionary<string,int>{[pair[0].Key]=488})),"TheRoamingPairMustDiffer");
         p.Apply(p.PreviewEdits(NdsSection.Statics,new Dictionary<string,int>{[pair[0].Key]=144,[pair[1].Key]=1}));C(p.Data.CodePatch() is {Length:189} two&&BdspCodePatch.Read(game,two,out var flee)&&flee!.SequenceEqual([144,1])&&p.Read(NdsSection.Statics).TakeLast(2).Select(c=>c.Value).SequenceEqual([144,1]),"TheRoamingPairChanges");
         p.Apply(p.PreviewEdits(NdsSection.Starters,new Dictionary<string,int>{["0:Starter1"]=74}));C(p.Data.CodePatch() is {} both&&both.Length==9+57*10&&BdspCodePatch.Read(game,both,out var fled)&&fled!.SequenceEqual([144,1]),"BothPatchesShareOneFile");
-        p.Reset();Trades(p,C);
+        p.Reset();Trades(p,C);p.Reset();HeldItems(p,C);p.Reset();LongerLearnsets(p,C);p.Reset();Story(p,C);
         p.Reset();C(form.Count==p.ReadTrainerFields().Count,"TheFormKeepsItsFields "+form.Count);
         C(SameKeys(p),"BothGamesHaveTheSamePlaces");
     }
@@ -168,7 +168,7 @@ internal static class BdspChecks
             ("NoTrade",p=>p.PreviewData("x",NdsSection.Evolutions,d with{RemoveTradeEvolutions=true}),[P]),("Easier",p=>p.PreviewData("x",NdsSection.Evolutions,d with{EasierEvolutions=true,RemoveTimeEvolutions=true,MaxEvolutionLevel=30}),[P]),("EveryLevel",p=>p.PreviewData("x",NdsSection.Evolutions,d with{EvolveEveryLevel=true}),[P]),("RandomEvolutions",p=>p.PreviewData("x",NdsSection.Evolutions,d with{RandomEvolutions=true,EvolutionThreeStages=true,EvolutionNoConvergence=true}),[P]),
             ("Machines",p=>p.PreviewData("x",NdsSection.Machines,d with{Machines=NdsMachineMode.Full}),[P]),("MachineSanity",p=>p.PreviewData("x",NdsSection.Machines,d with{MachineSanity=true,MachineFollowEvolutions=true}),[P]),("TmMoves",p=>p.PreviewData("x",NdsSection.MoveLists,d with{RandomTmMoves=true}),[P,..texts]),
             ("Statics",p=>p.PreviewData("x",NdsSection.Statics,d with{Statics=NdsStaticMode.Random,StaticLevelPercent=20}),[E]),("Trades",p=>p.PreviewData("x",NdsSection.Trades,d with{TradeGiven=true,TradeRequested=true}),[M,E,BdspProject.UiTables,..texts]),("TradesGiven",p=>p.PreviewData("x",NdsSection.Trades,d with{TradeGiven=true}),[M,..texts]),("TradeItems",p=>p.PreviewData("x",NdsSection.Trades,d with{TradeItems=true}),[M]),("AnyTrade",p=>p.PreviewTweaks(new(){TradeAnyPokemon=true}),[E,BdspProject.UiTables]),
-            ("Hatching",p=>p.PreviewTweaks(new(){FastEggHatching=true}),[P]),("NoEffort",p=>p.PreviewTweaks(new(){NoEvYields=true}),[P]),("Catch",p=>p.PreviewTweaks(new(){GuaranteedCatch=true}),[P]),("Prices",p=>p.PreviewTweaks(new(){BalancedPrices=true}),[P]),("Candy",p=>p.PreviewTweaks(new(){CheapRareCandy=true}),[P,M]),
+            ("KeepItems",p=>p.PreviewTweaks(new(){PersistentItems=true}),[]),("LongerLearnsets",p=>p.PreviewData("x",NdsSection.Learnsets,d with{Learnsets=NdsLearnsetMode.Random,LearnExpandTo=25}),[P,M]),("Hatching",p=>p.PreviewTweaks(new(){FastEggHatching=true}),[P]),("NoEffort",p=>p.PreviewTweaks(new(){NoEvYields=true}),[P]),("Catch",p=>p.PreviewTweaks(new(){GuaranteedCatch=true}),[P]),("Prices",p=>p.PreviewTweaks(new(){BalancedPrices=true}),[P]),("Candy",p=>p.PreviewTweaks(new(){CheapRareCandy=true}),[P,M]),
         ];
         var lines=new System.Collections.Concurrent.ConcurrentBag<(string,bool,string)>();foreach(var s in Sections)game.Read(s);
         Parallel.ForEach(all,new ParallelOptions{MaxDegreeOfParallelism=4},x=>
@@ -209,6 +209,48 @@ internal static class BdspChecks
         p.Apply(p.PreviewEdits(NdsSection.Trades,new Dictionary<string,int>{["1:Requested"]=1}));C(Made("english") is var still&&still.Script.All(s=>s==0)&&still.Window.All(s=>s==0),"ALaterEditKeepsTakingAny");
         p.Undo();p.Undo();var back=Made("spanish");C(back.Script.SequenceEqual(other.Script)&&back.Window.SequenceEqual(other.Script)&&p.Data.CodePatch() is null,"UndoBringsTheSpeciesBack");
         p.Undo();C(p.Data.ChangedFiles().Count==0,"UndoLeavesTheOriginal");
+    }
+
+    /// <summary>Held items come back: only the program changes, whole or not at all, next to the other patches, and a mod with it is read back.</summary>
+    private static void HeldItems(BdspSession p,Action<bool,string> C)
+    {
+        var game=p.Files.Game;p.Apply(p.PreviewTweaks(new(){PersistentItems=true}));var patch=p.Data.CodePatch()!;
+        C(p.Data.ItemsReturn&&p.Data.ChangedFiles().Count==0&&patch.Length==9+11*10&&BdspCodePatch.Read(game,patch,out var none,out bool back)&&back&&none is null,"HeldItemsComeBackWithOnlyAPatch");
+        var bad=(byte[])patch.Clone();bad[5+3*10+9]^=1;C(!BdspCodePatch.Read(game,bad,out _)&&!BdspCodePatch.Read(game,[..patch[..5],..patch[15..]],out _),"HalfOfThatPatchIsNotTaken");
+        string folder=Path.Combine(Path.GetTempPath(),"bdsp-items-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            foreach(bool console in new[]{false,true})
+            {
+                string made=Path.Combine(folder,console?"sd":"ryujinx");p.Export(made,console);var mod=p.Files.Over(made);
+                C(mod is{OtherPatches:0}&&p.Data.Over(mod).FindTweaks() is{PersistentItems:true}found&&found==new NdsTweakOptions{PersistentItems=true}&&File.ReadAllText(Path.Combine(made,"LEEME.txt")).Contains("objetos equipados",StringComparison.Ordinal),"AModWithOnlyThePatchIsReadBack "+(console?"consola":"Ryujinx"));
+            }
+        }
+        finally{if(Directory.Exists(folder))Directory.Delete(folder,true);}
+        p.Apply(p.PreviewEdits(NdsSection.Starters,new Dictionary<string,int>{["0:Starter1"]=74}));p.Apply(p.PreviewTweaks(new(){TradeAnyPokemon=true}));
+        C(p.Data.CodePatch() is{}all&&all.Length==9+(39+1+11)*10&&BdspCodePatch.Read(game,all,out _,out bool still)&&still,"HeldItemsStayNextToTheOtherPatches");
+        p.Undo();p.Undo();p.Undo();C(!p.Data.ItemsReturn&&p.Data.CodePatch() is null&&p.Data.FindTweaks() is null,"UndoTakesThePatchAway");
+    }
+    /// <summary>Abra knows one move in the original; its list grows as in the 3DS games, and without the option it is what it was.</summary>
+    private static void LongerLearnsets(BdspSession p,Action<bool,string> C)
+    {
+        const int abra=63;var o=new NdsDataOptions(9){Learnsets=NdsLearnsetMode.Random};var before=p.ReadLearnset(abra);
+        // One species (Dragonite) is already out of order in the game.
+        var odd=Enumerable.Range(1,493).Where(i=>p.ReadLearnset(i) is var l&&l.Zip(l.Skip(1)).Any(x=>x.First.Level>x.Second.Level)).Select(i=>i-1).ToHashSet();C(odd.Count<=1,"OnlyOneOriginalListIsOutOfOrder");
+        IReadOnlyList<NdsLearnsetMove> With(NdsDataOptions options,out int shortest,out int longest){p.Apply(p.PreviewData("x",NdsSection.Learnsets,options));var made=Enumerable.Range(1,493).Select(p.ReadLearnset).ToArray();(shortest,longest)=(made.Min(l=>l.Count),made.Max(l=>l.Count));var mine=made[abra-1];bool ordered=made.Select((l,i)=>(l,i)).All(x=>odd.Contains(x.i)||x.l.Zip(x.l.Skip(1)).All(y=>y.First.Level<=y.Second.Level))&&made.All(l=>l.All(m=>m.Move>0&&m.Level is >=0 and <=100));p.Undo();C(ordered,"EveryLearnsetIsInOrder "+string.Join(" | ",made.Select((l,i)=>(l,i)).Where(x=>x.l.Zip(x.l.Skip(1)).Any(y=>y.First.Level>y.Second.Level)||x.l.Any(m=>m.Move==0)).Take(3).Select(x=>p.SpeciesNames[x.i+1]+": "+string.Join(",",x.l.Select(m=>m.Level+"/"+m.Move)))));return mine;}
+        var alone=With(o,out _,out _);C(before.Count==1&&alone.Count==1,"AbraHasOneMoveAndKeepsOneWithoutTheOption");
+        var four=With(o with{StartWithFour=true},out int least,out _);C(least>=4&&four.Take(4).All(m=>m.Level==1)&&four.Take(4).Select(m=>m.Move).Distinct().Count()==4,"StartingWithFourGivesFourToEverySpecies "+string.Join(", ",four.Select(m=>m.Level+" "+p.MoveNames[m.Move])));
+        var long1=With(o with{StartWithFour=true,LearnExpandTo=25,SpreadLevelsTo=79},out int min,out int max);C(min>=25&&long1.Count==25&&max<=31&&long1.Select(m=>m.Move).Distinct().Count()==25&&long1[^1].Level>=70,$"EveryListGrows entre {min} y {max}; Abra llega al nivel {long1[^1].Level}");
+        C(long1.SequenceEqual(With(o with{StartWithFour=true,LearnExpandTo=25,SpreadLevelsTo=79},out _,out _)),"TheSameSeedGivesTheSameLists");
+    }
+    /// <summary>The chronology is that of these games: nobody is stronger than the next Leader in the original, and known places are where they are played.</summary>
+    private static void Story(BdspSession p,Action<bool,string> C)
+    {
+        var story=pk3DS.Core.Randomizers.TrainerStoryProfile.Load("BDSP")!;var teams=p.OriginalTrainers().Where(t=>t.Team.Count>0).ToDictionary(t=>t.Id,t=>t.Team.Max(m=>m.Level));
+        C(story.Stages.All(s=>s.Milestones.All(teams.ContainsKey)&&s.Milestones.Max(m=>teams[m])==s.BaseCap||s.Milestones.Count>1),"TheLeadersAreTheOnesOfTheGame "+string.Join(", ",story.Stages.Select(s=>s.BaseCap)));
+        var over=story.Points.Where(x=>x.Value.Stage<story.Stages.Count&&teams.TryGetValue(x.Key,out int level)&&level>story.Stages[x.Value.Stage].Milestones.Max(m=>teams[m])).Select(x=>x.Key).ToArray();
+        C(over.Length==0,"NobodyIsStrongerThanTheNextLeader "+string.Join(", ",over.Take(5)));
+        var missing=teams.Keys.Where(k=>!story.Points.ContainsKey(k)).ToArray();C(missing.Length<=1,"EveryTrainerHasItsPlace, menos "+string.Join(", ",missing));
     }
 
     /// <summary>What a made game cannot have, or nothing.</summary>

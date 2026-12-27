@@ -143,10 +143,12 @@ internal sealed class BdspWorkspaceView:UserControl
         CheckBox Box(string text){var box=new CheckBox{Content=text,Margin=new Thickness(0,8,0,0)};AutomationProperties.SetName(box,text);panel.Children.Add(box);return box;}
         var catching=Box("Captura más fácil (ratio 255 en todas las especies)");var eggs=Box("Eclosión rápida (un ciclo por huevo)");var effort=Box("Sin puntos de esfuerzo al ganar combates");var prices=Box("Precios equilibrados de objetos");var candy=Box("Caramelo Raro barato en las tiendas (10 ₽)");var trades=Box("Intercambios: aceptar cualquier Pokémon");
         panel.Children.Add(Soft("Los personajes aceptan cualquier Pokémon que no sea un huevo, aunque en el diálogo sigan nombrando el suyo. Este ajuste necesita la carpeta exefs del mod: cópiala siempre junto a romfs.",4));
+        var items=Box("Objetos persistentes: recuperar los objetos equipados tras el combate");
+        panel.Children.Add(Soft("Las bayas, la Banda Focus y los demás objetos que se gastan, se lanzan o te quitan vuelven al terminar el combate, contra entrenadores y contra salvajes. Lo que robes o cambies a un Pokémon salvaje te lo quedas. No afecta a la Torre Batalla ni a los combates en línea. También necesita la carpeta exefs.",4));
         var result=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0)};var row=new WrapPanel{Margin=new Thickness(0,14,0,0)};panel.Children.Add(row);panel.Children.Add(result);
         Act(row,"Aplicar ajustes",()=>
         {
-            var options=new NdsTweakOptions{GuaranteedCatch=catching.IsChecked==true,FastEggHatching=eggs.IsChecked==true,NoEvYields=effort.IsChecked==true,BalancedPrices=prices.IsChecked==true,CheapRareCandy=candy.IsChecked==true,TradeAnyPokemon=trades.IsChecked==true};
+            var options=new NdsTweakOptions{GuaranteedCatch=catching.IsChecked==true,FastEggHatching=eggs.IsChecked==true,NoEvYields=effort.IsChecked==true,BalancedPrices=prices.IsChecked==true,CheapRareCandy=candy.IsChecked==true,TradeAnyPokemon=trades.IsChecked==true,PersistentItems=items.IsChecked==true};
             if(options==new NdsTweakOptions()){result.Text="Elige al menos un ajuste.";return;}
             Session!.Apply(Session.PreviewTweaks(options));Changed();result.Text="Ajustes aplicados; se escribirán al exportar.";
         },EditorPresentation.ActionRole.Primary);

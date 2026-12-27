@@ -51,6 +51,8 @@ public sealed record NdsTweakOptions
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoFreeLuckyEgg { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only: the in-game trades take any Pokémon that is not an egg.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TradeAnyPokemon { get; init; }
+    /// <summary>Brilliant Diamond and Shining Pearl only: held items that are used up or lost come back after the battle.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PersistentItems { get; init; }
     [JsonIgnore] public bool NeedsSeed => RandomPickupItems || InverseImmunities || TypeChart > NdsTypeChartMode.Inverse;
     public uint Seed { get; init; }
 }
@@ -82,6 +84,8 @@ public static class NdsTweaks
             throw new ArgumentException("Ajustes no disponibles: " + problem + ".", nameof(options));
         if (options.TradeAnyPokemon)
             throw new ArgumentException(TradesOnly, nameof(options));
+        if (options.PersistentItems)
+            throw new ArgumentException(ItemsOnly, nameof(options));
         if (options.DisableLowHpMusic)
             throw new ArgumentException("Quitar la música de PS bajos solo está disponible en los juegos de quinta generación.", nameof(options));
         if (options.FastDistortionWorld && data.Profile.Kind != Gen4Kind.Platinum)
@@ -334,12 +338,15 @@ public static class NdsTweaks
     }
 
     private const string TradesOnly = "Los juegos de DS no tienen el ajuste de intercambios con cualquier Pokémon.";
+    private const string ItemsOnly = "Los juegos de DS no tienen el ajuste de objetos persistentes.";
 
     /// <summary>Black, White and White 2: tweaks in overlays only (their ARM9 is DSi and never modified).</summary>
     public static Gen5RandomizerResult Apply(Gen5Data data, NdsTweakOptions options)
     {
         if (options.TradeAnyPokemon)
             throw new ArgumentException(TradesOnly, nameof(options));
+        if (options.PersistentItems)
+            throw new ArgumentException(ItemsOnly, nameof(options));
         if (options.FastestText || options.NationalDexAtStart || options.FastDistortionWorld || options.ReusableTms || options.ForgettableHms || options.FasterBars || options.LowerCaseNames || options.RotomTypes)
             throw new ArgumentException("Los juegos de quinta generación no admiten ese ajuste: está en el ARM9 DSi o en el script de los iniciales.", nameof(options));
         var overlays = new Dictionary<int, byte[]>();

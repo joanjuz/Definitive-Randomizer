@@ -25,7 +25,7 @@ La carpeta lleva `cambios.txt` (todo lo que cambió) y `receta-bdsp.json`, que s
 
 - **Editar y randomizar** Pokémon, movimientos, Level Up, evoluciones, MT, compatibilidad de MT/MO, movimientos huevo, entrenadores, encuentros (con Poké Radar, miel, Jardín Trofeo, Gran Pantano y Subsuelo), combates fijos, regalos y huevos, iniciales, intercambios, objetos del suelo y ocultos, y tiendas.
 - **Entrenadores:** además de lo de DS, naturaleza, IV y EV de cada Pokémon.
-- **Ajustes:** captura fácil, eclosión rápida, sin EV al ganar, precios equilibrados, Caramelo Raro barato e intercambios que aceptan cualquier Pokémon.
+- **Ajustes:** captura fácil, eclosión rápida, sin EV al ganar, precios equilibrados, Caramelo Raro barato, intercambios que aceptan cualquier Pokémon y objetos persistentes.
 - **Perfiles** compartidos por los dos juegos, Global Template y Batch de 1 a 20 mods.
 - **Perfiles oficiales** OF-01 a OF-08, con los niveles según la historia.
 - **Crear un perfil desde un mod** ya hecho, con copia fiel o con la misma estructura.
@@ -37,6 +37,9 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 - El maletín muestra el modelo 3D, el grito, el nombre y la categoría de los iniciales nuevos. El modelo y el grito dependen del parche `exefs` del mod: sin él se ven Turtwig, Chimchar y Piplup, aunque se reciban los nuevos.
 - En los combates fijos, el modelo del mapa es el original. El combate y el grito son los del nuevo.
 - Con «Intercambios: aceptar cualquier Pokémon», los cuatro personajes aceptan cualquiera que no sea un huevo; el diálogo sigue nombrando el suyo. El ajuste cambia la ventana, el guion y una comprobación del programa (`exefs`). **Copia siempre `exefs` junto a `romfs`:** sin él, el juego se detiene al entregar otra especie.
+- Con «Objetos persistentes», los objetos equipados que se gastan, se lanzan o te quitan vuelven al terminar el combate. El juego ya devolvía los que no se gastan, solo contra entrenadores; el ajuste cambia esa rutina (`exefs`, 11 instrucciones medidas en cada juego). Contra un entrenador vuelve siempre lo que llevabas; contra un salvaje, solo si el Pokémon acaba sin objeto, para que conserves lo robado o cambiado. No afecta a la Torre Batalla ni a los combates en línea. Si capturas al salvaje que te robó el objeto, te quedas con los dos.
+- «Movimientos por nivel» puede alargar las listas (hasta 31 filas), como en los juegos de 3DS. «Comenzar con 4 movimientos» completa las 13 especies que tienen menos, como Abra.
+- «Escalado según la cronología de la historia» usa el orden de estos juegos (guía de Bulbapedia y mapas del juego), no el de Diamante y Perla. El postgame conserva sus niveles.
 - Al cambiar la especie pedida o la entregada, el diálogo dice los nombres nuevos en los diez idiomas. Los adjetivos del texto original no cambian («Pokémon Pez Ala»).
 - Mesprit y Cresselia, que huyen por la región, se cambian con un parche pequeño (`exefs`) que va en el mismo mod. Deben ser dos especies distintas. Si ya los despertaste en una partida, empieza otra.
 - No hay combates dobles nuevos, tutores, tabla de tipos ni texto rápido: dependen del programa del juego o no existen aquí. Por eso no están OF-09 ni OF-10.
