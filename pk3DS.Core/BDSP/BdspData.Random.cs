@@ -298,7 +298,7 @@ public sealed partial class BdspData
     {
         var known = new NdsTweakOptions { FastEggHatching = options.FastEggHatching, NoEvYields = options.NoEvYields, GuaranteedCatch = options.GuaranteedCatch, BalancedPrices = options.BalancedPrices,
             CheapRareCandy = options.CheapRareCandy, TradeAnyPokemon = options.TradeAnyPokemon, PersistentItems = options.PersistentItems,
-            EndlessRepel = options.EndlessRepel, EndlessCandy = options.EndlessCandy, PlayerLevelCaps = options.PlayerLevelCaps, ShinyRolls = options.ShinyRolls, RememberMoves = options.RememberMoves, RenameInMenu = options.RenameInMenu, NoAffection = options.NoAffection, Seed = options.Seed };
+            EndlessRepel = options.EndlessRepel, EndlessCandy = options.EndlessCandy, PlayerLevelCaps = options.PlayerLevelCaps, ShinyRolls = options.ShinyRolls, RememberMoves = options.RememberMoves, RenameInMenu = options.RenameInMenu, SwitchChanges = options.SwitchChanges, Seed = options.Seed };
         if (options != known)
             throw new ArgumentException("Uno de los ajustes no existe en Diamante Brillante y Perla Reluciente.", nameof(options));
         var changes = new List<Gen5Change>();
@@ -373,9 +373,11 @@ public sealed partial class BdspData
                 changes.Add(new Gen5Change("Menú del equipo", "Recordar movimiento", 0, 1));
             if (options.RenameInMenu && !had.RenameInMenu)
                 changes.Add(new Gen5Change("Menú del equipo", "Cambiar mote", 0, 1));
-            if (options.NoAffection && !had.NoAffection)
-                changes.Add(new Gen5Change("Ajustes del juego", "Combates sin mecánica de afecto", 0, 1));
-            t.Extras = t.Extras with { EndlessRepel = had.EndlessRepel || options.EndlessRepel, EndlessCandy = had.EndlessCandy || options.EndlessCandy, RememberMoves = had.RememberMoves || options.RememberMoves, RenameInMenu = had.RenameInMenu || options.RenameInMenu, NoAffection = had.NoAffection || options.NoAffection };
+            var added = options.SwitchChanges & ~had.Changes & ~BdspTableChanges.Found(t);
+            BdspTableChanges.Apply(t, added);
+            foreach (var change in BdspSmallChange.In(added))
+                changes.Add(new Gen5Change("Ajustes del juego", change.History, 0, 1));
+            t.Extras = t.Extras with { EndlessRepel = had.EndlessRepel || options.EndlessRepel, EndlessCandy = had.EndlessCandy || options.EndlessCandy, RememberMoves = had.RememberMoves || options.RememberMoves, RenameInMenu = had.RenameInMenu || options.RenameInMenu, Changes = had.Changes | options.SwitchChanges & ~BdspTableChanges.All };
         });
         return (next, changes);
     }
@@ -401,7 +403,7 @@ public sealed partial class BdspData
         {
             FastEggHatching = Every("egg_birth", 1), NoEvYields = Every("exp_value", 0), GuaranteedCatch = Every("get_rate", 255),
             TradeAnyPokemon = TradesTakeAny, PersistentItems = ItemsReturn,
-            EndlessRepel = Extras.EndlessRepel, EndlessCandy = Extras.EndlessCandy, PlayerLevelCaps = Extras.LevelCaps is { Length: > 0 } caps ? caps : null, ShinyRolls = Extras.ShinyRolls, RememberMoves = Extras.RememberMoves, RenameInMenu = Extras.RenameInMenu, NoAffection = Extras.NoAffection,
+            EndlessRepel = Extras.EndlessRepel, EndlessCandy = Extras.EndlessCandy, PlayerLevelCaps = Extras.LevelCaps is { Length: > 0 } caps ? caps : null, ShinyRolls = Extras.ShinyRolls, RememberMoves = Extras.RememberMoves, RenameInMenu = Extras.RenameInMenu, SwitchChanges = Extras.Changes | BdspTableChanges.Found(_t),
             BalancedPrices = priced.All(p => p.Key == RareCandy || items[p.Key]["price"].Int == p.Value),
             CheapRareCandy = items[RareCandy]["price"].Int == 10 && _t.Peek(M, "ShopTable")["FS"].Items.Any(r => r["ItemNo"].Int == RareCandy && r["ZoneID"].Int == -1),
         };

@@ -37,6 +37,22 @@ FUNCTIONS = {
     'Window': (0x1cf9f20, 0x21628a0),
     'Action2': (0x263da10, 0x28aa920),
     'Action1': (0x253deb0, 0x28172f0),
+    'IsRare': (0x204a500, 0x2497190),
+    'Species': (0x2044240, 0x2490ed0),
+    'UgPoke': (0x1b1b540, 0x1f83ec0),
+    'Rnd': (0x204a690, 0x2497320),
+    'ParamOf': (0x2054fe0, 0x24a1c70),
+    'NotRare': (0x204a7f0, 0x2497480),
+    'MemberConst': (0x2053420, 0x24a00b0),
+    'MemberOf': (0x20556f0, 0x24a2380),
+    'GetItem': (0x2049660, 0x24962f0),
+    'SetItem': (0x2049680, 0x2496310),
+    'AddItem': (0x1aea3a0, 0x1f52d20),
+    'BattleMoveType': (0x1f72b20, 0x23d3fe0),
+    'MoveType': (0x20533a0, 0x24a0030),
+    'Origin': (0x1fdd5c0, 0x243ea80),
+    'HiddenType': (0x204b950, 0x24985e0),
+    'EngineCall': (0x2afa60, 0x9acb0),
 }
 SLOTS = {
     'SprayBusy': (0x4bad2f8, 0x4bd39a0),      # the name of a text of the Bag: SS_bag_111
@@ -53,6 +69,7 @@ SLOTS = {
     'Action1Class': (0x4b79598, 0x4b99f28),
     'Action1Method': (0x4bad458, 0x4bd3b00),
     'Action1Info': (0x4b795a8, 0x4b99f38),
+    'SetTimeScale': (0x3b48119, 0x3a9c29d),   # a name of the engine, not a slot: UnityEngine.Time::set_timeScale
 }
 PLACES = {
     'SprayCount': (0x1aebad0, 0x1f54450),
@@ -77,7 +94,15 @@ PLACES = {
     'TypedYes': (0x19aef24, 0x1e178a4),
     'TypedNo': (0x19aef4c, 0x1e178cc),
     'TypedEnd': (0x19aef9c, 0x1e1791c),
-    'Affection': (0x20378d0, 0x2484560),      # MainModule.IsFriendshipActive: everything affection does in a battle asks it first
+    'UgShown': (0x18d37cc, 0x1d2272c),
+    'MainRun': (0x187d810, 0x1ccc770),
+    'MainRunGoesOn': (0x187d814, 0x1ccc774),
+    'BattleGone': (0x187cc90, 0x1ccbbf0),
+    'BattleGoneGoesOn': (0x187cc94, 0x1ccbbf4),
+    'BattleParty': (0x187f360, 0x1cce2c0),
+    'ButtonType': (0x1d2bae4, 0x2194464),
+    'SummaryType': (0x1da02c4, 0x2208c44),
+    'BoxType': (0x1cb18f8, 0x211a278),
     'Free': (0x1b2ad30, 0x1f936b0),
 }
 FREE_AT = 0x40000         # far from the start of that constructor
@@ -529,6 +554,202 @@ endless:                            // w24 = the object just used, w22 = how man
     csel w1, wzr, w22, eq
     ret
 """),
+# From here on, each one is a BdspChange, with what SMALL has under the same name.
+'DisguisedUnderground': ('UgShown bl disguise', """
+disguise:                           // x19 = what creates a Pokemon of a hideaway: +0x10 the object of the map, +0x18 the Pokemon whose model is shown
+    stp x29, x30, [sp, #-0x40]!     // the battle uses the one the object already has, so only the shown one changes
+    mov x29, sp
+    stp x0, x23, [sp, #0x10]
+    stp x24, x25, [sp, #0x20]
+    str x26, [sp, #0x30]
+    ldr x23, [x19, #0x18]
+    mov x0, x23
+    mov x1, xzr
+    bl {F.IsRare}
+    tbnz w0, #0, 9f                 // a shiny one is shown as it is
+    mov x0, x23
+    mov x1, xzr
+    bl {F.Species}
+    mov w26, w0
+    mov x1, xzr
+    bl {F.UgPoke}
+    ldp w24, w25, [x0, #0x1c]       // its size and how it moves: on land, on water…
+    cmp w24, #1
+    csinc w24, w24, wzr, gt
+    mov x0, x23
+    mov x1, xzr
+    bl {F.Rnd}                      // its own number decides, so that it looks the same when the map comes back after a battle
+    mov w9, #493
+    udiv w8, w0, w9
+    msub w22, w8, w9, w0
+1:  add w22, w22, #97               // no factor in common with 493: it goes through all of them
+    subs w8, w22, #493
+    csel w22, w8, w22, hs
+    add w0, w22, #1
+    cmp w0, w26
+    b.eq 1b
+    mov x1, xzr
+    bl {F.UgPoke}
+    ldp w8, w9, [x0, #0x1c]
+    cmp w9, w25
+    b.ne 1b
+    cmp w8, w24
+    b.gt 1b
+    ldr x0, [x23]
+    bl {F.New}
+    mov x24, x0
+    add w1, w22, #1
+    mov w2, #1
+    mov w3, #1
+    mov x4, xzr
+    bl {F.ParamOf}
+    mov x0, x24
+    mov x1, xzr
+    bl {F.NotRare}
+    mov x1, x24
+    add x0, x19, #0x18
+    str x24, [x0]
+    bl {F.Barrier}
+9:  ldp x21, x22, [x19, #0x10]
+    ldr x26, [sp, #0x30]
+    ldp x24, x25, [sp, #0x20]
+    ldp x0, x23, [sp, #0x10]
+    ldp x29, x30, [sp], #0x40
+    ret
+"""),
+'FastBattles': ('MainRun b quick; BattleGone b usual', """
+quick:                              // every turn of the loop of a battle
+    stp x0, x30, [sp, #-0x10]!
+    .word 0x1E201000                // fmov s0, #2
+    bl scale
+    ldp x0, x30, [sp], #0x10
+    stp x20, x19, [sp, #-0x20]!
+    b {P.MainRunGoesOn}
+usual:
+    stp x0, x30, [sp, #-0x10]!
+    .word 0x1E2E1000                // fmov s0, #1
+    bl scale
+    ldp x0, x30, [sp], #0x10
+    str x23, [sp, #-0x40]!
+    b {P.BattleGoneGoesOn}
+scale:
+    stp x29, x30, [sp, #-0x20]!
+    mov x29, sp
+    str s0, [sp, #0x10]
+    {S.SetTimeScale:x0&}
+    bl {F.EngineCall}
+    mov x8, x0
+    ldr s0, [sp, #0x10]
+    ldp x29, x30, [sp], #0x20
+    br x8
+"""),
+'StolenToBag': ('BattleParty bl steal', """
+steal:                              // x25 = the team after the battle, x24 = before, x19 = the battle, x21 = against whom
+    stp x29, x30, [sp, #-0x30]!
+    mov x29, sp
+    stp x22, x23, [sp, #0x10]
+    stp x26, x27, [sp, #0x20]
+    ldr w8, [x19, #0x70]
+    cmp w8, #2
+    b.eq 9f
+    ldr w8, [x21, #0x10]
+    cbnz w8, 9f                     // only wild ones: what is taken from a trainer goes back
+    ldr w22, [x25, #0x18]
+    ldr w8, [x24, #0x18]
+    cmp w8, w22
+    csel w22, w8, w22, lo
+    mov w23, wzr
+1:  cmp w23, w22
+    b.hs 9f
+    mov x0, x24
+    mov w1, w23
+    mov x2, xzr
+    bl {F.MemberConst}
+    mov x1, xzr
+    bl {F.GetItem}
+    tst w0, #0xffff
+    b.ne 2f                         // it already held something
+    mov x0, x25
+    mov w1, w23
+    mov x2, xzr
+    bl {F.MemberOf}
+    mov x26, x0
+    mov x1, xzr
+    bl {F.GetItem}
+    ands w27, w0, #0xffff
+    b.eq 2f
+    mov w0, w27
+    mov w1, #1
+    mov x2, xzr
+    bl {F.AddItem}
+    mov x0, x26
+    mov w1, wzr
+    mov x2, xzr
+    bl {F.SetItem}
+2:  add w23, w23, #1
+    b 1b
+9:  ldr w8, [x19, #0x70]
+    ldp x26, x27, [sp, #0x20]
+    ldp x22, x23, [sp, #0x10]
+    ldp x29, x30, [sp], #0x30
+    ret
+"""),
+'HiddenPowerType': ('ButtonType bl fight; SummaryType bl summary; BoxType bl box', """
+fight:                              // w0 = the move, x19 = the Pokemon in battle
+    cmp w0, #237
+    b.eq 1f
+    b {F.BattleMoveType}
+1:  stp x29, x30, [sp, #-0x10]!
+    mov x29, sp
+    mov x0, x19
+    mov x1, xzr
+    bl {F.Origin}
+    mov x1, xzr
+    bl {F.HiddenType}
+    ldp x29, x30, [sp], #0x10
+    ret
+summary:                            // x21 = the Pokemon
+    mov x9, x21
+    b shown
+box:                                // x20 = where the Pokemon is
+    ldr x9, [x20]
+shown:
+    cmp w0, #237
+    b.eq 1f
+    b {F.MoveType}
+1:  mov x0, x9
+    mov x1, xzr
+    b {F.HiddenType}
+"""),
+}
+
+
+# Changes of one or two instructions, by the name each has in the program (BdspChange). (BD, SP) and what goes there.
+CALLED = {
+    'CatalogOf': (0x186b3c0, 0x1cba320),          # Utils.GetPokemonCatalog(Pokemon): with its form, its sex and whether it is shiny
+    'AfterCatalog': (0x1b1b268, 0x1f83be8),
+}
+SMALL = {
+    # MainModule.IsFriendshipActive: everything affection does in a battle asks it first.
+    'NoAffection': [((0x20378d0, 0x2484560), 'mov w0, wzr\nret')],
+    # MainModule.HasPlayerGakusyuSouti, always true in these games. Effort values only go to those who get experience.
+    'NoExpShare': [((0x20397f0, 0x2486480), 'mov w0, wzr')],
+    # UIBag.UseWazaMachine, its two endings: how many machines are taken out of the bag after a move is learned.
+    'EndlessMachines': [((0x1be1224, 0x2049ba4), 'mov w3, wzr'), ((0x1be1464, 0x2049de4), 'mov w3, wzr')],
+    # MainModule.NeedReduleHighLevelCaptureRate: a wild Pokemon of a higher level multiplies the capture by 0.1.
+    'FairCapture': [((0x20349f0, 0x2481680), 'mov w0, wzr\nret')],
+    # UgResManager.AppendAsset asks for the model of the same species that is not shiny.
+    'ShinyUnderground': [((0x1b1b204, 0x1f83b84), 'bl {CatalogOf}\nb {AfterCatalog}')],
+    # HoneyWork.CalcState: ready from the first minute, and a tree where nothing will come can be used again.
+    'QuickHoney': [((0x2cd9b7c, 0x1e12d4c), 'cmp w8, #0'), ((0x2cd9b90, 0x1e12d60), 'mov w0, #1')],
+    # SwayGrass: the chain of the Poke Radar is a draw against a percentage (a zero wins them all), and the steps that charge it.
+    'EasyRadar': [((0x19bcf40, 0x1e258c0), 'mov w0, wzr'), ((0x19bb45c, 0x1e23ddc), 'mov w10, #50')],
+    # BoxWindow: the flag that the Battle Tower gives to judge the individual values.
+    'EarlyJudge': [((0x1cb8294, 0x2120c14), 'nop'), ((0x1cba4f8, 0x2122e78), 'nop')],
+    # The model already has the Pokemon to ask about its steps and its cry: the shown one.
+    'DisguisedUnderground': [((0x18d5f90, 0x1d24ef0), 'ldr x1, [x19, #0x18]')],
+    # DepthOfField.Update: how far the background goes from sharp to blurred. The value is read from an instruction 0x194 before, 1.3e9 as a number.
+    'NoBlur': [((0x2ca90fc, 0x1c12ddc), '.word 0x1CFFF369')],
 }
 
 
@@ -557,7 +778,10 @@ class Slot(Part):
 
 class Address(int):
     # The assembler does not take an absolute page: it goes as a mark (page and register) that is encoded when its place is known.
-    def __format__(self, reg): return f'.word {0xF0000000 | (self >> 12) << 5 | int(reg[1:]):#x}\n    ldr {reg}, [{reg}, #{self & 0xFFF:#x}]'
+    # With & it is the address itself instead of what is there.
+    def __format__(self, reg):
+        page = f'.word {0xF0000000 | (self >> 12) << 5 | int(reg[1:].rstrip("&")):#x}\n    '
+        return page + (f'add {reg[:-1]}, {reg[:-1]}, #{self & 0xFFF:#x}' if reg[-1] == '&' else f'ldr {reg}, [{reg}, #{self & 0xFFF:#x}]')
 
 
 def encode(words, at):
@@ -611,8 +835,10 @@ def build(game, text):
             out['NoName'] = [mark('wantname'), asm(f'b {mark("wantname") + 12:#x}', mark('wantname'))[0]]
         at += (len(words) * 4 + 0x1F) & ~0xF
     out['Rolls'] = [[PLACES[p][game], word(PLACES[p][game])] for p in ('RollStart', 'RollLoopA', 'RollLoopB', 'EggRolls')]
-    start = PLACES['Affection'][game]
-    out['Affection'] = [[start + 4 * i, word(start + 4 * i), w] for i, w in enumerate(asm('mov w0, wzr\nret', start))]     # never active
+    out['Small'] = {name: out.pop(name) for name in list(CODE)[list(CODE).index('DisguisedUnderground'):]}
+    for name, parts in SMALL.items():
+        out['Small'][name] = out['Small'].get(name, []) + [[at + 4 * i, word(at + 4 * i), w] for places, text in parts
+                              for at in [places[game]] for i, w in enumerate(asm(text.format(**{k: hex(v[game]) for k, v in CALLED.items()}), at))]
     return out
 
 
@@ -622,4 +848,4 @@ if __name__ == '__main__':
     with open(output, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(made, f, separators=(',', ':'))
     for key, m in made.items():
-        print(key, {n: len(v) if isinstance(v, list) else hex(v) for n, v in m.items()})
+        print(key, {n: hex(v) if isinstance(v, int) else len(v) for n, v in m.items()})

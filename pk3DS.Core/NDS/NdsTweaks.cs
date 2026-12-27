@@ -63,9 +63,9 @@ public sealed record NdsTweakOptions
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ShinyRolls { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RememberMoves { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RenameInMenu { get; init; }
-    /// <summary>Affection does nothing in a battle.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoAffection { get; init; }
-    [JsonIgnore] internal bool NeedsSwitchCode => EndlessRepel || EndlessCandy || !string.IsNullOrEmpty(PlayerLevelCaps) || ShinyRolls != 0 || RememberMoves || RenameInMenu || NoAffection;
+    /// <summary>Brilliant Diamond and Shining Pearl only: the changes that are on or off, by name.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault), JsonConverter(typeof(JsonStringEnumConverter<BDSP.BdspChange>))] public BDSP.BdspChange SwitchChanges { get; init; }
+    [JsonIgnore] internal bool NeedsSwitchCode => EndlessRepel || EndlessCandy || !string.IsNullOrEmpty(PlayerLevelCaps) || ShinyRolls != 0 || RememberMoves || RenameInMenu || SwitchChanges != 0;
     [JsonIgnore] public bool NeedsSeed => RandomPickupItems || InverseImmunities || TypeChart > NdsTypeChartMode.Inverse;
     public uint Seed { get; init; }
 }
@@ -354,7 +354,7 @@ public static class NdsTweaks
 
     private const string TradesOnly = "Los juegos de DS no tienen el ajuste de intercambios con cualquier Pokémon.";
     private const string ItemsOnly = "Los juegos de DS no tienen el ajuste de objetos persistentes.";
-    private const string SwitchOnly = "El Repelente Infinito, el Caramelo Infinito, los topes de nivel, los shiny, el menú del equipo y quitar el afecto solo existen en Diamante Brillante y Perla Reluciente.";
+    private const string SwitchOnly = "El Repelente Infinito, el Caramelo Infinito, los topes de nivel, los shiny, el menú del equipo, el afecto y los demás ajustes de ese apartado solo existen en Diamante Brillante y Perla Reluciente.";
 
     /// <summary>Black, White and White 2: tweaks in overlays only (their ARM9 is DSi and never modified).</summary>
     public static Gen5RandomizerResult Apply(Gen5Data data, NdsTweakOptions options)

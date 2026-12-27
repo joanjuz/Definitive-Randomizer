@@ -25,7 +25,7 @@ La carpeta lleva `cambios.txt` (todo lo que cambió) y `receta-bdsp.json`, que s
 
 - **Editar y randomizar** Pokémon, movimientos, Level Up, evoluciones, MT, compatibilidad de MT/MO, movimientos huevo, entrenadores, encuentros (con Poké Radar, miel, Jardín Trofeo, Gran Pantano y Subsuelo), combates fijos, regalos y huevos, iniciales, intercambios, objetos del suelo y ocultos, y tiendas.
 - **Entrenadores:** además de lo de DS, naturaleza, IV y EV de cada Pokémon.
-- **Ajustes:** captura fácil, eclosión rápida, sin EV al ganar, precios equilibrados, Caramelo Raro barato, intercambios que aceptan cualquier Pokémon, objetos persistentes, Repelente Infinito, Caramelo Infinito, topes de nivel por medalla, probabilidad de shiny, y recordar movimientos y cambiar el mote desde el menú del equipo, y quitar la mecánica de afecto.
+- **Ajustes:** captura fácil, eclosión rápida, sin EV al ganar, precios equilibrados, Caramelo Raro barato, intercambios que aceptan cualquier Pokémon, objetos persistentes, Repelente Infinito, Caramelo Infinito, topes de nivel por medalla, probabilidad de shiny, y recordar movimientos y cambiar el mote desde el menú del equipo, quitar la mecánica de afecto, y los quince ajustes sueltos que se explican abajo.
 - **Perfiles** compartidos por los dos juegos, Global Template y Batch de 1 a 20 mods.
 - **Perfiles oficiales** OF-01 a OF-08, con los niveles según la historia.
 - **Crear un perfil desde un mod** ya hecho, con copia fiel o con la misma estructura.
@@ -42,6 +42,19 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 - **Caramelo Infinito:** objeto nuevo, a la venta en todas las tiendas Pokémon por 10 ₽. Sube un nivel como el Caramelo Raro, no se gasta, respeta los topes y no se puede vender ni equipar. Ocupa el hueco del «Tarro de Caramelos» (objeto 124), que el juego no entrega, y usa el icono del Caramelo Raro. Nunca entra en los sorteos de objetos.
 - **Topes de nivel de tus Pokémon:** nueve números, uno hasta vencer a cada líder y el último hasta ganar la Liga; después no hay tope. En el tope no se gana experiencia, ni en combate ni al capturar. El Caramelo Raro no sube de nivel, pero sí sirve para evolucionar, como en el nivel 100. Un Pokémon capturado o recibido por encima del tope conserva su nivel.
 - **Sin afecto en combate:** quita la experiencia extra, los críticos, esquivar, aguantar con 1 PS, las curaciones y los mensajes que da una amistad alta. La amistad no cambia: las evoluciones y los movimientos que dependen de ella siguen igual. Son 2 instrucciones, en la comprobación por la que pasan todos esos efectos.
+- **Experiencia solo para quien combate:** el juego siempre reparte la mitad al resto del equipo; aquí se apaga. Los puntos de esfuerzo siguen a la experiencia.
+- **MT infinitas:** al terminar de enseñar un movimiento, la mochila pierde 0 MT en lugar de 1.
+- **Captura sin penalización:** el juego multiplica por 0,1 la captura de un Pokémon con más nivel que el tuyo; deja de hacerlo.
+- **Shiny visibles en las guaridas:** el Subsuelo pedía siempre el modelo normal; ahora pide el del Pokémon que va a salir.
+- **Miel al instante:** el árbol está listo desde el primer minuto. Si no acude ninguno, se puede untar otra vez.
+- **Pokémon del Subsuelo con otro aspecto:** el modelo que se ve en la guarida es de otra especie, del mismo medio (tierra o agua) y de tamaño parecido; el combate usa el Pokémon que tocó. El aspecto sale del valor propio de cada Pokémon, así que no cambia al volver de un combate. Los shiny se muestran tal como son.
+- **Combates al doble de velocidad:** mientras dura el combate, el tiempo del juego va al doble y vuelve a lo normal al terminar. El sonido no se acelera.
+- **Objetos robados a la bolsa:** solo contra salvajes y solo si tu Pokémon empezó sin objeto.
+- **Tipo real de Poder Oculto:** en los botones del combate, en los datos y en las Cajas.
+- **Valoración de estadísticas:** el botón + de las Cajas no espera a la marca que da la Torre Batalla.
+- **Poké Radar:** la cadena gana todos los sorteos al vencer o capturar, y se carga con un paso.
+- **Mapa sin desenfoque:** la distancia a la que el fondo se vuelve borroso pasa a ser enorme.
+- **Legendarios que reaparecen, superentrenamiento a cualquier nivel y bicicleta en el Subsuelo:** no tocan el programa. Los dos primeros cambian los guiones; el tercero, la tabla de zonas (508–617). Los del Parque Hansa siguen gastando una losa por intento.
 - **Probabilidad de shiny:** se repite la tirada del juego (2 a 128 veces desde la ventana). Afecta a salvajes, Subsuelo, regalos, huevos y entrenadores. Los intercambios de la historia nunca son shiny.
 - **Menú del equipo:** «Recordar movimiento» solo aparece si hay algo que recordar; es gratis. «Cambiar mote» usa el teclado del Evaluador de Motes; vacío, recupera el nombre de la especie. No aparecen en los huevos ni en las cajas.
 - Estos ajustes necesitan `exefs`. Falta probarlos dentro del juego.

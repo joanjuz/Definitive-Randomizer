@@ -21,8 +21,8 @@ public sealed record BdspExtras
     /// <summary>Two more options in the menu of a Pokémon of the team.</summary>
     public bool RememberMoves { get; init; }
     public bool RenameInMenu { get; init; }
-    /// <summary>Affection does nothing in a battle: no more experience, critical hits, dodging, enduring, cures or messages. Friendship itself does not change.</summary>
-    public bool NoAffection { get; init; }
+    /// <summary>The changes that are on or off, only those in the program.</summary>
+    public BdspChange Changes { get; init; }
 
     public const int CapCount = 9, MostRolls = 1024;
     /// <summary>One Pokémon in how many is shiny with these rolls, each of them one in 4096.</summary>
@@ -43,7 +43,7 @@ public sealed record BdspExtras
 internal static class BdspOwnCode
 {
     /// <summary>Lists of place, original word and new word. The table of caps and the first word of each menu option depend on what is chosen.</summary>
-    private sealed record Code(uint[][] Repel, uint[][] Caps, uint[][] Menu, uint[][] Candy, int CapTable, uint[] NoMoves, uint[] NoName, uint[][] Rolls, uint[][] Affection);
+    private sealed record Code(uint[][] Repel, uint[][] Caps, uint[][] Menu, uint[][] Candy, int CapTable, uint[] NoMoves, uint[] NoName, uint[][] Rolls, Dictionary<string, uint[][]> Small);
     private static readonly Lazy<Dictionary<string, Code>> All = new(() =>
     {
         using var s = typeof(BdspOwnCode).Assembly.GetManifestResourceStream("pk3DS.Core.BDSP.Code.json")!;
@@ -64,10 +64,11 @@ internal static class BdspOwnCode
             words.AddRange(Menu(code, extras.RememberMoves, extras.RenameInMenu));
         if (extras.ShinyRolls > 1)
             words.AddRange(Rolls(code, extras.ShinyRolls));
-        if (extras.NoAffection)
-            words.AddRange(New(code.Affection));
+        foreach (var change in BdspSmallChange.In(extras.Changes))
+            words.AddRange(New(Small(code, change)));
         return words;
     }
+    private static uint[][] Small(Code code, BdspSmallChange change) => code.Small.GetValueOrDefault(change.Key.ToString(), []);   // nothing: it is not in the program
     private static IEnumerable<(int Place, uint Word)> New(uint[][] list) => list.Select(w => ((int)w[0], w[2]));
     private static IEnumerable<(int Place, uint Word)> WithCaps(Code code, int[] caps)
     {
@@ -100,7 +101,7 @@ internal static class BdspOwnCode
             foreach (uint[] p in places)
                 words.Remove((int)p[0]);
             extras = new() { EndlessRepel = extras.EndlessRepel || made.EndlessRepel, EndlessCandy = extras.EndlessCandy || made.EndlessCandy, LevelCaps = extras.LevelCaps + made.LevelCaps, ShinyRolls = extras.ShinyRolls + made.ShinyRolls,
-                RememberMoves = extras.RememberMoves || made.RememberMoves, RenameInMenu = extras.RenameInMenu || made.RenameInMenu, NoAffection = extras.NoAffection || made.NoAffection };
+                RememberMoves = extras.RememberMoves || made.RememberMoves, RenameInMenu = extras.RenameInMenu || made.RenameInMenu, Changes = extras.Changes | made.Changes };
             return true;
         }
         BdspExtras? Caps()
@@ -111,7 +112,7 @@ internal static class BdspOwnCode
             string text = string.Join(',', table.Take(BdspExtras.CapCount));
             try { _ = BdspExtras.Caps(text); return new() { LevelCaps = text }; } catch (ArgumentException) { return null; }
         }
-        bool ok = One(code.Repel, () => new() { EndlessRepel = true }) && One(code.Candy, () => new() { EndlessCandy = true }) && One(code.Affection, () => new() { NoAffection = true }) && One(code.Caps, Caps)
+        bool ok = One(code.Repel, () => new() { EndlessRepel = true }) && One(code.Candy, () => new() { EndlessCandy = true }) && BdspSmallChange.All.All(c => One(Small(code, c), () => new() { Changes = c.Key })) && One(code.Caps, Caps)
             && One(code.Menu, () => (At(code.NoMoves[0]) != code.NoMoves[1], At(code.NoName[0]) != code.NoName[1]) is var (moves, name) && (moves || name) ? new() { RememberMoves = moves, RenameInMenu = name } : null)
             && One(code.Rolls, () => (int)(At(code.Rolls[3][0]) >> 10 & 0xFFF) is >= 2 and <= BdspExtras.MostRolls and var rolls ? new() { ShinyRolls = rolls } : null);
         found = extras;
@@ -121,7 +122,7 @@ internal static class BdspOwnCode
     internal static bool Matches(BdspGame game, Func<int, uint> word)
     {
         var code = All.Value[game.Key];
-        return code.Repel.Concat(code.Caps).Concat(code.Menu).Concat(code.Candy).Concat(code.Rolls).Concat(code.Affection).All(w => word((int)w[0]) == w[1]);
+        return code.Repel.Concat(code.Caps).Concat(code.Menu).Concat(code.Candy).Concat(code.Rolls).Concat(code.Small.Values.SelectMany(w => w)).All(w => word((int)w[0]) == w[1]);
     }
 
     // ---- texts ---------------------------------------------------------------------------------------------------------------------------

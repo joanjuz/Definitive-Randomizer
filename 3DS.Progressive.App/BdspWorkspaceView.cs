@@ -151,8 +151,6 @@ internal sealed class BdspWorkspaceView:UserControl
         panel.Children.Add(Soft("Se compra en cualquier tienda Pokémon por 10 ₽. Sube un nivel y no se gasta, así que basta con uno. No se puede vender ni equipar, y respeta los topes de nivel. El Caramelo Raro sigue como siempre.",4));
         var remember=Box("Recordar movimientos desde el menú del equipo");var rename=Box("Cambiar el mote desde el menú del equipo");
         panel.Children.Add(Soft("Son dos opciones más al elegir un Pokémon del equipo, gratis y en los diez idiomas. La primera solo aparece si tiene algo que recordar. Si dejas el mote vacío, recupera el nombre de su especie.",4));
-        var affection=Box("Quitar la mecánica de afecto en combate");
-        panel.Children.Add(Soft("Con mucha amistad, tus Pokémon ganan más experiencia, esquivan, aguantan con 1 PS, se curan solos y dan más golpes críticos. Marcado, nada de eso ocurre. La amistad sigue subiendo y las evoluciones por amistad funcionan igual.",4));
         var shinyRow=new WrapPanel{Margin=new Thickness(0,12,0,0)};panel.Children.Add(shinyRow);shinyRow.Children.Add(new TextBlock{Text="Probabilidad de shiny",VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,10,0)});
         int[] rolls=[0,2,4,8,16,32,64,128];var shiny=new ComboBox{MinWidth=220,ItemsSource=rolls.Select(r=>r==0?"Sin cambios (1 entre 4096)":$"1 entre {pk3DS.Core.BDSP.BdspExtras.OddsOf(r)}").ToArray(),SelectedIndex=0};AutomationProperties.SetName(shiny,"Probabilidad de shiny");shinyRow.Children.Add(shiny);
         panel.Children.Add(Soft("Vale para salvajes, Subsuelo, regalos y huevos, y también para los Pokémon de los entrenadores. El Amuleto Iris y el Poké Radar siguen sumando.",4));
@@ -166,12 +164,18 @@ internal sealed class BdspWorkspaceView:UserControl
         void Fill(){var own=Session!.Data.Extras.LevelCaps;var values=own.Length>0?own.Split(','):Session.Data.LeaderLevels().Select(l=>l.ToString()).ToArray();for(int i=0;i<boxes.Length;i++)boxes[i].Text=values[i];}
         Fill();void Enable(){foreach(var b in boxes)b.IsEnabled=caps.IsChecked==true;}caps.Checked+=(_,_)=>Enable();caps.Unchecked+=(_,_)=>Enable();Enable();
         panel.Children.Add(Soft("Cada número es el nivel máximo hasta vencer a ese líder; el último, hasta ganar la Liga. Al llegar al tope, el Pokémon deja de ganar experiencia y el Caramelo Raro no le sube de nivel. Después de la Liga no hay tope. Al abrir esta página salen los niveles actuales de los líderes: aplica antes los cambios de entrenadores.",4));
-        panel.Children.Add(Soft("Todos los ajustes desde «Repelente Infinito» necesitan la carpeta exefs del mod.",8));
+        var small=new List<(pk3DS.Core.BDSP.BdspChange Key,CheckBox Box)>();
+        foreach(var group in pk3DS.Core.BDSP.BdspSmallChange.All.GroupBy(c=>c.Group))
+        {
+            panel.Children.Add(new TextBlock{Text=group.Key,FontSize=17,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,20,0,0)});
+            foreach(var change in group){small.Add((change.Key,Box(change.Title)));panel.Children.Add(Soft(change.Help,4));}
+        }
+        panel.Children.Add(Soft("Casi todos los ajustes desde «Repelente Infinito» necesitan la carpeta exefs del mod: cópiala siempre junto a romfs.",12));
         var result=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0)};var row=new WrapPanel{Margin=new Thickness(0,14,0,0)};panel.Children.Add(row);panel.Children.Add(result);
         Act(row,"Aplicar ajustes",()=>
         {
             var options=new NdsTweakOptions{GuaranteedCatch=catching.IsChecked==true,FastEggHatching=eggs.IsChecked==true,NoEvYields=effort.IsChecked==true,BalancedPrices=prices.IsChecked==true,CheapRareCandy=candy.IsChecked==true,TradeAnyPokemon=trades.IsChecked==true,PersistentItems=items.IsChecked==true,
-                EndlessRepel=repel.IsChecked==true,EndlessCandy=candies.IsChecked==true,RememberMoves=remember.IsChecked==true,RenameInMenu=rename.IsChecked==true,NoAffection=affection.IsChecked==true,ShinyRolls=rolls[shiny.SelectedIndex],PlayerLevelCaps=caps.IsChecked==true?string.Join(',',boxes.Select(b=>b.Text.Trim())):null};
+                EndlessRepel=repel.IsChecked==true,EndlessCandy=candies.IsChecked==true,RememberMoves=remember.IsChecked==true,RenameInMenu=rename.IsChecked==true,SwitchChanges=small.Where(c=>c.Box.IsChecked==true).Aggregate(pk3DS.Core.BDSP.BdspChange.None,(all,c)=>all|c.Key),ShinyRolls=rolls[shiny.SelectedIndex],PlayerLevelCaps=caps.IsChecked==true?string.Join(',',boxes.Select(b=>b.Text.Trim())):null};
             if(options==new NdsTweakOptions()){result.Text="Elige al menos un ajuste.";return;}
             Session!.Apply(Session.PreviewTweaks(options));Changed();result.Text="Ajustes aplicados; se escribirán al exportar.";
         },EditorPresentation.ActionRole.Primary);

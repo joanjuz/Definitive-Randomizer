@@ -115,6 +115,47 @@ internal sealed class BdspScript(UnityValue table)
         }
     }
 
+    // ---- legendary Pokémon and training -------------------------------------------------------------------------------------------
+    private const int Jump = 24, JumpIf = 32, SetFlag = 41, ClearFlag = 43, JumpIfFlag = 45, Flag = 3;
+    private const int Pillar = 84, PillarAgain = 5, PillarCaught = 308, Volcano = 90;     // the state of Spear Pillar and of Heatran's chamber
+    private (UnityValue Label, int Index, UnityValue Args) Lost(int flag, int command) =>
+        All().SingleOrDefault(c => Id(c.Args) == command && c.Args[1]["argType"].Int == Flag && c.Args[1]["data"].Int == flag && c.Label["Label"].Text.EndsWith("_capture_ng", StringComparison.Ordinal));
+    internal bool LegendReturns(int flag) => Lost(flag, ClearFlag).Label is not null;
+
+    /// <summary>
+    /// When a legendary Pokémon is not caught, its script raises a flag that only winning the League lowers. Now it lowers it at once, and leaves the
+    /// place as the League would: the Pokémon is there again when the player comes back.
+    /// </summary>
+    internal void LetLegendReturn(int flag)
+    {
+        if (LegendReturns(flag))
+            return;
+        var (label, index, args) = Lost(flag, SetFlag);
+        if (label is null)
+            throw new InvalidDataException("El guion del legendario no tiene la forma esperada.");
+        args[0]["data"].Int = ClearFlag;
+        string name = table["m_Name"].Text;
+        if (name == "d16r0103")
+            Insert(label, index + 1, [Make((Command, Load), (Work, Volcano), (Number, 1))]);
+        if (name is not ("d05r0114" or "d05r0115"))
+            return;
+        // Dialga or Palkia: the map only prepares the second meeting in the state that the League sets.
+        string scene = (name == "d05r0114" ? "ev_ad" : "ev_bd") + "05r0114_flag_change_scene_0";
+        var place = table["Scripts"].Items.Single(s => s["Label"].Text == scene + "4");
+        int last = place["Commands"].Items.FindLastIndex(c => Args(c).Count > 1 && Id(Args(c)) == Jump);
+        Args(place["Commands"].Items[last])[1]["data"].Int = String(scene + "5");
+        Insert(place, last, [Make((Command, JumpIfFlag), (Flag, PillarCaught), (Text, String(scene + "4_end"))), Make((Command, Load), (Work, Pillar), (Number, PillarAgain))]);
+    }
+
+    private (UnityValue Label, int Index, UnityValue Args) LevelCheck() =>
+        All().SingleOrDefault(c => c.Label["Label"].Text == "ev_d31r0101_tokkun_02_00" && Id(c.Args) == JumpIf && IsNumber(c.Args[3]) && Value(c.Args[3]) == 100);
+    internal bool TrainsAtAnyLevel => LevelCheck().Label is null;
+    internal void TrainAtAnyLevel()
+    {
+        if (LevelCheck() is { Label: { } label, Index: var index })
+            label["Commands"].Items.RemoveAt(index);
+    }
+
     // ---- starters ----------------------------------------------------------------------------------------------------------------
     private UnityValue? Added(string prefix, int i) => table["Scripts"].Items.FirstOrDefault(s => s["Label"].Text == $"{prefix}_{i + 1}_{table["m_Name"].Text}");
     private bool Renew(string prefix, int[] species)
