@@ -48,7 +48,7 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 - **Shiny visibles en las guaridas:** el Subsuelo pedía siempre el modelo normal; ahora pide el del Pokémon que va a salir.
 - **Miel al instante:** el árbol está listo desde el primer minuto. Si no acude ninguno, se puede untar otra vez.
 - **Pokémon del Subsuelo con otro aspecto:** el modelo que se ve en la guarida es de otra especie, del mismo medio (tierra o agua) y de tamaño parecido; el combate usa el Pokémon que tocó. El aspecto sale del valor propio de cada Pokémon, así que no cambia al volver de un combate. Los shiny se muestran tal como son.
-- **Combates al doble de velocidad:** mientras dura el combate, el tiempo del juego va al doble y vuelve a lo normal al terminar. El sonido no se acelera.
+- **Combates al doble de velocidad:** mientras dura el combate, el tiempo del juego va al doble y vuelve a lo normal al terminar. Al pulsar la palanca derecha en un combate se quita o se pone; la elección se guarda en la partida (marca de sistema 990, que el juego no usa). El sonido no se acelera.
 - **Objetos robados a la bolsa:** solo contra salvajes y solo si tu Pokémon empezó sin objeto.
 - **Tipo real de Poder Oculto:** en los botones del combate, en los datos y en las Cajas.
 - **Valoración de estadísticas:** el botón + de las Cajas no espera a la marca que da la Torre Batalla.

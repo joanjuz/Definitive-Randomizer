@@ -53,6 +53,8 @@ FUNCTIONS = {
     'Origin': (0x1fdd5c0, 0x243ea80),
     'HiddenType': (0x204b950, 0x24985e0),
     'EngineCall': (0x2afa60, 0x9acb0),
+    'SetSysFlag': (0x2ccab40, 0x1e03d10),
+    'ButtonHeld': (0x1e4e490, 0x22b6e10),
 }
 SLOTS = {
     'SprayBusy': (0x4bad2f8, 0x4bd39a0),      # the name of a text of the Bag: SS_bag_111
@@ -69,6 +71,7 @@ SLOTS = {
     'Action1Class': (0x4b79598, 0x4b99f28),
     'Action1Method': (0x4bad458, 0x4bd3b00),
     'Action1Info': (0x4b795a8, 0x4b99f38),
+    'Buttons': (0x4b7a2d8, 0x4b98aa0),
     'SetTimeScale': (0x3b48119, 0x3a9c29d),   # a name of the engine, not a slot: UnityEngine.Time::set_timeScale
 }
 PLACES = {
@@ -620,8 +623,30 @@ disguise:                           // x19 = what creates a Pokemon of a hideawa
 'FastBattles': ('MainRun b quick; BattleGone b usual', """
 quick:                              // every turn of the loop of a battle
     stp x0, x30, [sp, #-0x10]!
+    mov w0, #0x20                   // the right stick, pressed: a battle does nothing with it
+    mov x1, xzr
+    bl {F.ButtonHeld}
+    {S.Buttons:x8}
+    ldr x8, [x8]
+    ldr x8, [x8, #0xb8]
+    ldrb w9, [x8, #0x34]            // a byte that no field of that class takes: whether it was pressed the turn before
+    strb w0, [x8, #0x34]
+    bic w9, w0, w9
+    tbz w9, #0, 1f
+    mov w0, #990                    // a flag of the save that the game does not use: the player wants the usual speed
+    mov x1, xzr
+    bl {F.SysFlag}
+    eor w1, w0, #1
+    mov w0, #990
+    mov x2, xzr
+    bl {F.SetSysFlag}
+1:  mov w0, #990
+    mov x1, xzr
+    bl {F.SysFlag}
     .word 0x1E201000                // fmov s0, #2
-    bl scale
+    tbz w0, #0, 2f
+    .word 0x1E2E1000                // fmov s0, #1
+2:  bl scale
     ldp x0, x30, [sp], #0x10
     stp x20, x19, [sp, #-0x20]!
     b {P.MainRunGoesOn}
