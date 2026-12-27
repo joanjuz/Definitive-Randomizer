@@ -149,7 +149,7 @@ public partial class BatchToolsView : UserControl
                 case BatchAction.MoveRandomize:
                     Check("MoveTypes", "Tipos de movimientos", true);
                     Check("MoveCategories", "Categoría física/especial (conservar movimientos de estado)", true);
-                    ActionHelp.Text = "Forcejeo (165) y Maldición (174) quedan protegidos, como en el editor original.";
+                    ActionHelp.Text = "Forcejeo (165) y Maldición (174) quedan protegidos.";
                     break;
                 case BatchAction.Metronome:
                     ActionHelp.Text = "En el alcance elegido: Metrónomo (118) tendrá 40 PP; Placaje (33), 1 PP; los demás, 0 PP. Solo modifica PP.";
@@ -177,7 +177,7 @@ public partial class BatchToolsView : UserControl
                     if (_hms) Check("Hms", "Randomizar compatibilidad MO", true);
                     Check("TypeTutors", "Randomizar tutores por tipo", true);
                     if (_special) Check("SpecialTutors", _generation == 7 ? "Randomizar tutores de playa" : "Randomizar tutores ORAS", true);
-                    ActionHelp.Text = "Usa el motor de pk3DS. La variación y el barajado protegen a los Pokémon con 1 PS. Los parámetros y la semilla se aplican a los registros guardados.";
+                    ActionHelp.Text = "La variación y el barajado protegen a los Pokémon con 1 PS. Los parámetros y la semilla se aplican a los registros guardados.";
                     break;
                 case BatchAction.PersonalModify:
                     Check("PersonalTemplate", "Aplicar estadísticas desde un CSV que elijas");

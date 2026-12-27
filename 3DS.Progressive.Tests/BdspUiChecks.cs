@@ -6,6 +6,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using pk3DS.Core.BDSP;
 using pk3DS.Core.NDS;
+using pk3DS.Core.Randomizers;
+using ThreeDS.Progressive.Models;
 using ThreeDS.Progressive;
 using ThreeDS.Progressive.Services;
 using ThreeDS.Progressive.Services.Bdsp;
@@ -25,6 +27,8 @@ internal static class BdspUiChecks
         var view=new BdspWorkspaceView(new Window(),null);
         check(view.PaletteEntries("BDSP").Select(p=>p.Title).Distinct().Count()==Routes.Length&&view.CurrentRoute=="Home","BdspUi_SectionsAreInTheSidebar");
         Wait(view.NavigateAsync("Trainers"));check(view.CurrentRoute=="Home"&&view.StatusText.Length>0,"BdspUi_WithoutAGameNothingIsEdited");
+        var levelUp=new ProgressiveMovePowerTable(TrainerMovePowerTable.Default,levelUp:true);
+        check(levelUp.Capture().SequenceEqual(TrainerMovePowerTable.Default)&&Controls<DataGrid>(levelUp).Single().Columns.Select(c=>c.Header as string).SequenceEqual(new[]{"Desde","Hasta","Pot. máx."}),"BdspUi_LevelUpUsesTheSameTableWithoutTheLowestPower");
         string temp=Path.Combine(Path.GetTempPath(),"bdsp-ui-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(temp);
         try
         {
@@ -57,6 +61,7 @@ internal static class BdspUiChecks
         }
         C(session.History.Count==12&&Controls<ListBox>(view).Any(l=>l.Items.Count>100),"TheHistoryHasThem "+session.History.Count);
         int before=session.History.Count;view.Undo();C(session.History.Count==before-1&&view.CurrentRoute=="History","UndoTakesTheLastOne");
+        PowerTable(session,output,(ok,n)=>C(ok,"MovePower_"+n));
         Wait(view.NavigateAsync("Trainers"));Capture(view,"bdsp-trainers-changed");
         C(Wait(view.ExportToAsync(output)),"TheModIsWritten "+view.StatusText.Split('\n')[0]);
         view.LoadTemplate(Path.Combine(output,BdspSession.RecipeName));C(view.LoadedTemplate!["Operations"]!.AsArray().Count==session.History.Count,"TheRecipeIsATemplate");
@@ -67,6 +72,37 @@ internal static class BdspUiChecks
         C(profiles.Officials.Count==0||profiles.Officials.All(o=>o.Document.Target.Family=="BDSP"),"OfficialsAreOfThisGame "+profiles.Officials.Count);
         main.Close();
     }
+
+    /// <summary>The Move Power table of 3DS in the trainer randomizer of DS and BDSP: shown with its option, used by the preview, kept in the template and read from older ones.</summary>
+    internal static void PowerTable(NdsSession opened,string output,Action<bool,string> check)
+    {
+        using var session=opened.Twin();        var editor=new NdsRecordEditor(session,NdsSection.Trainers);var view=new RecordEditorView(editor);var ranges=new[]{new TrainerMovePowerRange(1,50,0,91),new TrainerMovePowerRange(51,100,0,250)};
+        var fields=editor.RandomOptions.SelectMany(g=>g.Fields).ToDictionary(f=>f.Key,f=>f.Value);
+        check(editor is ITrainerMovePowerEditor{MovePowerOption:"CHK_MovePower"}&&!fields.Keys.Any(k=>k.StartsWith("MovePower.",StringComparison.Ordinal))&&TrainerMovePowerTable.IsDefault(editor.GetMovePowerRanges()),"TheTableReplacesTheLooseFields");
+        var toggle=Tree<CheckBox>(view).FirstOrDefault(c=>c.Tag is EditorField{Key:"CHK_MovePower"}||AutomationProperties.GetName(c).StartsWith("Progressive Move Power",StringComparison.Ordinal)||c.Content is string s&&s.StartsWith("Progressive Move Power",StringComparison.Ordinal));
+        var table=Tree<ProgressiveMovePowerTable>(view).SingleOrDefault();check(toggle is not null&&table is {Visibility:Visibility.Collapsed}or{IsEnabled:false},"TheTableWaitsForItsOption");
+        if(toggle is not null&&table is not null){toggle.IsChecked=true;check(table.Visibility==Visibility.Visible&&table.IsEnabled&&table.Count==TrainerMovePowerTable.Default.Count,"TheOptionShowsTheTable "+table.Count);}
+        editor.SetMovePowerRanges(ranges);fields["CHK_MovePower"]=fields["CHK_MovePowerGuarantee"]=1;var trainers=editor.Entries.Select(e=>e.Id).ToArray();
+        var proposal=editor.Preview(fields,trainers);editor.Apply(proposal);string recipe=session.CaptureGlobal().ToJsonString();
+        check(recipe.Contains("\"MaxPower\": 91")||recipe.Contains("\"MaxPower\":91"),"TheHistoryKeepsTheTable");
+        string path=output+"-potencia.json";editor.ExportOptions(path,fields);var again=new NdsRecordEditor(session,NdsSection.Trainers);again.ImportOptions(path);
+        check(again.GetMovePowerRanges().SequenceEqual(ranges)&&again.RandomOptions.SelectMany(g=>g.Fields).Single(f=>f.Key=="CHK_MovePower").Value==1,"TheTemplateKeepsTheTable");
+        var old=System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!;old.AsObject().Remove("MovePower");old["Options"]!["MovePower.0"]=33;File.WriteAllText(path,old.ToJsonString());again.ImportOptions(path);File.Delete(path);
+        check(again.GetMovePowerRanges()[0].MaxPower==33&&again.GetMovePowerRanges().Skip(1).SequenceEqual(TrainerMovePowerTable.Default.Skip(1)),"AnOlderTemplateIsRead");
+        bool refused=false;try{again.SetMovePowerRanges([new(1,50,0,60)]);}catch(ArgumentException){refused=true;}check(refused,"AnIncompleteTableIsRefused");
+    }
+    /// <summary>The option with its initial table on the untouched game: which teams it cannot serve.</summary>
+    internal static void PowerDefaults(NdsSession opened)
+    {
+        using var session=opened.Clean();var editor=new NdsRecordEditor(session,NdsSection.Trainers);var all=editor.Entries.Select(e=>e.Id).ToArray();
+        foreach(int species in new[]{0,1})foreach(int guarantee in new[]{0,1})for(int seed=0;seed<3;seed++)
+        {
+            var o=editor.RandomOptions.SelectMany(g=>g.Fields).ToDictionary(f=>f.Key,f=>f.Value);o["CHK_RandomPKM"]=species;o["CHK_MovePower"]=1;o["CHK_MovePowerGuarantee"]=guarantee;string text;
+            try{text="ok "+editor.Preview(o,all).Changes.Count;}catch(TrainerMovePowerConflictException e){text=string.Join(" / ",e.Message.Split('\n').Select(l=>l.Length>130?l[..130]:l).Take(9));}
+            Console.WriteLine($"MEDIDA {session.GameCode} especies={species} garantia={guarantee}: {text}");
+        }
+    }
+    private static IEnumerable<T> Tree<T>(DependencyObject root) where T:DependencyObject=>Controls<T>(root);
 
     private static T Wait<T>(Task<T> task){Wait((Task)task);return task.GetAwaiter().GetResult();}
     private static void Wait(Task task)

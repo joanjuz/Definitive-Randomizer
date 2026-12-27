@@ -31,7 +31,7 @@ internal sealed class GuidedRandomizationPlan
             new("StaticEncounters","Encuentros estáticos e iniciales","Regalos, iniciales y encuentros especiales del editor actual."),
             new("LevelUp","Level Up Moves","Movimientos aprendidos al subir de nivel."),
             new("EggMoves","Egg Moves","Movimientos heredados por crianza."),
-            new("Evolutions","Evoluciones","Randomizar, evolucionar cada nivel o eliminar intercambios con el motor original."),
+            new("Evolutions","Evoluciones","Randomizar, evolucionar cada nivel o eliminar intercambios."),
             new("Machines",project.Generation==6?"MT y MO":"MT","Randomizar los movimientos de las máquinas."),
             new("FieldItems","Field Items","Objetos recogidos en el mapa y su catálogo permitido."),
             new("Marts","Tiendas","Inventarios y opciones de las tiendas compatibles."),
@@ -156,7 +156,7 @@ internal sealed class GuidedRandomizationPlan
             Add(key switch
             {
                 "Trainers"=>"trainers.randomize","StaticEncounters"=>choice.Values.GetValueOrDefault("Species")==0&&choice.Values.GetValueOrDefault("ScaleLevels")==1?"static-encounters.modify-levels":"static-encounters.randomize","EggMoves"=>"egg-moves.randomize",
-                "Evolutions"=>V(choice,"Operation") switch{1=>"evolutions.randomize",2=>"evolutions.every-level",3=>"evolutions.remove-trade",_=>throw new InvalidDataException("El asistente usa un motor original de evoluciones.")},
+                "Evolutions"=>V(choice,"Operation") switch{1=>"evolutions.randomize",2=>"evolutions.every-level",3=>"evolutions.remove-trade",_=>throw new InvalidDataException("Elige en el asistente un tipo de cambio de evoluciones: aleatorias, en cada nivel o sin intercambios.")},
                 "Wild"=>_project.Generation==7?NativeGen7WildBridge.ActionId(choice.Values):choice.Values.GetValueOrDefault("Species")==0&&choice.Values.GetValueOrDefault("ModifyLevel")==1?"wild-encounters.modify-levels":"wild-encounters.randomize",
                 "Machines"=>"tms.randomize","Tutors"=>"move-tutors.randomize","FieldItems"=>"field-items.randomize","Marts"=>choice.Values.GetValueOrDefault("Operation")==1?"marts.add-rare-candies":"marts.randomize",_=>throw new InvalidDataException("Sección sin replay: "+key)
             });

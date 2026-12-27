@@ -35,7 +35,7 @@ public partial class RecordEditorView : UserControl
     internal RecordEditorView(IProjectEditor editor,UiState? state)
     {
         Editor=editor;
-        if(editor is GameEncounterService wildRanges6&&state is not null)wildRanges6.RestoreRangeOptions(state.Options);InitializeComponent();TitleText.Text=editor.Title;RandomizerButton.Content="Randomizar "+editor.Title.ToLowerInvariant();
+        if(editor is GameEncounterService wildRanges6&&state is not null)wildRanges6.RestoreRangeOptions(state.Options);InitializeComponent();TitleText.Text=editor.Title;RandomizerButton.Content="Randomizar "+InSentence(editor.Title);
         if(editor is ThreeDS.Progressive.Services.GameMegaEvolutionService mega)
         {
             if(mega.GameIsUsum)MegaUnlockButton.Visibility=Visibility.Visible;
@@ -225,6 +225,8 @@ public partial class RecordEditorView : UserControl
         if(!editor&&Editor is ThreeDS.Progressive.Services.GameStaticEncounterService)
             WireExclusive(controls,"ShinyLock","RemoveLocks");
     }
+    /// <summary>A section title inside a sentence: lower case, except «Pokémon», initials (MT, IV) and generations.</summary>
+    internal static string InSentence(string title)=>string.Join(' ',title.Split(' ').Select(w=>w=="Pokémon"||w.StartsWith("Gen",StringComparison.Ordinal)&&w.Any(char.IsDigit)||w.Count(char.IsUpper)>1?w:w.ToLowerInvariant()));
     private static void WireExclusive(Dictionary<string,FrameworkElement> fields,string a,string b)
     {
         if(!fields.TryGetValue(a,out var first)||first is not CheckBox one||
@@ -258,11 +260,11 @@ public partial class RecordEditorView : UserControl
             if(category==1)
                 container.Children.Insert(0,new TextBlock
                 {
-                    Text="Estos límites afectan a los ENTRENADORES rivales. Los Player Level Caps son un parche distinto del código del jugador y se configuran por separado.",
+                    Text="Estos niveles son los de los entrenadores rivales."+(Editor is ThreeDS.Progressive.Services.Nds.NdsRecordEditor {PlayerLevelCapsPlace:null}?"":" El nivel máximo de tu equipo se configura aparte, en "+((Editor as ThreeDS.Progressive.Services.Nds.NdsRecordEditor)?.PlayerLevelCapsPlace??"«Player Level Caps»")+"."),
                     Foreground=(Brush)FindResource("TextSoft"),TextWrapping=TextWrapping.Wrap,
                     Margin=new Thickness(10,9,10,15)
                 });
-            if(category==2&&Editor is ITrainerMovePowerEditor movePower&&controls.TryGetValue(ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLogicHost.MovePowerKey,out var movePowerControl)&&movePowerControl is CheckBox movePowerCheck)
+            if(category==2&&Editor is ITrainerMovePowerEditor movePower&&controls.TryGetValue(movePower.MovePowerOption,out var movePowerControl)&&movePowerControl is CheckBox movePowerCheck)
             {
                 var table=new ProgressiveMovePowerTable(movePower.GetMovePowerRanges());
                 table.Changed+=Invalidate;_movePowerTable=table;
@@ -320,8 +322,7 @@ public partial class RecordEditorView : UserControl
         if(key.Contains("Level",StringComparison.OrdinalIgnoreCase)
             ||key.Contains("Cap",StringComparison.OrdinalIgnoreCase)
             ||key.Contains("Curve",StringComparison.OrdinalIgnoreCase)
-            ||key.Contains("PreviousTrainer",StringComparison.OrdinalIgnoreCase)
-            ||key=="CHK_L")return 1;
+            ||key.Contains("PreviousTrainer",StringComparison.OrdinalIgnoreCase))return 1;
         if(key.Contains("Move",StringComparison.OrdinalIgnoreCase)
             ||key.Contains("STAB",StringComparison.OrdinalIgnoreCase)
             ||key.Contains("Damage",StringComparison.OrdinalIgnoreCase)
@@ -430,6 +431,7 @@ public partial class RecordEditorView : UserControl
         ("ScaleLevels",["LevelScale","LevelFlat"]),
         ("ForceFinal",["FinalLevel"]),
         ("GlobalMoves.MovePower",["GlobalMoves.MovePowerGuarantee"]),
+        ("CHK_MovePower",["CHK_MovePowerGuarantee"]),
         ("GlobalMoves.Better",["GlobalMoves.IncludeTMs","GlobalMoves.BetterNormal","GlobalMoves.BetterImportant","GlobalMoves.BetterBoss"]),
         ("GlobalMoves.StrongStat",["GlobalMoves.Tolerance","GlobalMoves.StrongNormal","GlobalMoves.StrongImportant","GlobalMoves.StrongBoss"]),
         ("GlobalItems.Smart",["GlobalItems.Normal","GlobalItems.Important","GlobalItems.Boss","GlobalItems.QualityNormal","GlobalItems.QualityImportant","GlobalItems.QualityBoss","GlobalItems.Quality"]),
@@ -678,7 +680,7 @@ public partial class RecordEditorView : UserControl
     internal void RefreshSession()
     {if(!_dirty&&_id>=0)Show(_id);}
     public bool ConfirmLeave()=>TrainerRulesHost.Visibility!=Visibility.Visible&&
-        (!_dirty||StudioDialog.Confirm(Window.GetWindow(this),"Cambios pendientes","Hay modificaciones sin guardar.","Si continuás, se descartará la edición actual."));
+        (!_dirty||StudioDialog.Confirm(Window.GetWindow(this),"Cambios pendientes","Hay modificaciones sin guardar.","Si continúas, se descartará la edición actual."));
     private void Save_Click(object sender,RoutedEventArgs e)
     {
         if(_id<0)return;
@@ -929,7 +931,7 @@ public partial class RecordEditorView : UserControl
         if(!ConfirmLeave())return;if(_dirty&&_id>=0)Show(_id);Invalidate();_templateMode=true;
         ToolTitle.Text="Template de evoluciones";TemplatePanel.Visibility=Visibility.Visible;OptionsPanel.Visibility=Visibility.Collapsed;
         FieldsScroll.Visibility=Visibility.Collapsed;ToolsPanel.Visibility=Visibility.Visible;SaveButton.IsEnabled=false;ChangeList.ItemsSource=null;
-        ProposalText.Text="Se conservarán las evoluciones originales y se añadirán o actualizarán las rutas del CSV, como en pk3DS Progressive.";
+        ProposalText.Text="Se conservarán las evoluciones originales y se añadirán o actualizarán las rutas del CSV.";
     }
     private void ChooseTemplate_Click(object sender,RoutedEventArgs e)
     {var dialog=new Microsoft.Win32.OpenFileDialog {Filter="Template de evoluciones|*.csv"};if(dialog.ShowDialog(Window.GetWindow(this))==true){TemplatePathText.Text=dialog.FileName;Invalidate();}}

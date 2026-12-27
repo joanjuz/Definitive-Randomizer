@@ -49,7 +49,7 @@ internal sealed class GameTitleScreenService
         string[] languages = project.GameConfiguration.ORAS ? ["Sin sufijo · logo japonés completo", "Alemán", "Español", "Francés", "Italiano", "Japonés", "Coreano", "Inglés"] : ["DE", "ES", "FR", "IT", "JP", "KO", "EN"];
         string[] games = project.GameConfiguration.ORAS ? ["OR", "AS"] : ["X", "Y"];
         int first = project.GameConfiguration.ORAS ? 1120 : 467;
-        if (_garc.FileCount < first + languages.Length * 2) throw new InvalidDataException("El GARC no contiene las pantallas de título vanilla esperadas.");
+        if (_garc.FileCount < first + languages.Length * 2) throw new InvalidDataException("El GARC no contiene las pantallas de título originales esperadas.");
         Archives = Enumerable.Range(0, languages.Length * 2).Select(i =>
         {
             int id=first+i;var entries=new TitleDarcCodec(_garc[id]).Entries.Where(e=>!e.Folder).ToArray();

@@ -47,7 +47,7 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
             {
                 int at=offset+i*size;
                 if(BitConverter.ToUInt16(source,at)>_game.MaxSpeciesID || source[at+(gift?5:3)]>100)
-                    throw new InvalidDataException("La disposición de DllField.cro no coincide con XY/ORAS vanilla.");
+                    throw new InvalidDataException("La disposición de DllField.cro no coincide con la de XY/ORAS original.");
                 _slots.Add(_slots.Count+1,new(at,size,i,gift));
             }
         }

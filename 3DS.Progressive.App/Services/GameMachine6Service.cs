@@ -22,7 +22,7 @@ public sealed class GameMachine6Service : IProjectEditor
     public string Title=>"MT y MO · Gen6";
     public IReadOnlyList<RecordEntry> Entries {get;}=[new(1,"Tabla completa MT / MO")];
     private static EditorField F(string key,string label,int value,int min=0,int max=1)=>new(key,label,value,min,max);
-    public IReadOnlyList<EditorGroup> RandomOptions=>[new("Opciones vanilla",[
+    public IReadOnlyList<EditorGroup> RandomOptions=>[new("Opciones",[
         F("Tms","Randomizar MT",1),F("Field","Incluir movimientos de campo",0),
         F("Hms","Randomizar MO · puede impedir avanzar en la historia",0),
         new("HmRestriction","Restricción para olvidar MO",0,0,2,[new(0,"Conservar estado actual"),new(1,"Permitir olvidar MO"),new(2,"Restaurar restricción original")])])];

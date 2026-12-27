@@ -7,7 +7,7 @@ internal static class Main
 {
     private static readonly AsyncLocal<string?> Root = new();
     private static readonly AsyncLocal<pk3DS.Core.GameConfig?> Configuration = new();
-    internal static pk3DS.Core.GameConfig Config => Configuration.Value ?? throw new InvalidOperationException("Falta la configuración del motor original.");
+    internal static pk3DS.Core.GameConfig Config => Configuration.Value ?? throw new InvalidOperationException("No hay ningún proyecto configurado para esta operación.");
     internal static pk3DS.Core.Structures.PersonalInfo.PersonalInfo[] SpeciesStat => Config.Personal.Table;
     internal static string Workspace => Root.Value ?? throw new InvalidOperationException("Falta el espacio temporal de los parches.");
     internal static string RomFSPath => Path.Combine(Workspace, "RomFS");

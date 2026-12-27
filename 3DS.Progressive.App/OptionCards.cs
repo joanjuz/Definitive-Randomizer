@@ -30,7 +30,12 @@ internal static class OptionCards
         body.Children.Add(new TextBlock{Text=title,FontSize=14,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,description is null?10:4)});
         ((TextBlock)body.Children[0]).SetResourceReference(TextBlock.ForegroundProperty,"TextMain");
         if(description is not null)body.Children.Add(Help(description));
-        foreach(var element in content)body.Children.Add(Normalize(Detach(element),buttonColumns));
+        foreach(var element in content)
+        {
+            // A button after a list of options keeps some distance from the last one.
+            if(element is Button&&body.Children[^1] is CheckBox last)last.Margin=new Thickness(0,3,0,12);
+            body.Children.Add(Normalize(Detach(element),buttonColumns));
+        }
         var card=new Border{Child=body,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(8),Padding=new Thickness(14,12,14,6),Margin=new Thickness(0,0,0,12)};
         card.SetResourceReference(Border.BackgroundProperty,"Panel");card.SetResourceReference(Border.BorderBrushProperty,"Stroke");
         return card;

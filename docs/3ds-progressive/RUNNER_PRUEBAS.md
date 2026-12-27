@@ -517,6 +517,9 @@ dotnet .\3DS.Progressive.Tests\bin\Release\net10.0-windows\3DS.Progressive.Tests
 | `--visual-redesign-only` | — | sí |
 | `--visual-audit` | 1 o 2 (carpeta de capturas, extracción USUM opcional) | sí |
 | `--visual-audit-ds` | 2 o más (carpeta de capturas y ROM de DS) |  |
+| `--visual-audit-bdsp` | Carpeta de capturas y extracción 1.3.0 |  |
+| `--ui-text-only` | — | sí |
+| `--trainer-power-probe` | ROM de DS o extracción 1.3.0 |  |
 
 `--global-apply-ui-only` es un alias de `--global-apply-only`.
 
@@ -544,6 +547,10 @@ El texto acortado con «…» es un aviso y no hace fallar la auditoría. Tienda
 También abre el panel de opciones de randomizado de cada editor de registros, con todas sus pestañas, y despliega el Inspector cuando una ventana estrecha lo pliega.
 
 `--visual-audit-ds <carpeta> <rom> [rom…]` hace lo mismo con el espacio de Nintendo DS y volcados reales, que solo se leen (se comprueba su SHA-256). Recorre cada sección, sus opciones, Ajustes del juego, Global Template, Historial y las tablas de Level Caps y Trainer Move Rules.
+
+`--visual-audit-bdsp <carpeta> <extracción>` hace lo mismo con Diamante Brillante o Perla Reluciente y comprueba que la extracción no cambia.
+
+`--ui-text-only` lee los textos compilados de la aplicación y falla si alguno nombra otros programas o componentes internos, o no tutea. Los identificadores guardados en historiales y perfiles se listan aparte y no cambian.
 
 ## Comprobaciones con datos reales, copias y probes (requieren rutas)
 

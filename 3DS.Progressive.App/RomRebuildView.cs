@@ -35,8 +35,8 @@ internal sealed class RomRebuildView : UserControl
         });
         panel.Children.Add(new TextBlock
         {
-            Text="Reutiliza los empaquetadores originales de pk3DS. Prepara la salida en una carpeta temporal " +
-                "y verifica su SHA-256 antes de moverla al destino. Nunca reemplaza archivos existentes ni escribe el proyecto fuente.",
+            Text="Prepara la ROM en una carpeta temporal " +
+                "y verifica su SHA-256 antes de moverla al destino. Nunca reemplaza archivos existentes ni modifica el proyecto.",
             TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),
             Margin=new Thickness(0,8,0,16)
         });
@@ -127,7 +127,7 @@ internal sealed class RomRebuildView : UserControl
         {
             var inspection=await Task.Run(()=>_project.History.InspectCurrentState());
             if(!StudioDialog.Confirm(Window.GetWindow(this),"Reconstruir ROM",
-                $"Se reconstruirá {kind} con el motor pk3DS original en una ruta temporal. "+
+                $"Se reconstruirá {kind} en una carpeta temporal. "+
                 "Puede tardar varios minutos. ¿Continuar?",HistorySummary(inspection)))return;
             UiProgress.Begin("Rebuild · "+kind);
             var result=await _service.BuildAsync(kind,picker.FileName);

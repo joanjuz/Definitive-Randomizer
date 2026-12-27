@@ -262,9 +262,21 @@ internal static class VisualAudit
             Check(run,view,label+"-opciones");
             if(editor.FindName("OptionsPanel") is FrameworkElement options)
                 foreach(var tabs in Visual(options).OfType<TabControl>().Where(t=>t.IsVisible).ToArray())
-                    for(int tab=1;tab<tabs.Items.Count;tab++){tabs.SelectedIndex=tab;Pump(run.Main);Check(run,view,$"{label}-opciones-tab{tab}");}
+                    for(int tab=1;tab<tabs.Items.Count;tab++){tabs.SelectedIndex=tab;Pump(run.Main);Check(run,view,$"{label}-opciones-tab{tab}");PowerTable(run,options,view,$"{label}-opciones-tab{tab}");}
             if(Visual(editor).OfType<Button>().FirstOrDefault(b=>b.IsVisible&&b.Content is "← Volver al editor") is Button back)Click(run,back,label);
         }
+    }
+
+    /// <summary>Opens the Move Power table of the visible options, brings it into view and closes it again.</summary>
+    private static void PowerTable(AuditRun run,FrameworkElement options,FrameworkElement view,string label)
+    {
+        var table=Visual(options).OfType<ProgressiveMovePowerTable>().FirstOrDefault();if(table is null)return;
+        foreach(var group in Visual(options).OfType<Expander>().Where(e=>!e.IsExpanded).ToArray())group.IsExpanded=true;
+        Pump(run.Main);
+        var toggle=Visual(options).OfType<CheckBox>().FirstOrDefault(c=>c.IsVisible&&!c.IsChecked!.Value&&(System.Windows.Automation.AutomationProperties.GetName(c)+c.Content).Contains("la potencia ",StringComparison.Ordinal)&&!(System.Windows.Automation.AutomationProperties.GetName(c)+c.Content).Contains("Garantizar",StringComparison.Ordinal));
+        if(toggle is null){run.Issues.Add($"{label}: la tabla de potencia no tiene su casilla");return;}
+        toggle.IsChecked=true;Pump(run.Main);if(!table.IsVisible)run.Issues.Add($"{label}: la tabla de potencia no se abre");
+        table.BringIntoView();Pump(run.Main);Check(run,view,label+"-potencia");toggle.IsChecked=false;Pump(run.Main);
     }
 
     // On narrow windows the Inspector folds under the editor; the user opens it to reach its buttons.
@@ -299,36 +311,7 @@ internal static class VisualAudit
             var watcher=new DispatcherTimer(TimeSpan.FromMilliseconds(120),DispatcherPriority.Background,(_,_)=>Windows(run),main.Dispatcher);watcher.Start();
             try
             {
-                foreach(var (width,height) in Games[0].Sizes)
-                {
-                    main.Width=width;main.Height=height;Pump(main);
-                    foreach(string route in DsRoutes)
-                    {
-                        string label=$"DS-{game}-{width}x{height} {route}";run.Context=label;
-                        Wait(main,workspace.NavigateAsync(route,force:true));Windows(run);
-                        Check(run,workspace,label);
-                        foreach(var tabs in Visual(workspace).OfType<TabControl>().Where(t=>t.IsVisible).ToArray())
-                            for(int tab=1;tab<tabs.Items.Count;tab++){tabs.SelectedIndex=tab;Pump(main);Check(run,workspace,$"{label}-tab{tab}");}
-                        RandomizerOptions(run,workspace,label);
-                        // The trainer rule tables open over the record editor, as in 3DS.
-                        if(route=="Trainers")
-                            foreach(string text in new[]{"Tabla de Level Caps","Tabla de Trainer Move Rules"})
-                            {
-                                ExpandInspector(run,workspace);
-                                var editor=Visual(workspace).OfType<RecordEditorView>().FirstOrDefault();
-                                var opener=editor is null?null:Visual(editor).OfType<Button>().FirstOrDefault(b=>b.IsVisible&&b.IsEnabled&&Equals(b.Content,text));
-                                if(opener is null){run.Issues.Add($"{label}: falta el botón «{text}»");continue;}
-                                string tableLabel=$"{label}-{Slug(text)}";
-                                if(!Click(run,opener,tableLabel))continue;
-                                if(editor!.FindName("TrainerRulesHost") is ContentControl{IsVisible:true,Content:FrameworkElement table})
-                                {
-                                    Check(run,table,tableLabel);
-                                    if(Visual(table).OfType<Button>().FirstOrDefault(b=>b.IsVisible&&b.Content is "Volver al randomizador") is Button back)Click(run,back,tableLabel);
-                                }
-                                else run.Issues.Add($"{tableLabel}: la tabla no se abrió");
-                            }
-                    }
-                }
+                Review(run,main,workspace,"DS-"+game,DsRoutes,route=>workspace.NavigateAsync(route,force:true));
             }
             finally{watcher.Stop();Windows(run);workspace.Project?.Dispose();main.Close();_current=null;}
             issues.AddRange(run.Issues);warnings.AddRange(run.Warnings);views+=run.Views;
@@ -339,6 +322,70 @@ internal static class VisualAudit
         foreach(var issue in issues)Console.WriteLine("VISUAL: "+issue);
         Console.WriteLine($"DS visual audit: {views} views, {issues.Count} problem(s), {warnings.Count} warning(s); captures in {output}");
         check(issues.Count==0,$"DS visual audit: no overlapping or clipped controls, cut or unreadable text, light system backgrounds or system-look cell editors ({issues.Count} problem(s))");
+    }
+
+    private static readonly string[] BdspRoutes=["Home","Pokemon","Moves","Learnsets","Evolutions","MoveLists","Machines","EggMoves","Trainers","Encounters","Statics","Starters","Trades","FieldItems","Shops","Tweaks","Profiles","Template","History"];
+    /// <summary>The same review with the workspace of Brilliant Diamond and Shining Pearl over a real extraction, which is only read.</summary>
+    internal static void RunBdsp(string output,string root,Action<bool,string> check)
+    {
+        Directory.CreateDirectory(output);
+        StudioDialog.AutomatedChecks=true;
+        var app=new ThreeDS.Progressive.App();app.InitializeComponent();app.ShutdownMode=ShutdownMode.OnExplicitShutdown;
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+        Dispatcher.CurrentDispatcher.UnhandledException+=(_,e)=>{if(_current is null)return;_current.Issues.Add($"{_current.Context}: error ({e.Exception.GetBaseException().Message})");e.Handled=true;};
+        string State()=>string.Join("\n",new DirectoryInfo(root).EnumerateFiles("*",SearchOption.AllDirectories).OrderBy(f=>f.FullName,StringComparer.Ordinal).Select(f=>$"{f.FullName}|{f.Length}|{f.LastWriteTimeUtc.Ticks}"));
+        string before=State();
+        var main=new MainWindow{WindowStartupLocation=WindowStartupLocation.Manual,Left=-32000,Top=-32000,ShowActivated=false,ShowInTaskbar=false};
+        main.Show();main.ChooseExperience(false);var run=new AuditRun(output,main);_current=run;
+        Wait(main,main.OpenPathAsync(root));var workspace=main.BdspWorkspace;
+        var watcher=new DispatcherTimer(TimeSpan.FromMilliseconds(120),DispatcherPriority.Background,(_,_)=>Windows(run),main.Dispatcher);watcher.Start();
+        try
+        {
+            if(workspace?.Session is null)run.Issues.Add("BDSP: la extracción no se abrió");
+            else Review(run,main,workspace,"BDSP",BdspRoutes,workspace.NavigateAsync);
+        }
+        finally{watcher.Stop();Windows(run);main.Close();_current=null;}
+        if(State()!=before)run.Issues.Add("BDSP: la extracción cambió");
+        var issues=run.Issues.Distinct().ToList();var warnings=run.Warnings.Distinct().ToList();
+        File.WriteAllLines(Path.Combine(output,"issues.txt"),issues);File.WriteAllLines(Path.Combine(output,"warnings.txt"),warnings);
+        foreach(var issue in issues)Console.WriteLine("VISUAL: "+issue);
+        Console.WriteLine($"BDSP visual audit: {run.Views} views, {issues.Count} problem(s), {warnings.Count} warning(s); captures in {output}");
+        check(issues.Count==0,$"BDSP visual audit: no overlapping or clipped controls, cut or unreadable text, light system backgrounds or system-look cell editors ({issues.Count} problem(s))");
+    }
+
+    private static void Review(AuditRun run,MainWindow main,FrameworkElement workspace,string name,string[] routes,Func<string,Task> navigate)
+    {
+        foreach(var (width,height) in Games[0].Sizes)
+        {
+            main.Width=width;main.Height=height;Pump(main);
+            foreach(string route in routes)
+            {
+                string label=$"{name}-{width}x{height} {route}";run.Context=label;
+                Wait(main,navigate(route));Windows(run);
+                Check(run,workspace,label);
+                foreach(var tabs in Visual(workspace).OfType<TabControl>().Where(t=>t.IsVisible).ToArray())
+                    for(int tab=1;tab<tabs.Items.Count;tab++){tabs.SelectedIndex=tab;Pump(main);Check(run,workspace,$"{label}-tab{tab}");}
+                RandomizerOptions(run,workspace,label);
+                if(route=="Learnsets")PowerTable(run,workspace,workspace,label);
+                // The trainer rule tables open over the record editor, as in 3DS.
+                if(route=="Trainers")
+                    foreach(string text in new[]{"Tabla de Level Caps","Tabla de Trainer Move Rules"})
+                    {
+                        ExpandInspector(run,workspace);
+                        var editor=Visual(workspace).OfType<RecordEditorView>().FirstOrDefault();
+                        var opener=editor is null?null:Visual(editor).OfType<Button>().FirstOrDefault(b=>b.IsVisible&&b.IsEnabled&&Equals(b.Content,text));
+                        if(opener is null){run.Issues.Add($"{label}: falta el botón «{text}»");continue;}
+                        string tableLabel=$"{label}-{Slug(text)}";
+                        if(!Click(run,opener,tableLabel))continue;
+                        if(editor!.FindName("TrainerRulesHost") is ContentControl{IsVisible:true,Content:FrameworkElement table})
+                        {
+                            Check(run,table,tableLabel);
+                            if(Visual(table).OfType<Button>().FirstOrDefault(b=>b.IsVisible&&b.Content is "Volver al randomizador") is Button back)Click(run,back,tableLabel);
+                        }
+                        else run.Issues.Add($"{tableLabel}: la tabla no se abrió");
+                    }
+            }
+        }
     }
 
     private static void Wait(Window window,Task task)
@@ -497,6 +544,9 @@ internal static class VisualAudit
                 else if(a is Button&&b is Button&&Math.Abs(ra.Top-rb.Top)<4&&(Math.Abs(ra.Right-rb.Left)<3||Math.Abs(rb.Right-ra.Left)<3))issues.Add($"{Name(a)} y {Name(b)} están pegados sin separación");
             }
         }
+        // The row headers of a table are a light strip of the system on its left side.
+        foreach(var grid in all.OfType<DataGrid>().Where(g=>Shown(g,view)&&g.HeadersVisibility.HasFlag(DataGridHeadersVisibility.Row)&&(double.IsNaN(g.RowHeaderWidth)||g.RowHeaderWidth>0)))
+            issues.Add($"{Name(grid)}: la tabla muestra la cabecera de fila del sistema (franja clara)");
         foreach(var element in all)
         {
             if(!element.IsVisible||element.ActualWidth<1||element.ActualHeight<1||Within<DataGridCell>(element,view)||Within<DataGridColumnHeader>(element,view))continue;

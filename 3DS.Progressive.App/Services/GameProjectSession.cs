@@ -269,7 +269,7 @@ public sealed partial class GameProjectSession
         var config = new GameConfig(count);
         if (config.Version == GameVersion.Invalid)
             throw new InvalidDataException(
-                "Estructura RomFS no reconocida por pk3DS (archivos detectados: " + count + ").");
+                "Estructura RomFS no reconocida (archivos detectados: " + count + ").");
 
         // El indice de idioma 2 es ingles, igual al valor por defecto del editor existente.
         var requestedLanguage=AppPreferences.Load().GameTextLanguageIndex;

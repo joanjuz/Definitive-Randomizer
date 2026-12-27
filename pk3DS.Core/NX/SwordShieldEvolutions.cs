@@ -99,7 +99,7 @@ public static class SwordShieldEvolutions
         int Original(int old,string key)
         {
             var allowed=present.Where(s=>s!=old&&s!=Shedinja&&(o.Legends||!IsLegend(s))&&(o.Mythicals||!IsMythical(s))).ToArray();
-            if(allowed.Length==0)throw new InvalidDataException("Sin especies para los filtros del motor original.");
+            if(allowed.Length==0)throw new InvalidDataException("Ninguna especie cumple los filtros elegidos.");
             if(!species.TryGetValue(old,out var before))return allowed[pick(key,allowed.Length)];
             bool Fits(int s)=>(!o.SameGrowth||species[s].Values[(int)SwordShieldField.Growth]==before.Values[(int)SwordShieldField.Growth])&&
                 (!o.SharedType||new[]{species[s].Values[6],species[s].Values[7]}.Intersect(new[]{before.Values[6],before.Values[7]}).Any());

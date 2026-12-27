@@ -48,7 +48,7 @@ public sealed class GameTextService
     {
         string origin = !_story && _config.GameText.Any(t => t.Index == id) ? "Categoría conocida por la tabla del juego." : "Sugerencias por contenido; no confirman ubicación ni hablante.";
         if(_knownPurposes.TryGetValue(id,out var purpose)) origin = $"Catálogo revisado para {_project.GameName}: {purpose.Title}.";
-        if(Classification(id).Evidence.Any(e=>e.Source.Length>0)) origin += " Intervenciones contrastadas con el banco inglés y Bulbapedia; el personaje puede aparecer solo en parte del archivo.";
+        if(Classification(id).Evidence.Any(e=>e.Source.Length>0)) origin += " Intervenciones contrastadas con el texto en inglés del juego; el personaje puede aparecer solo en parte del archivo.";
         if(MapReferences(id).Count>0)origin += " Referencia directa de zona: " + string.Join("; ", MapReferences(id).Take(3).Select(m=>$"{m.Location} (zona {m.Zone})")) + ".";
         return origin + " " + string.Join(" · ", Classification(id).Evidence.Take(4).Select(e => $"{e.Category}: {e.Match}" + (e.Line>=0?$" (línea {e.Line})":"")));
     }

@@ -59,8 +59,8 @@ public sealed class GameOPowerService : IProjectEditor
             new("OtherCost","Coste para otro jugador",source[at+4],0,255),
             new("Stage","Etapa",source[at+14],0,255),new("LevelUp","Requisito de subida",source[at+15],0,255),
             new("Efficacy","Eficacia",BitConverter.ToUInt16(source,at+18),0,65535),
-            new("Duration","Duración · 255 conserva el valor especial vanilla",source[at+20],0,255),
-            new("Usability","Usabilidad · valores vanilla",usage,0,255,choices)]),
+            new("Duration","Duración · 255 conserva el valor especial del juego",source[at+20],0,255),
+            new("Usability","Usabilidad",usage,0,255,choices)]),
             new("Referencias originales · se conservan",new[]{6,8,10,12}.Select((n,i)=>{
                 int value=BitConverter.ToUInt16(source,at+n);return new EditorField("Text"+n,new[]{"Tipo","Texto corto","Descripción","Nombre"}[i],value,value,value,[new(value,_flavor[value])]);
             }).ToArray(),false)];
@@ -78,7 +78,7 @@ public sealed class GameOPowerService : IProjectEditor
         Apply(new(_owner,"Editar O-Power",0,[new FileChange(_path,original,output)],changes,new Dictionary<string,string>{{"ActionId","opower.edit"}}));
     }
     public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>
-        throw new NotSupportedException("El editor O-Powers vanilla no tiene randomizador.");
+        throw new NotSupportedException("Los O-Powers no tienen randomizador.");
     public void Apply(EditorProposal proposal)
     {
         if(proposal.Owner!=_owner)throw new InvalidOperationException("La propuesta pertenece a otro editor.");

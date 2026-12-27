@@ -46,6 +46,7 @@ internal sealed class LevelUpView : UserControl
     private readonly CheckBox _spread=new() {Content="Distribuir niveles uniformemente"};
     private readonly CheckBox _excludeFixed=new() {Content="Excluir movimientos de daño fijo",IsChecked=true};
     // 3DS only: offensive moves from lower to higher power along the learn levels. Off keeps the fully random order.
+    private ProgressiveMovePowerTable? _powerTable;
     private readonly CheckBox _powerCaps=new() {Content="Limitar la potencia según el nivel",IsChecked=false};
     private readonly CheckBox _scalePower=new() {Content="Escalar potencia según el nivel",IsChecked=false};
     private readonly TextBox _stabPercent=new() {Text="15"};
@@ -60,7 +61,7 @@ internal sealed class LevelUpView : UserControl
     internal IReadOnlyList<LevelUpMoveEntry> VisibleLearnset=>_rows.ToArray();
     internal bool HasPendingChanges=>_dirty;
     internal bool ConfirmLeave()=>!_bulkBusy&&(!_dirty||StudioDialog.Confirm(Window.GetWindow(this),
-        "Movimientos pendientes","La especie tiene movimientos sin guardar.","Si continuás, se descartarán estos cambios."));
+        "Movimientos pendientes","La especie tiene movimientos sin guardar.","Si continúas, se descartarán estos cambios."));
     internal LevelUpView(GameProjectSession project):this(new GameLevelUpService(project)){}
     internal LevelUpView(ILevelUpSource source)
     {
@@ -134,7 +135,7 @@ internal sealed class LevelUpView : UserControl
         randomSettings.Child=settingsBody;
         settingsBody.Children.Add(new TextBlock
         {
-            Text="RANDOMIZADOR ORIGINAL · TODOS LOS POKÉMON",
+            Text="RANDOMIZAR TODOS LOS POKÉMON",
             Foreground=(Brush)FindResource("TextMain"),FontWeight=FontWeights.SemiBold,
             Margin=new Thickness(0,0,0,9),TextWrapping=TextWrapping.Wrap
         });
@@ -175,8 +176,11 @@ internal sealed class LevelUpView : UserControl
         }
         if(_service is Services.Nds.NdsLevelUpSource or Services.Switch.SwordShieldLevelUpSource)
         {
-            _powerCaps.ToolTip="Cada ataque respeta la potencia máxima de su nivel, con la misma tabla que los entrenadores (55 hasta el nivel 10, 65 hasta el 16…).";
+            _powerCaps.ToolTip="Cada ataque respeta la potencia máxima del nivel al que se aprende. La tabla se puede editar.";
             AddChoice(_powerCaps);
+            var table=_powerTable=new ProgressiveMovePowerTable(pk3DS.Core.Randomizers.TrainerMovePowerTable.Default,levelUp:true){Visibility=Visibility.Collapsed};
+            table.Changed+=InvalidateBulk;settingsGrid.Children.Add(table);
+            _powerCaps.Checked+=(_,_)=>table.Visibility=Visibility.Visible;_powerCaps.Unchecked+=(_,_)=>table.Visibility=Visibility.Collapsed;
         }
         var bulkButtons=new WrapPanel {Margin=new Thickness(0,4,0,4)};
         settingsBody.Children.Add(bulkButtons);
@@ -319,7 +323,7 @@ internal sealed class LevelUpView : UserControl
             _spread.IsChecked==true,Number(_spreadTo,1,100,"Nivel final"),
             _excludeFixed.IsChecked==true,_service is (GameLevelUpService or Services.Nds.NdsLevelUpSource or Services.Switch.SwordShieldLevelUpSource)&&_scalePower.IsChecked==true)
         {
-            PowerCaps=_service is (Services.Nds.NdsLevelUpSource or Services.Switch.SwordShieldLevelUpSource)&&_powerCaps.IsChecked==true?pk3DS.Core.Randomizers.TrainerMovePowerTable.Default:null
+            PowerCaps=_powerCaps.IsChecked==true?_powerTable?.Capture():null
         };
     }
     private async void PrepareBulk(bool metronome)

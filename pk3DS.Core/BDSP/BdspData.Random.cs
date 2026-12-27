@@ -11,7 +11,7 @@ namespace pk3DS.Core.BDSP;
 public sealed partial class BdspData
 {
     /// <summary>Why no trainer can be turned into a double battle.</summary>
-    public const string DoublesProblem = "aquí los combates dobles son siempre de dos entrenadores, y no hay ninguno de uno solo con el que comprobarlo";
+    public const string DoublesProblem = "en estos juegos los combates dobles son siempre contra dos entrenadores";
 
     public (BdspData Next, IReadOnlyList<Gen5Change> Changes) Randomize(Gen5RandomizerOptions options)
     {

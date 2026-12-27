@@ -197,7 +197,7 @@ internal sealed partial class NdsProject : NdsSession
 
     internal override string RecipeFormat => GlobalFormat;
     internal override JsonObject CaptureGlobal() => _events?.HasHistory == true
-        ? throw new InvalidOperationException("Los eventos de fase 1 se guardan en checkpoints .ndsevents.json y se reconstruyen con la ROM. No forman parte de Global Template ni Batch.") : base.CaptureGlobal();
+        ? throw new InvalidOperationException("Los eventos del mapa se guardan en checkpoints .ndsevents.json y se reconstruyen con la ROM. No forman parte de Global Template ni Batch.") : base.CaptureGlobal();
 
     internal static JsonObject ReadGlobal(string path)
     {

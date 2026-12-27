@@ -112,14 +112,14 @@
                     <Border Style="{StaticResource MoveCard}">
                         <Expander Header="EFECTOS, GOLPES, OBJETIVOS Y FLAGS" Foreground="{DynamicResource TextMain}" IsExpanded="False">
                             <StackPanel Margin="0,16,0,0">
-                                <TextBlock Text="Se conservan los demás bytes; los IDs avanzados siguen la estructura vanilla de pk3DS."
+                                <TextBlock Text="Valores internos del movimiento. Los campos que no aparecen aquí se conservan."
                                            Foreground="{DynamicResource TextSoft}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,13"/>
                                 <StackPanel><TextBlock Text="Efectos" Style="{StaticResource SectionHeading}" Margin="0,10,0,8"/><UniformGrid Columns="2"><StackPanel Margin="0,0,10,13">
     <TextBlock x:Name="AccessibleCaption8" Text="Clasificación del efecto" Style="{StaticResource MoveLabel}"/>
-    <ComboBox x:Name="QualityBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption8}" DisplayMemberPath="Display" SelectedValuePath="Id" SelectionChanged="Value_Changed" MaxDropDownHeight="340" ToolTip="Opciones del editor pk3DS original"/>
+    <ComboBox x:Name="QualityBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption8}" DisplayMemberPath="Display" SelectedValuePath="Id" SelectionChanged="Value_Changed" MaxDropDownHeight="340"/>
 </StackPanel><StackPanel Margin="0,0,10,13">
     <TextBlock x:Name="AccessibleCaption11" Text="Estado que provoca" Style="{StaticResource MoveLabel}"/>
-    <ComboBox x:Name="InflictBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption11}" DisplayMemberPath="Display" SelectedValuePath="Id" SelectionChanged="Value_Changed" MaxDropDownHeight="340" ToolTip="Opciones del editor pk3DS original"/>
+    <ComboBox x:Name="InflictBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption11}" DisplayMemberPath="Display" SelectedValuePath="Id" SelectionChanged="Value_Changed" MaxDropDownHeight="340"/>
 </StackPanel><StackPanel Margin="0,0,10,13">
     <TextBlock x:Name="AccessibleCaption14" Text="Probabilidad de retroceso (0–255)" Style="{StaticResource MoveLabel}"/>
     <TextBox x:Name="FlinchBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption14}" TextChanged="Text_Changed"/>
@@ -140,7 +140,7 @@
     <TextBox x:Name="MaxHitsBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption10}" TextChanged="Text_Changed"/>
 </StackPanel></UniformGrid><TextBlock Text="Objetivo y flags" Style="{StaticResource SectionHeading}" Margin="0,10,0,8"/><UniformGrid Columns="2"><StackPanel Margin="0,0,10,13">
     <TextBlock x:Name="AccessibleCaption16" Text="Objetivo" Style="{StaticResource MoveLabel}"/>
-    <ComboBox x:Name="TargetBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption16}" DisplayMemberPath="Display" SelectedValuePath="Id" SelectionChanged="Value_Changed" MaxDropDownHeight="340" ToolTip="Opciones del editor pk3DS original"/>
+    <ComboBox x:Name="TargetBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption16}" DisplayMemberPath="Display" SelectedValuePath="Id" SelectionChanged="Value_Changed" MaxDropDownHeight="340"/>
 </StackPanel><StackPanel Margin="0,0,10,13">
     <TextBlock x:Name="AccessibleCaption17" Text="Flags (hexadecimal)" Style="{StaticResource MoveLabel}"/>
     <TextBox x:Name="FlagsBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption17}" TextChanged="Text_Changed"/>
@@ -151,7 +151,7 @@
                     <Border Style="{StaticResource MoveCard}">
                         <Expander Header="CAMBIOS DE STATS, TURNOS Y RECUPERACIÓN" Foreground="{DynamicResource TextMain}" IsExpanded="False">
                             <StackPanel Margin="0,16,0,0">
-                                <TextBlock Text="Los IDs y probabilidades respetan los campos del Move Editor original. Los cambios de nivel pueden ser negativos."
+                                <TextBlock Text="Los cambios de nivel de una estadística pueden ser negativos."
                                            Foreground="{DynamicResource TextSoft}" TextWrapping="Wrap" Margin="0,0,0,12"/>
                                 <UniformGrid Columns="2">
                                     <StackPanel Margin="0,0,10,13"><TextBlock x:Name="AccessibleCaption18" Text="Turnos mínimos (0–255)" Style="{StaticResource MoveLabel}"/><TextBox x:Name="TurnsMinBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption18}" TextChanged="Text_Changed"/></StackPanel>
@@ -175,7 +175,7 @@
                     <Border Style="{StaticResource MoveCard}">
                         <Expander Header="FLAGS INDIVIDUALES" Foreground="{DynamicResource TextMain}" IsExpanded="False">
                             <StackPanel Margin="0,14,0,0">
-                                <TextBlock Text="Las mismas banderas del pk3DS vanilla; también puedes seguir usando el valor hexadecimal."
+                                <TextBlock Text="Marca cada propiedad del movimiento o escribe directamente su valor hexadecimal."
                                            Foreground="{DynamicResource TextSoft}" TextWrapping="Wrap" Margin="0,0,0,10"/>
                                 <WrapPanel x:Name="FlagsPanel" ItemWidth="175" />
                             </StackPanel>
@@ -187,7 +187,7 @@
                                 <UniformGrid Columns="2">
                                     <StackPanel Margin="0,0,10,13">
     <TextBlock x:Name="AccessibleCaption32" Text="Movimiento Z asociado" Style="{StaticResource MoveLabel}"/>
-    <ComboBox x:Name="ZMoveBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption32}" DisplayMemberPath="Display" SelectedValuePath="Id" SelectionChanged="Value_Changed" MaxDropDownHeight="340" ToolTip="Opciones del editor pk3DS original"/>
+    <ComboBox x:Name="ZMoveBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption32}" DisplayMemberPath="Display" SelectedValuePath="Id" SelectionChanged="Value_Changed" MaxDropDownHeight="340"/>
 </StackPanel>
                                     <StackPanel Margin="0,0,10,13">
     <TextBlock x:Name="AccessibleCaption33" Text="Potencia Z (0–255)" Style="{StaticResource MoveLabel}"/>
@@ -195,7 +195,7 @@
 </StackPanel>
                                     <StackPanel Margin="0,0,10,13">
     <TextBlock x:Name="AccessibleCaption34" Text="Efecto Z" Style="{StaticResource MoveLabel}"/>
-    <ComboBox x:Name="ZEffectBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption34}" DisplayMemberPath="Display" SelectedValuePath="Id" SelectionChanged="Value_Changed" MaxDropDownHeight="340" ToolTip="Opciones del editor pk3DS original"/>
+    <ComboBox x:Name="ZEffectBox" AutomationProperties.LabeledBy="{Binding ElementName=AccessibleCaption34}" DisplayMemberPath="Display" SelectedValuePath="Id" SelectionChanged="Value_Changed" MaxDropDownHeight="340"/>
 </StackPanel>
                                     <StackPanel Margin="0,0,10,13">
                                         <TextBlock x:Name="AccessibleCaption35" Text="Tipo Poké Relax" Style="{StaticResource MoveLabel}"/>

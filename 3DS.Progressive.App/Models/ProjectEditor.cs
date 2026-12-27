@@ -91,6 +91,8 @@ public interface ITrainerRuleTableEditor
 /// <summary>Trainers: the Progressive Move Power table (maximum power of trainer moves by final level).</summary>
 public interface ITrainerMovePowerEditor
 {
+    /// <summary>The option that switches the table on.</summary>
+    string MovePowerOption=>ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLogicHost.MovePowerKey;
     IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> GetMovePowerRanges();
     void SetMovePowerRanges(IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> ranges);
 }

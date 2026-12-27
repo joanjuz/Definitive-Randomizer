@@ -24,7 +24,7 @@ internal sealed class RomExtractionView : UserControl
         var panel=new StackPanel{Margin=new Thickness(20)};
         Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         panel.Children.Add(new TextBlock{Text="Extraer ROM · CXI / 3DS",FontSize=23,Foreground=(Brush)FindResource("TextMain")});
-        panel.Children.Add(new TextBlock{Text="Selecciona una ROM descifrada o reconstruida por pk3DS y una carpeta de destino. "+
+        panel.Children.Add(new TextBlock{Text="Selecciona una ROM descifrada, o reconstruida con esta aplicación o con pk3DS, y una carpeta de destino. "+
             "RomFS, ExeFS y las cabeceras se preparan en una carpeta nueva y se verifican antes de publicarla. "+
             "El archivo original se conserva. Code.bin se descomprime cuando corresponde para poder editar el proyecto.",
             Foreground=(Brush)FindResource("TextSoft"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,15)});

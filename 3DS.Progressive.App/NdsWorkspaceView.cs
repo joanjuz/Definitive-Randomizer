@@ -301,46 +301,55 @@ internal sealed class NdsWorkspaceView:UserControl
         return new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
     }
 
-    // Tweaks from Universal Pokémon Randomizer ZX, applied as one more stacked operation.
+    // The settings of the game, applied as one more stacked operation. The button that applies them is always in view.
     private FrameworkElement TweaksPage()
     {
-        var panel=new StackPanel{Margin=new Thickness(24)};
+        var panel=new StackPanel{Margin=new Thickness(24),MaxWidth=860,HorizontalAlignment=HorizontalAlignment.Left};
         panel.Children.Add(new TextBlock{Text="Ajustes del juego",FontSize=23,FontWeight=FontWeights.SemiBold});
-        var intro=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,10),
-            Text="Ajustes de Universal Pokémon Randomizer (ZX y FVX). Solo se aplican sobre el código original del juego (ARM9, overlays y scripts) y se exportan con el resto de cambios."};
-        intro.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");panel.Children.Add(intro);
-        if(Project is null){panel.Children.Add(new TextBlock{Text="Abre una ROM para ver sus ajustes."});return panel;}
-        CheckBox Box(string text,string name){var box=new CheckBox{Content=text,Margin=new Thickness(0,6,0,0)};AutomationProperties.SetName(box,name);panel.Children.Add(box);return box;}
-        bool gen4=Project.Generation==4;string? arm9=Project.Arm9TweaksProblem;
-        var fast=gen4&&arm9 is null?Box("Texto instantáneo","Texto instantáneo"):null;var dex=gen4?Box("Pokédex Nacional desde el inicio","Pokédex Nacional desde el inicio"):null;
+        void Soft(Panel parent,string text,double top){var t=new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,top,0,0)};t.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");parent.Children.Add(t);}
+        Soft(panel,"Marca los que quieras y pulsa «Aplicar ajustes». Los que modifican el programa del juego solo están disponibles si ese programa es el original. Se guardan al exportar, con el resto de cambios.",6);
+        if(Project is null){panel.Children.Add(new TextBlock{Text="Abre una ROM para ver sus ajustes.",Margin=new Thickness(0,10,0,0)});return panel;}
+        StackPanel inside=panel;
+        void Section(string title)
+        {
+            inside=new StackPanel();var heading=new TextBlock{Text=title};heading.SetResourceReference(StyleProperty,"SectionHeading");inside.Children.Add(heading);
+            var card=new Border{Child=inside,Margin=new Thickness(0,14,0,0)};card.SetResourceReference(StyleProperty,"EditorPanel");panel.Children.Add(card);
+        }
+        CheckBox Box(string text,string name){var box=new CheckBox{Content=text,Margin=new Thickness(0,10,0,0)};AutomationProperties.SetName(box,name);inside.Children.Add(box);return box;}
+        bool gen4=Project.Generation==4;string? arm9=Project.Arm9TweaksProblem;bool code=gen4&&arm9 is null;
+        Section("Ritmo de juego");
+        var fast=code?Box("Texto instantáneo","Texto instantáneo"):null;
+        var bars=gen4?Box("Barras de PS y experiencia más rápidas","Barras de PS y experiencia más rápidas"):null;
         var shoes=!gen4||arm9 is null?Box("Correr sin las Deportivas","Correr sin las Deportivas"):null;
         var distortion=Project.IsPlatinum?Box("Mundo Distorsión más rápido","Mundo Distorsión más rápido"):null;
-        var types=Box("Tabla de tipos de Gen6 (Acero ya no resiste Fantasma ni Siniestro)","Tabla de tipos de Gen6");
-        var catching=Box("Captura garantizada (todas las Poké Ball atrapan)","Captura garantizada");
-        var music=gen4?null:Box("Sin música de PS bajos","Sin música de PS bajos");
-        var pickup=Box("Objetos de Recogida aleatorios","Objetos de Recogida aleatorios");
-        // The tweaks of UPR-FVX. Those in the Gen4 ARM9 need the original one; Diamond has no Rotom forms with their own type.
-        bool code=gen4&&arm9 is null;
-        var tms=code?Box("MT reutilizables","MT reutilizables"):null;var hms=code?Box("Movimientos de MO que se pueden olvidar","Movimientos de MO olvidables"):null;
-        var bars=gen4?Box("Barras de PS y experiencia más rápidas","Barras de PS y experiencia más rápidas"):null;
-        var names=gen4?Box("Nombres de Pokémon en minúsculas","Nombres de Pokémon en minúsculas"):null;
-        var rotom=gen4&&!Project.IsDiamond?Box("Formas de Rotom con su tipo de Gen5","Formas de Rotom con su tipo de Gen5"):null;
         var eggs=Box("Eclosión rápida (un ciclo por huevo)","Eclosión rápida");
+        var dex=gen4?Box("Pokédex Nacional desde el inicio","Pokédex Nacional desde el inicio"):null;
+        var music=gen4?null:Box("Sin música de PS bajos","Sin música de PS bajos");
+        var names=gen4?Box("Nombres de Pokémon en minúsculas","Nombres de Pokémon en minúsculas"):null;
+        Section("Dificultad y economía");
+        var catching=Box("Captura garantizada (todas las Poké Ball atrapan)","Captura garantizada");
         var effort=Box("Sin puntos de esfuerzo al ganar combates","Sin puntos de esfuerzo");
         var prices=Box("Precios equilibrados de objetos","Precios equilibrados");
         var candy=Box("Caramelo Raro barato en las tiendas (10 ₽)","Caramelo Raro barato");
+        Section("Objetos y máquinas");
+        var tms=code?Box("MT reutilizables","MT reutilizables"):null;var hms=code?Box("Movimientos de MO que se pueden olvidar","Movimientos de MO olvidables"):null;
+        var pickup=Box("Objetos de Recogida aleatorios","Objetos de Recogida aleatorios");
         var egg=gen4?null:Box("Sin Huevo Suerte de regalo","Sin Huevo Suerte de regalo");
-        var chartRow=new WrapPanel{Margin=new Thickness(0,10,0,0)};var chartLabel=new TextBlock{Text="Tabla de tipos",VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,10,0)};
+        Section("Tipos");
+        var types=Box("Tabla de tipos de Gen6 (Acero ya no resiste Fantasma ni Siniestro)","Tabla de tipos de Gen6");
+        // Diamond has no Rotom forms with their own type.
+        var rotom=gen4&&!Project.IsDiamond?Box("Formas de Rotom con su tipo de Gen5","Formas de Rotom con su tipo de Gen5"):null;
+        var chartRow=new WrapPanel{Margin=new Thickness(0,12,0,0)};var chartLabel=new TextBlock{Text="Tabla de tipos",VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,10,0)};
         var chart=new System.Windows.Controls.ComboBox{MinWidth=320,ItemsSource=new[]{"La del juego","Inversa","Aleatoria (mismas cantidades)","Aleatoria equilibrada","Aleatoria con el carácter de cada tipo"},SelectedIndex=0};AutomationProperties.SetName(chart,"Tabla de tipos");
-        chartRow.Children.Add(chartLabel);chartRow.Children.Add(chart);panel.Children.Add(chartRow);
+        chartRow.Children.Add(chartLabel);chartRow.Children.Add(chart);inside.Children.Add(chartRow);
         var immunities=Box("Inversa: conservar el número de inmunidades","Inversa con inmunidades");immunities.IsEnabled=false;chart.SelectionChanged+=(_,_)=>immunities.IsEnabled=chart.SelectedIndex==(int)NdsTypeChartMode.Inverse;
-        if(Project.TypeChartProblem is {} own){types.IsEnabled=chart.IsEnabled=false;var why=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0),Text="Tabla de tipos no disponible: "+own+"."};why.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");panel.Children.Add(why);}
-        if(arm9 is not null){var off=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0),Text="No disponible: "+arm9+"."};off.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");panel.Children.Add(off);}
-        var note=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,10,0,0),Text="Cada ajuste se aplica una sola vez: los de código y script comprueban que siguen siendo los originales. La Recogida y las tablas de tipos aleatorias usan una semilla nueva en cada lote."};
-        note.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");panel.Children.Add(note);
-        var apply=new Button{Content="Aplicar ajustes",Margin=new Thickness(0,12,0,0),HorizontalAlignment=HorizontalAlignment.Left};AutomationProperties.SetName(apply,"Aplicar ajustes del juego");
-        EditorPresentation.StyleAction(apply,EditorPresentation.ActionRole.Primary);panel.Children.Add(apply);
-        var result=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0)};panel.Children.Add(result);
+        if(Project.TypeChartProblem is {} own){types.IsEnabled=chart.IsEnabled=false;Soft(inside,"Tabla de tipos no disponible: "+own+".",8);}
+        if(arm9 is not null)Soft(panel,"Algunos ajustes no están disponibles: "+arm9+".",12);
+        Soft(panel,"Cada ajuste se aplica una sola vez. La Recogida y las tablas de tipos aleatorias usan una semilla nueva en cada lote.",12);
+        var footer=new WrapPanel{Margin=new Thickness(24,12,24,4)};
+        var apply=new Button{Content="Aplicar ajustes",Margin=new Thickness(0,0,12,8)};AutomationProperties.SetName(apply,"Aplicar ajustes del juego");
+        EditorPresentation.StyleAction(apply,EditorPresentation.ActionRole.Primary);footer.Children.Add(apply);
+        var result=new TextBlock{TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,0,8)};AutomationProperties.SetLiveSetting(result,AutomationLiveSetting.Polite);footer.Children.Add(result);
         apply.Click+=(_,_)=>
         {
             var options=new NdsTweakOptions{FastestText=fast?.IsChecked==true,NationalDexAtStart=dex?.IsChecked==true,RunWithoutRunningShoes=shoes?.IsChecked==true,FastDistortionWorld=distortion?.IsChecked==true,
@@ -353,7 +362,8 @@ internal sealed class NdsWorkspaceView:UserControl
             try{Project.Apply(Project.PreviewTweaks(options));result.Text="Ajustes aplicados; se escribirán al exportar.";UpdateStatus();ContextChanged?.Invoke();}
             catch(Exception ex) when (ex is InvalidDataException or ArgumentException or InvalidOperationException){result.Text="No se pudo aplicar: "+ex.Message;}
         };
-        return new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        var page=new DockPanel();var bar=new Border{Child=footer,BorderThickness=new Thickness(0,1,0,0)};bar.SetResourceReference(Border.BorderBrushProperty,"Stroke");
+        DockPanel.SetDock(bar,Dock.Bottom);page.Children.Add(bar);page.Children.Add(new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});return page;
     }
 
     private JsonObject? _template;

@@ -137,41 +137,65 @@ internal sealed class BdspWorkspaceView:UserControl
 
     private FrameworkElement TweaksPage()
     {
-        var panel=new StackPanel{Margin=new Thickness(24),MaxWidth=860,HorizontalAlignment=HorizontalAlignment.Left};
+        // The settings scroll; the button that applies them and its result are always in view.
+        var page=new DockPanel();var footer=new StackPanel{Margin=new Thickness(24,12,24,12)};var bar=new Border{Child=footer,BorderThickness=new Thickness(0,1,0,0)};
+        bar.SetResourceReference(Border.BorderBrushProperty,"Stroke");DockPanel.SetDock(bar,Dock.Bottom);page.Children.Add(bar);
+        var panel=new StackPanel{Margin=new Thickness(24),MaxWidth=860,HorizontalAlignment=HorizontalAlignment.Left};page.Children.Add(Scroll(panel));
         panel.Children.Add(new TextBlock{Text="Ajustes del juego",FontSize=23,FontWeight=FontWeights.SemiBold});
-        panel.Children.Add(Soft("Marca los que quieras y pulsa «Aplicar ajustes»; se pueden deshacer desde Inicio. La tabla de tipos y el texto rápido no están disponibles.",6));
-        CheckBox Box(string text){var box=new CheckBox{Content=text,Margin=new Thickness(0,8,0,0)};AutomationProperties.SetName(box,text);panel.Children.Add(box);return box;}
-        var catching=Box("Captura más fácil (ratio 255 en todas las especies)");var eggs=Box("Eclosión rápida (un ciclo por huevo)");var effort=Box("Sin puntos de esfuerzo al ganar combates");var prices=Box("Precios equilibrados de objetos");var candy=Box("Caramelo Raro barato en las tiendas (10 ₽)");var trades=Box("Intercambios: aceptar cualquier Pokémon");
-        panel.Children.Add(Soft("Los personajes aceptan cualquier Pokémon que no sea un huevo, aunque en el diálogo sigan nombrando el suyo. Este ajuste necesita la carpeta exefs del mod: cópiala siempre junto a romfs.",4));
-        var items=Box("Objetos persistentes: recuperar los objetos equipados tras el combate");
-        panel.Children.Add(Soft("Las bayas, la Banda Focus y los demás objetos que se gastan, se lanzan o te quitan vuelven al terminar el combate, contra entrenadores y contra salvajes. Lo que robes o cambies a un Pokémon salvaje te lo quedas. No afecta a la Torre Batalla ni a los combates en línea. También necesita la carpeta exefs.",4));
-        var repel=Box("Repelente Infinito: un objeto nuevo");
-        panel.Children.Add(Soft("Se compra en cualquier tienda Pokémon por 10 ₽. Se enciende al usarlo y se apaga al volver a usarlo, y no se gasta. No se puede vender ni equipar. Los demás repelentes siguen como siempre.",4));
-        var candies=Box("Caramelo Infinito: un objeto nuevo");
-        panel.Children.Add(Soft("Se compra en cualquier tienda Pokémon por 10 ₽. Sube un nivel y no se gasta, así que basta con uno. No se puede vender ni equipar, y respeta los topes de nivel. El Caramelo Raro sigue como siempre.",4));
-        var remember=Box("Recordar movimientos desde el menú del equipo");var rename=Box("Cambiar el mote desde el menú del equipo");
-        panel.Children.Add(Soft("Son dos opciones más al elegir un Pokémon del equipo, gratis y en los diez idiomas. La primera solo aparece si tiene algo que recordar. Si dejas el mote vacío, recupera el nombre de su especie.",4));
-        var shinyRow=new WrapPanel{Margin=new Thickness(0,12,0,0)};panel.Children.Add(shinyRow);shinyRow.Children.Add(new TextBlock{Text="Probabilidad de shiny",VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,10,0)});
-        int[] rolls=[0,2,4,8,16,32,64,128];var shiny=new ComboBox{MinWidth=220,ItemsSource=rolls.Select(r=>r==0?"Sin cambios (1 entre 4096)":$"1 entre {pk3DS.Core.BDSP.BdspExtras.OddsOf(r)}").ToArray(),SelectedIndex=0};AutomationProperties.SetName(shiny,"Probabilidad de shiny");shinyRow.Children.Add(shiny);
-        panel.Children.Add(Soft("Vale para salvajes, Subsuelo, regalos y huevos, y también para los Pokémon de los entrenadores. El Amuleto Iris y el Poké Radar siguen sumando.",4));
-        var caps=Box("Tope de nivel de tus Pokémon según las medallas");var levels=new WrapPanel{Margin=new Thickness(24,6,0,0)};panel.Children.Add(levels);
-        string[] until=["Roco","Gardenia","Brega","Mananti","Fantina","Acerón","Inverna","Lectro","Liga"];
-        var boxes=until.Select(name=>
+        panel.Children.Add(Soft("Marca los que quieras y pulsa «Aplicar ajustes»; se pueden deshacer desde Inicio. Muchos modifican el programa del juego: al instalar el mod, copia siempre juntas sus carpetas exefs y romfs.",6));
+        StackPanel inside=panel;void Section(string title,Action fill)=>Card(panel,title,p=>{inside=p;fill();});
+        CheckBox Box(string text,string? help=null)
         {
-            var cell=new StackPanel{Margin=new Thickness(0,0,10,6)};var box=new System.Windows.Controls.TextBox{Width=64,MaxLength=3};AutomationProperties.SetName(box,"Tope de nivel hasta vencer: "+name);
-            cell.Children.Add(new TextBlock{Text=name,FontSize=12});cell.Children.Add(box);levels.Children.Add(cell);return box;
-        }).ToArray();
-        void Fill(){var own=Session!.Data.Extras.LevelCaps;var values=own.Length>0?own.Split(','):Session.Data.LeaderLevels().Select(l=>l.ToString()).ToArray();for(int i=0;i<boxes.Length;i++)boxes[i].Text=values[i];}
-        Fill();void Enable(){foreach(var b in boxes)b.IsEnabled=caps.IsChecked==true;}caps.Checked+=(_,_)=>Enable();caps.Unchecked+=(_,_)=>Enable();Enable();
-        panel.Children.Add(Soft("Cada número es el nivel máximo hasta vencer a ese líder; el último, hasta ganar la Liga. Al llegar al tope, el Pokémon deja de ganar experiencia y el Caramelo Raro no le sube de nivel. Después de la Liga no hay tope. Al abrir esta página salen los niveles actuales de los líderes: aplica antes los cambios de entrenadores.",4));
+            var box=new CheckBox{Content=text,Margin=new Thickness(0,10,0,0)};AutomationProperties.SetName(box,text);inside.Children.Add(box);
+            if(help is not null)Help(help);return box;
+        }
+        void Help(string text){var t=Soft(text,3);t.FontSize=12;t.Margin=new Thickness(24,3,0,2);inside.Children.Add(t);}
+        CheckBox catching=null!,eggs=null!,effort=null!,prices=null!,candy=null!,trades=null!,items=null!,repel=null!,candies=null!,remember=null!,rename=null!,caps=null!;
+        int[] rolls=[0,2,4,8,16,32,64,128];
+        var shiny=new ComboBox{MinWidth=220,ItemsSource=rolls.Select(r=>r==0?"Sin cambios (1 entre 4096)":$"1 entre {pk3DS.Core.BDSP.BdspExtras.OddsOf(r)}").ToArray(),SelectedIndex=0};AutomationProperties.SetName(shiny,"Probabilidad de shiny");
+        System.Windows.Controls.TextBox[] boxes=[];
+        Section("Dificultad y economía",()=>
+        {
+            catching=Box("Captura más fácil","Todas las especies tienen el ratio de captura más alto (255).");
+            eggs=Box("Eclosión rápida","Los huevos se abren tras un solo ciclo de pasos.");
+            effort=Box("Sin puntos de esfuerzo al ganar combates");
+            prices=Box("Precios equilibrados de objetos");
+            candy=Box("Caramelo Raro barato en las tiendas (10 ₽)");
+        });
+        Section("Objetos",()=>
+        {
+            items=Box("Objetos persistentes","Las bayas, la Banda Focus y los demás objetos que se gastan, se lanzan o te quitan vuelven al terminar el combate, contra entrenadores y contra salvajes. Lo que robes o cambies a un Pokémon salvaje te lo quedas. No afecta a la Torre Batalla ni a los combates en línea.");
+            repel=Box("Repelente Infinito","Objeto nuevo, a la venta en todas las tiendas Pokémon por 10 ₽. Se enciende al usarlo y se apaga al volver a usarlo, y no se gasta. No se puede vender ni equipar. Los demás repelentes no cambian.");
+            candies=Box("Caramelo Infinito","Objeto nuevo, a la venta en todas las tiendas Pokémon por 10 ₽. Sube un nivel y no se gasta. No se puede vender ni equipar, y respeta los topes de nivel. El Caramelo Raro no cambia.");
+        });
+        Section("Equipo e intercambios",()=>
+        {
+            remember=Box("Recordar movimientos desde el menú del equipo","Opción gratuita al elegir un Pokémon del equipo. Solo aparece si tiene algún movimiento que recordar.");
+            rename=Box("Cambiar el mote desde el menú del equipo","Si dejas el mote vacío, el Pokémon recupera el nombre de su especie.");
+            trades=Box("Intercambios: aceptar cualquier Pokémon","Los personajes aceptan cualquier Pokémon que no sea un huevo, aunque el diálogo siga nombrando el que pedían.");
+        });
+        Section("Tope de nivel",()=>
+        {
+            caps=Box("Limitar el nivel de tus Pokémon según las medallas","Cada número es el nivel máximo hasta vencer a ese líder; el último, hasta ganar la Liga. Al llegar al tope, el Pokémon deja de ganar experiencia y los caramelos no le suben de nivel. Después de la Liga no hay tope.");
+            var levels=new WrapPanel{Margin=new Thickness(24,8,0,0)};inside.Children.Add(levels);
+            boxes=new[]{"Roco","Gardenia","Brega","Mananti","Fantina","Acerón","Inverna","Lectro","Liga"}.Select(name=>
+            {
+                var cell=new StackPanel{Margin=new Thickness(0,0,10,6)};var box=new System.Windows.Controls.TextBox{Width=64,MaxLength=3};AutomationProperties.SetName(box,"Tope de nivel hasta vencer: "+name);
+                cell.Children.Add(new TextBlock{Text=name,FontSize=12,Margin=new Thickness(0,0,0,3)});cell.Children.Add(box);levels.Children.Add(cell);return box;
+            }).ToArray();
+            Help("Los niveles iniciales son los actuales de los líderes: si vas a cambiar los entrenadores, hazlo antes.");
+        });
+        var own=Session!.Data.Extras.LevelCaps;var values=own.Length>0?own.Split(','):Session.Data.LeaderLevels().Select(l=>l.ToString()).ToArray();for(int i=0;i<boxes.Length;i++)boxes[i].Text=values[i];
+        void Enable(){foreach(var b in boxes)b.IsEnabled=caps.IsChecked==true;}caps.Checked+=(_,_)=>Enable();caps.Unchecked+=(_,_)=>Enable();Enable();
+        Section("Probabilidad de shiny",()=>
+        {
+            shiny.HorizontalAlignment=HorizontalAlignment.Left;shiny.Margin=new Thickness(0,10,0,0);inside.Children.Add(shiny);
+            var help=Soft("Vale para salvajes, Subsuelo, regalos y huevos, y también para los Pokémon de los entrenadores. El Amuleto Iris y el Poké Radar siguen sumando.",6);help.FontSize=12;inside.Children.Add(help);
+        });
         var small=new List<(pk3DS.Core.BDSP.BdspChange Key,CheckBox Box)>();
         foreach(var group in pk3DS.Core.BDSP.BdspSmallChange.All.GroupBy(c=>c.Group))
-        {
-            panel.Children.Add(new TextBlock{Text=group.Key,FontSize=17,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,20,0,0)});
-            foreach(var change in group){small.Add((change.Key,Box(change.Title)));panel.Children.Add(Soft(change.Help,4));}
-        }
-        panel.Children.Add(Soft("Casi todos los ajustes desde «Repelente Infinito» necesitan la carpeta exefs del mod: cópiala siempre junto a romfs.",12));
-        var result=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0)};var row=new WrapPanel{Margin=new Thickness(0,14,0,0)};panel.Children.Add(row);panel.Children.Add(result);
+            Section(group.Key,()=>{foreach(var change in group)small.Add((change.Key,Box(change.Title,change.Help)));});
+        var row=new WrapPanel();footer.Children.Add(row);var result=new TextBlock{TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(4,0,0,8)};AutomationProperties.SetLiveSetting(result,AutomationLiveSetting.Polite);
         Act(row,"Aplicar ajustes",()=>
         {
             var options=new NdsTweakOptions{GuaranteedCatch=catching.IsChecked==true,FastEggHatching=eggs.IsChecked==true,NoEvYields=effort.IsChecked==true,BalancedPrices=prices.IsChecked==true,CheapRareCandy=candy.IsChecked==true,TradeAnyPokemon=trades.IsChecked==true,PersistentItems=items.IsChecked==true,
@@ -179,7 +203,7 @@ internal sealed class BdspWorkspaceView:UserControl
             if(options==new NdsTweakOptions()){result.Text="Elige al menos un ajuste.";return;}
             Session!.Apply(Session.PreviewTweaks(options));Changed();result.Text="Ajustes aplicados; se escribirán al exportar.";
         },EditorPresentation.ActionRole.Primary);
-        return Scroll(panel);
+        row.Children.Add(result);return page;
     }
 
     private FrameworkElement TemplatePage()
