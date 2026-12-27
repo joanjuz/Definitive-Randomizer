@@ -255,9 +255,10 @@ internal sealed class BdspSession : NdsSession
         (atmosphere ? "Copia la carpeta «atmosphere» a la raíz de la tarjeta SD.\r\n"
             : $"En Ryujinx: clic derecho en el juego, «Abrir carpeta de mods», y copia ahí esta carpeta completa (con «romfs» dentro).\r\nID del título: {Files.Game.TitleId}\r\n") +
         "Necesita el juego con la actualización 1.3.0. Empieza una partida nueva y no lo combines con otro mod que cambie los mismos archivos.\r\n" +
-        (!_data.RoamersChange && !_data.StartersChange && !_data.TradesTakeAny && !_data.ItemsReturn ? "" : $"La carpeta «{(atmosphere ? "exefs_patches" : "exefs")}» cambia " +
-            string.Join("; ", new[] { _data.StartersChange ? "la imagen de los iniciales en el maletín" : "", _data.RoamersChange ? "los dos Pokémon que huyen por la región" : "", _data.TradesTakeAny ? "la comprobación de los intercambios, que sin ella detienen el juego" : "", _data.ItemsReturn ? "los objetos equipados, que vuelven tras el combate" : "" }.Where(t => t.Length > 0)) +
+        (!_data.RoamersChange && !_data.StarterPictures && !_data.TradesTakeAny && !_data.ItemsReturn ? "" : $"La carpeta «{(atmosphere ? "exefs_patches" : "exefs")}» cambia " +
+            string.Join("; ", new[] { _data.StarterPictures ? "la imagen de los iniciales en el maletín" : "", _data.RoamersChange ? "los dos Pokémon que huyen por la región" : "", _data.TradesTakeAny ? "la comprobación de los intercambios, que sin ella detienen el juego" : "", _data.ItemsReturn ? "los objetos equipados, que vuelven tras el combate" : "" }.Where(t => t.Length > 0)) +
             (atmosphere ? ": cópiala también.\r\n" : ": déjala junto a «romfs».\r\n")) +
+        (_data.StartersChange && !_data.StarterPictures ? "El maletín enseña a Turtwig, Chimchar y Piplup, pero dice el nombre de los iniciales nuevos y son los que recibes, en ese orden.\r\n" : "") +
         $"Para repetir este mismo mod, carga «{RecipeName}» en «Global Template y Batch».\r\n";
 
     internal override string Output => "mod";

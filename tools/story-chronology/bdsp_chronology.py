@@ -72,7 +72,7 @@ def main(dump, output, report=None):
                 put(i, sorted(near)[len(near) // 2], 'map ' + '/'.join(t['Maps']) + ' of the guide')
     names = lambda *ids: [i for i in ids if i in trainers]
     for section, ids in {
-        'Route 202': names(1, 2, 3), 'Jubilife City': names(264, 267), 'Valley Windworks': names(221, 222, 223, 224, 669), 'Spear Pillar': names(401), 'Eterna Forest': [i for i, t in trainers.items() if '200' in (t.get('Maps') or [])],
+        'Route 202': names(1, 2, 3), 'Valley Windworks': names(221, 222, 223, 224, 669), 'Spear Pillar': names(401), 'Eterna Forest': [i for i, t in trainers.items() if '200' in (t.get('Maps') or [])],
         'Team Galactic Eterna Building': names(315, 316, 324, 325, 326, 657), 'Route 209': names(405, 406, 407, 408, 409), 'Route 213': [i for i, t in trainers.items() if '348' in (t.get('Maps') or [])],
         'Route 219': names(670, 671, 672), 'Canalave City': names(118, 119, 225, 260), 'Iron Island': names(483), 'Route 224': names(472, 473, 474, 476, 477, 478, 484, 485)}.items():
         for i in ids:
@@ -82,6 +82,9 @@ def main(dump, output, report=None):
         first = min((place[i] for i in group if i in place), key=lambda p: p[1])
         for i in group:
             put(i, first[1], next(why[j] for j in group if j in why), first[0])
+    # Trainers' School of Jubilife City: open from the first visit, before the rival of Route 203. The section of the city only has the later battle.
+    for i in (264, 267):
+        put(i, place[176][1] - 0.5, "Trainers' School, before the rival of Route 203")
     # Rematches: optional, by their level, and never before the Vs. Seeker (Route 207, after the second Badge).
     caps = [min(ace(trainers[i]) for i in ids) for _, ids in STAGES]
     optional = []
@@ -106,7 +109,7 @@ def main(dump, output, report=None):
                 points[i] = [s, orders[n], 0 if why[i].startswith('rematch') else 1]
     data = {'game': 'BDSP', 'source': 'Bulbapedia, ' + TITLE + ' (parts 1-30), and the maps of the game; WikiDex agrees up to the fourth Badge',
             'stages': [{'name': n, 'milestones': ids, 'cap': c} for (n, ids), c in zip(STAGES, caps)],
-            'optional': sorted(optional), 'points': {str(i): points[i] for i in sorted(points)}}
+            'keepLevels': True, 'optional': sorted(optional), 'points': {str(i): points[i] for i in sorted(points)}}
     with open(output, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
         f.write('\n')

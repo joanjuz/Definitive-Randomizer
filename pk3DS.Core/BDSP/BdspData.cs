@@ -43,7 +43,7 @@ public sealed partial class BdspData
         var changes = new List<(int, uint)>();
         if (RoamersChange)
             changes.AddRange(BdspRoamers.Changes(Project.Game, _t.Roamers));
-        if (StartersChange)
+        if (StarterPictures)
         {
             var starters = Starters();
             var models = _t.Peek(M, "PokemonInfo")["Catalog"].Items;
@@ -57,6 +57,7 @@ public sealed partial class BdspData
     }
     /// <summary>What the patch is for: the pair that flees around the region, and the picture of each starter.</summary>
     public bool RoamersChange => !_t.Roamers.SequenceEqual(BdspRoamers.Original);
+    public bool StarterPictures => BdspStarterView.Written && StartersChange;
     public bool StartersChange => !Starters().SequenceEqual(BdspStarterView.Original);
     /// <summary>The in-game trades take any Pokémon, which the patch also needs to allow.</summary>
     public bool TradesTakeAny => BdspTrades.TakesAny(_t);

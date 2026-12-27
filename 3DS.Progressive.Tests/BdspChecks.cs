@@ -119,13 +119,14 @@ internal static class BdspChecks
         C(scripts.Assets.Where(a=>a.Name is "d27r0101" or "r201" or "t02r0101").All(a=>scripts.Open(a)["Scripts"].Items.Select(s=>s["Label"].Text).Where(l=>l.StartsWith("dr_",StringComparison.Ordinal)) is var l&&l.Distinct().Count()==l.Count()),"TheSecondChangeAddsNothingToTheScripts");
         // Mesprit and Cresselia: the program of this game has them where the patch says, and a mod with others is read back.
         C(p.Files.CodeMatches(),"TheProgramIsAsMeasuredWhereThePatchChangesIt");
-        // The picture of the briefcase: 39 words of code, read back, alone and next to the roaming pair.
-        var game=p.Files.Game;var picture=p.Data.CodePatch()!;C(picture.Length==9+39*10&&BdspCodePatch.Read(game,picture,out var none)&&none is null,"TheBriefcaseShowsTheNewStarters");
+        // The picture of the briefcase (39 words) stopped the game with some starters: it is no longer written, and a mod that has it is still read.
+        var game=p.Files.Game;C(p.Data.StartersChange&&!p.Data.StarterPictures&&p.Data.CodePatch() is null,"NewStartersDoNotChangeTheProgram");
+        var picture=BdspCodePatch.Write([..BdspStarterView.Changes(game,[304,173,390],[0.7f,1.02f,1f])])!;C(picture.Length==9+39*10&&BdspCodePatch.Read(game,picture,out var none)&&none is null,"AModWithTheOldPicturesIsStillRead");
         var broken=(byte[])picture.Clone();broken[5+3*10+9]^=1;C(!BdspCodePatch.Read(game,broken,out _),"AnotherPatchIsNotTakenForThisOne");p.Reset();var pair=p.Read(NdsSection.Statics).TakeLast(2).ToArray();
         C(pair[0].Value==481&&pair[1].Value==488&&p.Data.CodePatch() is null,"TheRoamingPairIsInTheList "+pair[0].EntryName+", "+pair[1].EntryName);
         C(Refused(()=>p.PreviewEdits(NdsSection.Statics,new Dictionary<string,int>{[pair[0].Key]=488})),"TheRoamingPairMustDiffer");
         p.Apply(p.PreviewEdits(NdsSection.Statics,new Dictionary<string,int>{[pair[0].Key]=144,[pair[1].Key]=1}));C(p.Data.CodePatch() is {Length:189} two&&BdspCodePatch.Read(game,two,out var flee)&&flee!.SequenceEqual([144,1])&&p.Read(NdsSection.Statics).TakeLast(2).Select(c=>c.Value).SequenceEqual([144,1]),"TheRoamingPairChanges");
-        p.Apply(p.PreviewEdits(NdsSection.Starters,new Dictionary<string,int>{["0:Starter1"]=74}));C(p.Data.CodePatch() is {} both&&both.Length==9+57*10&&BdspCodePatch.Read(game,both,out var fled)&&fled!.SequenceEqual([144,1]),"BothPatchesShareOneFile");
+        p.Apply(p.PreviewEdits(NdsSection.Starters,new Dictionary<string,int>{["0:Starter1"]=74}));C(p.Data.CodePatch() is {Length:189},"TheStartersAddNothingToThePatchOfThePair");
         p.Reset();Trades(p,C);p.Reset();HeldItems(p,C);p.Reset();LongerLearnsets(p,C);p.Reset();Story(p,C);
         p.Reset();C(form.Count==p.ReadTrainerFields().Count,"TheFormKeepsItsFields "+form.Count);
         C(SameKeys(p),"BothGamesHaveTheSamePlaces");
@@ -228,7 +229,7 @@ internal static class BdspChecks
         }
         finally{if(Directory.Exists(folder))Directory.Delete(folder,true);}
         p.Apply(p.PreviewEdits(NdsSection.Starters,new Dictionary<string,int>{["0:Starter1"]=74}));p.Apply(p.PreviewTweaks(new(){TradeAnyPokemon=true}));
-        C(p.Data.CodePatch() is{}all&&all.Length==9+(39+1+11)*10&&BdspCodePatch.Read(game,all,out _,out bool still)&&still,"HeldItemsStayNextToTheOtherPatches");
+        C(p.Data.CodePatch() is{}all&&all.Length==9+(1+11)*10&&BdspCodePatch.Read(game,all,out _,out bool still)&&still,"HeldItemsStayNextToTheOtherPatches");
         p.Undo();p.Undo();p.Undo();C(!p.Data.ItemsReturn&&p.Data.CodePatch() is null&&p.Data.FindTweaks() is null,"UndoTakesThePatchAway");
     }
     /// <summary>Abra knows one move in the original; its list grows as in the 3DS games, and without the option it is what it was.</summary>
@@ -250,6 +251,13 @@ internal static class BdspChecks
         C(story.Stages.All(s=>s.Milestones.All(teams.ContainsKey)&&s.Milestones.Max(m=>teams[m])==s.BaseCap||s.Milestones.Count>1),"TheLeadersAreTheOnesOfTheGame "+string.Join(", ",story.Stages.Select(s=>s.BaseCap)));
         var over=story.Points.Where(x=>x.Value.Stage<story.Stages.Count&&teams.TryGetValue(x.Key,out int level)&&level>story.Stages[x.Value.Stage].Milestones.Max(m=>teams[m])).Select(x=>x.Key).ToArray();
         C(over.Length==0,"NobodyIsStrongerThanTheNextLeader "+string.Join(", ",over.Take(5)));
+        // The Trainers' School is fought before the rival of Route 203, and with caps that are not lower than the ones of the game nobody goes below its own level.
+        C(new[]{264,267}.All(k=>story.Points[k] is{Stage:0}at&&at.Order<story.Points[176].Order&&at.Order>story.Points[1].Order),"TheSchoolIsBeforeTheRival");
+        int[] caps=[16,30,38,46,54,58,65,81,100,100];int? Cap(IReadOnlyList<int> m)=>caps[story.Stages.ToList().FindIndex(s=>s.Milestones.SequenceEqual(m))];int? Own(int id)=>teams.TryGetValue(id,out int a)?a:null;
+        var scaled=story.Points.Where(x=>x.Value.Stage<story.Stages.Count&&teams.ContainsKey(x.Key)&&!story.IsMilestone(x.Key)).ToDictionary(x=>x.Key,x=>story.Target(x.Key,Cap,Own,2)!.Value);
+        var lower=scaled.Where(x=>x.Value<Math.Min(teams[x.Key],caps[story.Points[x.Key].Stage]-2)).Select(x=>x.Key).ToArray();C(lower.Length==0&&scaled.All(x=>x.Value<caps[story.Points[x.Key].Stage]),"NobodyGoesBelowItsLevelNorOverTheCap "+string.Join(", ",lower.Take(5)));
+        C(scaled[176]==9&&scaled[264] is>=6 and<=8&&scaled[267]==scaled[264],$"TheRivalIsAt {scaled[176]} AndTheSchoolAt {scaled[264]}");
+        int? Low(IReadOnlyList<int> m)=>Math.Max(3,Cap(m)!.Value/3);C(story.Target(176,Low,Own,2)<5,"ALowerCapStillLowersThem");
         var missing=teams.Keys.Where(k=>!story.Points.ContainsKey(k)).ToArray();C(missing.Length<=1,"EveryTrainerHasItsPlace, menos "+string.Join(", ",missing));
     }
 

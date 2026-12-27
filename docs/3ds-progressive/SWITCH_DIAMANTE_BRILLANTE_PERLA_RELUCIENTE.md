@@ -34,7 +34,7 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 
 ## Límites
 
-- El maletín muestra el modelo 3D, el grito, el nombre y la categoría de los iniciales nuevos. El modelo y el grito dependen del parche `exefs` del mod: sin él se ven Turtwig, Chimchar y Piplup, aunque se reciban los nuevos.
+- El maletín dice el nombre y la categoría de los iniciales nuevos, pero sigue enseñando a Turtwig, Chimchar y Piplup. El parche que cambiaba el modelo está desactivado: con Aron, Cleffa y Chimchar el juego se cerraba al verlos.
 - En los combates fijos, el modelo del mapa es el original. El combate y el grito son los del nuevo.
 - Con «Intercambios: aceptar cualquier Pokémon», los cuatro personajes aceptan cualquiera que no sea un huevo; el diálogo sigue nombrando el suyo. El ajuste cambia la ventana, el guion y una comprobación del programa (`exefs`). **Copia siempre `exefs` junto a `romfs`:** sin él, el juego se detiene al entregar otra especie.
 - Con «Objetos persistentes», los objetos equipados que se gastan, se lanzan o te quitan vuelven al terminar el combate. El juego ya devolvía los que no se gastan, solo contra entrenadores; el ajuste cambia esa rutina (`exefs`, 11 instrucciones medidas en cada juego). Contra un entrenador vuelve siempre lo que llevabas; contra un salvaje, solo si el Pokémon acaba sin objeto, para que conserves lo robado o cambiado. No afecta a la Torre Batalla ni a los combates en línea. Si capturas al salvaje que te robó el objeto, te quedas con los dos.
@@ -51,7 +51,8 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 - El guion de la Columna Lanza (`d05r0116`) está dos veces en el archivo: se cambian las dos copias.
 - El juego sigue recordando el inicial elegido por su número original (387, 390 o 393). El guion entrega la especie nueva a partir de él, así que el resto de la historia no cambia.
 
-- **Imagen de los iniciales:** `Demo_Gosanke` carga tres modelos con la especie escrita en el código y guarda la elección como posición. El parche cambia 39 palabras: las tres especies, la lista de gritos y el final del método que muestra el modelo, reescrito para aplicar además la escala de menú (`PokemonInfo.StatusScale`). La cámara es fija y los modelos tienen tamaño real; sin esa escala, los grandes saldrían cortados.
+- **Imagen de los iniciales (desactivada, `BdspStarterView.Written`; un mod antiguo que la tenga se sigue leyendo):** `Demo_Gosanke` carga tres modelos con la especie escrita en el código y guarda la elección como posición. El parche cambia 39 palabras: las tres especies, la lista de gritos y el final del método que muestra el modelo, reescrito para aplicar además la escala de menú (`PokemonInfo.StatusScale`). La cámara es fija y los modelos tienen tamaño real; sin esa escala, los grandes saldrían cortados.
+- **Niveles según la historia:** la cronología lleva `keepLevels`. Mientras el tope de un jefe no sea menor que su nivel original, ningún entrenador de su tramo baja del suyo.
 - **Lo que el juego guarda dos veces** cambia junto: tipos en el Subsuelo, formas con los mismos datos, descripciones de las MT, compatibilidad y copias por idioma de los intercambios, con la especie que piden el guion y la ventana.
 - **Errantes:** la especie de los dos está en 18 instrucciones de cada juego, medidas por separado. La historia avanza con banderas y no la mira, y tras un combate solo se actualiza el registro si fue contra uno de los dos. El parche es IPS32 y solo se aplica a la compilación indicada arriba.
 - **Cronología** (`Story/BDSP.json`): la de Diamante y Perla, pasada a los entrenadores de estos juegos por nombre, clase y equipo.
@@ -68,7 +69,7 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 ## Lista de pruebas en el juego
 
 1. El juego arranca y permite crear una partida.
-2. Cada maletín enseña el inicial nuevo entero y con su grito, dice su nombre y lo entrega, y el rival usa el suyo en el primer combate.
+2. El maletín dice el nombre de cada inicial nuevo y lo entrega, y el rival usa el suyo en el primer combate.
 3. Salvajes en la Ruta 202, pesca, miel y una guarida del Subsuelo.
 4. Primer gimnasio: el líder conserva su tipo y sus Pokémon atacan.
 5. Un objeto del suelo, uno oculto, una MT (nombre y descripción) y una tienda.
