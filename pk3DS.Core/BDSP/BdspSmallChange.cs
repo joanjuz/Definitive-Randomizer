@@ -29,6 +29,8 @@ public enum BdspChange
     HardWall = 65536,
     EndlessWall = 131072,
     QuickCenter = 262144,
+    NoTrainerBag = 524288,
+    EarlyHideaways = 1048576,
 }
 
 /// <summary>One of those changes: the mechanic of the window it belongs to, its name and explanation in the window, its line in the history and, when it is in the program, what the instructions of the mod say about it.</summary>
@@ -39,6 +41,9 @@ public sealed record BdspSmallChange(BdspChange Key, string Mechanic, string Tit
         new(BdspChange.NoAffection, "Battle", "Quitar la mecánica de afecto en combate",
             "Con mucha amistad, tus Pokémon ganan más experiencia, esquivan, aguantan con 1 PS, se curan solos y dan más golpes críticos. Marcado, nada de eso ocurre. La amistad sigue subiendo y las evoluciones por amistad funcionan igual.",
             "Combates sin mecánica de afecto", "el afecto, que deja de actuar en combate"),
+        new(BdspChange.NoTrainerBag, "Battle", "Sin mochila contra entrenadores",
+            "El menú de los combates contra entrenadores no muestra la mochila, igual que en la Torre Batalla: ni objetos curativos ni potenciadores. Los objetos equipados y los del rival funcionan igual, y contra Pokémon salvajes no cambia nada.",
+            "Combates contra entrenadores sin mochila", "la mochila, que no se puede usar contra entrenadores"),
         new(BdspChange.NoExpShare, "Experience", "Quitar el Repartir Experiencia automático",
             "Solo ganan experiencia y puntos de esfuerzo los Pokémon que participan en el combate. Sin marcar, todo el equipo gana la mitad aunque no salga.",
             "Experiencia solo para quien combate", "el reparto de experiencia, que queda solo para quien combate"),
@@ -54,6 +59,9 @@ public sealed record BdspSmallChange(BdspChange Key, string Mechanic, string Tit
         new(BdspChange.DisguisedUnderground, "Underground", "Ocultar qué Pokémon te espera en el Subsuelo",
             "El Pokémon que ves en la guarida no es el que sale en el combate: se muestra otra especie cualquiera, de tierra o de agua según corresponda. No cambia cuáles pueden salir. Los shiny se muestran tal como son.",
             "Pokémon del Subsuelo con otro aspecto", "el aspecto de los Pokémon de las guaridas, que no es el del combate"),
+        new(BdspChange.EarlyHideaways, "Underground", "Todos los Pokémon de las guaridas desde el principio",
+            "Cada guarida guarda la mayor parte de sus especies para cuando avanzas en la historia o completas la Pokédex de Sinnoh. Marcado, cualquiera puede salir desde la primera visita, también las evolucionadas. El nivel sigue dependiendo de tus medallas.",
+            "Guaridas con todos sus Pokémon desde el principio", ""),
         new(BdspChange.ShinyUnderground, "Underground", "Ver los shiny del Subsuelo antes del combate",
             "En las guaridas, los Pokémon shiny se ven ya con su color. No cambia la probabilidad.", "Shiny visibles en las guaridas del Subsuelo", "los shiny de las guaridas del Subsuelo, que se ven con su color"),
         new(BdspChange.UndergroundBike, "Underground", "Usar la bicicleta en el Subsuelo",
@@ -92,7 +100,7 @@ public sealed record BdspSmallChange(BdspChange Key, string Mechanic, string Tit
 internal static class BdspTableChanges
 {
     private const string E = BdspProject.Scripts;
-    internal const BdspChange All = BdspChange.LegendsReturn | BdspChange.EarlyHyperTraining | BdspChange.UndergroundBike | BdspChange.QuickCenter;
+    internal const BdspChange All = BdspChange.LegendsReturn | BdspChange.EarlyHyperTraining | BdspChange.UndergroundBike | BdspChange.QuickCenter | BdspChange.EarlyHideaways;
     // Where each legendary Pokémon is, and the flag that keeps it away until the League is won again.
     private static readonly (string Script, int Lost)[] Legends =
         [("d05r0114", 1623), ("d05r0115", 1623), ("d05r0116", 1509), ("d16r0103", 1622), ("d17r0104", 1615), ("d20r0106", 1621), ("d28r0103", 1620), ("d29r0103", 1619)];
@@ -112,14 +120,41 @@ internal static class BdspTableChanges
         if (changes.HasFlag(BdspChange.UndergroundBike))
             foreach (var zone in t.Table(BdspProject.Settings, "MapInfo")["ZoneData"].Items.Where(IsTunnel))
                 zone["Bicycle"].Int = 1;
+        if (changes.HasFlag(BdspChange.EarlyHideaways))
+            OpenHideaways(t);
         if (changes.HasFlag(BdspChange.QuickCenter))
             foreach (var copy in t.Copies(E, Common))
                 new BdspScript(copy).HealAtOnce();
+    }
+
+    private static string[] Hideaways(BdspTables t) => [.. t.Assets(BdspProject.Underground).Where(a => a.StartsWith("UgEncount_", StringComparison.Ordinal))];
+
+    // Every species of the first of the six moments; without a weight for the moment being played, the game would never draw it.
+    private static void OpenHideaways(BdspTables t)
+    {
+        var there = new HashSet<int>();
+        foreach (var row in Hideaways(t).SelectMany(a => t.Table(BdspProject.Underground, a)["table"].Items))
+        {
+            row["zukanflag"].Int = 1;
+            there.Add(row["monsno"].Int);
+        }
+        foreach (var row in t.Table(BdspProject.Underground, "UgPokemonData")["table"].Items.Where(r => there.Contains(r["monsno"].Int)))
+            for (int i = 0; i < row["flagrate"].Items.Count && i < 6; i++)
+                if (row["flagrate"][i].Int == 0)
+                    row["flagrate"][i].Int = BdspData.HideawayWeights[0][i];
+    }
+
+    /// <summary>Whether at each of the six moments every species of every hideaway is there and has a weight.</summary>
+    internal static bool EveryHideawaySpeciesCanAppear(BdspTables t)
+    {
+        var weights = t.Peek(BdspProject.Underground, "UgPokemonData")["table"].Items.ToDictionary(r => r["monsno"].Int, r => r["flagrate"].Items);
+        return Hideaways(t).SelectMany(a => t.Peek(BdspProject.Underground, a)["table"].Items).All(r => r["zukanflag"].Int == 1 && weights[r["monsno"].Int].Take(6).All(w => w.Int > 0));
     }
 
     internal static BdspChange Found(BdspTables t) =>
         (Legends.All(l => t.PeekCopies(E, l.Script).All(c => new BdspScript(c).LegendReturns(l.Lost))) ? BdspChange.LegendsReturn : 0) |
         (t.PeekCopies(E, Training).All(c => new BdspScript(c).TrainsAtAnyLevel) ? BdspChange.EarlyHyperTraining : 0) |
         (t.Peek(BdspProject.Settings, "MapInfo")["ZoneData"].Items.Where(IsTunnel).All(z => z["Bicycle"].Int == 1) ? BdspChange.UndergroundBike : 0) |
+        (Hideaways(t).All(a => t.Peek(BdspProject.Underground, a)["table"].Items.All(r => r["zukanflag"].Int == 1)) ? BdspChange.EarlyHideaways : 0) |
         (t.PeekCopies(E, Common).All(c => new BdspScript(c).HealsAtOnce) ? BdspChange.QuickCenter : 0);
 }

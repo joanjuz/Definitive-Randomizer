@@ -225,7 +225,7 @@ public sealed partial class BdspData
     }
 
     // How often each species appears in a hideaway at each of the six moments of the story, by the moment it is first there.
-    private static readonly int[][] HideawayWeights = [[50, 40, 35, 30, 30, 10], [0, 50, 40, 35, 30, 10], [0, 0, 50, 40, 35, 10], [0, 0, 0, 50, 40, 10], [0, 0, 0, 0, 50, 10], [0, 0, 0, 0, 0, 15]];
+    internal static readonly int[][] HideawayWeights = [[50, 40, 35, 30, 30, 10], [0, 50, 40, 35, 30, 10], [0, 0, 50, 40, 35, 10], [0, 0, 0, 50, 40, 10], [0, 0, 0, 0, 50, 10], [0, 0, 0, 0, 0, 15]];
 
     /// <summary>The game draws a hideaway with a weight of each species, and most of them have none: a species that is new there gets the one of its moment.</summary>
     /// <remarks>Without it the game takes always the last of the candidates. What already has a weight keeps it.</remarks>
@@ -391,6 +391,12 @@ public sealed partial class BdspData
                 BdspTrades.Follow(t, Original._t, edits.Keys.Where(k => k.EndsWith(":Given", StringComparison.Ordinal) || k.EndsWith(":Requested", StringComparison.Ordinal)).Select(k => cells[k].Cell.Entry).ToHashSet());
                 break;
             }
+            case NdsSection.Items:
+                CheckItems(t, edits, [.. edits.Keys.Select(k => cells[k].Cell.Entry)]);
+                break;
+            case NdsSection.Pickup:
+                CheckPickup(t);
+                break;
             case NdsSection.Shops:
                 foreach (var (key, value) in edits)
                     if (cells[key].Cell is var cell && cell.Value != value && (cell.EntryName.StartsWith(PointShop, StringComparison.Ordinal) ? _t.Peek(P, "ItemTable")["Item"][value]["bp_price"].Int : Price(value)) <= 0)
@@ -431,7 +437,6 @@ public sealed partial class BdspData
     private IEnumerable<Location> Locate(NdsSection section, Func<string, string, UnityValue> table, Func<string, string, UnityValue[]> copies, int[] roamers)
     {
         int items = ItemNames.Count - 1, moves = MoveNames.Count - 1;
-        static Location At(NdsCell cell, UnityValue value) => new(cell, v => value.Int = v);
         switch (section)
         {
             case NdsSection.Starters:
@@ -517,6 +522,14 @@ public sealed partial class BdspData
                         yield return new(new NdsCell(n, name + ++n, "Objeto", "Objeto", "Item", item, 1, items, NdsValueKind.Item), set);
                 break;
             }
+            case NdsSection.Items:
+                foreach (var cell in ItemCells(table))
+                    yield return cell;
+                break;
+            case NdsSection.Pickup:
+                foreach (var cell in PickupCells(table))
+                    yield return cell;
+                break;
             case NdsSection.Shops:
             {
                 var shop = table(M, "ShopTable");

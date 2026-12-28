@@ -307,7 +307,7 @@ public partial class RecordEditorView : UserControl
     internal static int TrainerOptionCategory(string key)
     {
         // The make-up of the teams, whatever words their keys have.
-        if(key is "EvenTrainers" or "ExtraImportant" or "ExtraBoss" or "ExtraNormal")return 0;
+        if(key is "EvenTrainers" or "ExtraImportant" or "ExtraBoss" or "ExtraNormal" or "NoTrainerBag")return 0;
         if(key.StartsWith("GlobalItems.",StringComparison.Ordinal))return 3;
         if(key.StartsWith("GlobalMoves.",StringComparison.Ordinal))return 2;
         if(key.StartsWith("BST.",StringComparison.OrdinalIgnoreCase)
@@ -424,11 +424,12 @@ public partial class RecordEditorView : UserControl
     [
         ("CHK_ForceFullyEvolved",["NUD_ForceFullyEvolved"]),
         ("ForceMiddle",["MiddleStage"]),
+        ("GlobalStages.ForceMiddle",["GlobalStages.MiddleLevel"]),
         ("CHK_RandomShiny",["NUD_Shiny"]),
         ("CHK_RandomClass",["CHK_IgnoreSpecialClass"]),
         ("CHK_Damage",["NUD_Damage"]),
         ("CHK_STAB",["NUD_STAB"]),
-        ("CHK_RandomDoubleBattles",["NUD_DoubleBattleChance"]),
+        ("CHK_RandomDoubleBattles",["NUD_DoubleBattleChance","DoubleFor","GlobalStages.DoubleFor"]),
         ("CHK_Level",["NUD_LevelBoost","NUD_Level"]),
         ("SimilarBST",["BST"]),
         ("ScaleLevels",["LevelScale","LevelFlat"]),

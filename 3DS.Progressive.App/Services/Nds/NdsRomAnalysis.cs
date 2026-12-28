@@ -24,7 +24,7 @@ internal sealed class NdsRomAnalysis:IDisposable
     [
         ("pokemon",NdsSection.Pokemon),("moves",NdsSection.Moves),("evolutions",NdsSection.Evolutions),("learnsets",NdsSection.Learnsets),("egg-moves",NdsSection.EggMoves),("tm-moves",NdsSection.MoveLists),
         ("machines",NdsSection.Machines),("tutors",NdsSection.Tutors),("trainers",NdsSection.Trainers),("encounters",NdsSection.Encounters),("statics",NdsSection.Statics),("trades",NdsSection.Trades),
-        ("starters",NdsSection.Starters),("field-items",NdsSection.FieldItems),("shops",NdsSection.Shops),
+        ("starters",NdsSection.Starters),("field-items",NdsSection.FieldItems),("items",NdsSection.Items),("pickup",NdsSection.Pickup),("shops",NdsSection.Shops),
     ];
     private static readonly Dictionary<string,string> FieldTables=new(){["pokemon"]=Gen5Profile.PokemonStats,["moves"]=Gen5Profile.Moves,["trainers"]=Gen5Profile.TrainerData,["encounters"]=Gen5Profile.WildPokemon,["trades"]=Gen5Profile.Trades};
     private readonly string _clean,_hack;

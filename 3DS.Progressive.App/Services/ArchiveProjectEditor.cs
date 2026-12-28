@@ -136,8 +136,11 @@ public abstract class ArchiveProjectEditor : IProjectEditor
         using var isolated=rng.Scope();
         return Draw(options,scope,rng);
     }
+    /// <summary>The options of an earlier recipe with the ones added since, off.</summary>
+    internal virtual IReadOnlyDictionary<string,int> Complete(IReadOnlyDictionary<string,int> options)=>options;
     private EditorProposal Draw(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext rng)
     {
+        options=Complete(options);
         EditorValues.Validate(RandomOptions,options);
         int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene entradas válidas.");

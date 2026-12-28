@@ -17,6 +17,10 @@ FUNCTIONS = {
     'SprayData': (0x2cf2840, 0x238dd50),
     'SubItem': (0x1aea450, 0x1f52dd0),
     'ItemId': (0x1ca61f0, 0x210eb70),
+    'GetFlag': (0x2cca680, 0x1e03850),
+    'SetFlag': (0x2cca760, 0x1e03930),
+    'ShopMessage': (0x1d434e0, 0x21abe60),        # w1 = row of the table of messages, w2 = kind of shop, w3 = number of a special shop
+    'ShopAdd': (0x1d4a020, 0x21b29a0),
     'Remindable': (0x2047aa0, 0x2494730),
     'AddMove': (0x2047370, 0x2494000),
     'MoveIndex': (0x2045f30, 0x2492bc0),
@@ -64,6 +68,7 @@ FUNCTIONS = {
     'IsNull': (0x204c9d0, 0x2499660),
     'IsEgg': (0x2049370, 0x2496000),
     'Hp': (0x2043970, 0x2490600),
+    'ItemCount': (0x1ca5cc0, 0x210e640),
 }
 SLOTS = {
     'SprayBusy': (0x4bad2f8, 0x4bd39a0),      # the name of a text of the Bag: SS_bag_111
@@ -126,10 +131,16 @@ PLACES = {
     'ExpDivisorLow': (0x18f7df4, 0x1d46d54),
     'ExpDivisorHigh': (0x18f7df8, 0x1d46d58),
     'ExpDivide': (0x18f7e00, 0x1d46d60),
+    'ShopRoom': (0x1846734, 0x1c95694),
+    'BuyRoom': (0x1d48ed8, 0x21b1858),
+    'BuyRefused': (0x1d491b4, 0x21b1b34),
+    'Bought': (0x1d49e90, 0x21b2810),
     'Free': (0x1b2ad30, 0x1f936b0),
 }
 FREE_AT = 0x40000         # far from the start of that constructor
 MOVES, NAME = 112, 113    # the two new rows of the menu, after the 112 of the game
+# One of each: the row of the table of messages that is added, the first flag (the game uses up to 1756 of its 4000) and where each kind of shop starts.
+SINGLE = dict(BOUGHT=26, FIRSTMARK=2000, SPECIAL=128, POINTS=320, MARKS=512, MARKBYTES=2048, ITEMWORDS=58, ITEMBYTES=232)
 ADR = 0x00ADD000
 REPEL = 125               # the Endless Repel: a pocket for power-ups that the game never gives
 CURE = 123                # the Endless Cure: another of them
@@ -883,6 +894,135 @@ team:                               // w21 = the trainer, x22 = its row: +0x2c w
 1:  mov w0, w21
     ret
 """),
+# For the endless objects, which are key items: a shop sells one of each.
+'KeyItems': ('ShopRoom bl room', """
+room:                               // x0 = the object of a shop; the shop sells 999 less what this gives back
+    stp x29, x30, [sp, #-0x20]!
+    mov x29, sp
+    str x20, [sp, #0x10]
+    mov x20, x0
+    bl {F.ItemCount}
+    str w0, [sp, #0x18]
+    mov x0, x20
+    mov x1, xzr
+    bl {F.ItemId}
+    ldr w8, [sp, #0x18]
+    and w0, w0, #0xffff
+    sub w9, w0, #{CURE}             // the three go together: cure, candy and repellent
+    cmp w9, #2
+    b.hi 1f
+    mov w9, #998
+    mov w10, #999
+    cmp w8, #0
+    csel w8, w9, w10, eq
+1:  mov w0, w8
+    ldr x20, [sp, #0x10]
+    ldp x29, x30, [sp], #0x20
+    ret
+"""),
+# One of each object in the special shops. Each product has a flag of the save, by its place in a table that is written with the mod.
+'SinglePurchase': ('BuyRoom bl room; BuyRefused bl refused; Bought bl bought', """
+room:                               // x19 = the shop, x0 = the object, x11 = the call that was here: how many more fit in the Bag
+    stp x29, x30, [sp, #-0x20]!
+    mov x29, sp
+    blr x11
+    str w0, [sp, #0x10]
+    cmp w0, #1
+    b.lt 1f
+    mov x0, x19
+    bl flag
+    cbz w0, 1f
+    mov x1, xzr
+    bl {F.GetFlag}
+    and w0, w0, #1
+    eor w0, w0, #1
+    str w0, [sp, #0x10]
+1:  ldr w0, [sp, #0x10]
+    ldp x29, x30, [sp], #0x20
+    ret
+refused:                            // x19 = the shop: it says why nothing can be bought
+    stp x29, x30, [sp, #-0x20]!
+    mov x29, sp
+    stp w2, w3, [sp, #0x10]
+    str w1, [sp, #0x18]
+    mov x0, x19
+    bl flag
+    cbz w0, 1f
+    mov x1, xzr
+    bl {F.GetFlag}
+    tbz w0, #0, 1f
+    mov w8, #{BOUGHT}
+    str w8, [sp, #0x18]
+1:  ldr w1, [sp, #0x18]
+    ldp w2, w3, [sp, #0x10]
+    ldp x29, x30, [sp], #0x20
+    b {F.ShopMessage}
+bought:                             // x0 = the object, w1 = how many, x19 = the purchase, already paid
+    stp x29, x30, [sp, #-0x20]!
+    mov x29, sp
+    str x0, [sp, #0x10]
+    str w1, [sp, #0x18]
+    ldr x0, [x19, #0x10]
+    bl flag
+    cbz w0, 1f
+    mov w1, #1
+    mov x2, xzr
+    bl {F.SetFlag}
+1:  ldr x0, [sp, #0x10]
+    ldr w1, [sp, #0x18]
+    ldp x29, x30, [sp], #0x20
+    b {F.ShopAdd}
+flag:                               // x0 = the shop; gives back the flag of the object that is chosen, or 0. Touches nothing but x8 to x15
+    ldr x8, [x0, #0xa8]
+    ldr x9, [x0, #0xb8]
+    ldr x9, [x9, #0x58]
+    ldr w9, [x9, #0x10]
+    and w9, w9, #0xffff
+    ldr w10, [x8, #0x10]
+    cbz w10, 1f
+    cmp w10, #1
+    b.eq 2f
+    cmp w10, #3
+    b.ne 6f
+    ldr x8, [x8, #0x30]             // the Battle Tower
+    mov w11, #{POINTS}
+    mov w12, #{MARKS}
+    b 3f
+1:  ldr x8, [x8, #0x18]             // the counters of the towns
+    mov w11, wzr
+    mov w12, #{SPECIAL}
+    b 3f
+2:  ldr x8, [x8, #0x20]             // the special shops
+    mov w11, #{SPECIAL}
+    mov w12, #{POINTS}
+3:  ldr w8, [x8, #0x10]
+    add w8, w8, #1
+    orr w8, w9, w8, lsl #16
+    adr x13, unlimited
+    lsr w14, w9, #5
+    cmp w14, #{ITEMWORDS}
+    b.hs 6f
+    ldr w14, [x13, w14, uxtw #2]
+    lsr w14, w14, w9
+    tbnz w14, #0, 6f
+    adr x13, marks
+4:  ldr w14, [x13, w11, uxtw #2]
+    cmp w14, w8
+    b.eq 5f
+    add w11, w11, #1
+    cmp w11, w12
+    b.lo 4b
+    b 6f
+5:  mov w14, #{FIRSTMARK}
+    add w0, w11, w14
+    ret
+6:  mov w0, wzr
+    ret
+marks:                              // the number of the shop plus one, and the object: 128 for the towns, 192 for the special shops and 192 for the Battle Tower
+    .zero {MARKBYTES}
+unlimited:                          // one bit for each object that is sold without a limit
+    .zero {ITEMBYTES}
+"""),
 }
 
 
@@ -890,10 +1030,13 @@ team:                               // w21 = the trainer, x22 = its row: +0x2c w
 CALLED = {
     'CatalogOf': (0x186b3c0, 0x1cba320),          # Utils.GetPokemonCatalog(Pokemon): with its form, its sex and whether it is shiny
     'AfterCatalog': (0x1b1b268, 0x1f83be8),
+    'AfterBag': (0x1f53aa0, 0x23b4f60),
 }
 SMALL = {
     # MainModule.IsFriendshipActive: everything affection does in a battle asks it first.
     'NoAffection': [((0x20378d0, 0x2484560), 'mov w0, wzr\nret')],
+    # BTL_CLIENT.setupSelectActionUIParam: the Battle Tower and the battles between players hide the bag; now, whoever is not wild.
+    'NoTrainerBag': [((0x1f53a8c, 0x23b4f4c), 'cbz w0, {AfterBag}\nmov w8, #2\nnop')],
     # MainModule.HasPlayerGakusyuSouti, always true in these games. Effort values only go to those who get experience.
     'NoExpShare': [((0x20397f0, 0x2486480), 'mov w0, wzr')],
     # UIBag.UseWazaMachine, its two endings: how many machines are taken out of the bag after a move is learned.
@@ -977,7 +1120,7 @@ def build(game, text):
     asm = lambda source, at: struct.unpack(f'<{len(e := ks.asm(source, at)[0]) // 4}I', bytes(e))
     out, at = {}, PLACES['Free'][game] + FREE_AT
     for name, (hooks, source) in CODE.items():
-        source = source.format(F=Part(FUNCTIONS, game), P=Part(PLACES, game), S=Slot(SLOTS, game), MOVES=MOVES, NAME=NAME, MAGIC=MAGIC, REPEL=REPEL, CURE=CURE, SECOND=SECOND, MAX_REPEL=MAX_REPEL, FOREVER=FOREVER)
+        source = source.format(F=Part(FUNCTIONS, game), P=Part(PLACES, game), S=Slot(SLOTS, game), **SINGLE, MOVES=MOVES, NAME=NAME, MAGIC=MAGIC, REPEL=REPEL, CURE=CURE, SECOND=SECOND, MAX_REPEL=MAX_REPEL, FOREVER=FOREVER)
         source = '\n'.join(line.split('//')[0] for line in source.splitlines())
         source = local(source)
         source = re.sub(r'adr x(\d+), (\w+)', lambda m: f'.word {ADR | int(m[1]):#x}\n    b {m[2]}', source)
@@ -995,6 +1138,8 @@ def build(game, text):
         out[name] = [list(w) for w in words]
         if name == 'Caps':
             out['CapTable'] = mark('table')
+        if name == 'SinglePurchase':
+            out['Marks'], out['Unlimited'] = mark('marks'), mark('unlimited')
         if name == 'Menu':        # what goes in the first instruction of each option to leave it out
             out['NoMoves'] = [mark('wantmoves'), asm(f'b {mark("wantname"):#x}', mark('wantmoves'))[0]]
             out['NoName'] = [mark('wantname'), asm(f'b {mark("wantname") + 12:#x}', mark('wantname'))[0]]

@@ -22,7 +22,7 @@ using TextBox=System.Windows.Controls.TextBox;
 internal static class BdspUiChecks
 {
     private static readonly string[] BdspMechanicsKeys=["Experience","Battle","Catching","Endless","Held","Center","Digging","Underground","Legends","Wild","Menu","Info","Breeding","Graphics"];
-    private static readonly string[] Routes=["Home","Pokemon","Moves","Learnsets","Evolutions","MoveLists","Machines","EggMoves","Trainers","Encounters","Statics","Starters","Trades","FieldItems","Shops","Mechanics","Profiles","Template","History"];
+    private static readonly string[] Routes=["Home","Pokemon","Moves","Learnsets","Evolutions","MoveLists","Machines","EggMoves","Trainers","Encounters","Statics","Starters","Trades","FieldItems","Shops","Items","Pickup","Mechanics","Profiles","Template","History"];
     internal static void Run(Action<bool,string> check)
     {
         var view=new BdspWorkspaceView(new Window(),null);
@@ -61,13 +61,22 @@ internal static class BdspUiChecks
             if(route=="Pokemon")options["Types"]=1;if(route=="Moves")options["Power"]=1;
             var proposal=editor.Preview(options,[..editor.Entries.Select(e=>e.Id)]);C(proposal.Changes.Count>0,$"Randomizes_{route} {proposal.Changes.Count} · {proposal.Changes[proposal.Changes.Count/2].Name} {proposal.Changes[proposal.Changes.Count/2].Field}: {proposal.Changes[proposal.Changes.Count/2].Before} → {proposal.Changes[proposal.Changes.Count/2].After}");editor.Apply(proposal);
         }
-        C(session.History.Count==12&&Controls<ListBox>(view).Any(l=>l.Items.Count>100),"TheHistoryHasThem "+session.History.Count);
+        C(session.History.Count==14&&Controls<ListBox>(view).Any(l=>l.Items.Count>100),"TheHistoryHasThem "+session.History.Count);
         // «Mecánicas»: every card opens its page, nothing is chosen when it opens, and what is applied stays marked there.
         foreach(var mechanic in BdspMechanics.Of(session).Where(m=>m.Section is null)){Wait(view.NavigateAsync(mechanic.Route));Capture(view,"bdsp-mechanic-"+mechanic.Key.ToLowerInvariant());C(view.CurrentRoute==mechanic.Route&&view.PageContent is MechanicView{AppliedCount:0}shown&&shown.Options==new NdsTweakOptions(),"Mechanic_"+mechanic.Key);}
         C(BdspSmallChange.All.Select(c=>c.Mechanic).Distinct().All(k=>BdspMechanics.Of(session).Any(m=>m.Key==k)),"EverySmallChangeHasItsPage");
         Wait(view.NavigateAsync("Mechanics/Endless"));foreach(var box in Controls<CheckBox>(view).Where(b=>b.IsEnabled&&b.Content is string t&&(t.StartsWith("Cura",StringComparison.Ordinal)||t.StartsWith("MT",StringComparison.Ordinal))))box.IsChecked=true;
         Controls<Button>(view).Single(b=>b.Content as string=="Aplicar").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         C(session.AppliedTweaks is [{EndlessCure:true,SwitchChanges:BdspChange.EndlessMachines}]&&view.PageContent is MechanicView{AppliedCount:2}marked&&marked.Options==new NdsTweakOptions()&&marked.ResultText.StartsWith("Aplicado",StringComparison.Ordinal)&&view.CurrentRoute=="Mechanics/Endless","AMechanicIsAppliedAndMarked");Capture(view,"bdsp-mechanic-applied");
+        // The badge shop: the recommended share, applied once, and the page shows it afterwards.
+        Wait(view.NavigateAsync("Mechanics/Prices"));Controls<Button>(view).Single(b=>b.Content as string=="Usar el reparto recomendado").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Controls<Button>(view).Single(b=>b.Content as string=="Aplicar").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));Capture(view,"bdsp-mechanic-prices-applied");
+        C(session.Data.SoldByBadges=="2,4,5,6"&&view.PageContent is MechanicView{AppliedCount:1}shop&&shop.Options==new NdsTweakOptions(),"TheBadgeShopIsAppliedAndShown");view.Undo();C(session.Data.SoldByBadges is null,"TheBadgeShopIsUndone");
+        Wait(view.NavigateAsync("Mechanics/SinglePurchase"));Capture(view,"bdsp-mechanic-single-purchase");var picker=Controls<BdspSinglePurchasePicker>(view).Single();void Press()=>Controls<Button>(view).Single(b=>b.Content as string=="Aplicar").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        picker.Boxes.First(b=>b.Item==50).Box.IsChecked=true;Press();C(!session.Data.Extras.SinglePurchase&&view.PageContent is MechanicView{ResultText:var said}&&said.Contains("Activa también",StringComparison.Ordinal),"TheListAloneIsRefused");
+        Controls<CheckBox>(view).First().IsChecked=true;Press();Capture(view,"bdsp-mechanic-single-purchase-applied");C(session.Data.Extras is{SinglePurchase:true,Unlimited:"50"}&&view.PageContent is MechanicView{AppliedCount:1}single&&single.Options==new NdsTweakOptions(),"TheSinglePurchaseIsAppliedAndShown");
+        Controls<BdspSinglePurchasePicker>(view).Single().Boxes.First(b=>b.Item==50).Box.IsChecked=false;Press();C(session.Data.Extras is{SinglePurchase:true,Unlimited:""},"TheListIsEmptiedInItsPage");view.Undo();view.Undo();C(!session.Data.Extras.SinglePurchase,"TheSinglePurchaseIsUndone");
+        foreach(string page in new[]{"Items","Pickup"}){Wait(view.NavigateAsync(page));Capture(view,"bdsp-"+page.ToLowerInvariant());C(view.PageContent is RecordEditorView editor&&Controls<System.Windows.Controls.TextBox>(editor).Count()+Controls<System.Windows.Controls.ComboBox>(editor).Count()>3&&view.StatusText.IndexOf("rror",StringComparison.Ordinal)<0,"ThePageOpens_"+page+" "+view.StatusText);}
         Wait(view.NavigateAsync("Mechanics"));Capture(view,"bdsp-mechanics-applied");C(Controls<TextBlock>(view).Count(t=>t.Text=="2 cambios aplicados")==1,"TheCardSaysWhatIsApplied");view.Undo();Wait(view.NavigateAsync("Mechanics"));C(!Controls<TextBlock>(view).Any(t=>t.Text.EndsWith("aplicados",StringComparison.Ordinal)),"UndoTakesTheMark");Wait(view.NavigateAsync("History"));
         int before=session.History.Count;view.Undo();C(session.History.Count==before-1&&view.CurrentRoute=="History","UndoTakesTheLastOne");
         PowerTable(session,output,(ok,n)=>C(ok,"MovePower_"+n));
@@ -87,14 +96,14 @@ internal static class BdspUiChecks
     private static void Digging(BdspSession opened,string output,Action<bool,string> check)
     {
         var data=opened.Clean().Data;var view=new BdspDiggingPicker(data);
-        check(view.Enabled.IsChecked==false&&view.Bans is null&&view.Boxes.Count==60&&view.Presets.SelectedIndex==0,"NothingIsAskedAtTheStart");
-        view.Enabled.IsChecked=true;check(view.Bans=="0","AllOfThemIsNoBan");
-        view.Presets.SelectedIndex=1;check(view.Boxes.Count(b=>b.Box.IsChecked==true)==16&&view.Share.Contains("piedras evolutivas")&&view.Share.Contains("gemas"),"GemsAndStones "+view.Share.Replace('\n',' '));
-        view.Presets.SelectedIndex=2;check(view.Boxes.Count(b=>b.Box.IsChecked==true)==6&&data.Tweaks(new(){DiggingBans=view.Bans}).Changes.Count==54,"OnlyStones "+view.Share.Replace('\n',' '));
+        check(view.Enabled.IsChecked==false&&view.Bans is null&&view.Boxes.Count==65&&view.Boxes.Count(b=>b.Box.IsChecked==true)==60&&view.Presets.SelectedIndex==0,"NothingIsAskedAtTheStart");
+        view.Enabled.IsChecked=true;check(view.Bans=="0"&&view.Adds=="0","AllOfThemIsNoBan");
+        view.Presets.SelectedIndex=1;check(view.Boxes.Count(b=>b.Box.IsChecked==true)==21&&view.Adds=="23,62,63,64,65"&&view.Share.Contains("piedras evolutivas")&&view.Share.Contains("gemas"),"GemsAndStones "+view.Share.Replace('\n',' '));
+        view.Presets.SelectedIndex=2;check(view.Boxes.Count(b=>b.Box.IsChecked==true)==11&&data.Tweaks(new(){DiggingBans=view.Bans,DiggingAdds=view.Adds}).Changes.Count==59,"OnlyStones "+view.Share.Replace('\n',' '));
         view.Boxes.First(b=>b.Item.Item==0).Box.IsChecked=true;check(view.Presets.SelectedIndex==3,"OneMoreIsAChoiceOfTheirOwn");
         foreach(var (_,box) in view.Boxes)box.IsChecked=false;check(view.Share.StartsWith("Deja al menos",StringComparison.Ordinal),"NothingLeftIsExplained");
-        var after=opened.Clean();after.Apply(after.PreviewTweaks(new(){DiggingBans="11,12"}));var again=new BdspDiggingPicker(after.Data);
-        check(again.Enabled.IsChecked==true&&again.Bans=="11,12"&&again.Presets.SelectedIndex==3,"ThePageShowsWhatIsApplied");
+        var after=opened.Clean();after.Apply(after.PreviewTweaks(new(){DiggingBans="11,12",DiggingAdds="64"}));var again=new BdspDiggingPicker(after.Data);
+        check(again.Enabled.IsChecked==true&&again.Bans=="11,12"&&again.Adds=="64"&&again.Presets.SelectedIndex==3,"ThePageShowsWhatIsApplied");
     }
     internal static void PowerTable(NdsSession opened,string output,Action<bool,string> check)
     {

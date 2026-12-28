@@ -10,6 +10,8 @@ namespace pk3DS.Core.NDS;
 
 public enum NdsTrainerMoveMode { Keep, LevelUp, Better, Random, Metronome }
 public enum NdsTrainerItemMode { Keep, Random, Smart, None }
+/// <summary>Whose battles can become double ones; the chance is drawn among these.</summary>
+public enum NdsDoubleTrainers { All, Bosses, Important, Normal }
 
 /// <summary>
 /// Level cap of one trainer, as the 3DS "Level Caps" table: <paramref name="Level"/> 0 keeps the team as it is (the Ace sets the
@@ -80,6 +82,8 @@ public sealed record NdsTrainerOptions(uint Seed)
     public bool MaxAi { get; init; }
     /// <summary>Percentage of single battles turned into double battles (UPR-ZX double battle mode at 100).</summary>
     public int DoubleChance { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault), JsonConverter(typeof(JsonStringEnumConverter<NdsDoubleTrainers>))] public NdsDoubleTrainers DoubleFor { get; init; }
+    internal bool Doubles(string kind) => DoubleFor switch { NdsDoubleTrainers.Bosses => kind.StartsWith("Jefes", StringComparison.Ordinal), NdsDoubleTrainers.Important => kind != "Normal", NdsDoubleTrainers.Normal => kind == "Normal", _ => true };
     /// <summary>Trainer names are shuffled among the trainers (UPR-ZX random names, with the game's own names instead of an external list).</summary>
     public bool ShuffleNames { get; init; }
     /// <summary>Trainer class names are shuffled among the classes.</summary>
@@ -479,7 +483,7 @@ public static partial class NdsTrainerTools
 
             // Double battles (UPR-ZX doubleBattleMode): single battles only, at least two Pokémon.
             int battle = header[layout.BattleOffset];
-            if (options.DoubleChance > 0 && battle == 0 && !(gen4Partners && Gen4PartnerTrainers.Contains(trainer.Id))
+            if (options.DoubleChance > 0 && options.Doubles(kind) && battle == 0 && !(gen4Partners && Gen4PartnerTrainers.Contains(trainer.Id))
                 && team.Max(m => m.Level) >= DoublesMinLevel && Pick($"double/{trainer.Owner}", 100) < options.DoubleChance)
             {
                 if (team.Count == 1)

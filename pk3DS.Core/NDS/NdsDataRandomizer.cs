@@ -138,6 +138,15 @@ public sealed record NdsDataOptions(uint Seed)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int StaticMaxBst { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TradeItems { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TradeIvs { get; init; }
+    // ---- Brilliant Diamond and Shining Pearl only ----
+    /// <summary>Prices between these two percentages of what they are now, in money and, if asked, in Battle Points.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ItemPriceLow { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ItemPriceHigh { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ItemPoints { get; init; }
+    /// <summary>What Pickup finds; how likely each place is stays as it is.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public Gen5ItemMode PickupItems { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PickupNoBad { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PickupNoLuckyEgg { get; init; }
     public IReadOnlySet<int>? Scope { get; init; }
     internal bool InScope(int entry) => Scope is null || Scope.Contains(entry);
     internal bool LimitsEvolutions => EvolutionSameType || EvolutionThreeStages || EvolutionForceChange || EvolutionForceGrowth || EvolutionNoConvergence;

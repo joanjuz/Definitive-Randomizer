@@ -538,6 +538,9 @@ public partial class RSTE : Form
     public static List<TrainerMoveRule> rTrainerMoveRules = [];
     // Progressive Move Power: persisted state (null = off) and the filter of the current randomization.
     public static pk3DS.Core.Randomizers.TrainerMovePowerSettings rMovePower;
+    // Evolution stages and double battles (null = not used), with the evolutions of the current randomization.
+    public static TrainerStageSettings rStages;
+    private static pk3DS.Core.NDS.NdsStages _evolutionStages;
     private static pk3DS.Core.Randomizers.TrainerMovePowerFilter _power;
     /// <summary>Diagnostics of the last randomization with Progressive Move Power (null when the option was off).</summary>
     public static pk3DS.Core.Randomizers.TrainerMovePowerDiagnostics LastMovePowerDiagnostics;
@@ -689,6 +692,7 @@ public partial class RSTE : Form
         rLevelCapRules = [];
         rTrainerMoveRules = [];
         rMovePower = null;
+        rStages = null;
 
         rGiftPercent = 0;
         rForceFullyEvolvedLevel = 0;
@@ -712,6 +716,8 @@ public partial class RSTE : Form
             rDMGCount = rDMGCount,
             BannedMoves = banned,
         };
+        // A draw of its own only when it is used: without it every recipe gives what it gave.
+        _evolutionStages = rStages is { NoEarlyEvolutions: true } or { MiddleLevel: > 0 } ? EvolutionStages3ds.Read(Main.Config, Util.Random32()) : null;
         // Progressive Move Power reads the effective move data of the project (balances and manual edits included).
         _power = rMovePower?.CreateFilter(Main.Config.Moves);
         LastMovePowerDiagnostics = _power?.Diagnostics;
@@ -866,7 +872,7 @@ public partial class RSTE : Form
 
             SetMinMaxPKM(t);
             SetFullParties(t, rImportant[i] == null);
-            ApplyRandomDoubleBattle(t, trainerAce);
+            ApplyRandomDoubleBattle(t, i);
             RandomizeTrainerAIClass(t, trClass);
             RandomizeTrainerPrizeItem(t);
             string trainerGroup = i < rImportant.Length ? rImportant[i] ?? string.Empty : string.Empty;
@@ -1314,6 +1320,13 @@ public partial class RSTE : Form
             {
                 static int randFinalEvo() => (int)(Util.Random32() % rFinalEvo.Length);
                 pk.Species = (ushort)rFinalEvo[randFinalEvo()];
+                pk.Form = (ushort)Randomizer.GetRandomForme(pk.Species, rRandomMegas, true, Main.SpeciesStat);
+            }
+            // The Pokémon of a guaranteed Mega needs its own species.
+            else if (_evolutionStages is not null && !(mevo && p == last)
+                && rStages.Species(_evolutionStages, pk.Species, pk.Level, rForceFullyEvolved && pk.Level >= rForceFullyEvolvedLevel) is var staged && staged != pk.Species)
+            {
+                pk.Species = (ushort)staged;
                 pk.Form = (ushort)Randomizer.GetRandomForme(pk.Species, rRandomMegas, true, Main.SpeciesStat);
             }
 
@@ -1852,13 +1865,16 @@ public partial class RSTE : Form
     }
 
 
-    private static void ApplyRandomDoubleBattle(TrainerData6 t, int trainerAce)
+    private static void ApplyRandomDoubleBattle(TrainerData6 t, int trainerID)
     {
         if (!rRandomDoubleBattles || rRandomDoubleBattleChance <= 0)
             return;
 
         // Only convert regular single battles. Do not touch existing Double/Triple/Rotation/Horde battles.
         if (t.BattleType != 0)
+            return;
+
+        if (rStages is not null && !GlobalMoveCategory(trainerID, rStages.Doubles(false, false), rStages.Doubles(false, true), rStages.Doubles(true, false)))
             return;
 
         if (Rand() % 100 >= rRandomDoubleBattleChance)

@@ -10,13 +10,13 @@ namespace pk3DS.Core.BDSP;
 /// <summary>What the player gets from changes that need code of their own in the program of the game; nothing of it is in the tables.</summary>
 public sealed record BdspExtras
 {
-    /// <summary>One more object, sold in every Pokémon shop: a repellent that is turned on and off and is not used up.</summary>
+    /// <summary>One more key item, sold in every Pokémon shop: a repellent that is turned on and off and is not used up.</summary>
     public bool EndlessRepel { get; init; }
     /// <summary>Nine levels separated by commas: until each of the eight badges, and until the League is won. Empty: no caps.</summary>
     public string LevelCaps { get; init; } = "";
     /// <summary>How many times more the game rolls for a shiny Pokémon; 0 or 1 is the original.</summary>
     public int ShinyRolls { get; init; }
-    /// <summary>One more object, sold in every Pokémon shop: a candy that raises one level and is not used up.</summary>
+    /// <summary>One more key item, sold in every Pokémon shop: a candy that raises one level and is not used up.</summary>
     public bool EndlessCandy { get; init; }
     /// <summary>Two more options in the menu of a Pokémon of the team.</summary>
     public bool RememberMoves { get; init; }
@@ -24,13 +24,20 @@ public sealed record BdspExtras
     /// <summary>The changes that are on or off, only those in the program.</summary>
     public BdspChange Changes { get; init; }
 
-    /// <summary>One more object, sold in every Pokémon shop: it heals the team anywhere and is not used up.</summary>
+    /// <summary>One more key item, sold in every Pokémon shop: it heals the team anywhere and is not used up.</summary>
     public bool EndlessCure { get; init; }
     /// <summary>The experience of battles, in percent; 100 is the original.</summary>
     public int ExperiencePercent { get; init; } = 100;
+    /// <summary>One of each object in the special shops, and the ones without a limit (numbers separated by commas).</summary>
+    public bool SinglePurchase { get; init; }
+    public string Unlimited { get; init; } = "";
+    /// <summary>The products of those shops as they are now; only the program needs it.</summary>
+    internal uint[]? Counters { get; init; }
     /// <summary>What the marks of the table of trainers need; they are not chosen here.</summary>
     internal bool Doubles { get; init; }
     internal bool SeveralTeams { get; init; }
+    /// <summary>The endless objects are key items and a shop only sells one of each. Mods made before this have them in another pocket.</summary>
+    internal bool KeyItems { get; init; }
 
     public const int CapCount = 9, MostRolls = 1024, LeastExperience = 10, MostExperience = 1000;
     /// <summary>One Pokémon in how many is shiny with these rolls, each of them one in 4096.</summary>
@@ -51,7 +58,7 @@ public sealed record BdspExtras
 internal static class BdspOwnCode
 {
     /// <summary>Lists of place, original word and new word. The table of caps and the first word of each menu option depend on what is chosen.</summary>
-    private sealed record Code(uint[][] Repel, uint[][] Caps, uint[][] Menu, uint[][] Candy, int CapTable, uint[] NoMoves, uint[] NoName, uint[][] Rolls, uint[][] Experience, Dictionary<string, uint[][]> Small);
+    private sealed record Code(uint[][] Repel, uint[][] Caps, uint[][] Menu, uint[][] Candy, int CapTable, uint[] NoMoves, uint[] NoName, uint[][] Rolls, uint[][] Experience, int Marks, int Unlimited, Dictionary<string, uint[][]> Small);
     private static readonly Lazy<Dictionary<string, Code>> All = new(() =>
     {
         using var s = typeof(BdspOwnCode).Assembly.GetManifestResourceStream("pk3DS.Core.BDSP.Code.json")!;
@@ -74,19 +81,26 @@ internal static class BdspOwnCode
             words.AddRange(Rolls(code, extras.ShinyRolls));
         if (extras.ExperiencePercent != 100)
             words.AddRange(Experience(code, extras.ExperiencePercent));
-        foreach (string name in new[] { extras.EndlessCure ? CureCode : "", extras.Doubles ? DoublesCode : "", extras.SeveralTeams ? TeamsCode : "" }.Where(n => n.Length > 0))
+        if (extras.SinglePurchase)
+            words.AddRange(Single(code, extras.Counters ?? [], BdspSinglePurchase.Bits(BdspSinglePurchase.Parse(extras.Unlimited))));
+        foreach (string name in new[] { extras.EndlessCure ? CureCode : "", extras.Doubles ? DoublesCode : "", extras.SeveralTeams ? TeamsCode : "", extras.KeyItems ? KeyItemsCode : "" }.Where(n => n.Length > 0))
             words.AddRange(New(code.Small[name]));
         foreach (var change in BdspSmallChange.In(extras.Changes))
             words.AddRange(New(Small(code, change)));
         return words;
     }
-    private const string CureCode = "EndlessCure", DoublesCode = "DoubleBattles", TeamsCode = "SeveralTeams";
+    private const string CureCode = "EndlessCure", DoublesCode = "DoubleBattles", TeamsCode = "SeveralTeams", KeyItemsCode = "KeyItems", SingleCode = "SinglePurchase";
     private static uint[][] Small(Code code, BdspSmallChange change) => code.Small.GetValueOrDefault(change.Key.ToString(), []);   // nothing: it is not in the program
     private static IEnumerable<(int Place, uint Word)> New(uint[][] list) => list.Select(w => ((int)w[0], w[2]));
     private static IEnumerable<(int Place, uint Word)> WithCaps(Code code, int[] caps)
     {
         byte[] table = [.. caps.Select(c => (byte)c), 0, 0, 0];
         return New(code.Caps).Select(w => (w.Place - code.CapTable) is >= 0 and < 12 and var at ? (w.Place, BinaryPrimitives.ReadUInt32LittleEndian(table.AsSpan(at))) : w);
+    }
+    private static IEnumerable<(int Place, uint Word)> Single(Code code, uint[] counters, uint[] unlimited)
+    {
+        uint In(int place, int start, uint[] table, uint word) => place >= start && place - start < table.Length * 4 ? table[(place - start) / 4] : word;
+        return New(code.Small[SingleCode]).Select(w => (w.Place, In(w.Place, code.Unlimited, unlimited, In(w.Place, code.Marks, counters, w.Word))));
     }
     private static IEnumerable<(int Place, uint Word)> Menu(Code code, bool moves, bool name) =>
         New(code.Menu).Select(w => !moves && w.Place == code.NoMoves[0] ? (w.Place, code.NoMoves[1]) : !name && w.Place == code.NoName[0] ? (w.Place, code.NoName[1]) : w);
@@ -137,7 +151,8 @@ internal static class BdspOwnCode
             foreach (uint[] p in places)
                 words.Remove((int)p[0]);
             extras = new() { EndlessRepel = extras.EndlessRepel || made.EndlessRepel, EndlessCandy = extras.EndlessCandy || made.EndlessCandy, LevelCaps = extras.LevelCaps + made.LevelCaps, ShinyRolls = extras.ShinyRolls + made.ShinyRolls,
-                RememberMoves = extras.RememberMoves || made.RememberMoves, RenameInMenu = extras.RenameInMenu || made.RenameInMenu, EndlessCure = extras.EndlessCure || made.EndlessCure, ExperiencePercent = made.ExperiencePercent != 100 ? made.ExperiencePercent : extras.ExperiencePercent, Changes = extras.Changes | made.Changes };
+                RememberMoves = extras.RememberMoves || made.RememberMoves, RenameInMenu = extras.RenameInMenu || made.RenameInMenu, EndlessCure = extras.EndlessCure || made.EndlessCure, ExperiencePercent = made.ExperiencePercent != 100 ? made.ExperiencePercent : extras.ExperiencePercent, Changes = extras.Changes | made.Changes,
+                SinglePurchase = extras.SinglePurchase || made.SinglePurchase, Unlimited = extras.Unlimited + made.Unlimited };
             return true;
         }
         BdspExtras? Caps()
@@ -148,8 +163,10 @@ internal static class BdspOwnCode
             string text = string.Join(',', table.Take(BdspExtras.CapCount));
             try { _ = BdspExtras.Caps(text); return new() { LevelCaps = text }; } catch (ArgumentException) { return null; }
         }
+        uint[] Words(int start, int count) => [.. Enumerable.Range(0, count).Select(i => At((uint)(start + i * 4)))];
         bool ok = One(code.Repel, () => new() { EndlessRepel = true }) && One(code.Candy, () => new() { EndlessCandy = true }) && BdspSmallChange.All.All(c => One(Small(code, c), () => new() { Changes = c.Key })) && One(code.Caps, Caps)
-            && One(code.Small[CureCode], () => new() { EndlessCure = true }) && One(code.Small[DoublesCode], () => new() { Doubles = true }) && One(code.Small[TeamsCode], () => new() { SeveralTeams = true })
+            && One(code.Small[CureCode], () => new() { EndlessCure = true }) && One(code.Small[DoublesCode], () => new() { Doubles = true }) && One(code.Small[TeamsCode], () => new() { SeveralTeams = true }) && One(code.Small[KeyItemsCode], () => new() { KeyItems = true })
+            && One(code.Small[SingleCode], () => new() { SinglePurchase = true, Counters = Words(code.Marks, BdspSinglePurchase.Marks), Unlimited = BdspSinglePurchase.Items(Words(code.Unlimited, BdspSinglePurchase.ItemWords)) })
             && One(code.Experience, () => ExperienceOf(At(code.Experience[0][0]), At(code.Experience[1][0]), At(code.Experience[2][0])))
             && One(code.Menu, () => (At(code.NoMoves[0]) != code.NoMoves[1], At(code.NoName[0]) != code.NoName[1]) is var (moves, name) && (moves || name) ? new() { RememberMoves = moves, RenameInMenu = name } : null)
             && One(code.Rolls, () => (int)(At(code.Rolls[3][0]) >> 10 & 0xFFF) is >= 2 and <= BdspExtras.MostRolls and var rolls ? new() { ShinyRolls = rolls } : null);
@@ -207,7 +224,10 @@ internal static class BdspOwnCode
     internal const int Cure = 123, Jar = 124, Spray = 125, OwnPrice = 10;
     internal const string JarName = "Caramelo Infinito", SprayName = "Repelente Infinito", CureName = "Cura Infinita";
     private const int MaxRepel = 77, SacredAsh = 44;
-    // Important (it cannot be sold); not to be held, and valid, which the rows of the game are not.
+    /// <summary>The pocket of key items, and the first of three places after all the ones it has.</summary>
+    internal const int KeyPocket = 8;
+    private const int KeyOrder = 200;
+    // Important (a key item: it cannot be sold); not to be held, and valid, which the rows of the game are not.
     private const int CannotSell = 1 << 1, CanHold = 1 << 6;
     private static readonly Dictionary<string, (string One, string Many, string[] Says)> Candy = new()
     {
@@ -296,6 +316,7 @@ internal static class BdspOwnCode
         var items = tables.Table(BdspProject.Personal, "ItemTable")["Item"];
         var made = items[like].Clone();
         (made["no"].Int, made["price"].Int, made["flags0"].Int) = (item, OwnPrice, (made["flags0"].Int | CannotSell) & ~CanHold);
+        (made["fld_pocket"].Int, made["sort"].Int) = (KeyPocket, KeyOrder + item - Cure);
         items.Items[item] = made;
         var shop = tables.Table(BdspProject.Masterdatas, "ShopTable")["FS"];
         var row = shop[0].Clone();
@@ -329,5 +350,5 @@ internal static class BdspOwnCode
             }
         }
     }
-    private static float Width(string text) => text.Sum(c => c < 0x2000 ? 14.5f : 31f);
+    internal static float Width(string text) => text.Sum(c => c < 0x2000 ? 14.5f : 31f);
 }

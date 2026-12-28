@@ -67,11 +67,18 @@ public sealed record NdsTweakOptions
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault), JsonConverter(typeof(JsonStringEnumConverter<BDSP.BdspChange>))] public BDSP.BdspChange SwitchChanges { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only: numbers, separated by commas, of what is never found by digging in the Grand Underground.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public string? DiggingBans { get; init; }
+    /// <summary>Brilliant Diamond and Shining Pearl only: numbers, separated by commas, of the stones that the original game never buries and this one does.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public string? DiggingAdds { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only: the experience of battles, in percent of the original (0 keeps it).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExperiencePercent { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only. One more object: it heals the whole team anywhere and is not used up.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EndlessCure { get; init; }
-    [JsonIgnore] internal bool NeedsSwitchCode => ExperiencePercent != 0 || EndlessCure || EndlessRepel || EndlessCandy || !string.IsNullOrEmpty(PlayerLevelCaps) || ShinyRolls != 0 || RememberMoves || RenameInMenu || SwitchChanges != 0 || !string.IsNullOrEmpty(DiggingBans);
+    /// <summary>Brilliant Diamond and Shining Pearl only: badges, separated by commas, that each group of <see cref="BDSP.BdspBadgeShop"/> asks for in the shops (-1: not sold).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public string? BadgeShop { get; init; }
+    /// <summary>Brilliant Diamond and Shining Pearl only: one of each object in the special shops, and the numbers, separated by commas, of the ones without a limit ("0": none).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool SinglePurchase { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public string? UnlimitedItems { get; init; }
+    [JsonIgnore] internal bool NeedsSwitchCode => SinglePurchase || !string.IsNullOrEmpty(UnlimitedItems) || ExperiencePercent != 0 || EndlessCure || EndlessRepel || EndlessCandy || !string.IsNullOrEmpty(PlayerLevelCaps) || ShinyRolls != 0 || RememberMoves || RenameInMenu || SwitchChanges != 0 || !string.IsNullOrEmpty(DiggingBans) || !string.IsNullOrEmpty(DiggingAdds) || !string.IsNullOrEmpty(BadgeShop);
     [JsonIgnore] public bool NeedsSeed => RandomPickupItems || InverseImmunities || TypeChart > NdsTypeChartMode.Inverse;
     public uint Seed { get; init; }
 }

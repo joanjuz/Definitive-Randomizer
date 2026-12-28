@@ -19,6 +19,7 @@ public sealed partial class BdspData
     internal const int KeyItems = 8, NotInBag = 9, TmPocket = 5, RareCandy = 50, Unown = 201, Struggle = 165;
 
     private readonly BdspTables _t;
+    internal BdspTables Tables => _t;
     private readonly BdspLists _lists;
     private readonly Dictionary<NdsSection, IReadOnlyList<NdsCell>> _read = [];
     private NdsDataSource? _source;
@@ -53,7 +54,7 @@ public sealed partial class BdspData
             changes.AddRange(BdspTrades.Changes(Project.Game));
         if (ItemsReturn)
             changes.AddRange(BdspHeldItems.Changes(Project.Game));
-        changes.AddRange(BdspOwnCode.Changes(Project.Game, Extras with { Doubles = HasDoubles, SeveralTeams = HasSeveralTeams }));
+        changes.AddRange(BdspOwnCode.Changes(Project.Game, Extras with { Doubles = HasDoubles, SeveralTeams = HasSeveralTeams, KeyItems = HasKeyItems, Counters = Extras.SinglePurchase ? BdspSinglePurchase.Counters(_t) : null }));
         return BdspCodePatch.Write(changes);
     }
     /// <summary>What the patch is for: the pair that flees around the region, and the picture of each starter.</summary>
@@ -64,6 +65,9 @@ public sealed partial class BdspData
     public bool TradesTakeAny => BdspTrades.TakesAny(_t);
     /// <summary>Held items come back after a battle; only the patch has it.</summary>
     public bool ItemsReturn => _t.ItemsReturn;
+    /// <summary>What the special shops sell, for the single purchase.</summary>
+    public IReadOnlyList<int> SoldInSpecialShops => BdspSinglePurchase.Sold(_t);
+    private bool HasKeyItems => new[] { BdspOwnCode.Cure, BdspOwnCode.Jar, BdspOwnCode.Spray }.Any(i => _t.Peek(P, "ItemTable")["Item"][i]["fld_pocket"].Int == BdspOwnCode.KeyPocket);
     /// <summary>The repellent, the caps, the shiny rolls and the menu of the team.</summary>
     public BdspExtras Extras => _t.Extras;
     /// <summary>Tables of a file that are not the same in both states.</summary>

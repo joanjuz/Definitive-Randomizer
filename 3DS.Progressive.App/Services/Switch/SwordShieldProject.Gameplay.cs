@@ -43,7 +43,7 @@ internal sealed partial class SwordShieldProject
     private string[]? _trainerPaths;
     private readonly List<SwordShieldGameplayOperation> _gameplayHistory=new();
     internal IReadOnlyList<SwordShieldGameplayOperation> GameplayHistory=>_gameplayHistory.AsReadOnly();
-    internal string RevisionHash=>TradeAnyRevision(AffectionRevision(BaseRevisionHash));
+    internal string RevisionHash=>TrainerBagRevision(TradeAnyRevision(AffectionRevision(BaseRevisionHash)));
     private string BaseRevisionHash=>_gameplayDraft.Count==0 && _surpriseDraft.Count==0 && _pokeDraft.Count==0 ? DraftHash : Hash(Encoding.UTF8.GetBytes(DraftHash+string.Join("",_gameplayDraft.Concat(_surpriseDraft).Concat(_pokeDraft).OrderBy(p=>p.Key,StringComparer.Ordinal).Select(p=>p.Key+Hash(p.Value)))));
     /// <summary>A romfs file with the edits of the session, or null when nothing changed it (ROM analysis).</summary>
     internal byte[]? CurrentFile(string relative)=>relative==PersonalRelativePath?(byte[])_draft.Clone():_gameplayDraft.TryGetValue(relative,out var draft)?(byte[])draft.Clone():null;
@@ -91,6 +91,7 @@ internal sealed partial class SwordShieldProject
             if(extras.NeedsMoves)foreach(var pair in LoadData(SwordShieldDataSection.Moves))input.TryAdd(pair.Key,pair.Value);
         }
         if(options.VisibleEncounters||options.HiddenEncounters||options.Raids is not null||options.RaidRewards is not null||options.WildLevelPercent is not (null or 100))Load(SwordShieldGameplay.EncountersPath);
+        if(options.NoEarlyWildEvolutions&&(options.VisibleEncounters||options.HiddenEncounters))foreach(var pair in LoadData(SwordShieldDataSection.Evolutions))input[pair.Key]=pair.Value;
         if(options.Adventures is not null){Load(SwordShieldAdventureOptions.Path);foreach(var pair in LoadData(SwordShieldDataSection.Learnsets))input[pair.Key]=pair.Value;}
         if(options.VisibleItems||options.HiddenItems||options.FieldTms){Load(SwordShieldGameplay.PlacementPath);Load(SwordShieldGameplay.ItemHashesPath);}
         var result=SwordShieldGameplay.Generate(input,_draft,Identity.TitleId=="01008DB008C2C000",options);VerifySource();

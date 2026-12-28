@@ -217,6 +217,8 @@ internal abstract class NdsSession : IDisposable
         NdsSection.Trainers => "Entrenadores",
         NdsSection.Encounters => "Encuentros",
         NdsSection.FieldItems => "Objetos del mapa",
+        NdsSection.Items => "Objetos y precios",
+        NdsSection.Pickup => "Recogida",
         _ => "Tiendas",
     };
 }

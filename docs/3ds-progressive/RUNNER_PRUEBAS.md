@@ -675,7 +675,11 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--mod-audit-options` | ROM DS o copia 3DS, salida nueva, secciones y opciones fijadas |  |
 | `--bdsp-only` | — | sí |
 | `--bdsp-ui-only` | — | sí |
-| `--bdsp-probe` | Extracción 1.3.0 de Diamante Brillante o Perla Reluciente, carpeta nueva y parte (`cells`, `extras`, `digging`, `options`, `teams`, `mod`, `profiles` o `analysis`; son independientes) |  |
+| `--swsh-trainer-bag-real` | Extracción de Espada o Escudo, o una carpeta con su `exefs/main` (solo lectura): el parche que oculta la mochila contra entrenadores, su exportación junto a los demás, receta, perfil, deshacer y ventana de entrenadores |  |
+| `--swsh-stages-real` | Extracción de Espada o Escudo (solo lectura): evoluciones a su nivel, fase intermedia, un reemplazo por zona y combates dobles por grupo; comprueba las tablas de salvajes de las dos versiones |  |
+| `--trainer-stages-real` | Extracción 3DS (solo lectura): evoluciones a su nivel, fase intermedia y combates dobles por grupo en los entrenadores |  |
+| `--wild-areas-real` | Extracción 3DS (solo lectura): un reemplazo por mapa o lugar y evoluciones a su nivel en los salvajes |  |
+| `--bdsp-probe` | Extracción 1.3.0 de Diamante Brillante o Perla Reluciente, carpeta nueva y parte (`cells`, `extras`, `digging`, `items`, `options`, `teams`, `mod`, `profiles` o `analysis`; son independientes) |  |
 | `--bdsp-ui-probe` | La misma extracción y carpeta nueva |  |
 | `--nds-sister-only` | — | sí |
 | `--nds-stack-probe` | ROM DS limpia y perfil oficial (`OF-xx`): tras cada operación, ninguna tabla vuelve a la original |  |

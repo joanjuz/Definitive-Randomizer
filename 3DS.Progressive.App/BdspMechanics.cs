@@ -23,7 +23,7 @@ internal static class BdspMechanics
         [
             new("Experience","Experiencia","Cambia cuánta experiencia dan los combates y quién la recibe.",v=>{Experience(v);Small(v,"Experience");},code),
             new("Caps","Tope de nivel","Un nivel máximo para tus Pokémon hasta vencer a cada líder y ganar la Liga.",v=>Caps(v,session),code),
-            new("Battle","Combates","Velocidad de los combates y mecánica de afecto.",v=>Small(v,"Battle"),code),
+            new("Battle","Combates","Velocidad de los combates, mochila y mecánica de afecto.",v=>Small(v,"Battle"),code),
             new("Doubles","Combates dobles y varios equipos","Convierte combates en dobles y da a líderes, Alto Mando y rivales hasta cuatro equipos: el juego elige uno en cada combate. Se configuran al randomizar entrenadores, o a mano en cada uno.",null,code,"Trainers"),
             new("Catching","Captura","Lo fácil que es atrapar a los Pokémon salvajes.",v=>
             {
@@ -32,7 +32,7 @@ internal static class BdspMechanics
             new("Shiny","Probabilidad de shiny","Cuántas veces tira el juego para que un Pokémon salga shiny.",Shiny,code),
             new("Endless","Objetos de uso infinito","Repelente, caramelo, cura y MT que no se gastan.",v=>
             {
-                const string shop=" Objeto nuevo, a la venta en todas las tiendas Pokémon por 10 ₽. No se puede vender ni equipar.";
+                const string shop=" Es un objeto clave nuevo: se compra una sola vez, por 10 ₽, en cualquier tienda Pokémon.";
                 v.Switch("Repelente Infinito","Se enciende al usarlo y se apaga al volver a usarlo."+shop,o=>o.EndlessRepel,o=>o with{EndlessRepel=true});
                 v.Switch("Caramelo Infinito","Sube un nivel y respeta los topes de nivel."+shop,o=>o.EndlessCandy,o=>o with{EndlessCandy=true});
                 v.Switch("Cura Infinita","Cura del todo a tu equipo en cualquier sitio, también en el Subsuelo, salvo durante un combate."+shop,o=>o.EndlessCure,o=>o with{EndlessCure=true});
@@ -48,7 +48,7 @@ internal static class BdspMechanics
                 Small(v,"Center");v.Note("Para curar sin volver al Centro, mira la Cura Infinita en «Objetos de uso infinito».");
             }),
             new("Digging","Excavación del Subsuelo","Qué objetos salen al excavar y cuánto aguanta la pared.",v=>Digging(v,session),code),
-            new("Underground","Pokémon del Subsuelo","Cómo se ven los Pokémon de las guaridas y la bicicleta en los túneles.",v=>Small(v,"Underground"),code),
+            new("Underground","Pokémon del Subsuelo","Qué Pokémon salen en las guaridas, cómo se ven y la bicicleta en los túneles.",v=>Small(v,"Underground"),code),
             new("Legends","Legendarios","Qué pasa cuando debilitas a un legendario en lugar de capturarlo.",v=>Small(v,"Legends")),
             new("Wild","Miel y Poké Radar","Quita esperas y mala suerte a dos formas de encontrar Pokémon.",v=>Small(v,"Wild"),code),
             new("Menu","Menú del equipo","Recordar movimientos y cambiar el mote sin ir a ningún personaje.",v=>
@@ -62,11 +62,12 @@ internal static class BdspMechanics
                 v.Switch("Eclosión rápida","Los huevos se abren tras un solo ciclo de pasos.",o=>o.FastEggHatching,o=>o with{FastEggHatching=true});
                 v.Switch("Sin puntos de esfuerzo al ganar combates",null,o=>o.NoEvYields,o=>o with{NoEvYields=true});Small(v,"Breeding");
             }),
-            new("Prices","Tiendas y precios","Precios de los objetos y Caramelo Raro barato.",v=>
+            new("Prices","Tiendas y precios","Objetos evolutivos y mentas por medallas, precios y Caramelo Raro barato.",v=>
             {
                 v.Switch("Precios equilibrados de objetos","Cada objeto cuesta según lo útil que es. Pensado para tiendas randomizadas.",o=>o.BalancedPrices,o=>o with{BalancedPrices=true});
-                v.Switch("Caramelo Raro barato en las tiendas (10 ₽)","Se añade a todas las tiendas Pokémon.",o=>o.CheapRareCandy,o=>o with{CheapRareCandy=true});
+                v.Switch("Caramelo Raro barato en las tiendas (10 ₽)","Se añade a todas las tiendas Pokémon.",o=>o.CheapRareCandy,o=>o with{CheapRareCandy=true});BadgeShop(v,session);
             }),
+            new("SinglePurchase","Compra única","Las tiendas especiales venden una sola unidad de cada objeto.",v=>SinglePurchase(v,session),code),
             new("Trades","Intercambios","Los personajes aceptan cualquier Pokémon.",v=>
                 v.Switch("Aceptar cualquier Pokémon","Vale cualquiera que no sea un huevo, aunque el diálogo siga nombrando el que pedían.",o=>o.TradeAnyPokemon,o=>o with{TradeAnyPokemon=true}),code),
             new("Graphics","Imagen","El desenfoque del mapa.",v=>Small(v,"Graphics"),code),
@@ -124,12 +125,41 @@ internal static class BdspMechanics
         view.Note("Vale para salvajes, Subsuelo, regalos y huevos, y también para los Pokémon de los entrenadores. El Amuleto Iris y el Poké Radar siguen sumando.");
     }
 
+    private static readonly string[] ShopBadges=["No se venden","Desde el principio","Con 1 medalla",..Enumerable.Range(2,7).Select(n=>$"Con {n} medallas")];
+    private static void BadgeShop(MechanicView view,BdspSession session)
+    {
+        view.Card("A la venta según las medallas");
+        string? now=session.Data.SoldByBadges;if(now is not null)view.Applied();
+        int[] badges=now is null?[..BdspBadgeShop.Groups.Select(_=>BdspBadgeShop.NotSold)]:BdspBadgeShop.Parse(now);
+        view.Help("Se añaden al mostrador principal de todas las tiendas Pokémon, junto a lo que ya venden.");
+        var boxes=BdspBadgeShop.Groups.Select((group,i)=>
+        {
+            var row=new StackPanel{Margin=new Thickness(0,8,0,0)};row.Children.Add(new TextBlock{Text=group.Name,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,4)});
+            var box=new ComboBox{MinWidth=220,HorizontalAlignment=HorizontalAlignment.Left,ItemsSource=ShopBadges,SelectedIndex=badges[i]+1,ToolTip=string.Join(", ",group.Items.Select(n=>session.Data.ItemNames[n]))};AutomationProperties.SetName(box,group.Name);
+            row.Children.Add(box);view.Add(row);return box;
+        }).ToArray();
+        var suggest=new System.Windows.Controls.Button{Content="Usar el reparto recomendado",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,12,0,0)};EditorPresentation.StyleAction(suggest,EditorPresentation.ActionRole.Secondary);
+        suggest.Click+=(_,_)=>{for(int i=0;i<boxes.Length;i++)boxes[i].SelectedIndex=BdspBadgeShop.Groups[i].Suggested+1;};
+        view.Add(suggest,o=>string.Join(',',boxes.Select(b=>b.SelectedIndex-1)) is var chosen&&chosen==string.Join(',',badges)?o:o with{BadgeShop=chosen});
+        view.Note($"Las piedras y los demás objetos conservan su precio. Las mentas pasan de 20 a {BdspBadgeShop.MintPrice} ₽.");
+    }
+
+    private static void SinglePurchase(MechanicView view,BdspSession session)
+    {
+        var on=view.Switch("Comprar cada objeto una sola vez","Vale para el segundo mostrador de las tiendas Pokémon, las tiendas especiales, los Grandes Almacenes y los puestos de la Torre Batalla. El mostrador principal, las pegatinas y el Subsuelo siguen igual.",o=>o.SinglePurchase,o=>o with{SinglePurchase=true});
+        view.Note("Cada tienda recuerda lo que ya te vendió, y te lo dice si lo vuelves a pedir. Si cancelas o no te llega el dinero, no cuenta. Empieza una partida nueva y no cambies después lo que venden esas tiendas: la partida recuerda el hueco de cada producto.");
+        view.Card("Objetos sin límite");view.Note("Los objetos marcados se pueden comprar las veces que quieras.");
+        var picker=new BdspSinglePurchasePicker(session.Data){Margin=new Thickness(0,8,0,0)};string was=picker.Items;
+        view.Add(picker,o=>picker.Items==was?o:on.IsChecked==true?o with{SinglePurchase=true,UnlimitedItems=picker.Items}:throw new ArgumentException("Activa también la compra única: los objetos sin límite son para ella."));
+    }
+
     private static void Digging(MechanicView view,BdspSession session)
     {
         view.Card("La pared");Small(view,"Digging");
         view.Card("Qué objetos salen");
         if(!session.Data.HasDigging){view.Note("Esta extracción no tiene los objetos que se excavan en el Subsuelo.");return;}
-        if(view.Was(o=>o.DiggingBans is {Length:>0}))view.Applied();
-        var picker=new BdspDiggingPicker(session.Data);string? before=picker.Bans;view.Add(picker,o=>picker.Bans==before?o:o with{DiggingBans=picker.Bans??"0"});
+        if(view.Was(o=>o.DiggingBans is {Length:>0}||o.DiggingAdds is {Length:>0}))view.Applied();
+        var picker=new BdspDiggingPicker(session.Data);string? bans=picker.Bans,adds=picker.Adds;
+        view.Add(picker,o=>(picker.Bans==bans?o:o with{DiggingBans=picker.Bans??"0"}) is var made&&picker.Adds==adds?made:made with{DiggingAdds=picker.Adds??"0"});
     }
 }

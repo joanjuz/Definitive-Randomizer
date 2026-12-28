@@ -10,6 +10,7 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 | Integración X/Y: Player Level Caps general, Global/Batch, convivencia de parches, curva de Kalos, mínimo 5, clases y Better Movesets | [XY_INTEGRACION.md](XY_INTEGRACION.md) |
 | Cronología X/Y: entrenadores reubicados por equipo original y firmas pendientes | [XY_CRONOLOGIA_AUDITORIA.md](XY_CRONOLOGIA_AUDITORIA.md) |
 | Escalado de entrenadores X/Y versión 2: cronología de Kalos por evidencias, ventanas explícitas, modelo de equipo y comparación con la versión 1 | [ESCALADO_ENTRENADORES_XY_V2.md](ESCALADO_ENTRENADORES_XY_V2.md) |
+| Evoluciones a su nivel, fase intermedia, dobles por grupo y un reemplazo por mapa en X/Y, OR/AS y séptima generación | [ETAPAS_Y_REEMPLAZO_POR_MAPA_3DS.md](ETAPAS_Y_REEMPLAZO_POR_MAPA_3DS.md) |
 | Level Up Moves 3DS: escalar potencia según el nivel (orden, movimientos de estado y potencia variable, historial, recetas y Batch) | [LEVEL_UP_ESCALADO_POTENCIA.md](LEVEL_UP_ESCALADO_POTENCIA.md) |
 | Entrenadores 3DS: Progressive Move Power (potencia máxima de movimientos según el nivel final, movimientos especiales, validación final y persistencia) | [PROGRESSIVE_MOVE_POWER.md](PROGRESSIVE_MOVE_POWER.md) |
 | Player Level Caps X/Y: auditoría de partidas, rutas EXP/Caramelo Raro y bloqueos nativos | [PLAYER_LEVEL_CAPS_GEN6_XY.md](PLAYER_LEVEL_CAPS_GEN6_XY.md) |

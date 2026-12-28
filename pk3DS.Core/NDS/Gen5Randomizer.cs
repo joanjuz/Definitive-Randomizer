@@ -116,6 +116,8 @@ public sealed record Gen5RandomizerOptions(uint Seed)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoEarlyWildEvolutions { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only: how many different teams (2 to 4) gym leaders, Elite Four and rivals have; the game takes one in each battle.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TeamVariants { get; init; }
+    /// <summary>The extra teams of <see cref="TeamVariants"/> have a style each: the second one offensive, the third one defensive and the fourth one of rain.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TeamStyles { get; init; }
     /// <summary>What random items leave out: the useless ones, what every mart sells, and the ones worth too much for a shop (UPR-FVX lists).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BanBadItems { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BanRegularShopItems { get; init; }
@@ -222,7 +224,7 @@ public static class Gen5Randomizer
         foreach (var (feature, used) in new[] { (Gen5Feature.Starters, options.Starters != Gen5StarterMode.Keep), (Gen5Feature.Shops, options.Shops != Gen5ItemMode.Keep) })
             if (used && unavailable.TryGetValue(feature, out string? reason))
                 throw new ArgumentException($"{feature}: no disponible en esta ROM ({reason}).", nameof(options));
-        if (options.TeamVariants != 0)
+        if (options.TeamVariants != 0 || options.TeamStyles)
             throw new ArgumentException("Solo Diamante Brillante y Perla Reluciente admiten varios equipos por entrenador.", nameof(options));
         if (options.WildArea == NdsWildArea.Place)
             throw new ArgumentException("Las tablas de este juego no dicen el nombre de cada zona: elige el reemplazo por mapa.", nameof(options));

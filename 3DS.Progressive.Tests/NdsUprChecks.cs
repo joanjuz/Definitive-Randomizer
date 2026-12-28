@@ -121,7 +121,7 @@ internal static class NdsUprChecks
         var spots=new[]{("1","Ruta","land"),("1","Ruta","water"),("2","Ruta","land"),("3","Cueva","land")};
         check(Pick(o,spots)>2&&Pick(o with{WildArea=NdsWildArea.Map},spots[..2])==1&&Pick(o with{WildArea=NdsWildArea.Map},spots)>1&&Pick(o with{WildArea=NdsWildArea.Place},spots[..3])==1&&Pick(o with{WildArea=NdsWildArea.Place,WildSplitMethods=true},spots[..3])==2,"NdsWild_OneReplacementByArea");
         var early=new NdsWildPicker(o with{NoEarlyWildEvolutions=true},Stats,60,(_,_,_,_,_)=>3,()=>evolutions);check(early.Pick("t","a","1","","land",20,10)==1&&early.Pick("t","b","1","","land",20,20)==2&&early.Pick("t","c","1","","land",20,40)==3,"NdsWild_NoEarlyEvolutions");
-        check(!System.Text.Json.JsonSerializer.Serialize(new Gen5RandomizerOptions(1)).Contains("WildArea")&&!System.Text.Json.JsonSerializer.Serialize(new NdsTrainerOptions(1)).Contains("NoEarly")&&!System.Text.Json.JsonSerializer.Serialize(new NdsTweakOptions()).Contains("Experience"),"NdsStages_OlderRecipesAreTheSame");
+        check(!System.Text.Json.JsonSerializer.Serialize(new Gen5RandomizerOptions(1)).Contains("WildArea")&&!System.Text.Json.JsonSerializer.Serialize(new NdsTrainerOptions(1)).Contains("NoEarly")&&!System.Text.Json.JsonSerializer.Serialize(new NdsTrainerOptions(1)).Contains("DoubleFor")&&!System.Text.Json.JsonSerializer.Serialize(new NdsTweakOptions()).Contains("Experience"),"NdsStages_OlderRecipesAreTheSame");
     }
 
     private static void Teams(Action<bool,string> check)
@@ -209,10 +209,10 @@ internal static class NdsUprChecks
         var current=game.Chart();game.Tweak(new(){TypeChart=NdsTypeChartMode.Inverse,InverseImmunities=true,Seed=4});check(Count(game.Chart(),0)==7&&Same(game.Chart(),current.With(NdsTypeChartMode.Inverse,4,true)),T("ChartInverse"));
         bool g4=game.Gen4,rotom=game.Kind is not null and not Gen4Kind.DiamondPearl;
         var all=new NdsTweakOptions{ReusableTms=g4,ForgettableHms=g4,FasterBars=g4,LowerCaseNames=g4,RotomTypes=rotom,FastEggHatching=true,NoEvYields=true,BalancedPrices=true,CheapRareCandy=true,NoFreeLuckyEgg=!g4};
-        foreach(var other in new NdsTweakOptions[]{new(){DiggingBans="11"},new(){EndlessRepel=true},new(){EndlessCandy=true},new(){PlayerLevelCaps="16,30,38,46,54,58,65,81,100"},new(){ShinyRolls=8},new(){RememberMoves=true},new(){RenameInMenu=true},new(){EndlessCure=true},new(){ExperiencePercent=200},new(){SwitchChanges=pk3DS.Core.BDSP.BdspChange.NoAffection}})
+        foreach(var other in new NdsTweakOptions[]{new(){DiggingBans="11"},new(){DiggingAdds="23"},new(){BadgeShop="2,4,5,6"},new(){SinglePurchase=true},new(){UnlimitedItems="50"},new(){EndlessRepel=true},new(){EndlessCandy=true},new(){PlayerLevelCaps="16,30,38,46,54,58,65,81,100"},new(){ShinyRolls=8},new(){RememberMoves=true},new(){RenameInMenu=true},new(){EndlessCure=true},new(){ExperiencePercent=200},new(){SwitchChanges=pk3DS.Core.BDSP.BdspChange.NoAffection}})
             try{game.Tweak(other);check(false,T("SwitchOnlyTweaksAreRefused"));}catch(ArgumentException){}
         check(true,T("SwitchOnlyTweaksAreRefused"));
-        foreach(var other in new Gen5RandomizerOptions[]{new(1){Trainers=Gen5SpeciesMode.Random,TeamVariants=3},new(1){Wild=Gen5SpeciesMode.Random,WildArea=NdsWildArea.Place}})
+        foreach(var other in new Gen5RandomizerOptions[]{new(1){Trainers=Gen5SpeciesMode.Random,TeamVariants=3},new(1){Trainers=Gen5SpeciesMode.Random,TeamStyles=true},new(1){Wild=Gen5SpeciesMode.Random,WildArea=NdsWildArea.Place}})
             try{game.Species(other);check(false,T("SwitchOnlyRandomizersAreRefused"));}catch(ArgumentException){}
         check(true,T("SwitchOnlyRandomizersAreRefused"));
         var made=game.Tweak(all);foreach(var c in made.Changes.Where(c=>c.Location.StartsWith("Ajustes",StringComparison.Ordinal)))Console.WriteLine($"  {c.Location}: {c.Field} {c.Before} → {c.After}");

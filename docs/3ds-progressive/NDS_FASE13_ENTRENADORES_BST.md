@@ -22,7 +22,7 @@ Las opciones se reparten en las cinco pestañas compartidas del editor:
 - **IA, objetos y combates**:
   - objetos equipados: sin cambios, aleatorios, inteligentes (potenciador de su tipo, Lodo Negro, objetos elegidos según su mejor estadística de ataque o un objeto general) o ninguno;
   - IA al máximo;
-  - combates dobles (%).
+  - combates dobles (%) y a quién afectan: todos, jefes, jefes y rivales, o entrenadores normales.
 - **BST progresivo**: la tabla editable de rangos por nivel, con «Full Random» por rango, igual que en 3DS y Switch.
 
 Los formatos de equipo con movimientos u objetos se añaden cuando hacen falta, como en `setTrainers` de UPR-ZX: el tipo de equipo de la cabecera y el tamaño de cada Pokémon se reescriben.

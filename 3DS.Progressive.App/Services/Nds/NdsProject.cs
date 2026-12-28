@@ -171,6 +171,8 @@ internal sealed partial class NdsProject : NdsSession
     /// <summary>Why a section cannot be edited in this ROM (the game lacks it, or a romhack changed what it needs), or null.</summary>
     internal override string? SectionProblem(NdsSection section)
     {
+        if (section is NdsSection.Items or NdsSection.Pickup)
+            return "Por ahora solo está en Diamante Brillante y Perla Reluciente.";
         string? feature = section switch
         {
             NdsSection.Shops => Gen5Feature.Shops, NdsSection.Starters => Gen5Feature.Starters, NdsSection.Moves => Gen5Feature.Moves,

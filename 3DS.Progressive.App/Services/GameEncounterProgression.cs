@@ -73,15 +73,20 @@ public sealed partial class GameEncounterService
     }
 
     public override EditorProposal Preview(IReadOnlyDictionary<string,int> options,
-        IReadOnlyList<int> scope){options=WithFormBst(options);return WithAreaFallback(options,()=>base.Preview(options,scope));}
+        IReadOnlyList<int> scope){options=Complete(options);return WithAreaFallback(options,()=>base.Preview(options,scope));}
 
     /// <summary>The editor's preview with a seed the caller created (a profile operation).</summary>
     internal EditorProposal PreviewSeeded(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext rng)
-    {options=WithFormBst(options);return WithAreaFallback(options,()=>PreviewRecords(options,scope,rng));}
+    {options=Complete(options);return WithAreaFallback(options,()=>PreviewRecords(options,scope,rng));}
 
-    /// <summary>Options recorded before P2.4, or with «FormBST» off (never recorded), run with it off: the earlier behaviour.</summary>
-    private IReadOnlyDictionary<string,int> WithFormBst(IReadOnlyDictionary<string,int> options)=>
-        Config.Generation!=7||options.ContainsKey("FormBST")?options:new Dictionary<string,int>(options){["FormBST"]=0};
+    /// <summary>Options recorded before the later ones existed, or without them because they were off, run with them off: the earlier behaviour.</summary>
+    internal override IReadOnlyDictionary<string,int> Complete(IReadOnlyDictionary<string,int> options)
+    {
+        string[] missing=[..Later.Where(k=>!options.ContainsKey(k)&&k!=(Config.Generation==7?"SplitMethods":"FormBST"))];
+        if(missing.Length==0)return options;
+        var all=new Dictionary<string,int>(options);foreach(string k in missing)all[k]=0;
+        return all;
+    }
 
     private EditorProposal WithAreaFallback(IReadOnlyDictionary<string,int> options,Func<EditorProposal> preview)
     {

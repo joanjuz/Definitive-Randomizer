@@ -6,7 +6,7 @@ using System.Linq;
 namespace pk3DS.Core.NDS;
 
 /// <summary>From which level a species is to be expected, by the evolutions the game has now.</summary>
-internal sealed class NdsStages
+public sealed class NdsStages
 {
     // The usual level of an evolution without one (stones, trades, friendship…): the first and the second of a line.
     private const int First = 25, Second = 36;
@@ -26,19 +26,39 @@ internal sealed class NdsStages
             for (int i = 0; row.TryGetValue($"E{i}.Method", out var method); i++)
             {
                 int target = row[$"E{i}.Species"].Value;
-                if (method.Value == 0 || target == 0 || target == species)
+                if (method.Value == 0)
                     continue;
                 string name = method.Options is { } names && method.Value < names.Count ? names[method.Value] : "";
                 bool byLevel = name == "Nivel" || name.StartsWith("Nivel (", StringComparison.Ordinal);
-                int level = byLevel ? row[$"E{i}.Param"].Value : Babies.Contains(species) ? 1 : evolved.Contains(species) ? Second : First;
-                // The easiest way to get it, when there are several.
-                if (!_before.TryGetValue(target, out var known) || level < known.Level)
-                    _before[target] = (species, level);
+                Add(species, target, byLevel ? row[$"E{i}.Param"].Value : null, evolved);
             }
     }
 
+    /// <summary>The same rules for the evolutions of another game; <c>Level</c> is null when it does not ask for one.</summary>
+    public NdsStages(IEnumerable<(int From, int To, int? Level)> evolutions, uint seed)
+    {
+        _seed = seed;
+        var ways = evolutions.Where(e => e.To > 0 && e.To != e.From).OrderBy(e => e.From).ToArray();
+        _next = ways.GroupBy(e => e.From).ToDictionary(g => g.Key, g => g.Select(e => e.To).Distinct().ToArray());
+        var evolved = ways.Select(e => e.To).ToHashSet();
+        foreach (var (from, to, level) in ways)
+            Add(from, to, level, evolved);
+    }
+    private void Add(int species, int target, int? asked, HashSet<int> evolved)
+    {
+        if (target == 0 || target == species)
+            return;
+        int level = asked ?? (Babies.Contains(species) ? 1 : evolved.Contains(species) ? Second : First);
+        // The easiest way to get it, when there are several.
+        if (!_before.TryGetValue(target, out var known) || level < known.Level)
+            _before[target] = (species, level);
+    }
+
+    /// <summary>Whether it is in some evolution.</summary>
+    public bool Knows(int species) => _before.ContainsKey(species) || _next.ContainsKey(species);
+
     /// <summary>The species, or the one it comes from while its level is too low for the evolution.</summary>
-    internal int NotBefore(int species, int level)
+    public int NotBefore(int species, int level)
     {
         // Random evolutions can go round in circles.
         for (int depth = 0; depth < 4 && _before.TryGetValue(species, out var from) && level < from.Level; depth++)
@@ -47,7 +67,7 @@ internal sealed class NdsStages
     }
 
     /// <summary>The first species of a line of three becomes the second.</summary>
-    internal int Middle(int species) => !_before.ContainsKey(species) && _next.TryGetValue(species, out var into)
+    public int Middle(int species) => !_before.ContainsKey(species) && _next.TryGetValue(species, out var into)
         && into.Where(t => _next.TryGetValue(t, out var then) && then.Length > 0).ToArray() is { Length: > 0 } ways ? ways[Gen5Randomizer.Index(_seed, $"middle/{species}", ways.Length)] : species;
 }
 

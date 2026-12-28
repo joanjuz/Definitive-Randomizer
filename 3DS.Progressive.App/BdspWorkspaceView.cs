@@ -25,7 +25,7 @@ internal sealed class BdspWorkspaceView:UserControl
     private static readonly (NdsSection Section,string Route)[] Sections=
     [
         (NdsSection.Pokemon,"Pokemon"),(NdsSection.Moves,"Moves"),(NdsSection.Learnsets,"Learnsets"),(NdsSection.Evolutions,"Evolutions"),(NdsSection.MoveLists,"MoveLists"),(NdsSection.Machines,"Machines"),(NdsSection.EggMoves,"EggMoves"),
-        (NdsSection.Trainers,"Trainers"),(NdsSection.Encounters,"Encounters"),(NdsSection.Statics,"Statics"),(NdsSection.Starters,"Starters"),(NdsSection.Trades,"Trades"),(NdsSection.FieldItems,"FieldItems"),(NdsSection.Shops,"Shops"),
+        (NdsSection.Trainers,"Trainers"),(NdsSection.Encounters,"Encounters"),(NdsSection.Statics,"Statics"),(NdsSection.Starters,"Starters"),(NdsSection.Trades,"Trades"),(NdsSection.FieldItems,"FieldItems"),(NdsSection.Shops,"Shops"),(NdsSection.Items,"Items"),(NdsSection.Pickup,"Pickup"),
     ];
     private static string Label(NdsSection section)=>section==NdsSection.MoveLists?"MT":NdsSession.SectionName(section);
     private readonly Window _owner;
