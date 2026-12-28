@@ -196,7 +196,7 @@ internal static class GlobalEditorTemplateBridge
                 ["static-encounters.randomize","static-encounters.modify-levels","starters.randomize"];
             if(!document.Actions.Any(id=>actions.Contains(id,StringComparer.OrdinalIgnoreCase))||native[key] is not JsonObject snapshot)continue;
             if((snapshot["Scope"]?.GetValue<int>()??0)!=0)
-                throw new InvalidDataException("Batch requiere alcance Todos en "+key+"; el motor original no reproduce una selección parcial del editor nuevo.");
+                throw new InvalidDataException("Batch requiere alcance Todos en "+key+": no puede repetir una selección parcial de registros.");
             if(key!="StaticEncounters"||document.Generation==6||NativeBatchGen7StaticBridge.Selected(document)||snapshot["Options"] is not JsonObject options)continue;
             foreach(string flag in new[]{"Species","Gifts","Static","Trades"})
                 if((options[flag]?.GetValue<int>()??1)!=1)

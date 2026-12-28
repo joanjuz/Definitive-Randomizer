@@ -36,7 +36,7 @@ internal sealed class PlayerLevelCapsView : UserControl
     internal bool ConfirmLeave()=>!_changed&&_preview is null||StudioDialog.Confirm(
         Window.GetWindow(this),"Player Level Caps pendiente",
         "Hay flags, caps o una vista previa sin aplicar.",
-        "Si continuás, se descartan los cambios no guardados.");
+        "Si continúas, se descartan los cambios no guardados.");
     internal PlayerLevelCapsView(GameProjectSession project)
     {
         _service=new GamePlayerLevelCapService(project);

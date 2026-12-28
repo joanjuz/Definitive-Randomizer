@@ -50,6 +50,11 @@ public sealed record NdsDataOptions(uint Seed)
     /// <summary>Level-up moves: the first four at level 1; levels spread evenly from 1 up to this level (0 keeps the levels).</summary>
     public bool StartWithFour { get; init; }
     public int SpreadLevelsTo { get; init; }
+    /// <summary>
+    /// Random level-up lists shorter than this grow to it (3DS "Expandir cantidad de movimientos"; 0 = off). Only the BDSP engine does it: the DS
+    /// games store lists of a fixed size, and their Level Up view writes the longer lists itself.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int LearnExpandTo { get; init; }
     /// <summary>Trade evolutions (with or without item, and Karrablast/Shelmet) become level 37.</summary>
     public bool RemoveTradeEvolutions { get; init; }
     /// <summary>Each evolution leads to a species of similar base stat total.</summary>

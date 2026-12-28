@@ -29,7 +29,7 @@ internal sealed partial class SwordShieldRecordEditor
             new("Naturalezas y EV",new[]{Flag("CHK_RandomNature","Randomizar naturalezas",false),Flag("CHK_RandomEVs","Randomizar EV (508 en total, máximo 252 por estadística)",false)}),
             // Sword: the story chronology (WikiDex) for trainers without an exact level; Shield keeps the percentage only.
             new("Niveles de entrenadores",new[]{new EditorField("LevelPercent","Nivel de entrenadores (%)",100,1,1000)}.Concat(IsSword
-                ?new[]{Flag("StoryScaling","Escalado según la cronología de la historia (WikiDex)",true),new EditorField("StoryGap","Separación de nivel con el siguiente jefe",2,0,20)}
+                ?new[]{Flag("StoryScaling","Escalado según la cronología de la historia",true),new EditorField("StoryGap","Separación de nivel con el siguiente jefe",2,0,20)}
                 :Array.Empty<EditorField>()).ToArray()),
             new("Combates dobles",new[]{new EditorField("DoubleBattleChance","Probabilidad de combate doble (%)",0,0,100)}),
             new("Better Movesets",new[]{Flag("GlobalMoves.Better","Better Movesets",false),Flag("GlobalMoves.IncludeTMs","Incluir MT y TR compatibles",false)}.Concat(CategoryFields("GlobalMoves.Better")).ToArray()),

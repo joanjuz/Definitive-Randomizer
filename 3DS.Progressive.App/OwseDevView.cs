@@ -81,7 +81,7 @@ internal sealed class OwseDevView : UserControl
         var log=new StringBuilder();
         log.AppendLine($"Zona {zone.Id:000} · {zone.Location}");
         log.AppendLine($"ParentMap: {zone.ParentMap} · GARC: encdata/zonedata");
-        log.AppendLine("Slots vanilla de cada zona: índice = zona × 11 + slot");
+        log.AppendLine("Slots originales de cada zona: índice = zona × 11 + slot");
         foreach(var (slot,name) in new[]{(7,"ZS · Zone Script"),(8,"ZI · Zone Info")})
         {
             int id=checked(index*11+slot);

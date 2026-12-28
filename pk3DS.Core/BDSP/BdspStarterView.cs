@@ -13,6 +13,9 @@ namespace pk3DS.Core.BDSP;
 /// </summary>
 internal static class BdspStarterView
 {
+    /// <summary>Off: with some starters (Aron, Cleffa, Chimchar) the game stops when the briefcase shows them, and the cause is not known yet.
+    /// The changes are still recognised, so that a mod made with them can be opened; written again, it no longer has them.</summary>
+    internal const bool Written = false;
     internal static readonly int[] Original = [387, 390, 393];
     /// <summary>Menu scale of the original three, on average: with it a model is shown as big as they are.</summary>
     private const float MenuScale = 2.1f;

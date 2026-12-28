@@ -38,7 +38,7 @@ internal sealed class MachineTutorView : UserControl
     private readonly TextBlock _status;
     public bool HasPendingChanges=>_dirtyMachines||_dirtyPrices;
     public bool ConfirmLeave()=>!HasPendingChanges||StudioDialog.Confirm(Window.GetWindow(this),
-        "Cambios sin guardar","Hay modificaciones de MT o precios pendientes.","Si continuás, se descartarán los cambios.");
+        "Cambios sin guardar","Hay modificaciones de MT o precios pendientes.","Si continúas, se descartarán los cambios.");
 
     internal MachineTutorView(GameProjectSession project)
     {

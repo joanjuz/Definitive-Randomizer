@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using pk3DS.Core.NDS;
+using pk3DS.Core.Randomizers;
 
 namespace pk3DS.Core.BDSP;
 
@@ -10,7 +11,7 @@ namespace pk3DS.Core.BDSP;
 public sealed partial class BdspData
 {
     /// <summary>Why no trainer can be turned into a double battle.</summary>
-    public const string DoublesProblem = "aquí los combates dobles son siempre de dos entrenadores, y no hay ninguno de uno solo con el que comprobarlo";
+    public const string DoublesProblem = "en estos juegos los combates dobles son siempre contra dos entrenadores";
 
     public (BdspData Next, IReadOnlyList<Gen5Change> Changes) Randomize(Gen5RandomizerOptions options)
     {
@@ -232,12 +233,44 @@ public sealed partial class BdspData
     // ---- data ----------------------------------------------------------------------------------------------------------------------------
     public (BdspData Next, IReadOnlyList<Gen5Change> Changes) RandomizeData(NdsSection section, NdsDataOptions options)
     {
+        if (options.LearnExpandTo != 0 && (options.LearnExpandTo < 0 || options.LearnExpandTo > LearnsetLimit))
+            throw new ArgumentException($"Este juego admite entre 1 y {LearnsetLimit} movimientos por nivel por especie.", nameof(options));
+        if (section == NdsSection.Learnsets && options.Learnsets == NdsLearnsetMode.Random && LongerLearnsets(options) is { Count: > 0 } longer)
+        {
+            var grown = ReplaceLearnsets(longer);
+            var made = grown.Next.RandomizeData(section, options with { LearnExpandTo = 0, StartWithFour = false, SpreadLevelsTo = 0 });
+            return (made.Next, [.. grown.Changes, .. made.Changes]);
+        }
         var edits = NdsDataRandomizer.Edits(Source, section, Read, options);
         if (section == NdsSection.Evolutions && options.RemoveTradeEvolutions && !options.EvolveEveryLevel)
             StonesForBranches(edits);
         if (section == NdsSection.Statics && Read(section).Where(c => c.Entry >= Statics().Count).ToArray() is [var one, var two] && edits.GetValueOrDefault(one.Key, one.Value) == edits.GetValueOrDefault(two.Key, two.Value))
             edits[two.Key] = edits.GetValueOrDefault(one.Key, one.Value) == BdspRoamers.Original[1] ? BdspRoamers.Original[0] : BdspRoamers.Original[1];
         return Write(section, edits);
+    }
+
+    /// <summary>
+    /// The lists that have to grow, with the levels they will have and moves to be replaced: Abra learns a single move by level, so random moves alone
+    /// would leave it with one. "Start with four moves" also needs four.
+    /// </summary>
+    private Dictionary<int, IReadOnlyList<NdsLearnsetMove>> LongerLearnsets(NdsDataOptions options)
+    {
+        int wanted = Math.Max(options.LearnExpandTo, options.StartWithFour ? 4 : 0);
+        var all = Learnsets().Where(p => options.InScope(p.Key)).ToArray();
+        if (!all.Any(p => p.Value.Count < wanted))
+            return [];
+        return all.ToDictionary(p => p.Key, p =>
+        {
+            int count = Math.Max(p.Value.Count, wanted), last = p.Value.Count == 0 ? 1 : p.Value.Max(m => m.Level), end = Math.Max(last, 50);
+            var list = new NdsLearnsetMove[count];
+            for (int i = 0; i < count; i++)
+            {
+                int level = options.StartWithFour && i < 4 ? 1 : options.SpreadLevelsTo > 0 ? Math.Max(1, i * options.SpreadLevelsTo / count)
+                    : i < p.Value.Count ? p.Value[i].Level : last + (end - last) * (i - p.Value.Count + 1) / (count - p.Value.Count);
+                list[i] = new(i < p.Value.Count ? p.Value[i].Move : p.Value.Count > 0 ? p.Value[0].Move : 33, level);
+            }
+            return (IReadOnlyList<NdsLearnsetMove>)list;
+        });
     }
 
     // Two evolutions at the same level would leave one out of reach: with more than one way to evolve, a trade becomes a stone.
@@ -264,7 +297,8 @@ public sealed partial class BdspData
     public (BdspData Next, IReadOnlyList<Gen5Change> Changes) Tweaks(NdsTweakOptions options)
     {
         var known = new NdsTweakOptions { FastEggHatching = options.FastEggHatching, NoEvYields = options.NoEvYields, GuaranteedCatch = options.GuaranteedCatch, BalancedPrices = options.BalancedPrices,
-            CheapRareCandy = options.CheapRareCandy, Seed = options.Seed };
+            CheapRareCandy = options.CheapRareCandy, TradeAnyPokemon = options.TradeAnyPokemon, PersistentItems = options.PersistentItems,
+            EndlessRepel = options.EndlessRepel, EndlessCandy = options.EndlessCandy, PlayerLevelCaps = options.PlayerLevelCaps, ShinyRolls = options.ShinyRolls, RememberMoves = options.RememberMoves, RenameInMenu = options.RenameInMenu, SwitchChanges = options.SwitchChanges, Seed = options.Seed };
         if (options != known)
             throw new ArgumentException("Uno de los ajustes no existe en Diamante Brillante y Perla Reluciente.", nameof(options));
         var changes = new List<Gen5Change>();
@@ -300,8 +334,63 @@ public sealed partial class BdspData
                 }
                 changes.Add(new Gen5Change("Todas las tiendas Pokémon", "Producto nuevo (10 ₽)", 0, RareCandy));
             }
+            if (options.TradeAnyPokemon && !BdspTrades.TakesAny(t))
+            {
+                BdspTrades.TakeAny(t);
+                changes.Add(new Gen5Change("Ajustes del juego", "Intercambios que aceptan cualquier Pokémon", 0, Trades));
+            }
+            if (options.PersistentItems && !t.ItemsReturn)
+            {
+                t.ItemsReturn = true;
+                changes.Add(new Gen5Change("Ajustes del juego", "Objetos equipados que vuelven tras el combate", 0, 1));
+            }
+            var had = t.Extras;
+            if (options.EndlessRepel && !had.EndlessRepel)
+            {
+                BdspOwnCode.AddRepel(t);
+                changes.Add(new Gen5Change("Todas las tiendas Pokémon", $"Objeto nuevo: {BdspOwnCode.SprayName} ({BdspOwnCode.OwnPrice} ₽)", 0, BdspOwnCode.Spray));
+            }
+            if (options.EndlessCandy && !had.EndlessCandy)
+            {
+                BdspOwnCode.AddCandy(t);
+                changes.Add(new Gen5Change("Todas las tiendas Pokémon", $"Objeto nuevo: {BdspOwnCode.JarName} ({BdspOwnCode.OwnPrice} ₽)", 0, BdspOwnCode.Jar));
+            }
+            if (options.PlayerLevelCaps is { Length: > 0 } caps && string.Join(',', BdspExtras.Caps(caps)) is var levels && levels != had.LevelCaps)
+            {
+                t.Extras = t.Extras with { LevelCaps = levels };
+                changes.Add(new Gen5Change("Ajustes del juego", "Topes de nivel de tus Pokémon: " + levels.Replace(",", ", "), 0, BdspExtras.CapCount));
+            }
+            if (options.ShinyRolls is < 0 or 1 or > BdspExtras.MostRolls)
+                throw new ArgumentException($"Las tiradas de shiny deben estar entre 2 y {BdspExtras.MostRolls}.", nameof(options));
+            if (options.ShinyRolls != 0 && had.ShinyRolls != options.ShinyRolls)
+            {
+                changes.Add(new Gen5Change("Ajustes del juego", "Tiradas para que salga un shiny", Math.Max(1, had.ShinyRolls), options.ShinyRolls));
+                t.Extras = t.Extras with { ShinyRolls = options.ShinyRolls };
+            }
+            if ((options.RememberMoves && !had.RememberMoves) || (options.RenameInMenu && !had.RenameInMenu))
+                BdspOwnCode.AddMenuRows(t);
+            if (options.RememberMoves && !had.RememberMoves)
+                changes.Add(new Gen5Change("Menú del equipo", "Recordar movimiento", 0, 1));
+            if (options.RenameInMenu && !had.RenameInMenu)
+                changes.Add(new Gen5Change("Menú del equipo", "Cambiar mote", 0, 1));
+            var added = options.SwitchChanges & ~had.Changes & ~BdspTableChanges.Found(t);
+            BdspTableChanges.Apply(t, added);
+            foreach (var change in BdspSmallChange.In(added))
+                changes.Add(new Gen5Change("Ajustes del juego", change.History, 0, 1));
+            t.Extras = t.Extras with { EndlessRepel = had.EndlessRepel || options.EndlessRepel, EndlessCandy = had.EndlessCandy || options.EndlessCandy, RememberMoves = had.RememberMoves || options.RememberMoves, RenameInMenu = had.RenameInMenu || options.RenameInMenu, Changes = had.Changes | options.SwitchChanges & ~BdspTableChanges.All };
         });
         return (next, changes);
+    }
+
+    /// <summary>The highest level of each Leader and of the League as they are now: the caps that leave nobody stronger than the next one.</summary>
+    public int[] LeaderLevels()
+    {
+        var levels = Trainers().Where(t => t.Team.Count > 0).ToDictionary(t => t.Id, t => t.Team.Max(m => m.Level));
+        int[] stages = [.. TrainerStoryProfile.Load("BDSP")!.Stages.Select(s => s.Milestones.Max(m => levels[m]))];
+        int[] caps = [.. stages.Take(BdspExtras.CapCount - 1), stages.Skip(BdspExtras.CapCount - 1).Max()];
+        for (int i = 1; i < caps.Length; i++)
+            caps[i] = Math.Max(caps[i], caps[i - 1]);
+        return caps;
     }
 
     /// <summary>The tweaks this state has and the original does not, or null; for the analysis of a mod.</summary>
@@ -313,6 +402,8 @@ public sealed partial class BdspData
         var found = new NdsTweakOptions
         {
             FastEggHatching = Every("egg_birth", 1), NoEvYields = Every("exp_value", 0), GuaranteedCatch = Every("get_rate", 255),
+            TradeAnyPokemon = TradesTakeAny, PersistentItems = ItemsReturn,
+            EndlessRepel = Extras.EndlessRepel, EndlessCandy = Extras.EndlessCandy, PlayerLevelCaps = Extras.LevelCaps is { Length: > 0 } caps ? caps : null, ShinyRolls = Extras.ShinyRolls, RememberMoves = Extras.RememberMoves, RenameInMenu = Extras.RenameInMenu, SwitchChanges = Extras.Changes | BdspTableChanges.Found(_t),
             BalancedPrices = priced.All(p => p.Key == RareCandy || items[p.Key]["price"].Int == p.Value),
             CheapRareCandy = items[RareCandy]["price"].Int == 10 && _t.Peek(M, "ShopTable")["FS"].Items.Any(r => r["ItemNo"].Int == RareCandy && r["ZoneID"].Int == -1),
         };

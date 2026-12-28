@@ -21,8 +21,8 @@ internal sealed class SwordShieldWorldEditor:IProjectEditor,IOptionTemplateProje
     private readonly ConditionalWeakTable<EditorProposal,SwordShieldGameplayPreview> _proposals=new();
     // Surprise battles (PokeFeur runtime encounters) prepared with a proposal of this page.
     private readonly ConditionalWeakTable<EditorProposal,PokeFeurPreview> _surprise=new();
-    private static readonly MoveChoice[] SurpriseVisible=new[]{"Vanilla · conservar modelos","Random · sorteo","Zone · por zona","Global · global","Descubrimiento · vanilla hasta revelar","Descubrimiento · señuelo aleatorio"}.Select((n,i)=>new MoveChoice(i,n)).ToArray();
-    private static readonly MoveChoice[] SurpriseBattle=new[]{"Vanilla","Random · sorteo","Zone · por zona","Global · global"}.Select((n,i)=>new MoveChoice(i,n)).ToArray();
+    private static readonly MoveChoice[] SurpriseVisible=new[]{"Original · conservar modelos","Aleatorio en cada encuentro","Aleatorio por zona","Aleatorio global","Descubrimiento · original hasta revelar","Descubrimiento · señuelo aleatorio"}.Select((n,i)=>new MoveChoice(i,n)).ToArray();
+    private static readonly MoveChoice[] SurpriseBattle=new[]{"Original","Aleatorio en cada encuentro","Aleatorio por zona","Aleatorio global"}.Select((n,i)=>new MoveChoice(i,n)).ToArray();
     private Dictionary<int,string> _regions=new();
     private readonly Dictionary<string,int> _regionIds=new(StringComparer.Ordinal);
     internal event Action? Changed;

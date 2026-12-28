@@ -23,7 +23,7 @@ namespace ThreeDS.Progressive;
 /// <summary>
 /// Editable Progressive Move Power table (trainers): maximum and minimum power of the damaging moves of a trainer
 /// Pokémon by its final level. Same presentation and range editing as <see cref="ProgressiveBstTable"/>, plus CSV
-/// import/export and the initial values.
+/// import/export and the initial values. Level-up moves use it too, narrower and without the lowest power, which they do not have.
 /// </summary>
 internal sealed class ProgressiveMovePowerTable : UserControl
 {
@@ -42,15 +42,15 @@ internal sealed class ProgressiveMovePowerTable : UserControl
     private readonly DataGrid _grid;
     internal event Action? Changed;
     internal int Count=>_rows.Count;
-    internal ProgressiveMovePowerTable(IEnumerable<TrainerMovePowerRange> ranges)
+    internal ProgressiveMovePowerTable(IEnumerable<TrainerMovePowerRange> ranges,bool levelUp=false)
     {
         Background=(Brush)FindResource("Panel");
         var main=new StackPanel {Margin=new Thickness(0,2,0,10)};
         Content=main;
         var heading=new DockPanel {Margin=new Thickness(0,0,0,10)};
         main.Children.Add(heading);
-        var buttons=new WrapPanel {HorizontalAlignment=System.Windows.HorizontalAlignment.Right};
-        DockPanel.SetDock(buttons,Dock.Right);heading.Children.Add(buttons);
+        var buttons=new WrapPanel {HorizontalAlignment=System.Windows.HorizontalAlignment.Left};
+        DockPanel.SetDock(buttons,Dock.Bottom);heading.Children.Add(buttons);
         buttons.Children.Add(Action("+ Añadir rango",AddRange));
         buttons.Children.Add(Action("− Quitar seleccionado",RemoveRange));
         buttons.Children.Add(Action("Importar CSV…",Import));
@@ -59,11 +59,11 @@ internal sealed class ProgressiveMovePowerTable : UserControl
         heading.Children.Add(new TextBlock
         {
             Text="Potencia de movimientos por nivel · tabla editable",FontSize=15,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,
-            Foreground=(Brush)FindResource("TextMain"),VerticalAlignment=VerticalAlignment.Center
+            Foreground=(Brush)FindResource("TextMain"),VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,0,8)
         });
         _grid=new DataGrid
         {
-            AutoGenerateColumns=false,CanUserAddRows=false,CanUserDeleteRows=false,CanUserSortColumns=false,
+            AutoGenerateColumns=false,CanUserAddRows=false,CanUserDeleteRows=false,CanUserSortColumns=false,HeadersVisibility=DataGridHeadersVisibility.Column,
             ItemsSource=_rows,RowHeight=37,MinHeight=100,MaxHeight=480,SelectionUnit=DataGridSelectionUnit.FullRow,
             Background=(Brush)FindResource("Panel"),Foreground=(Brush)FindResource("TextMain"),
             RowBackground=(Brush)FindResource("Panel"),AlternatingRowBackground=(Brush)FindResource("Surface"),
@@ -85,14 +85,17 @@ internal sealed class ProgressiveMovePowerTable : UserControl
         var rowStyle=new Style(typeof(DataGridRow));
         rowStyle.Setters.Add(new Setter(Control.ForegroundProperty,(Brush)FindResource("TextMain")));
         _grid.RowStyle=rowStyle;
-        AddColumn("Nivel desde","MinLevel");
-        AddColumn("Nivel hasta","MaxLevel");
-        AddColumn("Potencia mínima","MinPower");
-        AddColumn("Potencia máxima","MaxPower");
+        double width=levelUp?62:100;
+        AddColumn(levelUp?"Desde":"Nivel desde","MinLevel",width);
+        AddColumn(levelUp?"Hasta":"Nivel hasta","MaxLevel",width);
+        if(!levelUp)AddColumn("Potencia mínima","MinPower",width);
+        AddColumn(levelUp?"Pot. máx.":"Potencia máxima","MaxPower",width);
         main.Children.Add(_grid);
         main.Children.Add(new TextBlock
         {
-            Text="Se aplica al nivel final de cada Pokémon del entrenador, con independencia de los límites de gimnasio. "+
+            Text=levelUp?"Cada ataque respeta la potencia máxima del nivel al que se aprende. Los movimientos de estado, daño fijo y potencia variable no tienen límite. "+
+                 "Los niveles deben cubrir 1–100 sin huecos ni solapamientos."
+                :"Se aplica al nivel final de cada Pokémon del entrenador, con independencia de los límites de gimnasio. "+
                  "Multigolpe: potencia × golpes medios. Daño fijo, reflejo de daño y potencia variable usan una potencia equivalente documentada; "+
                  "los KO directos quedan excluidos. Los movimientos de estado no tienen límite. Metrónomo y los movimientos originales conservados no se filtran. "+
                  "Los niveles deben cubrir 1–100 sin huecos ni solapamientos.",
@@ -102,11 +105,11 @@ internal sealed class ProgressiveMovePowerTable : UserControl
     }
     private static Button Action(string text,Action action,bool last=false)
     {var button=new Button {Content=text,Margin=new Thickness(0,0,last?0:8,4)};button.Click+=(_,_)=>action();return button;}
-    private void AddColumn(string header,string property)=>_grid.Columns.Add(new DataGridTextColumn
+    private void AddColumn(string header,string property,double width)=>_grid.Columns.Add(new DataGridTextColumn
     {
         Header=header,Binding=new Binding(property)
         {Mode=BindingMode.TwoWay,UpdateSourceTrigger=UpdateSourceTrigger.LostFocus,ValidatesOnExceptions=true},
-        Width=new DataGridLength(1,DataGridLengthUnitType.Star),MinWidth=100
+        Width=new DataGridLength(1,DataGridLengthUnitType.Star),MinWidth=width
     });
     private void Load(IEnumerable<TrainerMovePowerRange> ranges)
     {

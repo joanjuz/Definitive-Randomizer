@@ -97,6 +97,7 @@ internal static class NdsUiChecks
             Check(machineView is not null&&machineView.MachineGrid.Items.Count==project!.Source.TmCount&&(project.Source.Tables.TutorCount>0)==(machineView.TutorGrid is not null)
                 &&machineView.MachineGrid.IsReadOnly==(project.Source.MachineTable<0),$"NdsUi_Real_MachineTutorViewAsIn3ds ({machineView?.MachineGrid.Items.Count} MT, {machineView?.TutorGrid?.Items.Count??0} tutores)");
             Capture(workspace,"nds-workspace-movelists");
+            BdspUiChecks.PowerTable(project!,Path.Combine(output,"tabla"),(ok,name)=>Check(ok,"NdsUi_Real_MovePower_"+name));
             foreach(var (route,section) in new[]{("Tutors",NdsSection.Tutors),("EggMoves",NdsSection.EggMoves)})
             {
                 Pump(workspace.NavigateAsync(route));bool available=project!.SectionProblem(section) is null;

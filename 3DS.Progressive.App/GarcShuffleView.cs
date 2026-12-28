@@ -23,7 +23,7 @@ internal sealed class GarcShuffleView : UserControl
         _service=new(project);Background=(Brush)FindResource("Bg");var root=new DockPanel{Margin=new Thickness(22)};Content=root;
         var header=new StackPanel();DockPanel.SetDock(header,Dock.Top);root.Children.Add(header);
         header.Children.Add(new TextBlock{Text="GARC Shuffler · Gen6",FontSize=24,Foreground=(Brush)FindResource("TextMain")});
-        header.Children.Add(new TextBlock{Text="Mezcla referencias a archivos simples sin alterar el contenido binario. Conserva carpetas y la lista de archivos protegidos de vanilla. Requiere guardar un backup antes de aplicar.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,8,0,12)});
+        header.Children.Add(new TextBlock{Text="Mezcla referencias a archivos simples sin alterar el contenido binario. Conserva carpetas y los archivos protegidos. Requiere guardar un backup antes de aplicar.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,8,0,12)});
         _files=new ComboBox{ItemsSource=_service.Files,SelectedIndex=0,Margin=new Thickness(0,0,0,12)};header.Children.Add(_files);_files.SelectionChanged+=(_,_)=>{_proposal=null;_apply.IsEnabled=false;};
         var buttons=new WrapPanel();header.Children.Add(buttons);_preview=new Button{Content="Generar vista previa",Margin=new Thickness(0,0,8,12)};_apply=new Button{Content="Backup y aplicar",IsEnabled=false,Margin=new Thickness(0,0,8,12)};buttons.Children.Add(_preview);buttons.Children.Add(_apply);
         _preview.Click+=async(_,_)=>await Preview();_apply.Click+=async(_,_)=>await Apply();

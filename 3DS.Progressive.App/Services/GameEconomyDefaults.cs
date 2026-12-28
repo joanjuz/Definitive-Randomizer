@@ -48,5 +48,5 @@ internal static class GameEconomyDefaults
     ];
     internal static int? TargetPrice(int id)=>id>0&&id<Prices.Length?Prices[id]:null;
     internal static string Source(int id)=>new[]{2,3,4,76,77,79,93,565,566,567,568,569,570}.Contains(id)
-        ?"UPR-ZX + Progressive":"UPR-ZX";
+        ?"Equilibrado · ajustado":"Equilibrado";
 }

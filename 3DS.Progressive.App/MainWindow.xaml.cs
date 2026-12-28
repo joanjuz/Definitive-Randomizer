@@ -1140,7 +1140,7 @@ public partial class MainWindow : Window
             return true;
         return StudioDialog.Confirm(this, "Cambios pendientes",
             "Hay cambios sin guardar. ¿Quieres descartarlos?",
-            "Si continuás, los cambios de la especie actual no se conservarán.");
+            "Si continúas, los cambios de la especie actual no se conservarán.");
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)

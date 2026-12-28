@@ -58,7 +58,7 @@ internal sealed class Gen6PersistentItemsView : UserControl
         {
             if (_service is null) return;
             _proposal = _service.Preview(new Dictionary<string, int> { ["Enable"] = enable ? 1 : 0 }, [1]);
-            _preview.Text = _proposal.Action + "\n" + (_proposal.Changes.Count == 0 ? (_proposal.Files.Any(f=>f.Changed)?"El patrón ARM ya tiene el estado solicitado; se actualizará la integridad acreditada.":"El archivo ya está en el estado solicitado. No hay cambios pendientes.") :
+            _preview.Text = _proposal.Action + "\n" + (_proposal.Changes.Count == 0 ? (_proposal.Files.Any(f=>f.Changed)?"El código ya está en el estado solicitado; solo se actualizarán sus datos de integridad.":"El archivo ya está en el estado solicitado. No hay cambios pendientes.") :
                 string.Join("\n", _proposal.Changes.Select(c => c.Field + ": " + c.Before + " → " + c.After))) +
                 "\nSHA-256 original: " + _proposal.Parameters["SourceSHA256"] + "\nSHA-256 propuesto: " + _proposal.Parameters["ResultSHA256"]+
                 "\nArchivos de la propuesta:\n"+string.Join("\n",_proposal.Files.Where(f=>f.Changed).Select(f=>System.IO.Path.GetFileName(f.Path)));

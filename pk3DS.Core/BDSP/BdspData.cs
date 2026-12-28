@@ -43,17 +43,29 @@ public sealed partial class BdspData
         var changes = new List<(int, uint)>();
         if (RoamersChange)
             changes.AddRange(BdspRoamers.Changes(Project.Game, _t.Roamers));
-        if (StartersChange)
+        if (StarterPictures)
         {
             var starters = Starters();
             var models = _t.Peek(M, "PokemonInfo")["Catalog"].Items;
             changes.AddRange(BdspStarterView.Changes(Project.Game, starters, [.. starters.Select(s => BdspStarterView.Scale(s, models.First(m => m["MonsNo"].Int == s)["StatusScale"].Float))]));
         }
+        if (TradesTakeAny)
+            changes.AddRange(BdspTrades.Changes(Project.Game));
+        if (ItemsReturn)
+            changes.AddRange(BdspHeldItems.Changes(Project.Game));
+        changes.AddRange(BdspOwnCode.Changes(Project.Game, Extras));
         return BdspCodePatch.Write(changes);
     }
     /// <summary>What the patch is for: the pair that flees around the region, and the picture of each starter.</summary>
     public bool RoamersChange => !_t.Roamers.SequenceEqual(BdspRoamers.Original);
+    public bool StarterPictures => BdspStarterView.Written && StartersChange;
     public bool StartersChange => !Starters().SequenceEqual(BdspStarterView.Original);
+    /// <summary>The in-game trades take any Pokémon, which the patch also needs to allow.</summary>
+    public bool TradesTakeAny => BdspTrades.TakesAny(_t);
+    /// <summary>Held items come back after a battle; only the patch has it.</summary>
+    public bool ItemsReturn => _t.ItemsReturn;
+    /// <summary>The repellent, the caps, the shiny rolls and the menu of the team.</summary>
+    public BdspExtras Extras => _t.Extras;
     /// <summary>Tables of a file that are not the same in both states.</summary>
     public IReadOnlyList<string> Different(BdspData other, string file) => _t.Different(other._t, file);
 
@@ -77,7 +89,9 @@ public sealed partial class BdspData
 
     public IReadOnlyList<string> SpeciesNames => _lists.Species;
     public IReadOnlyList<string> MoveNames => _lists.Moves;
-    public IReadOnlyList<string> ItemNames => _lists.Items;
+    public IReadOnlyList<string> ItemNames => !_t.Extras.EndlessCandy && !_t.Extras.EndlessRepel ? _lists.Items
+        : _withOwn ??= [.. _lists.Items.Select((n, i) => i == BdspOwnCode.Jar && _t.Extras.EndlessCandy ? BdspOwnCode.JarName : i == BdspOwnCode.Spray && _t.Extras.EndlessRepel ? BdspOwnCode.SprayName : n)];
+    private string[]? _withOwn;
     public IReadOnlyList<string> TypeNames => _lists.Types;
     public IReadOnlyList<string> AbilityNames => _lists.Abilities;
 
@@ -89,7 +103,7 @@ public sealed partial class BdspData
 
     internal bool Usable(int move) => _lists.Usable.Contains(move);
     /// <summary>Items the game itself lays on the ground, hides or sells, and the ones a Pokémon can hold in it: they all work.</summary>
-    internal bool Works(int item) => _lists.Given.Contains(item) || NdsTrainerTools.HeldItemIds.Contains(item);
+    internal bool Works(int item) => item is not (BdspOwnCode.Jar or BdspOwnCode.Spray) && (_lists.Given.Contains(item) || NdsTrainerTools.HeldItemIds.Contains(item));
     internal int Pocket(int item) => _lists.Pocket(item);
     internal int Price(int item) => item > 0 && item < _t.Peek(P, "ItemTable")["Item"].Count ? _t.Peek(P, "ItemTable")["Item"][item]["price"].Int : 0;
 

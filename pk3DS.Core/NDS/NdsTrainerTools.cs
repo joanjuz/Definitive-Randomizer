@@ -817,11 +817,11 @@ public static partial class NdsTrainerTools
         {
             if (Find(data.OriginalArm9(), fix) >= 0)
                 return false; // already patched by an earlier operation
-            throw new InvalidDataException("No se encontró en el ARM9 el código de combates dobles de UPR-ZX.");
+            throw new InvalidDataException("No se encontró en el programa del juego el código de los combates dobles.");
         }
         int[] at = prefixes.Select(At).ToArray();
         if (at.Any(i => i < 0))
-            throw new InvalidDataException("No se encontró en el ARM9 el código de combates dobles de UPR-ZX.");
+            throw new InvalidDataException("No se encontró en el programa del juego el código de los combates dobles.");
         code[fixAt] = 0xE0;
         BinaryPrimitives.WriteUInt16LittleEndian(code.AsSpan(at[0]), 0xBD08);
         code[at[1]] = 2;
@@ -850,11 +850,11 @@ public static partial class NdsTrainerTools
         {
             if (Find(data.OriginalFieldOverlay(), textBox) >= 0)
                 return false; // already patched by an earlier operation
-            throw new InvalidDataException("No se encontró en el overlay de campo el código de combates dobles de UPR-ZX.");
+            throw new InvalidDataException("No se encontró en el programa del juego el código de los combates dobles.");
         }
         int limitAt = Find(overlay, limit), pointerAt = Find(overlay, pointer);
         if (limitAt < 0 || pointerAt < 0)
-            throw new InvalidDataException("No se encontró en el overlay de campo el código de combates dobles de UPR-ZX.");
+            throw new InvalidDataException("No se encontró en el programa del juego el código de los combates dobles.");
         // Text boxes of the first trainer of a pair use the single-trainer values.
         int o = box + 8;
         overlay[o - 2] = 0;

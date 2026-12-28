@@ -246,7 +246,7 @@ internal sealed class GameRomRebuildService(GameProjectSession project, ExeFsBui
         using var legacyProgress=CreateLegacyProgressBar();
         if(!CTRUtil.BuildROM(true,"Nintendo",exefs,romfs,exheader,exh.GetSerial(),path,trimmed,
                 PB_Show:legacyProgress))
-            throw new IOException("El motor original CTRUtil no completó la ROM.");
+            throw new IOException("No se pudo completar la ROM.");
         UiProgress.Count("ROM .3DS empaquetada",3,4);
         return path;
     }

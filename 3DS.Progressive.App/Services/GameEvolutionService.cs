@@ -45,8 +45,8 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
     public override IReadOnlyList<EditorGroup> RandomOptions=>Options;
     /// <summary>The evolution options, shared with the Sword/Shield editor (SWSH-003) so both look and behave the same.</summary>
     internal static IReadOnlyList<EditorGroup> Options=>[new("Operación",[
-        F("Operation","Motor de evoluciones",0,0,3,[new(0,"Ajustes personalizados"),new(1,"Randomizador original"),new(2,"Evolucionar en cada nivel · original"),new(3,"Eliminar intercambios · original")])]),
-        new("Filtros del motor original",[
+        F("Operation","Tipo de cambio",0,0,3,[new(0,"Ajustes personalizados"),new(1,"Randomizar con filtros"),new(2,"Evolucionar en cada nivel"),new(3,"Eliminar intercambios")])]),
+        new("Filtros",[
         F("OriginalBST","Especies con BST similar",0,0,1),F("Experience","Mismo crecimiento de experiencia",0,0,1),
         F("Type","Compartir tipo con especie previa",0,0,1),F("Legends","Permitir legendarios",1,0,1),F("Events","Permitir míticos",1,0,1)]),
         new("Ajustes personalizados",[

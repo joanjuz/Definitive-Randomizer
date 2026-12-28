@@ -57,8 +57,8 @@ internal sealed class NdsMachineTutorView : UserControl
 
         var root=new DockPanel{Margin=new Thickness(18)};Content=root;
         var header=new StackPanel{Margin=new Thickness(0,0,0,12)};DockPanel.SetDock(header,Dock.Top);root.Children.Add(header);
-        header.Children.Add(new TextBlock{Text="MT y tutores",FontSize=22,FontWeight=FontWeights.SemiBold});
-        var intro=new TextBlock{Text="Tablas reales del proyecto. Cada guardado se acumula y se escribe al exportar la ROM.",Margin=new Thickness(0,4,0,0),TextWrapping=TextWrapping.Wrap};
+        header.Children.Add(new TextBlock{Text=_tutors.Count>0?"MT y tutores":"MT",FontSize=22,FontWeight=FontWeights.SemiBold});
+        var intro=new TextBlock{Text=(_tutors.Count>0?"Movimiento que enseña cada MT y cada tutor.":"Movimiento que enseña cada MT.")+" Los cambios se acumulan y se escriben al exportar.",Margin=new Thickness(0,4,0,0),TextWrapping=TextWrapping.Wrap};
         intro.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");header.Children.Add(intro);
         DockPanel.SetDock(_status,Dock.Bottom);_status.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");root.Children.Add(_status);
         var tabs=new TabControl();root.Children.Add(tabs);

@@ -46,7 +46,7 @@ internal sealed class GameTextView : UserControl
     private int _id=-1;
     internal bool HasPendingChanges=>_dirty;
     internal bool ConfirmLeave()=>!_searching&&(!_dirty||StudioDialog.Confirm(Window.GetWindow(this),
-        "Cambios de texto pendientes","Hay líneas editadas sin guardar.","Si continuás, se descartarán."));
+        "Cambios de texto pendientes","Hay líneas editadas sin guardar.","Si continúas, se descartarán."));
     internal GameTextView(GameProjectSession project,bool story=false)
     {
         _service=new(project,story);Background=(Brush)FindResource("Bg");
