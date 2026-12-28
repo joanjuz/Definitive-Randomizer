@@ -28,13 +28,13 @@ internal sealed class Gen6NatureMintView : UserControl
         Content=new ScrollViewer{Content=root,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
         root.Children.Add(new TextBlock{Text="Mentas Gen6 · Pokémon X/Y",FontSize=23,FontWeight=FontWeights.SemiBold,Foreground=(Brush)FindResource("TextMain"),TextWrapping=TextWrapping.Wrap});
         root.Children.Add(new TextBlock{Text="21 mentas consumibles que cambian la naturaleza real y recalculan las estadísticas. Compatible con datos ya randomizados cuando el código nativo del parche permanece reconocido. X está aceptado; esta preview permite comprobar Y manualmente.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,10,0,12)});
-        root.Children.Add(new TextBlock{Text="Instalar no randomiza ni reparte objetos. Los iconos son una operación independiente. Cada operación se guarda en Historial y se deshace en orden inverso. Rebuild debe generar una ROM nueva; utiliza una copia de tu guardado.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,0,0,12)});
+        root.Children.Add(new TextBlock{Text="Instalar no randomiza ni reparte objetos. Los iconos son una operación independiente. Cada operación se guarda en Historial y se deshace en orden inverso. Reconstruir ROM debe generar una ROM nueva; utiliza una copia de tu guardado.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,0,0,12)});
         var buttons=new WrapPanel();root.Children.Add(buttons);
         _inspect=Add("Comprobar y preparar",()=>_ = InspectAsync());
         _install=Add("Instalar las 21 mentas",()=>_ = InstallAsync());
         _installIcons=Add("Instalar iconos corregidos",()=>_ = IconsAsync());
         _shops=Add("Añadir las 21 mentas a tiendas",()=>_ = ShopsAsync());
-        Add("Abrir Historial",()=>navigate("History"));Add("Abrir Rebuild",()=>navigate("Rebuild"));
+        Add("Abrir Historial",()=>navigate("History"));Add("Abrir Reconstruir ROM",()=>navigate("Rebuild"));
         root.Children.Add(new TextBlock{Text="Iconos: descarga local de PokéAPI; © The Pokémon Company. Se verifican sus huellas antes de convertirlos al formato de X/Y.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,8,0,8)});
         _report=new TextBlock{Text="Pulsa Comprobar y preparar para leer el estado y los archivos afectados.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextMain"),Margin=new Thickness(0,12,0,0)};root.Children.Add(_report);
         SetBusy(false);

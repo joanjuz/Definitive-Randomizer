@@ -14,11 +14,13 @@ public partial class RecordEditorView
     // Reparent the actual validated editor controls: no duplicate values, handlers or save path.
     private void BuildRecordTable(StackPanel host,IReadOnlyList<EditorGroup> groups,Dictionary<string,FrameworkElement> controls)
     {
+        // A single list of products (the shops of Nintendo DS and Brilliant Diamond): one per row, as in the other games, instead of one per column.
+        if(groups.Count==1&&groups[0].Name=="Productos")groups=[..groups[0].Fields.Select(f=>new EditorGroup(f.Label,[f with{Label="Objeto"}]))];
         var grid=new DataGrid {Name="RecordTable",AutoGenerateColumns=false,CanUserAddRows=false,CanUserDeleteRows=false,FrozenColumnCount=1,EnableRowVirtualization=true,EnableColumnVirtualization=true,MinHeight=220,MaxHeight=560,RowHeight=double.NaN,HeadersVisibility=DataGridHeadersVisibility.Column};
-        ActiveRecordTable=grid;DarkGridTheme.Apply(grid);AutomationProperties.SetName(grid,Editor.Title+" · tabla editable");
+        ActiveRecordTable=grid;DarkGridTheme.Apply(grid);AutomationProperties.SetName(grid,ShownTitle(Editor.Title)+" · tabla editable");
         var rows=new List<Dictionary<string,object>>();
         var labels=groups.SelectMany(g=>g.Fields).Select(f=>f.Label).Distinct().ToArray();
-        grid.Columns.Add(new DataGridTextColumn {Header="Ranura",Binding=new Binding("[Ranura]"),IsReadOnly=true,Width=80,MinWidth=80});
+        grid.Columns.Add(new DataGridTextColumn {Header="Ranura",Binding=new Binding("[Ranura]"),IsReadOnly=true,Width=groups.Any(g=>g.Name.Length>8)?110:80,MinWidth=80});
         for(int i=0;i<labels.Length;i++)
         {
             var factory=new FrameworkElementFactory(typeof(ContentControl));factory.SetBinding(ContentControl.ContentProperty,new Binding("[C"+i+"]"));
@@ -82,7 +84,7 @@ public partial class RecordEditorView
         void SelectVisible(bool enabled){foreach(var row in view.Cast<Dictionary<string,object>>()){string key="Rule."+row["Id"]+(caps?".CapUse":".MoveUse");if(_options.TryGetValue(key,out var control)&&control is System.Windows.Controls.CheckBox check)check.IsChecked=enabled;}}
         var select=new System.Windows.Controls.Button {Content="Seleccionar visibles",Margin=new Thickness(12,0,0,0)};var deselect=new System.Windows.Controls.Button {Content="Deseleccionar visibles",Margin=new Thickness(8,0,0,0)};select.Click+=(_,_)=>SelectVisible(true);deselect.Click+=(_,_)=>SelectVisible(false);filters.Children.Add(select);filters.Children.Add(deselect);
         important.Checked+=(_,_)=>view.Refresh();important.Unchecked+=(_,_)=>view.Refresh();bosses.Checked+=(_,_)=>view.Refresh();bosses.Unchecked+=(_,_)=>view.Refresh();root.Children.Add(grid);
-        var heading=new TextBlock {Text=caps?"Tabla de Level Caps":"Tabla de Trainer Move Rules",FontSize=22,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,12)};DockPanel.SetDock(heading,Dock.Top);root.Children.Insert(0,heading);
+        var heading=new TextBlock {Text=caps?"Tabla de Level Caps":"Tabla de reglas de movimientos",FontSize=22,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,12)};DockPanel.SetDock(heading,Dock.Top);root.Children.Insert(0,heading);
         var surface=new Border {Child=root};surface.SetResourceReference(Border.BackgroundProperty,"Bg");TrainerRulesHost.Content=surface;TrainerRulesHost.Visibility=Visibility.Visible;
     }
 }

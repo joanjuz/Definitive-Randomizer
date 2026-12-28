@@ -34,8 +34,8 @@ internal static class VisualAudit
     private static readonly string[] Hubs=["MechanicsButton","PokemonToolsButton","RomToolsButton","AutomationButton","ConfigurationButton"];
 
     // Tables and windows opened from a button inside a section: (section, button text).
-    private static readonly (string Section,string Button)[] SubViews=[("StaticEncountersButton","Totem Level Caps"),
-        ("StaticEncountersButton","Totem BST"),("TrainersButton","Tabla de Level Caps"),("TrainersButton","Tabla de Trainer Move Rules"),("ItemsButton","Tabla de precios · Fix Economy"),
+    private static readonly (string Section,string Button)[] SubViews=[("StaticEncountersButton","Niveles de los Pokémon dominantes"),
+        ("StaticEncountersButton","Fuerza de los Pokémon dominantes por BST"),("TrainersButton","Tabla de Level Caps"),("TrainersButton","Tabla de reglas de movimientos"),("ItemsButton","Tabla de precios · Fix Economy"),
         ("MartsButton","Lista blanca de compra única…")];
 
     private sealed class AuditRun(string output,MainWindow main)
@@ -381,7 +381,7 @@ internal static class VisualAudit
                 if(route=="Learnsets")PowerTable(run,workspace,workspace,label);
                 // The trainer rule tables open over the record editor, as in 3DS.
                 if(route=="Trainers")
-                    foreach(string text in new[]{"Tabla de Level Caps","Tabla de Trainer Move Rules"})
+                    foreach(string text in new[]{"Tabla de Level Caps","Tabla de reglas de movimientos"})
                     {
                         ExpandInspector(run,workspace);
                         var editor=Visual(workspace).OfType<RecordEditorView>().FirstOrDefault();

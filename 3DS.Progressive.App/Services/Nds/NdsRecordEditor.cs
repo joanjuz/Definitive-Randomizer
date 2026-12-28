@@ -93,7 +93,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             return;
         _cells = UsesTrainerLayout ? _project.ReadTrainerFields() : _project.Read(_section);
         _revision = _project.Revision;
-        Entries = _cells.GroupBy(c => c.Entry).Select(g => new RecordEntry(g.Key, g.First().EntryName)).ToArray();
+        Entries = _cells.GroupBy(c => c.Entry).Select(g => new RecordEntry(g.Key, _project.EntryLabel(_section, g.Key, g.First().EntryName))).ToArray();
     }
 
     private IReadOnlyList<MoveChoice>? Choices(NdsCell cell) => cell.Kind switch

@@ -52,6 +52,8 @@ internal abstract class NdsSession : IDisposable
     internal abstract NdsDataSource Source { get; }
 
     internal abstract IReadOnlyList<NdsCell> Read(NdsSection section);
+    /// <summary>How the editor lists an entry whose own name is only a number, with the place of the game where it is. The keys and the recipes keep the number.</summary>
+    internal virtual string EntryLabel(NdsSection section, int entry, string name) => name;
     internal abstract IReadOnlyList<NdsCell> ReadTrainerFields();
     internal abstract IReadOnlyList<NdsLearnsetMove> ReadLearnset(int species);
     internal abstract IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> ReadAllLearnsets();
@@ -204,7 +206,7 @@ internal abstract class NdsSession : IDisposable
     {
         NdsSection.Pokemon => "Pokémon",
         NdsSection.Moves => "Movimientos",
-        NdsSection.Learnsets => "Level Up",
+        NdsSection.Learnsets => "Movimientos por nivel",
         NdsSection.Evolutions => "Evoluciones",
         // The species tables are named after what they hold, so they read apart from «MT y tutores» (the move lists) in the sidebar.
         NdsSection.Machines => "Compatibilidad MT/MO",

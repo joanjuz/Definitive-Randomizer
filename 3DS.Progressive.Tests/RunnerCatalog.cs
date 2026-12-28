@@ -397,6 +397,7 @@ internal static class RunnerCatalog
         new("--xy-recipe-probe","exactamente 5",RunnerCategory.Real,false),
         new("--xy-rom-check","exactamente 4",RunnerCategory.Real,false),
         new("--trainer-dump","exactamente 2",RunnerCategory.Real,false),
+        new("--place-names","<ROM DS o extracción de Espada/Escudo o BDSP>",RunnerCategory.Real,false),
         new("--xy-integration-probe","2 o más",RunnerCategory.Real,false),
         new("--template-load-probe","exactamente 3",RunnerCategory.Real,false),
         new("--read-field6","1 o más",RunnerCategory.Real,false),

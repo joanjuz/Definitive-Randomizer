@@ -5,8 +5,8 @@ using ThreeDS.Progressive.Models;
 namespace ThreeDS.Progressive.Services.Switch;
 internal sealed class SwordShieldWorldEditor:IProjectEditor,IOptionTemplateProjectEditor,IOptionTemplatePresentation,IWildEditorPresentation
 {
-    public string ImportOptionsLabel=>"Cargar template de "+Title.ToLowerInvariant();
-    public string ExportOptionsLabel=>"Exportar template de "+Title.ToLowerInvariant();
+    public string ImportOptionsLabel=>"Cargar template de "+RecordEditorView.InSentence(RecordEditorView.ShownTitle(Title));
+    public string ExportOptionsLabel=>"Exportar template de "+RecordEditorView.InSentence(RecordEditorView.ShownTitle(Title));
     private readonly SwordShieldProject _project;
     private readonly SwordShieldOptionsStore _optionStore;
     public void ImportOptions(string path)=>_optionStore.Import(path,RandomOptions);
@@ -26,7 +26,7 @@ internal sealed class SwordShieldWorldEditor:IProjectEditor,IOptionTemplateProje
     private Dictionary<int,string> _regions=new();
     private readonly Dictionary<string,int> _regionIds=new(StringComparer.Ordinal);
     internal event Action? Changed;
-    public string Title=>_items?"Field Items":"Encuentros";
+    public string Title=>_items?"Objetos del mapa":"Encuentros";
     public bool UsesWildLayout=>!_items;
     internal string? FieldTmUnavailable {get;private set;}
     public IReadOnlyList<RecordEntry> Entries{get;private set;}=Array.Empty<RecordEntry>();
@@ -45,14 +45,16 @@ internal sealed class SwordShieldWorldEditor:IProjectEditor,IOptionTemplateProje
     }
     private string RegionLabel(string region)
     {
-        if(_items)return "Área "+region;var parts=region.Split('/');return parts.Length==3?(parts[0].StartsWith("encount_symbol_",StringComparison.Ordinal)?"Visibles":"Ocultos")+" · zona "+int.Parse(parts[1]).ToString("000")+" · clima "+parts[2]:region;
+        if(_items)return _project.Places?.Area(region) is string places?places+" · "+region:"Área "+region;
+        if(_project.Places?.Encounters(region) is string label)return label;
+        var parts=region.Split('/');return parts.Length==3?(parts[0].StartsWith("encount_symbol_",StringComparison.Ordinal)?"Visibles":"Ocultos")+" · zona "+int.Parse(parts[1]).ToString("000")+" · clima "+parts[2]:region;
     }
     private IReadOnlyList<MoveChoice>? Choices(SwordShieldWorldCell c)=>c.Field=="Especie"?_project.Entries.Where(e=>e.Form==0).Select(e=>new MoveChoice(e.Species,e.Name)).ToArray():c.Field=="Objeto"?(_itemChoices??=_project.WorldItemIds().Select(i=>new MoveChoice(i,_project.ItemName(i))).ToArray()):null;
     private string UiKey(SwordShieldWorldCell cell)=>_items?cell.Key:cell.Group.StartsWith("Pokémon ",StringComparison.Ordinal)?"S"+cell.Group.Split(' ').Last()+"."+(cell.Field=="Especie"?"Species":cell.Field=="Forma"?"Form":"Rate"):cell.Key;
     public IReadOnlyList<EditorGroup> Read(int id)
     {
         if(_revision!=_project.RevisionHash)Refresh();if(!_regions.TryGetValue(id,out var region))throw new ArgumentException("Área desconocida.");
-        return _cells.Where(c=>c.Region==region).GroupBy(c=>_items?c.Group:c.Group=="Niveles"?"Niveles":"Encuentros").Select(g=>new EditorGroup(g.Key,g.Select(c=>new EditorField(UiKey(c),!_items&&c.Group!="Niveles"?c.Group+" · "+c.Field:c.Field,c.Value,c.Min,c.Max,Choices(c))).ToArray())).ToArray();
+        return _cells.Where(c=>c.Region==region).GroupBy(c=>_items?c.Group:c.Group=="Niveles"?"Niveles":"Encuentros").Select(g=>new EditorGroup(_items?_project.Places?.Group(region,g.Key)??g.Key:g.Key,g.Select(c=>new EditorField(UiKey(c),!_items&&c.Group!="Niveles"?c.Group+" · "+c.Field:c.Field,c.Value,c.Min,c.Max,Choices(c))).ToArray())).ToArray();
     }
     public void Save(int id,IReadOnlyDictionary<string,int> values)
     {

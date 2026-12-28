@@ -85,6 +85,28 @@ internal sealed partial class NdsProject : NdsSession
     private Gen5Data Gen5View => _gen5View ??= _gen5!.WithDraft(new Dictionary<string, byte[]>(_files), new Dictionary<int, byte[]>(_overlays));
     private Gen4Data Gen4View => _gen4View ??= _gen4!.WithDraft(new Dictionary<string, byte[]>(_files), new Dictionary<int, byte[]>(_overlays), _arm9);
 
+    /// <summary>The names of the places of the ROM, in its language.</summary>
+    internal IReadOnlyList<string> LocationTexts() => EventProfile switch { Gen4EventProfile p when _gen4 is not null => _gen4.Text(p.LocationNamesText), Gen5MapProfile p when _gen5 is not null => _gen5.Text(p.LocationNamesText), _ => [] };
+    private NdsPlaces? _places;
+    private NdsPlaces Places => _places ??= _gen4 is not null ? NdsPlaces.Read(_rom, _gen4) : NdsPlaces.Read(_rom, _gen5!);
+    private static readonly string[] Seasons = ["primavera", "verano", "otoño", "invierno"];
+    internal override string EntryLabel(NdsSection section, int entry, string name)
+    {
+        switch (section)
+        {
+            case NdsSection.Encounters:
+                int file = _gen4 is not null ? entry : entry / 4;
+                string text = Places.Encounter(file) is string place ? $"{place} · zona {file:000}" : $"Zona {file:000} · sin lugar en el mapa";
+                return _gen4 is not null ? text : text + " · " + Seasons[entry % 4];
+            case NdsSection.FieldItems:
+                return Places.FieldItem(entry) is string at ? at + " · " + char.ToLowerInvariant(name[0]) + name[1..] : name + " · sin lugar en el mapa";
+            case NdsSection.Shops:
+                return NdsShopNames.For(GameCode, entry, LocationTexts()) is string shop ? shop + (name.EndsWith(" · fija", StringComparison.Ordinal) ? " · fija" : "") : name;
+            default:
+                return name;
+        }
+    }
+
     internal override IReadOnlyList<NdsCell> Read(NdsSection section) => _gen4 is not null ? NdsCells.Read(Gen4View, section) : NdsCells.Read(Gen5View, section);
 
     /// <summary>Level-up moves of one species with every applied change, any length.</summary>

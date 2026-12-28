@@ -36,8 +36,8 @@ internal static class Tm6CompatibilityChecks
                 IEnumerable<System.Windows.DependencyObject> Tree(System.Windows.DependencyObject node)
                 {yield return node;foreach(var child in System.Windows.LogicalTreeHelper.GetChildren(node).OfType<System.Windows.DependencyObject>())foreach(var descendant in Tree(child))yield return descendant;}
                 var flags=Tree(view!).OfType<System.Windows.Controls.CheckBox>().ToArray();
-                check(flags.Any(flag=>flag.Content?.ToString()?.StartsWith("MT/MO Sanity")==true)&&flags.Any(flag=>flag.Content?.ToString()?.StartsWith("Follow Evolutions")==true),version+" WPF Gen6 exposes both machine compatibility operations");
-                foreach(var flag in flags.Where(flag=>flag.Content?.ToString()?.StartsWith("MT/MO Sanity")==true||flag.Content?.ToString()?.StartsWith("Follow Evolutions")==true))flag.IsChecked=true;
+                check(flags.Any(flag=>flag.Content?.ToString()?.StartsWith("Compatibilidad garantizada")==true)&&flags.Any(flag=>flag.Content?.ToString()?.StartsWith("Las evoluciones heredan")==true),version+" WPF Gen6 exposes both machine compatibility operations");
+                foreach(var flag in flags.Where(flag=>flag.Content?.ToString()?.StartsWith("Compatibilidad garantizada")==true||flag.Content?.ToString()?.StartsWith("Las evoluciones heredan")==true))flag.IsChecked=true;
                 ((System.Windows.Controls.Button)main.FindName("GlobalTemplateButton")).RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                 var doc=GlobalTemplateDocument.Empty(f.Game.Version.ToString(),6);
                 typeof(ThreeDS.Progressive.MainWindow).GetMethod("CaptureGlobalOptions",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(main,new object[]{doc});

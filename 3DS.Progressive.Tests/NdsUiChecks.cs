@@ -20,7 +20,7 @@ internal static class NdsUiChecks
         entry!.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));check(opened,"NdsUi_HomeOpenUsesTheUniversalFlow");
 
         var owner=new Window();var workspace=new NdsWorkspaceView(owner);
-        string[] sections=["Inicio","Pokémon","Movimientos","Level Up","Evoluciones","MT y tutores","Compatibilidad MT/MO","Compatibilidad de tutores","Entrenadores","Encuentros","Iniciales","Estáticos y regalos","Intercambios","Objetos del mapa","Tiendas","Mecánicas","Global Template y Batch","Historial de cambios"];
+        string[] sections=["Inicio","Pokémon","Movimientos","Movimientos por nivel","Evoluciones","MT y tutores","Compatibilidad MT/MO","Compatibilidad de tutores","Entrenadores","Encuentros","Iniciales","Estáticos y regalos","Intercambios","Objetos del mapa","Tiendas","Mecánicas","Global Template y Batch","Historial de cambios"];
         check(sections.All(s=>Buttons(workspace).Any(b=>AutomationProperties.GetName(b)=="Sección DS · "+s))&&workspace.Project is null&&workspace.CurrentRoute=="Home","NdsUi_WorkspaceShowsTheSidebarSectionsWithoutARom");
         Pump(workspace.NavigateAsync("Trainers"));
         check(workspace.CurrentRoute=="Home","NdsUi_SectionsNeedAnOpenRom");

@@ -120,8 +120,8 @@ internal static class SwitchEditorParityChecks
         try
         {
             var editor=new SwordShieldRecordEditor(SwordShieldProject.Open(SwordShieldChecks.Fixture(temp,"Espada")),SwordShieldDataSection.Machines);
-            check(editor.RandomOptions.Select(g=>g.Name+":"+string.Join(",",g.Fields.Select(f=>f.Label))).SequenceEqual(["Compatibilidad de MT:TM Sanity · movimientos aprendidos por nivel,TM Follow Evolutions · heredar compatibilidad",
-                "Compatibilidad de tutores:Tutor Sanity · compatibilidad por nivel,Follow Evolutions · heredar compatibilidad","Randomizar compatibilidad:Randomizar compatibilidad,Probabilidad (%)"]),"SwshMachines_EditorShowsThe3dsCards");
+            check(editor.RandomOptions.Select(g=>g.Name+":"+string.Join(",",g.Fields.Select(f=>f.Label))).SequenceEqual(["Compatibilidad de MT:Compatibilidad garantizada · movimientos aprendidos por nivel,Las evoluciones heredan la compatibilidad",
+                "Compatibilidad de tutores:Compatibilidad garantizada · movimientos aprendidos por nivel,Follow Evolutions · heredar compatibilidad","Randomizar compatibilidad:Randomizar compatibilidad,Probabilidad (%)"]),"SwshMachines_EditorShowsThe3dsCards");
             var options=EditorValues.Flatten(editor.RandomOptions);
             check(editor.Preview(options,editor.Entries.Select(e=>e.Id).ToArray()).Changes.Count==0,"SwshMachines_NothingCheckedChangesNothing");
         }

@@ -432,7 +432,16 @@ public sealed partial class BdspData
     // ---- where each value is ------------------------------------------------------------------------------------------------------------
     /// <summary>Different in-game trades; the table repeats them once per language.</summary>
     private const int Trades = 4;
+    private IReadOnlyList<string>? _itemPlaces;
+    /// <summary>The place of each item of the field, in the order of the editor; empty when no map has it.</summary>
+    public IReadOnlyList<string> FieldItemPlaces() { lock (_read) return _itemPlaces ??= BdspData.FieldItemPlaces(_t, _lists.Zone); }
     private const string PointShop = "Puntos de batalla";
+    // The place of the scripts that open each one; the others are opened by a script shared by several places.
+    private static string SpecialShop(int id) => "Tienda especial " + id + id switch
+    {
+        0 => " · miel", 1 => " · Pueblo Caelestis", 2 => " · Ciudad Vetusta, herboristería", 3 => " · Rocavelo, 1.ª planta, pociones", 4 => " · Rocavelo, 1.ª planta, Poké Balls", 5 => " · Rocavelo, 2.ª planta, objetos X",
+        6 => " · Rocavelo, 2.ª planta, vitaminas", 7 => " · Rocavelo, 3.ª planta, MT 1", 8 => " · Rocavelo, 3.ª planta, MT 2", 9 or 10 => " · Poké Ball", 11 => " · bebidas", 12 => " · Leche Mu-mu", _ => "",
+    };
 
     private IEnumerable<Location> Locate(NdsSection section, Func<string, string, UnityValue> table, Func<string, string, UnityValue[]> copies, int[] roamers)
     {
@@ -471,7 +480,7 @@ public sealed partial class BdspData
                 for (int z = 0; z < zones.Count; z++)
                 {
                     int id = zones[z]["zoneID"].Int;
-                    string name = _lists.Zone(id) is var plain && repeated.Contains(plain) ? $"{plain} · zona {id}" : plain;
+                    string name = id < 0 ? "Sin zona · tabla " + z : _lists.Zone(id) is var plain && repeated.Contains(plain) ? $"{plain} · zona {id}" : plain;
                     for (int type = 0; type < Fields.Length; type++)
                     {
                         var list = zones[z][Fields[type]].Items;
@@ -534,7 +543,7 @@ public sealed partial class BdspData
             {
                 var shop = table(M, "ShopTable");
                 int entry = 0;
-                foreach (var (list, field, name) in new (string, string, Func<int, string>)[] { ("FS", "ZoneID", z => z < 0 ? "Todas las tiendas Pokémon" : "Mostrador de " + _lists.Zone(z)), ("FixedShop", "ShopID", s => "Tienda especial " + s), ("BPShop", "NPCID", s => $"{PointShop} · mostrador {s + 1}") })
+                foreach (var (list, field, name) in new (string, string, Func<int, string>)[] { ("FS", "ZoneID", z => z < 0 ? "Todas las tiendas Pokémon" : "Mostrador de " + _lists.Zone(z)), ("FixedShop", "ShopID", SpecialShop), ("BPShop", "NPCID", s => $"{PointShop} · mostrador {s + 1}") })
                     foreach (var counter in shop[list].Items.GroupBy(r => r[field].Int))
                     {
                         int i = 0;

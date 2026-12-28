@@ -72,7 +72,7 @@ internal sealed class TemplateStudioView : UserControl
         top.Children.Add(new TextBlock{Text="Templates · crear y personalizar",Style=(Style)FindResource("PageHeading"),Foreground=(Brush)FindResource("TextMain")});
         _help.Foreground=(Brush)FindResource("TextSoft");_help.TextWrapping=TextWrapping.Wrap;_help.Margin=new Thickness(0,8,0,12);top.Children.Add(_help);
         var bar=new WrapPanel();top.Children.Add(bar);
-        _kind=new ComboBox{IsEditable=false,ItemsSource=new[]{new TemplateChoice("Moves","Movimientos"),new("Evolutions","Evoluciones"),new("Stats","Estadísticas Pokémon"),new("FieldItems","Field Items"),new("Shops","Tiendas")},DisplayMemberPath="Label",SelectedValuePath="Value",SelectedValue="Moves",Width=230,Margin=new Thickness(0,0,8,10)};bar.Children.Add(_kind);
+        _kind=new ComboBox{IsEditable=false,ItemsSource=new[]{new TemplateChoice("Moves","Movimientos"),new("Evolutions","Evoluciones"),new("Stats","Estadísticas Pokémon"),new("FieldItems","Objetos del mapa"),new("Shops","Tiendas")},DisplayMemberPath="Label",SelectedValuePath="Value",SelectedValue="Moves",Width=230,Margin=new Thickness(0,0,8,10)};bar.Children.Add(_kind);
         Add(bar,"Importar template…",Import);
         _progressive=Add(bar,"Importar Progressive",async ()=>await ImportProgressiveAsync());
         Add(bar,"Exportar template…",Export);

@@ -233,6 +233,10 @@ En el randomizador de entrenadores de 3DS muchas etiquetas salían en inglés o 
 - **Lista de MT de Negro y Blanco.** Solo lectura (ARM9 DSi).
 - **Sin equivalente en DS:** opciones de Megas, shinies, SOS y movimientos Z.
 
+## Nombres de lugares
+
+Los encuentros y los objetos del mapa dicen en qué lugar están, con el nombre y el idioma de la ROM (`NdsPlaces`: cabeceras de mapa, eventos y texto de lugares). Las tiendas también (`NdsShopNames`). Lo que ningún mapa usa dice «sin lugar en el mapa», y las listas de tienda sin sitio conocido conservan su número. Si un romhack cambia esas tablas, se ven los números de antes. Las claves guardadas no cambian. `--place-names <juego>` lista los nombres.
+
 ## Progressive Move Power
 
 El randomizador de entrenadores de DS y de Diamante Brillante/Perla Reluciente usa la misma tabla editable que 3DS (`ProgressiveMovePowerTable`), debajo de su opción `CHK_MovePower`. Level Up la usa en versión compacta y sin potencia mínima, que su motor no tiene. El template de opciones guarda la tabla en `MovePower` solo si se cambió; los anteriores, con campos sueltos `MovePower.{i}`, se siguen leyendo.

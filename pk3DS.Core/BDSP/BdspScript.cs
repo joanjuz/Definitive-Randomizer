@@ -103,15 +103,17 @@ internal sealed class BdspScript(UnityValue table)
     }
 
     // ---- items -----------------------------------------------------------------------------------------------------------------
-    internal IEnumerable<(int Item, Action<int> Set)> Items()
+    internal IEnumerable<(int Item, Action<int> Set)> Items() => LabeledItems().Select(i => (i.Item, i.Set));
+    /// <summary>The items with the label of the script that gives each one: the objects of the maps name it.</summary>
+    internal IEnumerable<(string Label, int Item, Action<int> Set)> LabeledItems()
     {
         foreach (var (label, index, a) in All())
         {
             if (Id(a) == FieldItem && IsNumber(a[1]))
-                yield return (Value(a[1]), v => Set(a[1], v));
+                yield return (label["Label"].Text, Value(a[1]), v => Set(a[1], v));
             // A hidden item: the first command of its label loads the item.
             else if (index == 0 && Id(a) == Load && label["Label"].Text.StartsWith("ev_hide_item_", StringComparison.Ordinal) && IsNumber(a[2]))
-                yield return (Value(a[2]), v => Set(a[2], v));
+                yield return (label["Label"].Text, Value(a[2]), v => Set(a[2], v));
         }
     }
 

@@ -88,6 +88,7 @@ internal sealed class NdsWorkspaceView:UserControl
         var root=new Grid{ClipToBounds=true};root.SetResourceReference(System.Windows.Controls.Panel.BackgroundProperty,"Bg");Content=root;
         root.ColumnDefinitions.Add(new(){Width=new GridLength(232)});root.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         var nav=new StackPanel{Margin=new Thickness(12)};var navScroll=new ScrollViewer{Content=nav,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};root.Children.Add(navScroll);
+        nav.Children.Add(CommandPalette.SidebarButton(_owner));
         nav.Children.Add(new TextBlock{Text="Nintendo DS",FontWeight=FontWeights.SemiBold,Margin=new Thickness(4,8,0,12)});
         void Add(string route,string label)
         {

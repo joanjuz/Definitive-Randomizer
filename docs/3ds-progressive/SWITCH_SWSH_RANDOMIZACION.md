@@ -118,6 +118,11 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - No modifica `exefs/main` ni el runtime de PokeFeur. Queda en el historial, la receta (`runtime.affection`) y Profile V2 (`nx.runtime.affection`), y se puede deshacer. Si el ejecutable no tiene los bytes esperados, no se aplica.
 - Comprobado en los archivos de Espada y Escudo: bytes originales, diez llamadas, parche que solo cambia dos instrucciones, exportación y reproducción. Falta probarlo en el juego.
 
+### Mecánicas y nombres de lugares
+
+- «Mecánicas» tiene una tarjeta por función del módulo y cada una abre su página. Los controles son los de siempre: la vista previa, las recetas y lo que se añade al mod no cambian.
+- Los encuentros, los objetos del mapa y las tiendas se llaman por su lugar. El nombre sale de los textos del juego (`place_name_indirect`): la tabla de encuentros lleva al lugar directamente o a través de los puntos de aparición. El archivo de tiendas no dice dónde está cada una, así que su nombre es lo que vende en el juego original.
+
 ### Sin mochila contra entrenadores
 
 - «Sin mochila contra entrenadores», junto a la casilla del afecto. Parte del estado del proyecto, y desmarcarla la devuelve. Solo Espada y Escudo 1.3.2.

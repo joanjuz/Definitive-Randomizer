@@ -199,7 +199,7 @@ internal sealed class SystemsView : UserControl
         if(ProjectFeatureAvailability.Supports(_project,"CroRecipes"))stack.Children.Add(recipes);
         var staticCard=Card("Parcheos de encuentros e intercambios",
             "Estas tablas y ajustes están en el Inspector de Encuentros estáticos: regalos, Totem e intercambios.",
-            "Gift BST Baseline, Totem BST y Level Caps por ID, Trades Accept Any Pokémon y limpieza de diálogos españoles en encuentros estáticos.");
+            "Fuerza de los regalos y de los Pokémon dominantes por BST, niveles de los dominantes por ID, intercambios que aceptan cualquier Pokémon y limpieza de diálogos españoles en encuentros estáticos.");
         AddButton((StackPanel)staticCard.Child,"Abrir Encuentros estáticos",()=>_navigate("StaticEncounters")).IsEnabled=
             _project.Generation==7;
         if(_project.Generation==7)stack.Children.Add(staticCard);
@@ -236,10 +236,10 @@ internal sealed class SystemsView : UserControl
         AddButton(facilityPanel,_project.Generation==6?"Abrir Battle Maison":"Abrir Battle Tree",()=>_navigate("FacilityNormal"));
         AddButton(facilityPanel,_project.Generation==6?"Abrir Super Maison":"Abrir Battle Royal",()=>_navigate("FacilityAlternate"));
         stack.Children.Add(facility);
-        var learn=Card("Egg Moves · Movimientos huevo",
+        var learn=Card("Movimientos huevo",
             "Movimientos que cada especie hereda por crianza, a mano o randomizados.",
             "Especies y formas, edición manual y randomizador con tamaño y STAB configurables. Vista previa y guardado con historial.");
-        AddButton((StackPanel)learn.Child,"Abrir Egg Moves",()=>_navigate("EggMoves"));
+        AddButton((StackPanel)learn.Child,"Abrir Movimientos huevo",()=>_navigate("EggMoves"));
         stack.Children.Add(learn);
         var mega=Card("Mega Evolutions · Evoluciones Mega",
             "Qué especies pueden megaevolucionar y con qué piedra.",
@@ -400,11 +400,11 @@ internal sealed class SystemsView : UserControl
             "Extracción en una carpeta nueva, con verificación de archivos y sin modificar el contenedor original.");
         AddButton((StackPanel)extract.Child,"Abrir extracción",()=>_navigate("Extraction"));
         stack.Children.Add(extract);
-        var rebuild=Card("Rebuild · RomFS, ExeFS y .3DS",
+        var rebuild=Card("Reconstruir ROM · RomFS, ExeFS y .3DS",
             "Genera la ROM jugable con todos los cambios guardados. Es el último paso.",
             "Genera RomFS, ExeFS, .3DS completo o .3DS recortado (Trimmed). " +
             "La ROM se prepara en una carpeta temporal y se verifica con SHA-256 antes de copiarla a su destino.","Paso final");
-        AddButton((StackPanel)rebuild.Child,"Abrir Rebuild",()=>_navigate("Rebuild"));
+        AddButton((StackPanel)rebuild.Child,"Abrir Reconstruir ROM",()=>_navigate("Rebuild"));
         stack.Children.Add(rebuild);
         var integrity=Card("Reconstruir CRO / CRR",
             "Comprueba y recalcula las firmas de los módulos CRO después de editarlos.",
@@ -486,7 +486,7 @@ internal sealed class SystemsView : UserControl
             "Para evitar exportaciones incompletas, se reutilizan los editores con su validación existente.");
         var buttons=new WrapPanel();((StackPanel)exports.Child).Children.Add(buttons);
         AddButton(buttons,"MT y tutores",()=>_navigate("MachineTutor"));
-        AddButton(buttons,"Level Up Moves",()=>_navigate("LevelUp"));
+        AddButton(buttons,"Movimientos por nivel",()=>_navigate("LevelUp"));
         AddButton(buttons,"Historia y textos",()=>_navigate("GameText"));
         stack.Children.Add(exports);
     }

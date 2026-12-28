@@ -103,19 +103,19 @@
       <TextBlock Text="Tablas y reglas" Style="{StaticResource InspectorGroupHeading}"/>
       <Button x:Name="TrainerCapsButton" Content="Tabla de Level Caps" Visibility="Collapsed"
               Click="TrainerCaps_Click" Margin="0,0,0,8"/>
-      <Button x:Name="TrainerMovesButton" Content="Tabla de Trainer Move Rules" Visibility="Collapsed"
+      <Button x:Name="TrainerMovesButton" Content="Tabla de reglas de movimientos" Visibility="Collapsed"
               Click="TrainerMoves_Click" Margin="0,0,0,8"/>
       <Button x:Name="EconomyTableButton" Content="Tabla de precios · Fix Economy" Visibility="Collapsed"
               Click="EconomyTable_Click" Margin="0,0,0,8"/>
-      <Button x:Name="GiftBstButton" Content="Gift BST Baseline" Visibility="Collapsed"
+      <Button x:Name="GiftBstButton" Content="Fuerza de los regalos por BST" Visibility="Collapsed"
               Click="GiftBst_Click" Margin="0,0,0,8"/>
-      <Button x:Name="TotemCapsButton" Content="Totem Level Caps" Visibility="Collapsed"
+      <Button x:Name="TotemCapsButton" Content="Niveles de los Pokémon dominantes" Visibility="Collapsed"
               Click="TotemCaps_Click" Margin="0,0,0,8"/>
-      <Button x:Name="TotemBstButton" Content="Totem BST" Visibility="Collapsed"
+      <Button x:Name="TotemBstButton" Content="Fuerza de los Pokémon dominantes por BST" Visibility="Collapsed"
               Click="TotemBst_Click" Margin="0,0,0,8"/>
-      <Button x:Name="TradesAnyButton" Content="Trades · Accept Any Pokémon" Visibility="Collapsed"
+      <Button x:Name="TradesAnyButton" Content="Intercambios · Aceptar cualquier Pokémon" Visibility="Collapsed"
               Click="TradesAny_Click" Margin="0,0,0,8"/>
-      <Button x:Name="TradesNamesButton" Content="Trades · Ocultar nombres (ES)" Visibility="Collapsed"
+      <Button x:Name="TradesNamesButton" Content="Intercambios · Ocultar los nombres (español)" Visibility="Collapsed"
               Click="TradesNames_Click" Margin="0,0,0,8"/>
      </StackPanel>
      <StackPanel x:Name="TemplatesGroup" Margin="0,14,0,0">
@@ -123,7 +123,7 @@
       <Button x:Name="TemplateButton" Content="Template de evoluciones" Visibility="Collapsed" Click="Template_Click" Margin="0,0,0,8"/>
       <Button x:Name="ImportOptionsButton" Content="Cargar template de entrenadores" Visibility="Collapsed" Click="ImportOptions_Click" Margin="0,0,0,8"/>
       <Button x:Name="ExportOptionsButton" Content="Exportar template de entrenadores" Visibility="Collapsed" Click="ExportOptions_Click" Margin="0,0,0,8"/>
-      <Button x:Name="FieldExportButton" Content="Exportar Field Items CSV" Visibility="Collapsed"
+      <Button x:Name="FieldExportButton" Content="Exportar Objetos del mapa CSV" Visibility="Collapsed"
               Click="FieldExport_Click" Margin="0,0,0,8"/>
      </StackPanel>
      <StackPanel x:Name="TableGroup" Margin="0,14,0,0">

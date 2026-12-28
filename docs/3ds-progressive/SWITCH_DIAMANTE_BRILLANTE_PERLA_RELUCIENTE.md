@@ -105,6 +105,8 @@ En «Mecánicas», «Excavación del Subsuelo», se elige qué objetos pueden sa
 - **Recogida (`Pickup`):** los 29 objetos y su probabilidad en cada tramo de diez niveles (`MonohiroiTable`). Cada tramo debe sumar 100. Al randomizar cambian los objetos, no las probabilidades.
 - Todo entra en el historial, los perfiles, Global Template, Batch y el análisis de un mod. No toca el programa.
 
+- **Nombres en las listas:** cada objeto del mapa dice en qué lugar está. Sale de los mapas del juego: el objeto lleva la etiqueta del guion que lo entrega. Nueve de 540 no están en ningún mapa. Las tiendas especiales dicen el lugar o lo que venden.
+
 ## Combates dobles y varios equipos
 
 - **Marcas:** dos columnas de `TrainerData` que valen 0 en los 707 entrenadores y que el juego no lee. En `HpRecoverFlag`, el primer bit es «combate doble» y el resto cuenta los equipos extra; `GiftItem` guarda la primera fila extra de `TrainerPoke`. Sin el parche (`exefs`) las marcas no hacen nada.

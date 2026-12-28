@@ -47,13 +47,13 @@ internal static class ItemIcons
         if(label.Contains("story text"))return "SpecialResearch";
         if(label.Contains("game text"))return "Research";
         if(label.Contains("tiendas"))return "Bag";
-        if(label.Contains("field items"))return "Incense";
+        if(label.Contains("field items")||label.Contains("objetos del mapa"))return "Incense";
         if(label.Contains("objetos"))return "Bag";
         if(label.Contains("evoluciones"))return "Dna";
         if(label.Contains("estáticos"))return "Mystery";
         if(label.Contains("encuentros"))return "Research";
         if(label.Contains("entrenadores"))return "Trainers";
-        if(label.Contains("level up"))return "Candy";
+        if(label.Contains("level up")||label.Contains("movimientos por nivel"))return "Candy";
         // DS sections: species compatibility tables, egg moves, starters and trades.
         if(label.Contains("compatibilidad"))return "Pass";
         if(label.Contains("huevo"))return "Incubator";

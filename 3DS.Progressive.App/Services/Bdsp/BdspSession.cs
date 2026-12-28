@@ -92,6 +92,14 @@ internal sealed class BdspSession : NdsSession
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { SaveNote = "No se pudieron guardar los cambios: " + e.Message; }
     }
 
+    private IReadOnlyList<string>? _itemPlaces;
+    internal override string EntryLabel(NdsSection section, int entry, string name)
+    {
+        if (section != NdsSection.FieldItems)
+            return name;
+        _itemPlaces ??= _data.FieldItemPlaces();
+        return entry < _itemPlaces.Count && _itemPlaces[entry].Length > 0 ? _itemPlaces[entry] + " · " + char.ToLowerInvariant(name[0]) + name[1..] : name + " · sin lugar en el mapa";
+    }
     internal override IReadOnlyList<NdsCell> Read(NdsSection section) => _data.Read(section);
     internal override IReadOnlyList<NdsCell> ReadTrainerFields() => _data.ReadTrainerFields();
     internal override IReadOnlyList<NdsLearnsetMove> ReadLearnset(int species) => _data.Learnset(species);

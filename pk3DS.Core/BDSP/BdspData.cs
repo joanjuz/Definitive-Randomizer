@@ -108,6 +108,22 @@ public sealed partial class BdspData
     internal bool Usable(int move) => _lists.Usable.Contains(move);
     /// <summary>Items the game itself lays on the ground, hides or sells, and the ones a Pokémon can hold in it: they all work.</summary>
     internal bool Works(int item) => item is not (BdspOwnCode.Jar or BdspOwnCode.Spray or BdspOwnCode.Cure) && (_lists.Given.Contains(item) || NdsTrainerTools.HeldItemIds.Contains(item));
+    /// <summary>The place of each item of the field, in the order of the editor; empty when no map has it.</summary>
+    internal static IReadOnlyList<string> FieldItemPlaces(BdspTables t, Func<int, string> zone)
+    {
+        var at = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var o in t.Assets(BdspProject.Masterdatas).Where(a => a.StartsWith("PlaceData_", StringComparison.Ordinal)).Distinct().SelectMany(a => t.PeekCopies(BdspProject.Masterdatas, a)).SelectMany(p => p["Data"].Items))
+        {
+            if (o["TalkLabel"].Text is not { Length: > 0 } label)
+                continue;
+            if (!at.TryGetValue(label, out var places)) at[label] = places = [];
+            string name = zone(o["zoneID"].Int);
+            if (!places.Contains(name)) places.Add(name);
+        }
+        return [.. new[] { "fld_item", "hide_item" }.SelectMany(a => new BdspScript(t.Peek(BdspProject.Scripts, a)).LabeledItems())
+            .Select(i => !at.TryGetValue(i.Label, out var places) ? "" : places.Count <= 2 ? string.Join(" y ", places) : places[0] + " y otros")];
+    }
+
     internal int Pocket(int item) => _lists.Pocket(item);
     internal int Price(int item) => item > 0 && item < _t.Peek(P, "ItemTable")["Item"].Count ? _t.Peek(P, "ItemTable")["Item"][item]["price"].Int : 0;
 

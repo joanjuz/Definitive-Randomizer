@@ -35,7 +35,7 @@ public partial class RecordEditorView : UserControl
     internal RecordEditorView(IProjectEditor editor,UiState? state)
     {
         Editor=editor;
-        if(editor is GameEncounterService wildRanges6&&state is not null)wildRanges6.RestoreRangeOptions(state.Options);InitializeComponent();TitleText.Text=editor.Title;RandomizerButton.Content="Randomizar "+InSentence(editor.Title);
+        if(editor is GameEncounterService wildRanges6&&state is not null)wildRanges6.RestoreRangeOptions(state.Options);InitializeComponent();TitleText.Text=ShownTitle(editor.Title);RandomizerButton.Content="Randomizar "+InSentence(ShownTitle(editor.Title));
         if(editor is ThreeDS.Progressive.Services.GameMegaEvolutionService mega)
         {
             if(mega.GameIsUsum)MegaUnlockButton.Visibility=Visibility.Visible;
@@ -155,6 +155,13 @@ public partial class RecordEditorView : UserControl
     // El editor individual conserva su estructura. El randomizador de entrenadores
     // organiza cada control vanilla/Progressive por función y no por el orden
     // accidental del formulario WinForms original.
+    /// <summary>The switch that draws species goes first, then the generations in order and the legendaries; the original window declares them backwards.</summary>
+    internal static EditorGroup SpeciesFirst(EditorGroup group)
+    {
+        if(!group.Fields.Any(f=>f.Key=="CHK_RandomPKM"))return group;
+        static int Place(string key)=>key switch{"CHK_RandomPKM"=>0,"CHK_L"=>20,"CHK_E"=>21,_ when key.Length==6&&key.StartsWith("CHK_G",StringComparison.Ordinal)&&char.IsDigit(key[5])=>key[5]-'0',_=>99};
+        return group with{Fields=[..group.Fields.OrderBy(f=>Place(f.Key))]};
+    }
     private void BuildGroups(StackPanel panel,IEnumerable<EditorGroup> groups,Dictionary<string,FrameworkElement> controls,bool editor)
     {
         panel.Children.Clear();controls.Clear();
@@ -166,6 +173,7 @@ public partial class RecordEditorView : UserControl
             string[] gen7Only=["G7","AlolanForms","SkipInaccessible","PreservePlaceholders","SlotMode","SOS","Weather","AllCanCallAllies"];
             entries=entries.Select(g=>g with {Fields=g.Fields.Where(f=>!gen7Only.Contains(f.Key)).ToArray()}).ToArray();
         }
+        if(!editor)entries=[..entries.Select(SpeciesFirst)];
         if(!editor&&(Editor is ThreeDS.Progressive.Services.GameTrainerService||Editor is ITrainerEditorPresentation {UsesTrainerLayout:true}))
         {
             BuildTrainerTabs(panel,entries,controls);
@@ -225,6 +233,8 @@ public partial class RecordEditorView : UserControl
         if(!editor&&Editor is ThreeDS.Progressive.Services.GameStaticEncounterService)
             WireExclusive(controls,"ShinyLock","RemoveLocks");
     }
+    /// <summary>What the screen calls an editor. Its Title names it in the history and in the profiles that already exist, so that one does not change.</summary>
+    internal static string ShownTitle(string title)=>title switch{"Field Items"=>"Objetos del mapa","Egg Moves · Movimientos huevo"=>"Movimientos huevo","Level Up Moves"=>"Movimientos por nivel",_=>title};
     /// <summary>A section title inside a sentence: lower case, except «Pokémon», initials (MT, IV) and generations.</summary>
     internal static string InSentence(string title)=>string.Join(' ',title.Split(' ').Select(w=>w=="Pokémon"||w.StartsWith("Gen",StringComparison.Ordinal)&&w.Any(char.IsDigit)||w.Count(char.IsUpper)>1?w:w.ToLowerInvariant()));
     private static void WireExclusive(Dictionary<string,FrameworkElement> fields,string a,string b)
@@ -723,9 +733,9 @@ public partial class RecordEditorView : UserControl
             var picker=new Microsoft.Win32.SaveFileDialog {Filter="CSV|*.csv",FileName="field-items.csv"};
             if(picker.ShowDialog(Window.GetWindow(this))!=true)return;
             System.IO.File.WriteAllText(picker.FileName,field.ExportCsv(),System.Text.Encoding.UTF8);
-            StatusText.Text="Field Items exportados a CSV.";
+            StatusText.Text="Objetos del mapa exportados a CSV.";
         }
-        catch(Exception ex){StudioDialog.Error(Window.GetWindow(this),"Error al exportar Field Items",ex.Message);}
+        catch(Exception ex){StudioDialog.Error(Window.GetWindow(this),"Error al exportar Objetos del mapa",ex.Message);}
     }
     private void TradesNames_Click(object sender,RoutedEventArgs e)
     {
@@ -812,20 +822,20 @@ public partial class RecordEditorView : UserControl
             var preview=service.PreviewGiftBstBaseline();
             if(preview.Changes.Count==0)
             {
-                StudioDialog.Notice(Window.GetWindow(this),"Gift BST Baseline",
+                StudioDialog.Notice(Window.GetWindow(this),"Fuerza de los regalos por BST",
                     "Los regalos ya tienen especies con los BST base indicados.");
                 return;
             }
-            if(!StudioDialog.Confirm(Window.GetWindow(this),"Gift BST Baseline",
+            if(!StudioDialog.Confirm(Window.GetWindow(this),"Fuerza de los regalos por BST",
                 $"Se cambiarán {preview.Changes.Count} campos de regalos: índices 4–13 Squirtle (BST 314), otros no iniciales Arcanine (BST 555). Los iniciales 0–2 no se modifican."))return;
             UiProgress.Begin("Guardando BST base de regalos…");
             try{service.Apply(preview);}
             finally{UiProgress.End();}
             if(_id>=0)Show(_id);
-            StatusText.Text="Gift BST Baseline aplicada, verificada y registrada en el historial.";
+            StatusText.Text="Fuerza de los regalos por BST aplicada, verificada y registrada en el historial.";
         }
         catch(Exception ex)
-        {StudioDialog.Error(Window.GetWindow(this),"Error en Gift BST Baseline",ex.Message);}
+        {StudioDialog.Error(Window.GetWindow(this),"Error en Fuerza de los regalos por BST",ex.Message);}
     }
     private void TotemCaps_Click(object sender,RoutedEventArgs e)=>OpenTotemRules(false);
     private void TotemBst_Click(object sender,RoutedEventArgs e)=>OpenTotemRules(true);
@@ -915,7 +925,7 @@ public partial class RecordEditorView : UserControl
     {Invalidate();ToolsPanel.Visibility=Visibility.Collapsed;FieldsScroll.Visibility=Visibility.Visible;if(_id>=0)Show(_id);}
     private async void Preview_Click(object sender,RoutedEventArgs e)
     {
-        UiProgress.Begin("Generando vista previa de "+Editor.Title+"…");
+        UiProgress.Begin("Generando vista previa de "+ShownTitle(Editor.Title)+"…");
         if(!StudioDialog.AutomatedChecks)
             await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
         try
@@ -1067,7 +1077,7 @@ public partial class RecordEditorView : UserControl
         bool wild=Editor is ThreeDS.Progressive.Services.GameEncounterService;
         bool field=Editor is GameFieldItems6Service or GameFieldItemsService;
         var dialog=new Microsoft.Win32.OpenFileDialog
-        {Filter=field?"Template Field Items v1|*.json":wild?"Template Wild Progressive v1|*.json":"Template de entrenadores Progressive|*.json"};
+        {Filter=field?"Template Objetos del mapa v1|*.json":wild?"Template Wild Progressive v1|*.json":"Template de entrenadores Progressive|*.json"};
         if(dialog.ShowDialog(Window.GetWindow(this))!=true)return;
         try{editor.ImportOptions(dialog.FileName);_loading=true;BuildGroups(OptionsPanel,Editor.RandomOptions,_options,false);_loading=false;Randomizer_Click(sender,e);}
         catch(Exception ex){_loading=false;StudioDialog.Error(Window.GetWindow(this),"No se pudo cargar el template",ex.Message);}
@@ -1078,19 +1088,19 @@ public partial class RecordEditorView : UserControl
         bool wild=Editor is ThreeDS.Progressive.Services.GameEncounterService;
         bool field=Editor is GameFieldItems6Service or GameFieldItemsService;
         var dialog=new Microsoft.Win32.SaveFileDialog
-        {Filter=field?"Template Field Items v1|*.json":wild?"Template Wild Progressive v1|*.json":"Template de entrenadores Progressive|*.json",
+        {Filter=field?"Template Objetos del mapa v1|*.json":wild?"Template Wild Progressive v1|*.json":"Template de entrenadores Progressive|*.json",
         FileName=field?"field-items-template.json":wild?"wild-template.json":"trainer-template.json"};
         if(dialog.ShowDialog(Window.GetWindow(this))!=true)return;
         try{editor.ExportOptions(dialog.FileName,OptionValues());StudioDialog.Notice(Window.GetWindow(this),"Template exportado",
-            field?"Se conservaron los IDs prohibidos, el catálogo permitido y los filtros de Field Items.":wild?"Se conservaron los filtros y rangos Progressive Wild v1.":
+            field?"Se conservaron los IDs prohibidos, el catálogo permitido y los filtros de Objetos del mapa.":wild?"Se conservaron los filtros y rangos Progressive Wild v1.":
             "Se conservaron las opciones, rangos y reglas de entrenadores.");}
         catch(Exception ex){StudioDialog.Error(Window.GetWindow(this),"No se pudo exportar",ex.Message);}
     }
     private async void Apply_Click(object sender,RoutedEventArgs e)
     {
         var proposal=_proposal;if(proposal is null)return;
-        if(!StudioDialog.Confirm(Window.GetWindow(this),"Aplicar propuesta",$"Se guardarán {proposal.Changes.Count} cambios en {Editor.Title}."))return;
-        UiProgress.Begin("Guardando y verificando "+Editor.Title+"…");
+        if(!StudioDialog.Confirm(Window.GetWindow(this),"Aplicar propuesta",$"Se guardarán {proposal.Changes.Count} cambios en {ShownTitle(Editor.Title)}."))return;
+        UiProgress.Begin("Guardando y verificando "+ShownTitle(Editor.Title)+"…");
         if(!StudioDialog.AutomatedChecks)
             await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
         try{Editor.Apply(proposal);if(Editor is IOptionTemplatePresentation){_loading=true;try{RecordList.ItemsSource=Editor.Entries;ApplyRecordFilter();RecordList.SelectedItem=Editor.Entries.FirstOrDefault(e=>e.Id==_id);}finally{_loading=false;}}Invalidate();InvalidateTrainerSubtitles();RandomizeSteps.SetStep(3);ProposalText.Text="Propuesta guardada y verificada. El historial quedó actualizado.";}

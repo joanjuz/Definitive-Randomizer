@@ -62,7 +62,7 @@ internal static class NavigationRedesignChecks
         main.NavigateTo("Rebuild");Pump();
         var buttons=new[]{"PokemonNavButton","MovesButton","TrainersButton","MechanicsButton","RomToolsButton","HistoryButton"}.Select(Find<Button>).ToArray();
         check(Active(Find<Button>("RomToolsButton"))&&buttons.Where(b=>b.Name!="RomToolsButton").All(b=>!Active(b)),"Nav_HubTool_MarksItsHubOnly");
-        check(section.Tag as string=="Herramientas ROM"&&Breadcrumbs.GetCurrent(section)=="Rebuild","Breadcrumb_HubTool_ShowsHubAndTool");
+        check(section.Tag as string=="Herramientas ROM"&&Breadcrumbs.GetCurrent(section)=="Reconstruir ROM","Breadcrumb_HubTool_ShowsHubAndTool");
         Layout(root,1280,800);
         var back=section.Template.FindName("BreadcrumbBack",section) as Button;
         check(back is not null&&section.Template.FindName("Breadcrumb",section) is Border {Visibility:Visibility.Visible},"Breadcrumb_HubTool_BackButtonVisible");

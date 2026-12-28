@@ -112,7 +112,7 @@
                             ToolTip="Extrae una ROM de 3DS en una carpeta nueva para poder editarla"/>
                     <Button x:Name="BackupButton" KeyboardNavigation.TabIndex="3" Content="Generar backup" Click="Backup_Click" IsEnabled="False" Margin="0,0,8,0"
                             ToolTip="Copia verificada del proyecto y su historial"/>
-                    <Button x:Name="RebuildButton" KeyboardNavigation.TabIndex="4" Content="Rebuild" Click="Rebuild_Click" IsEnabled="False" ToolTip="Reconstruir ROM y revisar los cambios guardados"/>
+                    <Button x:Name="RebuildButton" KeyboardNavigation.TabIndex="4" Content="Reconstruir ROM" Click="Rebuild_Click" IsEnabled="False" ToolTip="Reconstruir ROM y revisar los cambios guardados"/>
                 </WrapPanel>
             </Grid>
         </Border>
@@ -158,7 +158,7 @@
                             <Button x:Name="PokemonNavButton" Click="Pokemon_Click" Content="◆  Pokémon" Style="{StaticResource SidebarButton}"
                                     Background="{DynamicResource NavActiveFill}" FontWeight="SemiBold"/>
                             <Button x:Name="MovesButton" Content="◇  Movimientos" Style="{StaticResource SidebarButton}" IsEnabled="False" Click="Moves_Click"/>
-                            <Button x:Name="LevelUpButton" Content="↗  Level Up Moves"
+                            <Button x:Name="LevelUpButton" Content="↗  Movimientos por nivel"
                                     Style="{StaticResource SidebarButton}" IsEnabled="False" Tag="LevelUp" Click="Section_Click"/>
                             <Button x:Name="MachineTutorButton" Content="▣  MT y tutores" Style="{StaticResource SidebarButton}" IsEnabled="False" Tag="MachineTutor" Click="Section_Click"/>
                             <Button x:Name="EvolutionsButton" Content="◆  Evoluciones" Style="{StaticResource SidebarButton}" IsEnabled="False" Tag="Evolutions" Click="Section_Click"/>
@@ -171,7 +171,7 @@
                             <Button x:Name="EncountersButton" Content="◎  Encuentros" Style="{StaticResource SidebarButton}" IsEnabled="False" Tag="Encounters" Click="Section_Click"/>
                             <Button x:Name="StaticEncountersButton" Content="◉  Encuentros estáticos"
                                     Style="{StaticResource SidebarButton}" IsEnabled="False" Tag="StaticEncounters" Click="Section_Click"/>
-                            <Button x:Name="FieldItemsButton" Content="♢  Field Items"
+                            <Button x:Name="FieldItemsButton" Content="♢  Objetos del mapa"
                                     Style="{StaticResource SidebarButton}" IsEnabled="False" Tag="FieldItems" Click="Section_Click"/>
                             <Button x:Name="MartsButton" Content="▦  Tiendas y BP · USUM" Style="{StaticResource SidebarButton}" IsEnabled="False" Tag="Marts" Click="Section_Click"/>
                             <Button x:Name="ItemsButton" Content="▤  Objetos y economía" Style="{StaticResource SidebarButton}" IsEnabled="False" Tag="Items" Click="Section_Click"/>

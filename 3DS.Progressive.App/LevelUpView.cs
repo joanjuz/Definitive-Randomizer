@@ -70,7 +70,7 @@ internal sealed class LevelUpView : UserControl
         Content=root;
         var header=new StackPanel {Margin=new Thickness(0,0,0,12)};
         DockPanel.SetDock(header,Dock.Top);root.Children.Add(header);
-        header.Children.Add(new TextBlock {Text="Level Up Moves · Aprendizaje por nivel",
+        header.Children.Add(new TextBlock {Text="Movimientos por nivel",
             FontSize=21,FontWeight=FontWeights.SemiBold,Foreground=(Brush)FindResource("TextMain")});
         header.Children.Add(new TextBlock {Text="Edita la lista real de movimientos de cada Pokémon y forma. Las filas se guardan ordenadas por nivel.",
             Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,6,0,0)});
@@ -440,7 +440,7 @@ internal sealed class LevelUpView : UserControl
         try
         {
             Commit();
-            if(!StudioDialog.Confirm(Window.GetWindow(this),"Guardar Level Up Moves",
+            if(!StudioDialog.Confirm(Window.GetWindow(this),"Guardar Movimientos por nivel",
                 $"Se actualizará el aprendizaje por nivel del Pokémon #{_current:000}."))return;
             _service.Save(_current,_rows.ToArray());
             Load(_current);_status.Text="Aprendizaje guardado y registrado en el historial.";
