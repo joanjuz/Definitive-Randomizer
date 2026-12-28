@@ -306,6 +306,8 @@ public partial class RecordEditorView : UserControl
 
     internal static int TrainerOptionCategory(string key)
     {
+        // The make-up of the teams, whatever words their keys have.
+        if(key is "EvenTrainers" or "ExtraImportant" or "ExtraBoss" or "ExtraNormal")return 0;
         if(key.StartsWith("GlobalItems.",StringComparison.Ordinal))return 3;
         if(key.StartsWith("GlobalMoves.",StringComparison.Ordinal))return 2;
         if(key.StartsWith("BST.",StringComparison.OrdinalIgnoreCase)
@@ -421,6 +423,7 @@ public partial class RecordEditorView : UserControl
     private static readonly (string Parent,string[] Related)[] OptionDependencies=
     [
         ("CHK_ForceFullyEvolved",["NUD_ForceFullyEvolved"]),
+        ("ForceMiddle",["MiddleStage"]),
         ("CHK_RandomShiny",["NUD_Shiny"]),
         ("CHK_RandomClass",["CHK_IgnoreSpecialClass"]),
         ("CHK_Damage",["NUD_Damage"]),

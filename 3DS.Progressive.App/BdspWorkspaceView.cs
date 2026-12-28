@@ -58,13 +58,13 @@ internal sealed class BdspWorkspaceView:UserControl
         }
         void Group(string text){var h=new TextBlock{Text=text,Margin=new Thickness(10,18,0,6),FontSize=11,FontWeight=FontWeights.SemiBold};h.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");nav.Children.Add(h);}
         Add("Home","Inicio");Group("EDICIÓN");foreach(var (section,route) in Sections)Add(route,Label(section));
-        Group("SISTEMAS");Add("Tweaks","Ajustes del juego");Add("Profiles","Perfiles");Add("Template","Global Template y Batch");Add("History","Historial de cambios");
+        Group("SISTEMAS");Add(Mechanic.Hub,"Mecánicas");Add("Profiles","Perfiles");Add("Template","Global Template y Batch");Add("History","Historial de cambios");
         _status.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");AutomationProperties.SetName(_status,"Estado");AutomationProperties.SetLiveSetting(_status,AutomationLiveSetting.Polite);nav.Children.Add(_status);
         Grid.SetColumn(_page,1);root.Children.Add(_page);Show("Home",HomePage());UpdateStatus();
         if(session is {SaveNote.Length:>0})_status.Text=session.SaveNote;
     }
 
-    internal IReadOnlyList<PaletteEntry> PaletteEntries(string location)=>[.._navigation.Select(p=>new PaletteEntry(p.Value.Label,location,"Sección de "+location+".",p.Key,()=>_=NavigateAsync(p.Key)))];
+    internal IReadOnlyList<PaletteEntry> PaletteEntries(string location)=>[.._navigation.Select(p=>new PaletteEntry(p.Value.Label,location,"Sección de "+location+".",p.Key,()=>_=NavigateAsync(p.Key))),.. Session is null?[]:BdspMechanics.Of(Session).Where(m=>m.Section is null).Select(m=>new PaletteEntry(m.Name,location+" · Mecánicas",m.Description,m.Route,()=>_=NavigateAsync(m.Route)))];
     /// <summary>The shared editors ask before losing what is typed and not saved.</summary>
     internal bool CanLeave()=>!Busy&&_page.Content switch{RecordEditorView record=>record.PrepareToLeave(),LevelUpView levelUp=>levelUp.ConfirmLeave(),_=>true};
     private void Changed(){UpdateStatus();ContextChanged?.Invoke();}
@@ -78,7 +78,7 @@ internal sealed class BdspWorkspaceView:UserControl
     private void Show(string route,FrameworkElement content)
     {
         _page.Content=content;CurrentRoute=route;
-        foreach(var (key,(_,b)) in _navigation){b.FontWeight=key==route?FontWeights.Bold:FontWeights.Normal;if(key==route)b.SetResourceReference(BackgroundProperty,"Selected");else b.ClearValue(BackgroundProperty);}
+        string parent=route.Split('/')[0];foreach(var (key,(_,b)) in _navigation){b.FontWeight=key==parent?FontWeights.Bold:FontWeights.Normal;if(key==parent)b.SetResourceReference(BackgroundProperty,"Selected");else b.ClearValue(BackgroundProperty);}
     }
 
     internal async Task NavigateAsync(string route)
@@ -90,7 +90,8 @@ internal sealed class BdspWorkspaceView:UserControl
             FrameworkElement content;
             switch(route)
             {
-                case "Tweaks":content=TweaksPage();break;
+                case Mechanic.Hub:content=MechanicsPage();break;
+                case var _ when route.StartsWith(Mechanic.Hub+"/",StringComparison.Ordinal)&&BdspMechanics.Of(Session!).FirstOrDefault(m=>m.Route==route) is {} mechanic:content=MechanicPage(mechanic);break;
                 case "Template":content=TemplatePage();break;
                 case "Profiles":content=new NdsProfilesView(Session!,Replaced);break;
                 case "History":content=HistoryPage();break;
@@ -135,78 +136,13 @@ internal sealed class BdspWorkspaceView:UserControl
         return Scroll(panel);
     }
 
-    private FrameworkElement TweaksPage()
+    private FrameworkElement MechanicsPage()=>new MechanicsHubView(BdspMechanics.Of(Session!),Session!.AppliedTweaks,m=>NavigateAsync(m.Route));
+    private FrameworkElement MechanicPage(Mechanic mechanic,string? message=null)=>new MechanicView(mechanic,Session!.AppliedTweaks,options=>
     {
-        // The settings scroll; the button that applies them and its result are always in view.
-        var page=new DockPanel();var footer=new StackPanel{Margin=new Thickness(24,12,24,12)};var bar=new Border{Child=footer,BorderThickness=new Thickness(0,1,0,0)};
-        bar.SetResourceReference(Border.BorderBrushProperty,"Stroke");DockPanel.SetDock(bar,Dock.Bottom);page.Children.Add(bar);
-        var panel=new StackPanel{Margin=new Thickness(24),MaxWidth=860,HorizontalAlignment=HorizontalAlignment.Left};page.Children.Add(Scroll(panel));
-        panel.Children.Add(new TextBlock{Text="Ajustes del juego",FontSize=23,FontWeight=FontWeights.SemiBold});
-        panel.Children.Add(Soft("Marca los que quieras y pulsa «Aplicar ajustes»; se pueden deshacer desde Inicio. Muchos modifican el programa del juego: al instalar el mod, copia siempre juntas sus carpetas exefs y romfs.",6));
-        StackPanel inside=panel;void Section(string title,Action fill)=>Card(panel,title,p=>{inside=p;fill();});
-        CheckBox Box(string text,string? help=null)
-        {
-            var box=new CheckBox{Content=text,Margin=new Thickness(0,10,0,0)};AutomationProperties.SetName(box,text);inside.Children.Add(box);
-            if(help is not null)Help(help);return box;
-        }
-        void Help(string text){var t=Soft(text,3);t.FontSize=12;t.Margin=new Thickness(24,3,0,2);inside.Children.Add(t);}
-        CheckBox catching=null!,eggs=null!,effort=null!,prices=null!,candy=null!,trades=null!,items=null!,repel=null!,candies=null!,remember=null!,rename=null!,caps=null!;
-        int[] rolls=[0,2,4,8,16,32,64,128];
-        var shiny=new ComboBox{MinWidth=220,ItemsSource=rolls.Select(r=>r==0?"Sin cambios (1 entre 4096)":$"1 entre {pk3DS.Core.BDSP.BdspExtras.OddsOf(r)}").ToArray(),SelectedIndex=0};AutomationProperties.SetName(shiny,"Probabilidad de shiny");
-        System.Windows.Controls.TextBox[] boxes=[];
-        Section("Dificultad y economía",()=>
-        {
-            catching=Box("Captura más fácil","Todas las especies tienen el ratio de captura más alto (255).");
-            eggs=Box("Eclosión rápida","Los huevos se abren tras un solo ciclo de pasos.");
-            effort=Box("Sin puntos de esfuerzo al ganar combates");
-            prices=Box("Precios equilibrados de objetos");
-            candy=Box("Caramelo Raro barato en las tiendas (10 ₽)");
-        });
-        Section("Objetos",()=>
-        {
-            items=Box("Objetos persistentes","Las bayas, la Banda Focus y los demás objetos que se gastan, se lanzan o te quitan vuelven al terminar el combate, contra entrenadores y contra salvajes. Lo que robes o cambies a un Pokémon salvaje te lo quedas. No afecta a la Torre Batalla ni a los combates en línea.");
-            repel=Box("Repelente Infinito","Objeto nuevo, a la venta en todas las tiendas Pokémon por 10 ₽. Se enciende al usarlo y se apaga al volver a usarlo, y no se gasta. No se puede vender ni equipar. Los demás repelentes no cambian.");
-            candies=Box("Caramelo Infinito","Objeto nuevo, a la venta en todas las tiendas Pokémon por 10 ₽. Sube un nivel y no se gasta. No se puede vender ni equipar, y respeta los topes de nivel. El Caramelo Raro no cambia.");
-        });
-        Section("Equipo e intercambios",()=>
-        {
-            remember=Box("Recordar movimientos desde el menú del equipo","Opción gratuita al elegir un Pokémon del equipo. Solo aparece si tiene algún movimiento que recordar.");
-            rename=Box("Cambiar el mote desde el menú del equipo","Si dejas el mote vacío, el Pokémon recupera el nombre de su especie.");
-            trades=Box("Intercambios: aceptar cualquier Pokémon","Los personajes aceptan cualquier Pokémon que no sea un huevo, aunque el diálogo siga nombrando el que pedían.");
-        });
-        Section("Tope de nivel",()=>
-        {
-            caps=Box("Limitar el nivel de tus Pokémon según las medallas","Cada número es el nivel máximo hasta vencer a ese líder; el último, hasta ganar la Liga. Al llegar al tope, el Pokémon deja de ganar experiencia y los caramelos no le suben de nivel. Después de la Liga no hay tope.");
-            var levels=new WrapPanel{Margin=new Thickness(24,8,0,0)};inside.Children.Add(levels);
-            boxes=new[]{"Roco","Gardenia","Brega","Mananti","Fantina","Acerón","Inverna","Lectro","Liga"}.Select(name=>
-            {
-                var cell=new StackPanel{Margin=new Thickness(0,0,10,6)};var box=new System.Windows.Controls.TextBox{Width=64,MaxLength=3};AutomationProperties.SetName(box,"Tope de nivel hasta vencer: "+name);
-                cell.Children.Add(new TextBlock{Text=name,FontSize=12,Margin=new Thickness(0,0,0,3)});cell.Children.Add(box);levels.Children.Add(cell);return box;
-            }).ToArray();
-            Help("Los niveles iniciales son los actuales de los líderes: si vas a cambiar los entrenadores, hazlo antes.");
-        });
-        var own=Session!.Data.Extras.LevelCaps;var values=own.Length>0?own.Split(','):Session.Data.LeaderLevels().Select(l=>l.ToString()).ToArray();for(int i=0;i<boxes.Length;i++)boxes[i].Text=values[i];
-        void Enable(){foreach(var b in boxes)b.IsEnabled=caps.IsChecked==true;}caps.Checked+=(_,_)=>Enable();caps.Unchecked+=(_,_)=>Enable();Enable();
-        Section("Probabilidad de shiny",()=>
-        {
-            shiny.HorizontalAlignment=HorizontalAlignment.Left;shiny.Margin=new Thickness(0,10,0,0);inside.Children.Add(shiny);
-            var help=Soft("Vale para salvajes, Subsuelo, regalos y huevos, y también para los Pokémon de los entrenadores. El Amuleto Iris y el Poké Radar siguen sumando.",6);help.FontSize=12;inside.Children.Add(help);
-        });
-        var small=new List<(pk3DS.Core.BDSP.BdspChange Key,CheckBox Box)>();
-        foreach(var group in pk3DS.Core.BDSP.BdspSmallChange.All.GroupBy(c=>c.Group))
-            Section(group.Key,()=>{foreach(var change in group)small.Add((change.Key,Box(change.Title,change.Help)));});
-        BdspDiggingPicker? digging=null;
-        if(Session.Data.HasDigging)Section("Excavación del Subsuelo",()=>inside.Children.Add(digging=new BdspDiggingPicker(Session.Data)));
-        var row=new WrapPanel();footer.Children.Add(row);var result=new TextBlock{TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(4,0,0,8)};AutomationProperties.SetLiveSetting(result,AutomationLiveSetting.Polite);
-        Act(row,"Aplicar ajustes",()=>
-        {
-            var options=new NdsTweakOptions{GuaranteedCatch=catching.IsChecked==true,FastEggHatching=eggs.IsChecked==true,NoEvYields=effort.IsChecked==true,BalancedPrices=prices.IsChecked==true,CheapRareCandy=candy.IsChecked==true,TradeAnyPokemon=trades.IsChecked==true,PersistentItems=items.IsChecked==true,
-                EndlessRepel=repel.IsChecked==true,EndlessCandy=candies.IsChecked==true,RememberMoves=remember.IsChecked==true,RenameInMenu=rename.IsChecked==true,SwitchChanges=small.Where(c=>c.Box.IsChecked==true).Aggregate(pk3DS.Core.BDSP.BdspChange.None,(all,c)=>all|c.Key),ShinyRolls=rolls[shiny.SelectedIndex],PlayerLevelCaps=caps.IsChecked==true?string.Join(',',boxes.Select(b=>b.Text.Trim())):null,DiggingBans=digging?.Bans};
-            if(options==new NdsTweakOptions()){result.Text="Elige al menos un ajuste.";return;}
-            Session!.Apply(Session.PreviewTweaks(options));Changed();result.Text="Ajustes aplicados; se escribirán al exportar.";
-        },EditorPresentation.ActionRole.Primary);
-        row.Children.Add(result);return page;
-    }
+        Session!.Apply(Session.PreviewTweaks(options));Changed();const string done="Aplicado; se escribirá al exportar.";
+        // The page again, with what is now applied.
+        Show(CurrentRoute,MechanicPage(BdspMechanics.Of(Session).First(m=>m.Key==mechanic.Key),done));return done;
+    },()=>NavigateAsync(Mechanic.Hub),message);
 
     private FrameworkElement TemplatePage()
     {
@@ -216,7 +152,7 @@ internal sealed class BdspWorkspaceView:UserControl
         var summary=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,10,0,8)};panel.Children.Add(summary);var buttons=new WrapPanel();panel.Children.Add(buttons);
         var result=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0)};panel.Children.Add(result);
         void ShowTemplate()=>summary.Text=_template is null?"Ningún template cargado.":$"Template de {NdsProfiles.NameOf(_template["Game"]!.GetValue<string>())} · {_template["Operations"]!.AsArray().Count} operaciones:\n"+
-            string.Join("\n",_template["Operations"]!.AsArray().Select((o,i)=>$"{i+1}. {o?["Action"]?.GetValue<string>()??(o?["Section"] is {} s?"Edición manual · "+NdsSession.SectionName(Enum.Parse<NdsSection>(s.GetValue<string>())):o?["Kind"]?.GetValue<string>()=="Tweaks"?"Ajustes del juego":"Edición manual · Entrenadores")}"));
+            string.Join("\n",_template["Operations"]!.AsArray().Select((o,i)=>$"{i+1}. {o?["Action"]?.GetValue<string>()??(o?["Section"] is {} s?"Edición manual · "+NdsSession.SectionName(Enum.Parse<NdsSection>(s.GetValue<string>())):o?["Kind"]?.GetValue<string>()=="Tweaks"?"Mecánicas":"Edición manual · Entrenadores")}"));
         const string filter="Template o receta de Diamante Brillante o Perla Reluciente (*.json)|*.json";
         Act(buttons,"Crear desde historial",()=>{_template=session.CaptureGlobal();ShowTemplate();result.Text=session.History.Count==0?"El historial está vacío: aplica operaciones primero.":"Template creado desde el historial.";});
         Act(buttons,"Cargar template…",()=>{var picker=new Microsoft.Win32.OpenFileDialog{Filter=filter};if(picker.ShowDialog(_owner)!=true)return;LoadTemplate(picker.FileName);ShowTemplate();result.Text="Template cargado.";});

@@ -67,7 +67,11 @@ public sealed record NdsTweakOptions
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault), JsonConverter(typeof(JsonStringEnumConverter<BDSP.BdspChange>))] public BDSP.BdspChange SwitchChanges { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only: numbers, separated by commas, of what is never found by digging in the Grand Underground.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public string? DiggingBans { get; init; }
-    [JsonIgnore] internal bool NeedsSwitchCode => EndlessRepel || EndlessCandy || !string.IsNullOrEmpty(PlayerLevelCaps) || ShinyRolls != 0 || RememberMoves || RenameInMenu || SwitchChanges != 0 || !string.IsNullOrEmpty(DiggingBans);
+    /// <summary>Brilliant Diamond and Shining Pearl only: the experience of battles, in percent of the original (0 keeps it).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExperiencePercent { get; init; }
+    /// <summary>Brilliant Diamond and Shining Pearl only. One more object: it heals the whole team anywhere and is not used up.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EndlessCure { get; init; }
+    [JsonIgnore] internal bool NeedsSwitchCode => ExperiencePercent != 0 || EndlessCure || EndlessRepel || EndlessCandy || !string.IsNullOrEmpty(PlayerLevelCaps) || ShinyRolls != 0 || RememberMoves || RenameInMenu || SwitchChanges != 0 || !string.IsNullOrEmpty(DiggingBans);
     [JsonIgnore] public bool NeedsSeed => RandomPickupItems || InverseImmunities || TypeChart > NdsTypeChartMode.Inverse;
     public uint Seed { get; init; }
 }

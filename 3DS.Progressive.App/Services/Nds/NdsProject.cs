@@ -165,7 +165,7 @@ internal sealed partial class NdsProject : NdsSession
     internal bool IsPlatinum => _gen4?.Profile.Kind == Gen4Kind.Platinum;
 
     internal override NdsPreview PreviewTweaks(NdsTweakOptions options) =>
-        new(_id, Revision, "Ajustes del juego", options.RandomPickupItems ? options.Seed : null, _gen4 is not null ? NdsTweaks.Apply(Gen4View, options) : NdsTweaks.Apply(Gen5View, options),
+        new(_id, Revision, "Mecánicas", options.RandomPickupItems ? options.Seed : null, _gen4 is not null ? NdsTweaks.Apply(Gen4View, options) : NdsTweaks.Apply(Gen5View, options),
             TweaksRecipe(options));
 
     /// <summary>Why a section cannot be edited in this ROM (the game lacks it, or a romhack changed what it needs), or null.</summary>

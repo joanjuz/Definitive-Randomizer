@@ -156,6 +156,33 @@ internal sealed class BdspScript(UnityValue table)
             label["Commands"].Items.RemoveAt(index);
     }
 
+    // ---- the Pokémon Center ---------------------------------------------------------------------------------------------------------
+    private const int Heal = 480, PlaySound = 109, IfFlag = 46, Pokerus = 69, Message = 70, WaitKey = 78;
+    private UnityValue Commands(string label) => table["Scripts"].Items.SingleOrDefault(s => s["Label"].Text == label)?["Commands"] ?? throw new InvalidDataException("El guion del Centro Pokémon no tiene la forma esperada.");
+    internal bool HealsAtOnce => Commands("_pc_kaifuku_yes").Items.Select(Args).FirstOrDefault(a => a.Count > 0) is { } first && Id(first) == Heal;
+    /// <summary>
+    /// The nurse heals the team as soon as the player says yes, with the same command and sound as always, and says goodbye. What is between them (the
+    /// Poké Balls on the machine, the bows and three messages) goes away. Waking up there after losing has labels of its own and is not touched.
+    /// </summary>
+    internal void HealAtOnce()
+    {
+        if (HealsAtOnce)
+            return;
+        var yes = Commands("_pc_kaifuku_yes");
+        if (yes.Items.Select(Args).Count(a => a.Count > 0 && Id(a) == Jump) != 2 || !All().Any(c => Id(c.Args) == IfFlag && c.Label["Label"].Text == "_pc_kaifuku_yes"))
+            throw new InvalidDataException("El guion del Centro Pokémon no tiene la forma esperada.");
+        yes.Items.Clear();
+        yes.Items.AddRange([Make((Command, Heal)), Make((Command, PlaySound), (Text, String("S_ME051"))), Make((Command, IfFlag), (Flag, Pokerus), (Text, String("ev_pc_pokerus_chk"))), Make((Command, Jump), (Text, String("ev_pc_kaihuku_after")))]);
+        foreach (string after in new[] { "ev_pc_kaihuku_after", "gold_pc_kaihuku_02" })
+        {
+            var list = Commands(after).Items;
+            int last = list.FindLastIndex(c => Args(c).Count > 0 && Id(Args(c)) == Message), first = list.FindIndex(c => Args(c).Count > 0 && Id(Args(c)) != JumpIf);
+            if (last <= first || !list.Skip(last).Any(c => Args(c).Count > 0 && Id(Args(c)) == WaitKey))
+                throw new InvalidDataException("El guion del Centro Pokémon no tiene la forma esperada.");
+            list.RemoveRange(first, last - first);
+        }
+    }
+
     // ---- starters ----------------------------------------------------------------------------------------------------------------
     private UnityValue? Added(string prefix, int i) => table["Scripts"].Items.FirstOrDefault(s => s["Label"].Text == $"{prefix}_{i + 1}_{table["m_Name"].Text}");
     private bool Renew(string prefix, int[] species)

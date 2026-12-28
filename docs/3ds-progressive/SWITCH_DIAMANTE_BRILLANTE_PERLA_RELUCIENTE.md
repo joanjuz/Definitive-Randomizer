@@ -62,17 +62,35 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 - «Escalado según la cronología de la historia» usa el orden de estos juegos (guía de Bulbapedia y mapas del juego), no el de Diamante y Perla. El postgame conserva sus niveles.
 - Al cambiar la especie pedida o la entregada, el diálogo dice los nombres nuevos en los diez idiomas. Los adjetivos del texto original no cambian («Pokémon Pez Ala»).
 - Mesprit y Cresselia, que huyen por la región, se cambian con un parche pequeño (`exefs`) que va en el mismo mod. Deben ser dos especies distintas. Si ya los despertaste en una partida, empieza otra.
-- No hay combates dobles nuevos, tutores, tabla de tipos ni texto rápido: dependen del programa del juego o no existen aquí. Por eso no están OF-09 ni OF-10.
+- No hay tutores, tabla de tipos ni texto rápido: dependen del programa del juego o no existen aquí. Por eso no están OF-09 ni OF-10.
 
 ## Excavación del Subsuelo
 
-En «Ajustes del juego» se elige qué objetos pueden salir al excavar: uno a uno, «Gemas y piedras evolutivas» o «Solo piedras evolutivas». Es un cambio de datos y no necesita la carpeta `exefs`.
+En «Mecánicas», «Excavación del Subsuelo», se elige qué objetos pueden salir al excavar: uno a uno, «Gemas y piedras evolutivas» o «Solo piedras evolutivas». Es un cambio de datos y no necesita la carpeta `exefs`.
 
 - **Sorteo del juego:** cada pared esconde de dos a cuatro tesoros. Uno puede ser una caja con estatua (50 %; siempre durante la bonificación de los Diglett), que esta opción no cambia. Los demás salen por peso de `DepositItemRawData` (`DigFossil/dig/digfossilcontroller`), con una columna por juego y momento: al principio, más adelante y con la Pokédex Nacional. El peso se reparte entre las copias giradas del objeto y se pierde el resto de la división.
 - **Objeto quitado:** peso cero en las seis columnas. El juego ya lo hace así con la Piedra Oval, que no sale nunca.
 - **Protección:** el juego repite el sorteo hasta que el objeto cabe, y solo admite una tabla por pared. Si no quedara ningún objeto pequeño (3×3 como mucho), repetible y con peso durante toda la partida, se quedaría en un bucle; esa selección se rechaza. Con tres objetos ya colocados siempre queda un hueco de 3×3 (comprobado con todas las posiciones).
 - **Perfil:** `DiggingBans`, con los números de `UgItemTable` separados por comas. Cada aplicación sustituye a la anterior y `0` los devuelve todos.
 - **Sin probar en el juego.**
+
+## Mecánicas de la aplicación
+
+«Mecánicas» (SISTEMAS) tiene una tarjeta por mecánica y cada una abre su subpágina, como en los juegos de 3DS. Aplicar una es una operación más del historial; lo que ya está aplicado sale marcado y se quita deshaciendo la operación.
+
+- **Desgaste de la pared al excavar:** «La pared aguanta el doble» reduce a la mitad el desgaste de cada golpe (martillo 8 → 4, pico 4 → 2); con «nunca se derrumba» no hay desgaste.
+- **Experiencia (`ExperiencePercent`, 10–1000):** el juego divide por 5 con una multiplicación y un desplazamiento; el parche cambia esas tres instrucciones. También afecta a la experiencia por capturar. Los topes se respetan.
+- **Cura Infinita (`EndlessCure`):** objeto nuevo en el hueco 123, con el icono de la Ceniza Sagrada, a la venta por 10 ₽. Cura PS, PP y estados de todo el equipo fuera de combate, también en el Subsuelo.
+- **Centro Pokémon sin esperas:** cambia el guion común (`common_scr`), sin tocar el programa. Conserva el aviso del Pokérus y la despedida; el despertar tras una derrota no cambia.
+
+## Combates dobles y varios equipos
+
+- **Marcas:** dos columnas de `TrainerData` que valen 0 en los 707 entrenadores y que el juego no lee. En `HpRecoverFlag`, el primer bit es «combate doble» y el resto cuenta los equipos extra; `GiftItem` guarda la primera fila extra de `TrainerPoke`. Sin el parche (`exefs`) las marcas no hacen nada.
+- **Dobles:** solo combates contra un entrenador, y cada equipo necesita dos Pokémon. Si el jugador tiene un único Pokémon en condiciones, o va con un acompañante, el combate es individual.
+- **Varios equipos (`TeamVariants`, 2–4):** líderes, Alto Mando, Campeona, rivales y jefes del Equipo Galaxia. El juego elige uno al azar en cada combate, también al repetirlo tras perder. Comparten nombre, objetos e inteligencia. Las filas extra van siempre en el orden de sus entrenadores, para que un perfil dé los mismos números.
+- **Etapas:** «No usar evoluciones antes de su nivel» cambia una especie por la anterior si su nivel no llega; las evoluciones sin nivel cuentan como 25 (la primera) y 36 (la segunda), y las que salen de una cría, como 1. «Forzar la fase intermedia» y «Forzar evolución final» mandan sobre esa regla desde su nivel. También en los juegos de DS.
+- **Salvajes por mapa o por lugar (`WildArea`):** la misma especie original tiene siempre el mismo reemplazo en todo el mapa, o en todos los mapas con el mismo nombre (solo aquí). «Al repartir por mapa, separar tierra, surf y pesca» da un reemplazo a cada medio.
+- **Sin probar en el juego:** el código nuevo está comprobado con emulación en las dos versiones.
 
 ## Datos técnicos
 
@@ -93,7 +111,7 @@ En «Ajustes del juego» se elige qué objetos pueden salir al excavar: uno a un
 ## Comprobaciones
 
 - `--bdsp-only` y `--bdsp-ui-only`: sintéticas, en el CI.
-- `--bdsp-probe <extracción> <carpeta> <parte>`: con la extracción real, en partes que se pueden lanzar a la vez. `cells`, edición de cada campo, deshacer, maletín y errantes; `extras`, Repelente Infinito, Caramelo Infinito, topes, shiny y menú; `options`, cada opción por separado; `mod`, todo junto, exportado y releído; `profiles`, plan y Batch; `analysis`, perfil desde un mod.
+- `--bdsp-probe <extracción> <carpeta> <parte>`: con la extracción real, en partes que se pueden lanzar a la vez. `cells`, edición de cada campo, deshacer, maletín y errantes; `extras`, Repelente Infinito, Caramelo Infinito, topes, shiny, menú y experiencia; `teams`, combates dobles, varios equipos y salvajes por mapa o lugar; `options`, cada opción por separado; `mod`, todo junto, exportado y releído; `profiles`, plan y Batch; `analysis`, perfil desde un mod.
 - `--bdsp-ui-probe`: la ventana real, sección por sección.
 - `--nds-official-real <extracción> <carpeta> [OF-xx,…]`: los perfiles oficiales.
 - Los mods generados también se abrieron con un lector independiente.

@@ -21,10 +21,12 @@ using TextBox=System.Windows.Controls.TextBox;
 /// <summary>Workspace of Brilliant Diamond and Shining Pearl, rendered off-screen.</summary>
 internal static class BdspUiChecks
 {
-    private static readonly string[] Routes=["Home","Pokemon","Moves","Learnsets","Evolutions","MoveLists","Machines","EggMoves","Trainers","Encounters","Statics","Starters","Trades","FieldItems","Shops","Tweaks","Profiles","Template","History"];
+    private static readonly string[] BdspMechanicsKeys=["Experience","Battle","Catching","Endless","Held","Center","Digging","Underground","Legends","Wild","Menu","Info","Breeding","Graphics"];
+    private static readonly string[] Routes=["Home","Pokemon","Moves","Learnsets","Evolutions","MoveLists","Machines","EggMoves","Trainers","Encounters","Statics","Starters","Trades","FieldItems","Shops","Mechanics","Profiles","Template","History"];
     internal static void Run(Action<bool,string> check)
     {
         var view=new BdspWorkspaceView(new Window(),null);
+        check(BdspSmallChange.All.All(c=>BdspMechanicsKeys.Contains(c.Mechanic)),"BdspUi_EverySmallChangeHasItsMechanic");
         check(view.PaletteEntries("BDSP").Select(p=>p.Title).Distinct().Count()==Routes.Length&&view.CurrentRoute=="Home","BdspUi_SectionsAreInTheSidebar");
         Wait(view.NavigateAsync("Trainers"));check(view.CurrentRoute=="Home"&&view.StatusText.Length>0,"BdspUi_WithoutAGameNothingIsEdited");
         var levelUp=new ProgressiveMovePowerTable(TrainerMovePowerTable.Default,levelUp:true);
@@ -60,6 +62,13 @@ internal static class BdspUiChecks
             var proposal=editor.Preview(options,[..editor.Entries.Select(e=>e.Id)]);C(proposal.Changes.Count>0,$"Randomizes_{route} {proposal.Changes.Count} · {proposal.Changes[proposal.Changes.Count/2].Name} {proposal.Changes[proposal.Changes.Count/2].Field}: {proposal.Changes[proposal.Changes.Count/2].Before} → {proposal.Changes[proposal.Changes.Count/2].After}");editor.Apply(proposal);
         }
         C(session.History.Count==12&&Controls<ListBox>(view).Any(l=>l.Items.Count>100),"TheHistoryHasThem "+session.History.Count);
+        // «Mecánicas»: every card opens its page, nothing is chosen when it opens, and what is applied stays marked there.
+        foreach(var mechanic in BdspMechanics.Of(session).Where(m=>m.Section is null)){Wait(view.NavigateAsync(mechanic.Route));Capture(view,"bdsp-mechanic-"+mechanic.Key.ToLowerInvariant());C(view.CurrentRoute==mechanic.Route&&view.PageContent is MechanicView{AppliedCount:0}shown&&shown.Options==new NdsTweakOptions(),"Mechanic_"+mechanic.Key);}
+        C(BdspSmallChange.All.Select(c=>c.Mechanic).Distinct().All(k=>BdspMechanics.Of(session).Any(m=>m.Key==k)),"EverySmallChangeHasItsPage");
+        Wait(view.NavigateAsync("Mechanics/Endless"));foreach(var box in Controls<CheckBox>(view).Where(b=>b.IsEnabled&&b.Content is string t&&(t.StartsWith("Cura",StringComparison.Ordinal)||t.StartsWith("MT",StringComparison.Ordinal))))box.IsChecked=true;
+        Controls<Button>(view).Single(b=>b.Content as string=="Aplicar").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        C(session.AppliedTweaks is [{EndlessCure:true,SwitchChanges:BdspChange.EndlessMachines}]&&view.PageContent is MechanicView{AppliedCount:2}marked&&marked.Options==new NdsTweakOptions()&&marked.ResultText.StartsWith("Aplicado",StringComparison.Ordinal)&&view.CurrentRoute=="Mechanics/Endless","AMechanicIsAppliedAndMarked");Capture(view,"bdsp-mechanic-applied");
+        Wait(view.NavigateAsync("Mechanics"));Capture(view,"bdsp-mechanics-applied");C(Controls<TextBlock>(view).Count(t=>t.Text=="2 cambios aplicados")==1,"TheCardSaysWhatIsApplied");view.Undo();Wait(view.NavigateAsync("Mechanics"));C(!Controls<TextBlock>(view).Any(t=>t.Text.EndsWith("aplicados",StringComparison.Ordinal)),"UndoTakesTheMark");Wait(view.NavigateAsync("History"));
         int before=session.History.Count;view.Undo();C(session.History.Count==before-1&&view.CurrentRoute=="History","UndoTakesTheLastOne");
         PowerTable(session,output,(ok,n)=>C(ok,"MovePower_"+n));
         Digging(session,output,(ok,n)=>C(ok,"Digging_"+n));

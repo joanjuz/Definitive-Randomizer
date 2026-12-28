@@ -42,6 +42,8 @@ internal abstract class NdsSession : IDisposable
     internal int Revision { get; private protected set; }
     internal abstract bool HasChanges { get; }
     internal abstract IReadOnlyList<NdsOperation> History { get; }
+    /// <summary>The mechanics of the history, in order.</summary>
+    internal IReadOnlyList<NdsTweakOptions> AppliedTweaks => [.. History.Where(o => o.Recipe["Kind"]?.GetValue<string>() == "Tweaks").Select(o => o.Recipe["Options"].Deserialize<NdsTweakOptions>(RecipeJson)!)];
     internal abstract IReadOnlyList<string> SpeciesNames { get; }
     internal abstract IReadOnlyList<string> ItemNames { get; }
     internal abstract IReadOnlyList<string> MoveNames { get; }

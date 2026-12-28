@@ -546,7 +546,7 @@ El texto acortado con «…» es un aviso y no hace fallar la auditoría. Tienda
 
 También abre el panel de opciones de randomizado de cada editor de registros, con todas sus pestañas, y despliega el Inspector cuando una ventana estrecha lo pliega.
 
-`--visual-audit-ds <carpeta> <rom> [rom…]` hace lo mismo con el espacio de Nintendo DS y volcados reales, que solo se leen (se comprueba su SHA-256). Recorre cada sección, sus opciones, Ajustes del juego, Global Template, Historial y las tablas de Level Caps y Trainer Move Rules.
+`--visual-audit-ds <carpeta> <rom> [rom…]` hace lo mismo con el espacio de Nintendo DS y volcados reales, que solo se leen (se comprueba su SHA-256). Recorre cada sección, sus opciones, Mecánicas con cada subpágina, Global Template, Historial y las tablas de Level Caps y Trainer Move Rules.
 
 `--visual-audit-bdsp <carpeta> <extracción>` hace lo mismo con Diamante Brillante o Perla Reluciente y comprueba que la extracción no cambia.
 
@@ -675,7 +675,7 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--mod-audit-options` | ROM DS o copia 3DS, salida nueva, secciones y opciones fijadas |  |
 | `--bdsp-only` | — | sí |
 | `--bdsp-ui-only` | — | sí |
-| `--bdsp-probe` | Extracción 1.3.0 de Diamante Brillante o Perla Reluciente, carpeta nueva y parte (`cells`, `extras`, `digging`, `options`, `mod`, `profiles` o `analysis`; son independientes) |  |
+| `--bdsp-probe` | Extracción 1.3.0 de Diamante Brillante o Perla Reluciente, carpeta nueva y parte (`cells`, `extras`, `digging`, `options`, `teams`, `mod`, `profiles` o `analysis`; son independientes) |  |
 | `--bdsp-ui-probe` | La misma extracción y carpeta nueva |  |
 | `--nds-sister-only` | — | sí |
 | `--nds-stack-probe` | ROM DS limpia y perfil oficial (`OF-xx`): tras cada operación, ninguna tabla vuelve a la original |  |

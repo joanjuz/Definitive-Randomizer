@@ -54,7 +54,7 @@ Se muestran como formulario de dos columnas, igual que el editor Egg Moves de 3D
 - **Nueva opción `--visual-audit-ds <carpeta> <rom>…`:** abre el espacio DS con volcados reales, que solo se leen (se comprueba su SHA-256), a los mismos cuatro tamaños que `--visual-audit`. Recorre:
   - todas las secciones;
   - sus opciones de randomizado y pestañas;
-  - Ajustes del juego, Global Template e Historial;
+  - Mecánicas (una subpágina para cada una), Global Template e Historial;
   - las dos tablas de entrenadores.
 - **`--visual-audit`** ahora también abre el panel de opciones de cada editor de registros, con todas sus pestañas.
 - **En ambas**, el Inspector plegado de las ventanas estrechas se despliega para llegar a sus botones.

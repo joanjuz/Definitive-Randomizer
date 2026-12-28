@@ -41,7 +41,7 @@ internal sealed class BdspSession : NdsSession
     internal override IReadOnlyList<string> ItemNames => _data.ItemNames;
     internal override IReadOnlyList<string> MoveNames => _data.MoveNames;
     internal override NdsDataSource Source => _data.Source;
-    internal override string? DoublesProblem => BdspData.DoublesProblem;
+    internal override string? DoublesProblem => null;
     internal override string? SectionProblem(NdsSection section) => section == NdsSection.Tutors ? NoTutors : null;
 
     private BdspSession(BdspProject files, BdspData data, string? store) => (Files, _data, _store) = (files, data, store);
@@ -120,7 +120,7 @@ internal sealed class BdspSession : NdsSession
     }
     internal override NdsPreview PreviewData(string action, NdsSection section, NdsDataOptions options) => SectionProblem(section) is { } problem ? throw new ArgumentException(problem)
         : Make(action, options.Seed, _data.RandomizeData(section, options), DataRecipe(action, section, options));
-    internal override NdsPreview PreviewTweaks(NdsTweakOptions options) => Make("Ajustes del juego", null, _data.Tweaks(options), TweaksRecipe(options));
+    internal override NdsPreview PreviewTweaks(NdsTweakOptions options) => Make("Mecánicas", null, _data.Tweaks(options), TweaksRecipe(options));
     internal override NdsPreview PreviewFields(string table, IReadOnlyDictionary<string, int> edits) => throw new ArgumentException("Estos juegos no tienen esa tabla: " + table);
 
     internal override void Apply(NdsPreview preview)
@@ -255,8 +255,10 @@ internal sealed class BdspSession : NdsSession
         (atmosphere ? "Copia la carpeta «atmosphere» a la raíz de la tarjeta SD.\r\n"
             : $"En Ryujinx: clic derecho en el juego, «Abrir carpeta de mods», y copia ahí esta carpeta completa (con «romfs» dentro).\r\nID del título: {Files.Game.TitleId}\r\n") +
         "Necesita el juego con la actualización 1.3.0. Empieza una partida nueva y no lo combines con otro mod que cambie los mismos archivos.\r\n" +
-        (!_data.RoamersChange && !_data.StarterPictures && !_data.TradesTakeAny && !_data.ItemsReturn && _data.Extras == new BdspExtras() ? "" : $"La carpeta «{(atmosphere ? "exefs_patches" : "exefs")}» cambia " +
+        (!_data.RoamersChange && !_data.StarterPictures && !_data.TradesTakeAny && !_data.ItemsReturn && !_data.HasDoubles && !_data.HasSeveralTeams && _data.Extras == new BdspExtras() ? "" : $"La carpeta «{(atmosphere ? "exefs_patches" : "exefs")}» cambia " +
             string.Join("; ", new[] { _data.StarterPictures ? "la imagen de los iniciales en el maletín" : "", _data.RoamersChange ? "los dos Pokémon que huyen por la región" : "", _data.TradesTakeAny ? "la comprobación de los intercambios, que sin ella detienen el juego" : "", _data.ItemsReturn ? "los objetos equipados, que vuelven tras el combate" : "",
+                _data.HasDoubles ? "los combates dobles contra un solo entrenador" : "", _data.HasSeveralTeams ? "los entrenadores con varios equipos, que sacan uno al azar en cada combate" : "", _data.Extras.EndlessCure ? "la Cura Infinita, que cura a tu equipo y no se gasta" : "",
+                _data.Extras.ExperiencePercent != 100 ? $"la experiencia de los combates (el {_data.Extras.ExperiencePercent} %)" : "",
                 _data.Extras.EndlessRepel ? "el Repelente Infinito, que se enciende y se apaga y no se gasta" : "", _data.Extras.EndlessCandy ? "el Caramelo Infinito, que no se gasta" : "", _data.Extras.LevelCaps.Length > 0 ? "los topes de nivel de tus Pokémon (" + _data.Extras.LevelCaps.Replace(",", ", ") + ")" : "", _data.Extras.ShinyRolls > 1 ? $"la probabilidad de shiny (1 entre {BdspExtras.OddsOf(_data.Extras.ShinyRolls)})" : "",
                 _data.Extras.RememberMoves || _data.Extras.RenameInMenu ? "el menú de cada Pokémon del equipo" : ""}.Concat(BdspSmallChange.In(_data.Extras.Changes).Select(c => c.ReadMe)).Where(t => t.Length > 0)) +
             (atmosphere ? ": cópiala también.\r\n" : ": déjala junto a «romfs».\r\n")) +

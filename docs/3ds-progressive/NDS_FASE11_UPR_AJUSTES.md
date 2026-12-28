@@ -28,7 +28,7 @@ Segunda tanda de herramientas al estilo de Universal Pokémon Randomizer ZX en e
 
 ## Ajustes del juego (Gen4)
 
-Página «Ajustes del juego» en SISTEMAS. Se aplica como una operación más y se exporta con el resto.
+Página «Mecánicas» en SISTEMAS: una tarjeta por mecánica, que abre su propia subpágina. Lo de cada una se aplica como una operación más y se exporta con el resto.
 - **Texto instantáneo**: IPS de UPR-ZX sobre el ARM9 (17 bytes).
 - **Pokédex Nacional desde el inicio**: IPS sobre su script.
 - **Correr sin las Deportivas**: se anula el salto que comprueba la medalla; se localiza por un prefijo único.

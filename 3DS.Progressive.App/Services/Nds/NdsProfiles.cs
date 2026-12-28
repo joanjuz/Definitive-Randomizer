@@ -193,7 +193,7 @@ internal static class NdsProfiles
     {
         string? action=op["Action"]?.GetValue<string>();
         string section=op["Section"]?.GetValue<string>() is {} s&&Enum.TryParse<pk3DS.Core.NDS.NdsSection>(s,out var known)?NdsSession.SectionName(known):"";
-        string title=op["Kind"]!.GetValue<string>() switch{"Edit"=>"Editar "+section,"TrainerEdit1"=>"Entrenadores: equipos, niveles y objetos","Learnset"=>"Movimientos por nivel","Fields"=>"Datos adicionales de "+Table(op["Table"]?.GetValue<string>()),"Tweaks"=>"Ajustes del juego",_=>action??"Randomizar "+section};
+        string title=op["Kind"]!.GetValue<string>() switch{"Edit"=>"Editar "+section,"TrainerEdit1"=>"Entrenadores: equipos, niveles y objetos","Learnset"=>"Movimientos por nivel","Fields"=>"Datos adicionales de "+Table(op["Table"]?.GetValue<string>()),"Tweaks"=>"Mecánicas",_=>action??"Randomizar "+section};
         return title.Length>120?title[..120]:title;
     }
     private static string Table(string? key)=>key switch{"PokemonStats"=>"los Pokémon","Moves"=>"los movimientos","TrainerData"=>"los entrenadores","WildPokemon"=>"las zonas de captura",_=>key??""};

@@ -53,7 +53,7 @@ public sealed partial class BdspData
             changes.AddRange(BdspTrades.Changes(Project.Game));
         if (ItemsReturn)
             changes.AddRange(BdspHeldItems.Changes(Project.Game));
-        changes.AddRange(BdspOwnCode.Changes(Project.Game, Extras));
+        changes.AddRange(BdspOwnCode.Changes(Project.Game, Extras with { Doubles = HasDoubles, SeveralTeams = HasSeveralTeams }));
         return BdspCodePatch.Write(changes);
     }
     /// <summary>What the patch is for: the pair that flees around the region, and the picture of each starter.</summary>
@@ -89,8 +89,8 @@ public sealed partial class BdspData
 
     public IReadOnlyList<string> SpeciesNames => _lists.Species;
     public IReadOnlyList<string> MoveNames => _lists.Moves;
-    public IReadOnlyList<string> ItemNames => !_t.Extras.EndlessCandy && !_t.Extras.EndlessRepel ? _lists.Items
-        : _withOwn ??= [.. _lists.Items.Select((n, i) => i == BdspOwnCode.Jar && _t.Extras.EndlessCandy ? BdspOwnCode.JarName : i == BdspOwnCode.Spray && _t.Extras.EndlessRepel ? BdspOwnCode.SprayName : n)];
+    public IReadOnlyList<string> ItemNames => !_t.Extras.EndlessCandy && !_t.Extras.EndlessRepel && !_t.Extras.EndlessCure ? _lists.Items
+        : _withOwn ??= [.. _lists.Items.Select((n, i) => i == BdspOwnCode.Jar && _t.Extras.EndlessCandy ? BdspOwnCode.JarName : i == BdspOwnCode.Spray && _t.Extras.EndlessRepel ? BdspOwnCode.SprayName : i == BdspOwnCode.Cure && _t.Extras.EndlessCure ? BdspOwnCode.CureName : n)];
     private string[]? _withOwn;
     public IReadOnlyList<string> TypeNames => _lists.Types;
     public IReadOnlyList<string> AbilityNames => _lists.Abilities;
@@ -103,7 +103,7 @@ public sealed partial class BdspData
 
     internal bool Usable(int move) => _lists.Usable.Contains(move);
     /// <summary>Items the game itself lays on the ground, hides or sells, and the ones a Pokémon can hold in it: they all work.</summary>
-    internal bool Works(int item) => item is not (BdspOwnCode.Jar or BdspOwnCode.Spray) && (_lists.Given.Contains(item) || NdsTrainerTools.HeldItemIds.Contains(item));
+    internal bool Works(int item) => item is not (BdspOwnCode.Jar or BdspOwnCode.Spray or BdspOwnCode.Cure) && (_lists.Given.Contains(item) || NdsTrainerTools.HeldItemIds.Contains(item));
     internal int Pocket(int item) => _lists.Pocket(item);
     internal int Price(int item) => item > 0 && item < _t.Peek(P, "ItemTable")["Item"].Count ? _t.Peek(P, "ItemTable")["Item"][item]["price"].Int : 0;
 
@@ -179,23 +179,25 @@ public sealed partial class BdspData
             return;
         UnityValue? table = null;
         UnityValue Row(int id) => (table ??= t.Table(M, "TrainerTable")["TrainerPoke"])[id];
-        for (int id = 1; id < now.Count; id++)
+        // A team that was not there before has nothing to follow, and the rows of the extra ones can move.
+        var rows = TeamRows(before._t.Peek(M, "TrainerTable")).ToDictionary(r => (r.Owner, r.Number), r => r.Id);
+        foreach (var (id, from) in TeamRows(_t.Peek(M, "TrainerTable")).Select(r => (r.Id, rows.GetValueOrDefault((r.Owner, r.Number)))).Where(r => r.Item2 > 0))
             foreach (string p in Slots)
             {
-                int species = now[id][p + "MonsNo"].Int, level = now[id][p + "Level"].Int, previous = was[id][p + "MonsNo"].Int;
+                int species = now[id][p + "MonsNo"].Int, level = now[id][p + "Level"].Int, previous = was[from][p + "MonsNo"].Int;
                 if (species is < 1 or > LastSpecies || previous is < 1 or > LastSpecies)
                     continue;
                 string key = $"{id}:P{p[1] - '1'}.";
                 int ability = now[id][p + "Tokusei"].Int;
                 if (chosen?.ContainsKey(key + "Ability") == true) { }
-                else if (ability == was[id][p + "Tokusei"].Int && AbilitySlot(old[previous], ability) is > 0 and var slot && data[species][AbilityFields[slot - 1]].Int is > 0 and var right && right != ability)
+                else if (ability == was[from][p + "Tokusei"].Int && AbilitySlot(old[previous], ability) is > 0 and var slot && data[species][AbilityFields[slot - 1]].Int is > 0 and var right && right != ability)
                     Row(id)[p + "Tokusei"].Int = right;
                 else if (AbilitySlot(data[species], ability) == 0 && species != previous)
                     Row(id)[p + "Tokusei"].Int = data[species]["tokusei1"].Int;
                 if (chosen is not null && Enumerable.Range(1, 4).Any(k => chosen.ContainsKey(key + "Move" + k)))
                     continue;
                 int[] moves = Moves(now[id], p);
-                if (moves.SequenceEqual(Moves(was[id], p)) && moves.SequenceEqual(before.MovesAt(previous, was[id][p + "Level"].Int)) && MovesAt(species, level) is var learned && !learned.SequenceEqual(moves) && learned[0] != 0)
+                if (moves.SequenceEqual(Moves(was[from], p)) && moves.SequenceEqual(before.MovesAt(previous, was[from][p + "Level"].Int)) && MovesAt(species, level) is var learned && !learned.SequenceEqual(moves) && learned[0] != 0)
                     for (int k = 0; k < 4; k++)
                         Row(id)[$"{p}Waza{k + 1}"].Int = learned[k];
             }

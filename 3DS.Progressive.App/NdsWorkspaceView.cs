@@ -35,9 +35,9 @@ internal sealed class NdsWorkspaceView:UserControl
     private bool _busy;
 
     /// <summary>Destinations of this workspace for the search palette (Ctrl+K): its own sidebar entries.</summary>
-    internal IReadOnlyList<PaletteEntry> PaletteEntries(string location)=>_navigation
-        .Select(p=>new PaletteEntry(System.Windows.Automation.AutomationProperties.GetName(p.Value) is string name&&name.Length>0?StripSuffix(name):p.Value.Content as string??p.Key,location,"Sección de "+location+".",p.Key,()=>_=NavigateAsync(p.Key)))
-        .ToArray();
+    internal IReadOnlyList<PaletteEntry> PaletteEntries(string location)=>[.. _navigation
+        .Select(p=>new PaletteEntry(System.Windows.Automation.AutomationProperties.GetName(p.Value) is string name&&name.Length>0?StripSuffix(name):p.Value.Content as string??p.Key,location,"Sección de "+location+".",p.Key,()=>_=NavigateAsync(p.Key))),
+        .. Project is null?[]:NdsMechanics.Of(Project).Where(m=>m.Section is null).Select(m=>new PaletteEntry(m.Name,location+" · Mecánicas",m.Description,m.Route,()=>_=NavigateAsync(m.Route)))];
     private static string StripSuffix(string name)=>name.Replace("Sección DS · ","").Replace(" · Espada/Escudo","");
     private NdsProject? _project;
     internal NdsProject? Project
@@ -79,6 +79,7 @@ internal sealed class NdsWorkspaceView:UserControl
     internal bool Busy=>_busy;
     internal event Action? ContextChanged;
     internal string? CurrentRoute {get;private set;}
+    internal object? PageContent=>_page.Content;
 
     internal NdsWorkspaceView(Window owner)
     {
@@ -98,7 +99,7 @@ internal sealed class NdsWorkspaceView:UserControl
         void Group(string text){var heading=new TextBlock{Text=text,Margin=new Thickness(10,18,0,6),FontSize=11,FontWeight=FontWeights.SemiBold};heading.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");nav.Children.Add(heading);}
         Add("Home","Inicio");Group("EDICIÓN");foreach(var (section,route) in Sections)Add(route,NdsProject.SectionName(section));
         Add("Events","Eventos");
-        Group("SISTEMAS");Add("Tweaks","Ajustes del juego");Add("Profiles","Perfiles");Add("Template","Global Template y Batch");Add("History","Historial de cambios");
+        Group("SISTEMAS");Add(Mechanic.Hub,"Mecánicas");Add("Profiles","Perfiles");Add("Template","Global Template y Batch");Add("History","Historial de cambios");
         _status.Margin=new Thickness(4,15,0,0);_status.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");nav.Children.Add(_status);
         AutomationProperties.SetName(_projectState,"Estado del proyecto DS");AutomationProperties.SetLiveSetting(_projectState,AutomationLiveSetting.Polite);
         nav.Children.Add(_projectState);EditorPresentation.StyleAction(_projectAction,EditorPresentation.ActionRole.Secondary);_projectAction.Click+=(_,_)=>ResolveProjectState();nav.Children.Add(_projectAction);RefreshProjectState();
@@ -212,12 +213,13 @@ internal sealed class NdsWorkspaceView:UserControl
     {
         if(_busy||!force&&route==CurrentRoute&&route!="Home"&&route!="History")return;
         if(!PageCanLeave())return;
-        if(route is not ("Home" or "History" or "Tweaks" or "Template")&&Project is null){_status.Text="Abre una ROM de DS para editar.";route="Home";}
+        if(route is not ("Home" or "History" or Mechanic.Hub or "Template")&&Project is null){_status.Text="Abre una ROM de DS para editar.";route="Home";}
         try
         {
             FrameworkElement content;
             if(route=="Home")content=HomePage();
-            else if(route=="Tweaks")content=TweaksPage();
+            else if(route==Mechanic.Hub)content=MechanicsPage();
+            else if(route.StartsWith(Mechanic.Hub+"/",StringComparison.Ordinal))content=NdsMechanics.Of(Project!).FirstOrDefault(m=>m.Route==route) is {} mechanic?MechanicPage(mechanic):MechanicsPage();
             else if(route=="Template")content=TemplatePage();
             else if(route=="Profiles")content=new NdsProfilesView(Project!,()=>{_pages.Clear();UpdateStatus();ContextChanged?.Invoke();});
             else if(route=="History")content=HistoryPage();
@@ -270,7 +272,7 @@ internal sealed class NdsWorkspaceView:UserControl
                 }
             }
             _page.Content=content;CurrentRoute=route;
-            foreach(var p in _navigation){p.Value.FontWeight=p.Key==route?FontWeights.Bold:FontWeights.Normal;if(p.Key==route)p.Value.SetResourceReference(BackgroundProperty,"Selected");else p.Value.ClearValue(BackgroundProperty);}
+            string parent=route.Split('/')[0];foreach(var p in _navigation){p.Value.FontWeight=p.Key==parent?FontWeights.Bold:FontWeights.Normal;if(p.Key==parent)p.Value.SetResourceReference(BackgroundProperty,"Selected");else p.Value.ClearValue(BackgroundProperty);}
             UpdateStatus();ContextChanged?.Invoke();
         }
         catch(Exception e) when (e is IOException or InvalidDataException or InvalidOperationException or ArgumentException)
@@ -301,70 +303,18 @@ internal sealed class NdsWorkspaceView:UserControl
         return new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
     }
 
-    // The settings of the game, applied as one more stacked operation. The button that applies them is always in view.
-    private FrameworkElement TweaksPage()
+    // A card for each mechanic; what its page applies is one more stacked operation.
+    private FrameworkElement MechanicsPage()
     {
-        var panel=new StackPanel{Margin=new Thickness(24),MaxWidth=860,HorizontalAlignment=HorizontalAlignment.Left};
-        panel.Children.Add(new TextBlock{Text="Ajustes del juego",FontSize=23,FontWeight=FontWeights.SemiBold});
-        void Soft(Panel parent,string text,double top){var t=new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,top,0,0)};t.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");parent.Children.Add(t);}
-        Soft(panel,"Marca los que quieras y pulsa «Aplicar ajustes». Los que modifican el programa del juego solo están disponibles si ese programa es el original. Se guardan al exportar, con el resto de cambios.",6);
-        if(Project is null){panel.Children.Add(new TextBlock{Text="Abre una ROM para ver sus ajustes.",Margin=new Thickness(0,10,0,0)});return panel;}
-        StackPanel inside=panel;
-        void Section(string title)
-        {
-            inside=new StackPanel();var heading=new TextBlock{Text=title};heading.SetResourceReference(StyleProperty,"SectionHeading");inside.Children.Add(heading);
-            var card=new Border{Child=inside,Margin=new Thickness(0,14,0,0)};card.SetResourceReference(StyleProperty,"EditorPanel");panel.Children.Add(card);
-        }
-        CheckBox Box(string text,string name){var box=new CheckBox{Content=text,Margin=new Thickness(0,10,0,0)};AutomationProperties.SetName(box,name);inside.Children.Add(box);return box;}
-        bool gen4=Project.Generation==4;string? arm9=Project.Arm9TweaksProblem;bool code=gen4&&arm9 is null;
-        Section("Ritmo de juego");
-        var fast=code?Box("Texto instantáneo","Texto instantáneo"):null;
-        var bars=gen4?Box("Barras de PS y experiencia más rápidas","Barras de PS y experiencia más rápidas"):null;
-        var shoes=!gen4||arm9 is null?Box("Correr sin las Deportivas","Correr sin las Deportivas"):null;
-        var distortion=Project.IsPlatinum?Box("Mundo Distorsión más rápido","Mundo Distorsión más rápido"):null;
-        var eggs=Box("Eclosión rápida (un ciclo por huevo)","Eclosión rápida");
-        var dex=gen4?Box("Pokédex Nacional desde el inicio","Pokédex Nacional desde el inicio"):null;
-        var music=gen4?null:Box("Sin música de PS bajos","Sin música de PS bajos");
-        var names=gen4?Box("Nombres de Pokémon en minúsculas","Nombres de Pokémon en minúsculas"):null;
-        Section("Dificultad y economía");
-        var catching=Box("Captura garantizada (todas las Poké Ball atrapan)","Captura garantizada");
-        var effort=Box("Sin puntos de esfuerzo al ganar combates","Sin puntos de esfuerzo");
-        var prices=Box("Precios equilibrados de objetos","Precios equilibrados");
-        var candy=Box("Caramelo Raro barato en las tiendas (10 ₽)","Caramelo Raro barato");
-        Section("Objetos y máquinas");
-        var tms=code?Box("MT reutilizables","MT reutilizables"):null;var hms=code?Box("Movimientos de MO que se pueden olvidar","Movimientos de MO olvidables"):null;
-        var pickup=Box("Objetos de Recogida aleatorios","Objetos de Recogida aleatorios");
-        var egg=gen4?null:Box("Sin Huevo Suerte de regalo","Sin Huevo Suerte de regalo");
-        Section("Tipos");
-        var types=Box("Tabla de tipos de Gen6 (Acero ya no resiste Fantasma ni Siniestro)","Tabla de tipos de Gen6");
-        // Diamond has no Rotom forms with their own type.
-        var rotom=gen4&&!Project.IsDiamond?Box("Formas de Rotom con su tipo de Gen5","Formas de Rotom con su tipo de Gen5"):null;
-        var chartRow=new WrapPanel{Margin=new Thickness(0,12,0,0)};var chartLabel=new TextBlock{Text="Tabla de tipos",VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,10,0)};
-        var chart=new System.Windows.Controls.ComboBox{MinWidth=320,ItemsSource=new[]{"La del juego","Inversa","Aleatoria (mismas cantidades)","Aleatoria equilibrada","Aleatoria con el carácter de cada tipo"},SelectedIndex=0};AutomationProperties.SetName(chart,"Tabla de tipos");
-        chartRow.Children.Add(chartLabel);chartRow.Children.Add(chart);inside.Children.Add(chartRow);
-        var immunities=Box("Inversa: conservar el número de inmunidades","Inversa con inmunidades");immunities.IsEnabled=false;chart.SelectionChanged+=(_,_)=>immunities.IsEnabled=chart.SelectedIndex==(int)NdsTypeChartMode.Inverse;
-        if(Project.TypeChartProblem is {} own){types.IsEnabled=chart.IsEnabled=false;Soft(inside,"Tabla de tipos no disponible: "+own+".",8);}
-        if(arm9 is not null)Soft(panel,"Algunos ajustes no están disponibles: "+arm9+".",12);
-        Soft(panel,"Cada ajuste se aplica una sola vez. La Recogida y las tablas de tipos aleatorias usan una semilla nueva en cada lote.",12);
-        var footer=new WrapPanel{Margin=new Thickness(24,12,24,4)};
-        var apply=new Button{Content="Aplicar ajustes",Margin=new Thickness(0,0,12,8)};AutomationProperties.SetName(apply,"Aplicar ajustes del juego");
-        EditorPresentation.StyleAction(apply,EditorPresentation.ActionRole.Primary);footer.Children.Add(apply);
-        var result=new TextBlock{TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,0,8)};AutomationProperties.SetLiveSetting(result,AutomationLiveSetting.Polite);footer.Children.Add(result);
-        apply.Click+=(_,_)=>
-        {
-            var options=new NdsTweakOptions{FastestText=fast?.IsChecked==true,NationalDexAtStart=dex?.IsChecked==true,RunWithoutRunningShoes=shoes?.IsChecked==true,FastDistortionWorld=distortion?.IsChecked==true,
-                UpdateTypeEffectiveness=types.IsChecked==true,GuaranteedCatch=catching.IsChecked==true,DisableLowHpMusic=music?.IsChecked==true,RandomPickupItems=pickup.IsChecked==true,
-                TypeChart=(NdsTypeChartMode)chart.SelectedIndex,InverseImmunities=immunities.IsEnabled&&immunities.IsChecked==true,ReusableTms=tms?.IsChecked==true,ForgettableHms=hms?.IsChecked==true,FasterBars=bars?.IsChecked==true,
-                LowerCaseNames=names?.IsChecked==true,RotomTypes=rotom?.IsChecked==true,FastEggHatching=eggs.IsChecked==true,NoEvYields=effort.IsChecked==true,BalancedPrices=prices.IsChecked==true,CheapRareCandy=candy.IsChecked==true,
-                NoFreeLuckyEgg=egg?.IsChecked==true};
-            if(options.NeedsSeed)options=options with{Seed=pk3DS.Core.NX.SwitchSeed.New32()};
-            if(options==new NdsTweakOptions()){result.Text="Elige al menos un ajuste.";return;}
-            try{Project.Apply(Project.PreviewTweaks(options));result.Text="Ajustes aplicados; se escribirán al exportar.";UpdateStatus();ContextChanged?.Invoke();}
-            catch(Exception ex) when (ex is InvalidDataException or ArgumentException or InvalidOperationException){result.Text="No se pudo aplicar: "+ex.Message;}
-        };
-        var page=new DockPanel();var bar=new Border{Child=footer,BorderThickness=new Thickness(0,1,0,0)};bar.SetResourceReference(Border.BorderBrushProperty,"Stroke");
-        DockPanel.SetDock(bar,Dock.Bottom);page.Children.Add(bar);page.Children.Add(new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});return page;
+        if(Project is null)return Notice("Mecánicas","Abre una ROM para ver sus mecánicas.");
+        return new MechanicsHubView(NdsMechanics.Of(Project),Project.AppliedTweaks,m=>NavigateAsync(m.Route),Project.Arm9TweaksProblem is {} problem?"Algunas no están disponibles: "+char.ToLower(problem[0])+problem[1..]+".":null);
     }
+    private FrameworkElement MechanicPage(Mechanic mechanic,string? message=null)=>new MechanicView(mechanic,Project!.AppliedTweaks,options=>
+    {
+        if(options.NeedsSeed)options=options with{Seed=pk3DS.Core.NX.SwitchSeed.New32()};
+        Project!.Apply(Project.PreviewTweaks(options));UpdateStatus();ContextChanged?.Invoke();const string done="Aplicado; se escribirá al exportar.";
+        _page.Content=MechanicPage(NdsMechanics.Of(Project).First(m=>m.Key==mechanic.Key),done);return done;
+    },()=>NavigateAsync(Mechanic.Hub),message);
 
     private JsonObject? _template;
 

@@ -109,6 +109,13 @@ public sealed record Gen5RandomizerOptions(uint Seed)
     /// <summary>Every allowed species appears in the wild before any repeats (UPR "catch 'em all"), and each wild table keeps to one type.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool CatchEmAll { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool WildTypeThemes { get; init; }
+    /// <summary>Which wild slots share the replacement of a species; <see cref="WildSplitMethods"/> keeps land, water and fishing apart.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public NdsWildArea WildArea { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool WildSplitMethods { get; init; }
+    /// <summary>A wild species whose level is too low for its evolution is the one before it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoEarlyWildEvolutions { get; init; }
+    /// <summary>Brilliant Diamond and Shining Pearl only: how many different teams (2 to 4) gym leaders, Elite Four and rivals have; the game takes one in each battle.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TeamVariants { get; init; }
     /// <summary>What random items leave out: the useless ones, what every mart sells, and the ones worth too much for a shop (UPR-FVX lists).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BanBadItems { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BanRegularShopItems { get; init; }
@@ -215,6 +222,10 @@ public static class Gen5Randomizer
         foreach (var (feature, used) in new[] { (Gen5Feature.Starters, options.Starters != Gen5StarterMode.Keep), (Gen5Feature.Shops, options.Shops != Gen5ItemMode.Keep) })
             if (used && unavailable.TryGetValue(feature, out string? reason))
                 throw new ArgumentException($"{feature}: no disponible en esta ROM ({reason}).", nameof(options));
+        if (options.TeamVariants != 0)
+            throw new ArgumentException("Solo Diamante Brillante y Perla Reluciente admiten varios equipos por entrenador.", nameof(options));
+        if (options.WildArea == NdsWildArea.Place)
+            throw new ArgumentException("Las tablas de este juego no dicen el nombre de cada zona: elige el reemplazo por mapa.", nameof(options));
     }
 
     /// <summary>
@@ -452,7 +463,7 @@ public static class Gen5Randomizer
             string kind = NdsTrainerTools.Kind(trainer.ClassName, trainer.Name);
             var theme = Theme(options, stats, maxSpecies, trainer.Id, kind != "Normal");
             teamRules.Start(kind);
-            string location = $"Entrenador {trainer.Id} · {trainer.ClassName} {trainer.Name}".TrimEnd();
+            string location = $"Entrenador {trainer.Id} · {trainer.Label}".TrimEnd();
             // New species cannot keep moves picked for the old one: drop custom moves so the game uses level-up moves.
             int flags = trainer.Flags & ~1;
             var team = new List<byte>();
@@ -490,7 +501,7 @@ public static class Gen5Randomizer
         Func<string, Narc> work, List<Gen5Change> changes)
     {
         var wild = work(Gen5Profile.WildPokemon);
-        pick = NdsWildRules.EveryOnce(options.CatchEmAll, options, data.Species.Max, pick);
+        var wildPicker = new NdsWildPicker(options, data.BaseStats(), data.Species.Max, pick, () => NdsCells.Read(data, NdsSection.Evolutions));
         for (int file = 0; file < wild.Files.Count; file++)
         {
             byte[] table = (byte[])wild.Files[file].Clone();
@@ -498,7 +509,6 @@ public static class Gen5Randomizer
             {
                 if (!options.InScope(file * 4 + season))
                     continue;
-                var unique = UniquePicker(options, NdsWildRules.Themed(options, data.BaseStats(), data.Species.Max, $"{file}/{season}", pick));
                 int start = season * SeasonLength, slot = start + 8;
                 for (int type = 0; type < SlotsPerType.Length; type++)
                 {
@@ -511,7 +521,7 @@ public static class Gen5Randomizer
                         if (!data.Species.Exists(species))
                             continue;
                         // Same original species in one area maps to the same new species, keeping the area's rates.
-                        int replacement = unique(options.Wild, options.WildGlobalMapping ? $"wild/{species}" : $"wild/{file}/{season}/{type}/{species}", species, table[at + 3], null);
+                        int replacement = wildPicker.Pick($"{file}/{season}", $"wild/{file}/{season}/{type}/{species}", $"{file}", "", type < 3 ? "land" : type < 5 ? "water" : "fishing", species, table[at + 3]);
                         BinaryPrimitives.WriteUInt16LittleEndian(table.AsSpan(at), (ushort)replacement);
                         if (replacement != species)
                             changes.Add(new Gen5Change($"Encuentros {file} · estación {season + 1} · {Gen5EncounterArea.TypeNames[type]} · hueco {i + 1}", "Especie", species, replacement));

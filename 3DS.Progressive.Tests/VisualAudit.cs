@@ -259,12 +259,24 @@ internal static class VisualAudit
         {
             if(editor.FindName("RandomizerButton") is not Button open||!open.IsVisible||!open.IsEnabled)continue;
             if(!Click(run,open,label+"-opciones"))continue;
-            Check(run,view,label+"-opciones");
+            Check(run,view,label+"-opciones");FoldedOptions(run,editor,view,label+"-opciones");
             if(editor.FindName("OptionsPanel") is FrameworkElement options)
                 foreach(var tabs in Visual(options).OfType<TabControl>().Where(t=>t.IsVisible).ToArray())
-                    for(int tab=1;tab<tabs.Items.Count;tab++){tabs.SelectedIndex=tab;Pump(run.Main);Check(run,view,$"{label}-opciones-tab{tab}");PowerTable(run,options,view,$"{label}-opciones-tab{tab}");}
+                    for(int tab=1;tab<tabs.Items.Count;tab++){tabs.SelectedIndex=tab;Pump(run.Main);Check(run,view,$"{label}-opciones-tab{tab}");FoldedOptions(run,editor,view,$"{label}-opciones-tab{tab}");PowerTable(run,options,view,$"{label}-opciones-tab{tab}");}
             if(Visual(editor).OfType<Button>().FirstOrDefault(b=>b.IsVisible&&b.Content is "← Volver al editor") is Button back)Click(run,back,label);
         }
+    }
+
+    /// <summary>The groups that start folded, open, and the last options, which are below the first screen.</summary>
+    private static void FoldedOptions(AuditRun run,RecordEditorView editor,FrameworkElement view,string label)
+    {
+        if(editor.FindName("OptionsPanel") is not FrameworkElement options)return;
+        int n=0;
+        foreach(var group in Visual(options).OfType<Expander>().Where(e=>e.IsVisible&&!e.IsExpanded).ToArray())
+        {
+            group.IsExpanded=true;Pump(run.Main);group.BringIntoView();Pump(run.Main);Check(run,view,$"{label}-plegado{++n}");
+        }
+        if(Visual(options).OfType<Expander>().LastOrDefault(e=>e.IsVisible) is {} last){last.BringIntoView();Pump(run.Main);Check(run,view,label+"-final");}
     }
 
     /// <summary>Opens the Move Power table of the visible options, brings it into view and closes it again.</summary>
@@ -288,7 +300,7 @@ internal static class VisualAudit
     }
 
     // Nintendo DS workspace: the same sizes, every section, its randomizer options, adjustments, template and history.
-    private static readonly string[] DsRoutes=["Home","Pokemon","Moves","Learnsets","Evolutions","Machines","MoveLists","Tutors","EggMoves","Trainers","Encounters","Starters","Statics","Trades","FieldItems","Shops","Tweaks","Template","History"];
+    private static readonly string[] DsRoutes=["Home","Pokemon","Moves","Learnsets","Evolutions","Machines","MoveLists","Tutors","EggMoves","Trainers","Encounters","Starters","Statics","Trades","FieldItems","Shops","Mechanics","Template","History"];
 
     /// <param name="roms">DS dumps; they are only read (nothing is exported here).</param>
     internal static void RunDs(string output,IReadOnlyList<string> roms,Action<bool,string> check)
@@ -311,7 +323,7 @@ internal static class VisualAudit
             var watcher=new DispatcherTimer(TimeSpan.FromMilliseconds(120),DispatcherPriority.Background,(_,_)=>Windows(run),main.Dispatcher);watcher.Start();
             try
             {
-                Review(run,main,workspace,"DS-"+game,DsRoutes,route=>workspace.NavigateAsync(route,force:true));
+                Review(run,main,workspace,"DS-"+game,[..DsRoutes,..workspace.Project is {} open?NdsMechanics.Of(open).Where(m=>m.Section is null).Select(m=>m.Route):[]],route=>workspace.NavigateAsync(route,force:true));
             }
             finally{watcher.Stop();Windows(run);workspace.Project?.Dispose();main.Close();_current=null;}
             issues.AddRange(run.Issues);warnings.AddRange(run.Warnings);views+=run.Views;
@@ -324,7 +336,7 @@ internal static class VisualAudit
         check(issues.Count==0,$"DS visual audit: no overlapping or clipped controls, cut or unreadable text, light system backgrounds or system-look cell editors ({issues.Count} problem(s))");
     }
 
-    private static readonly string[] BdspRoutes=["Home","Pokemon","Moves","Learnsets","Evolutions","MoveLists","Machines","EggMoves","Trainers","Encounters","Statics","Starters","Trades","FieldItems","Shops","Tweaks","Profiles","Template","History"];
+    private static readonly string[] BdspRoutes=["Home","Pokemon","Moves","Learnsets","Evolutions","MoveLists","Machines","EggMoves","Trainers","Encounters","Statics","Starters","Trades","FieldItems","Shops","Mechanics","Profiles","Template","History"];
     /// <summary>The same review with the workspace of Brilliant Diamond and Shining Pearl over a real extraction, which is only read.</summary>
     internal static void RunBdsp(string output,string root,Action<bool,string> check)
     {
@@ -342,7 +354,7 @@ internal static class VisualAudit
         try
         {
             if(workspace?.Session is null)run.Issues.Add("BDSP: la extracción no se abrió");
-            else Review(run,main,workspace,"BDSP",BdspRoutes,workspace.NavigateAsync);
+            else Review(run,main,workspace,"BDSP",[..BdspRoutes,..BdspMechanics.Of(workspace.Session).Where(m=>m.Section is null).Select(m=>m.Route)],workspace.NavigateAsync);
         }
         finally{watcher.Stop();Windows(run);main.Close();_current=null;}
         if(State()!=before)run.Issues.Add("BDSP: la extracción cambió");
@@ -360,7 +372,7 @@ internal static class VisualAudit
             main.Width=width;main.Height=height;Pump(main);
             foreach(string route in routes)
             {
-                string label=$"{name}-{width}x{height} {route}";run.Context=label;
+                string label=$"{name}-{width}x{height} {route.Replace('/','-')}";run.Context=label;
                 Wait(main,navigate(route));Windows(run);
                 Check(run,workspace,label);
                 foreach(var tabs in Visual(workspace).OfType<TabControl>().Where(t=>t.IsVisible).ToArray())

@@ -10,9 +10,6 @@ namespace pk3DS.Core.BDSP;
 // Randomizers. The choices are the ones of the DS games (same rules, options and seeds by place); here they are only read from and written to these tables.
 public sealed partial class BdspData
 {
-    /// <summary>Why no trainer can be turned into a double battle.</summary>
-    public const string DoublesProblem = "en estos juegos los combates dobles son siempre contra dos entrenadores";
-
     public (BdspData Next, IReadOnlyList<Gen5Change> Changes) Randomize(Gen5RandomizerOptions options)
     {
         options = options with { Species = NdsSpeciesSet.Gen4 };
@@ -27,6 +24,14 @@ public sealed partial class BdspData
         if (options.Starters != Gen5StarterMode.Keep)
             Step(state.SetStarters(options.Starters == Gen5StarterMode.Custom ? [.. options.CustomStarters ?? throw new ArgumentException("Faltan los iniciales personalizados.", nameof(options))]
                 : Gen5Randomizer.PickStarters(options.Seed, LastSpecies, Gen5Randomizer.StarterPool(options, () => Read(NdsSection.Evolutions), LastSpecies, stats), options.StarterTypes, stats)));
+        if (options.TeamVariants is < 0 or 1 or > MostTeams)
+            throw new ArgumentException($"Los equipos por entrenador deben estar entre 2 y {MostTeams}.", nameof(options));
+        if (options.TeamVariants > 0 && options.Trainers == Gen5SpeciesMode.Keep)
+            throw new ArgumentException("Los equipos nuevos salen al azar: para tener varios por entrenador hay que randomizar también las especies.", nameof(options));
+        if (options.TeamVariants > 0)
+            Step(state.WithTeams(state.Trainers().Where(t => options.InScope(t.Id) && state.HasVariants(t)).ToDictionary(t => t.Id, _ => options.TeamVariants)));
+        if (options.Trainers != Gen5SpeciesMode.Keep || options.AdjustsTrainers)
+            options = options with { Scope = state.AllTeams(options.Scope) };
         if (options.Trainers != Gen5SpeciesMode.Keep)
             Step(state.RandomTeams(options, stats, pick));
         if (options.Wild != Gen5SpeciesMode.Keep)
@@ -53,7 +58,7 @@ public sealed partial class BdspData
 
     private Dictionary<string, int> RandomWild(Gen5RandomizerOptions options, IReadOnlyList<Gen5BaseStats> stats, SpeciesPick pick)
     {
-        pick = NdsWildRules.EveryOnce(options.CatchEmAll, options, LastSpecies, pick);
+        var picker = new NdsWildPicker(options, stats, LastSpecies, pick, () => Read(NdsSection.Evolutions));
         var edits = new Dictionary<string, int>();
         var cells = Read(NdsSection.Encounters);
         var levels = cells.Where(c => c.Local.EndsWith(".MaxLevel", StringComparison.Ordinal)).ToDictionary(c => c.Key, c => c.Value);
@@ -62,7 +67,7 @@ public sealed partial class BdspData
             : c.Entry switch { TrophyGarden => 20, GreatMarsh => 25, Honey => 15, _ => 40 };
         foreach (var area in cells.Where(c => c.Kind == NdsValueKind.Species && options.InScope(c.Entry)).GroupBy(c => c.Entry))
         {
-            var unique = Gen5Randomizer.UniquePicker(options, NdsWildRules.Themed(options, stats, LastSpecies, area.Key.ToString(System.Globalization.CultureInfo.InvariantCulture), pick));
+            string map = area.Key.ToString(System.Globalization.CultureInfo.InvariantCulture);
             foreach (var c in area)
             {
                 // The Solaceon Ruins keep Unown: their letters are drawn apart from the species.
@@ -70,11 +75,14 @@ public sealed partial class BdspData
                     continue;
                 // Everything that appears in the grass is one table with replacements by hour, so a species stays the same species in all of them.
                 int type = int.Parse(c.Local[1..c.Local.IndexOf('.')], System.Globalization.CultureInfo.InvariantCulture), table = area.Key >= TrophyGarden || type < Grass.Length ? 0 : type;
-                edits[c.Key] = unique(options.Wild, options.WildGlobalMapping ? $"wild/{c.Value}" : $"wild/{area.Key}/{table}/{c.Value}", c.Value, Level(c), null);
+                edits[c.Key] = picker.Pick(map, $"wild/{map}/{table}/{c.Value}", map, Place(c), table == 0 ? "land" : Fields[type] == "water_mons" ? "water" : "fishing", c.Value, Level(c));
             }
         }
         return edits;
     }
+
+    // The name of the zone without the number that tells apart two with the same one.
+    private static string Place(NdsCell c) => c.EntryName.Split(" · zona ")[0];
 
     // ---- the rival and the partner ----------------------------------------------------------------------------------------------------
     /// <summary>Which starter, and how many times evolved, each species of the three lines is: the ones of now, and the original ones.</summary>
@@ -115,7 +123,7 @@ public sealed partial class BdspData
         var table = t.Table(M, "TrainerTable");
         foreach (var trainer in Trainers())
         {
-            string label = table["TrainerData"][trainer.Id]["NameLabel"].Text;
+            string label = table["TrainerData"][trainer.Owner]["NameLabel"].Text;
             if (!new[] { "_TR_RIVAL_", "_TR_HERO_", "_TR_HEROINE_" }.Any(x => label.Contains(x, StringComparison.Ordinal)))
                 continue;
             for (int slot = 0; slot < trainer.Team.Count; slot++)
@@ -124,7 +132,7 @@ public sealed partial class BdspData
                 if (!lines.TryGetValue(p.Species, out var line) || Evolved(now[line.Starter], line.Depth, next, 0) is var species && species == p.Species)
                     continue;
                 PutMember(table["TrainerPoke"][trainer.Id], slot, p, p with { Species = species, Moves = MovesAt(species, p.Level) });
-                changes.Add(new Gen5Change($"Entrenador {trainer.Id} · {trainer.ClassName} {trainer.Name} · Pokémon {slot + 1} · nivel {p.Level}", "Especie", p.Species, species));
+                changes.Add(new Gen5Change($"Entrenador {trainer.Id} · {trainer.Label} · Pokémon {slot + 1} · nivel {p.Level}", "Especie", p.Species, species));
             }
         }
     }
@@ -173,13 +181,17 @@ public sealed partial class BdspData
     /// <summary>The team rules of the DS games: levels, size, moves, items, IVs and AI.</summary>
     public (BdspData Next, IReadOnlyList<Gen5Change> Changes) TrainerRules(NdsTrainerOptions options)
     {
-        if (options.DoubleChance > 0)
-            throw new ArgumentException("Combates dobles no disponibles: " + DoublesProblem + ".", nameof(options));
+        options = options with { Scope = AllTeams(options.Scope) };
         var trainers = Trainers();
+        var owners = trainers.ToDictionary(t => t.Id, t => t.Owner);
         var changes = new List<Gen5Change>();
         var data = _t.Peek(M, "TrainerTable")["TrainerData"];
-        var (headers, teams) = NdsTrainerTools.Encode(trainers, id => (data[id]["AIBit"].Int & BestAi) == BestAi, places: true);
+        var (headers, teams) = NdsTrainerTools.Encode(trainers, id => (data[owners[id]]["AIBit"].Int & BestAi) == BestAi, places: true);
         NdsTrainerTools.Generate(Source, Read, trainers, headers, teams, options, changes, "BDSP");
+        // A trainer fights a double battle with every one of its teams or with none.
+        var doubles = trainers.GroupBy(t => t.Owner).Where(g => g.All(t => t.BattleType == 0 && headers.Files[t.Id][2] == 1 && headers.Files[t.Id][3] > 1)).Select(g => g.Key).ToHashSet();
+        var told = doubles.Select(id => $"Entrenador {id} · {trainers.First(t => t.Id == id).Label}".TrimEnd()).ToHashSet();
+        changes.RemoveAll(c => c.Field == "Combate doble" && !told.Contains(c.Location));
         var state = With(t =>
         {
             var table = t.Table(M, "TrainerTable");
@@ -199,8 +211,10 @@ public sealed partial class BdspData
                     PutMember(row, slot, trainer.Team[from], p);
                 }
                 if (options.MaxAi)
-                    table["TrainerData"][trainer.Id]["AIBit"].Int |= BestAi;
+                    table["TrainerData"][trainer.Owner]["AIBit"].Int |= BestAi;
             }
+            foreach (int id in doubles)
+                table["TrainerData"][id][Marks].Int |= 1;
             if (options.ShuffleNames || options.ShuffleClassNames)
                 ShuffleTexts(table, trainers, options, changes);
         });
@@ -224,7 +238,7 @@ public sealed partial class BdspData
                 }
         }
         if (options.ShuffleNames)
-            Shuffle([.. trainers.Where(t => t.Name.Length > 0 && NdsTrainerTools.Kind(t.ClassName, t.Name) == "Normal").Select(t => table["TrainerData"][t.Id]["NameLabel"])], "Nombres de entrenador", _lists.TrainerNames);
+            Shuffle([.. trainers.Where(t => t.Owner == t.Id && t.Name.Length > 0 && NdsTrainerTools.Kind(t.ClassName, t.Name) == "Normal").Select(t => table["TrainerData"][t.Id]["NameLabel"])], "Nombres de entrenador", _lists.TrainerNames);
         if (options.ShuffleClassNames)
             Shuffle([.. table["TrainerType"].Items.Select(x => x["LabelTrType"]).Where(l => _lists.TrainerClasses.TryGetValue(l.Text, out string? name) && name.Length > 0 && NdsTrainerTools.Kind(name, "x") == "Normal")],
                 "Clases de entrenador", _lists.TrainerClasses);
@@ -298,7 +312,7 @@ public sealed partial class BdspData
     {
         var known = new NdsTweakOptions { FastEggHatching = options.FastEggHatching, NoEvYields = options.NoEvYields, GuaranteedCatch = options.GuaranteedCatch, BalancedPrices = options.BalancedPrices,
             CheapRareCandy = options.CheapRareCandy, TradeAnyPokemon = options.TradeAnyPokemon, PersistentItems = options.PersistentItems,
-            EndlessRepel = options.EndlessRepel, EndlessCandy = options.EndlessCandy, PlayerLevelCaps = options.PlayerLevelCaps, ShinyRolls = options.ShinyRolls, RememberMoves = options.RememberMoves, RenameInMenu = options.RenameInMenu, SwitchChanges = options.SwitchChanges, DiggingBans = options.DiggingBans, Seed = options.Seed };
+            EndlessRepel = options.EndlessRepel, EndlessCandy = options.EndlessCandy, PlayerLevelCaps = options.PlayerLevelCaps, ShinyRolls = options.ShinyRolls, RememberMoves = options.RememberMoves, RenameInMenu = options.RenameInMenu, SwitchChanges = options.SwitchChanges, DiggingBans = options.DiggingBans, ExperiencePercent = options.ExperiencePercent, EndlessCure = options.EndlessCure, Seed = options.Seed };
         if (options != known)
             throw new ArgumentException("Uno de los ajustes no existe en Diamante Brillante y Perla Reluciente.", nameof(options));
         var changes = new List<Gen5Change>();
@@ -308,7 +322,7 @@ public sealed partial class BdspData
             {
                 int n = 0;
                 foreach (var row in t.Table(P, "PersonalTable")["Personal"].Items.Skip(1).Where(r => r[field].Int != value)) { row[field].Int = value; n++; }
-                if (n > 0) changes.Add(new Gen5Change("Ajustes del juego", what, 0, n));
+                if (n > 0) changes.Add(new Gen5Change("Mecánicas", what, 0, n));
             }
             if (options.FastEggHatching) Every("egg_birth", 1, "Especies con eclosión rápida");
             if (options.NoEvYields) Every("exp_value", 0, "Especies sin puntos de esfuerzo");
@@ -337,12 +351,12 @@ public sealed partial class BdspData
             if (options.TradeAnyPokemon && !BdspTrades.TakesAny(t))
             {
                 BdspTrades.TakeAny(t);
-                changes.Add(new Gen5Change("Ajustes del juego", "Intercambios que aceptan cualquier Pokémon", 0, Trades));
+                changes.Add(new Gen5Change("Mecánicas", "Intercambios que aceptan cualquier Pokémon", 0, Trades));
             }
             if (options.PersistentItems && !t.ItemsReturn)
             {
                 t.ItemsReturn = true;
-                changes.Add(new Gen5Change("Ajustes del juego", "Objetos equipados que vuelven tras el combate", 0, 1));
+                changes.Add(new Gen5Change("Mecánicas", "Objetos equipados que vuelven tras el combate", 0, 1));
             }
             var had = t.Extras;
             if (options.EndlessRepel && !had.EndlessRepel)
@@ -355,16 +369,28 @@ public sealed partial class BdspData
                 BdspOwnCode.AddCandy(t);
                 changes.Add(new Gen5Change("Todas las tiendas Pokémon", $"Objeto nuevo: {BdspOwnCode.JarName} ({BdspOwnCode.OwnPrice} ₽)", 0, BdspOwnCode.Jar));
             }
+            if (options.EndlessCure && !had.EndlessCure)
+            {
+                BdspOwnCode.AddCure(t);
+                changes.Add(new Gen5Change("Todas las tiendas Pokémon", $"Objeto nuevo: {BdspOwnCode.CureName} ({BdspOwnCode.OwnPrice} ₽)", 0, BdspOwnCode.Cure));
+            }
+            if (options.ExperiencePercent != 0 && options.ExperiencePercent is < BdspExtras.LeastExperience or > BdspExtras.MostExperience)
+                throw new ArgumentException($"La experiencia debe estar entre el {BdspExtras.LeastExperience} y el {BdspExtras.MostExperience} %.", nameof(options));
+            if (options.ExperiencePercent != 0 && options.ExperiencePercent != had.ExperiencePercent)
+            {
+                changes.Add(new Gen5Change("Mecánicas", "Experiencia de los combates (%)", had.ExperiencePercent, options.ExperiencePercent));
+                t.Extras = t.Extras with { ExperiencePercent = options.ExperiencePercent };
+            }
             if (options.PlayerLevelCaps is { Length: > 0 } caps && string.Join(',', BdspExtras.Caps(caps)) is var levels && levels != had.LevelCaps)
             {
                 t.Extras = t.Extras with { LevelCaps = levels };
-                changes.Add(new Gen5Change("Ajustes del juego", "Topes de nivel de tus Pokémon: " + levels.Replace(",", ", "), 0, BdspExtras.CapCount));
+                changes.Add(new Gen5Change("Mecánicas", "Topes de nivel de tus Pokémon: " + levels.Replace(",", ", "), 0, BdspExtras.CapCount));
             }
             if (options.ShinyRolls is < 0 or 1 or > BdspExtras.MostRolls)
                 throw new ArgumentException($"Las tiradas de shiny deben estar entre 2 y {BdspExtras.MostRolls}.", nameof(options));
             if (options.ShinyRolls != 0 && had.ShinyRolls != options.ShinyRolls)
             {
-                changes.Add(new Gen5Change("Ajustes del juego", "Tiradas para que salga un shiny", Math.Max(1, had.ShinyRolls), options.ShinyRolls));
+                changes.Add(new Gen5Change("Mecánicas", "Tiradas para que salga un shiny", Math.Max(1, had.ShinyRolls), options.ShinyRolls));
                 t.Extras = t.Extras with { ShinyRolls = options.ShinyRolls };
             }
             if ((options.RememberMoves && !had.RememberMoves) || (options.RenameInMenu && !had.RenameInMenu))
@@ -388,8 +414,8 @@ public sealed partial class BdspData
             var added = options.SwitchChanges & ~had.Changes & ~BdspTableChanges.Found(t);
             BdspTableChanges.Apply(t, added);
             foreach (var change in BdspSmallChange.In(added))
-                changes.Add(new Gen5Change("Ajustes del juego", change.History, 0, 1));
-            t.Extras = t.Extras with { EndlessRepel = had.EndlessRepel || options.EndlessRepel, EndlessCandy = had.EndlessCandy || options.EndlessCandy, RememberMoves = had.RememberMoves || options.RememberMoves, RenameInMenu = had.RenameInMenu || options.RenameInMenu, Changes = had.Changes | options.SwitchChanges & ~BdspTableChanges.All };
+                changes.Add(new Gen5Change("Mecánicas", change.History, 0, 1));
+            t.Extras = t.Extras with { EndlessCure = had.EndlessCure || options.EndlessCure, EndlessRepel = had.EndlessRepel || options.EndlessRepel, EndlessCandy = had.EndlessCandy || options.EndlessCandy, RememberMoves = had.RememberMoves || options.RememberMoves, RenameInMenu = had.RenameInMenu || options.RenameInMenu, Changes = had.Changes | options.SwitchChanges & ~BdspTableChanges.All };
         });
         return (next, changes);
     }
@@ -397,7 +423,7 @@ public sealed partial class BdspData
     /// <summary>The highest level of each Leader and of the League as they are now: the caps that leave nobody stronger than the next one.</summary>
     public int[] LeaderLevels()
     {
-        var levels = Trainers().Where(t => t.Team.Count > 0).ToDictionary(t => t.Id, t => t.Team.Max(m => m.Level));
+        var levels = Trainers().Where(t => t.Team.Count > 0).GroupBy(t => t.Owner).ToDictionary(g => g.Key, g => g.Max(t => t.Team.Max(m => m.Level)));
         int[] stages = [.. TrainerStoryProfile.Load("BDSP")!.Stages.Select(s => s.Milestones.Max(m => levels[m]))];
         int[] caps = [.. stages.Take(BdspExtras.CapCount - 1), stages.Skip(BdspExtras.CapCount - 1).Max()];
         for (int i = 1; i < caps.Length; i++)
@@ -415,7 +441,7 @@ public sealed partial class BdspData
         {
             FastEggHatching = Every("egg_birth", 1), NoEvYields = Every("exp_value", 0), GuaranteedCatch = Every("get_rate", 255),
             TradeAnyPokemon = TradesTakeAny, PersistentItems = ItemsReturn,
-            EndlessRepel = Extras.EndlessRepel, EndlessCandy = Extras.EndlessCandy, PlayerLevelCaps = Extras.LevelCaps is { Length: > 0 } caps ? caps : null, ShinyRolls = Extras.ShinyRolls, RememberMoves = Extras.RememberMoves, RenameInMenu = Extras.RenameInMenu, SwitchChanges = Extras.Changes | BdspTableChanges.Found(_t), DiggingBans = BuriedBans is { Count: > 0 } bans ? string.Join(',', bans) : null,
+            ExperiencePercent = Extras.ExperiencePercent == 100 ? 0 : Extras.ExperiencePercent, EndlessCure = Extras.EndlessCure, EndlessRepel = Extras.EndlessRepel, EndlessCandy = Extras.EndlessCandy, PlayerLevelCaps = Extras.LevelCaps is { Length: > 0 } caps ? caps : null, ShinyRolls = Extras.ShinyRolls, RememberMoves = Extras.RememberMoves, RenameInMenu = Extras.RenameInMenu, SwitchChanges = Extras.Changes | BdspTableChanges.Found(_t), DiggingBans = BuriedBans is { Count: > 0 } bans ? string.Join(',', bans) : null,
             BalancedPrices = priced.All(p => p.Key == RareCandy || items[p.Key]["price"].Int == p.Value),
             CheapRareCandy = items[RareCandy]["price"].Int == 10 && _t.Peek(M, "ShopTable")["FS"].Items.Any(r => r["ItemNo"].Int == RareCandy && r["ZoneID"].Int == -1),
         };

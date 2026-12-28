@@ -71,44 +71,8 @@ internal sealed class SystemsView : UserControl
     /// A hub card: plain-language description first; the technical description of the original tool stays one click away
     /// («Detalles técnicos»); <paramref name="tag"/> warns about advanced or code-patching tools.
     /// </summary>
-    private Border Card(string name,string description,string? detail=null,string? tag=null)
-    {
-        var panel=new StackPanel();
-        var header=new DockPanel{Margin=new Thickness(0,0,0,6)};
-        if(tag is not null)
-        {
-            var label=new TextBlock{Text=tag,FontSize=11,FontWeight=FontWeights.SemiBold};
-            label.SetResourceReference(TextBlock.ForegroundProperty,"TextMain");
-            var chip=new Border{BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(9),Padding=new Thickness(8,1,8,2),
-                Margin=new Thickness(10,1,0,0),VerticalAlignment=VerticalAlignment.Top,Child=label};
-            chip.SetResourceReference(Border.BorderBrushProperty,"Accent");chip.SetResourceReference(Border.BackgroundProperty,"Surface");
-            System.Windows.Automation.AutomationProperties.SetName(chip,tag);
-            DockPanel.SetDock(chip,Dock.Right);header.Children.Add(chip);
-        }
-        header.Children.Add(new TextBlock
-        {
-            Text=name,FontSize=16,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,
-            Foreground=(Brush)FindResource("TextMain")
-        });
-        panel.Children.Add(header);
-        panel.Children.Add(new TextBlock
-        {
-            Text=description,TextWrapping=TextWrapping.Wrap,
-            Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,0,0,12)
-        });
-        if(detail is not null)
-        {
-            var text=new TextBlock{Text=detail,TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(24,2,0,4),
-                Foreground=(Brush)FindResource("TextSoft")};
-            panel.Children.Add(new Expander{Header="Detalles técnicos",IsExpanded=false,Content=text,Tag=DetailsTag,
-                Margin=new Thickness(-6,4,0,0),FontSize=12});
-        }
-        return new Border {BorderBrush=(Brush)FindResource("Stroke"),
-            Background=(Brush)FindResource("Panel"),BorderThickness=new Thickness(1),
-            CornerRadius=new CornerRadius(9),Padding=new Thickness(15,14,15,12),
-            Child=panel};
-    }
-    private const string DetailsTag="card-details";
+    private Border Card(string name,string description,string? detail=null,string? tag=null)=>HubCard.Create(name,description,detail,tag);
+    private const string DetailsTag=HubCard.DetailsTag;
     private static Button AddButton(Panel panel,string text,Action run)
     {
         var b=new Button {Content=text,Margin=new Thickness(0,0,9,7)};
