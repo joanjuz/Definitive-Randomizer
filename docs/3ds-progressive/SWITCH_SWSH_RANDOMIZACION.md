@@ -108,7 +108,7 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 
 ### Quitar la mecánica de afecto
 
-- El grupo «Dinamax y Gigamax» del editor de entrenadores tiene «Quitar la mecánica de afecto en combate». La casilla parte del estado del proyecto, y desmarcarla restaura el afecto.
+- El grupo «Dinamax, afecto y mochila» del editor de entrenadores tiene «Quitar la mecánica de afecto en combate». La casilla parte del estado del proyecto, y desmarcarla restaura el afecto.
 - Es un parche del ejecutable (solo Espada y Escudo 1.3.2): la función que lee la amistad en combate (`.text` 0x7FA2D0, la misma dirección en los dos juegos, localizada en cada uno por su firma) devuelve siempre 0, como hace el propio juego en los combates donde desactiva el afecto.
 - Desaparecen aguantar un golpe, curarse un estado, esquivar, los críticos por amistad y los mensajes de amistad en combate. Retribución y Frustración no usan esa función.
 - Se exporta como parche IPS32 con el nombre del Build ID:
@@ -117,6 +117,24 @@ El diálogo sigue el orden y las etiquetas de las herramientas de lote de 3DS: �
 - Si también está activa «Aceptar cualquier Pokémon en los intercambios», los dos parches van en ese mismo archivo, porque Ryujinx lee un solo `<BuildId>.ips` por mod.
 - No modifica `exefs/main` ni el runtime de PokeFeur. Queda en el historial, la receta (`runtime.affection`) y Profile V2 (`nx.runtime.affection`), y se puede deshacer. Si el ejecutable no tiene los bytes esperados, no se aplica.
 - Comprobado en los archivos de Espada y Escudo: bytes originales, diez llamadas, parche que solo cambia dos instrucciones, exportación y reproducción. Falta probarlo en el juego.
+
+### Mecánicas y nombres de lugares
+
+- «Mecánicas» tiene una tarjeta por función del módulo y cada una abre su página. Los controles son los de siempre: la vista previa, las recetas y lo que se añade al mod no cambian.
+- Los encuentros, los objetos del mapa y las tiendas se llaman por su lugar. El nombre sale de los textos del juego (`place_name_indirect`): la tabla de encuentros lleva al lugar directamente o a través de los puntos de aparición. El archivo de tiendas no dice dónde está cada una, así que su nombre es lo que vende en el juego original.
+
+### Sin mochila contra entrenadores
+
+- «Sin mochila contra entrenadores», junto a la casilla del afecto. Parte del estado del proyecto, y desmarcarla la devuelve. Solo Espada y Escudo 1.3.2.
+- La función que prepara el menú del combate (`.text` 0x802C70) ya oculta la mochila en la torre y entre jugadores; el parche cambia tres instrucciones (`.text` 0x802DCC) para incluir a los entrenadores. Salvajes e incursiones quedan igual. La función es idéntica en los dos juegos y la comparación aparece una sola vez.
+- Va en el mismo `<BuildId>.ips` que los demás parches. Queda en el historial, la receta (`runtime.trainer-bag`) y Profile V2 (`nx.runtime.trainer-bag`), y se puede deshacer.
+- Comprobado en los dos programas con `--swsh-trainer-bag-real` y por emulación. Falta probarlo en el juego.
+
+### Evoluciones a su nivel, reemplazo por zona y dobles por grupo
+
+- Entrenadores: «No usar evoluciones antes de su nivel», «Forzar la fase intermedia desde el nivel» y «Combates dobles en» (todos, jefes, también rivales, o solo normales).
+- Salvajes: «No usar evoluciones antes de su nivel» y un reemplazo por zona, que comparten los visibles, los ocultos y todos los climas.
+- Las etapas salen de las evoluciones del proyecto. Con las opciones apagadas, el resultado y la receta son los de antes. Comprobado con `--swsh-stages-real`.
 
 ### Intercambios que aceptan cualquier Pokémon
 

@@ -45,7 +45,7 @@ internal sealed class CommandPalette : Grid
         var title=new TextBlock{Text="¿Qué quieres cambiar?",FontSize=17,FontWeight=FontWeights.SemiBold,Margin=new Thickness(2,0,2,10)};
         title.SetResourceReference(TextBlock.ForegroundProperty,"TextMain");
         stack.Children.Add(title);
-        InputHint.SetText(_query,"Escribe una sección o herramienta: shiny, niveles, tiendas, MT, Rebuild…");
+        InputHint.SetText(_query,"Escribe una sección o herramienta: shiny, niveles, tiendas, MT, reconstruir…");
         AutomationProperties.SetName(_query,"Buscar sección o herramienta");
         stack.Children.Add(_query);
         _count.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");
@@ -68,6 +68,19 @@ internal sealed class CommandPalette : Grid
         PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){e.Handled=true;Close();}};
         Filter();
         Loaded+=(_,_)=>{_query.Focus();Keyboard.Focus(_query);};
+    }
+    /// <summary>The search button of the sidebars of Nintendo DS and Switch, as the one of the 3DS sidebar.</summary>
+    internal static System.Windows.Controls.Button SidebarButton(Window owner)
+    {
+        var key=new TextBlock{Text="Ctrl+K",FontSize=11};key.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");
+        var chip=new Border{BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(4),Padding=new Thickness(5,1,5,1),VerticalAlignment=VerticalAlignment.Center,Child=key};
+        chip.SetResourceReference(Border.BackgroundProperty,"Surface");chip.SetResourceReference(Border.BorderBrushProperty,"Stroke");
+        var icon=new TextBlock{Text="⌕",FontSize=15,Margin=new Thickness(0,0,8,0),VerticalAlignment=VerticalAlignment.Center};icon.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");
+        var text=new TextBlock{Text="Buscar…",VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis};text.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");
+        var row=new DockPanel();DockPanel.SetDock(chip,Dock.Right);row.Children.Add(chip);row.Children.Add(icon);row.Children.Add(text);
+        var button=new System.Windows.Controls.Button{Content=row,Margin=new Thickness(0,0,0,10),ToolTip="Busca cualquier sección o mecánica por nombre (Ctrl+K)"};
+        if(owner.TryFindResource("NavSearchButton") is Style style)button.Style=style;
+        AutomationProperties.SetName(button,"Buscar una sección o herramienta (Ctrl+K)");button.Click+=(_,_)=>(owner as MainWindow)?.OpenCommandPalette();return button;
     }
     private static DataTemplate BuildTemplate()
     {

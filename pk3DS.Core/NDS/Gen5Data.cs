@@ -261,6 +261,12 @@ public sealed record Gen5TrainerPokemon(int Species, int Form, int Level, int Di
 
 public sealed record Gen5Trainer(int Id, int Flags, int TrainerClass, int BattleType, string Name, string ClassName, IReadOnlyList<Gen5TrainerPokemon> Team)
 {
+    /// <summary>In games with several teams for one trainer, whose this one is and its number; everywhere else each trainer has its own.</summary>
+    public int OwnerId { get; init; }
+    public int Owner => OwnerId == 0 ? Id : OwnerId;
+    public int TeamNumber { get; init; } = 1;
+    /// <summary>Its name with the number of the team, when it is not the first.</summary>
+    public string Label => $"{ClassName} {Name}".Trim() + (TeamNumber > 1 ? $" · equipo {TeamNumber}" : "");
     public bool HasItems => (Flags & 2) != 0;
     public bool HasMoves => (Flags & 1) != 0;
 }

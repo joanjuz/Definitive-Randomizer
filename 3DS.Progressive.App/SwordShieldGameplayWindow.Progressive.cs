@@ -16,7 +16,7 @@ using DataGrid=System.Windows.Controls.DataGrid;
 namespace ThreeDS.Progressive;
 internal sealed partial class SwordShieldGameplayWindow
 {
-    private readonly TextBlock _sectionTitle=new(){Text="Entrenadores, encuentros y Field Items",FontSize=23,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap};
+    private readonly TextBlock _sectionTitle=new(){Text="Entrenadores, encuentros y Objetos del mapa",FontSize=23,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap};
     private readonly StackPanel _trainerSettings=new(),_bstSettings=new();
     private readonly CheckBox _progressiveBst=new(){Content="Usar rangos Progressive BST por nivel"},_trainerSpecies=new(){Content="Randomizar especies",IsChecked=true},_betterMoves=new(){Content="Better Movesets"},_strongStat=new(){Content="Usar el ataque más fuerte"},_allowStatus=new(){Content="Permitir movimientos de estado",IsChecked=true},_preferStab=new(){Content="Priorizar STAB",IsChecked=true},_smartItems=new(){Content="Smart Items"};
     private readonly TextBox _minimumPower=new(){Text="0"},_mixedTolerance=new(){Text="15"},_levelPercent=new(){Text="100"},_bannedMoves=new(),_doubleChance=new(){Text="0"};

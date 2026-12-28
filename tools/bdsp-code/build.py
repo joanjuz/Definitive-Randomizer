@@ -17,6 +17,10 @@ FUNCTIONS = {
     'SprayData': (0x2cf2840, 0x238dd50),
     'SubItem': (0x1aea450, 0x1f52dd0),
     'ItemId': (0x1ca61f0, 0x210eb70),
+    'GetFlag': (0x2cca680, 0x1e03850),
+    'SetFlag': (0x2cca760, 0x1e03930),
+    'ShopMessage': (0x1d434e0, 0x21abe60),        # w1 = row of the table of messages, w2 = kind of shop, w3 = number of a special shop
+    'ShopAdd': (0x1d4a020, 0x21b29a0),
     'Remindable': (0x2047aa0, 0x2494730),
     'AddMove': (0x2047370, 0x2494000),
     'MoveIndex': (0x2045f30, 0x2492bc0),
@@ -55,6 +59,16 @@ FUNCTIONS = {
     'EngineCall': (0x2afa60, 0x9acb0),
     'SetSysFlag': (0x2ccab40, 0x1e03d10),
     'ButtonHeld': (0x1e4e490, 0x22b6e10),
+    'TrainerData': (0x2cc1530, 0x1c2b210),
+    'TrainerTeam': (0x2cc16b0, 0x1c2b390),
+    'Range': (0x26941e0, 0x28cb8f0),
+    'Party': (0x2ce2b50, 0x237e030),
+    'RecoverAll': (0x2057880, 0x24a4510),
+    'IsUnderground': (0x17da4e0, 0x1c0d770),
+    'IsNull': (0x204c9d0, 0x2499660),
+    'IsEgg': (0x2049370, 0x2496000),
+    'Hp': (0x2043970, 0x2490600),
+    'ItemCount': (0x1ca5cc0, 0x210e640),
 }
 SLOTS = {
     'SprayBusy': (0x4bad2f8, 0x4bd39a0),      # the name of a text of the Bag: SS_bag_111
@@ -72,6 +86,7 @@ SLOTS = {
     'Action1Method': (0x4bad458, 0x4bd3b00),
     'Action1Info': (0x4b795a8, 0x4b99f38),
     'Buttons': (0x4b7a2d8, 0x4b98aa0),
+    'Healed': (0x4b82870, 0x4b9b5e0),         # dp_scenario3, the name of a file: the Bag has no text with it, so ours is added to it
     'SetTimeScale': (0x3b48119, 0x3a9c29d),   # a name of the engine, not a slot: UnityEngine.Time::set_timeScale
 }
 PLACES = {
@@ -106,13 +121,31 @@ PLACES = {
     'ButtonType': (0x1d2bae4, 0x2194464),
     'SummaryType': (0x1da02c4, 0x2208c44),
     'BoxType': (0x1cb18f8, 0x211a278),
+    'CureKind': (0x1bde7ec, 0x204716c),
+    'CureWhere': (0x1bde824, 0x20471a4),
+    'CureUse': (0x1bde858, 0x20471d8),
+    'CureSays': (0x1bde89c, 0x204721c),
+    'BagSays': (0x1bdeedc, 0x204785c),
+    'OneTrainer': (0x2c50100, 0x1b12cf0),
+    'TeamOf': (0x2cc1b9c, 0x1c2b87c),
+    'ExpDivisorLow': (0x18f7df4, 0x1d46d54),
+    'ExpDivisorHigh': (0x18f7df8, 0x1d46d58),
+    'ExpDivide': (0x18f7e00, 0x1d46d60),
+    'ShopRoom': (0x1846734, 0x1c95694),
+    'BuyRoom': (0x1d48ed8, 0x21b1858),
+    'BuyRefused': (0x1d491b4, 0x21b1b34),
+    'Bought': (0x1d49e90, 0x21b2810),
     'Free': (0x1b2ad30, 0x1f936b0),
 }
 FREE_AT = 0x40000         # far from the start of that constructor
 MOVES, NAME = 112, 113    # the two new rows of the menu, after the 112 of the game
+# One of each: the row of the table of messages that is added, the first flag (the game uses up to 1756 of its 4000) and where each kind of shop starts.
+SINGLE = dict(BOUGHT=26, FIRSTMARK=2000, SPECIAL=128, POINTS=320, MARKS=512, MARKBYTES=2048, ITEMWORDS=58, ITEMBYTES=232)
 ADR = 0x00ADD000
 REPEL = 125               # the Endless Repel: a pocket for power-ups that the game never gives
+CURE = 123                # the Endless Cure: another of them
 MAX_REPEL, FOREVER = 77, 0x7FFF    # what is kept while it is on; no repellent of the game has that many steps, and the counter has a sign
+SECOND = 0x3C             # the second Pokemon of a team, in its row
 MAGIC = 0x7D52            # what tells our use of the keyboard from the one of the scripts
 
 # {F.x} is a function, {P.x} a place, {S.x:reg} loads the address kept in a slot of the game.
@@ -746,6 +779,250 @@ shown:
     mov x1, xzr
     b {F.HiddenType}
 """),
+'EndlessCure': ('CureKind bl curekind; CureWhere bl where; CureUse bl cure; CureSays b curesays', """
+curekind:                           // w20 = the object chosen in the Bag, which goes on as a repellent does; none is used up while one "is active"
+    and w8, w20, #0xffff
+    cmp w8, #{CURE}
+    mov w9, #79
+    csel w8, w9, w8, eq
+    ret
+where:                              // w0 = the place: repellents do not work in the Grand Underground, and this one does
+    and w8, w20, #0xffff
+    cmp w8, #{CURE}
+    b.eq 1f
+    b {F.IsUnderground}
+1:  mov w0, wzr
+    ret
+cure:                               // w0 = whether a repellent is active, x19 + 0x18 = the menu of the object
+    and w8, w20, #0xffff
+    cmp w8, #{CURE}
+    b.ne 1f
+    stp x29, x30, [sp, #-0x10]!
+    mov x29, sp
+    mov x0, xzr
+    bl {F.Party}
+    mov x1, xzr
+    bl {F.RecoverAll}
+    mov w0, #1
+    ldp x29, x30, [sp], #0x10
+1:  ldr x21, [x19, #0x18]
+    ret
+curesays:                           // x21 + 0x18 = the object, x8 = what the Bag was going to say
+    str x8, [sp, #-0x10]!
+    ldr x0, [x21, #0x18]
+    mov x1, xzr
+    bl {F.ItemId}
+    ldr x8, [sp], #0x10
+    {S.Healed:x9}
+    and w10, w0, #0xffff
+    cmp w10, #{CURE}
+    csel x8, x9, x8, eq
+    b {P.BagSays}
+"""),
+# These two depend on marks in the table of trainers, in two of its columns that are always 0 and that nothing in the game reads.
+'DoubleBattles': ('OneTrainer bl double', """
+double:                             // w21 = the trainer, when there is only one; w27 = 0 a single battle, 1 a double one; w7 = who fights with the player
+    stp x29, x30, [sp, #-0x40]!
+    mov x29, sp
+    stp x19, x20, [sp, #0x10]
+    stp x7, x22, [sp, #0x20]
+    mov w27, wzr
+    mov w0, w21
+    mov x1, xzr
+    bl {F.TrainerData}
+    ldrb w8, [x0, #0x2a]
+    tbz w8, #0, 9f                  // the mark
+    mov w0, w21
+    mov x1, xzr
+    bl {F.TrainerTeam}
+    ldrh w8, [x0, #{SECOND}]
+    cbz w8, 9f                      // a team of one
+    mov x0, xzr
+    bl {F.Party}
+    mov x19, x0
+    mov w20, wzr
+    mov w22, #2                     // how many the player still needs, as in the double battles of the game: not eggs, and with energy
+1:  ldr w8, [x19, #0x18]
+    cmp w20, w8
+    b.hs 9f
+    mov x0, x19
+    mov w1, w20
+    mov x2, xzr
+    bl {F.MemberOf}
+    add w20, w20, #1
+    cbz x0, 1b
+    str x0, [sp, #0x30]
+    mov x1, xzr
+    bl {F.IsNull}
+    tbnz w0, #0, 1b
+    ldr x0, [sp, #0x30]
+    mov w1, #2
+    mov x2, xzr
+    bl {F.IsEgg}
+    tbnz w0, #0, 1b
+    ldr x0, [sp, #0x30]
+    mov x1, xzr
+    bl {F.Hp}
+    cbz w0, 1b
+    subs w22, w22, #1
+    b.ne 1b
+    mov w27, #1
+    str xzr, [sp, #0x20]            // two against two
+9:  ldp x7, x22, [sp, #0x20]
+    ldp x19, x20, [sp, #0x10]
+    ldp x29, x30, [sp], #0x40
+    ret
+"""),
+'SeveralTeams': ('TeamOf bl team', """
+team:                               // w21 = the trainer, x22 = its row: +0x2c where its other teams start, +0x2a how many, from the second bit
+    ldrh w8, [x22, #0x2c]
+    cbz w8, 1f
+    stp x29, x30, [sp, #-0x10]!
+    mov x29, sp
+    ldrb w1, [x22, #0x2a]
+    lsr w1, w1, #1
+    add w1, w1, #1
+    mov w0, wzr
+    mov x2, xzr
+    bl {F.Range}
+    ldrh w8, [x22, #0x2c]
+    subs w0, w0, #1
+    add w0, w0, w8
+    csel w0, w21, w0, lt
+    ldp x29, x30, [sp], #0x10
+    ret
+1:  mov w0, w21
+    ret
+"""),
+# For the endless objects, which are key items: a shop sells one of each.
+'KeyItems': ('ShopRoom bl room', """
+room:                               // x0 = the object of a shop; the shop sells 999 less what this gives back
+    stp x29, x30, [sp, #-0x20]!
+    mov x29, sp
+    str x20, [sp, #0x10]
+    mov x20, x0
+    bl {F.ItemCount}
+    str w0, [sp, #0x18]
+    mov x0, x20
+    mov x1, xzr
+    bl {F.ItemId}
+    ldr w8, [sp, #0x18]
+    and w0, w0, #0xffff
+    sub w9, w0, #{CURE}             // the three go together: cure, candy and repellent
+    cmp w9, #2
+    b.hi 1f
+    mov w9, #998
+    mov w10, #999
+    cmp w8, #0
+    csel w8, w9, w10, eq
+1:  mov w0, w8
+    ldr x20, [sp, #0x10]
+    ldp x29, x30, [sp], #0x20
+    ret
+"""),
+# One of each object in the special shops. Each product has a flag of the save, by its place in a table that is written with the mod.
+'SinglePurchase': ('BuyRoom bl room; BuyRefused bl refused; Bought bl bought', """
+room:                               // x19 = the shop, x0 = the object, x11 = the call that was here: how many more fit in the Bag
+    stp x29, x30, [sp, #-0x20]!
+    mov x29, sp
+    blr x11
+    str w0, [sp, #0x10]
+    cmp w0, #1
+    b.lt 1f
+    mov x0, x19
+    bl flag
+    cbz w0, 1f
+    mov x1, xzr
+    bl {F.GetFlag}
+    and w0, w0, #1
+    eor w0, w0, #1
+    str w0, [sp, #0x10]
+1:  ldr w0, [sp, #0x10]
+    ldp x29, x30, [sp], #0x20
+    ret
+refused:                            // x19 = the shop: it says why nothing can be bought
+    stp x29, x30, [sp, #-0x20]!
+    mov x29, sp
+    stp w2, w3, [sp, #0x10]
+    str w1, [sp, #0x18]
+    mov x0, x19
+    bl flag
+    cbz w0, 1f
+    mov x1, xzr
+    bl {F.GetFlag}
+    tbz w0, #0, 1f
+    mov w8, #{BOUGHT}
+    str w8, [sp, #0x18]
+1:  ldr w1, [sp, #0x18]
+    ldp w2, w3, [sp, #0x10]
+    ldp x29, x30, [sp], #0x20
+    b {F.ShopMessage}
+bought:                             // x0 = the object, w1 = how many, x19 = the purchase, already paid
+    stp x29, x30, [sp, #-0x20]!
+    mov x29, sp
+    str x0, [sp, #0x10]
+    str w1, [sp, #0x18]
+    ldr x0, [x19, #0x10]
+    bl flag
+    cbz w0, 1f
+    mov w1, #1
+    mov x2, xzr
+    bl {F.SetFlag}
+1:  ldr x0, [sp, #0x10]
+    ldr w1, [sp, #0x18]
+    ldp x29, x30, [sp], #0x20
+    b {F.ShopAdd}
+flag:                               // x0 = the shop; gives back the flag of the object that is chosen, or 0. Touches nothing but x8 to x15
+    ldr x8, [x0, #0xa8]
+    ldr x9, [x0, #0xb8]
+    ldr x9, [x9, #0x58]
+    ldr w9, [x9, #0x10]
+    and w9, w9, #0xffff
+    ldr w10, [x8, #0x10]
+    cbz w10, 1f
+    cmp w10, #1
+    b.eq 2f
+    cmp w10, #3
+    b.ne 6f
+    ldr x8, [x8, #0x30]             // the Battle Tower
+    mov w11, #{POINTS}
+    mov w12, #{MARKS}
+    b 3f
+1:  ldr x8, [x8, #0x18]             // the counters of the towns
+    mov w11, wzr
+    mov w12, #{SPECIAL}
+    b 3f
+2:  ldr x8, [x8, #0x20]             // the special shops
+    mov w11, #{SPECIAL}
+    mov w12, #{POINTS}
+3:  ldr w8, [x8, #0x10]
+    add w8, w8, #1
+    orr w8, w9, w8, lsl #16
+    adr x13, unlimited
+    lsr w14, w9, #5
+    cmp w14, #{ITEMWORDS}
+    b.hs 6f
+    ldr w14, [x13, w14, uxtw #2]
+    lsr w14, w14, w9
+    tbnz w14, #0, 6f
+    adr x13, marks
+4:  ldr w14, [x13, w11, uxtw #2]
+    cmp w14, w8
+    b.eq 5f
+    add w11, w11, #1
+    cmp w11, w12
+    b.lo 4b
+    b 6f
+5:  mov w14, #{FIRSTMARK}
+    add w0, w11, w14
+    ret
+6:  mov w0, wzr
+    ret
+marks:                              // the number of the shop plus one, and the object: 128 for the towns, 192 for the special shops and 192 for the Battle Tower
+    .zero {MARKBYTES}
+unlimited:                          // one bit for each object that is sold without a limit
+    .zero {ITEMBYTES}
+"""),
 }
 
 
@@ -753,10 +1030,13 @@ shown:
 CALLED = {
     'CatalogOf': (0x186b3c0, 0x1cba320),          # Utils.GetPokemonCatalog(Pokemon): with its form, its sex and whether it is shiny
     'AfterCatalog': (0x1b1b268, 0x1f83be8),
+    'AfterBag': (0x1f53aa0, 0x23b4f60),
 }
 SMALL = {
     # MainModule.IsFriendshipActive: everything affection does in a battle asks it first.
     'NoAffection': [((0x20378d0, 0x2484560), 'mov w0, wzr\nret')],
+    # BTL_CLIENT.setupSelectActionUIParam: the Battle Tower and the battles between players hide the bag; now, whoever is not wild.
+    'NoTrainerBag': [((0x1f53a8c, 0x23b4f4c), 'cbz w0, {AfterBag}\nmov w8, #2\nnop')],
     # MainModule.HasPlayerGakusyuSouti, always true in these games. Effort values only go to those who get experience.
     'NoExpShare': [((0x20397f0, 0x2486480), 'mov w0, wzr')],
     # UIBag.UseWazaMachine, its two endings: how many machines are taken out of the bag after a move is learned.
@@ -775,6 +1055,9 @@ SMALL = {
     'DisguisedUnderground': [((0x18d5f90, 0x1d24ef0), 'ldr x1, [x19, #0x18]')],
     # DepthOfField.Update: how far the background goes from sharp to blurred. The value is read from an instruction 0x194 before, 1.3e9 as a number.
     'NoBlur': [((0x2ca90fc, 0x1c12ddc), '.word 0x1CFFF369')],
+    # DigFossilController.OnClicked: a hit takes 8 from the wall with the hammer and 4 with the pickaxe. Half of it, or nothing.
+    'HardWall': [((0x1989bc4, 0x1dd8b24), '.word 0x1E221003'), ((0x1989bfc, 0x1dd8b5c), '.word 0x1E201002')],
+    'EndlessWall': [((0x1989c08, 0x1dd8b68), '.word 0x1E2703E4')],
 }
 
 
@@ -837,7 +1120,7 @@ def build(game, text):
     asm = lambda source, at: struct.unpack(f'<{len(e := ks.asm(source, at)[0]) // 4}I', bytes(e))
     out, at = {}, PLACES['Free'][game] + FREE_AT
     for name, (hooks, source) in CODE.items():
-        source = source.format(F=Part(FUNCTIONS, game), P=Part(PLACES, game), S=Slot(SLOTS, game), MOVES=MOVES, NAME=NAME, MAGIC=MAGIC, REPEL=REPEL, MAX_REPEL=MAX_REPEL, FOREVER=FOREVER)
+        source = source.format(F=Part(FUNCTIONS, game), P=Part(PLACES, game), S=Slot(SLOTS, game), **SINGLE, MOVES=MOVES, NAME=NAME, MAGIC=MAGIC, REPEL=REPEL, CURE=CURE, SECOND=SECOND, MAX_REPEL=MAX_REPEL, FOREVER=FOREVER)
         source = '\n'.join(line.split('//')[0] for line in source.splitlines())
         source = local(source)
         source = re.sub(r'adr x(\d+), (\w+)', lambda m: f'.word {ADR | int(m[1]):#x}\n    b {m[2]}', source)
@@ -855,11 +1138,15 @@ def build(game, text):
         out[name] = [list(w) for w in words]
         if name == 'Caps':
             out['CapTable'] = mark('table')
+        if name == 'SinglePurchase':
+            out['Marks'], out['Unlimited'] = mark('marks'), mark('unlimited')
         if name == 'Menu':        # what goes in the first instruction of each option to leave it out
             out['NoMoves'] = [mark('wantmoves'), asm(f'b {mark("wantname"):#x}', mark('wantmoves'))[0]]
             out['NoName'] = [mark('wantname'), asm(f'b {mark("wantname") + 12:#x}', mark('wantname'))[0]]
         at += (len(words) * 4 + 0x1F) & ~0xF
     out['Rolls'] = [[PLACES[p][game], word(PLACES[p][game])] for p in ('RollStart', 'RollLoopA', 'RollLoopB', 'EggRolls')]
+    # Exp.CalcExp: the experience of a Pokemon times its level, divided by 5 with a multiplication and a shift.
+    out['Experience'] = [[PLACES[p][game], word(PLACES[p][game])] for p in ('ExpDivisorLow', 'ExpDivisorHigh', 'ExpDivide')]
     out['Small'] = {name: out.pop(name) for name in list(CODE)[list(CODE).index('DisguisedUnderground'):]}
     for name, parts in SMALL.items():
         out['Small'][name] = out['Small'].get(name, []) + [[at + 4 * i, word(at + 4 * i), w] for places, text in parts

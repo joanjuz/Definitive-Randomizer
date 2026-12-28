@@ -99,7 +99,7 @@ internal sealed class StartView:UserControl
             :total>0?"aún no se generó en esta sesión":"sin cambios que generar",
             total>0&&(milestones.Rebuild is null||milestones.SinceRebuild>0),"Rebuild",navigate is null?null:()=>navigate("Rebuild"));
         stack.Children.Add(rows);
-        stack.Children.Add(Soft("El backup y el Rebuild se recuerdan solo durante esta sesión de la aplicación.",new Thickness(0,4,0,0),12));
+        stack.Children.Add(Soft("El backup y la reconstrucción se recuerdan solo durante esta sesión de la aplicación.",new Thickness(0,4,0,0),12));
         return card;
     }
     /// <summary>«Ver qué se cambió»: per section, the saved operations with what they did and when (newest first).</summary>
@@ -133,7 +133,7 @@ internal sealed class StartView:UserControl
             ("Extrae tu ROM","Convierte el .3ds o .cxi en una carpeta de proyecto. El archivo original no cambia.","Extraer ROM…",extract),
             ("Abre el proyecto","Elige la carpeta extraída (la que contiene RomFS y ExeFS).","Abrir proyecto…",open),
             ("Randomiza","Con el Randomizado guiado eliges las secciones y revisas todo antes de aplicar; o entra en cada sección.",null,null),
-            ("Genera la ROM","Rebuild crea la ROM jugable con todos los cambios guardados. Antes, haz un backup.",null,null),
+            ("Genera la ROM","Reconstruir ROM crea la ROM jugable con todos los cambios guardados. Antes, haz un backup.",null,null),
         ];
         for(int i=0;i<steps.Length;i++)
         {

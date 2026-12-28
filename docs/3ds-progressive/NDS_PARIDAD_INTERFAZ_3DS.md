@@ -54,7 +54,7 @@ Se muestran como formulario de dos columnas, igual que el editor Egg Moves de 3D
 - **Nueva opción `--visual-audit-ds <carpeta> <rom>…`:** abre el espacio DS con volcados reales, que solo se leen (se comprueba su SHA-256), a los mismos cuatro tamaños que `--visual-audit`. Recorre:
   - todas las secciones;
   - sus opciones de randomizado y pestañas;
-  - Ajustes del juego, Global Template e Historial;
+  - Mecánicas (una subpágina para cada una), Global Template e Historial;
   - las dos tablas de entrenadores.
 - **`--visual-audit`** ahora también abre el panel de opciones de cada editor de registros, con todas sus pestañas.
 - **En ambas**, el Inspector plegado de las ventanas estrechas se despliega para llegar a sus botones.
@@ -232,6 +232,10 @@ En el randomizador de entrenadores de 3DS muchas etiquetas salían en inglés o 
 - **Clases de entrenador.** En DS «Randomizar clases» baraja los nombres de clase, no la clase (sprite y música).
 - **Lista de MT de Negro y Blanco.** Solo lectura (ARM9 DSi).
 - **Sin equivalente en DS:** opciones de Megas, shinies, SOS y movimientos Z.
+
+## Nombres de lugares
+
+Los encuentros y los objetos del mapa dicen en qué lugar están, con el nombre y el idioma de la ROM (`NdsPlaces`: cabeceras de mapa, eventos y texto de lugares). Las tiendas también (`NdsShopNames`). Lo que ningún mapa usa dice «sin lugar en el mapa», y las listas de tienda sin sitio conocido conservan su número. Si un romhack cambia esas tablas, se ven los números de antes. Las claves guardadas no cambian. `--place-names <juego>` lista los nombres.
 
 ## Progressive Move Power
 

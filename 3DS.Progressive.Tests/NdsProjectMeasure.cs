@@ -72,7 +72,7 @@ internal static class NdsProjectMeasure
                 ("Randomizar entrenadores y salvajes", () => project.PreviewRandom("Especies", new Gen5RandomizerOptions(7) { Trainers = Gen5SpeciesMode.SimilarBst, Wild = Gen5SpeciesMode.SimilarBst })),
                 ("Entrenadores (equipos y reglas)", () => project.PreviewTrainers("Entrenadores", new Gen5RandomizerOptions(8) { Trainers = Gen5SpeciesMode.Random }, new NdsTrainerOptions(8) { MinTeamSize = 3 })),
                 ("Datos · estadísticas, tipos y habilidades", () => project.PreviewData("Datos", NdsSection.Pokemon, new NdsDataOptions(9) { Stats = NdsStatsMode.Random, Types = true, Abilities = true })),
-                ("Ajustes del juego", () => project.PreviewTweaks(new NdsTweakOptions { UpdateTypeEffectiveness = true, GuaranteedCatch = true })),
+                ("Mecánicas", () => project.PreviewTweaks(new NdsTweakOptions { UpdateTypeEffectiveness = true, GuaranteedCatch = true })),
             };
             foreach (var (label, make) in scenarios)
             {

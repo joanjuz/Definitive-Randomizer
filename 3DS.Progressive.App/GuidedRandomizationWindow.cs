@@ -146,7 +146,7 @@ internal sealed class GuidedRandomizationWindow:Window
         }
         if(_closed)return;
         _status.Text="";Note(choice.Module.Description);
-        if(choice.Module.Key=="Moves")Note("Elige tipos, categorías o ambos. El aprendizaje se configura en Level Up Moves; los templates de balance siguen disponibles en el modo completo.");
+        if(choice.Module.Key=="Moves")Note("Elige tipos, categorías o ambos. El aprendizaje se configura en Movimientos por nivel; los templates de balance siguen disponibles en el modo completo.");
         if(choice.Module.Key=="Evolutions")Note("El asistente usa los motores originales. Los ajustes personalizados y los CSV siguen disponibles en el modo completo.");
         int index=0;
         foreach(var group in choice.Groups!)

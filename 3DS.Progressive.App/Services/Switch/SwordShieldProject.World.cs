@@ -7,6 +7,27 @@ internal sealed partial class SwordShieldProject
     {
         RequireEditable();VerifySource();var paths=items?new[]{SwordShieldGameplay.PlacementPath,SwordShieldGameplay.ItemHashesPath}:new[]{SwordShieldGameplay.EncountersPath};return paths.ToDictionary(p=>p,p=>LoadGameplay(p));
     }
+    private IReadOnlyList<string>? _shopNames;
+    /// <summary>What the original list sells, or empty.</summary>
+    internal string ShopName(int shop){_shopNames??=SwordShieldShopNames.Read(LoadGameplay(SwordShieldDataEditor.ShopPath));return shop<_shopNames.Count?_shopNames[shop]:"";}
+    private SwordShieldPlaces? _places;
+    private bool _placesRead;
+    /// <summary>Names of the places of the game for the lists, or null when the extraction does not have what names them.</summary>
+    internal SwordShieldPlaces? Places
+    {
+        get
+        {
+            if(_placesRead)return _places;_placesRead=true;
+            foreach(string language in new[]{"Spanish","English"})
+            {
+                string path=Path.Combine(Root,"romfs/bin/message",language,"common","place_name_indirect");if(!File.Exists(path+".dat")||!File.Exists(path+".tbl"))continue;
+                try{CheckNoLinks(path+".dat");CheckNoLinks(path+".tbl");_places=new(File.ReadAllBytes(Path.Combine(Root,"romfs",SwordShieldGameplay.PlacementPath)),File.ReadAllBytes(Path.Combine(Root,"romfs",SwordShieldGameplay.EncountersPath)),File.ReadAllBytes(path+".tbl"),SwordShieldText.Read(File.ReadAllBytes(path+".dat")));}
+                catch(Exception e)when(e is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or OverflowException){}
+                break;
+            }
+            return _places;
+        }
+    }
     internal IReadOnlyList<int> WorldItemIds()=>SwordShieldWorldData.AvailableItems(WorldFiles(true));
     internal SwordShieldFieldTmInventory ReadFieldTms()
     {var files=WorldFiles(true);var inventory=SwordShieldFieldTms.Inventory(files[SwordShieldGameplay.PlacementPath],files[SwordShieldGameplay.ItemHashesPath]);VerifySource();return inventory;}

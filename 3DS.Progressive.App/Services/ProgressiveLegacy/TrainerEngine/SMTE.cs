@@ -129,6 +129,8 @@ public partial class SMTE : Form
     private List<ProgressiveBSTRule> ProgressiveBSTRules = GetDefaultProgressiveBSTRules();
     // Progressive Move Power (template node MovePower). Null: the option is off and the template carries no state.
     private pk3DS.Core.Randomizers.TrainerMovePowerSettings _movePower;
+    // Evolution stages and double battles (template node Stages). Null: not used.
+    private TrainerStageSettings _stages;
     private static pk3DS.Core.Randomizers.TrainerMovePowerFilter _power;
     /// <summary>Diagnostics of the last randomization with Progressive Move Power (null when the option was off).</summary>
     public static pk3DS.Core.Randomizers.TrainerMovePowerDiagnostics LastMovePowerDiagnostics;
@@ -1599,6 +1601,7 @@ public partial class SMTE : Form
                 }).ToList(),
             },
             MovePower = _movePower is null || _movePower.IsEmptyDefault ? null : _movePower.Clone(),
+            Stages = _stages,
         };
     }
 
@@ -1606,6 +1609,7 @@ public partial class SMTE : Form
     {
         // A template without MovePower (every template before the option existed) leaves it off.
         _movePower = template.MovePower?.Clone();
+        _stages = template.Stages is { IsDefault: false } stages ? stages : null;
 
         if (template.ProgressiveBST is not null)
         {
@@ -4082,6 +4086,8 @@ public partial class SMTE : Form
             rDMGCount = (int)NUD_Damage.Value,
             rSTAB = CHK_STAB.Checked,
         };
+        // A draw of its own only when it is used: without it every recipe gives what it gave.
+        var evolutionStages = _stages is { NoEarlyEvolutions: true } or { MiddleLevel: > 0 } ? EvolutionStages3ds.Read(Main.Config, Util.Random32()) : null;
         // Progressive Move Power reads the effective move data of the project (balances and manual edits included).
         _power = _movePower?.CreateFilter(Main.Config.Moves);
         LastMovePowerDiagnostics = _power?.Diagnostics;
@@ -4210,7 +4216,8 @@ public partial class SMTE : Form
             if (royal.Contains(tr.ID))
                 tr.NumPokemon = 1;
 
-            ApplyRandomDoubleBattle(tr, trainerAce, royal);
+            if (_stages is null || _stages.Doubles(trainerCategory == TrainerImportanceCategory.Boss, trainerCategory == TrainerImportanceCategory.Important))
+                ApplyRandomDoubleBattle(tr, trainerAce, royal);
 
             int? targetLevel = GetTrainerTargetLevel(tr.ID, trainerAce, levelCapStages, out bool forceExactLevel);
             bool forceMega = ShouldGuaranteeMega(tr.ID, trainerAce, levelCapStages);
@@ -4363,6 +4370,13 @@ public partial class SMTE : Form
                 {
                     int randFinalEvo() => (int)(Util.Random32() % FinalEvo.Length);
                     pk.Species = FinalEvo[randFinalEvo()];
+                    pk.Form = Randomizer.GetRandomForme(pk.Species, CHK_RandomMegaForm.Checked, true, Main.SpeciesStat);
+                }
+                // A Pokémon that Mega Evolves needs its own species.
+                else if (evolutionStages is not null && !megaAssigned && !MegaDictionary.Values.Any(z => z.Contains(pk.Item))
+                    && _stages.Species(evolutionStages, pk.Species, pk.Level, CHK_ForceFullyEvolved.Checked && pk.Level >= NUD_ForceFullyEvolved.Value) is var staged && staged != pk.Species)
+                {
+                    pk.Species = staged;
                     pk.Form = Randomizer.GetRandomForme(pk.Species, CHK_RandomMegaForm.Checked, true, Main.SpeciesStat);
                 }
 

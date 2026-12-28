@@ -308,6 +308,7 @@ internal static class ModuleChecks
                 check(System.Text.Json.JsonDocument.Parse(wildTemplateEditor.CaptureOptions(wildOptions)).RootElement.GetProperty("formBST").GetBoolean(),
                     version+" Wild FormBST is written to the template when on");
                 wildOptions["FormBST"]=0;
+                WildAreaChecks.Compatibility(wildTemplateEditor,check,version.ToString());
                 string withoutLevel=wildSource.Replace(
                     "\"modifyLevel\":true","\"modifyLevel\":false",
                     StringComparison.Ordinal);

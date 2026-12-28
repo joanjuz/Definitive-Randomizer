@@ -110,12 +110,12 @@ internal sealed class NdsMachineTutorView : UserControl
 
     private Border CompatibilityCard(string title,string prefix,NdsSection section)
     {
-        var sanity=new CheckBox{Content=prefix+" Sanity · movimientos aprendidos por nivel"};
-        var follow=new CheckBox{Content=prefix+" Follow Evolutions · heredar compatibilidad"};
+        var sanity=new CheckBox{Content=prefix+" · compatibilidad garantizada"};
+        var follow=new CheckBox{Content=prefix+" · las evoluciones heredan la compatibilidad"};
         NdsPreview? proposal=null;Button? apply=null;
         var preview=Action($"Vista previa compatibilidad {(prefix=="TM"?"MT":"tutores")}",()=>
         {
-            if(sanity.IsChecked!=true&&follow.IsChecked!=true){_status.Text="Elige "+prefix+" Sanity y/o "+prefix+" Follow Evolutions.";return;}
+            if(sanity.IsChecked!=true&&follow.IsChecked!=true){_status.Text="Elige compatibilidad garantizada, heredada o las dos.";return;}
             var options=new NdsDataOptions(0){MachineSanity=prefix=="TM"&&sanity.IsChecked==true,MachineFollowEvolutions=prefix=="TM"&&follow.IsChecked==true,
                 TutorSanity=prefix=="Tutor"&&sanity.IsChecked==true,TutorFollowEvolutions=prefix=="Tutor"&&follow.IsChecked==true};
             string action=string.Join(" y ",new[]{sanity.IsChecked==true?prefix+" Sanity":null,follow.IsChecked==true?prefix+" Follow Evolutions":null}.OfType<string>());
@@ -131,7 +131,7 @@ internal sealed class NdsMachineTutorView : UserControl
         apply.IsEnabled=false;
         sanity.Checked+=(_,_)=>Clear();sanity.Unchecked+=(_,_)=>Clear();follow.Checked+=(_,_)=>Clear();follow.Unchecked+=(_,_)=>Clear();
         void Clear(){proposal=null;apply!.IsEnabled=false;}
-        var help=new TextBlock{Text="Sanity añade la compatibilidad de los movimientos que el Pokémon aprende por nivel. Follow Evolutions hereda la compatibilidad de la preevolución. Solo se añade, nunca se quita.",TextWrapping=TextWrapping.Wrap};
+        var help=new TextBlock{Text="La compatibilidad garantizada añade la de los movimientos que el Pokémon aprende por nivel. La heredada copia la compatibilidad de la preevolución. Solo se añade, nunca se quita.",TextWrapping=TextWrapping.Wrap};
         return OptionCards.Card(title,null,sanity,follow,preview,OptionCards.Primary(apply),help);
     }
 

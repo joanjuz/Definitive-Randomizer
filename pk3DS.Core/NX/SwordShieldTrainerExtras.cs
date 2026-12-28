@@ -26,8 +26,13 @@ public sealed record SwordShieldTrainerExtras(bool TypeTheme=false,bool SixPokem
     public bool RandomNatures {get;init;}
     /// <summary>C11 (PokeFeur): random EV spread (bytes 0x02–0x07), 508 in steps of 4 and at most 252 per stat. False in older recipes.</summary>
     public bool RandomEvs {get;init;}
+    /// <summary>A Pokémon below the level of its evolution is the one it comes from.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool NoEarlyEvolutions {get;init;}
+    /// <summary>From this level the first of a line of three is the second; 0 leaves it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int MiddleLevel {get;init;}
     public const int EvTotal=508,EvMax=252;
-    public bool NeedsEvolutions=>ForceFullyEvolved;
+    [System.Text.Json.Serialization.JsonIgnore] public bool NeedsStages=>NoEarlyEvolutions||MiddleLevel>0;
+    public bool NeedsEvolutions=>ForceFullyEvolved||NeedsStages;
     public bool NeedsMoves=>NoFixedDamage;
 }
 

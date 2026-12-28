@@ -24,6 +24,10 @@ public sealed record SwordShieldGameplayOptions(uint Seed, bool Trainers=false, 
     // C11: wild levels in percent (visible and hidden tables, inside the world scope), applied before the species so that
     // Progressive BST follows the final level. Null or 100 = levels untouched.
     public int? WildLevelPercent { get; init; }
+    /// <summary>1: a wild species has the same replacement in the whole zone, visible or hidden and in every weather; 0: each slot has its own.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int WildArea { get; init; }
+    /// <summary>A wild Pokémon below the level of its evolution is the one it comes from.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool NoEarlyWildEvolutions { get; init; }
     // C11: Dynamax Adventures. Null = untouched.
     public SwordShieldAdventureOptions? Adventures { get; init; }
     // 3DS Progressive Move Power (P4): trainer moves limited by power according to the final level. Null = moves untouched.
@@ -112,6 +116,7 @@ public static class SwordShieldGameplay
             var extras=options.TrainerExtras;
             var entryMap=personalTable.Entries().GroupBy(e=>(e.Species,e.Form)).ToDictionary(g=>g.Key,g=>g.First());
             var evolutionMap=extras is {NeedsEvolutions:true}?SwordShieldTrainerRules.EvolutionMap(SwordShieldDataEditor.Read(SwordShieldDataSection.Evolutions,source,personal)):null;
+            var stages=extras is {NeedsStages:true}?new SwordShieldStages(SwordShieldDataEditor.Read(SwordShieldDataSection.Evolutions,source,personal),personalTable,options.Seed):null;
             int[] damaging=extras is {NeedsMoves:true}?SwordShieldDataEditor.Read(SwordShieldDataSection.Moves,source,personal).GroupBy(c=>c.Entry).Where(g=>g.Key is not (SwordShieldTrainerRules.DragonRage or SwordShieldTrainerRules.SonicBoom)&&g.First(c=>c.Field=="Categoría").Value!=0&&g.First(c=>c.Field=="Potencia").Value>0).Select(g=>g.Key).Intersect(SwordShieldDataEditor.UsableMoves(source)).OrderBy(m=>m).ToArray():Array.Empty<int>();
             int[] heldItems=AllowedItems.Where(i=>i>16).OrderBy(i=>i).ToArray();
             int[] classPool=extras is {RandomClass:true}?SwordShieldTrainerRules.ClassPool(paths.Select(p=>(int)BinaryPrimitives.ReadUInt16LittleEndian(Get(p.Replace("/trainer_poke/","/trainer_data/",StringComparison.Ordinal).Replace("trainer_poke_","trainer_data_",StringComparison.Ordinal)))),extras.IgnoreSpecialClasses):Array.Empty<int>();
@@ -132,7 +137,7 @@ public static class SwordShieldGameplay
                 if(data.Length!=count*32)throw new InvalidDataException("El tamaño del equipo no coincide con trainer_data: "+path);
                 // Mandatory early Hop variants can start with only the player starter; their scripts do not guard double battles.
                 // Doubles start after the first gym: teams no stronger than the first leader stay single, as the player may still have one Pokémon.
-                if(id is not (>=4 and <=9)&&options.TrainerRules.DoubleBattleChance>0&&header[2]==0&&count>=2&&TeamLevel(data,count)>firstGymLevel&&Pick(options.Seed,path+"/double-battle",100)<options.TrainerRules.DoubleBattleChance)
+                if(id is not (>=4 and <=9)&&options.TrainerRules.DoubleBattleChance>0&&options.TrainerRules.DoubleScope?.Contains(id)!=false&&header[2]==0&&count>=2&&TeamLevel(data,count)>firstGymLevel&&Pick(options.Seed,path+"/double-battle",100)<options.TrainerRules.DoubleBattleChance)
                 {
                     EditHeader()[2]=1;Change(headerPath,"Entrenador #"+id,"Combate doble",0,1);
                 }
@@ -174,6 +179,17 @@ public static class SwordShieldGameplay
                         if(evolved!=(species,current)){BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+12),(ushort)evolved.Species);BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(at+14),(ushort)evolved.Form);Change(path,location,"Especie",before,evolved.Species);Change(path,location,"Forma",form,evolved.Form);if(output[at+9]!=0){Change(path,location,"Gigantamax",data[at+9],0);output[at+9]=0;}}
                     }
                 }
+                if(stages is not null)
+                    for(int i=0;i<count;i++)
+                    {
+                        var mon=output.AsSpan(i*32,32);int species=BinaryPrimitives.ReadUInt16LittleEndian(mon[0x0C..]),form=BinaryPrimitives.ReadUInt16LittleEndian(mon[0x0E..]),level=BinaryPrimitives.ReadUInt16LittleEndian(mon[0x0A..]);
+                        var staged=(Species:species,Form:form);
+                        if(extras!.NoEarlyEvolutions&&!(extras.ForceFullyEvolved&&level>=extras.EvolveLevel))staged=stages.NotBefore(staged.Species,staged.Form,level);
+                        if(extras.MiddleLevel>0&&level>=extras.MiddleLevel)staged=stages.Middle(staged.Species,staged.Form);
+                        if(staged==(species,form))continue;
+                        string where=$"Equipo {Path.GetFileNameWithoutExtension(path)} · Pokémon {i+1} · nivel {level}";Change(path,where,"Especie",species,staged.Species);Change(path,where,"Forma",form,staged.Form);Change(path,where,"Gigantamax",mon[9],0);
+                        BinaryPrimitives.WriteUInt16LittleEndian(mon[0x0C..],(ushort)staged.Species);BinaryPrimitives.WriteUInt16LittleEndian(mon[0x0E..],(ushort)staged.Form);mon[9]=0;
+                    }
                 if(speciesMoves)SwordShieldBattlePolicy.ApplySpeciesMoves(output,data,teamId,(species,form)=>entryMap.TryGetValue((species,form),out var e)?e.Index:entryMap.TryGetValue((species,0),out var b)?b.Index:null,
                     learnTable!,usableMoves!,options.TrainerRules,(field,slot,before,after)=>Change(path,$"Equipo {Path.GetFileNameWithoutExtension(path)} · Pokémon {slot+1}",field,before,after));
                 SwordShieldBattlePolicy.ApplyTrainer(output,data,path,trainerContext,options,(field,slot,before,after)=>Change(path,$"Equipo {Path.GetFileNameWithoutExtension(path)} · Pokémon {slot+1}",field,before,after),warnings.Add);
@@ -243,6 +259,15 @@ public static class SwordShieldGameplay
                     members[index]=fb.Data;
                 }
             }
+            var wildStages=options.NoEarlyWildEvolutions?new SwordShieldStages(SwordShieldDataEditor.Read(SwordShieldDataSection.Evolutions,source,personal),personalTable,options.Seed):null;
+            var known=new Dictionary<string,(int Species,int Form)>(StringComparer.Ordinal);
+            // The first slot of a zone decides: another level would give another species with Progressive BST.
+            (int Species,int Form) Wild(int before,string slot,string zone,int level,int highest)
+            {
+                string key=options.WildArea==0||before==0?slot:$"zone/{zone}/{before}";
+                if(!known.TryGetValue(key,out var chosen)){int species=PickSpecies(before,key,level);known[key]=chosen=(species,PickForm(species,key,level));}
+                return wildStages is null?chosen:wildStages.NotBefore(chosen.Species,chosen.Form,Math.Max(level,highest));
+            }
             foreach(bool visible in new[]{true,false})
             {
                 if(visible?!options.VisibleEncounters:!options.HiddenEncounters)continue;
@@ -251,6 +276,7 @@ public static class SwordShieldGameplay
                 var memberData=members.TryGetValue(index,out var scaled)?scaled:pack.Read(index);var fb=new SwitchFlatBuffer(options.FillEmptyEncounters?SwordShieldEncounterExpansion.Materialize(memberData,member,options.WorldScope):memberData);var visited=new HashSet<int>();int zoneIndex=0;
                 foreach(int zone in fb.Tables(fb.Root,1,true))
                 {
+                    int idAt=fb.Field(zone,0,8);string zoneKey=idAt<0?member+"/"+zoneIndex:fb.U64(idAt).ToString("X16");
                     int weather=0;foreach(int sub in fb.Tables(zone,1,true))
                     {
                         if(options.WorldScope is not null&&!options.WorldScope.Contains($"{member}/{zoneIndex}/{weather}")){weather++;continue;}
@@ -262,10 +288,10 @@ public static class SwordShieldGameplay
                             if(before==0){filled=true;if(fb.Data[minAt]==0&&fb.Data[maxAt]==0){Change(EncountersPath,$"{member} · zona {zoneIndex} · clima {weather}","Nivel mínimo",0,options.EmptyMinLevel);Change(EncountersPath,$"{member} · zona {zoneIndex} · clima {weather}","Nivel máximo",0,options.EmptyMaxLevel);fb.Data[minAt]=(byte)options.EmptyMinLevel;fb.Data[maxAt]=(byte)options.EmptyMaxLevel;}}
                             int level=minAt<0?1:fb.Data[minAt];
                             if(options.ProgressiveBst&&(level<1||level>100||(maxAt>=0&&(fb.Data[maxAt]<level||fb.Data[maxAt]>100))))throw new InvalidDataException("Niveles de encuentro incompatibles con Progressive BST.");
-                            int after=PickSpecies(before,$"{member}/{zoneIndex}/{weather}/{slot}",level);slots++;
+                            var made=Wild(before,$"{member}/{zoneIndex}/{weather}/{slot}",zoneKey,level,maxAt<0?level:fb.Data[maxAt]);int after=made.Species;slots++;
                             string location=$"{member} · zona {zoneIndex} · clima {weather} · ranura {slot}";
                             Change(EncountersPath,location,"Especie",before,after);BinaryPrimitives.WriteInt32LittleEndian(fb.Data.AsSpan(at),after);
-                            int formAt=fb.Field(entry,2,1);if(formAt>=0){int newForm=PickForm(after,$"{member}/{zoneIndex}/{weather}/{slot}",level);Change(EncountersPath,location,"Forma",fb.Data[formAt],newForm);fb.Data[formAt]=(byte)newForm;}slot++;
+                            int formAt=fb.Field(entry,2,1);if(formAt>=0){int newForm=made.Form;Change(EncountersPath,location,"Forma",fb.Data[formAt],newForm);fb.Data[formAt]=(byte)newForm;}slot++;
                         }
                         if(filled)
                         {

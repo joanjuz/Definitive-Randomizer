@@ -35,7 +35,7 @@ internal sealed class TotemRulesView : UserControl
     internal TotemRulesView(GameStaticEncounterService service,bool bstMode)
     {
         if(!service.SupportsTotemRules)
-            throw new NotSupportedException("Totem Level Caps y BST están disponibles únicamente para USUM.");
+            throw new NotSupportedException("Niveles de los Pokémon dominantes y BST están disponibles únicamente para USUM.");
         _service=service;_bstMode=bstMode;
         _rows=new ObservableCollection<TotemRuleRow>(service.TotemRules());
         Background=(Brush)FindResource("Bg");
@@ -45,7 +45,7 @@ internal sealed class TotemRulesView : UserControl
         DockPanel.SetDock(top,Dock.Top);root.Children.Add(top);
         top.Children.Add(new TextBlock
         {
-            Text=bstMode?"Totem BST — reglas por encuentro":"Totem Level Caps — reglas por encuentro",
+            Text=bstMode?"Fuerza de los Pokémon dominantes por BST — reglas por encuentro":"Niveles de los Pokémon dominantes — reglas por encuentro",
             FontSize=23,FontWeight=FontWeights.SemiBold,Foreground=(Brush)FindResource("TextMain")
         });
         top.Children.Add(new TextBlock
@@ -55,7 +55,7 @@ internal sealed class TotemRulesView : UserControl
                 :"Cap = 0 conserva el nivel actual. La tabla usa los IDs originales de encuentros estáticos USUM.",
             Foreground=(Brush)FindResource("TextSoft"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,6)
         });
-        _enabled=new CheckBox {Content=bstMode?"Activar Totem BST":"Activar Totem Level Caps",
+        _enabled=new CheckBox {Content=bstMode?"Activar Fuerza de los Pokémon dominantes por BST":"Activar Niveles de los Pokémon dominantes",
             IsChecked=false,Margin=new Thickness(0,8,0,6)};
         top.Children.Add(_enabled);
         var actions=new WrapPanel();
@@ -158,7 +158,7 @@ internal sealed class TotemRulesView : UserControl
     {
         if(_preview is null)return;
         if(!StudioDialog.Confirm(Window.GetWindow(this),
-            _bstMode?"Aplicar Totem BST":"Aplicar Totem Level Caps",
+            _bstMode?"Aplicar Fuerza de los Pokémon dominantes por BST":"Aplicar Niveles de los Pokémon dominantes",
             $"Se guardarán {_preview.Changes.Count} cambios en encounterstatic GARC con historial."))return;
         try
         {

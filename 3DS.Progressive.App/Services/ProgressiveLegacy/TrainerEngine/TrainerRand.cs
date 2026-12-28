@@ -232,6 +232,8 @@ public partial class TrainerRand : Form
     private TrainerMoveSettingsTemplate _globalMoveSettings=new();
     // Progressive Move Power (template node MovePower). Null: the option is off and the template carries no state.
     private pk3DS.Core.Randomizers.TrainerMovePowerSettings _movePower;
+    // Evolution stages and double battles (template node Stages). Null: not used.
+    private TrainerStageSettings _stages;
 
     private List<ProgressiveBSTRule> ProgressiveBSTRules = GetDefaultProgressiveBSTRules();
     private List<TrainerLevelCapRule> LevelCapRules = [];
@@ -484,6 +486,7 @@ public partial class TrainerRand : Form
         RSTE.rBetterMovesets = CHK_BetterMovesets?.Checked ?? false;
         RSTE.rGlobalMoveSettings=_globalMoveSettings;
         RSTE.rMovePower = _movePower?.Clone();
+        RSTE.rStages = _stages;
 
         RSTE.rMove = CB_Moves.SelectedIndex == 1;
         RSTE.rNoMove = CB_Moves.SelectedIndex == 2;
@@ -717,6 +720,7 @@ public partial class TrainerRand : Form
                 }).ToList(),
             },
             MovePower = _movePower is null || _movePower.IsEmptyDefault ? null : _movePower.Clone(),
+            Stages = _stages,
         };
     }
 
@@ -724,6 +728,7 @@ public partial class TrainerRand : Form
     {
         // A template without MovePower (every template before the option existed) leaves it off.
         _movePower = template.MovePower?.Clone();
+        _stages = template.Stages is { IsDefault: false } stages ? stages : null;
 
         if (template.ProgressiveBST is not null)
         {

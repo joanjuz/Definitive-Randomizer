@@ -29,11 +29,11 @@ internal sealed class GuidedRandomizationPlan
             new("Trainers","Entrenadores","Equipos y opciones del randomizador de entrenadores."),
             new("Wild","Encuentros","Pokémon salvajes, niveles y opciones por generación."),
             new("StaticEncounters","Encuentros estáticos e iniciales","Regalos, iniciales y encuentros especiales del editor actual."),
-            new("LevelUp","Level Up Moves","Movimientos aprendidos al subir de nivel."),
-            new("EggMoves","Egg Moves","Movimientos heredados por crianza."),
+            new("LevelUp","Movimientos por nivel","Movimientos aprendidos al subir de nivel."),
+            new("EggMoves","Movimientos huevo","Movimientos heredados por crianza."),
             new("Evolutions","Evoluciones","Randomizar, evolucionar cada nivel o eliminar intercambios."),
             new("Machines",project.Generation==6?"MT y MO":"MT","Randomizar los movimientos de las máquinas."),
-            new("FieldItems","Field Items","Objetos recogidos en el mapa y su catálogo permitido."),
+            new("FieldItems","Objetos del mapa","Objetos recogidos en el mapa y su catálogo permitido."),
             new("Marts","Tiendas","Inventarios y opciones de las tiendas compatibles."),
             new("Pickup","Pickup","Randomizar objetos de Recogida conservando el motor y formato del juego.")
         };
@@ -71,8 +71,8 @@ internal sealed class GuidedRandomizationPlan
         "Moves"=>[new("Movimientos",[Flag("MoveTypes","Randomizar tipos"),Flag("MoveCategories","Randomizar categorías")])],
         "LevelUp"=>[new("Aprendizajes",[Flag("CHK_HMs","Permitir MO / HM"),Flag("CHK_STAB","Sesgo por tipo (STAB)"),new("NUD_STAB","STAB (%)",15,0,100),Flag("CHK_NoFixedDamage","Excluir movimientos de daño fijo",true),Flag("CHK_ScalePower","Escalar potencia según el nivel")]),
             new("Cantidad y niveles",[Flag("CHK_Expand","Expandir cantidad de movimientos"),new("NUD_Moves","Cantidad de movimientos",25,25,75),Flag("CHK_4MovesLvl1","Comenzar con 4 movimientos"),Flag("CHK_Spread","Distribuir niveles uniformemente"),new("NUD_Level","Nivel final",79,1,100)])],
-        "Machines"=>[new("Compatibilidad MT",[Flag("Randomize","Randomizar MT",true),Flag("Sanity","TM Sanity · movimientos aprendidos por nivel"),Flag("Follow","TM Follow Evolutions · heredar compatibilidad")])],
-        "Tutors"=>[new("Tutores",[Flag("Randomize","Randomizar tutores",true),Flag("Free","Tutores gratuitos"),Flag("Sanity","Sanity · movimientos aprendidos por nivel"),Flag("Follow","Follow Evolutions · heredar compatibilidad")])],
+        "Machines"=>[new("Compatibilidad MT",[Flag("Randomize","Randomizar MT",true),Flag("Sanity","Compatibilidad garantizada · movimientos aprendidos por nivel"),Flag("Follow","Las evoluciones heredan la compatibilidad")])],
+        "Tutors"=>[new("Tutores",[Flag("Randomize","Randomizar tutores",true),Flag("Free","Tutores gratuitos"),Flag("Sanity","Compatibilidad garantizada · movimientos aprendidos por nivel"),Flag("Follow","Las evoluciones heredan la compatibilidad")])],
         "Marts"=>[new("Inventario",[Flag("RandomRegular","Randomizar tiendas",true),Flag("RandomBP","Randomizar BP"),Flag("Candies","Caramelos raros"),Flag("Vitamins","Vitaminas 252 EV"),Flag("FreeMega","Megapiedras gratis (en BP)"),Flag("BanCapsule","Prohibir Cápsula Habilidad"),..(usum?new[]{Flag("SinglePurchase","Solo un objeto en tiendas especiales")}:[])]),
             new("Alcance",[Flag("SpecialsOnly","Solo tiendas especiales",true),Flag("ProtectX","Proteger objetos X")])],
         "Pickup"=>[new("Recogida",[Flag("Randomize","Randomizar Pickup",true)])],_=>throw new InvalidDataException("Sección guiada no admitida: "+key)

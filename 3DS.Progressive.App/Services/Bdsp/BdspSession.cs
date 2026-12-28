@@ -41,7 +41,7 @@ internal sealed class BdspSession : NdsSession
     internal override IReadOnlyList<string> ItemNames => _data.ItemNames;
     internal override IReadOnlyList<string> MoveNames => _data.MoveNames;
     internal override NdsDataSource Source => _data.Source;
-    internal override string? DoublesProblem => BdspData.DoublesProblem;
+    internal override string? DoublesProblem => null;
     internal override string? SectionProblem(NdsSection section) => section == NdsSection.Tutors ? NoTutors : null;
 
     private BdspSession(BdspProject files, BdspData data, string? store) => (Files, _data, _store) = (files, data, store);
@@ -92,6 +92,14 @@ internal sealed class BdspSession : NdsSession
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { SaveNote = "No se pudieron guardar los cambios: " + e.Message; }
     }
 
+    private IReadOnlyList<string>? _itemPlaces;
+    internal override string EntryLabel(NdsSection section, int entry, string name)
+    {
+        if (section != NdsSection.FieldItems)
+            return name;
+        _itemPlaces ??= _data.FieldItemPlaces();
+        return entry < _itemPlaces.Count && _itemPlaces[entry].Length > 0 ? _itemPlaces[entry] + " · " + char.ToLowerInvariant(name[0]) + name[1..] : name + " · sin lugar en el mapa";
+    }
     internal override IReadOnlyList<NdsCell> Read(NdsSection section) => _data.Read(section);
     internal override IReadOnlyList<NdsCell> ReadTrainerFields() => _data.ReadTrainerFields();
     internal override IReadOnlyList<NdsLearnsetMove> ReadLearnset(int species) => _data.Learnset(species);
@@ -120,7 +128,7 @@ internal sealed class BdspSession : NdsSession
     }
     internal override NdsPreview PreviewData(string action, NdsSection section, NdsDataOptions options) => SectionProblem(section) is { } problem ? throw new ArgumentException(problem)
         : Make(action, options.Seed, _data.RandomizeData(section, options), DataRecipe(action, section, options));
-    internal override NdsPreview PreviewTweaks(NdsTweakOptions options) => Make("Ajustes del juego", null, _data.Tweaks(options), TweaksRecipe(options));
+    internal override NdsPreview PreviewTweaks(NdsTweakOptions options) => Make("Mecánicas", null, _data.Tweaks(options), TweaksRecipe(options));
     internal override NdsPreview PreviewFields(string table, IReadOnlyDictionary<string, int> edits) => throw new ArgumentException("Estos juegos no tienen esa tabla: " + table);
 
     internal override void Apply(NdsPreview preview)
@@ -196,7 +204,7 @@ internal sealed class BdspSession : NdsSession
     /// <summary>What a mod has and this session does not repeat, by file of the game.</summary>
     internal IReadOnlyList<AnalysisFile> Differences(BdspSession mod, CancellationToken token)
     {
-        string[] known = [BdspProject.Masterdatas, BdspProject.Settings, BdspProject.Scripts, BdspProject.Personal, BdspProject.Underground, BdspProject.UiTables, .. BdspProject.Languages.Select(l => "Message/" + l)];
+        string[] known = [BdspProject.Masterdatas, BdspProject.Settings, BdspProject.Scripts, BdspProject.Personal, BdspProject.Underground, BdspProject.UiTables, BdspProject.Digging, .. BdspProject.Languages.Select(l => "Message/" + l)];
         var list = new List<AnalysisFile>();
         foreach (string file in mod.Files.ModFiles())
         {
@@ -255,9 +263,11 @@ internal sealed class BdspSession : NdsSession
         (atmosphere ? "Copia la carpeta «atmosphere» a la raíz de la tarjeta SD.\r\n"
             : $"En Ryujinx: clic derecho en el juego, «Abrir carpeta de mods», y copia ahí esta carpeta completa (con «romfs» dentro).\r\nID del título: {Files.Game.TitleId}\r\n") +
         "Necesita el juego con la actualización 1.3.0. Empieza una partida nueva y no lo combines con otro mod que cambie los mismos archivos.\r\n" +
-        (!_data.RoamersChange && !_data.StarterPictures && !_data.TradesTakeAny && !_data.ItemsReturn && _data.Extras == new BdspExtras() ? "" : $"La carpeta «{(atmosphere ? "exefs_patches" : "exefs")}» cambia " +
+        (!_data.RoamersChange && !_data.StarterPictures && !_data.TradesTakeAny && !_data.ItemsReturn && !_data.HasDoubles && !_data.HasSeveralTeams && _data.Extras == new BdspExtras() ? "" : $"La carpeta «{(atmosphere ? "exefs_patches" : "exefs")}» cambia " +
             string.Join("; ", new[] { _data.StarterPictures ? "la imagen de los iniciales en el maletín" : "", _data.RoamersChange ? "los dos Pokémon que huyen por la región" : "", _data.TradesTakeAny ? "la comprobación de los intercambios, que sin ella detienen el juego" : "", _data.ItemsReturn ? "los objetos equipados, que vuelven tras el combate" : "",
-                _data.Extras.EndlessRepel ? "el Repelente Infinito, que se enciende y se apaga y no se gasta" : "", _data.Extras.EndlessCandy ? "el Caramelo Infinito, que no se gasta" : "", _data.Extras.LevelCaps.Length > 0 ? "los topes de nivel de tus Pokémon (" + _data.Extras.LevelCaps.Replace(",", ", ") + ")" : "", _data.Extras.ShinyRolls > 1 ? $"la probabilidad de shiny (1 entre {BdspExtras.OddsOf(_data.Extras.ShinyRolls)})" : "",
+                _data.HasDoubles ? "los combates dobles contra un solo entrenador" : "", _data.HasSeveralTeams ? "los entrenadores con varios equipos, que sacan uno al azar en cada combate" : "", _data.Extras.EndlessCure ? "la Cura Infinita, que cura a tu equipo y no se gasta" : "",
+                _data.Extras.ExperiencePercent != 100 ? $"la experiencia de los combates (el {_data.Extras.ExperiencePercent} %)" : "",
+                _data.Extras.EndlessRepel ? "el Repelente Infinito, que se enciende y se apaga y no se gasta" : "", _data.Extras.EndlessCandy ? "el Caramelo Infinito, que no se gasta" : "", _data.Extras.SinglePurchase ? "la compra única en las tiendas especiales" : "", _data.Extras.LevelCaps.Length > 0 ? "los topes de nivel de tus Pokémon (" + _data.Extras.LevelCaps.Replace(",", ", ") + ")" : "", _data.Extras.ShinyRolls > 1 ? $"la probabilidad de shiny (1 entre {BdspExtras.OddsOf(_data.Extras.ShinyRolls)})" : "",
                 _data.Extras.RememberMoves || _data.Extras.RenameInMenu ? "el menú de cada Pokémon del equipo" : ""}.Concat(BdspSmallChange.In(_data.Extras.Changes).Select(c => c.ReadMe)).Where(t => t.Length > 0)) +
             (atmosphere ? ": cópiala también.\r\n" : ": déjala junto a «romfs».\r\n")) +
         (_data.StartersChange && !_data.StarterPictures ? "El maletín enseña a Turtwig, Chimchar y Piplup, pero dice el nombre de los iniciales nuevos y son los que recibes, en ese orden.\r\n" : "") +

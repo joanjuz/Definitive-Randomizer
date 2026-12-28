@@ -97,7 +97,7 @@ public static class NativeBatchGen6Bridge
     {
         var saved=(JsonObject)doc.Section("ProgressiveApp")![key]!["Options"]!;
         var values=saved.ToDictionary(p=>p.Key,p=>p.Value?.GetValue<int>()??throw new InvalidDataException("Opción vacía: "+p.Key));
-        if(editor is GameEncounterService wild)wild.RestoreRangeOptions(values);
+        if(editor is GameEncounterService wild){wild.RestoreRangeOptions(values);values=wild.Complete(values).ToDictionary(p=>p.Key,p=>p.Value);}
         if(editor is GameFieldItems6Service fieldEditor&&doc.Section("ProgressiveApp")![key]!["Template"] is {} template)fieldEditor.RestoreOptions(template.ToJsonString());
         var fields=EditorValues.Flatten(editor.RandomOptions);
         // Old shared Gen6 snapshots predate independent profiles. Fill only the newly introduced fields.

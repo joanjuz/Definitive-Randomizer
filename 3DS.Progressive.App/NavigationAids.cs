@@ -23,7 +23,7 @@ public static class InputHint
     }
 }
 
-/// <summary>Name of the tool shown in the breadcrumb of the section host ("Herramientas Pokémon › Egg Moves").</summary>
+/// <summary>Name of the tool shown in the breadcrumb of the section host ("Herramientas Pokémon › Movimientos huevo").</summary>
 public static class Breadcrumbs
 {
     public static readonly DependencyProperty CurrentProperty=DependencyProperty.RegisterAttached("Current",typeof(string),typeof(Breadcrumbs),new PropertyMetadata(null));
@@ -245,8 +245,8 @@ internal static class SectionProgress
         ["starters.randomize"]=("StaticEncounters","Randomizar iniciales"),
         ["static-encounters.modify-levels"]=("StaticEncounters","Niveles de encuentros estáticos"),
         ["static-encounters.randomize"]=("StaticEncounters","Randomizar encuentros estáticos"),
-        ["static-encounters.totem-bst"]=("StaticEncounters","Totem BST"),
-        ["static-encounters.totem-level-caps"]=("StaticEncounters","Totem Level Caps"),
+        ["static-encounters.totem-bst"]=("StaticEncounters","Fuerza de los Pokémon dominantes por BST"),
+        ["static-encounters.totem-level-caps"]=("StaticEncounters","Niveles de los Pokémon dominantes"),
         ["tms.follow-evolutions"]=("MachineTutor","MT · seguir evoluciones"),
         ["tms.randomize"]=("MachineTutor","Randomizar MT"),
         ["tms.sanity"]=("MachineTutor","MT · compatibilidad coherente"),

@@ -16,7 +16,7 @@ internal sealed partial class SwordShieldPrototypeWindow
             new SwordPokeFeurWindow(_project){Owner=DialogOwner}.ShowDialog();
             _preview=null;RefreshJournal();RefreshButtons();
         });
-        _gameplayButton=AddButton(panel,"Entrenadores, encuentros y Field Items…",()=>
+        _gameplayButton=AddButton(panel,"Entrenadores, encuentros y Objetos del mapa…",()=>
         {
             if(_project is null)return;
             if(EmbeddedNavigate is not null){EmbeddedNavigate("Gameplay");return;}

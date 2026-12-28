@@ -97,6 +97,16 @@ internal sealed class TrainerLogicHost
                     F("GlobalCaps.PreviousGap","Separación de nivel con entrenadores anteriores",caps.PreviousTrainerGap,0,20),
                     F("GlobalCaps.ResetUnlisted","Restablecer entrenadores sin reglas",caps.ResetUnlistedTrainers?1:0,0,1)
                 ],false));
+            // Evolution stages and double battles: each one next to the option it completes.
+            void Beside(string key,params EditorField[] more)
+            {
+                int at=result.FindIndex(g=>g.Fields.Any(f=>f.Key==key));
+                if(at>=0)result[at]=result[at] with {Fields=[..result[at].Fields,..more]};
+            }
+            Beside("CHK_ForceFullyEvolved",F(StageKeys[0],"No usar evoluciones antes de su nivel",template.Stages?.NoEarlyEvolutions==true?1:0,0,1),
+                F(StageKeys[1],"Forzar la fase intermedia desde el nivel",template.Stages?.MiddleLevel>0?1:0,0,1),F(StageKeys[2],"Nivel para la fase intermedia",template.Stages?.MiddleLevel is >0 and var middle?middle:25,1,100));
+            Beside("CHK_RandomDoubleBattles",new EditorField(StageKeys[3],"Combates dobles en",template.Stages?.DoubleFor??0,0,3,
+                [new(0,"Todos los entrenadores"),new(1,"Solo jefes"),new(2,"Jefes y entrenadores importantes"),new(3,"Solo entrenadores normales")]));
             // Progressive Move Power: the switch lives with the move options; its table travels in the template (MovePower).
             result.Add(new("Progressive Move Power",[
                 F(MovePowerKey,"Progressive Move Power · limitar la potencia de los movimientos según el nivel final",template.MovePower?.Enabled==true?1:0,0,1),
@@ -208,6 +218,8 @@ internal sealed class TrainerLogicHost
         _template=template;
         return JsonSerializer.Serialize(template);
     }
+    /// <summary>Not using evolutions early, forcing the middle stage, its level and which trainers double battles are for. Recorded only when used.</summary>
+    internal static readonly string[] StageKeys=["GlobalStages.NoEarly","GlobalStages.ForceMiddle","GlobalStages.MiddleLevel","GlobalStages.DoubleFor"];
     internal const string MovePowerKey="GlobalMoves.MovePower";
     internal const string MovePowerGuaranteeKey="GlobalMoves.MovePowerGuarantee";
     /// <summary>Summary of Progressive Move Power in the last run, or null when the option was off.</summary>
@@ -397,6 +409,11 @@ internal sealed class TrainerLogicHost
             {
                 current.Enabled=false;current.GuaranteeOffensive=false;template.MovePower=current.IsEmptyDefault?null:current;
             }
+        }
+        if(StageKeys.All(values.ContainsKey))
+        {
+            var stages=new TrainerStageSettings{NoEarlyEvolutions=values[StageKeys[0]]==1,MiddleLevel=values[StageKeys[1]]==1?values[StageKeys[2]]:0,DoubleFor=values[StageKeys[3]]};
+            template.Stages=stages.IsDefault?null:stages;
         }
         if(template.TrainerMoveRules is { } moveRules &&
             values.TryGetValue("GlobalMoves.ResetUnlisted",out int resetRules))

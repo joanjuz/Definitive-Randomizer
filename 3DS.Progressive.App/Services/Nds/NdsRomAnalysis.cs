@@ -24,7 +24,7 @@ internal sealed class NdsRomAnalysis:IDisposable
     [
         ("pokemon",NdsSection.Pokemon),("moves",NdsSection.Moves),("evolutions",NdsSection.Evolutions),("learnsets",NdsSection.Learnsets),("egg-moves",NdsSection.EggMoves),("tm-moves",NdsSection.MoveLists),
         ("machines",NdsSection.Machines),("tutors",NdsSection.Tutors),("trainers",NdsSection.Trainers),("encounters",NdsSection.Encounters),("statics",NdsSection.Statics),("trades",NdsSection.Trades),
-        ("starters",NdsSection.Starters),("field-items",NdsSection.FieldItems),("shops",NdsSection.Shops),
+        ("starters",NdsSection.Starters),("field-items",NdsSection.FieldItems),("items",NdsSection.Items),("pickup",NdsSection.Pickup),("shops",NdsSection.Shops),
     ];
     private static readonly Dictionary<string,string> FieldTables=new(){["pokemon"]=Gen5Profile.PokemonStats,["moves"]=Gen5Profile.Moves,["trainers"]=Gen5Profile.TrainerData,["encounters"]=Gen5Profile.WildPokemon,["trades"]=Gen5Profile.Trades};
     private readonly string _clean,_hack;
@@ -89,7 +89,7 @@ internal sealed class NdsRomAnalysis:IDisposable
             // First of all: one of them adds a product to the shops.
             Values["tweaks"]=[];var exact=new List<JsonObject>();
             if(mod.Data.FindTweaks() is {} tweaks){var p=bdsp.PreviewTweaks(tweaks);bdsp.Apply(p);exact.Add(p.Recipe);}
-            parts.Add(new("tweaks","Ajustes del juego",exact.Count,exact,[]));
+            parts.Add(new("tweaks","Mecánicas",exact.Count,exact,[]));
         }
         // The starters bring those of the rival with them, and his teams may have been changed later.
         foreach(var (key,section) in made is Bdsp.BdspSession?[..Sections.OrderBy(s=>s.Section==NdsSection.Starters?0:1)]:Sections)
@@ -142,6 +142,12 @@ internal sealed class NdsRomAnalysis:IDisposable
         }
         else
         {
+            // The extra teams of a trainer have to exist before their Pokémon can be written.
+            if(section==NdsSection.Trainers&&now.Values.Where(c=>c.Local=="Teams"&&old.TryGetValue(c.Key,out var o)&&o.Value!=c.Value).ToDictionary(c=>c.Key,c=>c.Value) is {Count:>0} teams)
+            {
+                Do(made.PreviewTrainerEdits(teams));old=Read(made,section);
+                Values[key]=now.Where(p=>old.ContainsKey(p.Key)).Select(p=>new NdsValue(p.Key,p.Value.Entry,p.Value.Local,old[p.Key].Value,p.Value.Value,old[p.Key].Kind)).ToArray();
+            }
             var groups=new List<(int,string,Dictionary<string,int>)>();
             foreach(var g in now.Values.GroupBy(c=>c.Entry))
             {

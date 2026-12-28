@@ -50,7 +50,7 @@ Se barajan los nombres y clases del propio juego, en vez de la lista en inglés 
 
 Para eso el escritor de texto de Gen5 vuelve a comprimir (9 bits) las líneas que el juego guardaba comprimidas, en vez de guardarlas sin comprimir. Una línea comprimida que termina en una palabra de unos no lleva otro terminador, como en los archivos del juego.
 
-## Ajustes del juego
+## Ajustes del juego (en la aplicación, «Mecánicas»)
 
 | Ajuste | Gen4 | Gen5 | Dónde |
 |---|---|---|---|

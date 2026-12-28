@@ -26,8 +26,8 @@ internal sealed partial class SwordShieldRecordEditor:ITrainerMovePowerEditor,IT
         var proposal=new EditorProposal(_owner,"Template de evoluciones",0,Array.Empty<FileChange>(),changes,new Dictionary<string,string>{{"Platform","SWSH"},{"Warnings",string.Join("\n",skipped)},{"WarningCount",skipped.Length.ToString(CultureInfo.InvariantCulture)}});
         _proposals.Add(proposal,data);return proposal;
     }
-    public string ImportOptionsLabel=>"Cargar template de "+Title.ToLowerInvariant();
-    public string ExportOptionsLabel=>"Exportar template de "+Title.ToLowerInvariant();
+    public string ImportOptionsLabel=>"Cargar template de "+RecordEditorView.InSentence(RecordEditorView.ShownTitle(Title));
+    public string ExportOptionsLabel=>"Exportar template de "+RecordEditorView.InSentence(RecordEditorView.ShownTitle(Title));
     private readonly SwordShieldProject _project;
     private readonly SwordShieldOptionsStore _optionStore;
     public void ImportOptions(string path)=>_optionStore.Import(path,RandomOptions);
@@ -38,7 +38,7 @@ internal sealed partial class SwordShieldRecordEditor:ITrainerMovePowerEditor,IT
     public bool UsesRecordTable=>_section is SwordShieldDataSection.Learnsets or SwordShieldDataSection.Evolutions or SwordShieldDataSection.Machines or SwordShieldDataSection.Shops or SwordShieldDataSection.Items;
     public bool UsesTrainerLayout=>_section==SwordShieldDataSection.TrainerTeams;
     private readonly ConditionalWeakTable<EditorProposal,SwordShieldGameplayPreview> _trainerProposals=new();
-    private readonly ConditionalWeakTable<EditorProposal,StrongBox<bool>> _affectionProposals=new();
+    private readonly ConditionalWeakTable<EditorProposal,StrongBox<bool>> _affectionProposals=new(),_bagProposals=new();
     private readonly ConditionalWeakTable<EditorProposal,StrongBox<bool>> _tradeAnyProposals=new();
     private readonly Guid _owner=Guid.NewGuid();
     private readonly ConditionalWeakTable<EditorProposal,SwordShieldDataPreview> _proposals=new();
@@ -51,7 +51,7 @@ internal sealed partial class SwordShieldRecordEditor:ITrainerMovePowerEditor,IT
     {
         _optionStore=new(section.ToString());_project=project;_section=section;_cells=project.ReadData(section);_revision=project.RevisionHash;Entries=MakeEntries();
     }
-    private IReadOnlyList<RecordEntry> MakeEntries()=>_cells.GroupBy(c=>c.Entry).Select(g=>new RecordEntry(g.Key,_section switch{SwordShieldDataSection.Moves=>_project.MoveName(g.Key),SwordShieldDataSection.Items=>_project.ItemName(g.Key),SwordShieldDataSection.TrainerTeams=>_project.TrainerName(g.Key),SwordShieldDataSection.Learnsets or SwordShieldDataSection.Machines or SwordShieldDataSection.Evolutions=>_project.Entries.FirstOrDefault(e=>e.Index==g.Key)?.Name??"Entrada "+g.Key,SwordShieldDataSection.EggMoves=>_project.EggMoveName(g.Key),_=>Title+" "+g.Key})).ToArray();
+    private IReadOnlyList<RecordEntry> MakeEntries()=>_cells.GroupBy(c=>c.Entry).Select(g=>new RecordEntry(g.Key,_section switch{SwordShieldDataSection.Moves=>_project.MoveName(g.Key),SwordShieldDataSection.Items=>_project.ItemName(g.Key),SwordShieldDataSection.TrainerTeams=>_project.TrainerName(g.Key),SwordShieldDataSection.Learnsets or SwordShieldDataSection.Machines or SwordShieldDataSection.Evolutions=>_project.Entries.FirstOrDefault(e=>e.Index==g.Key)?.Name??"Entrada "+g.Key,SwordShieldDataSection.EggMoves=>_project.EggMoveName(g.Key),SwordShieldDataSection.Shops=>_project.ShopName(g.Key) is {Length:>0} shop?shop:"Tienda "+g.Key,_=>Title+" "+g.Key})).ToArray();
     private void Refresh(){_cells=_project.ReadData(_section);_revision=_project.RevisionHash;Entries=MakeEntries();}
     private string UiKey(SwordShieldDataCell cell)
     {
@@ -100,15 +100,15 @@ internal sealed partial class SwordShieldRecordEditor:ITrainerMovePowerEditor,IT
         SwordShieldDataSection.Items=>new[]{new EditorGroup("Economía",new[]{new EditorField("PriceScale","Multiplicador de precios (%)",100,10,500),Flag("OnlyPaid","Modificar solo objetos con precio mayor que cero",true)}),
             new EditorGroup("Precios aleatorios",new[]{Flag("Enabled","Randomizar precios (1–50 000)",false)})},
         // The 3DS «Compatibilidad de MT» and tutor compatibility cards (Sanity, Follow Evolutions), plus the Switch percent randomizer.
-        SwordShieldDataSection.Machines=>new[]{new EditorGroup("Compatibilidad de MT",new[]{Flag("Sanity","TM Sanity · movimientos aprendidos por nivel",false),Flag("Follow","TM Follow Evolutions · heredar compatibilidad",false)}),
-            new EditorGroup("Compatibilidad de tutores",new[]{Flag("TutorSanity","Tutor Sanity · compatibilidad por nivel",false),Flag("TutorFollow","Follow Evolutions · heredar compatibilidad",false)}),
+        SwordShieldDataSection.Machines=>new[]{new EditorGroup("Compatibilidad de MT",new[]{Flag("Sanity","Compatibilidad garantizada · movimientos aprendidos por nivel",false),Flag("Follow","Las evoluciones heredan la compatibilidad",false)}),
+            new EditorGroup("Compatibilidad de tutores",new[]{Flag("TutorSanity","Compatibilidad garantizada · movimientos aprendidos por nivel",false),Flag("TutorFollow","Las evoluciones heredan la compatibilidad",false)}),
             new EditorGroup("Randomizar compatibilidad",new[]{Flag("Enabled","Randomizar compatibilidad",false),new EditorField("Percent","Probabilidad (%)",50,0,100)})},
         // SWSH-003: the very option groups of the 3DS evolution editor, so randomizing feels the same as in Gen6/7.
         SwordShieldDataSection.Evolutions=>GameEvolutionService.Options.Append(new EditorGroup("Evoluciones difíciles",new[]{Flag("FriendshipToLevel","Evoluciones por amistad → por nivel (día y noche se conservan)",false),new EditorField("FriendshipLevel","Nivel para evoluciones por amistad",20,1,100),
             Flag("SpecialToLevel","Evoluciones especiales → por nivel (lugar, lluvia, críticos, girar…)",false),new EditorField("SpecialLevel","Nivel para evoluciones especiales",35,1,100)})).ToArray(),
         // The 3DS «Opciones originales» of the Egg Moves editor.
         SwordShieldDataSection.EggMoves=>new[]{new EditorGroup("Opciones originales",new[]{Flag("Expand","Ampliar lista de movimientos",true),new EditorField("Count","Movimientos por especie",18,1,SwordShieldEggMoves.MaxMoves),Flag("STAB","Priorizar movimientos STAB",true),new EditorField("STABPercent","Porcentaje STAB",33,0,100)})},
-        _=>new[]{new EditorGroup(Title,new[]{Flag("Enabled","Randomizar "+Title.ToLowerInvariant(),false)})},
+        _=>new[]{new EditorGroup(Title,new[]{Flag("Enabled","Randomizar "+RecordEditorView.InSentence(RecordEditorView.ShownTitle(Title)),false)})},
     };
     private static IReadOnlyList<EditorGroup> EventOptions(SwordShieldDataSection section)
     {
@@ -163,7 +163,7 @@ internal sealed partial class SwordShieldRecordEditor:ITrainerMovePowerEditor,IT
     }
     public void Apply(EditorProposal proposal)
     {
-        if(proposal.Owner==_owner&&_trainerProposals.TryGetValue(proposal,out var trainer)){_project.ApplyGameplay(trainer);_trainerProposals.Remove(proposal);if(_affectionProposals.TryGetValue(proposal,out var affection)){_project.SetAffectionRemoved(affection.Value);_affectionProposals.Remove(proposal);}Refresh();Changed?.Invoke();return;}
+        if(proposal.Owner==_owner&&_trainerProposals.TryGetValue(proposal,out var trainer)){_project.ApplyGameplay(trainer);_trainerProposals.Remove(proposal);if(_affectionProposals.TryGetValue(proposal,out var affection)){_project.SetAffectionRemoved(affection.Value);_affectionProposals.Remove(proposal);}if(_bagProposals.TryGetValue(proposal,out var bag)){_project.SetTrainerBagHidden(bag.Value);_bagProposals.Remove(proposal);}Refresh();Changed?.Invoke();return;}
         if(proposal.Owner!=_owner||!_proposals.TryGetValue(proposal,out var data))throw new InvalidOperationException("Propuesta ajena a este editor.");
         if(data.Result.Changes.Count>0||!_tradeAnyProposals.TryGetValue(proposal,out _))_project.ApplyData(data);_proposals.Remove(proposal);
         if(_tradeAnyProposals.TryGetValue(proposal,out var any)){_project.SetTradesAcceptAny(any.Value);_tradeAnyProposals.Remove(proposal);}
