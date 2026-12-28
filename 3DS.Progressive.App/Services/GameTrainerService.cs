@@ -50,6 +50,9 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
             input[movePower.Key]=movePower.Value;
         if(!input.ContainsKey(ProgressiveLegacy.TrainerLogicHost.MovePowerGuaranteeKey)&&RandomOptions.SelectMany(g=>g.Fields).FirstOrDefault(f=>f.Key==ProgressiveLegacy.TrainerLogicHost.MovePowerGuaranteeKey) is {} guarantee)
             input[guarantee.Key]=guarantee.Value;
+        // And for the stages and double battles, that are recorded only when they are used.
+        string[] later=ProgressiveLegacy.TrainerLogicHost.StageKeys;
+        if(!later.All(input.ContainsKey))foreach(var field in RandomOptions.SelectMany(g=>g.Fields).Where(f=>later.Contains(f.Key)))input.TryAdd(field.Key,field.Value);
         // The same for the generations only an enlarged project has: absent, they stay out of the draw.
         if(Config.Limits.Expanded)foreach(string key in ProfileTrainersExecutor.NewGenerations)input.TryAdd(key,0);
         EditorValues.Validate(RandomOptions,input);
@@ -63,6 +66,7 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
         int seed=rng?.Seed32??System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue);
         var engine=new ProgressiveLegacy.TrainerLogicHost(Config,records["trdata"],records["trpoke"]);
         engine.Restore(Original.Capture(input));
+        if(later.All(k=>k==later[2]||input.GetValueOrDefault(k)==0))foreach(string key in later)input.Remove(key);
         var output=rng is null?engine.Run(input,seed):engine.Run(input,isolation??rng.Scope);
         var changes=new List<BatchChange>();
         foreach(int id in ids)

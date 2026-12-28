@@ -55,7 +55,7 @@ internal sealed class TrainerRulesWindow : UserControl
             FontSize=22,FontWeight=FontWeights.SemiBold,Foreground=TextMain});
         top.Children.Add(new TextBlock
         {
-            Text="Datos originales de pk3DS Progressive. Filtra importantes y jefes sin perder las filas ocultas.",
+            Text="Reglas de los entrenadores importantes y jefes. Los filtros solo ocultan filas; no borran sus reglas.",
             FontSize=12,Foreground=TextSoft,Margin=new Thickness(0,5,0,12),TextWrapping=TextWrapping.Wrap
         });
         var filters=new WrapPanel {Orientation=Orientation.Horizontal};

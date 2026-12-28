@@ -25,7 +25,7 @@ internal sealed class BdspWorkspaceView:UserControl
     private static readonly (NdsSection Section,string Route)[] Sections=
     [
         (NdsSection.Pokemon,"Pokemon"),(NdsSection.Moves,"Moves"),(NdsSection.Learnsets,"Learnsets"),(NdsSection.Evolutions,"Evolutions"),(NdsSection.MoveLists,"MoveLists"),(NdsSection.Machines,"Machines"),(NdsSection.EggMoves,"EggMoves"),
-        (NdsSection.Trainers,"Trainers"),(NdsSection.Encounters,"Encounters"),(NdsSection.Statics,"Statics"),(NdsSection.Starters,"Starters"),(NdsSection.Trades,"Trades"),(NdsSection.FieldItems,"FieldItems"),(NdsSection.Shops,"Shops"),
+        (NdsSection.Trainers,"Trainers"),(NdsSection.Encounters,"Encounters"),(NdsSection.Statics,"Statics"),(NdsSection.Starters,"Starters"),(NdsSection.Trades,"Trades"),(NdsSection.FieldItems,"FieldItems"),(NdsSection.Shops,"Shops"),(NdsSection.Items,"Items"),(NdsSection.Pickup,"Pickup"),
     ];
     private static string Label(NdsSection section)=>section==NdsSection.MoveLists?"MT":NdsSession.SectionName(section);
     private readonly Window _owner;
@@ -50,6 +50,7 @@ internal sealed class BdspWorkspaceView:UserControl
         var root=new Grid{ClipToBounds=true};root.SetResourceReference(Panel.BackgroundProperty,"Bg");Content=root;
         root.ColumnDefinitions.Add(new(){Width=new GridLength(232)});root.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         var nav=new StackPanel{Margin=new Thickness(12)};root.Children.Add(new ScrollViewer{Content=nav,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+        nav.Children.Add(CommandPalette.SidebarButton(_owner));
         nav.Children.Add(new TextBlock{Text=Both,TextWrapping=TextWrapping.Wrap,FontWeight=FontWeights.SemiBold,Margin=new Thickness(4,8,0,12)});
         void Add(string route,string label)
         {
@@ -58,13 +59,13 @@ internal sealed class BdspWorkspaceView:UserControl
         }
         void Group(string text){var h=new TextBlock{Text=text,Margin=new Thickness(10,18,0,6),FontSize=11,FontWeight=FontWeights.SemiBold};h.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");nav.Children.Add(h);}
         Add("Home","Inicio");Group("EDICIÓN");foreach(var (section,route) in Sections)Add(route,Label(section));
-        Group("SISTEMAS");Add("Tweaks","Ajustes del juego");Add("Profiles","Perfiles");Add("Template","Global Template y Batch");Add("History","Historial de cambios");
+        Group("SISTEMAS");Add(Mechanic.Hub,"Mecánicas");Add("Profiles","Perfiles");Add("Template","Global Template y Batch");Add("History","Historial de cambios");
         _status.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");AutomationProperties.SetName(_status,"Estado");AutomationProperties.SetLiveSetting(_status,AutomationLiveSetting.Polite);nav.Children.Add(_status);
         Grid.SetColumn(_page,1);root.Children.Add(_page);Show("Home",HomePage());UpdateStatus();
         if(session is {SaveNote.Length:>0})_status.Text=session.SaveNote;
     }
 
-    internal IReadOnlyList<PaletteEntry> PaletteEntries(string location)=>[.._navigation.Select(p=>new PaletteEntry(p.Value.Label,location,"Sección de "+location+".",p.Key,()=>_=NavigateAsync(p.Key)))];
+    internal IReadOnlyList<PaletteEntry> PaletteEntries(string location)=>[.._navigation.Select(p=>new PaletteEntry(p.Value.Label,location,"Sección de "+location+".",p.Key,()=>_=NavigateAsync(p.Key))),.. Session is null?[]:BdspMechanics.Of(Session).Where(m=>m.Section is null).Select(m=>new PaletteEntry(m.Name,location+" · Mecánicas",m.Description,m.Route,()=>_=NavigateAsync(m.Route)))];
     /// <summary>The shared editors ask before losing what is typed and not saved.</summary>
     internal bool CanLeave()=>!Busy&&_page.Content switch{RecordEditorView record=>record.PrepareToLeave(),LevelUpView levelUp=>levelUp.ConfirmLeave(),_=>true};
     private void Changed(){UpdateStatus();ContextChanged?.Invoke();}
@@ -78,7 +79,7 @@ internal sealed class BdspWorkspaceView:UserControl
     private void Show(string route,FrameworkElement content)
     {
         _page.Content=content;CurrentRoute=route;
-        foreach(var (key,(_,b)) in _navigation){b.FontWeight=key==route?FontWeights.Bold:FontWeights.Normal;if(key==route)b.SetResourceReference(BackgroundProperty,"Selected");else b.ClearValue(BackgroundProperty);}
+        string parent=route.Split('/')[0];foreach(var (key,(_,b)) in _navigation){b.FontWeight=key==parent?FontWeights.Bold:FontWeights.Normal;if(key==parent)b.SetResourceReference(BackgroundProperty,"Selected");else b.ClearValue(BackgroundProperty);}
     }
 
     internal async Task NavigateAsync(string route)
@@ -90,7 +91,8 @@ internal sealed class BdspWorkspaceView:UserControl
             FrameworkElement content;
             switch(route)
             {
-                case "Tweaks":content=TweaksPage();break;
+                case Mechanic.Hub:content=MechanicsPage();break;
+                case var _ when route.StartsWith(Mechanic.Hub+"/",StringComparison.Ordinal)&&BdspMechanics.Of(Session!).FirstOrDefault(m=>m.Route==route) is {} mechanic:content=MechanicPage(mechanic);break;
                 case "Template":content=TemplatePage();break;
                 case "Profiles":content=new NdsProfilesView(Session!,Replaced);break;
                 case "History":content=HistoryPage();break;
@@ -135,22 +137,13 @@ internal sealed class BdspWorkspaceView:UserControl
         return Scroll(panel);
     }
 
-    private FrameworkElement TweaksPage()
+    private FrameworkElement MechanicsPage()=>new MechanicsHubView(BdspMechanics.Of(Session!),Session!.AppliedTweaks,m=>NavigateAsync(m.Route));
+    private FrameworkElement MechanicPage(Mechanic mechanic,string? message=null)=>new MechanicView(mechanic,Session!.AppliedTweaks,options=>
     {
-        var panel=new StackPanel{Margin=new Thickness(24),MaxWidth=860,HorizontalAlignment=HorizontalAlignment.Left};
-        panel.Children.Add(new TextBlock{Text="Ajustes del juego",FontSize=23,FontWeight=FontWeights.SemiBold});
-        panel.Children.Add(Soft("Son los ajustes de los juegos de DS que aquí están en los datos. La tabla de tipos, el texto rápido y los demás que dependen del programa del juego no están disponibles.",6));
-        CheckBox Box(string text){var box=new CheckBox{Content=text,Margin=new Thickness(0,8,0,0)};AutomationProperties.SetName(box,text);panel.Children.Add(box);return box;}
-        var catching=Box("Captura más fácil (ratio 255 en todas las especies)");var eggs=Box("Eclosión rápida (un ciclo por huevo)");var effort=Box("Sin puntos de esfuerzo al ganar combates");var prices=Box("Precios equilibrados de objetos");var candy=Box("Caramelo Raro barato en las tiendas (10 ₽)");
-        var result=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0)};var row=new WrapPanel{Margin=new Thickness(0,14,0,0)};panel.Children.Add(row);panel.Children.Add(result);
-        Act(row,"Aplicar ajustes",()=>
-        {
-            var options=new NdsTweakOptions{GuaranteedCatch=catching.IsChecked==true,FastEggHatching=eggs.IsChecked==true,NoEvYields=effort.IsChecked==true,BalancedPrices=prices.IsChecked==true,CheapRareCandy=candy.IsChecked==true};
-            if(options==new NdsTweakOptions()){result.Text="Elige al menos un ajuste.";return;}
-            Session!.Apply(Session.PreviewTweaks(options));Changed();result.Text="Ajustes aplicados; se escribirán al exportar.";
-        },EditorPresentation.ActionRole.Primary);
-        return Scroll(panel);
-    }
+        Session!.Apply(Session.PreviewTweaks(options));Changed();const string done="Aplicado; se escribirá al exportar.";
+        // The page again, with what is now applied.
+        Show(CurrentRoute,MechanicPage(BdspMechanics.Of(Session).First(m=>m.Key==mechanic.Key),done));return done;
+    },()=>NavigateAsync(Mechanic.Hub),message);
 
     private FrameworkElement TemplatePage()
     {
@@ -160,7 +153,7 @@ internal sealed class BdspWorkspaceView:UserControl
         var summary=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,10,0,8)};panel.Children.Add(summary);var buttons=new WrapPanel();panel.Children.Add(buttons);
         var result=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0)};panel.Children.Add(result);
         void ShowTemplate()=>summary.Text=_template is null?"Ningún template cargado.":$"Template de {NdsProfiles.NameOf(_template["Game"]!.GetValue<string>())} · {_template["Operations"]!.AsArray().Count} operaciones:\n"+
-            string.Join("\n",_template["Operations"]!.AsArray().Select((o,i)=>$"{i+1}. {o?["Action"]?.GetValue<string>()??(o?["Section"] is {} s?"Edición manual · "+NdsSession.SectionName(Enum.Parse<NdsSection>(s.GetValue<string>())):o?["Kind"]?.GetValue<string>()=="Tweaks"?"Ajustes del juego":"Edición manual · Entrenadores")}"));
+            string.Join("\n",_template["Operations"]!.AsArray().Select((o,i)=>$"{i+1}. {o?["Action"]?.GetValue<string>()??(o?["Section"] is {} s?"Edición manual · "+NdsSession.SectionName(Enum.Parse<NdsSection>(s.GetValue<string>())):o?["Kind"]?.GetValue<string>()=="Tweaks"?"Mecánicas":"Edición manual · Entrenadores")}"));
         const string filter="Template o receta de Diamante Brillante o Perla Reluciente (*.json)|*.json";
         Act(buttons,"Crear desde historial",()=>{_template=session.CaptureGlobal();ShowTemplate();result.Text=session.History.Count==0?"El historial está vacío: aplica operaciones primero.":"Template creado desde el historial.";});
         Act(buttons,"Cargar template…",()=>{var picker=new Microsoft.Win32.OpenFileDialog{Filter=filter};if(picker.ShowDialog(_owner)!=true)return;LoadTemplate(picker.FileName);ShowTemplate();result.Text="Template cargado.";});

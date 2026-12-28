@@ -43,7 +43,7 @@ internal sealed class EconomyPriceView : UserControl
         DockPanel.SetDock(head,Dock.Top);root.Children.Add(head);
         head.Children.Add(new TextBlock {Text="Tabla de precios de economía",FontSize=21,
             Foreground=(Brush)FindResource("TextMain"),FontWeight=FontWeights.SemiBold});
-        head.Children.Add(new TextBlock {Text=$"Preset {items.EconomyPreset}. {items.EconomyHelp}",
+        head.Children.Add(new TextBlock {Text=$"{(items.EconomyPreset.StartsWith("UPR-ZX",StringComparison.Ordinal)?"Precios equilibrados de Gen7":items.EconomyPreset)}. {items.EconomyHelp}",
             Foreground=(Brush)FindResource("TextSoft"),TextWrapping=TextWrapping.Wrap});
         var controls=new WrapPanel {Margin=new Thickness(0,12,0,0)};
         head.Children.Add(controls);
@@ -74,7 +74,7 @@ internal sealed class EconomyPriceView : UserControl
         preview.Click+=(_,_)=>Preview();
         DockPanel.SetDock(preview,Dock.Right);bottom.Children.Add(preview);
         _grid=new DataGrid
-        {
+        {HeadersVisibility=DataGridHeadersVisibility.Column,
             ItemsSource=_view,AutoGenerateColumns=false,CanUserAddRows=false,
             CanUserDeleteRows=false,CanUserSortColumns=true,RowHeight=32,
             Background=(Brush)FindResource("Panel"),Foreground=(Brush)FindResource("TextMain"),

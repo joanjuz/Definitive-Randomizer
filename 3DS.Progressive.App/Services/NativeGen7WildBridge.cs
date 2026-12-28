@@ -22,7 +22,7 @@ public static class NativeGen7WildBridge
     {
         if(forReplay)ValidateDocument(doc);var snapshot=doc.Section("ProgressiveApp")?["Wild"]??throw new InvalidDataException("Falta el snapshot Wild.");
         if(snapshot["Template"] is not JsonObject template||snapshot["Options"] is not JsonObject options)throw new InvalidDataException("Falta el template o las opciones Wild.");editor.RestoreOptions(template.ToJsonString());
-        var values=options.ToDictionary(p=>p.Key,p=>p.Value?.GetValue<int>()??throw new InvalidDataException("Opción Wild vacía."));
+        var values=editor.Complete(options.ToDictionary(p=>p.Key,p=>p.Value?.GetValue<int>()??throw new InvalidDataException("Opción Wild vacía."))).ToDictionary(p=>p.Key,p=>p.Value);
         if(!EditorValues.Flatten(editor.RandomOptions).Keys.ToHashSet().SetEquals(values.Keys))throw new InvalidDataException("Opciones Wild incompletas o desconocidas.");EditorValues.Validate(editor.RandomOptions,values);return values;
     }
     internal static void ValidateSession(GameProjectSession project,GlobalTemplateDocument doc,bool forReplay=true)

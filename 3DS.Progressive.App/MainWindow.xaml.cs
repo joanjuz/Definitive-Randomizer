@@ -741,7 +741,7 @@ public partial class MainWindow : Window
         }
         await OpenSectionAsync("GlobalTemplate");
         if(state is not null)_profileManagerView?.Restore(state);
-        KeepStatus("Perfil aplicado o restaurado. Consulta el historial o utiliza Rebuild para construir la ROM.");
+        KeepStatus("Perfil aplicado o restaurado. Consulta el historial o usa Reconstruir ROM para generarla.");
     }
     private async Task ReloadAfterGlobalTemplateAsync()
     {
@@ -752,7 +752,7 @@ public partial class MainWindow : Window
         {
             var updated=await Task.Run(()=>GameProjectSession.Open(root,recoverInterruptedSave:false));
             if(_closed)return;LoadProject(updated);
-            StatusText.Text="Global Template aplicado. Consulta el historial o utiliza Rebuild para construir la ROM.";
+            StatusText.Text="Global Template aplicado. Consulta el historial o usa Reconstruir ROM para generarla.";
         }
         finally{UiProgress.End();}
     }
@@ -1140,7 +1140,7 @@ public partial class MainWindow : Window
             return true;
         return StudioDialog.Confirm(this, "Cambios pendientes",
             "Hay cambios sin guardar. ¿Quieres descartarlos?",
-            "Si continuás, los cambios de la especie actual no se conservarán.");
+            "Si continúas, los cambios de la especie actual no se conservarán.");
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)

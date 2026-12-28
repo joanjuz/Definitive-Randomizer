@@ -21,8 +21,8 @@ internal sealed class Gen6TutorView : UserControl
         MinHeight=640;
         var layout=new DockPanel();var bar=new StackPanel{Margin=new Thickness(8)};
         var flags=new StackPanel{Orientation=Orientation.Horizontal};
-        var sanity=new CheckBox{Content="Tutor Sanity ORAS · movimientos aprendidos por nivel",Margin=new Thickness(0,0,18,0)};
-        var follow=new CheckBox{Content="Follow Evolutions · heredar compatibilidad"};
+        var sanity=new CheckBox{Content="Compatibilidad garantizada · movimientos aprendidos por nivel",Margin=new Thickness(0,0,18,0)};
+        var follow=new CheckBox{Content="Las evoluciones heredan la compatibilidad"};
         _sanity=sanity;_follow=follow;sanity.IsChecked=state?.Sanity??false;follow.IsChecked=state?.Follow??false;
         flags.Children.Add(sanity);flags.Children.Add(follow);bar.Children.Add(flags);
         var controls=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,8,0,0)};

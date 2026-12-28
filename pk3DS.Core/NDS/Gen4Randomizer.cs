@@ -389,7 +389,7 @@ public static class Gen4Randomizer
             string kind = NdsTrainerTools.Kind(trainer.ClassName, trainer.Name);
             var theme = Gen5Randomizer.Theme(options, stats, Gen4Data.MaxSpecies, trainer.Id, kind != "Normal");
             teamRules.Start(kind);
-            string location = $"Entrenador {trainer.Id} · {trainer.ClassName} {trainer.Name}".TrimEnd();
+            string location = $"Entrenador {trainer.Id} · {trainer.Label}".TrimEnd();
             int oldSize = data.TeamEntrySize(trainer.Flags);
             // New species cannot keep moves picked for the old one: drop custom moves so the game uses level-up moves.
             int flags = trainer.Flags & ~1, newSize = data.TeamEntrySize(flags);
@@ -431,16 +431,15 @@ public static class Gen4Randomizer
     {
         var wild = data.CopyNarc(Gen4Profile.WildPokemon);
         var stats = data.BaseStats();
-        pick = NdsWildRules.EveryOnce(options.CatchEmAll, options, Gen4Data.MaxSpecies, pick);
-        var tables = new Dictionary<(int, string), SpeciesPick>();
-        foreach (var slot in data.Encounters().Where(s => options.InScope(s.File)))
+        var picker = new NdsWildPicker(options, stats, Gen4Data.MaxSpecies, pick, () => NdsCells.Read(data, NdsSection.Evolutions));
+        var slots = data.Encounters().Where(s => options.InScope(s.File)).ToArray();
+        foreach (var slot in slots)
         {
             if (slot.Species is < 1 or > Gen4Data.MaxSpecies)
                 continue;
-            if (!tables.TryGetValue((slot.File, slot.Group), out var unique))
-                tables[(slot.File, slot.Group)] = unique = Gen5Randomizer.UniquePicker(options, NdsWildRules.Themed(options, stats, Gen4Data.MaxSpecies, $"{slot.File}/{slot.Group}", pick));
             // Same original species in one table maps to the same new species, keeping the table's rates.
-            int replacement = unique(options.Wild, options.WildGlobalMapping ? $"wild/{slot.Species}" : $"wild/{slot.File}/{slot.Group}/{slot.Species}", slot.Species, slot.MaxLevel, null);
+            int replacement = picker.Pick($"{slot.File}/{slot.Group}", $"wild/{slot.File}/{slot.Group}/{slot.Species}", $"{slot.File}", "",
+                slot.Group.Contains("Surf", StringComparison.Ordinal) ? "water" : slot.Group.Contains("Caña", StringComparison.OrdinalIgnoreCase) || slot.Group.Contains("Pesca", StringComparison.Ordinal) ? "fishing" : "land", slot.Species, slot.MaxLevel);
             var span = wild.Files[slot.File].AsSpan(slot.Offset);
             if (slot.Width == 4)
                 BinaryPrimitives.WriteUInt32LittleEndian(span, (uint)replacement);

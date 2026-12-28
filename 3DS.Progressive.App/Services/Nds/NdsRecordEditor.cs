@@ -12,7 +12,7 @@ namespace ThreeDS.Progressive.Services.Nds;
 /// Adapts one DS section to the editor contract shared with 3DS and Sword/Shield: entries, fields with their ranges and names,
 /// manual saves and randomization proposals. Storage stays in <see cref="NdsSession"/>; this view never writes ROM files.
 /// </summary>
-internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPresentation, IWildEditorPresentation, ITableEditorPresentation, ITrainerRuleTableEditor,
+internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPresentation, IWildEditorPresentation, ITableEditorPresentation, ITrainerRuleTableEditor, ITrainerMovePowerEditor,
     IOptionTemplateProjectEditor, IOptionTemplatePresentation, IRecordSummary
 {
     // The Pokémon section shows the header card of the 3DS Pokémon editor; the other sections have no species header.
@@ -57,7 +57,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
         if (_section != NdsSection.Trainers)
             return [];
         var kept = _rules ?? [];
-        _rules = _project.Trainers().Where(t => t.Team.Count > 0 && NdsTrainerTools.Kind(t.ClassName, t.Name) != "Normal").ToDictionary(t => t.Id, t => kept.GetValueOrDefault(t.Id) ?? new TrainerRuleTableRow
+        _rules = _project.Trainers().Where(t => t.Owner == t.Id && t.Team.Count > 0 && NdsTrainerTools.Kind(t.ClassName, t.Name) != "Normal").ToDictionary(t => t.Id, t => kept.GetValueOrDefault(t.Id) ?? new TrainerRuleTableRow
         {
             // Gen4 writes the PK/MN glyphs of "PKMN Trainer" as [PK][MN].
             Id = t.Id, Group = NdsTrainerTools.Kind(t.ClassName, t.Name), Trainer = $"{t.ClassName.Replace("[PK][MN]", "PKMN", StringComparison.Ordinal)} {t.Name}".Trim(), Ace = t.Team.Max(p => p.Level),
@@ -93,7 +93,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             return;
         _cells = UsesTrainerLayout ? _project.ReadTrainerFields() : _project.Read(_section);
         _revision = _project.Revision;
-        Entries = _cells.GroupBy(c => c.Entry).Select(g => new RecordEntry(g.Key, g.First().EntryName)).ToArray();
+        Entries = _cells.GroupBy(c => c.Entry).Select(g => new RecordEntry(g.Key, _project.EntryLabel(_section, g.Key, g.First().EntryName))).ToArray();
     }
 
     private IReadOnlyList<MoveChoice>? Choices(NdsCell cell) => cell.Kind switch
@@ -167,6 +167,9 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
         if (_section == NdsSection.Trainers && _rules is not null)
             json["Rules"] = System.Text.Json.JsonSerializer.SerializeToNode(_rules.Values.Where(r => r.CapUse || r.MoveUse || r.Cap != 0 || r.Max3 || !r.AllowStatus)
                 .Select(r => new { r.Id, r.CapUse, r.Cap, r.Max3, r.MoveUse, r.AllowStatus }));
+        // Only a table that was changed, as in the 3DS template.
+        if (_section == NdsSection.Trainers && !TrainerMovePowerTable.IsDefault(_movePower))
+            json["MovePower"] = System.Text.Json.JsonSerializer.SerializeToNode(_movePower);
         return json.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
     }
 
@@ -175,7 +178,13 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
         var json = System.Text.Json.Nodes.JsonNode.Parse(text) as System.Text.Json.Nodes.JsonObject ?? throw new InvalidDataException("El template no es un objeto JSON.");
         if (json["Format"]?.GetValue<string>() != "DS-Options-1" || json["Section"]?.GetValue<string>() != _section.ToString())
             throw new InvalidDataException("El template no es de " + Title.ToLowerInvariant() + " de Nintendo DS.");
-        _optionValues = json["Options"].Deserialize<Dictionary<string, int>>() ?? [];
+        var options = json["Options"].Deserialize<Dictionary<string, int>>() ?? [];
+        // Until 1.1.0-preview.11 each level band was an option of its own, with only its highest power.
+        SetMovePowerRanges(json["MovePower"] is { } table ? table.Deserialize<TrainerMovePowerRange[]>() ?? []
+            : [.. TrainerMovePowerTable.Default.Select((row, i) => row with { MaxPower = options.GetValueOrDefault($"MovePower.{i}", row.MaxPower) })]);
+        foreach (string old in options.Keys.Where(k => k.StartsWith("MovePower.", StringComparison.Ordinal)).ToArray())
+            options.Remove(old);
+        _optionValues = options;
         // The rows name trainers of one game: only that game takes them.
         if (_section == NdsSection.Trainers && json["Game"]?.GetValue<string>() == _project.GameCode && json["Rules"] is System.Text.Json.Nodes.JsonArray rules)
         {
@@ -207,10 +216,12 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             new EditorGroup("Entrenadores", [Flag("CHK_6PKM", "6 Pokémon para entrenadores importantes", 0), new EditorField("NUD_ForceFullyEvolved", "Nivel para la evolución final", 50, 1, 100),
                 new EditorField("NUD_RMin", "Pokémon mínimos por equipo", 1, 1, 6), new EditorField("NUD_RMax", "Pokémon máximos por equipo", 6, 1, 6), Flag("CHK_TypeTheme", "Un tipo por entrenador", 0),
                 Flag("CHK_RandomClass", "Randomizar clases de entrenador (nombres de clase)", 0), Flag("CHK_ForceFullyEvolved", "Forzar evolución final desde el nivel", 0),
+                Flag("ForceMiddle", "Forzar la fase intermedia desde el nivel", 0), new EditorField("MiddleStage", "Nivel para la fase intermedia", 25, 1, 100), Flag("NoEarly", "No usar evoluciones antes de su nivel", 0),
                 Flag("Names", "Barajar nombres de entrenador", 0)]),
             new EditorGroup("Reglas", [Flag("CHK_MaxAI", "IA máxima de entrenador", 1), Flag("CHK_MaxDiffPKM", "IV al máximo", 1),
                 new EditorField("NUD_DoubleBattleChance", _project.DoublesProblem is { } problem ? "Probabilidad de combate doble (%) · no disponible: " + problem
-                    : _project.Generation >= 5 ? "Probabilidad de combate doble (%) · experimental en Gen5" : "Probabilidad de combate doble (%)", _project.DoublesProblem is null ? 15 : 0, 0, _project.DoublesProblem is null ? 100 : 0),
+                    : _project.Generation == 5 ? "Probabilidad de combate doble (%) · experimental en Gen5" : "Probabilidad de combate doble (%)", _project.DoublesProblem is null ? 15 : 0, 0, _project.DoublesProblem is null ? 100 : 0),
+                new EditorField("DoubleFor", "Combates dobles en", 0, 0, 3, Choices("Todos los entrenadores", "Solo líderes, Alto Mando y Campeón", "Líderes, Alto Mando, Campeón, rivales y jefes", "Solo entrenadores normales")),
                 Flag("CHK_RandomDoubleBattles", "Combates dobles", 0), Flag("CHK_LevelCaps", "Límites de nivel", 0)]),
             new EditorGroup("Priorizar mejor estadística", [Flag("CHK_StrongStatBosses", "Jefes", 1), Flag("CHK_StrongStatImportantTrainers", "Entrenadores importantes", 1),
                 Flag("CHK_StrongStatNormalTrainers", "Entrenadores normales", 1), new EditorField("NUD_StrongStatTolerance", "Tolerancia de atacante mixto", 15, 0, 255), Flag("CHK_StrongStat", "Priorizar mejor estadística", 0)]),
@@ -219,7 +230,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             .. BstRanges(),
             // The per-trainer caps are in «Tabla de Level Caps»; they apply with «Límites de nivel».
             new EditorGroup("Política global de Level Caps", [Flag("GlobalCaps.ApplyPrevious", "Escalado progresivo de entrenadores sin cap", 1),
-                Flag("GlobalCaps.Story", "Escalado según la cronología de la historia (WikiDex)", 1),
+                Flag("GlobalCaps.Story", "Escalado según la cronología de la historia", 1),
                 new EditorField("GlobalCaps.PreviousGap", "Separación de nivel con entrenadores anteriores", 2, 0, 20)], false),
             new EditorGroup("Objetos equipados", [Flag("CHK_ItemClause", "No repetir objetos en el equipo", 0), Flag("CHK_BanBadItems", "Excluir objetos poco útiles", 1),
                 new EditorField("CB_SmartHeldItemModeBoss", "Calidad Smart Items · jefes", 1, 0, 2, Quality), new EditorField("CB_SmartHeldItemModeImportant", "Calidad Smart Items · importantes", 1, 0, 2, Quality),
@@ -227,10 +238,11 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 Flag("CHK_SmartItemsBosses", "Jefes", 1), Flag("CHK_SmartItemsImportantTrainers", "Entrenadores importantes", 1), Flag("CHK_SmartItemsNormalTrainers", "Entrenadores normales", 1),
                 Flag("CHK_SmartHeldItems", "Smart Items", 0), Flag("CHK_RandomItems", "Objetos equipados aleatorios", 1)]),
             // The power table of the 3DS trainer randomizer: the same level bands, with their editable limits.
-            new EditorGroup("Potencia progresiva de movimientos", [Flag("CHK_MovePower", "Limitar la potencia según el nivel", 0),
-                Flag("CHK_MovePowerGuarantee", "Garantizar al menos un movimiento ofensivo", 0), .. PowerFields()], false),
-            new EditorGroup("Equipos al estilo de Universal Randomizer", [Flag("ThemeImportant", "Un tipo por entrenador solo en líderes, Alto Mando y rivales", 0),
+            new EditorGroup("Progressive Move Power", [Flag("CHK_MovePower", "Progressive Move Power · limitar la potencia de los movimientos según el nivel final", 0),
+                Flag("CHK_MovePowerGuarantee", "Garantizar al menos un movimiento ofensivo · si un Pokémon se queda sin ataques válidos, se le asigna excepcionalmente un ataque ajeno a su conjunto natural (respeta la potencia máxima)", 0)], false),
+            new EditorGroup("Composición de los equipos", [Flag("ThemeImportant", "Un tipo por entrenador solo en líderes, Alto Mando y rivales", 0),
                 Flag("RivalStarter", "El rival conserva su inicial (con los iniciales del proyecto)", 0), Flag("NoRepeats", "No repetir especies en un equipo", 0), Flag("DiverseTypes", "Tipos variados en cada equipo", 0),
+                .. _project.Generation == 8 ? [new EditorField("TeamVariants", "Equipos distintos de cada líder, Alto Mando y rival · el juego elige uno en cada combate", 1, 1, 4), Flag("TeamStyles", "Un estilo para cada equipo adicional: el 2.º ofensivo y rápido, el 3.º defensivo y el 4.º de lluvia", 0)] : Array.Empty<EditorField>(),
                 Flag("LocalOnly", "Solo especies que aparecen salvajes (y sus familias)", 0), Flag("EvenTrainers", "Usar todas las especies antes de repetir", 0),
                 Flag("NoWonderGuard", "Sin Superguarda antes del nivel 20", 0), new EditorField("EliteUnique", "Pokémon exclusivos de cada miembro del Alto Mando", 0, 0, 6),
                 new EditorField("ExtraBoss", "Pokémon adicionales · jefes", 0, 0, 5), new EditorField("ExtraImportant", "Pokémon adicionales · importantes", 0, 0, 5),
@@ -245,15 +257,17 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             new EditorGroup("Niveles", [Flag("ModifyLevel", "Modificar niveles al randomizar", 1), new EditorField("LevelScale", "Multiplicador de niveles (%)", 100, 1, 500),
                 new EditorField("LevelFlat", "Ajuste plano (-100 a 100)", 0, -100, 100)]),
             .. BstRanges(),
-            new EditorGroup("Al estilo de Universal Randomizer", [Flag("Global", "Mapeo global de especies (la misma especie cambia igual en todas las rutas)", 0),
-                Flag("CatchEmAll", "Hazte con todos: cada especie permitida aparece antes de repetir", 0), Flag("WildThemes", "Un tipo por zona y método de encuentro", 0)], false),
+            new EditorGroup("Reparto de especies", [Flag("Global", "Mapeo global de especies (la misma especie cambia igual en todas las rutas)", 0),
+                Flag("CatchEmAll", "Hazte con todos: cada especie permitida aparece antes de repetir", 0), Flag("WildThemes", "Un tipo por zona y método de encuentro", 0),
+                new EditorField("Area", "Una misma especie se reemplaza igual en", 0, 0, _project.Generation == 8 ? 2 : 1, _project.Generation == 8 ? Choices("Cada tabla de encuentros", "Todo el mapa", "Todos los mapas con el mismo nombre") : Choices("Cada tabla de encuentros", "Todo el mapa")),
+                Flag("SplitMethods", "Al repartir por mapa, separar tierra, surf y pesca", 0), Flag("NoEarly", "No usar evoluciones antes de su nivel", 0)], false),
         ],
         NdsSection.Statics =>
         [
             new EditorGroup("Especies permitidas", [Flag("Species", "Randomizar especies", 1), .. Generations("G", false), Flag("Legends", "Permitir Pokémon legendarios", 1),
                 Flag("Events", "Permitir Pokémon de evento", 1), Flag("SimilarBST", "Limitar especies por BST similar", 0), new EditorField("BST", "Tolerancia BST (%) · 0 = libre", 30, 0, 100),
                 Flag("LegendToLegend", "Reemplazar legendarios por legendarios", 0)]),
-            new EditorGroup("Al estilo de Universal Randomizer", [new EditorField("LevelPercent", "Cambio de nivel (%) · 0 = sin cambios", 0, -50, 50),
+            new EditorGroup("Nivel y fuerza", [new EditorField("LevelPercent", "Cambio de nivel (%) · 0 = sin cambios", 0, -50, 50),
                 new EditorField("MaxBst", "BST máximo de la especie nueva (0 = sin límite)", 0, 0, 800)], false),
         ],
         NdsSection.Trades => [new EditorGroup(Title, [Flag("Given", "Randomizar el Pokémon que entregan", 1), Flag("Requested", "Randomizar el Pokémon que piden", 1),
@@ -263,7 +277,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             Flag("Legends", "Permitir Pokémon legendarios", 1),
             // Diamond and Platinum give the starter with an item; the section then has an "Item" cell.
             .. _cells.Any(c => c.Local == "Item") ? [Flag("Item", "Objeto aleatorio para el inicial", 0)] : Array.Empty<EditorField>()]),
-            new EditorGroup("Al estilo de Universal Randomizer", [new EditorField("Types", "Tipos de los iniciales", 0, 0, 3, Choices("Cualquiera", "Planta, Fuego y Agua", "Tres tipos distintos", "Los tres del mismo tipo")),
+            new EditorGroup("Tipos y fuerza", [new EditorField("Types", "Tipos de los iniciales", 0, 0, 3, Choices("Cualquiera", "Planta, Fuego y Agua", "Tres tipos distintos", "Los tres del mismo tipo")),
                 Flag("SingleType", "Solo especies de un tipo", 0), new EditorField("MinBst", "BST mínimo (0 = sin límite)", 0, 0, 800), new EditorField("MaxBst", "BST máximo (0 = sin límite)", 0, 0, 800)], false)],
         // 3DS Egg Moves; the DS lists have a fixed length per species, so "Ampliar lista" has no equivalent.
         NdsSection.EggMoves =>
@@ -291,7 +305,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 Flag("Follow", "Las evoluciones heredan tipos y habilidades", 1)]),
             new EditorGroup("Objetos y captura", [Flag("Items", "Randomizar objetos equipados", 1), Flag("SetCatch", "Fijar ratio de captura", 0), new EditorField("CatchValue", "Ratio de captura (0–255)", 255, 0, 255)]),
             new EditorGroup("Más opciones", [new EditorField("MinCatch", "Ratio de captura mínimo (0 = sin cambios)", 0, 0, 255), Flag("Growth", "Crecimiento medio rápido (legendarios lento)", 0)], false),
-            new EditorGroup("Al estilo de Universal Randomizer", [Flag("BanNegative", "Excluir habilidades negativas (Ausente, Inicio Lento, Flaqueza…)", 0), Flag("BanWeak", "Excluir habilidades sin utilidad (Más, Menos, Recogemiel…)", 0),
+            new EditorGroup("Filtros de habilidades y experiencia", [Flag("BanNegative", "Excluir habilidades negativas (Ausente, Inicio Lento, Flaqueza…)", 0), Flag("BanWeak", "Excluir habilidades sin utilidad (Más, Menos, Recogemiel…)", 0),
                 Flag("TwoAbilities", "Asegurar dos habilidades por especie", 0), new EditorField("GrowthRate", "Curva de experiencia de «Crecimiento»", 0, 0, 5, Choices([.. NdsDataSource.GrowthNames])),
                 Flag("GrowthAll", "Los legendarios usan la misma curva", 0)], false),
         ],
@@ -301,11 +315,13 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             new EditorGroup("Movimientos", [Flag("MoveTypes", "Tipos de movimientos", 1)]),
             new EditorGroup("Más opciones", [Flag("Power", "Poder aleatorio (20–150)", 0), Flag("Accuracy", "Precisión aleatoria (50–100)", 0), Flag("PP", "PP aleatorios (5–40)", 0), Flag("Categories", "Categoría aleatoria (físico o especial)", 0)], false),
         ],
-        // 3DS Level Up · «Randomizar todos los Pokémon». The lists keep their length (no "Expandir cantidad").
+        // 3DS Level Up · «Randomizar todos los Pokémon». On DS the lists keep their length (no "Expandir cantidad").
         NdsSection.Learnsets =>
         [
             new EditorGroup("Randomizar todos los Pokémon", [Flag("AllowHms", "Permitir MO / HM", 0), Flag("Stab", "Sesgo por tipo (STAB)", 0), new EditorField("StabPercent", "Porcentaje STAB (0–100)", 15, 0, 100),
-                Flag("StartFour", "Comenzar con 4 movimientos", 0), Flag("Spread", "Distribuir niveles uniformemente", 0), new EditorField("SpreadTo", "Último nivel de aprendizaje (1–100)", 79, 1, 100),
+                Flag("StartFour", "Comenzar con 4 movimientos", 0),
+                .. _project.ExpandsLearnsets ? [Flag("Expand", "Expandir cantidad de movimientos", 0), new EditorField("ExpandTo", $"Movimientos por Pokémon (1–{_project.LearnsetLimit})", Math.Min(25, _project.LearnsetLimit), 1, _project.LearnsetLimit)] : Array.Empty<EditorField>(),
+                Flag("Spread", "Distribuir niveles uniformemente", 0), new EditorField("SpreadTo", "Último nivel de aprendizaje (1–100)", 79, 1, 100),
                 Flag("ExcludeFixed", "Excluir movimientos de daño fijo", 1), Flag("Metronome", "Metrónomo · todos", 0)]),
             new EditorGroup("Potencia", [Flag("ScalePower", "Escalar potencia según el nivel", 0), Flag("PowerCaps", "Limitar la potencia según el nivel (tabla de potencia progresiva)", 0),
                 new EditorField("Good", "Movimientos con buen ataque (%)", 0, 0, 100), Flag("NoBroken", "Excluir KO de un golpe y daño fijo", 0)], false),
@@ -316,9 +332,15 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             new EditorGroup("Ajustes personalizados", [Flag("Species", "Randomizar destinos de evolución", 1), new EditorField("BST", "Tolerancia BST del destino (%) · 0 = libre", 30, 0, 100),
                 Flag("Trade", "Cambiar evoluciones por intercambio a nivel", 0), new EditorField("TradeLevel", "Nivel para evoluciones por intercambio", 37, 1, 100)]),
             new EditorGroup("Más opciones", [Flag("Time", "Quitar evoluciones por hora del día", 0), new EditorField("MaxLevel", "Nivel máximo de evolución (0 = sin cambios)", 0, 0, 100)], false),
-            new EditorGroup("Al estilo de Universal Randomizer", [Flag("SameType", "El destino comparte tipo", 0), Flag("ThreeStages", "Como mucho tres etapas", 0), Flag("ForceChange", "Nunca la evolución original", 0),
+            new EditorGroup("Límites de las evoluciones", [Flag("SameType", "El destino comparte tipo", 0), Flag("ThreeStages", "Como mucho tres etapas", 0), Flag("ForceChange", "Nunca la evolución original", 0),
                 Flag("ForceGrowth", "Siempre a una especie más fuerte", 0), Flag("NoConvergence", "Cada especie viene de una sola", 0), Flag("Easier", "Sin lugares, compañeros ni belleza (nivel 35 o piedra)", 0),
                 Flag("EveryLevel", "Evolucionar en cada nivel", 0)], false),
+        ],
+        NdsSection.Items => [new EditorGroup("Precios al azar", [new EditorField("PriceLow", "Precio mínimo (% del actual)", 50, 1, 1000), new EditorField("PriceHigh", "Precio máximo (% del actual)", 150, 1, 1000), Flag("PricePoints", "Cambiar también los precios en Puntos de Batalla", 0)])],
+        NdsSection.Pickup =>
+        [
+            new EditorGroup(Title, [new EditorField("Shuffle", "Objetos que encuentra (la probabilidad de cada hueco no cambia)", 2, 1, 3, [new MoveChoice(1, "Barajar"), new MoveChoice(2, "Aleatorios"), new MoveChoice(3, "Aleatorios sin repetir hasta usarlos todos")])]),
+            new EditorGroup("Objetos aleatorios", [Flag("NoBad", "Excluir objetos poco útiles", 0), Flag("NoLuckyEgg", "Excluir Huevo Suerte", 0)], false),
         ],
         NdsSection.Machines => [new EditorGroup(Title, [new EditorField("Mode", "Compatibilidad", 0, 0, 2, Choices("Aleatoria", "Por tipo (mismo tipo siempre)", "Completa")), new EditorField("Percent", "Probabilidad (%)", 50, 0, 100), Flag("KeepHms", "Conservar la compatibilidad de las MO", 1)])],
         _ => 
@@ -331,9 +353,19 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
         ],
     };
 
-    private static readonly IReadOnlyList<TrainerMovePowerRange> PowerTable = TrainerMovePowerTable.Default;
-    private static IEnumerable<EditorField> PowerFields() => PowerTable.Select((row, i) => new EditorField($"MovePower.{i}", $"Potencia máxima · niveles {row.MinLevel}–{row.MaxLevel}", row.MaxPower, 1, 250));
-    private static IReadOnlyList<TrainerMovePowerRange> ReadPower(IReadOnlyDictionary<string, int> options) => [.. PowerTable.Select((row, i) => row with { MaxPower = options.GetValueOrDefault($"MovePower.{i}", row.MaxPower) })];
+    // The table of the 3DS trainer randomizer, edited below its option and kept while the editor lives.
+    private IReadOnlyList<TrainerMovePowerRange> _movePower = TrainerMovePowerTable.Default;
+    public string MovePowerOption => "CHK_MovePower";
+    public IReadOnlyList<TrainerMovePowerRange> GetMovePowerRanges() => _movePower;
+    public void SetMovePowerRanges(IReadOnlyList<TrainerMovePowerRange> ranges)
+    {
+        if (TrainerMovePowerTable.Validate(ranges) is { Count: > 0 } errors)
+            throw new ArgumentException(string.Join(" ", errors));
+        _movePower = [.. ranges];
+    }
+
+    /// <summary>Where the highest level of the player's team is set; null when the game has no such option.</summary>
+    internal string? PlayerLevelCapsPlace => _project is ThreeDS.Progressive.Services.Bdsp.BdspSession ? "«Mecánicas», en «Tope de nivel»" : null;
 
     private static readonly IReadOnlyList<MoveChoice> Quality = Choices("Normal", "Fuerte", "Competitivo");
 
@@ -404,11 +436,13 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 ForceFullyEvolvedLevel = V("CHK_ForceFullyEvolved") == 1 ? V("NUD_ForceFullyEvolved", 50) : 0, TrainerLevelPercent = V("CHK_Level") == 1 ? V("NUD_LevelBoost", 100) - 100 : 0,
                 BstRanges = ranges, BanGameLegends = V("CHK_L", 1) == 0, BanMythicals = V("CHK_E", 1) == 0, Generations = GenerationMask(options, "CHK_G"),
                 ThemeOnlyImportant = V("ThemeImportant") == 1, RivalKeepsStarter = V("RivalStarter") == 1, NoRepeatedTrainerSpecies = V("NoRepeats") == 1, DiverseTypes = V("DiverseTypes") == 1,
-                LocalTrainers = V("LocalOnly") == 1, EvenTrainers = V("EvenTrainers") == 1, NoEarlyWonderGuard = V("NoWonderGuard") == 1, EliteUnique = V("EliteUnique") },
+                LocalTrainers = V("LocalOnly") == 1, EvenTrainers = V("EvenTrainers") == 1, NoEarlyWonderGuard = V("NoWonderGuard") == 1, EliteUnique = V("EliteUnique"),
+                TeamVariants = V("TeamVariants", 1) > 1 ? V("TeamVariants") : 0, TeamStyles = V("TeamStyles") == 1 && V("TeamVariants", 1) > 1 },
             NdsSection.Encounters => new Gen5RandomizerOptions(seed) { Wild = species, Scope = chosen, WildGlobalMapping = V("Global") == 1, UniqueWildPerTable = V("UniquePerTable") == 1,
                 WildLevelPercent = V("ModifyLevel", 1) == 1 ? V("LevelScale", 100) - 100 : 0, WildLevelFlat = V("ModifyLevel", 1) == 1 ? V("LevelFlat") : 0, BstRanges = ranges,
                 BanGameLegends = V("Legends") == 0, BanMythicals = V("Events") == 0, Generations = GenerationMask(options, "G"), BstTolerance = V("BST", 30), ClosestBst = V("RelaxBST") == 1,
-                CatchEmAll = V("CatchEmAll") == 1, WildTypeThemes = V("WildThemes") == 1 },
+                CatchEmAll = V("CatchEmAll") == 1, WildTypeThemes = V("WildThemes") == 1,
+                WildArea = (NdsWildArea)V("Area"), WildSplitMethods = V("Area") > 0 && V("SplitMethods") == 1, NoEarlyWildEvolutions = V("NoEarly") == 1 },
             NdsSection.Starters => new Gen5RandomizerOptions(seed) { Starters = Gen5StarterMode.Random, RandomStarterItem = V("Item") == 1,
                 ThreeStageStarters = V("BasicStarter") == 1, BanLegendaries = V("Legends", 1) == 0,
                 StarterTypes = (Gen5StarterTypes)V("Types"), StarterSingleType = V("SingleType") == 1, StarterMinBst = V("MinBst"), StarterMaxBst = V("MaxBst") },
@@ -424,9 +458,10 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             {
                 MinTeamSize = V("NUD_RMin", 1) > 1 ? V("NUD_RMin", 1) : 0, MaxTeamSize = V("NUD_RMax", 6), SixForImportant = V("CHK_6PKM") == 1,
                 ExtraNormal = V("ExtraNormal"), ExtraImportant = V("ExtraImportant"), ExtraBoss = V("ExtraBoss"), ConsumableItems = V("ConsumableItems") == 1, ItemOnlyForAce = V("AceItem") == 1,
-                MovePower = V("CHK_MovePower") == 1 ? ReadPower(options) : [], GuaranteeOffensive = V("CHK_MovePower") == 1 && V("CHK_MovePowerGuarantee") == 1,
+                MovePower = V("CHK_MovePower") == 1 ? _movePower : [], GuaranteeOffensive = V("CHK_MovePower") == 1 && V("CHK_MovePowerGuarantee") == 1,
                 Generations = GenerationMask(options, "CHK_G"), BanGameLegends = V("CHK_L", 1) == 0, BanMythicals = V("CHK_E", 1) == 0,
                 Moves = V("CB_Moves") switch { 1 => NdsTrainerMoveMode.Random, 2 => NdsTrainerMoveMode.LevelUp, 3 => NdsTrainerMoveMode.Metronome, _ => NdsTrainerMoveMode.Keep },
+                NoEarlyEvolutions = V("NoEarly") == 1, KeepEvolvedLevel = V("NoEarly") == 1 && V("CHK_ForceFullyEvolved") == 1 ? V("NUD_ForceFullyEvolved", 50) : 0, MiddleStageLevel = V("ForceMiddle") == 1 ? V("MiddleStage", 25) : 0,
                 HighPowerLevel = V("CHK_ForceHighPower") == 1 ? V("NUD_ForceHighPower", 50) : 0, NoFixedDamage = V("CHK_NoFixedDamage") == 1,
                 MinDamagingMoves = V("CHK_Damage") == 1 ? V("NUD_Damage", 2) : 0, MinStabMoves = V("CHK_STAB") == 1 ? V("NUD_STAB", 2) : 0,
                 RandomAbilities = _project.Generation >= 5 && V("CHK_RandomAbilities", 1) == 1,
@@ -435,7 +470,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 Items = V("CHK_RandomItems", 1) == 1 ? NdsTrainerItemMode.Random : NdsTrainerItemMode.Keep, SmartItems = V("CHK_SmartHeldItems") == 1,
                 SmartItemsFor = Categories(options, "CHK_SmartItems"), SmartQualityNormal = V("CB_SmartHeldItemModeNormal", 1), SmartQualityImportant = V("CB_SmartHeldItemModeImportant", 1),
                 SmartQualityBoss = V("CB_SmartHeldItemModeBoss", 1), BanBadItems = V("CHK_BanBadItems", 1) == 1, ItemClause = V("CHK_ItemClause") == 1,
-                MaxIvs = V("CHK_MaxDiffPKM", 1) == 1, MaxAi = V("CHK_MaxAI", 1) == 1, DoubleChance = V("CHK_RandomDoubleBattles") == 1 ? V("NUD_DoubleBattleChance") : 0, Scope = chosen,
+                MaxIvs = V("CHK_MaxDiffPKM", 1) == 1, MaxAi = V("CHK_MaxAI", 1) == 1, DoubleChance = V("CHK_RandomDoubleBattles") == 1 ? V("NUD_DoubleBattleChance") : 0, DoubleFor = V("CHK_RandomDoubleBattles") == 1 ? (NdsDoubleTrainers)V("DoubleFor") : 0, Scope = chosen,
                 ShuffleNames = V("Names") == 1, ShuffleClassNames = V("CHK_RandomClass") == 1,
                 LevelCaps = caps ? _rules?.Values.Where(r => r.CapUse).Select(r => new NdsTrainerLevelCap(r.Id, r.Cap, r.Max3)).ToArray() ?? [] : [],
                 MoveRules = _rules?.Values.Where(r => r.MoveUse).Select(r => new NdsTrainerMoveRule(r.Id, r.AllowStatus)).ToArray() ?? [],
@@ -461,8 +496,8 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 BanNegativeAbilities = V("BanNegative") == 1, BanWeakAbilities = V("BanWeak") == 1, EnsureTwoAbilities = V("TwoAbilities") == 1, GrowthRate = V("GrowthRate"), GrowthForAll = V("GrowthAll") == 1 },
             NdsSection.Moves => new NdsDataOptions(seed) { MovePower = V("Power") == 1, MoveAccuracy = V("Accuracy") == 1, MovePp = V("PP") == 1, MoveTypes = V("MoveTypes", 1) == 1, MoveCategories = V("Categories") == 1, Scope = chosen },
             NdsSection.Learnsets => new NdsDataOptions(seed) { Learnsets = V("Metronome") == 1 ? NdsLearnsetMode.Metronome : NdsLearnsetMode.Random, SameTypePercent = V("Stab") == 1 ? V("StabPercent", 15) : 0,
-                AllowHmMoves = V("AllowHms") == 1, StartWithFour = V("StartFour") == 1, SpreadLevelsTo = V("Spread") == 1 ? V("SpreadTo", 79) : 0, ExcludeFixedDamage = V("ExcludeFixed", 1) == 1, Scope = chosen,
-                OrderByPower = V("ScalePower") == 1, PowerCaps = V("PowerCaps") == 1 ? PowerTable : [], GoodDamagingPercent = V("Good"), ExcludeBrokenMoves = V("NoBroken") == 1 },
+                AllowHmMoves = V("AllowHms") == 1, StartWithFour = V("StartFour") == 1, LearnExpandTo = V("Expand") == 1 && V("Metronome") != 1 ? V("ExpandTo", 25) : 0, SpreadLevelsTo = V("Spread") == 1 ? V("SpreadTo", 79) : 0, ExcludeFixedDamage = V("ExcludeFixed", 1) == 1, Scope = chosen,
+                OrderByPower = V("ScalePower") == 1, PowerCaps = V("PowerCaps") == 1 ? TrainerMovePowerTable.Default : [], GoodDamagingPercent = V("Good"), ExcludeBrokenMoves = V("NoBroken") == 1 },
             NdsSection.Evolutions => new NdsDataOptions(seed) { RemoveTradeEvolutions = V("Trade") == 1, TradeEvolutionLevel = V("TradeLevel", 37), RandomEvolutions = V("Species", 1) == 1,
                 EvolutionBstTolerance = V("BST", 30) == 0 ? 100 : V("BST", 30), RemoveTimeEvolutions = V("Time") == 1, MaxEvolutionLevel = V("MaxLevel"), Scope = chosen,
                 EvolutionSameType = V("SameType") == 1, EvolutionThreeStages = V("ThreeStages") == 1, EvolutionForceChange = V("ForceChange") == 1, EvolutionForceGrowth = V("ForceGrowth") == 1,
@@ -475,6 +510,8 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 AllowHmMoves = V("Hms") == 1, GoodDamagingPercent = V("Good"), ExcludeBrokenMoves = V("NoBroken") == 1, Scope = chosen },
             NdsSection.Tutors => new NdsDataOptions(seed) { Tutors = (NdsMachineMode)(V("Mode") + 1), TutorPercent = V("Percent", 50), Scope = chosen },
             NdsSection.MoveLists => new NdsDataOptions(seed) { RandomTmMoves = V("TMs") == 1, RandomTutorMoves = V("Tutors") == 1, KeepFieldMoves = V("KeepField", 1) == 1, GoodMachinePercent = V("Good"), ExcludeBrokenMoves = V("NoBroken") == 1, Scope = chosen },
+            NdsSection.Items => new NdsDataOptions(seed) { ItemPriceLow = V("PriceLow", 50), ItemPriceHigh = V("PriceHigh", 150), ItemPoints = V("PricePoints") == 1, Scope = chosen },
+            NdsSection.Pickup => new NdsDataOptions(seed) { PickupItems = (Gen5ItemMode)V("Shuffle", 2), PickupNoBad = V("NoBad") == 1, PickupNoLuckyEgg = V("NoLuckyEgg") == 1, Scope = chosen },
             _ => new NdsDataOptions(seed) { Machines = (NdsMachineMode)(V("Mode") + 1), MachinePercent = V("Percent", 50), KeepHms = V("KeepHms", 1) == 1, Scope = chosen },
         };
         return _project.PreviewData("Randomizar " + Title, _section, config);

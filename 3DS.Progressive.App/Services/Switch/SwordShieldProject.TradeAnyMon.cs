@@ -31,8 +31,8 @@ internal sealed partial class SwordShieldProject
         string path=Path.Combine(Root,"romfs",SwordShieldTradeAnyMon.Path);CheckNoLinks(path);return File.ReadAllBytes(path);
     }
     private string TradeAnyRevision(string revision)=>TradesAcceptAny?Hash(System.Text.Encoding.UTF8.GetBytes(revision+"|"+SwordShieldTradeAnyMon.Algorithm)):revision;
-    private bool HasExeFsPatch=>AffectionRemoved||TradesAcceptAny;
-    private byte[] ExeFsPatch()=>SwordShieldExeFs.Combine(new[]{_affectionPatch,_tradeAnyPatch}.OfType<byte[]>());
+    private bool HasExeFsPatch=>AffectionRemoved||TrainerBagHidden||TradesAcceptAny;
+    private byte[] ExeFsPatch()=>SwordShieldExeFs.Combine(new[]{_affectionPatch,_tradeAnyPatch,_trainerBagPatch}.OfType<byte[]>());
     // Ryujinx reads one <BuildId>.ips from the mod's exefs folder; Atmosphère, from atmosphere/exefs_patches/<name>/.
     private string ExeFsPatchPath(SwitchModLayout layout)=>layout==SwitchModLayout.Ryujinx?"exefs/"+SwordShieldExeFs.FileName(Identity.TitleId):$"atmosphere/exefs_patches/{ExeFsPatchFolder}/{SwordShieldExeFs.FileName(Identity.TitleId)}";
     private void ExportExeFsPatches(string stage,SwitchModLayout layout)

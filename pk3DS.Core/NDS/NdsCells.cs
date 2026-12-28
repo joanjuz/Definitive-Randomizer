@@ -8,7 +8,7 @@ using System.Linq;
 namespace pk3DS.Core.NDS;
 
 /// <summary>Editable sections of a DS game, in the order the workspace shows them.</summary>
-public enum NdsSection { Starters, Trainers, Encounters, FieldItems, Shops, Pokemon, Moves, Learnsets, Evolutions, Machines, Statics, Trades, EggMoves, Tutors, MoveLists }
+public enum NdsSection { Starters, Trainers, Encounters, FieldItems, Shops, Pokemon, Moves, Learnsets, Evolutions, Machines, Statics, Trades, EggMoves, Tutors, MoveLists, Items, Pickup }
 
 /// <summary>What a cell's value names, so the editor can offer a list instead of a number.</summary>
 public enum NdsValueKind { Number, Species, Item, Move, Type, Ability, Option, Flag }

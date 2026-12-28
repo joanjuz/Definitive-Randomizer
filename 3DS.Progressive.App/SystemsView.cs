@@ -71,44 +71,8 @@ internal sealed class SystemsView : UserControl
     /// A hub card: plain-language description first; the technical description of the original tool stays one click away
     /// («Detalles técnicos»); <paramref name="tag"/> warns about advanced or code-patching tools.
     /// </summary>
-    private Border Card(string name,string description,string? detail=null,string? tag=null)
-    {
-        var panel=new StackPanel();
-        var header=new DockPanel{Margin=new Thickness(0,0,0,6)};
-        if(tag is not null)
-        {
-            var label=new TextBlock{Text=tag,FontSize=11,FontWeight=FontWeights.SemiBold};
-            label.SetResourceReference(TextBlock.ForegroundProperty,"TextMain");
-            var chip=new Border{BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(9),Padding=new Thickness(8,1,8,2),
-                Margin=new Thickness(10,1,0,0),VerticalAlignment=VerticalAlignment.Top,Child=label};
-            chip.SetResourceReference(Border.BorderBrushProperty,"Accent");chip.SetResourceReference(Border.BackgroundProperty,"Surface");
-            System.Windows.Automation.AutomationProperties.SetName(chip,tag);
-            DockPanel.SetDock(chip,Dock.Right);header.Children.Add(chip);
-        }
-        header.Children.Add(new TextBlock
-        {
-            Text=name,FontSize=16,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,
-            Foreground=(Brush)FindResource("TextMain")
-        });
-        panel.Children.Add(header);
-        panel.Children.Add(new TextBlock
-        {
-            Text=description,TextWrapping=TextWrapping.Wrap,
-            Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,0,0,12)
-        });
-        if(detail is not null)
-        {
-            var text=new TextBlock{Text=detail,TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(24,2,0,4),
-                Foreground=(Brush)FindResource("TextSoft")};
-            panel.Children.Add(new Expander{Header="Detalles técnicos",IsExpanded=false,Content=text,Tag=DetailsTag,
-                Margin=new Thickness(-6,4,0,0),FontSize=12});
-        }
-        return new Border {BorderBrush=(Brush)FindResource("Stroke"),
-            Background=(Brush)FindResource("Panel"),BorderThickness=new Thickness(1),
-            CornerRadius=new CornerRadius(9),Padding=new Thickness(15,14,15,12),
-            Child=panel};
-    }
-    private const string DetailsTag="card-details";
+    private Border Card(string name,string description,string? detail=null,string? tag=null)=>HubCard.Create(name,description,detail,tag);
+    private const string DetailsTag=HubCard.DetailsTag;
     private static Button AddButton(Panel panel,string text,Action run)
     {
         var b=new Button {Content=text,Margin=new Thickness(0,0,9,7)};
@@ -223,19 +187,19 @@ internal sealed class SystemsView : UserControl
         }
         var patches=Card("USUM Relearner · Cafeterías y aprendizaje",
             "Permite recordar movimientos desde las cafeterías Pokémon de Ultra Sol y Ultra Luna.",
-            "Parche original CAFE.asm + Learn.asm en Ultra Sun / Ultra Moon. Copia aislada, vista previa de code.bin y StoryText, verificación de firmas e historial conjunto.","Parche de código");
+            "Modifica code.bin y los textos de la historia de Ultra Sol y Ultra Luna. Se prepara en una copia, con vista previa, comprobación de compatibilidad e historial.","Parche de código");
         AddButton((StackPanel)patches.Child,"Abrir USUM Relearner",()=>
             _navigate("UsumRelearner")).IsEnabled=_project.GameConfiguration.USUM;
         if(ProjectFeatureAvailability.Supports(_project,"UsumRelearner"))stack.Children.Add(patches);
         var recipes=Card("CRO Recipes · Mecánicas personalizadas",
             "Aplica recetas de mecánicas de combate personalizadas (archivos JSON) con vista previa.",
-            "Importar múltiples recetas JSON; resolver dependencias y relocaciones con el motor original, previsualizar Battle.cro y aplicar una sola transacción con historial.","Avanzado");
+            "Importar múltiples recetas JSON; resolver sus dependencias y relocaciones, previsualizar Battle.cro y aplicar una sola transacción con historial.","Avanzado");
         AddButton((StackPanel)recipes.Child,"Abrir CRO Recipes",()=>
             _navigate("CroRecipes")).IsEnabled=_project.GameConfiguration.USUM;
         if(ProjectFeatureAvailability.Supports(_project,"CroRecipes"))stack.Children.Add(recipes);
         var staticCard=Card("Parcheos de encuentros e intercambios",
             "Estas tablas y ajustes están en el Inspector de Encuentros estáticos: regalos, Totem e intercambios.",
-            "Gift BST Baseline, Totem BST y Level Caps por ID, Trades Accept Any Pokémon y limpieza de diálogos españoles en encuentros estáticos.");
+            "Fuerza de los regalos y de los Pokémon dominantes por BST, niveles de los dominantes por ID, intercambios que aceptan cualquier Pokémon y limpieza de diálogos españoles en encuentros estáticos.");
         AddButton((StackPanel)staticCard.Child,"Abrir Encuentros estáticos",()=>_navigate("StaticEncounters")).IsEnabled=
             _project.Generation==7;
         if(_project.Generation==7)stack.Children.Add(staticCard);
@@ -251,13 +215,13 @@ internal sealed class SystemsView : UserControl
         }
         var trades6=Card("Intercambios Progressive · Gen6","Edita o randomiza las ofertas de intercambio y permite entregar cualquier Pokémon.","Aceptar cualquier Pokémon y editar o randomizar las ofertas en XY/ORAS. En ORAS se habilita también el selector PC; todos los cambios se verifican y guardan juntos.");
         AddButton((StackPanel)trades6.Child,"Abrir intercambios Gen6",()=>_navigate("Trade6"));if(ProjectFeatureAvailability.Supports(_project,"Trade6"))stack.Children.Add(trades6);
-        var catchZones=Card("Enable Catch Zones · Gen6","Parche de Progressive para las zonas de captura de XY/ORAS: cambia encuentros y mapas a la vez, con vista previa.","Parches Progressive para encuentros, mapas y archivos adicionales XY/ORAS. Vista previa verificada e historial conjunto; se rechazan archivos previos incompatibles.","Avanzado");
+        var catchZones=Card("Enable Catch Zones · Gen6","Añade las zonas de captura de XY/ORAS: cambia encuentros y mapas a la vez, con vista previa.","Modifica los encuentros, los mapas y sus archivos asociados. Vista previa verificada e historial conjunto; se rechazan archivos previos incompatibles.","Avanzado");
         AddButton((StackPanel)catchZones.Child,"Abrir Catch Zones",()=>_navigate("CatchZones"));if(ProjectFeatureAvailability.Supports(_project,"CatchZones"))stack.Children.Add(catchZones);
-        var opower=Card("O-Powers · Gen6","Coste, duración y efecto de cada O-Power de XY/ORAS.","Costes, progresión, eficacia, duración y usabilidad de XY/ORAS. Se conservan las referencias de texto y los campos desconocidos. Otorgar S/MAX sigue requiriendo investigación.");
+        var opower=Card("O-Powers · Gen6","Coste, duración y efecto de cada O-Power de XY/ORAS.","Costes, progresión, eficacia, duración y usabilidad de XY/ORAS. Se conservan las referencias de texto y los demás campos. No otorga O-Powers de nivel S o MAX.");
         AddButton((StackPanel)opower.Child,"Abrir O-Powers",()=>_navigate("OPower"));if(ProjectFeatureAvailability.Supports(_project,"OPower"))stack.Children.Add(opower);
         var item=Card("Objetos y economía",
             "Precios de los objetos y la tabla Fix Economy."+(_project.GameConfiguration.USUM?" En USUM, Persistent Items devuelve los consumibles al terminar el combate.":""),
-            "Fix Economy aplica precios UPR-ZX con vista previa, filtros y guardado verificado. Los parches adicionales de CRO se incorporarán separadamente cuando existan firmas comprobadas.");
+            "Fix Economy aplica una tabla de precios equilibrados, con vista previa, filtros y guardado verificado.");
         AddButton((StackPanel)item.Child,"Abrir editor de objetos",()=>_navigate("Items"));
         if(_project.GameConfiguration.USUM)AddButton((StackPanel)item.Child,"Persistent Items · restaurar consumibles tras el combate",()=>_navigate("PersistentItems"));
         if(_project.GameConfiguration.XY)AddButton((StackPanel)item.Child,"Persistent Items · conservar objetos tras el combate",()=>_navigate("PersistentItems"));
@@ -267,15 +231,15 @@ internal sealed class SystemsView : UserControl
     {
         var facility=Card(_project.Generation==6?"Battle Maison · Instalaciones de combate":"Battle Tree / Royal · Instalaciones de combate",
             "Entrenadores y equipos de la instalación de combate. Son independientes de los entrenadores de la historia.",
-            "Editar entrenadores, sus opciones Pokémon, especies, objetos, naturaleza, movimientos y EV con formatos originales e historial. Exportación de datos a texto.");
+            "Editar entrenadores, sus opciones Pokémon, especies, objetos, naturaleza, movimientos y EV con guardado en el historial. Exportación de datos a texto.");
         var facilityPanel=(StackPanel)facility.Child;
         AddButton(facilityPanel,_project.Generation==6?"Abrir Battle Maison":"Abrir Battle Tree",()=>_navigate("FacilityNormal"));
         AddButton(facilityPanel,_project.Generation==6?"Abrir Super Maison":"Abrir Battle Royal",()=>_navigate("FacilityAlternate"));
         stack.Children.Add(facility);
-        var learn=Card("Egg Moves · Movimientos huevo",
+        var learn=Card("Movimientos huevo",
             "Movimientos que cada especie hereda por crianza, a mano o randomizados.",
-            "Editor original Gen6/Gen7, especies y formas, aprendizaje y randomizador con tamaño y STAB configurables. Vista previa y guardado con historial.");
-        AddButton((StackPanel)learn.Child,"Abrir Egg Moves",()=>_navigate("EggMoves"));
+            "Especies y formas, edición manual y randomizador con tamaño y STAB configurables. Vista previa y guardado con historial.");
+        AddButton((StackPanel)learn.Child,"Abrir Movimientos huevo",()=>_navigate("EggMoves"));
         stack.Children.Add(learn);
         var mega=Card("Mega Evolutions · Evoluciones Mega",
             "Qué especies pueden megaevolucionar y con qué piedra.",
@@ -290,7 +254,7 @@ internal sealed class SystemsView : UserControl
         stack.Children.Add(typeChart);
         var shiny=Card("Shiny Rate · Frecuencia shiny",
             "Aumenta la probabilidad de encontrar Pokémon shiny, o haz que todos lo sean.",
-            "Rerolls PID y Everything Shiny usando el código ARM original. Firma verificada, vista previa, restaurar vanilla e historial.","Parche de código");
+            "Más intentos de shiny por encuentro o Everything Shiny. Comprueba la compatibilidad, con vista previa, historial y opción de volver a los valores originales.","Parche de código");
         AddButton((StackPanel)shiny.Child,"Abrir Shiny Rate",()=>_navigate("ShinyRate"))
             .IsEnabled=_project.Generation is 6 or 7;
         stack.Children.Add(shiny);
@@ -305,7 +269,7 @@ internal sealed class SystemsView : UserControl
         if(ProjectFeatureAvailability.Supports(_project,"OWSE"))stack.Children.Add(owse);
         var maps=Card("Editor de mapas · zonas y eventos",
             "Mapa de cada zona con sus NPC, objetos, warps y activadores.",
-            "X/Y y Rubí Omega/Zafiro Alfa: modelos y texturas reales vistos desde arriba, rejilla de permisos y eventos seleccionables con sus propiedades. Ultra Sol/Ultra Luna: mundos con sus modelos reales; eventos aún no disponibles. " +
+            "X/Y y Rubí Omega/Zafiro Alfa: modelos y texturas reales vistos desde arriba, rejilla de permisos y eventos seleccionables con sus propiedades. Ultra Sol/Ultra Luna: mundos con sus modelos reales; sin edición de eventos. " +
             "Solo lectura hasta verificar cada campo editable.","Experimental");
         AddButton((StackPanel)maps.Child,"Abrir editor de mapas",()=>_navigate("MapEditor3ds"));
         if(ProjectFeatureAvailability.Supports(_project,"MapEditor3ds"))stack.Children.Add(maps);
@@ -436,11 +400,11 @@ internal sealed class SystemsView : UserControl
             "Extracción en una carpeta nueva, con verificación de archivos y sin modificar el contenedor original.");
         AddButton((StackPanel)extract.Child,"Abrir extracción",()=>_navigate("Extraction"));
         stack.Children.Add(extract);
-        var rebuild=Card("Rebuild · RomFS, ExeFS y .3DS",
+        var rebuild=Card("Reconstruir ROM · RomFS, ExeFS y .3DS",
             "Genera la ROM jugable con todos los cambios guardados. Es el último paso.",
-            "Reconstrucción original de pk3DS: RomFS, ExeFS, 3DS completo y Trimmed 3DS. " +
-            "Salida externa, staging temporal, verificación SHA-256 y progreso por etapas reales.","Paso final");
-        AddButton((StackPanel)rebuild.Child,"Abrir Rebuild",()=>_navigate("Rebuild"));
+            "Genera RomFS, ExeFS, .3DS completo o .3DS recortado (Trimmed). " +
+            "La ROM se prepara en una carpeta temporal y se verifica con SHA-256 antes de copiarla a su destino.","Paso final");
+        AddButton((StackPanel)rebuild.Child,"Abrir Reconstruir ROM",()=>_navigate("Rebuild"));
         stack.Children.Add(rebuild);
         var integrity=Card("Reconstruir CRO / CRR",
             "Comprueba y recalcula las firmas de los módulos CRO después de editarlos.",
@@ -450,7 +414,7 @@ internal sealed class SystemsView : UserControl
         var restore=Card("Restaurar archivos de un backup","Recupera solo los archivos que elijas desde un backup, sin restaurar todo el proyecto.","Recupera archivos seleccionados de RomFS/ExeFS con vista previa, fingerprints e historial.");
         AddButton((StackPanel)restore.Child,"Abrir restauración selectiva",()=>_navigate("RestoreSelected"));stack.Children.Add(restore);
         {var title=Card((_project.Generation==7?"Logos e imágenes de inicio · Gen":"Pantallas de título · Gen")+_project.Generation,_project.GameConfiguration.USUM?"Logos 2D y animaciones de inicio: editor de imágenes y vídeos MOFLEX de acceso a la partida.":"Importa y exporta imágenes del título con verificación e historial.");AddButton((StackPanel)title.Child,"Abrir pantallas de título",()=>_navigate(_project.Generation==6?"TitleScreen6":"TitleScreen7"));stack.Children.Add(title);}
-        if(_project.Generation==6){var shuffle=Card("GARC Shuffler Gen6","Mezcla entre sí archivos del juego. Pide un backup antes de aplicar.","Mezcla referencias FATB a archivos simples con lista vanilla de protección y backup obligatorio.","Avanzado");AddButton((StackPanel)shuffle.Child,"Abrir GARC Shuffler",()=>_navigate("GarcShuffle"));stack.Children.Add(shuffle);}
+        if(_project.Generation==6){var shuffle=Card("GARC Shuffler Gen6","Mezcla entre sí archivos del juego. Pide un backup antes de aplicar.","Intercambia archivos simples dentro de un GARC. Los archivos protegidos no se mueven y el backup es obligatorio.","Avanzado");AddButton((StackPanel)shuffle.Child,"Abrir GARC Shuffler",()=>_navigate("GarcShuffle"));stack.Children.Add(shuffle);}
         var graphics=Card("Imágenes BCLIM / BFLIM","Ve y convierte imágenes del juego a PNG, o de PNG a BCLIM.","Vista previa y exportación PNG; conversión a BCLIM RGBA8 en un archivo independiente.");
         AddButton((StackPanel)graphics.Child,"Abrir herramientas gráficas",()=>_navigate("Graphics"));stack.Children.Add(graphics);
         var icon=Card("Icono y metadatos SMDH","El nombre y el icono del juego que se ven en el menú de la consola.","Edita los títulos y el publisher en 16 idiomas e importa/exporta imágenes del icono con historial.");
@@ -507,7 +471,7 @@ internal sealed class SystemsView : UserControl
         stack.Children.Add(audit);
         var lz=Card("LZ11 · Compresión y descompresión",
             "Comprime o descomprime un archivo suelto en formato LZ11. El original no se reemplaza.",
-            "Compatible con pk3DS vanilla. Selecciona un archivo de hasta 15 MB y un destino nuevo; no reemplaza el archivo original.","Avanzado");
+            "Selecciona un archivo de hasta 15 MB y un destino nuevo; no reemplaza el archivo original.","Avanzado");
         var lzButtons=new WrapPanel();((StackPanel)lz.Child).Children.Add(lzButtons);
         AddButton(lzButtons,"Descomprimir LZ11…",()=>_ = RunLz11Async(true));
         AddButton(lzButtons,"Comprimir LZ11…",()=>_ = RunLz11Async(false));
@@ -522,7 +486,7 @@ internal sealed class SystemsView : UserControl
             "Para evitar exportaciones incompletas, se reutilizan los editores con su validación existente.");
         var buttons=new WrapPanel();((StackPanel)exports.Child).Children.Add(buttons);
         AddButton(buttons,"MT y tutores",()=>_navigate("MachineTutor"));
-        AddButton(buttons,"Level Up Moves",()=>_navigate("LevelUp"));
+        AddButton(buttons,"Movimientos por nivel",()=>_navigate("LevelUp"));
         AddButton(buttons,"Historia y textos",()=>_navigate("GameText"));
         stack.Children.Add(exports);
     }
@@ -532,7 +496,7 @@ internal sealed class SystemsView : UserControl
         if(input.ShowDialog(Window.GetWindow(this))!=true)return;
         if(new FileInfo(input.FileName).Length>15*1024*1024)
         {
-            StudioDialog.Error(Window.GetWindow(this),"LZ11","El motor vanilla limita esta operación a 15 MB.");return;
+            StudioDialog.Error(Window.GetWindow(this),"LZ11","El archivo supera el máximo de 15 MB que admite esta operación.");return;
         }
         var output=new Microsoft.Win32.SaveFileDialog
         {
@@ -592,10 +556,10 @@ internal sealed class SystemsView : UserControl
     private void BuildSettings(Panel stack)
     {
         var prefsLanguage=AppPreferences.Load();
-        var language=Card("Options → Language · Idioma de datos del juego",
+        var language=Card("Idioma de los datos del juego",
             "Idioma en que se leen los nombres, movimientos y textos del juego. No traduce la interfaz ni modifica la ROM.",
-            "Selección original de pk3DS. Cambia los nombres, movimientos y textos que se LEEN " +
-            "de los archivos del juego, no el idioma de los textos fijos de la interfaz WPF. " +
+            "Cambia los nombres, movimientos y textos que se leen " +
+            "de los archivos del juego, no el idioma de la aplicación. " +
             "No traduce ni modifica los datos guardados en la ROM.");
         var languagePanel=(StackPanel)language.Child;
         var languagePicker=new System.Windows.Controls.ComboBox
@@ -617,15 +581,14 @@ internal sealed class SystemsView : UserControl
             _navigate("ReloadLanguage");
         });
         stack.Children.Add(language);
-        var help=Card("Options → About pk3DS / About GARCs",
+        var help=Card("Acerca de la aplicación y de los GARC",
             "Información de la aplicación y lista de archivos GARC del juego abierto.");
         var helpButtons=new WrapPanel();
         ((StackPanel)help.Child).Children.Add(helpButtons);
-        AddButton(helpButtons,"About pk3DS",()=>StudioDialog.Notice(Window.GetWindow(this),
+        AddButton(helpButtons,"Acerca de…",()=>StudioDialog.Notice(Window.GetWindow(this),
             "Acerca de Definitive Randomizer",
-            "Interfaz Definitive Randomizer sobre pk3DS.Core. Proyecto abierto: "+_project.GameName+
-            " · Gen "+_project.Generation+". Historial de modificaciones verificadas. " +
-            "Los parches binarios necesitan validación en runtime."));
+            "Definitive Randomizer está basado en pk3DS y se distribuye con licencia GPLv3. Proyecto abierto: "+_project.GameName+
+            " · Gen "+_project.Generation+". Prueba siempre en el juego los parches de código que apliques."));
         AddButton(helpButtons,"About GARCs",()=>
         {
             if(StudioDialog.AutomatedChecks)return;

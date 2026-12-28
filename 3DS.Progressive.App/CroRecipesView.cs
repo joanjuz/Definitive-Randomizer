@@ -29,7 +29,7 @@ internal sealed class CroRecipesView : UserControl
         DockPanel.SetDock(header,Dock.Top);root.Children.Add(header);
         header.Children.Add(new TextBlock{Text="CRO Recipes · Recetas de mecánicas",
             FontSize=23,FontWeight=FontWeights.SemiBold,Foreground=(Brush)FindResource("TextMain")});
-        header.Children.Add(new TextBlock{Text="Combina varios JSON de pk3DS Progressive en una sola propuesta " +
+        header.Children.Add(new TextBlock{Text="Combina varias recetas JSON en una sola propuesta " +
             "de Battle.cro. Revisa dependencias, relocaciones y tamaño antes de escribir; el historial " +
             "registra una única transacción verificable.",
             TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),

@@ -293,7 +293,7 @@ internal sealed class GlobalTemplateView : UserControl
     internal async Task ApplyChangesAsync()
     {
         if(_busy||_preview is null)return;
-        if(!StudioDialog.Confirm(Window.GetWindow(this),"Aplicar Global Template",$"{_preview.Template.Actions.Count} acciones · {_preview.Files.Count} archivos", "Se aplicará el resultado previsualizado al proyecto abierto. Cada acción quedará en el historial. La ROM se reconstruye después con Rebuild."))return;
+        if(!StudioDialog.Confirm(Window.GetWindow(this),"Aplicar Global Template",$"{_preview.Template.Actions.Count} acciones · {_preview.Files.Count} archivos", "Se aplicará el resultado previsualizado al proyecto abierto. Cada acción quedará en el historial. La ROM se reconstruye después con Reconstruir ROM."))return;
         bool applied=false;_busy=true;IsEnabled=false;
         using(var interaction=UiProgress.BlockInteraction())
         {
@@ -302,7 +302,7 @@ internal sealed class GlobalTemplateView : UserControl
             {
                 var current=ExecutionSnapshot();if(current.Sha256!=_preview.Template.Sha256)throw new InvalidOperationException("La receta cambió. Genera otra vista previa.");
                 await Task.Run(()=>new GlobalTemplateApplication(_project).Apply(_preview));
-                applied=true;_status.Text="Global Template aplicado. Acciones registradas en el historial. Ya puedes usar Rebuild.";InvalidatePreview();
+                applied=true;_status.Text="Global Template aplicado. Acciones registradas en el historial. Ya puedes usar Reconstruir ROM.";InvalidatePreview();
             }
             catch(Exception ex){_status.Text="No se aplicó el template: "+ex.Message;InvalidatePreview();}
             finally{_busy=false;IsEnabled=true;UiProgress.End();}

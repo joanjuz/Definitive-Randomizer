@@ -13,7 +13,7 @@ internal sealed class BdspScript(UnityValue table)
     private const int Command = 0, Number = 1, Work = 2, Text = 5;
     // Commands, by their number in EvCmdID.
     private const int Return = 29, CallIf = 33, Load = 60, Voice = 112, FieldItem = 187, AddPokemon = 218, AddEgg = 219, ExtraName = 322, FirstName = 323, RivalName = 324, SupportName = 325, FirstNumber = 326,
-        Retry = 346, Wild = 401, SpecialWild = 402, FirstBattle = 403, ByVersion = 840, SeenEntry = 1132, SpecialGift = 1214;
+        Retry = 346, Wild = 401, SpecialWild = 402, FirstBattle = 403, ByVersion = 840, SeenEntry = 1132, ChosenSpecies = 995, SpecialGift = 1214;
     /// <summary>The scripts of 1.3.0 with a scripted battle, a gift or an egg.</summary>
     internal static readonly HashSet<string> HoldsPokemon = ["d02", "d05r0114", "d05r0115", "d05r0116", "d10r0202", "d10r0301", "d10r0302", "d10r0303", "d10r0401", "d10r0402", "d10r0403", "d10r0501", "d10r0502", "d10r0601", "d10r0902",
         "d16r0103", "d17r0104", "d18", "d20r0106", "d25r0106", "d27r0101", "d28r0103", "d29r0103", "d30r0101", "r209", "c05", "d24r0105", "c05r0901", "t03"];
@@ -83,16 +83,105 @@ internal sealed class BdspScript(UnityValue table)
         .Select(s => s["Label"].Text + ": " + string.Join("; ", s["Commands"].Items.Select(Args).Where(a => a.Count > 0 && (s["Label"].Text.StartsWith("dr_", StringComparison.Ordinal) || Id(a) is AddPokemon or CallIf or FirstNumber or ExtraName)).Select(a =>
             Id(a) + "(" + string.Join(",", a.Items.Skip(1).Select(x => x["argType"].Int switch { Number => Value(x).ToString(), Work => "@" + x["data"].Int, Text => table["StrList"][x["data"].Int].Text, _ => "?" })) + ")")));
 
+    // ---- trades ----------------------------------------------------------------------------------------------------------------
+    /// <summary>The comparison after reading which Pokémon was chosen: "not equal to the species" or, when any is good, "equal to 0" (an egg).</summary>
+    private UnityValue TradeCheck()
+    {
+        var all = All().ToArray();
+        int at = Array.FindIndex(all, c => Id(c.Args) == ChosenSpecies);
+        if (at < 0 || at + 1 >= all.Length || all[at + 1].Args is not { Count: 5 } check || Id(check) != CallIf || check[1]["data"].Int != all[at].Args[3]["data"].Int || !IsNumber(check[3]))
+            throw new InvalidDataException("El guion del intercambio no tiene la forma esperada.");
+        return check;
+    }
+    /// <summary>The species the trade asks for, or 0 when any is good.</summary>
+    internal int TradeAsks() => TradeCheck() is var c && table["StrList"][c[2]["data"].Int].Text == "NE" ? Value(c[3]) : 0;
+    internal void SetTradeAsks(int species)
+    {
+        var check = TradeCheck();
+        check[2]["data"].Int = String(species == 0 ? "EQ" : "NE");
+        Set(check[3], species);
+    }
+
     // ---- items -----------------------------------------------------------------------------------------------------------------
-    internal IEnumerable<(int Item, Action<int> Set)> Items()
+    internal IEnumerable<(int Item, Action<int> Set)> Items() => LabeledItems().Select(i => (i.Item, i.Set));
+    /// <summary>The items with the label of the script that gives each one: the objects of the maps name it.</summary>
+    internal IEnumerable<(string Label, int Item, Action<int> Set)> LabeledItems()
     {
         foreach (var (label, index, a) in All())
         {
             if (Id(a) == FieldItem && IsNumber(a[1]))
-                yield return (Value(a[1]), v => Set(a[1], v));
+                yield return (label["Label"].Text, Value(a[1]), v => Set(a[1], v));
             // A hidden item: the first command of its label loads the item.
             else if (index == 0 && Id(a) == Load && label["Label"].Text.StartsWith("ev_hide_item_", StringComparison.Ordinal) && IsNumber(a[2]))
-                yield return (Value(a[2]), v => Set(a[2], v));
+                yield return (label["Label"].Text, Value(a[2]), v => Set(a[2], v));
+        }
+    }
+
+    // ---- legendary Pokémon and training -------------------------------------------------------------------------------------------
+    private const int Jump = 24, JumpIf = 32, SetFlag = 41, ClearFlag = 43, JumpIfFlag = 45, Flag = 3;
+    private const int Pillar = 84, PillarAgain = 5, PillarCaught = 308, Volcano = 90;     // the state of Spear Pillar and of Heatran's chamber
+    private (UnityValue Label, int Index, UnityValue Args) Lost(int flag, int command) =>
+        All().SingleOrDefault(c => Id(c.Args) == command && c.Args[1]["argType"].Int == Flag && c.Args[1]["data"].Int == flag && c.Label["Label"].Text.EndsWith("_capture_ng", StringComparison.Ordinal));
+    internal bool LegendReturns(int flag) => Lost(flag, ClearFlag).Label is not null;
+
+    /// <summary>
+    /// When a legendary Pokémon is not caught, its script raises a flag that only winning the League lowers. Now it lowers it at once, and leaves the
+    /// place as the League would: the Pokémon is there again when the player comes back.
+    /// </summary>
+    internal void LetLegendReturn(int flag)
+    {
+        if (LegendReturns(flag))
+            return;
+        var (label, index, args) = Lost(flag, SetFlag);
+        if (label is null)
+            throw new InvalidDataException("El guion del legendario no tiene la forma esperada.");
+        args[0]["data"].Int = ClearFlag;
+        string name = table["m_Name"].Text;
+        if (name == "d16r0103")
+            Insert(label, index + 1, [Make((Command, Load), (Work, Volcano), (Number, 1))]);
+        if (name is not ("d05r0114" or "d05r0115"))
+            return;
+        // Dialga or Palkia: the map only prepares the second meeting in the state that the League sets.
+        string scene = (name == "d05r0114" ? "ev_ad" : "ev_bd") + "05r0114_flag_change_scene_0";
+        var place = table["Scripts"].Items.Single(s => s["Label"].Text == scene + "4");
+        int last = place["Commands"].Items.FindLastIndex(c => Args(c).Count > 1 && Id(Args(c)) == Jump);
+        Args(place["Commands"].Items[last])[1]["data"].Int = String(scene + "5");
+        Insert(place, last, [Make((Command, JumpIfFlag), (Flag, PillarCaught), (Text, String(scene + "4_end"))), Make((Command, Load), (Work, Pillar), (Number, PillarAgain))]);
+    }
+
+    private (UnityValue Label, int Index, UnityValue Args) LevelCheck() =>
+        All().SingleOrDefault(c => c.Label["Label"].Text == "ev_d31r0101_tokkun_02_00" && Id(c.Args) == JumpIf && IsNumber(c.Args[3]) && Value(c.Args[3]) == 100);
+    internal bool TrainsAtAnyLevel => LevelCheck().Label is null;
+    internal void TrainAtAnyLevel()
+    {
+        if (LevelCheck() is { Label: { } label, Index: var index })
+            label["Commands"].Items.RemoveAt(index);
+    }
+
+    // ---- the Pokémon Center ---------------------------------------------------------------------------------------------------------
+    private const int Heal = 480, PlaySound = 109, IfFlag = 46, Pokerus = 69, Message = 70, WaitKey = 78;
+    private UnityValue Commands(string label) => table["Scripts"].Items.SingleOrDefault(s => s["Label"].Text == label)?["Commands"] ?? throw new InvalidDataException("El guion del Centro Pokémon no tiene la forma esperada.");
+    internal bool HealsAtOnce => Commands("_pc_kaifuku_yes").Items.Select(Args).FirstOrDefault(a => a.Count > 0) is { } first && Id(first) == Heal;
+    /// <summary>
+    /// The nurse heals the team as soon as the player says yes, with the same command and sound as always, and says goodbye. What is between them (the
+    /// Poké Balls on the machine, the bows and three messages) goes away. Waking up there after losing has labels of its own and is not touched.
+    /// </summary>
+    internal void HealAtOnce()
+    {
+        if (HealsAtOnce)
+            return;
+        var yes = Commands("_pc_kaifuku_yes");
+        if (yes.Items.Select(Args).Count(a => a.Count > 0 && Id(a) == Jump) != 2 || !All().Any(c => Id(c.Args) == IfFlag && c.Label["Label"].Text == "_pc_kaifuku_yes"))
+            throw new InvalidDataException("El guion del Centro Pokémon no tiene la forma esperada.");
+        yes.Items.Clear();
+        yes.Items.AddRange([Make((Command, Heal)), Make((Command, PlaySound), (Text, String("S_ME051"))), Make((Command, IfFlag), (Flag, Pokerus), (Text, String("ev_pc_pokerus_chk"))), Make((Command, Jump), (Text, String("ev_pc_kaihuku_after")))]);
+        foreach (string after in new[] { "ev_pc_kaihuku_after", "gold_pc_kaihuku_02" })
+        {
+            var list = Commands(after).Items;
+            int last = list.FindLastIndex(c => Args(c).Count > 0 && Id(Args(c)) == Message), first = list.FindIndex(c => Args(c).Count > 0 && Id(Args(c)) != JumpIf);
+            if (last <= first || !list.Skip(last).Any(c => Args(c).Count > 0 && Id(Args(c)) == WaitKey))
+                throw new InvalidDataException("El guion del Centro Pokémon no tiene la forma esperada.");
+            list.RemoveRange(first, last - first);
         }
     }
 

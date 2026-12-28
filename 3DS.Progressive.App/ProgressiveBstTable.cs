@@ -63,7 +63,7 @@ internal sealed class ProgressiveBstTable : UserControl
             Foreground=(Brush)FindResource("TextMain"),VerticalAlignment=VerticalAlignment.Center
         });
         _grid=new DataGrid
-        {
+        {HeadersVisibility=DataGridHeadersVisibility.Column,
             AutoGenerateColumns=false,CanUserAddRows=false,CanUserDeleteRows=false,CanUserSortColumns=false,
             ItemsSource=_rows,RowHeight=37,MinHeight=100,
             MaxHeight=480,SelectionUnit=DataGridSelectionUnit.FullRow,

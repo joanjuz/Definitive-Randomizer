@@ -10,8 +10,48 @@ Versión de **acceso anticipado**. Incluye todo lo de la [1.1.0-preview.11](RELE
 
 ## Novedades de la preview.12
 
-- **Menos espacio:** el motor original, que usan el Batch clásico, los Global Template y el recordador de movimientos de Ultrasol/Ultraluna, ya no lleva su propia copia de .NET. Comparte la del programa y las mismas plantillas. La carpeta `LegacyBatch` desaparece.
-- Los resultados no cambian: con la misma semilla se generan los mismos archivos que en la preview.11.
+### Diamante Brillante y Perla Reluciente
+
+El detalle de cada opción está en [SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md](SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.md). «Mecánicas» tiene ahora una tarjeta para cada una:
+
+- **Experiencia:** porcentaje de experiencia y experiencia solo para quien combate.
+- **Tope de nivel** hasta vencer a cada líder y ganar la Liga.
+- **Combates:** al doble de velocidad, con botón para quitarlo (palanca derecha); sin mochila contra entrenadores; sin afecto.
+- **Combates dobles y varios equipos:** porcentaje de dobles y a quién afectan; hasta cuatro equipos por jefe, con estilo propio.
+- **Captura** más fácil y sin penalización por nivel, y **probabilidad de shiny**.
+- **Objetos de uso infinito:** Repelente, Caramelo, Cura y MT. Los tres primeros son objetos clave.
+- **Objetos en combate:** persistentes, y robados a la bolsa.
+- **Centro Pokémon** sin esperas.
+- **Subsuelo:** qué objetos salen al excavar, cuánto aguanta la pared, todos los Pokémon desde el principio, shiny visibles, otro aspecto y bicicleta.
+- **Legendarios** que reaparecen, **miel** al instante y **Poké Radar**.
+- **Menú del equipo:** recordar movimientos y cambiar el mote.
+- **Información:** tipo real de Poder Oculto y valoración de estadísticas.
+- **Crianza y entrenamiento**, **precios**, objetos evolutivos y mentas **por medallas** y **compra única** en las tiendas especiales.
+- **Intercambios** que aceptan cualquier Pokémon, y mapa sin desenfoque.
+
+Además:
+
+- Secciones nuevas **Objetos y precios** y **Recogida**, a mano o al azar.
+- Escalado de niveles con la cronología de estos juegos, listas de movimientos por nivel más largas y salvajes con un reemplazo por mapa o por lugar.
+- Corregido: en las guaridas del Subsuelo salía siempre el mismo Pokémon nuevo; «Especie pedida» de los intercambios no cambiaba lo que pedía el personaje.
+- El maletín ya no cambia los modelos de los iniciales: con algunos, el juego se cerraba. El nombre y el Pokémon entregado sí son los nuevos.
+
+### Juegos de 3DS, Nintendo DS y Espada/Escudo
+
+- **No usar evoluciones antes de su nivel** y **forzar la fase intermedia**, en salvajes y entrenadores.
+- **Un reemplazo por mapa** en los salvajes.
+- **Combates dobles:** elige a quién afectan.
+- **Espada/Escudo:** sin mochila contra entrenadores.
+- **Nintendo DS:** «Mecánicas» en tarjetas, y la tabla de potencia de movimientos de los juegos de 3DS.
+
+### Aplicación
+
+- Los encuentros, los objetos del mapa y las tiendas de Nintendo DS, Espada/Escudo y Diamante Brillante/Perla Reluciente dicen en qué lugar están o qué venden, en vez de un número.
+- «Mecánicas» de Espada/Escudo, en tarjetas y con textos nuevos.
+- Tiendas de Nintendo DS y Diamante Brillante/Perla Reluciente en tabla vertical.
+- El buscador (Ctrl+K) está a la vista en todos los juegos.
+- **Descarga más pequeña:** el motor original, que usan el Batch clásico, los Global Template y el recordador de movimientos de Ultrasol/Ultraluna, comparte el .NET y las plantillas del programa. La carpeta `LegacyBatch` desaparece y los resultados no cambian.
+- Secciones y botones con un solo nombre, en español. «Rebuild» se llama ahora «Reconstruir ROM», y «Sanity», «Compatibilidad garantizada».
 
 ## Instalación
 
@@ -20,7 +60,11 @@ Versión de **acceso anticipado**. Incluye todo lo de la [1.1.0-preview.11](RELE
 
 ## Riesgos y limitaciones
 
-- Siguen vigentes las limitaciones de la preview.11. Consulta también [LIMITACIONES_ESTABLE.md](LIMITACIONES_ESTABLE.md).
+- **Casi nada de lo nuevo se ha probado dentro del juego.** Se ha comprobado con los archivos reales y, en el código nuevo, con emulación.
+- **Diamante Brillante/Perla Reluciente:** copia siempre `exefs` junto a `romfs`.
+- **Compra única:** empieza una partida nueva y no cambies después lo que venden esas tiendas.
+- Un perfil con opciones nuevas no se puede aplicar en la preview.11 ni en anteriores.
+- Siguen vigentes las limitaciones de la preview.11 que no se mencionan aquí. Consulta también [LIMITACIONES_ESTABLE.md](LIMITACIONES_ESTABLE.md).
 - Trabaja siempre con copias y respalda tus partidas.
 
 @DISTRIBUTION_WORKFLOW@

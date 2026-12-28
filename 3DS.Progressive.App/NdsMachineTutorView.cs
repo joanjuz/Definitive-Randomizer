@@ -57,8 +57,8 @@ internal sealed class NdsMachineTutorView : UserControl
 
         var root=new DockPanel{Margin=new Thickness(18)};Content=root;
         var header=new StackPanel{Margin=new Thickness(0,0,0,12)};DockPanel.SetDock(header,Dock.Top);root.Children.Add(header);
-        header.Children.Add(new TextBlock{Text="MT y tutores",FontSize=22,FontWeight=FontWeights.SemiBold});
-        var intro=new TextBlock{Text="Tablas reales del proyecto. Cada guardado se acumula y se escribe al exportar la ROM.",Margin=new Thickness(0,4,0,0),TextWrapping=TextWrapping.Wrap};
+        header.Children.Add(new TextBlock{Text=_tutors.Count>0?"MT y tutores":"MT",FontSize=22,FontWeight=FontWeights.SemiBold});
+        var intro=new TextBlock{Text=(_tutors.Count>0?"Movimiento que enseña cada MT y cada tutor.":"Movimiento que enseña cada MT.")+" Los cambios se acumulan y se escriben al exportar.",Margin=new Thickness(0,4,0,0),TextWrapping=TextWrapping.Wrap};
         intro.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");header.Children.Add(intro);
         DockPanel.SetDock(_status,Dock.Bottom);_status.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");root.Children.Add(_status);
         var tabs=new TabControl();root.Children.Add(tabs);
@@ -110,12 +110,12 @@ internal sealed class NdsMachineTutorView : UserControl
 
     private Border CompatibilityCard(string title,string prefix,NdsSection section)
     {
-        var sanity=new CheckBox{Content=prefix+" Sanity · movimientos aprendidos por nivel"};
-        var follow=new CheckBox{Content=prefix+" Follow Evolutions · heredar compatibilidad"};
+        var sanity=new CheckBox{Content=prefix+" · compatibilidad garantizada"};
+        var follow=new CheckBox{Content=prefix+" · las evoluciones heredan la compatibilidad"};
         NdsPreview? proposal=null;Button? apply=null;
         var preview=Action($"Vista previa compatibilidad {(prefix=="TM"?"MT":"tutores")}",()=>
         {
-            if(sanity.IsChecked!=true&&follow.IsChecked!=true){_status.Text="Elige "+prefix+" Sanity y/o "+prefix+" Follow Evolutions.";return;}
+            if(sanity.IsChecked!=true&&follow.IsChecked!=true){_status.Text="Elige compatibilidad garantizada, heredada o las dos.";return;}
             var options=new NdsDataOptions(0){MachineSanity=prefix=="TM"&&sanity.IsChecked==true,MachineFollowEvolutions=prefix=="TM"&&follow.IsChecked==true,
                 TutorSanity=prefix=="Tutor"&&sanity.IsChecked==true,TutorFollowEvolutions=prefix=="Tutor"&&follow.IsChecked==true};
             string action=string.Join(" y ",new[]{sanity.IsChecked==true?prefix+" Sanity":null,follow.IsChecked==true?prefix+" Follow Evolutions":null}.OfType<string>());
@@ -131,7 +131,7 @@ internal sealed class NdsMachineTutorView : UserControl
         apply.IsEnabled=false;
         sanity.Checked+=(_,_)=>Clear();sanity.Unchecked+=(_,_)=>Clear();follow.Checked+=(_,_)=>Clear();follow.Unchecked+=(_,_)=>Clear();
         void Clear(){proposal=null;apply!.IsEnabled=false;}
-        var help=new TextBlock{Text="Sanity añade la compatibilidad de los movimientos que el Pokémon aprende por nivel. Follow Evolutions hereda la compatibilidad de la preevolución. Solo se añade, nunca se quita.",TextWrapping=TextWrapping.Wrap};
+        var help=new TextBlock{Text="La compatibilidad garantizada añade la de los movimientos que el Pokémon aprende por nivel. La heredada copia la compatibilidad de la preevolución. Solo se añade, nunca se quita.",TextWrapping=TextWrapping.Wrap};
         return OptionCards.Card(title,null,sanity,follow,preview,OptionCards.Primary(apply),help);
     }
 

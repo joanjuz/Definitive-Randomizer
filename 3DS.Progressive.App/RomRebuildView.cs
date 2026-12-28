@@ -30,13 +30,13 @@ internal sealed class RomRebuildView : UserControl
         root.Children.Add(panel);
         panel.Children.Add(new TextBlock
         {
-            Text="Rebuild · Reconstrucción de archivos ROM",
+            Text="Reconstruir ROM · RomFS, ExeFS y .3DS",
             FontSize=23,FontWeight=FontWeights.SemiBold,Foreground=(Brush)FindResource("TextMain")
         });
         panel.Children.Add(new TextBlock
         {
-            Text="Reutiliza los empaquetadores originales de pk3DS. Prepara la salida en una carpeta temporal " +
-                "y verifica su SHA-256 antes de moverla al destino. Nunca reemplaza archivos existentes ni escribe el proyecto fuente.",
+            Text="Prepara la ROM en una carpeta temporal " +
+                "y verifica su SHA-256 antes de moverla al destino. Nunca reemplaza archivos existentes ni modifica el proyecto.",
             TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),
             Margin=new Thickness(0,8,0,16)
         });
@@ -98,7 +98,7 @@ internal sealed class RomRebuildView : UserControl
         RomRebuildKind kind=(RomRebuildKind)_kind.SelectedIndex;
         var picker=new Microsoft.Win32.SaveFileDialog
         {
-            Title="Guardar resultado de Rebuild",
+            Title="Guardar resultado de la reconstrucción",
             Filter=kind switch
             {
                 RomRebuildKind.RomFS=>"RomFS|*.romfs",
@@ -122,21 +122,21 @@ internal sealed class RomRebuildView : UserControl
         }
         using var interaction=UiProgress.BlockInteraction();
         _busy=true;_run.IsEnabled=false;_kind.IsEnabled=false;
-        UiProgress.Begin("Rebuild · comprobando historial y archivos actuales…");
+        UiProgress.Begin("Reconstruir ROM · comprobando historial y archivos actuales…");
         try
         {
             var inspection=await Task.Run(()=>_project.History.InspectCurrentState());
             if(!StudioDialog.Confirm(Window.GetWindow(this),"Reconstruir ROM",
-                $"Se reconstruirá {kind} con el motor pk3DS original en una ruta temporal. "+
+                $"Se reconstruirá {kind} en una carpeta temporal. "+
                 "Puede tardar varios minutos. ¿Continuar?",HistorySummary(inspection)))return;
-            UiProgress.Begin("Rebuild · "+kind);
+            UiProgress.Begin("Reconstruir ROM · "+kind);
             var result=await _service.BuildAsync(kind,picker.FileName);
             _detail.Text=$"Reconstrucción terminada. Integridad del archivo verificada.\n"+
                 $"Archivo: {result.File}\nTamaño: {result.Bytes:N0} bytes\n"+
                 $"SHA-256: {result.Hash}\nLa carpeta fuente no fue modificada.";
             if(_service.LastCleanupWarning is string warning)_detail.Text+="\n"+warning;
             SessionMilestones.MarkRebuild(_project);
-            StudioDialog.Notice(Window.GetWindow(this),"Rebuild completado",
+            StudioDialog.Notice(Window.GetWindow(this),"Reconstrucción completada",
                 "Archivo reconstruido con el empaquetador original y SHA-256 verificado.",
                 result.File+(_service.LastCleanupWarning is null?"":"\n"+_service.LastCleanupWarning));
         }
@@ -160,7 +160,7 @@ internal sealed class RomRebuildView : UserControl
                 "Etapa: "+stage+"\nError: "+ex.Message+
                 (diagnostics is null?"":"\nDiagnóstico completo: "+diagnostics)+
                 (_service.LastCleanupWarning is null?"":"\n"+_service.LastCleanupWarning);
-            StudioDialog.Error(Window.GetWindow(this),"Falló Rebuild",
+            StudioDialog.Error(Window.GetWindow(this),"Falló la reconstrucción",
                 "Etapa: "+stage+"\n"+ex.Message+
                 (diagnostics is null?"":"\nDetalles técnicos guardados en: "+diagnostics));
         }

@@ -123,7 +123,7 @@ internal sealed class BatchRomExecution
         if(!Directory.Exists(exe)||!Directory.Exists(rom))
             warnings.Add("La extracción debe incluir RomFS y ExeFS.");
         // The actual ExHeader is validated by the legacy engine on execution.
-        if(!BackendAvailable)warnings.Add("El ejecutor original pk3DS.WinForms no se incluyó en este paquete.");
+        if(!BackendAvailable)warnings.Add("Falta el componente de construcción de este paquete.");
         return(template,warnings);
     }
     internal Task<(GlobalTemplateDocument Template,IReadOnlyList<string> Warnings)> PreflightAsync(RomBatchOptions options)=>Task.Run(()=>
@@ -208,7 +208,7 @@ internal sealed class BatchRomExecution
             if(process.ExitCode!=0)
             {
                 string failure=Path.Combine(options.OutputDirectory,"3ds-progressive-batch-error.txt");
-                throw new IOException("Batch abortado por el motor original. "+
+                throw new IOException("La construcción se detuvo por un error. "+
                     (File.Exists(failure)?File.ReadAllText(failure):"Revisa el log "+log));
             }
             if(!File.Exists(log))throw new IOException("No se generó el informe del batch.");

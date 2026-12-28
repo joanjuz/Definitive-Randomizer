@@ -17,6 +17,8 @@ public sealed record SwordShieldTrainerMoveRule(int TrainerId,bool Better,bool S
 public sealed record SwordShieldTrainerOptions
 {
     public int DoubleBattleChance {get;init;}
+    /// <summary>The trainers it is for; null is every one.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public IReadOnlyList<int>? DoubleScope {get;init;}
     public bool IncludeMachines {get;init;}
     public IReadOnlyList<SwordShieldTrainerItemMode> ItemModes {get;init;}=Array.Empty<SwordShieldTrainerItemMode>();
     public bool BetterMovesets { get; init; }
@@ -63,8 +65,9 @@ public static class SwordShieldBattlePolicy
         if(r.Levels is null||r.BannedMoves is null||r.Levels.Any(t=>t.TrainerId<0||t.Level is <1 or >100)||r.Levels.Select(t=>t.TrainerId).Distinct().Count()!=r.Levels.Count||r.BannedMoves.Any(m=>m is <1 or >826))throw new InvalidDataException("Lista de reglas de entrenador inválida.");
         if(r.ItemModes is null||r.ItemModes.Any(m=>m.TrainerId<0||m.Mode is <0 or >2)||r.ItemModes.Select(m=>m.TrainerId).Distinct().Count()!=r.ItemModes.Count)throw new InvalidDataException("Calidad por entrenador inválida.");
         if(r.MoveRules is null||r.MoveRules.Any(t=>t.TrainerId<0||t.Power is <0 or >255||t.Tolerance is <0 or >255)||r.MoveRules.Select(t=>t.TrainerId).Distinct().Count()!=r.MoveRules.Count)throw new InvalidDataException("Reglas individuales inválidas.");
-        foreach(var scope in new[]{r.BetterScope,r.StrongScope,r.PowerScope,r.SmartItemScope})if(scope is not null&&(scope.Any(id=>id<0)||scope.Distinct().Count()!=scope.Count))throw new InvalidDataException("Alcance de regla inválido.");
+        foreach(var scope in new[]{r.DoubleScope,r.BetterScope,r.StrongScope,r.PowerScope,r.SmartItemScope})if(scope is not null&&(scope.Any(id=>id<0)||scope.Distinct().Count()!=scope.Count))throw new InvalidDataException("Alcance de regla inválido.");
         if(options.TrainerScope is not null&&(options.TrainerScope.Any(id=>id<0)||options.TrainerScope.Distinct().Count()!=options.TrainerScope.Count))throw new InvalidDataException("Alcance de entrenadores inválido.");
+        if(options.TrainerExtras is {MiddleLevel:<0 or >100}||options.WildArea is <0 or >1)throw new InvalidDataException("Etapa intermedia o reparto de salvajes fuera de rango.");
         if(!options.ProgressiveBst)return;
         if(options.BstRanges is null||options.BstRanges.Count==0)throw new InvalidDataException("Faltan rangos Progressive BST.");
         foreach(var range in options.BstRanges)if(range.MinLevel<1||range.MaxLevel>100||range.MinLevel>range.MaxLevel||range.MinBst<0||range.MaxBst>1530||range.MinBst>range.MaxBst)throw new InvalidDataException("Rango BST inválido.");

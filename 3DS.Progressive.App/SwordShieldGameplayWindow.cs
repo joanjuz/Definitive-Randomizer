@@ -21,12 +21,12 @@ internal sealed partial class SwordShieldGameplayWindow:Window
     internal FrameworkElement TakePage(){var page=(FrameworkElement)Content;void ClearCancel(DependencyObject node){if(node is Button b)b.IsCancel=false;foreach(var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())ClearCancel(child);}ClearCancel(page);Content=null;return page;}
     internal void FocusSection(int option)
     {
-        bool trainers=option==0,items=option==3;_sectionTitle.Text=trainers?"Entrenadores":items?"Field Items":"Encuentros";
+        bool trainers=option==0,items=option==3;_sectionTitle.Text=trainers?"Entrenadores":items?"Objetos del mapa":"Encuentros";
         for(int i=0;i<5;i++)_options[i].Visibility=(trainers?i==0:items?i is 3 or 4:i is 1 or 2)?Visibility.Visible:Visibility.Collapsed;
         _trainerSettings.Visibility=trainers?Visibility.Visible:Visibility.Collapsed;_bstSettings.Visibility=items?Visibility.Collapsed:Visibility.Visible;_options[5].Visibility=items?Visibility.Collapsed:Visibility.Visible;
     }
     private readonly SwordShieldProject _project;
-    private readonly CheckBox[] _options = { new(){Content="Entrenadores"},new(){Content="Encuentros visibles"},new(){Content="Encuentros ocultos"},new(){Content="Field Items visibles"},new(){Content="Field Items ocultos"},new(){Content="Especies con BST similar (±20 %; más cercana si no hay candidatos)",IsChecked=true} };
+    private readonly CheckBox[] _options = { new(){Content="Entrenadores"},new(){Content="Encuentros visibles"},new(){Content="Encuentros ocultos"},new(){Content="Objetos del mapa visibles"},new(){Content="Objetos del mapa ocultos"},new(){Content="Especies con BST similar (±20 %; más cercana si no hay candidatos)",IsChecked=true} };
     private readonly TextBox _seed=new(){Text=SwitchSeed.New32().ToString(CultureInfo.InvariantCulture),IsReadOnly=true};
     private readonly TextBlock _status=new(){Text="Selecciona las secciones y genera una vista previa. La extracción permanece en lectura.",TextWrapping=TextWrapping.Wrap};
     private readonly DataGrid _grid=new(){IsReadOnly=true,AutoGenerateColumns=false,FrozenColumnCount=1,CanUserAddRows=false,EnableRowVirtualization=true,EnableColumnVirtualization=true};
@@ -36,7 +36,7 @@ internal sealed partial class SwordShieldGameplayWindow:Window
     private readonly Button _surprise=new(){Content="Runtime · encuentros, level caps y herramientas…",Margin=new Thickness(0,0,0,8)};
     internal SwordShieldGameplayWindow(SwordShieldProject project)
     {
-        _project=project;Title="Espada/Escudo · entrenadores, encuentros y Field Items";Width=1050;Height=760;MinWidth=550;MinHeight=400;
+        _project=project;Title="Espada/Escudo · entrenadores, encuentros y Objetos del mapa";Width=1050;Height=760;MinWidth=550;MinHeight=400;
         MaxWidth=SystemParameters.WorkArea.Width;MaxHeight=SystemParameters.WorkArea.Height;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty,"Bg");SetResourceReference(ForegroundProperty,"TextMain");
         var root=new Grid{Margin=new Thickness(16)};Content=root;
@@ -47,12 +47,12 @@ internal sealed partial class SwordShieldGameplayWindow:Window
         foreach(var option in _options){top.Children.Add(option);option.Checked+=(_,_)=>Invalidate();option.Unchecked+=(_,_)=>Invalidate();}
         BuildProgressiveOptions(top);
         _seed.TextChanged+=(_,_)=>Invalidate();
-        top.Children.Add(new TextBlock{Text="Las reglas de entrenadores se aplican sobre el equipo final. Los campos no seleccionados se conservan; se retira Gigantamax al sustituir especies. Los encuentros conservan niveles y probabilidades. Field Items: objetos comunes, equipables, de combate, Poké Balls, medicinas, bayas, tesoros e ingredientes; cada reemplazo difiere del original. Las MT, objetos clave y hashes desconocidos se conservan. No incluye incursiones, regalos, estáticos ni árboles de bayas.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,8)});
+        top.Children.Add(new TextBlock{Text="Las reglas de entrenadores se aplican sobre el equipo final. Los campos no seleccionados se conservan; se retira Gigantamax al sustituir especies. Los encuentros conservan niveles y probabilidades. Objetos del mapa: objetos comunes, equipables, de combate, Poké Balls, medicinas, bayas, tesoros e ingredientes; cada reemplazo difiere del original. Las MT, objetos clave y hashes desconocidos se conservan. No incluye incursiones, regalos, estáticos ni árboles de bayas.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,8)});
         _surprise.IsEnabled=project.Identity.CanEdit;EditorPresentation.StyleAction(_surprise,EditorPresentation.ActionRole.Secondary);
         _surprise.Click+=(_,_)=>{if(EmbeddedNavigate is not null){EmbeddedNavigate("Runtime");return;}new SwordPokeFeurWindow(_project){Owner=DialogOwner}.ShowDialog();Invalidate();};top.Children.Add(_surprise);
         top.Children.Add(_status);AutomationProperties.SetLiveSetting(_status,AutomationLiveSetting.Polite);
         foreach(var column in new[]{("Ubicación","Location",3),("Campo","Field",1),("Antes","BeforeText",2),("Después","AfterText",2)})_grid.Columns.Add(new DataGridTextColumn{Header=column.Item1,Binding=new System.Windows.Data.Binding(column.Item2),Width=new DataGridLength(column.Item3,DataGridLengthUnitType.Star),MinWidth=75});
-        DarkGridTheme.Apply(_grid);_grid.FrozenColumnCount=1;AutomationProperties.SetName(_grid,"Cambios pendientes de entrenadores, encuentros y Field Items");Grid.SetRow(_grid,1);root.Children.Add(_grid);
+        DarkGridTheme.Apply(_grid);_grid.FrozenColumnCount=1;AutomationProperties.SetName(_grid,"Cambios pendientes de entrenadores, encuentros y Objetos del mapa");Grid.SetRow(_grid,1);root.Children.Add(_grid);
         var footer=new WrapPanel{Margin=new Thickness(0,12,0,0)};Grid.SetRow(footer,2);root.Children.Add(footer);
         foreach(var button in new[]{_prepare,_apply,_close}){button.Margin=new Thickness(0,0,8,0);EditorPresentation.StyleAction(button,button==_apply?EditorPresentation.ActionRole.Primary:EditorPresentation.ActionRole.Secondary);footer.Children.Add(button);}
         _prepare.Click+=async(_,_)=>await PreviewAsync();_apply.Click+=(_,_)=>Apply();_close.Click+=(_,_)=>CloseEditor();Closing+=(_,e)=>{if(_busy)e.Cancel=true;};

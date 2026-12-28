@@ -966,7 +966,7 @@ internal sealed class ProfileManagerView : UserControl
     {
         if(Busy()||_plan is not {Executable:true} plan)return null;
         if(!StudioDialog.Confirm(Window.GetWindow(this),"Aplicar perfil",$"«{plan.Document.Name}» · {plan.Operations.Count()} operaciones",
-            "Se aplicará al proyecto abierto como una sola transacción y quedará en el historial. Si algo falla o cancelas, el proyecto no cambia. La ROM se reconstruye después con Rebuild."))return null;
+            "Se aplicará al proyecto abierto como una sola transacción y quedará en el historial. Si algo falla o cancelas, el proyecto no cambia. La ROM se reconstruye después con Reconstruir ROM."))return null;
         _run=new CancellationTokenSource();LastGuide=LastGuideError=null;
         ProfileRunReport? report=null;string? failure=null;
         // The window stays usable so «Cancelar» works; leaving the section is refused while running (ConfirmLeave) and the runner
@@ -997,7 +997,7 @@ internal sealed class ProfileManagerView : UserControl
         summary+=LastGuide is not null?"\nGuía de niveles: "+LastGuide:"\nNo se pudo generar la guía de niveles ("+LastGuideError+"). El perfil sí se aplicó.";
         if(_planHeadline is not null)_planHeadline.Text="Perfil aplicado.";
         _planList?.Children.Clear();_planList?.Children.Add(Soft(summary,0,2));
-        _status.Text="Perfil aplicado y registrado en el historial. Usa Rebuild para construir la ROM.";
+        _status.Text="Perfil aplicado y registrado en el historial. Usa Reconstruir ROM para generarla.";
         FillApplications();
         LevelGuideUi.Notice(Window.GetWindow(this),"Perfil aplicado",$"«{plan.Document.Name}» · {report.Units.Count} pasos",summary,LastGuide);
         if(_afterApply is not null)

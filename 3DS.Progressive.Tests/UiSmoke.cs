@@ -301,8 +301,8 @@ internal static class UiSmoke
             var machineTabs=((DockPanel)machineView!.Content).Children.OfType<TabControl>().Single();
             var mtPane=(DockPanel)((TabItem)machineTabs.Items[0]).Content;
             var tmFlags=Logical(mtPane).OfType<System.Windows.Controls.CheckBox>().ToArray();
-            check(tmFlags.Any(p=>p.Content?.ToString()?.StartsWith("TM Sanity")==true)&&
-                  tmFlags.Any(p=>p.Content?.ToString()?.StartsWith("TM Follow Evolutions")==true),
+            check(tmFlags.Any(p=>p.Content?.ToString()?.StartsWith("Compatibilidad garantizada")==true)&&
+                  tmFlags.Any(p=>p.Content?.ToString()?.StartsWith("Las evoluciones heredan")==true),
                 "WPF MT panel exposes independent TM Sanity and Follow Evolutions");
             check(main.FindName("StoryTextButton") is Button,
                 "WPF main navigation exposes Story Text separate from Game Text");
@@ -312,8 +312,8 @@ internal static class UiSmoke
             var tutorTabs=((DockPanel)machineView.Content).Children.OfType<TabControl>().Single();
             var tutorPane=(DockPanel)((TabItem)tutorTabs.Items[1]).Content;
             var compatibilityFlags=Logical(tutorPane).OfType<System.Windows.Controls.CheckBox>().ToArray();
-            check(compatibilityFlags.Any(p=>p.Content?.ToString()?.StartsWith("Tutor Sanity")==true)
-                  &&compatibilityFlags.Any(p=>p.Content?.ToString()?.StartsWith("Follow Evolutions")==true),
+            check(compatibilityFlags.Any(p=>p.Content?.ToString()?.StartsWith("Compatibilidad garantizada")==true)
+                  &&compatibilityFlags.Any(p=>p.Content?.ToString()?.StartsWith("Las evoluciones heredan")==true),
                 "WPF tutors exposes independent Sanity and Follow Evolutions controls");
             Capture(machineView,"mt-tutores-editor.png");
             ((Button)main.FindName("LevelUpButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -376,7 +376,7 @@ internal static class UiSmoke
             {
                 Layout(pokemonTools,1130,690);
                 var labels=Walk(pokemonTools).OfType<TextBlock>().Select(t=>t.Text).ToArray();
-                check(labels.Any(t=>t?.Contains("Egg Moves")==true)&&
+                check(labels.Any(t=>t?.Contains("Movimientos huevo")==true)&&
                     labels.Any(t=>t?.Contains("Mega Evolutions")==true)&&
                     labels.Any(t=>t?.Contains("Type Chart")==true)&&
                     labels.Any(t=>t?.Contains("Shiny Rate")==true)&&

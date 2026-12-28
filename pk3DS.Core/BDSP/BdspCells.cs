@@ -38,6 +38,16 @@ public sealed partial class BdspData
         var changes = new List<Gen5Change>();
         if (section == NdsSection.Starters)
             return SetStarters([.. Starters().Select((s, i) => edits.TryGetValue("0:Starter" + (i + 1), out int v) ? v : s)]);
+        if (trainerFields && edits.Where(e => e.Key.EndsWith(":Teams", StringComparison.Ordinal)).ToDictionary(e => int.Parse(e.Key[..^6], System.Globalization.CultureInfo.InvariantCulture), e => e.Value) is { Count: > 0 } teams)
+        {
+            // First of all: the other edits may be in one of the new teams.
+            var first = WithTeams(teams);
+            var others = edits.Where(e => !e.Key.EndsWith(":Teams", StringComparison.Ordinal)).ToDictionary(e => e.Key, e => e.Value);
+            if (others.Count == 0)
+                return first;
+            var second = first.Next.Write(section, others, trainerFields: true);
+            return (second.Next, [.. first.Changes, .. second.Changes]);
+        }
         var next = With(t =>
         {
             var byKey = (trainerFields ? TrainerFields(t.Table) : Locate(section, t.Table, t.Copies, t.Roamers)).ToDictionary(l => l.Cell.Key);
@@ -132,6 +142,12 @@ public sealed partial class BdspData
         return (_lists.TrainerNames.GetValueOrDefault(data["NameLabel"].Text, ""), _lists.TrainerClasses.GetValueOrDefault(label, ""));
     }
 
+    private string Title(UnityValue all, int trainer, int number)
+    {
+        var (name, type) = Label(all["TrainerData"][trainer], all["TrainerType"]);
+        return $"{type} {name}".Trim() + (number > 1 ? $" · equipo {number}" : "");
+    }
+
     /// <summary>Every trainer as the DS tools see it: moves and items are always the team's own.</summary>
     public IReadOnlyList<Gen5Trainer> Trainers()
     {
@@ -140,12 +156,12 @@ public sealed partial class BdspData
         var table = _t.Peek(M, "TrainerTable");
         var personal = _t.Peek(P, "PersonalTable")["Personal"];
         var list = new List<Gen5Trainer>();
-        for (int id = 1; id < table["TrainerPoke"].Count; id++)
+        foreach (var (id, owner, number) in TeamRows(table))
         {
-            var (data, team) = (table["TrainerData"][id], table["TrainerPoke"][id]);
+            var (data, team) = (table["TrainerData"][owner], table["TrainerPoke"][id]);
             var (name, type) = Label(data, table["TrainerType"]);
-            list.Add(new Gen5Trainer(id, 3, data["TypeID"].Int, data["FightType"].Int, name, type, [.. Slots.Where(p => team[p + "MonsNo"].Int > 0).Select(p => new Gen5TrainerPokemon(team[p + "MonsNo"].Int, team[p + "FormNo"].Int,
-                team[p + "Level"].Int, TalentFields.Sum(f => team[p + "Talent" + f].Int) * 255 / (31 * 6), AbilitySlot(personal[team[p + "MonsNo"].Int], team[p + "Tokusei"].Int), team[p + "Sex"].Int, team[p + "Item"].Int, Moves(team, p)))]));
+            list.Add(new Gen5Trainer(id, 3, data["TypeID"].Int, data["FightType"].Int != 0 ? data["FightType"].Int : IsDouble(data) ? 1 : 0, name, type, [.. Slots.Where(p => team[p + "MonsNo"].Int > 0).Select(p => new Gen5TrainerPokemon(team[p + "MonsNo"].Int, team[p + "FormNo"].Int,
+                team[p + "Level"].Int, TalentFields.Sum(f => team[p + "Talent" + f].Int) * 255 / (31 * 6), AbilitySlot(personal[team[p + "MonsNo"].Int], team[p + "Tokusei"].Int), team[p + "Sex"].Int, team[p + "Item"].Int, Moves(team, p)))]) { OwnerId = owner, TeamNumber = number });
         }
         return _trainers = list;
     }
@@ -159,22 +175,30 @@ public sealed partial class BdspData
         var all = table(M, "TrainerTable");
         var personal = _t.Peek(P, "PersonalTable")["Personal"];
         string[] classes = [.. all["TrainerType"].Items.Select(x => _lists.TrainerClasses.GetValueOrDefault(x["LabelTrType"].Text, "Clase"))];
-        for (int id = 1; id < all["TrainerPoke"].Count; id++)
+        foreach (var (id, owner, number) in TeamRows(all))
         {
-            var (data, team) = (all["TrainerData"][id], all["TrainerPoke"][id]);
-            var (name, type) = Label(data, all["TrainerType"]);
-            string title = $"{type} {name}".Trim(), group = "Datos del entrenador";
+            var (data, team) = (all["TrainerData"][owner], all["TrainerPoke"][id]);
+            string title = Title(all, owner, number), group = "Datos del entrenador";
             int trainer = id, count = Slots.Count(p => team[p + "MonsNo"].Int > 0);
             Location L(string local, string field, int value, int min, int max, Action<int> set, NdsValueKind kind = NdsValueKind.Number, IReadOnlyList<string>? options = null) =>
                 new(new NdsCell(trainer, title, group, field, local, value, Math.Min(min, value), Math.Max(max, value), kind) { Options = options }, set);
             Location F(string local, string field, UnityValue at, int min, int max, NdsValueKind kind = NdsValueKind.Number, IReadOnlyList<string>? options = null) => L(local, field, at.Int, min, max, v => at.Int = v, kind, options);
-            yield return F("Class", "Clase", data["TypeID"], 0, classes.Length - 1, NdsValueKind.Option, classes);
+            // What is the trainer's, and not the team's, is only with the first one.
+            if (number == 1)
+                yield return F("Class", "Clase", data["TypeID"], 0, classes.Length - 1, NdsValueKind.Option, classes);
             yield return L("Count", "Pokémon en el equipo", count, count == 0 ? 0 : 1, 6, _ => { });
             // These games always keep the moves and items of every Pokémon.
             yield return L("HasMoves", "Movimientos personalizados · todo el equipo", 1, 1, 1, _ => { });
             yield return L("HasItems", "Objetos equipados explícitos · todo el equipo", 1, 1, 1, _ => { });
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; number == 1 && i < 4; i++)
                 yield return F("Item" + i, $"Objeto de combate {i + 1}", data["UseItem" + (i + 1)], 0, ItemNames.Count - 1, NdsValueKind.Item);
+            if (number == 1)
+            {
+                // The game has its own double battles, against two trainers: those are not changed here.
+                if (data["FightType"].Int == 0)
+                    yield return L("Double", "Combate doble", IsDouble(data) ? 1 : 0, 0, 1, v => data[Marks].Int = data[Marks].Int & ~1 | v, NdsValueKind.Option, ["No", "Sí"]);
+                yield return L("Teams", "Equipos distintos · el juego elige uno en cada combate", Extra(all, id) + 1, 1, MostTeams, _ => { });
+            }
             for (int slot = 0; slot < 6; slot++)
             {
                 string p = Slots[slot], k = $"P{slot}.";
@@ -200,6 +224,38 @@ public sealed partial class BdspData
         }
     }
 
+    // How often each species appears in a hideaway at each of the six moments of the story, by the moment it is first there.
+    internal static readonly int[][] HideawayWeights = [[50, 40, 35, 30, 30, 10], [0, 50, 40, 35, 30, 10], [0, 0, 50, 40, 35, 10], [0, 0, 0, 50, 40, 10], [0, 0, 0, 0, 50, 10], [0, 0, 0, 0, 0, 15]];
+
+    /// <summary>The game draws a hideaway with a weight of each species, and most of them have none: a species that is new there gets the one of its moment.</summary>
+    /// <remarks>Without it the game takes always the last of the candidates. What already has a weight keeps it.</remarks>
+    private void WeighHideaways(BdspTables t)
+    {
+        var first = new Dictionary<int, int>();
+        var moved = new HashSet<int>();
+        foreach (string asset in _t.Assets(U).Where(a => a.StartsWith("UgEncount_", StringComparison.Ordinal)))
+        {
+            var (now, was) = (t.Table(U, asset)["table"].Items, Original._t.Peek(U, asset)["table"].Items);
+            for (int i = 0; i < now.Count; i++)
+            {
+                int species = now[i]["monsno"].Int, moment = now[i]["zukanflag"].Int;
+                if (species <= 0 || moment is < 1 or > 6)
+                    continue;
+                first[species] = Math.Min(first.GetValueOrDefault(species, 6), moment);
+                if (i >= was.Count || was[i]["monsno"].Int != species)
+                    moved.Add(species);
+            }
+        }
+        foreach (var row in t.Table(U, "UgPokemonData")["table"].Items.Where(x => moved.Contains(x["monsno"].Int)))
+        {
+            int from = first[row["monsno"].Int] - 1;
+            var weights = row["flagrate"].Items;
+            for (int i = from; i < weights.Count && i < 6; i++)
+                if (weights[i].Int == 0)
+                    weights[i].Int = HideawayWeights[from][i];
+        }
+    }
+
     /// <summary>Copies, defaults and checks that a manual edit brings with it.</summary>
     private void Follow(NdsSection section, BdspTables t, IReadOnlyDictionary<string, int> edits, IReadOnlyDictionary<string, Location> cells)
     {
@@ -208,14 +264,16 @@ public sealed partial class BdspData
         {
             case NdsSection.Trainers:
             {
-                var table = t.Table(M, "TrainerTable")["TrainerPoke"];
+                var all = t.Table(M, "TrainerTable");
+                var table = all["TrainerPoke"];
+                var owners = TeamRows(all).ToDictionary(r => r.Id, r => r.Owner);
                 var personal = _t.Peek(P, "PersonalTable")["Personal"];
                 bool form = cells.ContainsKey("1:Count");
                 foreach (int id in edits.Keys.Select(k => cells[k].Cell.Entry).Distinct())
                 {
                     var (row, old) = (table[id], _t.Peek(M, "TrainerTable")["TrainerPoke"][id]);
                     int had = Slots.Count(p => old[p + "MonsNo"].Int > 0), count = form ? Value(id + ":Count") : had;
-                    if (form && count < had && _t.Peek(M, "TrainerTable")["TrainerData"][id]["FightType"].Int != 0)
+                    if (form && count < had && _t.Peek(M, "TrainerTable")["TrainerData"][owners[id]]["FightType"].Int != 0)
                         throw new ArgumentException("No se puede reducir a mano un equipo de un combate doble.");
                     for (int slot = 0; slot < 6; slot++)
                     {
@@ -249,8 +307,13 @@ public sealed partial class BdspData
                             throw new ArgumentException($"{cells[k + "Species"].Cell.EntryName} · Pokémon {slot + 1}: los EV suman más de 510.");
                     }
                 }
+                CheckDoubles(all, edits.Keys.Select(k => owners[cells[k].Cell.Entry]).Distinct());
                 break;
             }
+            case NdsSection.Encounters:
+                if (edits.Keys.Any(k => cells[k].Cell.Entry >= Hideaway))
+                    WeighHideaways(t);
+                break;
             case NdsSection.Pokemon:
             {
                 var rows = t.Table(P, "PersonalTable")["Personal"];
@@ -324,8 +387,16 @@ public sealed partial class BdspData
                         if (edits.ContainsKey(trade + ":Given") || edits.ContainsKey(trade + ":Level"))
                             MovesAt(species, row["level"].Int).Select((m, i) => row["waza"][i].Int = m).ToArray();
                     }
+                // What is asked for is also in the script and in the window; the dialogue names both.
+                BdspTrades.Follow(t, Original._t, edits.Keys.Where(k => k.EndsWith(":Given", StringComparison.Ordinal) || k.EndsWith(":Requested", StringComparison.Ordinal)).Select(k => cells[k].Cell.Entry).ToHashSet());
                 break;
             }
+            case NdsSection.Items:
+                CheckItems(t, edits, [.. edits.Keys.Select(k => cells[k].Cell.Entry)]);
+                break;
+            case NdsSection.Pickup:
+                CheckPickup(t);
+                break;
             case NdsSection.Shops:
                 foreach (var (key, value) in edits)
                     if (cells[key].Cell is var cell && cell.Value != value && (cell.EntryName.StartsWith(PointShop, StringComparison.Ordinal) ? _t.Peek(P, "ItemTable")["Item"][value]["bp_price"].Int : Price(value)) <= 0)
@@ -361,12 +432,20 @@ public sealed partial class BdspData
     // ---- where each value is ------------------------------------------------------------------------------------------------------------
     /// <summary>Different in-game trades; the table repeats them once per language.</summary>
     private const int Trades = 4;
+    private IReadOnlyList<string>? _itemPlaces;
+    /// <summary>The place of each item of the field, in the order of the editor; empty when no map has it.</summary>
+    public IReadOnlyList<string> FieldItemPlaces() { lock (_read) return _itemPlaces ??= BdspData.FieldItemPlaces(_t, _lists.Zone); }
     private const string PointShop = "Puntos de batalla";
+    // The place of the scripts that open each one; the others are opened by a script shared by several places.
+    private static string SpecialShop(int id) => "Tienda especial " + id + id switch
+    {
+        0 => " · miel", 1 => " · Pueblo Caelestis", 2 => " · Ciudad Vetusta, herboristería", 3 => " · Rocavelo, 1.ª planta, pociones", 4 => " · Rocavelo, 1.ª planta, Poké Balls", 5 => " · Rocavelo, 2.ª planta, objetos X",
+        6 => " · Rocavelo, 2.ª planta, vitaminas", 7 => " · Rocavelo, 3.ª planta, MT 1", 8 => " · Rocavelo, 3.ª planta, MT 2", 9 or 10 => " · Poké Ball", 11 => " · bebidas", 12 => " · Leche Mu-mu", _ => "",
+    };
 
     private IEnumerable<Location> Locate(NdsSection section, Func<string, string, UnityValue> table, Func<string, string, UnityValue[]> copies, int[] roamers)
     {
         int items = ItemNames.Count - 1, moves = MoveNames.Count - 1;
-        static Location At(NdsCell cell, UnityValue value) => new(cell, v => value.Int = v);
         switch (section)
         {
             case NdsSection.Starters:
@@ -377,11 +456,10 @@ public sealed partial class BdspData
             case NdsSection.Trainers:
             {
                 var all = table(M, "TrainerTable");
-                for (int id = 1; id < all["TrainerPoke"].Count; id++)
+                foreach (var (id, owner, number) in TeamRows(all))
                 {
                     var team = all["TrainerPoke"][id];
-                    var (name, type) = Label(all["TrainerData"][id], all["TrainerType"]);
-                    string title = $"{type} {name}".Trim();
+                    string title = Title(all, owner, number);
                     for (int slot = 0; slot < 6 && team[Slots[slot] + "MonsNo"].Int > 0; slot++)
                     {
                         string p = Slots[slot], group = "Pokémon " + (slot + 1), prefix = "P" + slot + ".";
@@ -402,7 +480,7 @@ public sealed partial class BdspData
                 for (int z = 0; z < zones.Count; z++)
                 {
                     int id = zones[z]["zoneID"].Int;
-                    string name = _lists.Zone(id) is var plain && repeated.Contains(plain) ? $"{plain} · zona {id}" : plain;
+                    string name = id < 0 ? "Sin zona · tabla " + z : _lists.Zone(id) is var plain && repeated.Contains(plain) ? $"{plain} · zona {id}" : plain;
                     for (int type = 0; type < Fields.Length; type++)
                     {
                         var list = zones[z][Fields[type]].Items;
@@ -430,7 +508,7 @@ public sealed partial class BdspData
                 var levels = table(U, "UgEncountLevel")["Data"].Items;
                 for (int i = 0; i < levels.Count; i++)
                 {
-                    string group = "Subsuelo con " + i + (i == 1 ? " medalla" : " medallas");
+                    string group = i == 0 ? "Subsuelo con 0 o 1 medallas" : i == levels.Count - 1 ? "Subsuelo tras completar la historia" : $"Subsuelo con {i + 1} medallas";
                     yield return At(new(UndergroundLevels, "Subsuelo · niveles", group, "nivel mínimo", $"T{i}.S0.MinLevel", levels[i]["MinLv"].Int, 1, 100, NdsValueKind.Number), levels[i]["MinLv"]);
                     yield return At(new(UndergroundLevels, "Subsuelo · niveles", group, "nivel máximo", $"T{i}.S0.MaxLevel", levels[i]["MaxLv"].Int, 1, 100, NdsValueKind.Number), levels[i]["MaxLv"]);
                 }
@@ -453,11 +531,19 @@ public sealed partial class BdspData
                         yield return new(new NdsCell(n, name + ++n, "Objeto", "Objeto", "Item", item, 1, items, NdsValueKind.Item), set);
                 break;
             }
+            case NdsSection.Items:
+                foreach (var cell in ItemCells(table))
+                    yield return cell;
+                break;
+            case NdsSection.Pickup:
+                foreach (var cell in PickupCells(table))
+                    yield return cell;
+                break;
             case NdsSection.Shops:
             {
                 var shop = table(M, "ShopTable");
                 int entry = 0;
-                foreach (var (list, field, name) in new (string, string, Func<int, string>)[] { ("FS", "ZoneID", z => z < 0 ? "Todas las tiendas Pokémon" : "Mostrador de " + _lists.Zone(z)), ("FixedShop", "ShopID", s => "Tienda especial " + s), ("BPShop", "NPCID", s => $"{PointShop} · mostrador {s + 1}") })
+                foreach (var (list, field, name) in new (string, string, Func<int, string>)[] { ("FS", "ZoneID", z => z < 0 ? "Todas las tiendas Pokémon" : "Mostrador de " + _lists.Zone(z)), ("FixedShop", "ShopID", SpecialShop), ("BPShop", "NPCID", s => $"{PointShop} · mostrador {s + 1}") })
                     foreach (var counter in shop[list].Items.GroupBy(r => r[field].Int))
                     {
                         int i = 0;

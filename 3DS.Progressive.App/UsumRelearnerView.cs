@@ -30,9 +30,8 @@ internal sealed class UsumRelearnerView : UserControl
             FontSize=23,FontWeight=FontWeights.SemiBold,Foreground=(Brush)FindResource("TextMain")});
         stack.Children.Add(new TextBlock
         {
-            Text="Integra el parche original CAFE.asm + Learn.asm de pk3DS Progressive en Ultra Sun y Ultra Moon. " +
-                "Habilita el recordador en las cafeterías y actualiza el tutorial de Lylia para los idiomas admitidos. " +
-                "Solo se escribirá tras revisar una copia de trabajo y confirmar.",
+            Text="Añade el recordador de movimientos a las cafeterías de Ultra Sol y Ultra Luna y actualiza el tutorial de Lylia para los idiomas admitidos. " +
+                "Nada se escribe hasta que revises la vista previa y confirmes.",
             TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),
             Margin=new Thickness(0,8,0,14)
         });

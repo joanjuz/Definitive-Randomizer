@@ -20,7 +20,7 @@ internal static class NdsUiChecks
         entry!.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));check(opened,"NdsUi_HomeOpenUsesTheUniversalFlow");
 
         var owner=new Window();var workspace=new NdsWorkspaceView(owner);
-        string[] sections=["Inicio","Pokémon","Movimientos","Level Up","Evoluciones","MT y tutores","Compatibilidad MT/MO","Compatibilidad de tutores","Entrenadores","Encuentros","Iniciales","Estáticos y regalos","Intercambios","Objetos del mapa","Tiendas","Ajustes del juego","Global Template y Batch","Historial de cambios"];
+        string[] sections=["Inicio","Pokémon","Movimientos","Movimientos por nivel","Evoluciones","MT y tutores","Compatibilidad MT/MO","Compatibilidad de tutores","Entrenadores","Encuentros","Iniciales","Estáticos y regalos","Intercambios","Objetos del mapa","Tiendas","Mecánicas","Global Template y Batch","Historial de cambios"];
         check(sections.All(s=>Buttons(workspace).Any(b=>AutomationProperties.GetName(b)=="Sección DS · "+s))&&workspace.Project is null&&workspace.CurrentRoute=="Home","NdsUi_WorkspaceShowsTheSidebarSectionsWithoutARom");
         Pump(workspace.NavigateAsync("Trainers"));
         check(workspace.CurrentRoute=="Home","NdsUi_SectionsNeedAnOpenRom");
@@ -97,6 +97,7 @@ internal static class NdsUiChecks
             Check(machineView is not null&&machineView.MachineGrid.Items.Count==project!.Source.TmCount&&(project.Source.Tables.TutorCount>0)==(machineView.TutorGrid is not null)
                 &&machineView.MachineGrid.IsReadOnly==(project.Source.MachineTable<0),$"NdsUi_Real_MachineTutorViewAsIn3ds ({machineView?.MachineGrid.Items.Count} MT, {machineView?.TutorGrid?.Items.Count??0} tutores)");
             Capture(workspace,"nds-workspace-movelists");
+            BdspUiChecks.PowerTable(project!,Path.Combine(output,"tabla"),(ok,name)=>Check(ok,"NdsUi_Real_MovePower_"+name));
             foreach(var (route,section) in new[]{("Tutors",NdsSection.Tutors),("EggMoves",NdsSection.EggMoves)})
             {
                 Pump(workspace.NavigateAsync(route));bool available=project!.SectionProblem(section) is null;
@@ -347,7 +348,13 @@ internal static class NdsUiChecks
             var batch=NdsProject.BuildBatch(rom,false,template,2,output,"batch",null,CancellationToken.None);
             bool kept=false;try{NdsProject.BuildBatch(rom,false,template,1,output,"batch",null,CancellationToken.None);}catch(IOException){kept=true;}
             Check(batch.Count==2&&batch.All(File.Exists)&&batch.All(b=>File.Exists(Path.ChangeExtension(b,".cambios.txt")))&&Hash(batch[0])!=Hash(batch[1])&&kept,"NdsUi_Real_BatchBuildsDistinctRomsWithoutOverwriting");
-            Pump(workspace.NavigateAsync("Template"));Capture(workspace,"nds-workspace-template");Pump(workspace.NavigateAsync("Tweaks"));Capture(workspace,"nds-workspace-tweaks-gen"+project.Generation);
+            Pump(workspace.NavigateAsync("Template"));Capture(workspace,"nds-workspace-template");Pump(workspace.NavigateAsync("Mechanics"));Capture(workspace,"nds-workspace-mechanics-gen"+project.Generation);
+            // Every mechanic opens its own page; applying one leaves it marked there and counted in its card.
+            string[] had=project.Generation==4?[..project.Arm9TweaksProblem is null?new[]{"Speed"}:[],"Dex","Types","Catching","Pickup"]:["Travel","Sound","Types","Catching","Pickup"];
+            foreach(var mechanic in NdsMechanics.Of(project).Where(m=>m.Section is null)){Pump(workspace.NavigateAsync(mechanic.Route));Check(workspace.CurrentRoute==mechanic.Route&&workspace.PageContent is MechanicView {Options:{} none} shown&&none==new NdsTweakOptions()&&shown.AppliedCount==(had.Contains(mechanic.Key)?1:0),"NdsUi_Real_Mechanic_"+mechanic.Key);}
+            Pump(workspace.NavigateAsync("Mechanics/Breeding"));int steps=project.History.Count;var page=(MechanicView)workspace.PageContent!;Descendants<System.Windows.Controls.CheckBox>(page).First().IsChecked=true;
+            Descendants<System.Windows.Controls.Button>(page).First(b=>b.Content as string=="Aplicar").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Check(project.History.Count==steps+1&&workspace.PageContent is MechanicView {AppliedCount:1} reopened&&reopened.ResultText.StartsWith("Aplicado",StringComparison.Ordinal)&&reopened.Options==new NdsTweakOptions(),"NdsUi_Real_AMechanicIsAppliedOnce");
         }
         finally{workspace.Project?.Dispose();}
         Check(Hash(rom)==before,"NdsUi_Real_SourceUnchanged");

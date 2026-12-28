@@ -582,7 +582,7 @@ public sealed class TrainerMovePowerConflictException : InvalidOperationExceptio
         ArgumentNullException.ThrowIfNull(diagnostics);
         var sb = new StringBuilder();
         sb.Append(CultureInfo.InvariantCulture, $"Progressive Move Power: {diagnostics.Blocked} Pokémon no tienen ningún movimiento válido dentro del rango de potencia de su nivel. ");
-        sb.Append("No se ha aplicado la aleatorización de entrenadores. Ajusta la tabla (sube la potencia máxima o baja la mínima de esos niveles) o amplía los movimientos permitidos.");
+        sb.Append("No se ha aplicado la aleatorización de entrenadores. Si no está activada, la opción «Garantizar al menos un movimiento ofensivo» les asigna un ataque permitido. Ajusta la tabla (sube la potencia máxima o baja la mínima de esos niveles) o amplía los movimientos permitidos.");
         foreach (string c in diagnostics.Conflicts)
             sb.Append('\n').Append("· ").Append(c);
         if (diagnostics.Blocked > diagnostics.Conflicts.Count)

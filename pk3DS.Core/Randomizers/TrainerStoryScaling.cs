@@ -53,6 +53,8 @@ public sealed class TrainerStoryProfile
     public int? FirstWindowStart { get; }
     /// <summary>Version 2: optional content (Battle Château) that does not count in its window's positions, as USUM's optional trainers.</summary>
     public IReadOnlySet<int> Optional { get; }
+    /// <summary>A trainer never goes below its own level while the cap of its window is not lower than the one of the game (BDSP).</summary>
+    public bool KeepLevels { get; init; }
     private readonly IReadOnlyDictionary<int, int[]> _teams;
 
     public TrainerStoryProfile(string game, IReadOnlyList<TrainerStoryStage> stages, IReadOnlyDictionary<int, TrainerStoryPoint> points, IReadOnlySet<int>? floors = null,
@@ -128,7 +130,8 @@ public sealed class TrainerStoryProfile
             }
         if (version >= 2 && start is null)
             throw new InvalidDataException("La cronología versión 2 necesita el inicio de la primera ventana.");
-        return new TrainerStoryProfile(root.GetProperty("game").GetString() ?? "", stages, points, floors, version, start, optional, teams);
+        return new TrainerStoryProfile(root.GetProperty("game").GetString() ?? "", stages, points, floors, version, start, optional, teams)
+            { KeepLevels = root.TryGetProperty("keepLevels", out var keep) && keep.GetBoolean() };
     }
 
     public bool IsMilestone(int trainer) => _milestoneStage.ContainsKey(trainer);
@@ -213,7 +216,10 @@ public sealed class TrainerStoryProfile
         double curved = Math.Pow(Math.Clamp(progress, 0, 1), power > 0 && !double.IsNaN(power) ? power : CurvePower);
         int target = (int)Math.Round(start + (end - start) * curved, MidpointRounding.AwayFromZero);
         windowStart = Math.Max(minimumLevel, start);
-        return Math.Max(minimumLevel, Math.Clamp(target, start, end));
+        target = Math.Clamp(target, start, end);
+        if (KeepLevels && next >= Stages[point.Stage].BaseCap && originalAce(trainer) is int own)
+            target = Math.Max(target, Math.Min(own, end));
+        return Math.Max(minimumLevel, target);
     }
 
     // ---- Version 2 (XY.v2): windows from the configured caps only, explicit cap relations and a team model. ----

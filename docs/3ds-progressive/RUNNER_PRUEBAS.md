@@ -517,6 +517,9 @@ dotnet .\3DS.Progressive.Tests\bin\Release\net10.0-windows\3DS.Progressive.Tests
 | `--visual-redesign-only` | — | sí |
 | `--visual-audit` | 1 o 2 (carpeta de capturas, extracción USUM opcional) | sí |
 | `--visual-audit-ds` | 2 o más (carpeta de capturas y ROM de DS) |  |
+| `--visual-audit-bdsp` | Carpeta de capturas y extracción 1.3.0 |  |
+| `--ui-text-only` | — | sí |
+| `--trainer-power-probe` | ROM de DS o extracción 1.3.0 |  |
 
 `--global-apply-ui-only` es un alias de `--global-apply-only`.
 
@@ -543,7 +546,11 @@ El texto acortado con «…» es un aviso y no hace fallar la auditoría. Tienda
 
 También abre el panel de opciones de randomizado de cada editor de registros, con todas sus pestañas, y despliega el Inspector cuando una ventana estrecha lo pliega.
 
-`--visual-audit-ds <carpeta> <rom> [rom…]` hace lo mismo con el espacio de Nintendo DS y volcados reales, que solo se leen (se comprueba su SHA-256). Recorre cada sección, sus opciones, Ajustes del juego, Global Template, Historial y las tablas de Level Caps y Trainer Move Rules.
+`--visual-audit-ds <carpeta> <rom> [rom…]` hace lo mismo con el espacio de Nintendo DS y volcados reales, que solo se leen (se comprueba su SHA-256). Recorre cada sección, sus opciones, Mecánicas con cada subpágina, Global Template, Historial y las tablas de Level Caps y Trainer Move Rules.
+
+`--visual-audit-bdsp <carpeta> <extracción>` hace lo mismo con Diamante Brillante o Perla Reluciente y comprueba que la extracción no cambia.
+
+`--ui-text-only` lee los textos compilados de la aplicación y falla si alguno nombra otros programas o componentes internos, o no tutea. Los identificadores guardados en historiales y perfiles se listan aparte y no cambian.
 
 ## Comprobaciones con datos reales, copias y probes (requieren rutas)
 
@@ -668,7 +675,11 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--mod-audit-options` | ROM DS o copia 3DS, salida nueva, secciones y opciones fijadas |  |
 | `--bdsp-only` | — | sí |
 | `--bdsp-ui-only` | — | sí |
-| `--bdsp-probe` | Extracción 1.3.0 de Diamante Brillante o Perla Reluciente, carpeta nueva y parte (`cells`, `options`, `mod`, `profiles` o `analysis`; son independientes) |  |
+| `--swsh-trainer-bag-real` | Extracción de Espada o Escudo, o una carpeta con su `exefs/main` (solo lectura): el parche que oculta la mochila contra entrenadores, su exportación junto a los demás, receta, perfil, deshacer y ventana de entrenadores |  |
+| `--swsh-stages-real` | Extracción de Espada o Escudo (solo lectura): evoluciones a su nivel, fase intermedia, un reemplazo por zona y combates dobles por grupo; comprueba las tablas de salvajes de las dos versiones |  |
+| `--trainer-stages-real` | Extracción 3DS (solo lectura): evoluciones a su nivel, fase intermedia y combates dobles por grupo en los entrenadores |  |
+| `--wild-areas-real` | Extracción 3DS (solo lectura): un reemplazo por mapa o lugar y evoluciones a su nivel en los salvajes |  |
+| `--bdsp-probe` | Extracción 1.3.0 de Diamante Brillante o Perla Reluciente, carpeta nueva y parte (`cells`, `extras`, `digging`, `items`, `options`, `teams`, `mod`, `profiles` o `analysis`; son independientes) |  |
 | `--bdsp-ui-probe` | La misma extracción y carpeta nueva |  |
 | `--nds-sister-only` | — | sí |
 | `--nds-stack-probe` | ROM DS limpia y perfil oficial (`OF-xx`): tras cada operación, ninguna tabla vuelve a la original |  |
@@ -698,6 +709,7 @@ Necesitan extracciones, ROMs o carpetas de salida. Los argumentos concretos (ent
 | `--xy-recipe-probe` | exactamente 5 | `<salida> <extracciones> <proyecto> <receta.json> <cantidad>`: Batch real de X/Y (rebuild) y reextracción de cada ROM; comprueba contrato, Player Level Caps sincronizado, mentas, iconos, Persistent Items, recordador, clases originales y curva. Salidas nuevas; el proyecto solo se lee. |
 | `--xy-rom-check` | exactamente 4 | `<rom.3ds> <extracción nueva> <proyecto> <receta.json>`: reextrae una ROM del Batch y aplica las mismas comprobaciones que `--xy-recipe-probe`. |
 | `--trainer-dump` | exactamente 2 |  |
+| `--place-names` | <ROM DS o extracción de Espada/Escudo o BDSP> | Nombres de lugar de salvajes, objetos del mapa y tiendas; `PLACE_NAMES_ALL=1` los muestra todos. Solo lee |
 | `--xy-integration-probe` | 2 o más | `inspect` o `preview` sobre un proyecto X/Y, u `order`/`apply` con pasos `caps`, `caps-update`, `caps-remove`, `mints`, `icons`, `pi`, `mega`, `mega-remove`: `order` aplica, deshace en orden inverso y compara todos los bytes; `apply` conserva el resultado. Solo copias aisladas. |
 | `--template-load-probe` | exactamente 3 |  |
 | `--read-field6` | 1 o más |  |

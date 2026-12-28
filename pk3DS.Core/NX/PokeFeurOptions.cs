@@ -35,19 +35,19 @@ public sealed record PokeFeurOptions
     public bool KeepFishingChain {get;init;}=true;
     public bool Enabled=>Randomizer||Caps||ExpRuntime||!ExpShare||Features.Count>0;
     public static readonly IReadOnlyList<PokeFeurFeatureInfo> Catalog=Array.AsReadOnly(new[]{
-        new PokeFeurFeatureInfo(PokeFeurFeature.Underworld,"underworld","Underworld · experimental","Activa un parche adicional del módulo original. El contrato disponible no documenta con suficiente precisión su efecto jugable: dejar desmarcado hasta investigarlo. No es necesario para los combates sorpresa."),
-        new PokeFeurFeatureInfo(PokeFeurFeature.OverworldShiny,"overworld_shiny","Shinies visibles","Representación de shinies y auras; bonificación configurable, sin cuadro de mensaje."),
-        new PokeFeurFeatureInfo(PokeFeurFeature.Camera,"camera_tweaks","Ajustes de cámara","Ajustes de la cámara del runtime con sus valores predeterminados."),
-        new PokeFeurFeatureInfo(PokeFeurFeature.UncapLevel,"uncap_level","Retirar límite de nivel del Área Silvestre","No es el level cap de EXP. Permite configurar el parche propio del Área Silvestre."),
-        new PokeFeurFeatureInfo(PokeFeurFeature.FreeCamera,"freecam","Cámara libre","Control de cámara libre del runtime; probar controles dentro del juego."),
-        new PokeFeurFeatureInfo(PokeFeurFeature.Glimwood,"glimwood_overworld","Encuentros visibles en Bosque Lumirinto","Límite de spawns configurable de 1 a 20."),
-        new PokeFeurFeatureInfo(PokeFeurFeature.Synchronization,"synchro_mode","Sincronización de naturaleza","Parche de sincronización de naturaleza de los encuentros. No controla el movimiento del Pokémon. Su efecto concreto debe validarse dentro del juego."),
-        new PokeFeurFeatureInfo(PokeFeurFeature.Following,"extended_following","Pokémon acompañante ampliado","Amplía la función de Pokémon que te sigue por el escenario. Su alcance y controles dependen del módulo integrado; requiere validación jugable."),
-        new PokeFeurFeatureInfo(PokeFeurFeature.Fishing,"fishing_tweaks","Mejoras de pesca","Permite conservar la cadena después de un encuentro brillante."),
+        new PokeFeurFeatureInfo(PokeFeurFeature.Underworld,"underworld","Mundo inferior · experimental","Cambio adicional cuyo efecto en la partida no se conoce todavía. Déjalo desactivado salvo que quieras probarlo. No hace falta para los combates sorpresa."),
+        new PokeFeurFeatureInfo(PokeFeurFeature.OverworldShiny,"overworld_shiny","Shinies visibles","Los Pokémon shiny se ven con su color en el campo antes de combatir. Puedes aumentar la probabilidad de que aparezcan."),
+        new PokeFeurFeatureInfo(PokeFeurFeature.Camera,"camera_tweaks","Ajustes de cámara","Cambia el comportamiento de la cámara durante la partida, con sus valores predeterminados."),
+        new PokeFeurFeatureInfo(PokeFeurFeature.UncapLevel,"uncap_level","Retirar límite de nivel del Área Silvestre","Retira el límite de nivel propio del Área Silvestre, en parte o por completo. No cambia los level caps de experiencia."),
+        new PokeFeurFeatureInfo(PokeFeurFeature.FreeCamera,"freecam","Cámara libre","Permite mover la cámara libremente por el escenario durante la partida."),
+        new PokeFeurFeatureInfo(PokeFeurFeature.Glimwood,"glimwood_overworld","Encuentros visibles en Bosque Lumirinto","Los Pokémon del Bosque Lumirinto se ven en el campo. Elige cuántos pueden aparecer a la vez."),
+        new PokeFeurFeatureInfo(PokeFeurFeature.Synchronization,"synchro_mode","Sincronización de naturaleza","Cambia cómo se sincroniza la naturaleza de los Pokémon salvajes. No afecta a cómo se mueven."),
+        new PokeFeurFeatureInfo(PokeFeurFeature.Following,"extended_following","Pokémon acompañante ampliado","Amplía la función del Pokémon que te sigue por el escenario."),
+        new PokeFeurFeatureInfo(PokeFeurFeature.Fishing,"fishing_tweaks","Mejoras de pesca","La cadena de pesca puede continuar después de encontrar un Pokémon con aura brillante."),
         new PokeFeurFeatureInfo(PokeFeurFeature.DexAnimations,"dex_animations","Animaciones de Pokédex","Requiere script AMX y registro generado desde tu extracción.","bin/script/amx/dex_animations.amx"),
-        new PokeFeurFeatureInfo(PokeFeurFeature.EarlyBike,"early_bike","Bicicleta temprana","Requiere script AMX y registro generado desde tu extracción.","bin/script/amx/early_bike.amx"),
-        new PokeFeurFeatureInfo(PokeFeurFeature.PcMenu,"runtime_pc","Opciones del mod en el PC del juego","Añade al PC de los Centros Pokémon un menú para consultar y cambiar opciones como repartir EXP y el multiplicador de experiencia durante la partida. Modifica el registro de scripts.","bin/script/amx/randomizer_pc_menu.amx"),
-        new PokeFeurFeatureInfo(PokeFeurFeature.RuntimeStatus,"runtime_status","Mostrar estado del mod en el juego","Activa la información de estado del randomizador dentro del juego. Es una ayuda de diagnóstico; no randomiza encuentros ni cambia la EXP por sí sola.")});
+        new PokeFeurFeatureInfo(PokeFeurFeature.EarlyBike,"early_bike","Bicicleta temprana","Permite tener la bicicleta antes de lo normal.","bin/script/amx/early_bike.amx"),
+        new PokeFeurFeatureInfo(PokeFeurFeature.PcMenu,"runtime_pc","Opciones del mod en el PC del juego","Añade al PC de los Centros Pokémon un menú para cambiar durante la partida opciones como el Repartir Experiencia y el multiplicador de experiencia.","bin/script/amx/randomizer_pc_menu.amx"),
+        new PokeFeurFeatureInfo(PokeFeurFeature.RuntimeStatus,"runtime_status","Mostrar estado del mod en el juego","Muestra en el juego qué opciones del mod están activas. Sirve para comprobar la instalación; por sí sola no cambia nada.")});
     // Preserve the serialized enum ID and TOML section, but quarantine the confirmed slowdown trigger.
     public static bool IsFeatureAvailable(PokeFeurFeature feature)=>feature!=PokeFeurFeature.DexAnimations;
     public static IReadOnlyList<PokeFeurFeatureInfo> AvailableCatalog {get;}=Array.AsReadOnly(Catalog.Where(f=>IsFeatureAvailable(f.Feature)).ToArray());

@@ -40,6 +40,12 @@ internal sealed class WildTemplateV1
     /// <summary>Gen7 Progressive (P2.4): the drawn form must also fit the BST range of the level; absent = off (earlier behaviour).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public bool? FormBST { get; set; }
+    /// <summary>No species before the level of its evolution; absent = off.</summary>
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public bool? NoEarlyEvolutions { get; set; }
+    /// <summary>1: each species has one replacement in the whole map; absent = by slot.</summary>
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public int? ReplacementArea { get; set; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public bool? SkipInaccessible { get; set; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -115,6 +121,8 @@ public sealed partial class GameEncounterService
             ["UniquePerTable"]=candidate.UniquePerTable.GetValueOrDefault()?1:0,
             ["RelaxBST"]=candidate.RelaxBST.GetValueOrDefault()?1:0,
             ["FormBST"]=candidate.FormBST.GetValueOrDefault()?1:0,
+            ["NoEarly"]=candidate.NoEarlyEvolutions.GetValueOrDefault()?1:0,
+            ["WildArea"]=candidate.ReplacementArea.GetValueOrDefault(),
             ["SkipInaccessible"]=candidate.SkipInaccessible.GetValueOrDefault()?1:0,
             ["PreservePlaceholders"]=candidate.PreservePlaceholders.GetValueOrDefault()?1:0,
             ["SimilarBST"]=candidate.SimilarBST?1:0,
@@ -164,6 +172,8 @@ public sealed partial class GameEncounterService
         template.UniquePerTable=On("UniquePerTable");
         template.RelaxBST=On("RelaxBST");
         template.FormBST=On("FormBST")?true:null;
+        template.NoEarlyEvolutions=On("NoEarly")?true:null;
+        template.ReplacementArea=Value("WildArea",0) is >0 and var area?area:null;
         template.SkipInaccessible=On("SkipInaccessible");
         template.PreservePlaceholders=On("PreservePlaceholders");
         template.SimilarBST=On("SimilarBST");
@@ -247,6 +257,8 @@ public sealed partial class GameEncounterService
         string claimed=NormalizeGame(t.Game);
         if(claimed is not ("" or "ANY") && claimed!=NormalizeGame(game))
             throw new InvalidDataException($"El template Wild corresponde a {t.Game}, no a {game}.");
+        if(t.ReplacementArea is <0 or >1)
+            throw new InvalidDataException("ReplacementArea debe ser 0 o 1.");
         if(t.SlotRandomizationOption is <0 or >3)
             throw new InvalidDataException("SlotRandomizationOption debe estar entre 0 y 3.");
         if(t.LevelAmplifier is <0.10m or >3.00m)

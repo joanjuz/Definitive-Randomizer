@@ -30,8 +30,8 @@ internal sealed class ShinyRateView : UserControl
             FontSize=23,FontWeight=FontWeights.SemiBold,Foreground=(Brush)FindResource("TextMain")});
         stack.Children.Add(new TextBlock
         {
-            Text="Modificar los rerolls PID no cambia la determinación shiny del juego. " +
-                "Se aplica el patrón ARM y la tabla de instrucciones originales de pk3DS.",
+            Text="Cada reroll es un intento más de que el Pokémon salga shiny. " +
+                "No cambia cómo decide el juego si un Pokémon es shiny.",
             TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,7,0,16)
         });
         var card=new Border{Background=(Brush)FindResource("Panel"),
@@ -45,7 +45,7 @@ internal sealed class ShinyRateView : UserControl
             HorizontalAlignment=System.Windows.HorizontalAlignment.Left,MinHeight=36};
         _rerolls.TextChanged+=(_,_)=>Invalidate();
         panel.Children.Add(_rerolls);
-        _everything=new CheckBox{Content="Everything Shiny (parche universal)",
+        _everything=new CheckBox{Content="Everything Shiny · todos los Pokémon son shiny",
             IsChecked=savedOptions?.Everything??current.AlwaysShiny,IsEnabled=current.AlwaysShinyOffset.HasValue,
             Margin=new Thickness(0,14,0,11)};
         _everything.Checked+=(_,_)=>Invalidate();_everything.Unchecked+=(_,_)=>Invalidate();
@@ -53,7 +53,7 @@ internal sealed class ShinyRateView : UserControl
         panel.Children.Add(new TextBlock
         {
             Text=current.AlwaysShinyOffset.HasValue?
-                "Firma Everything Shiny compatible.":"Esta ROM no presenta una firma compatible para Everything Shiny.",
+                "Everything Shiny es compatible con esta ROM.":"Everything Shiny no es compatible con esta ROM.",
             TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft")
         });
         var options=new WrapPanel{Margin=new Thickness(0,14,0,8)};

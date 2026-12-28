@@ -10,6 +10,8 @@ namespace pk3DS.Core.NDS;
 
 public enum NdsTrainerMoveMode { Keep, LevelUp, Better, Random, Metronome }
 public enum NdsTrainerItemMode { Keep, Random, Smart, None }
+/// <summary>Whose battles can become double ones; the chance is drawn among these.</summary>
+public enum NdsDoubleTrainers { All, Bosses, Important, Normal }
 
 /// <summary>
 /// Level cap of one trainer, as the 3DS "Level Caps" table: <paramref name="Level"/> 0 keeps the team as it is (the Ace sets the
@@ -80,6 +82,8 @@ public sealed record NdsTrainerOptions(uint Seed)
     public bool MaxAi { get; init; }
     /// <summary>Percentage of single battles turned into double battles (UPR-ZX double battle mode at 100).</summary>
     public int DoubleChance { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault), JsonConverter(typeof(JsonStringEnumConverter<NdsDoubleTrainers>))] public NdsDoubleTrainers DoubleFor { get; init; }
+    internal bool Doubles(string kind) => DoubleFor switch { NdsDoubleTrainers.Bosses => kind.StartsWith("Jefes", StringComparison.Ordinal), NdsDoubleTrainers.Important => kind != "Normal", NdsDoubleTrainers.Normal => kind == "Normal", _ => true };
     /// <summary>Trainer names are shuffled among the trainers (UPR-ZX random names, with the game's own names instead of an external list).</summary>
     public bool ShuffleNames { get; init; }
     /// <summary>Trainer class names are shuffled among the classes.</summary>
@@ -110,11 +114,16 @@ public sealed record NdsTrainerOptions(uint Seed)
     /// <summary>«Progressive Move Power» of the 3DS games: moves stay within the power allowed at the level of the Pokémon (empty = off).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange>? MovePower { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool GuaranteeOffensive { get; init; }
+    /// <summary>A Pokémon whose level, after the caps, is too low for its evolution becomes the one before it, except from <see cref="KeepEvolvedLevel"/> on (0 = off), where final evolutions are forced.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoEarlyEvolutions { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int KeepEvolvedLevel { get; init; }
+    /// <summary>From this level on (0 = off), the first species of a line of three becomes the second.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int MiddleStageLevel { get; init; }
     public IReadOnlySet<int>? Scope { get; init; }
     internal bool InScope(int id) => Scope is null || Scope.Contains(id);
     public bool ChangesAnything => MinTeamSize > 0 || Moves != NdsTrainerMoveMode.Keep || Items != NdsTrainerItemMode.Keep || MaxIvs || MaxAi || DoubleChance > 0
         || ShuffleNames || ShuffleClassNames || LevelCaps.Count > 0 || MoveRules.Count > 0 || MaxTeamSize < 6 || SixForImportant || RandomAbilities
-        || ExtraNormal > 0 || ExtraImportant > 0 || ExtraBoss > 0 || MovePower is { Count: > 0 } || HighPowerLevel > 0 || BetterMovesets || SmartItems || ScaleBetweenCaps && StoryScaling;
+        || ExtraNormal > 0 || ExtraImportant > 0 || ExtraBoss > 0 || MovePower is { Count: > 0 } || NoEarlyEvolutions || MiddleStageLevel > 0 || HighPowerLevel > 0 || BetterMovesets || SmartItems || ScaleBetweenCaps && StoryScaling;
 }
 
 /// <summary>
@@ -307,14 +316,14 @@ public static partial class NdsTrainerTools
         List<Gen5Change> changes, string storyKey) => Run(OutsideLayout, trainers, headers, teams, Tables.Of(source, read), options, gen4Partners: false, changes, storyKey);
 
     private sealed record Tables(NdsDataSource Source, IReadOnlyDictionary<int, Dictionary<string, int>> Pokemon, IReadOnlyDictionary<int, Dictionary<string, int>> Learnsets,
-        IReadOnlyDictionary<int, Dictionary<string, int>> Moves, IReadOnlyDictionary<int, Dictionary<string, int>> Machines, IReadOnlySet<int> Evolves)
+        IReadOnlyDictionary<int, Dictionary<string, int>> Moves, IReadOnlyDictionary<int, Dictionary<string, int>> Machines, IReadOnlySet<int> Evolves, Func<uint, NdsStages> Stages)
     {
         public static Tables Of(NdsDataSource source, Func<NdsSection, IReadOnlyList<NdsCell>> read)
         {
             IReadOnlyDictionary<int, Dictionary<string, int>> T(NdsSection s) => read(s).GroupBy(c => c.Entry).ToDictionary(g => g.Key, g => g.ToDictionary(c => c.Local, c => c.Value));
             // Species with at least one evolution (Eviolite).
             var evolves = read(NdsSection.Evolutions).Where(c => c.Local.EndsWith(".Species", StringComparison.Ordinal) && c.Value > 0 && c.Value != c.Entry).Select(c => c.Entry).ToHashSet();
-            return new(source, T(NdsSection.Pokemon), T(NdsSection.Learnsets), T(NdsSection.Moves), T(NdsSection.Machines), evolves);
+            return new(source, T(NdsSection.Pokemon), T(NdsSection.Learnsets), T(NdsSection.Moves), T(NdsSection.Machines), evolves, seed => new(read(NdsSection.Evolutions), seed));
         }
         public int Bst(int species) => Pokemon.TryGetValue(species, out var p) ? Enumerable.Range(0, 6).Sum(i => p["Stat" + i]) : 0;
         public int[] Types(int species) => Pokemon.TryGetValue(species, out var p) ? [p["Type1"], p["Type2"]] : [];
@@ -346,6 +355,7 @@ public static partial class NdsTrainerTools
         int Ace(Gen5Trainer t) => t.Team.Count == 0 ? 0 : t.Team.Max(p => p.Level);
         var caps = options.LevelCaps.Where(c => trainers.Any(t => t.Id == c.TrainerId)).ToDictionary(c => c.TrainerId);
         var moveRules = options.MoveRules.ToDictionary(r => r.TrainerId);
+        var evolution = options.NoEarlyEvolutions || options.MiddleStageLevel > 0 ? tables.Stages(options.Seed) : null;
         // Each cap is a stage of the story: the trainer's Ace level before the caps, and the level the stage is capped to.
         var stages = caps.Values.Select(c => (OriginalAce: Ace(trainers.First(t => t.Id == c.TrainerId)), Cap: c.Level > 0 ? c.Level : Ace(trainers.First(t => t.Id == c.TrainerId))))
             .Where(s => s.OriginalAce > 0).OrderBy(s => s.OriginalAce).ThenBy(s => s.Cap).ToArray();
@@ -366,7 +376,7 @@ public static partial class NdsTrainerTools
                 continue;
             byte[] header = headers.Files[trainer.Id];
             // Same location text as the species randomizer, so one trainer's changes read together in the log.
-            string name = $"Entrenador {trainer.Id} · {trainer.ClassName} {trainer.Name}".TrimEnd();
+            string name = $"Entrenador {trainer.Id} · {trainer.Label}".TrimEnd();
             int flags = header[0], count = header[3];
             if (count == 0)
                 continue;
@@ -379,17 +389,17 @@ public static partial class NdsTrainerTools
             // between the caps around them, keeping the differences within the team.
             int ace = team.Max(m => m.Level), target = ace;
             bool exact = false;
-            if (caps.TryGetValue(trainer.Id, out var cap))
+            if (caps.TryGetValue(trainer.Id, out var cap) || caps.TryGetValue(trainer.Owner, out cap))
             {
                 if (cap.Level > 0) { target = cap.Level; exact = true; }
                 // As USUM: an "Ace" (0) row follows the story chronology when it is on.
-                else if (story?.Target(trainer.Id, ConfiguredCap, id => originalAce.TryGetValue(id, out int a) && a > 0 ? a : null, options.CapGap) is int storyAce)
+                else if (story?.Target(trainer.Owner, ConfiguredCap, id => originalAce.TryGetValue(id, out int a) && a > 0 ? a : null, options.CapGap) is int storyAce)
                     target = storyAce;
             }
             else if (story is not null)
             {
                 // Postgame and trainers the chronology does not place keep their level.
-                if (story.Target(trainer.Id, ConfiguredCap, id => originalAce.TryGetValue(id, out int a) && a > 0 ? a : null, options.CapGap) is int storyTarget)
+                if (story.Target(trainer.Owner, ConfiguredCap, id => originalAce.TryGetValue(id, out int a) && a > 0 ? a : null, options.CapGap) is int storyTarget)
                     target = storyTarget;
             }
             else if (options.ScaleBetweenCaps && stages.Length > 0)
@@ -447,6 +457,22 @@ public static partial class NdsTrainerTools
                 }
             if (team.Count > Math.Max(1, options.MaxTeamSize))
                 team = team.Take(Math.Max(1, options.MaxTeamSize)).ToList();
+            if (evolution is not null)
+                for (int i = 0; i < team.Count; i++)
+                {
+                    var m = team[i];
+                    int species = m.Species;
+                    if (options.NoEarlyEvolutions && (options.KeepEvolvedLevel == 0 || m.Level < options.KeepEvolvedLevel))
+                        species = evolution.NotBefore(species, m.Level);
+                    if (options.MiddleStageLevel > 0 && m.Level >= options.MiddleStageLevel)
+                        species = evolution.Middle(species);
+                    if (species == m.Species)
+                        continue;
+                    changes.Add(new Gen5Change($"{name} · Pokémon {i + 1} · nivel {m.Level}", "Especie", m.Species, species));
+                    m.Species = species;
+                    if ((flags & 1) != 0)
+                        m.Moves = LevelUpMoves(tables, species, m.Level);
+                }
             if (options.RandomAbilities && layout.Gen5)
                 for (int i = 0; i < team.Count; i++)
                 {
@@ -457,8 +483,8 @@ public static partial class NdsTrainerTools
 
             // Double battles (UPR-ZX doubleBattleMode): single battles only, at least two Pokémon.
             int battle = header[layout.BattleOffset];
-            if (options.DoubleChance > 0 && battle == 0 && !(gen4Partners && Gen4PartnerTrainers.Contains(trainer.Id))
-                && team.Max(m => m.Level) >= DoublesMinLevel && Pick($"double/{trainer.Id}", 100) < options.DoubleChance)
+            if (options.DoubleChance > 0 && options.Doubles(kind) && battle == 0 && !(gen4Partners && Gen4PartnerTrainers.Contains(trainer.Id))
+                && team.Max(m => m.Level) >= DoublesMinLevel && Pick($"double/{trainer.Owner}", 100) < options.DoubleChance)
             {
                 if (team.Count == 1)
                 {
@@ -478,7 +504,7 @@ public static partial class NdsTrainerTools
 
             // A trainer with a move rule gets improved movesets whatever the general mode is (3DS Trainer Move Rules); so do the
             // groups chosen for "Movimientos mejorados", except in Metronome mode.
-            bool ruled = moveRules.TryGetValue(trainer.Id, out var moveRule);
+            bool ruled = moveRules.TryGetValue(trainer.Id, out var moveRule) || moveRules.TryGetValue(trainer.Owner, out moveRule);
             bool better = ruled || options.BetterMovesets && options.BetterFor.Has(kind) && options.Moves != NdsTrainerMoveMode.Metronome;
             var moveMode = better ? NdsTrainerMoveMode.Better : options.Moves;
             int? strongTolerance = options.StrongestStat && options.StrongStatFor.Has(kind) ? options.StrongStatTolerance : null;
@@ -817,11 +843,11 @@ public static partial class NdsTrainerTools
         {
             if (Find(data.OriginalArm9(), fix) >= 0)
                 return false; // already patched by an earlier operation
-            throw new InvalidDataException("No se encontró en el ARM9 el código de combates dobles de UPR-ZX.");
+            throw new InvalidDataException("No se encontró en el programa del juego el código de los combates dobles.");
         }
         int[] at = prefixes.Select(At).ToArray();
         if (at.Any(i => i < 0))
-            throw new InvalidDataException("No se encontró en el ARM9 el código de combates dobles de UPR-ZX.");
+            throw new InvalidDataException("No se encontró en el programa del juego el código de los combates dobles.");
         code[fixAt] = 0xE0;
         BinaryPrimitives.WriteUInt16LittleEndian(code.AsSpan(at[0]), 0xBD08);
         code[at[1]] = 2;
@@ -850,11 +876,11 @@ public static partial class NdsTrainerTools
         {
             if (Find(data.OriginalFieldOverlay(), textBox) >= 0)
                 return false; // already patched by an earlier operation
-            throw new InvalidDataException("No se encontró en el overlay de campo el código de combates dobles de UPR-ZX.");
+            throw new InvalidDataException("No se encontró en el programa del juego el código de los combates dobles.");
         }
         int limitAt = Find(overlay, limit), pointerAt = Find(overlay, pointer);
         if (limitAt < 0 || pointerAt < 0)
-            throw new InvalidDataException("No se encontró en el overlay de campo el código de combates dobles de UPR-ZX.");
+            throw new InvalidDataException("No se encontró en el programa del juego el código de los combates dobles.");
         // Text boxes of the first trainer of a pair use the single-trainer values.
         int o = box + 8;
         overlay[o - 2] = 0;

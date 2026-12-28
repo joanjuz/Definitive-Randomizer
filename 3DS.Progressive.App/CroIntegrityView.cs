@@ -28,7 +28,7 @@ internal sealed class CroIntegrityView : UserControl
         var top=new StackPanel();DockPanel.SetDock(top,Dock.Top);root.Children.Add(top);
         top.Children.Add(new TextBlock{Text="Reconstruir CRO / CRR",FontSize=23,Foreground=(Brush)FindResource("TextMain")});
         top.Children.Add(new TextBlock{Text="Recalcula los hashes de los CRO de RomFS y muestra los archivos afectados antes de guardar. "+
-            "La tabla CRR es opcional; el comportamiento predeterminado coincide con pk3DS vanilla. "+
+            "Actualizar la tabla CRR es opcional. "+
             "Esta operación no firma archivos ni cambia la configuración de la consola.",TextWrapping=TextWrapping.Wrap,
             Margin=new Thickness(0,8,0,12),Foreground=(Brush)FindResource("TextSoft")});
         _crr=new CheckBox{Content="Actualizar también la tabla de hashes de static.crr",IsChecked=false,Margin=new Thickness(0,0,0,12)};

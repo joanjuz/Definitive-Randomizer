@@ -50,6 +50,11 @@ public sealed record NdsDataOptions(uint Seed)
     /// <summary>Level-up moves: the first four at level 1; levels spread evenly from 1 up to this level (0 keeps the levels).</summary>
     public bool StartWithFour { get; init; }
     public int SpreadLevelsTo { get; init; }
+    /// <summary>
+    /// Random level-up lists shorter than this grow to it (3DS "Expandir cantidad de movimientos"; 0 = off). Only the BDSP engine does it: the DS
+    /// games store lists of a fixed size, and their Level Up view writes the longer lists itself.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int LearnExpandTo { get; init; }
     /// <summary>Trade evolutions (with or without item, and Karrablast/Shelmet) become level 37.</summary>
     public bool RemoveTradeEvolutions { get; init; }
     /// <summary>Each evolution leads to a species of similar base stat total.</summary>
@@ -133,6 +138,15 @@ public sealed record NdsDataOptions(uint Seed)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int StaticMaxBst { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TradeItems { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TradeIvs { get; init; }
+    // ---- Brilliant Diamond and Shining Pearl only ----
+    /// <summary>Prices between these two percentages of what they are now, in money and, if asked, in Battle Points.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ItemPriceLow { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ItemPriceHigh { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ItemPoints { get; init; }
+    /// <summary>What Pickup finds; how likely each place is stays as it is.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public Gen5ItemMode PickupItems { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PickupNoBad { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PickupNoLuckyEgg { get; init; }
     public IReadOnlySet<int>? Scope { get; init; }
     internal bool InScope(int entry) => Scope is null || Scope.Contains(entry);
     internal bool LimitsEvolutions => EvolutionSameType || EvolutionThreeStages || EvolutionForceChange || EvolutionForceGrowth || EvolutionNoConvergence;

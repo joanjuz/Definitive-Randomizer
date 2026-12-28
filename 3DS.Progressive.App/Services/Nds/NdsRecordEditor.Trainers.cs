@@ -41,7 +41,8 @@ internal sealed partial class NdsRecordEditor
         if (!UsesTrainerLayout || !change.Location.StartsWith(prefix,StringComparison.Ordinal) || !change.Field.StartsWith("Pokémon ",StringComparison.Ordinal)) return null;
         string idText=change.Location[prefix.Length..].Split(' ')[0];
         if (!int.TryParse(idText,out int id)) return null;
-        var trainer=TrainerStates(id).Current;
+        // A team that the operation adds is not there yet.
+        if (CurrentTrainers().FirstOrDefault(t=>t.Id==id) is not {} trainer) return null;
         if (change.Field.Contains("· Movimiento ",StringComparison.Ordinal) && !trainer.HasMoves) return "Por nivel (no almacenado)";
         if (change.Field.EndsWith("· Objeto equipado",StringComparison.Ordinal) && !trainer.HasItems) return "Sin objeto (formato del juego)";
         return null;
@@ -50,8 +51,14 @@ internal sealed partial class NdsRecordEditor
     internal (Gen5Trainer Original, Gen5Trainer Current) TrainerStates(int id)
     {
         _originalTrainers ??= _project.OriginalTrainers();
+        var current = CurrentTrainers().Single(t => t.Id == id);
+        // One more team of a trainer starts from the first one.
+        return (_originalTrainers.FirstOrDefault(t => t.Id == id) ?? _originalTrainers.Single(t => t.Id == current.Owner), current);
+    }
+    private IReadOnlyList<Gen5Trainer> CurrentTrainers()
+    {
         if (_trainerRevision != _project.Revision) { _currentTrainers = _project.Trainers(); _trainerRevision = _project.Revision; }
-        return (_originalTrainers.Single(t => t.Id == id), _currentTrainers!.Single(t => t.Id == id));
+        return _currentTrainers!;
     }
 
     internal string TeamMemberDescription(Gen5Trainer trainer, int slot)

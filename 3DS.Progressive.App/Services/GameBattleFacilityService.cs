@@ -25,7 +25,7 @@ public sealed class GameBattleFacilityService : ArchiveProjectEditor
     }
     public override string Title=>Config.Generation==6?(_alternate?"Super Maison · Gen6":"Battle Maison · Gen6"):(_alternate?"Battle Royal · Gen7":"Battle Tree · Gen7");
     public override IReadOnlyList<EditorGroup> RandomOptions=>[];
-    protected override Dictionary<string,int> Randomize(int id,IReadOnlyDictionary<string,int> options,Dictionary<string,byte[][]> records,Random random)=>throw new NotSupportedException("El editor original de instalaciones no tiene randomizador.");
+    protected override Dictionary<string,int> Randomize(int id,IReadOnlyDictionary<string,int> options,Dictionary<string,byte[][]> records,Random random)=>throw new NotSupportedException("Las instalaciones de combate no tienen randomizador.");
     protected override IReadOnlyList<EditorGroup> ReadRecord(int id,Dictionary<string,byte[][]> records)
     {
         if(id<0||id>=_trainerCount+_pokemonCount)throw new ArgumentOutOfRangeException(nameof(id));

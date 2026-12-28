@@ -31,11 +31,12 @@ internal sealed class SwordPokeFeurWindow:Window
     private void CloseEditor(){if(EmbeddedClose is not null)EmbeddedClose();else Close();}
     internal FrameworkElement TakePage(){var page=(FrameworkElement)Content;void ClearCancel(DependencyObject node){if(node is Button b)b.IsCancel=false;foreach(var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())ClearCancel(child);}ClearCancel(page);Content=null;return page;}
     // No submenu: the workspace sidebar chooses the section (0 runtime encounters, 1 level caps and EXP, 2 tools).
-    private static readonly string[] SectionTitles={"Encuentros del runtime","Level caps y EXP","Mecánicas y herramientas"};
+    private static readonly string[] SectionTitles={"Encuentros del runtime","Level caps y EXP","Mecánicas"};
     private readonly TextBlock _sectionTitle=new(){FontSize=22,TextWrapping=TextWrapping.Wrap};
     private PokeFeurOptions? _synced;
     internal void SelectTab(int index)
     {
+        if(index==2)ShowMechanic(null);
         _tabs.SelectedIndex=index;_sectionTitle.Text=_game+" · "+SectionTitles[Math.Clamp(index,0,SectionTitles.Length-1)];
         // Another page (encounters) may have changed the shared runtime configuration: show it, unless a preview is pending here.
         if(!_busy&&_pending is null&&!ReferenceEquals(_synced,_project.PokeFeurCurrent)){_synced=_project.PokeFeurCurrent;SetOptions(_synced??new PokeFeurOptions());}
@@ -47,9 +48,9 @@ internal sealed class SwordPokeFeurWindow:Window
     private bool _busy;
     private readonly TabControl _tabs=new();
     private readonly TextBox _packagePath=new(){IsReadOnly=true},_seed=new(){IsReadOnly=true},_visiblePool=new(),_battlePool=new(),_multiplier=new(),_shiny=new(),_spawns=new();
-    private readonly CheckBox _random=new(){Content="Activar randomizador de encuentros del runtime"},_caps=new(){Content="Activar level caps de EXP"},_autoCaps=new(){Content="Derivar los 9 caps de los jefes de esta sesión"},_exp=new(){Content="Modificar ganancia de EXP"},_share=new(){Content="Repartir Exp. activado"},_fully=new(){Content="Retirar completamente el límite del Área Silvestre"},_chain=new(){Content="Conservar cadena de pesca después de un brillante"};
+    private readonly CheckBox _random=new(){Content="Activar randomizador de encuentros del runtime"},_caps=new(){Content="Activar level caps de EXP"},_autoCaps=new(){Content="Derivar los 9 caps de los jefes de esta sesión"},_exp=new(){Content="Modificar ganancia de EXP"},_share=new(){Content="Repartir Exp. activado"},_fully=new(){Content="Retirar el límite por completo"},_chain=new(){Content="Conservar la cadena después de un Pokémon con aura brillante"};
     internal void UseTrainerCaps(){_caps.IsChecked=true;_autoCaps.IsChecked=true;_capMode.SelectedIndex=0;}
-    private readonly ComboBox _visible=new(){IsEditable=false,ItemsSource=new[]{"Vanilla · conservar modelos","Random · sorteo","Zone · por zona","Global · global","Descubrimiento · vanilla hasta revelar","Descubrimiento · señuelo aleatorio"}},_battle=new(){IsEditable=false,ItemsSource=new[]{"Vanilla","Random · sorteo","Zone · por zona","Global · global"}},_capMode=new(){IsEditable=false,ItemsSource=new[]{"Por medallas · gimnasios y Liga","Comparar receptor y derrotado"}};
+    private readonly ComboBox _visible=new(){IsEditable=false,ItemsSource=new[]{"Original · conservar modelos","Aleatorio en cada encuentro","Aleatorio por zona","Aleatorio global","Descubrimiento · original hasta revelar","Descubrimiento · señuelo aleatorio"}},_battle=new(){IsEditable=false,ItemsSource=new[]{"Original","Aleatorio en cada encuentro","Aleatorio por zona","Aleatorio global"}},_capMode=new(){IsEditable=false,ItemsSource=new[]{"Por medallas · gimnasios y Liga","Comparar receptor y derrotado"}};
     private readonly Dictionary<PokeFeurFeature,CheckBox> _features=new();
     private readonly DataGrid _capGrid=new(){AutoGenerateColumns=false,CanUserAddRows=false,CanUserDeleteRows=false,EnableRowVirtualization=true,FrozenColumnCount=1};
     private readonly List<PokeFeurCapRow> _rows=Enumerable.Range(0,9).Select(i=>new PokeFeurCapRow{Stage=i<8?$"{i} medallas · Gimnasio {i+1}":"8 medallas · Campeón"}).ToList();
@@ -62,18 +63,17 @@ internal sealed class SwordPokeFeurWindow:Window
         SetResourceReference(BackgroundProperty,"Bg");SetResourceReference(ForegroundProperty,"TextMain");NameScope.SetNameScope(this,new NameScope());
         var root=new Grid{Margin=new Thickness(16)};Content=root;root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});root.RowDefinitions.Add(new(){Height=GridLength.Auto});root.RowDefinitions.Add(new(){Height=GridLength.Auto});
         var header=new StackPanel();root.Children.Add(header);_sectionTitle.Text=game+" · encuentros, level caps y herramientas";header.Children.Add(_sectionTitle);
-        header.Children.Add(new TextBlock{Text=(game=="Escudo"?"Escudo: validaciones automáticas; combate sorpresa, captura, menús y herramientas pendientes de prueba jugable. ":"Combate sorpresa, captura y menús validados por el usuario en Espada. Level caps y demás funciones: pendientes de prueba jugable. ")+"Previsualizar o añadir no escribe en la extracción ni en la SD.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,10)});
+        header.Children.Add(new TextBlock{Text=(game=="Escudo"?"Escudo: comprobado de forma automática; combate sorpresa, captura, menús y herramientas aún sin probar en el juego. ":"Combate sorpresa, captura y menús probados en el juego. Los level caps y las demás funciones aún no se han probado en el juego. ")+"Previsualizar o añadir no escribe en la extracción ni en la SD.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,10)});
         Grid.SetRow(_tabs,1);root.Children.Add(_tabs);var package=Tab("Runtime y recetas");Field(package,"Runtime integrado y verificado (GPL-3.0)",_packagePath,"PokePackagePath");
         package.Children.Add(new TextBlock{Text="El runtime y sus scripts están integrados en la aplicación: no necesitas descargar ni importar un paquete. Se verifica su integridad antes de usarlos. La configuración SD es compartida entre mods PokeFeur; cierra el juego antes de instalarla.",TextWrapping=TextWrapping.Wrap});
         Action(package,"Importar receta runtime…",LoadRecipe);Action(package,"Guardar receta runtime…",SaveRecipe);package.Children.Add(new TextBlock{Text="Las recetas contienen opciones, pools y caps; no contienen ROM, ejecutables ni rutas personales. No son un Global Template de 3DS.",TextWrapping=TextWrapping.Wrap});
         var enc=Tab("Encuentros");Check(enc,_random,"PokeRandomizer");Field(enc,"Semilla aleatoria",_seed,"PokeSeed");Action(enc,"Nueva semilla aleatoria",()=>{_seed.Text=SwitchSeed.New64().ToString(CultureInfo.InvariantCulture);Invalidate();});Field(enc,"Pokémon visible",_visible,"PokeVisibleMode");Field(enc,"Pokémon de combate",_battle,"PokeBattleMode");Field(enc,"Pool visible · IDs separados por comas; vacío = presentes",_visiblePool,"PokeVisiblePool");Field(enc,"Pool de combate · IDs separados por comas; vacío = presentes",_battlePool,"PokeBattlePool");
-        enc.Children.Add(new TextBlock{Text="Los pools usan especies base presentes en la extracción. Para combate sorpresa: visible Vanilla y combate Random. Descubrimiento guarda progreso en SD; no se reinicia automáticamente. Los modos distintos al validado requieren pruebas de alcance, captura y eventos.",TextWrapping=TextWrapping.Wrap});
+        enc.Children.Add(new TextBlock{Text="Los pools usan especies base presentes en la extracción. Para el combate sorpresa, elige «Original» como Pokémon visible y «Aleatorio en cada encuentro» como Pokémon de combate. Descubrimiento guarda progreso en SD; no se reinicia automáticamente. Los demás modos aún no se han probado en el juego.",TextWrapping=TextWrapping.Wrap});
         var exp=Tab("Level caps y EXP");Check(exp,_caps,"PokeCaps");Field(exp,"Modo de level cap",_capMode,"PokeCapMode");Check(exp,_autoCaps,"PokeAutoCaps");Action(exp,"Leer caps de jefes actuales",()=>_ = DeriveCapsAsync());
         exp.Children.Add(new TextBlock{Text="Nueve límites de 1 a 100: uno antes de cada gimnasio y otro para el Campeón. El modo automático toma el nivel máximo de cada equipo actual; si cambian después, hay que actualizar la vista previa.",TextWrapping=TextWrapping.Wrap});
         _capGrid.Columns.Add(new DataGridTextColumn{Header="Progreso",Binding=new Binding("Stage"),IsReadOnly=true,Width=new DataGridLength(2,DataGridLengthUnitType.Star)});_capGrid.Columns.Add(new DataGridTextColumn{Header="Level cap (1–100)",Binding=new Binding("Level"){UpdateSourceTrigger=UpdateSourceTrigger.PropertyChanged},Width=new DataGridLength(1,DataGridLengthUnitType.Star)});_capGrid.ItemsSource=_rows;_capGrid.MinHeight=180;_capGrid.MaxHeight=320;DarkGridTheme.Apply(_capGrid);AutomationProperties.SetName(_capGrid,"Nueve level caps por medallas");RegisterName("PokeCapGrid",_capGrid);exp.Children.Add(_capGrid);
         Check(exp,_exp,"PokeExpRuntime");Field(exp,"Multiplicador EXP (0,01–100)",_multiplier,"PokeExpMultiplier");Check(exp,_share,"PokeExpShare");
-        var tools=Tab("Herramientas");foreach(var feature in PokeFeurOptions.AvailableCatalog){var box=new CheckBox{Content=feature.Label,ToolTip=feature.Description,Margin=new Thickness(0,5,0,5)};_features.Add(feature.Feature,box);Check(tools,box,"PokeFeature"+feature.Feature);tools.Children.Add(new TextBlock{Text=feature.Description,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(22,0,0,3)});}
-        Field(tools,"Bonificación shiny (0–100)",_shiny,"PokeShinyBoost");Field(tools,"Spawns de Bosque Lumirinto (1–20)",_spawns,"PokeSpawns");Check(tools,_fully,"PokeFullyUncap");Check(tools,_chain,"PokeFishingChain");
+        BuildMechanics(Tab("Herramientas"));
         var preview=Tab("Vista previa");preview.Children.Add(_details);AutomationProperties.SetName(_details,"Configuración y recursos preparados, de solo lectura");RegisterName("PokeDetails",_details);
         var footer=new WrapPanel{Margin=new Thickness(0,10,0,6)};Grid.SetRow(footer,2);root.Children.Add(footer);foreach(var b in new[]{_prepare,_apply,_remove,_install,_close}){b.Margin=new Thickness(0,0,8,6);EditorPresentation.StyleAction(b,b==_apply?EditorPresentation.ActionRole.Primary:EditorPresentation.ActionRole.Secondary);footer.Children.Add(b);}
         // The recipes and the preview are not sections of their own: they stay below every section.
@@ -90,6 +90,56 @@ internal sealed class SwordPokeFeurWindow:Window
         SetOptions(project.PokeFeurCurrent??new PokeFeurOptions());
         SetPackage(PokeFeurPackage.BuiltIn(_project.Identity.TitleId));
         Refresh();Loaded+=(_,_)=>_tabs.Focus();
+    }
+    // «Mecánicas» as in the other games: a card for each one, and its options in a page of its own. The controls are the same ones from the start,
+    // so the preview, the recipes and what is applied do not depend on the page that is open.
+    private readonly record struct Mechanic(string Name,string Description,FrameworkElement Page,CheckBox[] Boxes,TextBlock State,Button Open);
+    private readonly List<Mechanic> _mechanics=[];
+    private StackPanel _mechanicsPage=new();
+    private FrameworkElement? _mechanicsHub;
+    internal IReadOnlyList<string> MechanicNames=>[.._mechanics.Select(m=>m.Name)];
+    private void BuildMechanics(StackPanel host)
+    {
+        _mechanicsPage=host;host.Margin=new Thickness(0,8,6,12);
+        foreach(var feature in PokeFeurOptions.AvailableCatalog)_features.Add(feature.Feature,new CheckBox{Content="Activar "+char.ToLower(feature.Label[0],CultureInfo.CurrentCulture)+feature.Label[1..],Margin=new Thickness(0,5,0,5)});
+        var grid=new TileGrid{MinTileWidth=300,Gap=12};_mechanicsHub=grid;
+        // Two features that change the same thing share a card.
+        PokeFeurFeature[][] cards=[[PokeFeurFeature.OverworldShiny],[PokeFeurFeature.UncapLevel],[PokeFeurFeature.Glimwood],[PokeFeurFeature.Following],[PokeFeurFeature.Fishing],[PokeFeurFeature.Synchronization],[PokeFeurFeature.EarlyBike],[PokeFeurFeature.Camera,PokeFeurFeature.FreeCamera],[PokeFeurFeature.PcMenu],[PokeFeurFeature.RuntimeStatus]];
+        foreach(var card in cards.Concat(PokeFeurOptions.AvailableCatalog.Where(f=>!cards.Any(c=>c.Contains(f.Feature))).Select(f=>new[]{f.Feature})))
+        {
+            var infos=card.Select(c=>PokeFeurOptions.AvailableCatalog.First(f=>f.Feature==c)).ToArray();
+            string name=card.Length>1?"Cámara":infos[0].Label,description=card.Length>1?"Ajusta la cámara o muévela libremente durante la partida.":infos[0].Description;
+            var page=new StackPanel{Margin=new Thickness(12,0,12,0)};
+            var back=new Button{Content="← Mecánicas",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(-14,0,0,8)};EditorPresentation.StyleAction(back,EditorPresentation.ActionRole.Tertiary);AutomationProperties.SetName(back,"Volver a Mecánicas");back.Click+=(_,_)=>ShowMechanic(null);page.Children.Add(back);
+            page.Children.Add(new TextBlock{Text=name,FontSize=20,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap});page.Children.Add(MechanicView.Soft(description,6));
+            var inside=new StackPanel();var panel=new Border{Child=inside,Margin=new Thickness(0,14,0,0)};panel.SetResourceReference(StyleProperty,"EditorPanel");page.Children.Add(panel);
+            foreach(var info in infos)
+            {
+                Check(inside,_features[info.Feature],"PokeFeature"+info.Feature);
+                if(infos.Length>1)inside.Children.Add(MechanicView.Soft(info.Description,0));
+            }
+            switch(card[0])
+            {
+                case PokeFeurFeature.OverworldShiny:Field(inside,"Probabilidad añadida (0–100)",_shiny,"PokeShinyBoost");break;
+                case PokeFeurFeature.Glimwood:Field(inside,"Pokémon a la vez (1–20)",_spawns,"PokeSpawns");break;
+                case PokeFeurFeature.UncapLevel:Check(inside,_fully,"PokeFullyUncap");break;
+                case PokeFeurFeature.Fishing:Check(inside,_chain,"PokeFishingChain");break;
+            }
+            page.Children.Add(MechanicView.Soft("Para que llegue al juego: «Previsualizar», «Añadir al mod» e instala la configuración en la SD.",12));
+            var tile=HubCard.Create(name,description,tag:card[0]==PokeFeurFeature.Underworld?"Experimental":null);
+            var row=new WrapPanel();((StackPanel)tile.Child).Children.Add(row);
+            var open=new Button{Content="Abrir",Margin=new Thickness(0,0,12,0)};EditorPresentation.StyleAction(open,EditorPresentation.ActionRole.Secondary);AutomationProperties.SetName(open,"Abrir "+name);open.Click+=(_,_)=>ShowMechanic(name);row.Children.Add(open);
+            var state=new TextBlock{VerticalAlignment=VerticalAlignment.Center,FontWeight=FontWeights.SemiBold};state.SetResourceReference(TextBlock.ForegroundProperty,"TextMain");row.Children.Add(state);
+            grid.Children.Add(tile);_mechanics.Add(new(name,description,page,[..card.Select(c=>_features[c])],state,open));
+        }
+        ShowMechanic(null);
+    }
+    /// <summary>The page of a mechanic, or the cards.</summary>
+    internal void ShowMechanic(string? name)
+    {
+        foreach(var m in _mechanics)m.State.Text=m.Boxes.Any(b=>b.IsChecked==true)?"Activada":"";
+        _mechanicsPage.Children.Clear();_mechanicsPage.Children.Add(name is null?_mechanicsHub!:_mechanics.First(m=>m.Name==name).Page);
+        (_mechanicsPage.Parent as ScrollViewer)?.ScrollToTop();
     }
     private StackPanel Tab(string title){var p=new StackPanel{Margin=new Thickness(12)};_tabs.Items.Add(new TabItem{Header=title,Content=new ScrollViewer{Content=p,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled}});return p;}
     private void Field(StackPanel p,string label,System.Windows.Controls.Control c,string name){var l=new Label{Content=label,Target=c};AutomationProperties.SetLabeledBy(c,l);p.Children.Add(l);p.Children.Add(c);c.Margin=new Thickness(0,0,0,8);RegisterName(name,c);if(c is TextBox t&&!t.IsReadOnly)t.TextChanged+=(_,_)=>Invalidate();if(c is ComboBox combo)combo.SelectionChanged+=(_,_)=>Invalidate();}

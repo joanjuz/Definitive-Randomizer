@@ -31,6 +31,33 @@ public sealed class TrainerRandomizerTemplate
     // existed (and when off with the initial table), so those templates keep their JSON and replay with the option off.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public pk3DS.Core.Randomizers.TrainerMovePowerSettings MovePower { get; set; }
+
+    // Evolution stages by level and which trainers double battles are for. Absent when not used, as in every template captured before.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TrainerStageSettings Stages { get; set; }
+}
+
+public sealed class TrainerStageSettings
+{
+    /// <summary>A Pokémon below the level of its evolution is the one it comes from.</summary>
+    public bool NoEarlyEvolutions { get; set; }
+    /// <summary>From this level the first of a line of three is the second; 0 leaves it.</summary>
+    public int MiddleLevel { get; set; }
+    /// <summary>Double battles in 0: every trainer, 1: bosses, 2: bosses and important ones, 3: the rest.</summary>
+    public int DoubleFor { get; set; }
+
+    [JsonIgnore]
+    public bool IsDefault => !NoEarlyEvolutions && MiddleLevel == 0 && DoubleFor == 0;
+
+    public bool Doubles(bool boss, bool important) => DoubleFor switch { 1 => boss, 2 => boss || important, 3 => !boss && !important, _ => true };
+
+    /// <summary>The species by its level, or the same one. A line that has to be fully evolved by now is left as it is.</summary>
+    public int Species(pk3DS.Core.NDS.NdsStages stages, int species, int level, bool final)
+    {
+        if (NoEarlyEvolutions && !final)
+            species = stages.NotBefore(species, level);
+        return MiddleLevel > 0 && level >= MiddleLevel ? stages.Middle(species) : species;
+    }
 }
 
 public sealed class ProgressiveBSTTemplate
@@ -374,6 +401,9 @@ public static class TrainerRandomizerTemplateFile
             if (errors.Count != 0)
                 throw new InvalidDataException("Invalid Progressive Move Power table: " + string.Join(" ", errors));
         }
+
+        if (template.Stages is { } stages && (stages.MiddleLevel is < 0 or > 100 || stages.DoubleFor is < 0 or > 3))
+            throw new InvalidDataException("Stages: MiddleLevel must be between 0 and 100, and DoubleFor between 0 and 3.");
 
         if (template.MoveSettings is not null)
         {

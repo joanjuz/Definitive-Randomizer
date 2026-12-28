@@ -192,7 +192,10 @@ public sealed class UnityAssets
 
     private UnityAssets(byte[] file, int data) { _file = file; _data = data; }
 
-    /// <summary>The MonoBehaviour objects, by their name and the first field of their data.</summary>
+    // A table of the game, and a set of pictures.
+    private const int Behaviour = 114, Atlas = 687078895;
+
+    /// <summary>The tables of the game (MonoBehaviour) and the sets of pictures (SpriteAtlas), by their name and the fields of their data.</summary>
     public IReadOnlyList<Asset> Assets { get; private set; } = [];
 
     public static UnityAssets Read(byte[] d)
@@ -212,13 +215,13 @@ public sealed class UnityAssets
         {
             int cls = I32(d, ref p);
             p += 3; // stripped flag and script index
-            p += cls == 114 ? 32 : 16;
+            p += cls == Behaviour ? 32 : 16;
             int nodes = I32(d, ref p), text = I32(d, ref p), at = p;
             p += nodes * 32 + text;
             int dependencies = I32(d, ref p);
             p += dependencies * 4;
             int node = 0;
-            a._types.Add((cls, cls == 114 ? Tree(d, at, nodes, at + nodes * 32, ref node) : null));
+            a._types.Add((cls, cls is Behaviour or Atlas ? Tree(d, at, nodes, at + nodes * 32, ref node) : null));
         }
         int objects = I32(d, ref p);
         for (int i = 0; i < objects; i++)
@@ -228,11 +231,12 @@ public sealed class UnityAssets
                 Size = BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(p + 12)), Type = BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(p + 16)) });
             p += 20;
         }
-        // m_GameObject (12), m_Enabled (4 with padding) and m_Script (12) come before m_Name.
-        a.Assets = [.. a._slots.Select((s, i) => (s, i)).Where(x => a._types[x.s.Type].Class == 114).Select(x =>
+        // In a table m_GameObject (12), m_Enabled (4 with padding) and m_Script (12) come before m_Name.
+        a.Assets = [.. a._slots.Select((s, i) => (s, i)).Where(x => a._types[x.s.Type].Class is Behaviour or Atlas).Select(x =>
         {
-            int at = a._data + x.s.Offset + 28, n = BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(at));
-            return new Asset(x.s.Id, x.i, Encoding.UTF8.GetString(d, at + 4, n), string.Join(",", a._types[x.s.Type].Root!.Children.Skip(4).Select(c => c.Name)));
+            bool table = a._types[x.s.Type].Class == Behaviour;
+            int at = a._data + x.s.Offset + (table ? 28 : 0), n = BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(at));
+            return new Asset(x.s.Id, x.i, Encoding.UTF8.GetString(d, at + 4, n), string.Join(",", a._types[x.s.Type].Root!.Children.Skip(table ? 4 : 1).Select(c => c.Name)));
         })];
         return a;
     }

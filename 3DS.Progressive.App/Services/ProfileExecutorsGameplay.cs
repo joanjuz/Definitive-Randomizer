@@ -145,7 +145,7 @@ internal sealed class ProfileCatchZonesExecutor:ProfileGameplayExecutor
 /// </summary>
 internal sealed class ProfileMoveRelearnerExecutor:ProfileGameplayExecutor
 {
-    internal const string Installed="El motor original no propone ningún cambio: el recordador ya estaría instalado, y su resultado no permite acreditar ese estado. No se ha escrito nada.";
+    internal const string Installed="La instalación no propone ningún cambio: el recordador ya estaría instalado, y su resultado no permite acreditar ese estado. No se ha escrito nada.";
     internal override IReadOnlyCollection<string> Types=>["patch.move-relearner"];
     protected override IReadOnlyDictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>> Instructions=>new Dictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>>
     {
@@ -160,7 +160,7 @@ internal sealed class ProfileMoveRelearnerExecutor:ProfileGameplayExecutor
     protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
         if(!session.GameConfiguration.USUM)return "El recordador nativo solo existe en Ultra Sol y Ultra Luna.";
-        if(!File.Exists(Service(session).RunnerPath))return "Falta el motor original del recordador (pk3DS.WinForms.exe).";
+        if(!File.Exists(Service(session).RunnerPath))return "Falta el componente del recordador en este paquete.";
         string story=Path.GetFileName(Story(session));
         // The names the service records: the story text bank and ExeFS code, under either of its names (one resource).
         return Names(Str(Parameters(op)["ModifiedFiles"])).FirstOrDefault(n=>!n.Equals(story,StringComparison.OrdinalIgnoreCase)&&!ProjectFileNames.IsCode(n)) is {} other?
@@ -181,11 +181,11 @@ internal sealed class ProfileMoveRelearnerExecutor:ProfileGameplayExecutor
         catch(EngineTerminationException e)
         {throw new ProfileRunException("execution-failed","No pudo confirmarse que el motor del recordador terminara de forma segura. "+e.Message+" No se ha escrito nada.",e);}
         catch(Exception e)when(e is IOException or InvalidDataException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-        {throw new ProfileRunException("executor-incompatible","El motor original del recordador no se pudo completar: "+e.Message+" No se ha escrito nada.",e);}
+        {throw new ProfileRunException("executor-incompatible","La instalación del recordador no se pudo completar: "+e.Message+" No se ha escrito nada.",e);}
         var after=Inventory(context.Stage.Root);
         if(before.Keys.Concat(after.Keys).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)
            .FirstOrDefault(k=>before.GetValueOrDefault(k)!=after.GetValueOrDefault(k)) is {} touched)
-            throw new ProfileRunException("undeclared-write","El motor original del recordador "+(!after.ContainsKey(touched)?"eliminó":!before.ContainsKey(touched)?"añadió":"modificó")+
+            throw new ProfileRunException("undeclared-write","La instalación del recordador "+(!after.ContainsKey(touched)?"eliminó":!before.ContainsKey(touched)?"añadió":"modificó")+
                 " «"+touched+"» en el proyecto en preparación en lugar de su propia copia. No se ha escrito nada.");
         if(preview.Files.Count==0)throw new ProfileRunException("executor-incompatible",Installed);
         var writes=Files(op,staged).Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);

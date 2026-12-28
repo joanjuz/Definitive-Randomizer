@@ -19,6 +19,7 @@ public sealed partial class BdspData
     internal const int KeyItems = 8, NotInBag = 9, TmPocket = 5, RareCandy = 50, Unown = 201, Struggle = 165;
 
     private readonly BdspTables _t;
+    internal BdspTables Tables => _t;
     private readonly BdspLists _lists;
     private readonly Dictionary<NdsSection, IReadOnlyList<NdsCell>> _read = [];
     private NdsDataSource? _source;
@@ -43,17 +44,32 @@ public sealed partial class BdspData
         var changes = new List<(int, uint)>();
         if (RoamersChange)
             changes.AddRange(BdspRoamers.Changes(Project.Game, _t.Roamers));
-        if (StartersChange)
+        if (StarterPictures)
         {
             var starters = Starters();
             var models = _t.Peek(M, "PokemonInfo")["Catalog"].Items;
             changes.AddRange(BdspStarterView.Changes(Project.Game, starters, [.. starters.Select(s => BdspStarterView.Scale(s, models.First(m => m["MonsNo"].Int == s)["StatusScale"].Float))]));
         }
+        if (TradesTakeAny)
+            changes.AddRange(BdspTrades.Changes(Project.Game));
+        if (ItemsReturn)
+            changes.AddRange(BdspHeldItems.Changes(Project.Game));
+        changes.AddRange(BdspOwnCode.Changes(Project.Game, Extras with { Doubles = HasDoubles, SeveralTeams = HasSeveralTeams, KeyItems = HasKeyItems, Counters = Extras.SinglePurchase ? BdspSinglePurchase.Counters(_t) : null }));
         return BdspCodePatch.Write(changes);
     }
     /// <summary>What the patch is for: the pair that flees around the region, and the picture of each starter.</summary>
     public bool RoamersChange => !_t.Roamers.SequenceEqual(BdspRoamers.Original);
+    public bool StarterPictures => BdspStarterView.Written && StartersChange;
     public bool StartersChange => !Starters().SequenceEqual(BdspStarterView.Original);
+    /// <summary>The in-game trades take any Pokémon, which the patch also needs to allow.</summary>
+    public bool TradesTakeAny => BdspTrades.TakesAny(_t);
+    /// <summary>Held items come back after a battle; only the patch has it.</summary>
+    public bool ItemsReturn => _t.ItemsReturn;
+    /// <summary>What the special shops sell, for the single purchase.</summary>
+    public IReadOnlyList<int> SoldInSpecialShops => BdspSinglePurchase.Sold(_t);
+    private bool HasKeyItems => new[] { BdspOwnCode.Cure, BdspOwnCode.Jar, BdspOwnCode.Spray }.Any(i => _t.Peek(P, "ItemTable")["Item"][i]["fld_pocket"].Int == BdspOwnCode.KeyPocket);
+    /// <summary>The repellent, the caps, the shiny rolls and the menu of the team.</summary>
+    public BdspExtras Extras => _t.Extras;
     /// <summary>Tables of a file that are not the same in both states.</summary>
     public IReadOnlyList<string> Different(BdspData other, string file) => _t.Different(other._t, file);
 
@@ -77,7 +93,9 @@ public sealed partial class BdspData
 
     public IReadOnlyList<string> SpeciesNames => _lists.Species;
     public IReadOnlyList<string> MoveNames => _lists.Moves;
-    public IReadOnlyList<string> ItemNames => _lists.Items;
+    public IReadOnlyList<string> ItemNames => !_t.Extras.EndlessCandy && !_t.Extras.EndlessRepel && !_t.Extras.EndlessCure ? _lists.Items
+        : _withOwn ??= [.. _lists.Items.Select((n, i) => i == BdspOwnCode.Jar && _t.Extras.EndlessCandy ? BdspOwnCode.JarName : i == BdspOwnCode.Spray && _t.Extras.EndlessRepel ? BdspOwnCode.SprayName : i == BdspOwnCode.Cure && _t.Extras.EndlessCure ? BdspOwnCode.CureName : n)];
+    private string[]? _withOwn;
     public IReadOnlyList<string> TypeNames => _lists.Types;
     public IReadOnlyList<string> AbilityNames => _lists.Abilities;
 
@@ -89,7 +107,23 @@ public sealed partial class BdspData
 
     internal bool Usable(int move) => _lists.Usable.Contains(move);
     /// <summary>Items the game itself lays on the ground, hides or sells, and the ones a Pokémon can hold in it: they all work.</summary>
-    internal bool Works(int item) => _lists.Given.Contains(item) || NdsTrainerTools.HeldItemIds.Contains(item);
+    internal bool Works(int item) => item is not (BdspOwnCode.Jar or BdspOwnCode.Spray or BdspOwnCode.Cure) && (_lists.Given.Contains(item) || NdsTrainerTools.HeldItemIds.Contains(item));
+    /// <summary>The place of each item of the field, in the order of the editor; empty when no map has it.</summary>
+    internal static IReadOnlyList<string> FieldItemPlaces(BdspTables t, Func<int, string> zone)
+    {
+        var at = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var o in t.Assets(BdspProject.Masterdatas).Where(a => a.StartsWith("PlaceData_", StringComparison.Ordinal)).Distinct().SelectMany(a => t.PeekCopies(BdspProject.Masterdatas, a)).SelectMany(p => p["Data"].Items))
+        {
+            if (o["TalkLabel"].Text is not { Length: > 0 } label)
+                continue;
+            if (!at.TryGetValue(label, out var places)) at[label] = places = [];
+            string name = zone(o["zoneID"].Int);
+            if (!places.Contains(name)) places.Add(name);
+        }
+        return [.. new[] { "fld_item", "hide_item" }.SelectMany(a => new BdspScript(t.Peek(BdspProject.Scripts, a)).LabeledItems())
+            .Select(i => !at.TryGetValue(i.Label, out var places) ? "" : places.Count <= 2 ? string.Join(" y ", places) : places[0] + " y otros")];
+    }
+
     internal int Pocket(int item) => _lists.Pocket(item);
     internal int Price(int item) => item > 0 && item < _t.Peek(P, "ItemTable")["Item"].Count ? _t.Peek(P, "ItemTable")["Item"][item]["price"].Int : 0;
 
@@ -165,23 +199,25 @@ public sealed partial class BdspData
             return;
         UnityValue? table = null;
         UnityValue Row(int id) => (table ??= t.Table(M, "TrainerTable")["TrainerPoke"])[id];
-        for (int id = 1; id < now.Count; id++)
+        // A team that was not there before has nothing to follow, and the rows of the extra ones can move.
+        var rows = TeamRows(before._t.Peek(M, "TrainerTable")).ToDictionary(r => (r.Owner, r.Number), r => r.Id);
+        foreach (var (id, from) in TeamRows(_t.Peek(M, "TrainerTable")).Select(r => (r.Id, rows.GetValueOrDefault((r.Owner, r.Number)))).Where(r => r.Item2 > 0))
             foreach (string p in Slots)
             {
-                int species = now[id][p + "MonsNo"].Int, level = now[id][p + "Level"].Int, previous = was[id][p + "MonsNo"].Int;
+                int species = now[id][p + "MonsNo"].Int, level = now[id][p + "Level"].Int, previous = was[from][p + "MonsNo"].Int;
                 if (species is < 1 or > LastSpecies || previous is < 1 or > LastSpecies)
                     continue;
                 string key = $"{id}:P{p[1] - '1'}.";
                 int ability = now[id][p + "Tokusei"].Int;
                 if (chosen?.ContainsKey(key + "Ability") == true) { }
-                else if (ability == was[id][p + "Tokusei"].Int && AbilitySlot(old[previous], ability) is > 0 and var slot && data[species][AbilityFields[slot - 1]].Int is > 0 and var right && right != ability)
+                else if (ability == was[from][p + "Tokusei"].Int && AbilitySlot(old[previous], ability) is > 0 and var slot && data[species][AbilityFields[slot - 1]].Int is > 0 and var right && right != ability)
                     Row(id)[p + "Tokusei"].Int = right;
                 else if (AbilitySlot(data[species], ability) == 0 && species != previous)
                     Row(id)[p + "Tokusei"].Int = data[species]["tokusei1"].Int;
                 if (chosen is not null && Enumerable.Range(1, 4).Any(k => chosen.ContainsKey(key + "Move" + k)))
                     continue;
                 int[] moves = Moves(now[id], p);
-                if (moves.SequenceEqual(Moves(was[id], p)) && moves.SequenceEqual(before.MovesAt(previous, was[id][p + "Level"].Int)) && MovesAt(species, level) is var learned && !learned.SequenceEqual(moves) && learned[0] != 0)
+                if (moves.SequenceEqual(Moves(was[from], p)) && moves.SequenceEqual(before.MovesAt(previous, was[from][p + "Level"].Int)) && MovesAt(species, level) is var learned && !learned.SequenceEqual(moves) && learned[0] != 0)
                     for (int k = 0; k < 4; k++)
                         Row(id)[$"{p}Waza{k + 1}"].Int = learned[k];
             }

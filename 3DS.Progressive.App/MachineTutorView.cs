@@ -38,7 +38,7 @@ internal sealed class MachineTutorView : UserControl
     private readonly TextBlock _status;
     public bool HasPendingChanges=>_dirtyMachines||_dirtyPrices;
     public bool ConfirmLeave()=>!HasPendingChanges||StudioDialog.Confirm(Window.GetWindow(this),
-        "Cambios sin guardar","Hay modificaciones de MT o precios pendientes.","Si continuás, se descartarán los cambios.");
+        "Cambios sin guardar","Hay modificaciones de MT o precios pendientes.","Si continúas, se descartarán los cambios.");
 
     internal MachineTutorView(GameProjectSession project)
     {
@@ -99,13 +99,13 @@ internal sealed class MachineTutorView : UserControl
         var tmFlags=new WrapPanel {Margin=new Thickness(0,0,0,8)};
         var tmSanity=new CheckBox
         {
-            Content="TM Sanity · movimientos aprendidos por nivel",
+            Content="Compatibilidad garantizada · movimientos aprendidos por nivel",
             Foreground=text,Margin=new Thickness(0,3,18,3),
             ContentTemplate=(DataTemplate)FindResource("WrappedOptionContent")
         };
         var tmFollow=new CheckBox
         {
-            Content="TM Follow Evolutions · heredar compatibilidad",
+            Content="Las evoluciones heredan la compatibilidad",
             Foreground=text,Margin=new Thickness(0,3,18,3),
             ContentTemplate=(DataTemplate)FindResource("WrappedOptionContent")
         };
@@ -152,8 +152,8 @@ internal sealed class MachineTutorView : UserControl
             tmApplyCompatibility.IsEnabled=tmCompatibilityPreview.CanApply;
             var examples=string.Join(Environment.NewLine,tmCompatibilityPreview.Changes.Take(16)
                 .Select(d=>$"{d.Name}: {d.Before} → {d.After} compatibilidades MT"));
-            _status.Text=$"TM Sanity: +{tmCompatibilityPreview.AddedSanityFlags} · " +
-                $"Follow Evolutions: +{tmCompatibilityPreview.AddedInheritedFlags} · " +
+            _status.Text=$"Compatibilidad MT garantizada: +{tmCompatibilityPreview.AddedSanityFlags} · " +
+                $"Heredada por evolución: +{tmCompatibilityPreview.AddedInheritedFlags} · " +
                 $"{tmCompatibilityPreview.Changes.Count} entradas afectadas. Sin cambios de archivos.";
             StudioDialog.Notice(Window.GetWindow(this),"Vista previa de compatibilidad MT",
                 $"{tmCompatibilityPreview.Changes.Count} registros del GARC Personal cambiarán.",
@@ -169,19 +169,19 @@ internal sealed class MachineTutorView : UserControl
                 "Solo se modifican los bits TMHM en el GARC Personal."))return;
             tmCompatibilityService.Apply(tmCompatibilityPreview);
             ClearTmProposal();
-            _status.Text="TM Sanity/Follow Evolutions guardado y verificado en Personal.";
+            _status.Text="Compatibilidad MT garantizada y evoluciones guardado y verificado en Personal.";
         });
         tmCompatibilityActions.Children.Add(tmPreviewCompatibility);
         tmCompatibilityActions.Children.Add(tmApplyCompatibility);
         tmCompatibilityControls.Children.Add(new TextBlock
         {
-            Text="Sanity compara las MT actuales de code.bin con Level Up. " +
-                "Follow Evolutions hereda compatibilidad por cadenas, formas y ramas.",
+            Text="La compatibilidad garantizada compara las MT actuales de code.bin con Level Up. " +
+                "Al heredar por evolución se copia compatibilidad por cadenas, formas y ramas.",
             Foreground=soft,TextWrapping=TextWrapping.Wrap
         });
         machines.Children.Add(new TextBlock
         {
-            Text="Solo se cambia la asignación de MT. La sincronización automática del texto descriptivo de objetos y las opciones Sanity/Follow Evolutions aún están pendientes.",
+            Text="Solo se cambia la asignación de MT. La sincronización automática del texto descriptivo de objetos y las opciones de compatibilidad garantizada y heredada aún están pendientes.",
             Foreground=soft,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,43,0,0),
             IsHitTestVisible=false,Visibility=Visibility.Collapsed
         });
@@ -285,13 +285,13 @@ internal sealed class MachineTutorView : UserControl
         var compatibilityOptions=new WrapPanel {Margin=new Thickness(0,10,0,8)};
         var sanityOption=new CheckBox
         {
-            Content="Tutor Sanity · compatibilidad por nivel",
+            Content="Compatibilidad garantizada · movimientos aprendidos por nivel",
             Margin=new Thickness(0,4,18,4),Foreground=text,
             IsEnabled=_service.CanEditTutorMoves
         };
         var followOption=new CheckBox
         {
-            Content="Follow Evolutions · heredar compatibilidad",
+            Content="Las evoluciones heredan la compatibilidad",
             Margin=new Thickness(0,4,18,4),Foreground=text,
             IsEnabled=_service.CanEditTutorMoves
         };
@@ -336,7 +336,7 @@ internal sealed class MachineTutorView : UserControl
             string examples=string.Join(Environment.NewLine,compatibilityPreview.Changes.Take(16)
                 .Select(d=>$"{d.Name}: {d.Before} → {d.After} compatibilidades"));
             _status.Text=$"Tutor Sanity: +{compatibilityPreview.AddedSanityFlags} · " +
-                $"Follow Evolutions: +{compatibilityPreview.AddedInheritedFlags} · " +
+                $"Heredada por evolución: +{compatibilityPreview.AddedInheritedFlags} · " +
                 $"{compatibilityPreview.Changes.Count} Pokémon/formas afectados. " +
                 "No hay archivos modificados todavía.";
             StudioDialog.Notice(Window.GetWindow(this),"Vista previa de compatibilidad",
@@ -360,8 +360,8 @@ internal sealed class MachineTutorView : UserControl
         compatibilityActions.Children.Add(applyCompatibility);
         tutorHeader.Children.Add(new TextBlock
         {
-            Text="Sanity activa tutores para movimientos que el Pokémon aprende por nivel; " +
-                 "Follow Evolutions hereda la compatibilidad de preevoluciones. " +
+            Text="La compatibilidad garantizada activa tutores para movimientos que el Pokémon aprende por nivel; " +
+                 "Al heredar por evolución se copia la compatibilidad de preevoluciones. " +
                  "Ambas acciones afectan únicamente compatibilidades del GARC Personal.",
             Foreground=soft,TextWrapping=TextWrapping.Wrap,
             Margin=new Thickness(0,0,0,8)

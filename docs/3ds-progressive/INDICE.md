@@ -10,6 +10,7 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 | Integración X/Y: Player Level Caps general, Global/Batch, convivencia de parches, curva de Kalos, mínimo 5, clases y Better Movesets | [XY_INTEGRACION.md](XY_INTEGRACION.md) |
 | Cronología X/Y: entrenadores reubicados por equipo original y firmas pendientes | [XY_CRONOLOGIA_AUDITORIA.md](XY_CRONOLOGIA_AUDITORIA.md) |
 | Escalado de entrenadores X/Y versión 2: cronología de Kalos por evidencias, ventanas explícitas, modelo de equipo y comparación con la versión 1 | [ESCALADO_ENTRENADORES_XY_V2.md](ESCALADO_ENTRENADORES_XY_V2.md) |
+| Evoluciones a su nivel, fase intermedia, dobles por grupo y un reemplazo por mapa en X/Y, OR/AS y séptima generación | [ETAPAS_Y_REEMPLAZO_POR_MAPA_3DS.md](ETAPAS_Y_REEMPLAZO_POR_MAPA_3DS.md) |
 | Level Up Moves 3DS: escalar potencia según el nivel (orden, movimientos de estado y potencia variable, historial, recetas y Batch) | [LEVEL_UP_ESCALADO_POTENCIA.md](LEVEL_UP_ESCALADO_POTENCIA.md) |
 | Entrenadores 3DS: Progressive Move Power (potencia máxima de movimientos según el nivel final, movimientos especiales, validación final y persistencia) | [PROGRESSIVE_MOVE_POWER.md](PROGRESSIVE_MOVE_POWER.md) |
 | Player Level Caps X/Y: auditoría de partidas, rutas EXP/Caramelo Raro y bloqueos nativos | [PLAYER_LEVEL_CAPS_GEN6_XY.md](PLAYER_LEVEL_CAPS_GEN6_XY.md) |
@@ -54,7 +55,7 @@ Punto de entrada a `docs/3ds-progressive/`. Muchos documentos son **registros hi
 | Estable WPF: pulido de interfaz (tutores, modo recordado, contraste, Inicio, Deshacer, Mega Ability Sync) | [PULIDO_ESTABLE_1.0.0.md](PULIDO_ESTABLE_1.0.0.md) |
 | Balance Eris-Ultranova como paquete opcional (sin balance por defecto) | [PLANTILLAS_OPCIONALES_ERIS.md](PLANTILLAS_OPCIONALES_ERIS.md) |
 | Estable WPF: notas v1.0.0 (rama `release/1.0`), todavía no publicada | [RELEASE_1.0.0.md](RELEASE_1.0.0.md) |
-| Acceso anticipado: notas v1.1.0-preview.12 (descarga más pequeña, aplicación más rápida) | [RELEASE_1.1.0_PREVIEW_12.md](RELEASE_1.1.0_PREVIEW_12.md) |
+| Acceso anticipado: notas v1.1.0-preview.12 (mecánicas nuevas de Diamante Brillante/Perla Reluciente, evoluciones a su nivel y nombres de lugares) | [RELEASE_1.1.0_PREVIEW_12.md](RELEASE_1.1.0_PREVIEW_12.md) |
 | Acceso anticipado: notas v1.1.0-preview.11 (compatibilidad con USUM Expansion y Boundless Black 2, beta) | [RELEASE_1.1.0_PREVIEW_11.md](RELEASE_1.1.0_PREVIEW_11.md) |
 | Acceso anticipado: notas v1.1.0-preview.10 (opciones de Universal Randomizer y combates inversos en DS, paridad de Espada y Escudo) | [RELEASE_1.1.0_PREVIEW_10.md](RELEASE_1.1.0_PREVIEW_10.md) |
 | Acceso anticipado: notas v1.1.0-preview.9 (crear un perfil desde una ROM, perfiles oficiales y Batch de DS) | [RELEASE_1.1.0_PREVIEW_9.md](RELEASE_1.1.0_PREVIEW_9.md) |

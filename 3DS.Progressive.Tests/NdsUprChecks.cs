@@ -8,7 +8,7 @@ internal static class NdsUprChecks
 {
     internal static void Run(Action<bool,string> check,Action<Action,string> reject)
     {
-        Chart(check,reject);Prices(check);Items(check,reject);Starters(check,reject);Wild(check);Teams(check);Power(check,reject);
+        Chart(check,reject);Prices(check);Items(check,reject);Starters(check,reject);Wild(check);Stages(check);Teams(check);Power(check,reject);
     }
 
     // Two battle overlays with a small chart: Normal ½ on Rock and Steel and nothing on Ghost, Fighting double on Normal and nothing on Ghost, Water double on Fire.
@@ -104,6 +104,26 @@ internal static class NdsUprChecks
         var unique=Gen5Randomizer.UniquePicker(o,NdsWildRules.Themed(o,Stats,60,"z",pick));check(Enumerable.Range(1,12).Select(i=>unique(o.Wild,"z/"+i,i,5)).Distinct().Count()==12,"NdsWild_ThemeFillsUpWithoutRepeating");
     }
 
+    private static void Stages(Action<bool,string> check)
+    {
+        string[] methods=["—","Amistad","Nivel","Nivel (macho)","Piedra"];
+        NdsCell Cell(int entry,string field,int value,NdsValueKind kind=NdsValueKind.Species)=>new(entry,"","",field,field,value,0,1000,kind){Options=kind==NdsValueKind.Option?methods:null};
+        // 1→2 (16) →3 (36); 4→5 by a stone →6 by friendship; the baby 172→7; 8→9 at 30 or with a stone; 10→11→10 goes round in circles.
+        NdsCell[] evolutions=[..new[]{(1,0,2,16,2),(2,0,3,36,3),(4,0,4,0,5),(5,0,1,0,6),(172,0,1,0,7),(8,0,2,30,9),(8,1,4,0,9),(10,0,2,20,11),(11,0,2,40,10)}
+            .SelectMany(e=>new[]{Cell(e.Item1,$"E{e.Item2}.Method",e.Item3,NdsValueKind.Option),Cell(e.Item1,$"E{e.Item2}.Param",e.Item4,NdsValueKind.Number),Cell(e.Item1,$"E{e.Item2}.Species",e.Item5)})];
+        var stages=new NdsStages(evolutions,1);
+        check(stages.NotBefore(3,36)==3&&stages.NotBefore(3,35)==2&&stages.NotBefore(3,15)==1&&stages.NotBefore(2,16)==2&&stages.NotBefore(1,1)==1,"NdsStages_ByLevel");
+        check(stages.NotBefore(5,25)==5&&stages.NotBefore(5,24)==4&&stages.NotBefore(6,36)==6&&stages.NotBefore(6,35)==5&&stages.NotBefore(7,1)==7&&stages.NotBefore(9,25)==9&&stages.NotBefore(9,24)==8,"NdsStages_WithoutALevel");
+        check(stages.NotBefore(11,1) is 10 or 11&&stages.NotBefore(50,1)==50,"NdsStages_CirclesEnd");
+        check(stages.Middle(1)==2&&stages.Middle(2)==2&&stages.Middle(3)==3&&stages.Middle(4)==5&&stages.Middle(8)==8,"NdsStages_Middle");
+        // The same species in two tables of a map, and in two maps of a place.
+        var o=new Gen5RandomizerOptions(8){Wild=Gen5SpeciesMode.Random};int Pick(Gen5RandomizerOptions options,params (string Map,string Place,string Method)[] all){var picker=new NdsWildPicker(options,Stats,60,Gen5Randomizer.SpeciesPicker(Stats,60,options),()=>evolutions);return all.Select((a,i)=>picker.Pick($"{a.Map}/{i}",$"wild/{a.Map}/{i}/20",a.Map,a.Place,a.Method,20,5+i)).Distinct().Count();}
+        var spots=new[]{("1","Ruta","land"),("1","Ruta","water"),("2","Ruta","land"),("3","Cueva","land")};
+        check(Pick(o,spots)>2&&Pick(o with{WildArea=NdsWildArea.Map},spots[..2])==1&&Pick(o with{WildArea=NdsWildArea.Map},spots)>1&&Pick(o with{WildArea=NdsWildArea.Place},spots[..3])==1&&Pick(o with{WildArea=NdsWildArea.Place,WildSplitMethods=true},spots[..3])==2,"NdsWild_OneReplacementByArea");
+        var early=new NdsWildPicker(o with{NoEarlyWildEvolutions=true},Stats,60,(_,_,_,_,_)=>3,()=>evolutions);check(early.Pick("t","a","1","","land",20,10)==1&&early.Pick("t","b","1","","land",20,20)==2&&early.Pick("t","c","1","","land",20,40)==3,"NdsWild_NoEarlyEvolutions");
+        check(!System.Text.Json.JsonSerializer.Serialize(new Gen5RandomizerOptions(1)).Contains("WildArea")&&!System.Text.Json.JsonSerializer.Serialize(new NdsTrainerOptions(1)).Contains("NoEarly")&&!System.Text.Json.JsonSerializer.Serialize(new NdsTrainerOptions(1)).Contains("DoubleFor")&&!System.Text.Json.JsonSerializer.Serialize(new NdsTweakOptions()).Contains("Experience"),"NdsStages_OlderRecipesAreTheSame");
+    }
+
     private static void Teams(Action<bool,string> check)
     {
         NdsCell Cell(int entry,string field,int value,NdsValueKind kind=NdsValueKind.Species)=>new(entry,"","",field,field,value,0,1000,kind);
@@ -189,6 +209,12 @@ internal static class NdsUprChecks
         var current=game.Chart();game.Tweak(new(){TypeChart=NdsTypeChartMode.Inverse,InverseImmunities=true,Seed=4});check(Count(game.Chart(),0)==7&&Same(game.Chart(),current.With(NdsTypeChartMode.Inverse,4,true)),T("ChartInverse"));
         bool g4=game.Gen4,rotom=game.Kind is not null and not Gen4Kind.DiamondPearl;
         var all=new NdsTweakOptions{ReusableTms=g4,ForgettableHms=g4,FasterBars=g4,LowerCaseNames=g4,RotomTypes=rotom,FastEggHatching=true,NoEvYields=true,BalancedPrices=true,CheapRareCandy=true,NoFreeLuckyEgg=!g4};
+        foreach(var other in new NdsTweakOptions[]{new(){DiggingBans="11"},new(){DiggingAdds="23"},new(){BadgeShop="2,4,5,6"},new(){SinglePurchase=true},new(){UnlimitedItems="50"},new(){EndlessRepel=true},new(){EndlessCandy=true},new(){PlayerLevelCaps="16,30,38,46,54,58,65,81,100"},new(){ShinyRolls=8},new(){RememberMoves=true},new(){RenameInMenu=true},new(){EndlessCure=true},new(){ExperiencePercent=200},new(){SwitchChanges=pk3DS.Core.BDSP.BdspChange.NoAffection}})
+            try{game.Tweak(other);check(false,T("SwitchOnlyTweaksAreRefused"));}catch(ArgumentException){}
+        check(true,T("SwitchOnlyTweaksAreRefused"));
+        foreach(var other in new Gen5RandomizerOptions[]{new(1){Trainers=Gen5SpeciesMode.Random,TeamVariants=3},new(1){Trainers=Gen5SpeciesMode.Random,TeamStyles=true},new(1){Wild=Gen5SpeciesMode.Random,WildArea=NdsWildArea.Place}})
+            try{game.Species(other);check(false,T("SwitchOnlyRandomizersAreRefused"));}catch(ArgumentException){}
+        check(true,T("SwitchOnlyRandomizersAreRefused"));
         var made=game.Tweak(all);foreach(var c in made.Changes.Where(c=>c.Location.StartsWith("Ajustes",StringComparison.Ordinal)))Console.WriteLine($"  {c.Location}: {c.Field} {c.Before} → {c.After}");
         var stats=game.Table("PokemonStats").Files;check(stats.Skip(1).Where(f=>f.Length>20).All(f=>f[g4?17:19]<=1&&(BinaryPrimitives.ReadUInt16LittleEndian(f.AsSpan(10))&0xFFF)==0),T("EggsAndEffort"));
         if(rotom)check(new[]{10,11,15,2,12}.Select((t,i)=>stats[503+i][7]==t&&stats[503+i][6]==13).All(x=>x),T("RotomForms")+" "+string.Join(" ",stats.Skip(494).Select(f=>f[6]+"/"+f[7])));
