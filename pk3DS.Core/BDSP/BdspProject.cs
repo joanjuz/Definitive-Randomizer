@@ -18,7 +18,7 @@ public sealed record BdspGame(string Name, string Key, string TitleId, string Bu
 public sealed class BdspProject
 {
     public const string Masterdatas = "Dpr/masterdatas", Settings = "Dpr/scriptableobjects/gamesettings", Scripts = "Dpr/ev_script", Personal = "Pml/personal_masterdatas",
-        Underground = "UnderGround/data/ugdata", Names = "Message/common_msbt", UiTables = "UIs/masterdatas/uimasterdatas";
+        Underground = "UnderGround/data/ugdata", Names = "Message/common_msbt", UiTables = "UIs/masterdatas/uimasterdatas", Digging = "DigFossil/dig/digfossilcontroller";
     public static readonly IReadOnlyList<string> Languages = ["english", "french", "german", "italian", "jpn", "jpn_kanji", "korean", "simp_chinese", "spanish", "trad_chinese"];
     private const string AssetFolder = "Data/StreamingAssets/AssetAssistant";
 
@@ -27,6 +27,9 @@ public sealed class BdspProject
     {
         [Masterdatas] = "37724F268931C997A6E1826111D462CD5618A37E648164F1D40896EF60FE6EF5", [Settings] = "A61871DD015FA9F6E399100B1FDE55FF04BD24565CF5BFE0C4772EE744F908EC", [Scripts] = "2CF9986A0D7ED09868168B83EABF270E37D6D6608DBE12DC7881E14509441549", [Personal] = "5A71CFAFD53AF31A6CD45AB66E13C7080914B548D511E6F0F68925F74E5DC919", [Underground] = "0397A755653C91327D1C1DBF3FB3F80A1CF063F7364DA07C3BC83E0DAC58388E",
     };
+
+    // Checked when the extraction has it: only the digging of the Grand Underground needs it.
+    private const string DiggingFingerprint = "91257B89FE10062D0BF176F879044695B30893B7DE8DB839850D085F1FBF009B";
 
     private readonly string _assets;
     /// <summary>The game files of a mod, which take the place of those of the extraction.</summary>
@@ -105,7 +108,7 @@ public sealed class BdspProject
         var game = BdspGame.All.FirstOrDefault(g => g.BuildId == build)
             ?? throw new InvalidDataException("No es la versión 1.3.0 de Diamante Brillante ni de Perla Reluciente (compilación " + build + "). Extrae el juego con la actualización 1.3.0 aplicada.");
         var project = new BdspProject(root, romfs, game);
-        foreach (var (file, expected) in Fingerprints)
+        foreach (var (file, expected) in Fingerprints.Concat(project.Has(Digging) ? [new(Digging, DiggingFingerprint)] : []))
         {
             using var s = File.OpenRead(project.PathOf(file));
             if (Convert.ToHexString(SHA256.HashData(s)) != expected)
@@ -221,6 +224,7 @@ internal sealed class BdspTables
             return _shared.Files[file] = new(main, UnityAssets.Read(main));
         }
     }
+    internal bool Has(string file) => _shared.Project.Has(file);
     internal IEnumerable<string> Assets(string file) => File(file).Assets.Assets.Select(a => a.Name);
     private UnityAssets.Asset[] Named(string file, string asset) => [.. File(file).Assets.Assets.Where(a => a.Name == asset)];
     private static UnityValue One(UnityValue[] found, string file, string asset) => found is [var only] ? only : throw new InvalidDataException($"{file}: se esperaba una sola tabla {asset}.");

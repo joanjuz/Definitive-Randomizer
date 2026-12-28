@@ -67,7 +67,7 @@ internal static class BdspChecks
         Data(NdsSection.Trades,new(seed){TradeGiven=true,TradeRequested=true,TradeItems=true});
         p.Apply(p.PreviewRandom("Objetos",any with{FieldItems=Gen5ItemMode.Random,BanBadItems=true}));
         p.Apply(p.PreviewRandom("Tiendas",any with{Shops=Gen5ItemMode.Random}));
-        p.Apply(p.PreviewTweaks(new(){FastEggHatching=true,BalancedPrices=true,CheapRareCandy=true,TradeAnyPokemon=true,PersistentItems=true,EndlessRepel=true,EndlessCandy=true,PlayerLevelCaps="16,30,38,46,54,58,65,81,100",ShinyRolls=8,RememberMoves=true,RenameInMenu=true,SwitchChanges=BdspSmallChange.All.Aggregate(BdspChange.None,(a,c)=>a|c.Key)}));
+        p.Apply(p.PreviewTweaks(new(){FastEggHatching=true,BalancedPrices=true,CheapRareCandy=true,TradeAnyPokemon=true,PersistentItems=true,EndlessRepel=true,EndlessCandy=true,PlayerLevelCaps="16,30,38,46,54,58,65,81,100",ShinyRolls=8,RememberMoves=true,RenameInMenu=true,DiggingBans="11,12,28,29,30",SwitchChanges=BdspSmallChange.All.Aggregate(BdspChange.None,(a,c)=>a|c.Key)}));
     }
 
     /// <summary><c>--bdsp-probe &lt;extraction&gt; &lt;new folder&gt; &lt;part&gt;</c>: the extraction is only read. The parts do not depend on each other.</summary>
@@ -75,7 +75,7 @@ internal static class BdspChecks
     {
         var clock=System.Diagnostics.Stopwatch.StartNew();var game=BdspSession.Open(root,null);string g=game.GameCode;
         void C(bool ok,string n)=>check(ok,$"BdspReal_{g}_{n} [{clock.Elapsed.TotalSeconds:0} s]");
-        switch(part){case "cells":Cells(game,C);break;case "extras":Extras(game,C);break;case "options":Options(game,C);break;case "mod":Mod(game,output,C);break;case "profiles":Profiles(game,output,C);break;case "analysis":Analysis(game,output,C);break;default:throw new ArgumentException("Parte desconocida: "+part);}
+        switch(part){case "cells":Cells(game,C);break;case "extras":Extras(game,C);break;case "digging":Digging(game,C);break;case "options":Options(game,C);break;case "mod":Mod(game,output,C);break;case "profiles":Profiles(game,output,C);break;case "analysis":Analysis(game,output,C);break;default:throw new ArgumentException("Parte desconocida: "+part);}
         BdspProject.Open(root);C(true,"SourceUnchanged");
     }
 
@@ -178,7 +178,7 @@ internal static class BdspChecks
             ("NoTrade",p=>p.PreviewData("x",NdsSection.Evolutions,d with{RemoveTradeEvolutions=true}),[P]),("Easier",p=>p.PreviewData("x",NdsSection.Evolutions,d with{EasierEvolutions=true,RemoveTimeEvolutions=true,MaxEvolutionLevel=30}),[P]),("EveryLevel",p=>p.PreviewData("x",NdsSection.Evolutions,d with{EvolveEveryLevel=true}),[P]),("RandomEvolutions",p=>p.PreviewData("x",NdsSection.Evolutions,d with{RandomEvolutions=true,EvolutionThreeStages=true,EvolutionNoConvergence=true}),[P]),
             ("Machines",p=>p.PreviewData("x",NdsSection.Machines,d with{Machines=NdsMachineMode.Full}),[P]),("MachineSanity",p=>p.PreviewData("x",NdsSection.Machines,d with{MachineSanity=true,MachineFollowEvolutions=true}),[P]),("TmMoves",p=>p.PreviewData("x",NdsSection.MoveLists,d with{RandomTmMoves=true}),[P,..texts]),
             ("Statics",p=>p.PreviewData("x",NdsSection.Statics,d with{Statics=NdsStaticMode.Random,StaticLevelPercent=20}),[E]),("Trades",p=>p.PreviewData("x",NdsSection.Trades,d with{TradeGiven=true,TradeRequested=true}),[M,E,BdspProject.UiTables,..texts]),("TradesGiven",p=>p.PreviewData("x",NdsSection.Trades,d with{TradeGiven=true}),[M,..texts]),("TradeItems",p=>p.PreviewData("x",NdsSection.Trades,d with{TradeItems=true}),[M]),("AnyTrade",p=>p.PreviewTweaks(new(){TradeAnyPokemon=true}),[E,BdspProject.UiTables]),
-            ("KeepItems",p=>p.PreviewTweaks(new(){PersistentItems=true}),[]),("Repel",p=>p.PreviewTweaks(new(){EndlessRepel=true}),[P,M,..texts]),("EndlessCandy",p=>p.PreviewTweaks(new(){EndlessCandy=true}),[P,M,..texts]),("PlayerCaps",p=>p.PreviewTweaks(new(){PlayerLevelCaps="16,30,38,46,54,58,65,81,100"}),[]),("Shiny",p=>p.PreviewTweaks(new(){ShinyRolls=16}),[]),("Remember",p=>p.PreviewTweaks(new(){RememberMoves=true}),[BdspProject.UiTables,..texts]),("SmallChanges",p=>p.PreviewTweaks(new(){SwitchChanges=BdspSmallChange.All.Aggregate(BdspChange.None,(a,c)=>a|c.Key)}),[E,BdspProject.Settings]),("Rename",p=>p.PreviewTweaks(new(){RenameInMenu=true}),[BdspProject.UiTables,..texts]),("LongerLearnsets",p=>p.PreviewData("x",NdsSection.Learnsets,d with{Learnsets=NdsLearnsetMode.Random,LearnExpandTo=25}),[P,M]),("Hatching",p=>p.PreviewTweaks(new(){FastEggHatching=true}),[P]),("NoEffort",p=>p.PreviewTweaks(new(){NoEvYields=true}),[P]),("Catch",p=>p.PreviewTweaks(new(){GuaranteedCatch=true}),[P]),("Prices",p=>p.PreviewTweaks(new(){BalancedPrices=true}),[P]),("Candy",p=>p.PreviewTweaks(new(){CheapRareCandy=true}),[P,M]),
+            ("KeepItems",p=>p.PreviewTweaks(new(){PersistentItems=true}),[]),("Repel",p=>p.PreviewTweaks(new(){EndlessRepel=true}),[P,M,..texts]),("EndlessCandy",p=>p.PreviewTweaks(new(){EndlessCandy=true}),[P,M,..texts]),("PlayerCaps",p=>p.PreviewTweaks(new(){PlayerLevelCaps="16,30,38,46,54,58,65,81,100"}),[]),("Shiny",p=>p.PreviewTweaks(new(){ShinyRolls=16}),[]),("Digging",p=>p.PreviewTweaks(new(){DiggingBans="11,12,45"}),[BdspProject.Digging]),("Remember",p=>p.PreviewTweaks(new(){RememberMoves=true}),[BdspProject.UiTables,..texts]),("SmallChanges",p=>p.PreviewTweaks(new(){SwitchChanges=BdspSmallChange.All.Aggregate(BdspChange.None,(a,c)=>a|c.Key)}),[E,BdspProject.Settings]),("Rename",p=>p.PreviewTweaks(new(){RenameInMenu=true}),[BdspProject.UiTables,..texts]),("LongerLearnsets",p=>p.PreviewData("x",NdsSection.Learnsets,d with{Learnsets=NdsLearnsetMode.Random,LearnExpandTo=25}),[P,M]),("Hatching",p=>p.PreviewTweaks(new(){FastEggHatching=true}),[P]),("NoEffort",p=>p.PreviewTweaks(new(){NoEvYields=true}),[P]),("Catch",p=>p.PreviewTweaks(new(){GuaranteedCatch=true}),[P]),("Prices",p=>p.PreviewTweaks(new(){BalancedPrices=true}),[P]),("Candy",p=>p.PreviewTweaks(new(){CheapRareCandy=true}),[P,M]),
         ];
         var lines=new System.Collections.Concurrent.ConcurrentBag<(string,bool,string)>();foreach(var s in Sections)game.Read(s);
         Parallel.ForEach(all,new ParallelOptions{MaxDegreeOfParallelism=4},x=>
@@ -314,6 +314,33 @@ internal static class BdspChecks
         bool Refused(NdsTweakOptions o){try{p.PreviewTweaks(o);return false;}catch(ArgumentException){return true;}}
         C(new[]{"16,30","16,30,38,46,54,58,65,81,101","16,30,20,46,54,58,65,81,100","0,30,38,46,54,58,65,81,100","a,30,38,46,54,58,65,81,100"}.All(t=>Refused(new(){PlayerLevelCaps=t}))&&Refused(new(){ShinyRolls=1025})&&Refused(new(){ShinyRolls=-1})&&Refused(new(){ShinyRolls=1}),"ImpossibleCapsAndRollsAreRefused");
         int[] own=p.Data.LeaderLevels();C(own.SequenceEqual([14,22,30,30,36,39,42,49,66]),"TheProposedCapsAreTheLeaders "+string.Join(", ",own));
+    }
+    /// <summary>What is found by digging: names, bans, the way back, the mod that is written and what would leave a wall that cannot be filled.</summary>
+    internal static void Digging(BdspSession game,Action<bool,string> C)
+    {
+        var p=game.Clean();var all=p.Data.Buried();var groups=all.GroupBy(b=>b.Group).ToDictionary(g=>g.Key,g=>g.Count());
+        C(all.Count==60&&groups["Gemas"]==10&&groups["Piedras evolutivas"]==6&&groups["Fósiles"]==7&&groups["Tablas"]==17&&all.All(b=>b.Name.Length>0&&b.Weights.Count==6)&&p.Data.BuriedBans.Count==0,"Digging_Everything "+string.Join(", ",all.Select(b=>$"{b.Id}:{b.Item}:{b.Name}"))+" · "+string.Join(',',p.Data.BuriedBans));
+        string Only(Func<BdspBuried,bool> comes)=>string.Join(',',all.Where(b=>!comes(b)).Select(b=>b.Id));
+        string evolution=Only(b=>b.Group=="Piedras evolutivas"),spheres=Only(b=>b.Item==0||b.Group=="Piedras evolutivas");
+        foreach(var (bans,left) in new[]{(evolution,6),(spheres,16),("45,11,11, 12",57)})
+        {
+            var made=p.PreviewTweaks(new(){DiggingBans=bans});p.Apply(made);
+            C(made.Result.Changes.Count==60-left&&p.Data.BuriedBans.Count==60-left&&p.Data.ChangedFiles().Keys.SequenceEqual([BdspProject.Digging])&&p.Data.CodePatch() is null,"Digging_Bans_"+left);
+            string folder=Path.Combine(Path.GetTempPath(),"dig-"+Guid.NewGuid().ToString("N"));
+            try
+            {
+                p.Export(folder,false);string text=File.ReadAllText(Path.Combine(folder,"cambios.txt"));var read=game.OpenOver(folder);var found=read.Data.FindTweaks();
+                C(found==new NdsTweakOptions{DiggingBans=string.Join(',',p.Data.BuriedBans)}&&text.Contains("Excavación del Subsuelo"),"Digging_IsReadFromTheMod_"+left);
+                var again=game.Clean();again.ApplyGlobal(BdspSession.ReadGlobal(Path.Combine(folder,BdspSession.RecipeName)),false);
+                C(again.Data.ChangedFiles()[BdspProject.Digging].AsSpan().SequenceEqual(p.Data.ChangedFiles()[BdspProject.Digging])&&p.Differences(read,default).Count==0,"Digging_TheRecipeRepeatsIt_"+left);
+            }
+            finally{if(Directory.Exists(folder))Directory.Delete(folder,true);}
+            p.Undo();C(p.Data.BuriedBans.Count==0&&p.Data.ChangedFiles().Count==0,"Digging_Undo_"+left);
+        }
+        p.Apply(p.PreviewTweaks(new(){DiggingBans=evolution}));p.Apply(p.PreviewTweaks(new(){DiggingBans="11"}));C(p.Data.BuriedBans.SequenceEqual([11]),"Digging_TheLastChoiceCounts");
+        p.Apply(p.PreviewTweaks(new(){DiggingBans="0"}));C(p.Data.BuriedBans.Count==0&&p.Data.ChangedFiles().Count==0,"Digging_AllBack");
+        bool Refused(string bans){try{p.PreviewTweaks(new(){DiggingBans=bans});return false;}catch(ArgumentException){return true;}}
+        C(new[]{Only(_=>false),Only(b=>b.Group=="Tablas"),Only(b=>b.Group=="Fósiles"),Only(b=>b.Item is 1808 or 1809),"23","62","-1","x","11,,12"}.All(Refused),"Digging_ImpossibleChoicesAreRefused");
     }
     /// <summary>Abra knows one move in the original; its list grows as in the 3DS games, and without the option it is what it was.</summary>
     private static void LongerLearnsets(BdspSession p,Action<bool,string> C)

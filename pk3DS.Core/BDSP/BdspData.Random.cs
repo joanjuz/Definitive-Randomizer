@@ -298,7 +298,7 @@ public sealed partial class BdspData
     {
         var known = new NdsTweakOptions { FastEggHatching = options.FastEggHatching, NoEvYields = options.NoEvYields, GuaranteedCatch = options.GuaranteedCatch, BalancedPrices = options.BalancedPrices,
             CheapRareCandy = options.CheapRareCandy, TradeAnyPokemon = options.TradeAnyPokemon, PersistentItems = options.PersistentItems,
-            EndlessRepel = options.EndlessRepel, EndlessCandy = options.EndlessCandy, PlayerLevelCaps = options.PlayerLevelCaps, ShinyRolls = options.ShinyRolls, RememberMoves = options.RememberMoves, RenameInMenu = options.RenameInMenu, SwitchChanges = options.SwitchChanges, Seed = options.Seed };
+            EndlessRepel = options.EndlessRepel, EndlessCandy = options.EndlessCandy, PlayerLevelCaps = options.PlayerLevelCaps, ShinyRolls = options.ShinyRolls, RememberMoves = options.RememberMoves, RenameInMenu = options.RenameInMenu, SwitchChanges = options.SwitchChanges, DiggingBans = options.DiggingBans, Seed = options.Seed };
         if (options != known)
             throw new ArgumentException("Uno de los ajustes no existe en Diamante Brillante y Perla Reluciente.", nameof(options));
         var changes = new List<Gen5Change>();
@@ -373,6 +373,18 @@ public sealed partial class BdspData
                 changes.Add(new Gen5Change("Menú del equipo", "Recordar movimiento", 0, 1));
             if (options.RenameInMenu && !had.RenameInMenu)
                 changes.Add(new Gen5Change("Menú del equipo", "Cambiar mote", 0, 1));
+            if (options.DiggingBans is { Length: > 0 } digging)
+            {
+                if (!HasDigging)
+                    throw new ArgumentException("Falta " + BdspProject.Digging + " en el RomFS: esta extracción no tiene los objetos que se excavan en el Subsuelo.", nameof(options));
+                var buried = Buried();
+                int[] bans = BdspDigging.Parse(digging, buried), before = BdspDigging.Banned(t, Original._t);
+                if (!CanDigWithout(bans))
+                    throw new ArgumentException("Deja al menos una gema, una piedra evolutiva u otro objeto pequeño que salga durante toda la partida: sin ninguno, el juego se quedaría parado al excavar.", nameof(options));
+                BdspDigging.Ban(t, Original._t, bans);
+                foreach (var item in buried.Where(b => bans.Contains(b.Id) != before.Contains(b.Id)))
+                    changes.Add(new Gen5Change("Excavación del Subsuelo", item.Name + " puede salir", before.Contains(item.Id) ? 0 : 1, before.Contains(item.Id) ? 1 : 0));
+            }
             var added = options.SwitchChanges & ~had.Changes & ~BdspTableChanges.Found(t);
             BdspTableChanges.Apply(t, added);
             foreach (var change in BdspSmallChange.In(added))
@@ -403,7 +415,7 @@ public sealed partial class BdspData
         {
             FastEggHatching = Every("egg_birth", 1), NoEvYields = Every("exp_value", 0), GuaranteedCatch = Every("get_rate", 255),
             TradeAnyPokemon = TradesTakeAny, PersistentItems = ItemsReturn,
-            EndlessRepel = Extras.EndlessRepel, EndlessCandy = Extras.EndlessCandy, PlayerLevelCaps = Extras.LevelCaps is { Length: > 0 } caps ? caps : null, ShinyRolls = Extras.ShinyRolls, RememberMoves = Extras.RememberMoves, RenameInMenu = Extras.RenameInMenu, SwitchChanges = Extras.Changes | BdspTableChanges.Found(_t),
+            EndlessRepel = Extras.EndlessRepel, EndlessCandy = Extras.EndlessCandy, PlayerLevelCaps = Extras.LevelCaps is { Length: > 0 } caps ? caps : null, ShinyRolls = Extras.ShinyRolls, RememberMoves = Extras.RememberMoves, RenameInMenu = Extras.RenameInMenu, SwitchChanges = Extras.Changes | BdspTableChanges.Found(_t), DiggingBans = BuriedBans is { Count: > 0 } bans ? string.Join(',', bans) : null,
             BalancedPrices = priced.All(p => p.Key == RareCandy || items[p.Key]["price"].Int == p.Value),
             CheapRareCandy = items[RareCandy]["price"].Int == 10 && _t.Peek(M, "ShopTable")["FS"].Items.Any(r => r["ItemNo"].Int == RareCandy && r["ZoneID"].Int == -1),
         };

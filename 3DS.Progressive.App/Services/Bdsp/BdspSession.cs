@@ -196,7 +196,7 @@ internal sealed class BdspSession : NdsSession
     /// <summary>What a mod has and this session does not repeat, by file of the game.</summary>
     internal IReadOnlyList<AnalysisFile> Differences(BdspSession mod, CancellationToken token)
     {
-        string[] known = [BdspProject.Masterdatas, BdspProject.Settings, BdspProject.Scripts, BdspProject.Personal, BdspProject.Underground, BdspProject.UiTables, .. BdspProject.Languages.Select(l => "Message/" + l)];
+        string[] known = [BdspProject.Masterdatas, BdspProject.Settings, BdspProject.Scripts, BdspProject.Personal, BdspProject.Underground, BdspProject.UiTables, BdspProject.Digging, .. BdspProject.Languages.Select(l => "Message/" + l)];
         var list = new List<AnalysisFile>();
         foreach (string file in mod.Files.ModFiles())
         {

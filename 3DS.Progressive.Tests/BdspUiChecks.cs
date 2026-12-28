@@ -62,6 +62,7 @@ internal static class BdspUiChecks
         C(session.History.Count==12&&Controls<ListBox>(view).Any(l=>l.Items.Count>100),"TheHistoryHasThem "+session.History.Count);
         int before=session.History.Count;view.Undo();C(session.History.Count==before-1&&view.CurrentRoute=="History","UndoTakesTheLastOne");
         PowerTable(session,output,(ok,n)=>C(ok,"MovePower_"+n));
+        Digging(session,output,(ok,n)=>C(ok,"Digging_"+n));
         Wait(view.NavigateAsync("Trainers"));Capture(view,"bdsp-trainers-changed");
         C(Wait(view.ExportToAsync(output)),"TheModIsWritten "+view.StatusText.Split('\n')[0]);
         view.LoadTemplate(Path.Combine(output,BdspSession.RecipeName));C(view.LoadedTemplate!["Operations"]!.AsArray().Count==session.History.Count,"TheRecipeIsATemplate");
@@ -74,6 +75,18 @@ internal static class BdspUiChecks
     }
 
     /// <summary>The Move Power table of 3DS in the trainer randomizer of DS and BDSP: shown with its option, used by the preview, kept in the template and read from older ones.</summary>
+    private static void Digging(BdspSession opened,string output,Action<bool,string> check)
+    {
+        var data=opened.Clean().Data;var view=new BdspDiggingPicker(data);
+        check(view.Enabled.IsChecked==false&&view.Bans is null&&view.Boxes.Count==60&&view.Presets.SelectedIndex==0,"NothingIsAskedAtTheStart");
+        view.Enabled.IsChecked=true;check(view.Bans=="0","AllOfThemIsNoBan");
+        view.Presets.SelectedIndex=1;check(view.Boxes.Count(b=>b.Box.IsChecked==true)==16&&view.Share.Contains("piedras evolutivas")&&view.Share.Contains("gemas"),"GemsAndStones "+view.Share.Replace('\n',' '));
+        view.Presets.SelectedIndex=2;check(view.Boxes.Count(b=>b.Box.IsChecked==true)==6&&data.Tweaks(new(){DiggingBans=view.Bans}).Changes.Count==54,"OnlyStones "+view.Share.Replace('\n',' '));
+        view.Boxes.First(b=>b.Item.Item==0).Box.IsChecked=true;check(view.Presets.SelectedIndex==3,"OneMoreIsAChoiceOfTheirOwn");
+        foreach(var (_,box) in view.Boxes)box.IsChecked=false;check(view.Share.StartsWith("Deja al menos",StringComparison.Ordinal),"NothingLeftIsExplained");
+        var after=opened.Clean();after.Apply(after.PreviewTweaks(new(){DiggingBans="11,12"}));var again=new BdspDiggingPicker(after.Data);
+        check(again.Enabled.IsChecked==true&&again.Bans=="11,12"&&again.Presets.SelectedIndex==3,"ThePageShowsWhatIsApplied");
+    }
     internal static void PowerTable(NdsSession opened,string output,Action<bool,string> check)
     {
         using var session=opened.Twin();        var editor=new NdsRecordEditor(session,NdsSection.Trainers);var view=new RecordEditorView(editor);var ranges=new[]{new TrainerMovePowerRange(1,50,0,91),new TrainerMovePowerRange(51,100,0,250)};

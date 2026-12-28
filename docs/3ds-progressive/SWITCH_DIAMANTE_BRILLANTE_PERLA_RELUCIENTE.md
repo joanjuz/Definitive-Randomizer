@@ -64,6 +64,16 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 - Mesprit y Cresselia, que huyen por la región, se cambian con un parche pequeño (`exefs`) que va en el mismo mod. Deben ser dos especies distintas. Si ya los despertaste en una partida, empieza otra.
 - No hay combates dobles nuevos, tutores, tabla de tipos ni texto rápido: dependen del programa del juego o no existen aquí. Por eso no están OF-09 ni OF-10.
 
+## Excavación del Subsuelo
+
+En «Ajustes del juego» se elige qué objetos pueden salir al excavar: uno a uno, «Gemas y piedras evolutivas» o «Solo piedras evolutivas». Es un cambio de datos y no necesita la carpeta `exefs`.
+
+- **Sorteo del juego:** cada pared esconde de dos a cuatro tesoros. Uno puede ser una caja con estatua (50 %; siempre durante la bonificación de los Diglett), que esta opción no cambia. Los demás salen por peso de `DepositItemRawData` (`DigFossil/dig/digfossilcontroller`), con una columna por juego y momento: al principio, más adelante y con la Pokédex Nacional. El peso se reparte entre las copias giradas del objeto y se pierde el resto de la división.
+- **Objeto quitado:** peso cero en las seis columnas. El juego ya lo hace así con la Piedra Oval, que no sale nunca.
+- **Protección:** el juego repite el sorteo hasta que el objeto cabe, y solo admite una tabla por pared. Si no quedara ningún objeto pequeño (3×3 como mucho), repetible y con peso durante toda la partida, se quedaría en un bucle; esa selección se rechaza. Con tres objetos ya colocados siempre queda un hueco de 3×3 (comprobado con todas las posiciones).
+- **Perfil:** `DiggingBans`, con los números de `UgItemTable` separados por comas. Cada aplicación sustituye a la anterior y `0` los devuelve todos.
+- **Sin probar en el juego.**
+
 ## Datos técnicos
 
 - Los archivos de datos de la 1.3.0 son idénticos en los dos juegos; cada uno lee su tabla de encuentros (`FieldEncountTable_d` o `_p`).

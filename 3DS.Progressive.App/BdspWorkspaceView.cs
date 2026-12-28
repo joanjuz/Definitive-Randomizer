@@ -195,11 +195,13 @@ internal sealed class BdspWorkspaceView:UserControl
         var small=new List<(pk3DS.Core.BDSP.BdspChange Key,CheckBox Box)>();
         foreach(var group in pk3DS.Core.BDSP.BdspSmallChange.All.GroupBy(c=>c.Group))
             Section(group.Key,()=>{foreach(var change in group)small.Add((change.Key,Box(change.Title,change.Help)));});
+        BdspDiggingPicker? digging=null;
+        if(Session.Data.HasDigging)Section("Excavación del Subsuelo",()=>inside.Children.Add(digging=new BdspDiggingPicker(Session.Data)));
         var row=new WrapPanel();footer.Children.Add(row);var result=new TextBlock{TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(4,0,0,8)};AutomationProperties.SetLiveSetting(result,AutomationLiveSetting.Polite);
         Act(row,"Aplicar ajustes",()=>
         {
             var options=new NdsTweakOptions{GuaranteedCatch=catching.IsChecked==true,FastEggHatching=eggs.IsChecked==true,NoEvYields=effort.IsChecked==true,BalancedPrices=prices.IsChecked==true,CheapRareCandy=candy.IsChecked==true,TradeAnyPokemon=trades.IsChecked==true,PersistentItems=items.IsChecked==true,
-                EndlessRepel=repel.IsChecked==true,EndlessCandy=candies.IsChecked==true,RememberMoves=remember.IsChecked==true,RenameInMenu=rename.IsChecked==true,SwitchChanges=small.Where(c=>c.Box.IsChecked==true).Aggregate(pk3DS.Core.BDSP.BdspChange.None,(all,c)=>all|c.Key),ShinyRolls=rolls[shiny.SelectedIndex],PlayerLevelCaps=caps.IsChecked==true?string.Join(',',boxes.Select(b=>b.Text.Trim())):null};
+                EndlessRepel=repel.IsChecked==true,EndlessCandy=candies.IsChecked==true,RememberMoves=remember.IsChecked==true,RenameInMenu=rename.IsChecked==true,SwitchChanges=small.Where(c=>c.Box.IsChecked==true).Aggregate(pk3DS.Core.BDSP.BdspChange.None,(all,c)=>all|c.Key),ShinyRolls=rolls[shiny.SelectedIndex],PlayerLevelCaps=caps.IsChecked==true?string.Join(',',boxes.Select(b=>b.Text.Trim())):null,DiggingBans=digging?.Bans};
             if(options==new NdsTweakOptions()){result.Text="Elige al menos un ajuste.";return;}
             Session!.Apply(Session.PreviewTweaks(options));Changed();result.Text="Ajustes aplicados; se escribirán al exportar.";
         },EditorPresentation.ActionRole.Primary);

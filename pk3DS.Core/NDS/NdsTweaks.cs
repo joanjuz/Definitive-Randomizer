@@ -65,7 +65,9 @@ public sealed record NdsTweakOptions
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RenameInMenu { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only: the changes that are on or off, by name.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault), JsonConverter(typeof(JsonStringEnumConverter<BDSP.BdspChange>))] public BDSP.BdspChange SwitchChanges { get; init; }
-    [JsonIgnore] internal bool NeedsSwitchCode => EndlessRepel || EndlessCandy || !string.IsNullOrEmpty(PlayerLevelCaps) || ShinyRolls != 0 || RememberMoves || RenameInMenu || SwitchChanges != 0;
+    /// <summary>Brilliant Diamond and Shining Pearl only: numbers, separated by commas, of what is never found by digging in the Grand Underground.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public string? DiggingBans { get; init; }
+    [JsonIgnore] internal bool NeedsSwitchCode => EndlessRepel || EndlessCandy || !string.IsNullOrEmpty(PlayerLevelCaps) || ShinyRolls != 0 || RememberMoves || RenameInMenu || SwitchChanges != 0 || !string.IsNullOrEmpty(DiggingBans);
     [JsonIgnore] public bool NeedsSeed => RandomPickupItems || InverseImmunities || TypeChart > NdsTypeChartMode.Inverse;
     public uint Seed { get; init; }
 }
