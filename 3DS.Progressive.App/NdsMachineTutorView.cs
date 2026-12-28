@@ -110,7 +110,7 @@ internal sealed class NdsMachineTutorView : UserControl
 
     private Border CompatibilityCard(string title,string prefix,NdsSection section)
     {
-        var sanity=new CheckBox{Content=prefix+" · compatibilidad garantizada con los movimientos aprendidos por nivel"};
+        var sanity=new CheckBox{Content=prefix+" · compatibilidad garantizada"};
         var follow=new CheckBox{Content=prefix+" · las evoluciones heredan la compatibilidad"};
         NdsPreview? proposal=null;Button? apply=null;
         var preview=Action($"Vista previa compatibilidad {(prefix=="TM"?"MT":"tutores")}",()=>
