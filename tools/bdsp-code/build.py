@@ -135,6 +135,8 @@ PLACES = {
     'BuyRoom': (0x1d48ed8, 0x21b1858),
     'BuyRefused': (0x1d491b4, 0x21b1b34),
     'Bought': (0x1d49e90, 0x21b2810),
+    'CandyOwned': (0x185cd08, 0x1cabc68),
+    'CandyMany': (0x185cf20, 0x1cabe80),
     'Free': (0x1b2ad30, 0x1f936b0),
 }
 FREE_AT = 0x40000         # far from the start of that constructor
@@ -1022,6 +1024,24 @@ marks:                              // the number of the shop plus one, and the 
     .zero {MARKBYTES}
 unlimited:                          // one bit for each object that is sold without a limit
     .zero {ITEMBYTES}
+"""),
+# UIBag.OnPokemonPartyClickedToUseItem: with one candy in the Bag it is used at once; with more, the game asks how many, up to the level where they stop.
+'SeveralCandies': ('CandyOwned bl many; CandyMany bl many', """
+many:                               // x0 = the object of the Bag: how many there are; the Endless Candy counts as many
+    stp x29, x30, [sp, #-0x20]!
+    mov x29, sp
+    str x0, [sp, #0x10]
+    mov x1, xzr
+    bl {F.ItemId}
+    and w8, w0, #0xffff
+    ldr x0, [sp, #0x10]
+    mov x1, xzr
+    ldp x29, x30, [sp], #0x20
+    cmp w8, #124
+    b.eq 1f
+    b {F.ItemCount}
+1:  mov w0, #999
+    ret
 """),
 }
 

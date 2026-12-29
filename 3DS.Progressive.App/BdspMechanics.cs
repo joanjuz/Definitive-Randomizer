@@ -34,7 +34,7 @@ internal static class BdspMechanics
             {
                 const string shop=" Es un objeto clave nuevo: se compra una sola vez, por 10 ₽, en cualquier tienda Pokémon.";
                 v.Switch("Repelente Infinito","Se enciende al usarlo y se apaga al volver a usarlo."+shop,o=>o.EndlessRepel,o=>o with{EndlessRepel=true});
-                v.Switch("Caramelo Infinito","Sube un nivel y respeta los topes de nivel."+shop,o=>o.EndlessCandy,o=>o with{EndlessCandy=true});
+                v.Switch("Caramelo Infinito","Eliges cuántos niveles sube de una vez y respeta los topes de nivel."+shop,o=>o.EndlessCandy,o=>o with{EndlessCandy=true});
                 v.Switch("Cura Infinita","Cura del todo a tu equipo en cualquier sitio, también en el Subsuelo, salvo durante un combate."+shop,o=>o.EndlessCure,o=>o with{EndlessCure=true});
                 Small(v,"Endless");
             },code),

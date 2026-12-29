@@ -38,6 +38,8 @@ public sealed record BdspExtras
     internal bool SeveralTeams { get; init; }
     /// <summary>The endless objects are key items and a shop only sells one of each. Mods made before this have them in another pocket.</summary>
     internal bool KeyItems { get; init; }
+    /// <summary>The Endless Candy asks how many levels to raise, as several Rare Candies do. It goes with the candy; mods made before this do not have it.</summary>
+    internal bool SeveralCandies { get; init; }
 
     public const int CapCount = 9, MostRolls = 1024, LeastExperience = 10, MostExperience = 1000;
     /// <summary>One Pokémon in how many is shiny with these rolls, each of them one in 4096.</summary>
@@ -83,13 +85,13 @@ internal static class BdspOwnCode
             words.AddRange(Experience(code, extras.ExperiencePercent));
         if (extras.SinglePurchase)
             words.AddRange(Single(code, extras.Counters ?? [], BdspSinglePurchase.Bits(BdspSinglePurchase.Parse(extras.Unlimited))));
-        foreach (string name in new[] { extras.EndlessCure ? CureCode : "", extras.Doubles ? DoublesCode : "", extras.SeveralTeams ? TeamsCode : "", extras.KeyItems ? KeyItemsCode : "" }.Where(n => n.Length > 0))
+        foreach (string name in new[] { extras.EndlessCure ? CureCode : "", extras.Doubles ? DoublesCode : "", extras.SeveralTeams ? TeamsCode : "", extras.KeyItems ? KeyItemsCode : "", extras.SeveralCandies ? CandiesCode : "" }.Where(n => n.Length > 0))
             words.AddRange(New(code.Small[name]));
         foreach (var change in BdspSmallChange.In(extras.Changes))
             words.AddRange(New(Small(code, change)));
         return words;
     }
-    private const string CureCode = "EndlessCure", DoublesCode = "DoubleBattles", TeamsCode = "SeveralTeams", KeyItemsCode = "KeyItems", SingleCode = "SinglePurchase";
+    private const string CureCode = "EndlessCure", DoublesCode = "DoubleBattles", TeamsCode = "SeveralTeams", KeyItemsCode = "KeyItems", CandiesCode = "SeveralCandies", SingleCode = "SinglePurchase";
     private static uint[][] Small(Code code, BdspSmallChange change) => code.Small.GetValueOrDefault(change.Key.ToString(), []);   // nothing: it is not in the program
     private static IEnumerable<(int Place, uint Word)> New(uint[][] list) => list.Select(w => ((int)w[0], w[2]));
     private static IEnumerable<(int Place, uint Word)> WithCaps(Code code, int[] caps)
@@ -165,7 +167,7 @@ internal static class BdspOwnCode
         }
         uint[] Words(int start, int count) => [.. Enumerable.Range(0, count).Select(i => At((uint)(start + i * 4)))];
         bool ok = One(code.Repel, () => new() { EndlessRepel = true }) && One(code.Candy, () => new() { EndlessCandy = true }) && BdspSmallChange.All.All(c => One(Small(code, c), () => new() { Changes = c.Key })) && One(code.Caps, Caps)
-            && One(code.Small[CureCode], () => new() { EndlessCure = true }) && One(code.Small[DoublesCode], () => new() { Doubles = true }) && One(code.Small[TeamsCode], () => new() { SeveralTeams = true }) && One(code.Small[KeyItemsCode], () => new() { KeyItems = true })
+            && One(code.Small[CureCode], () => new() { EndlessCure = true }) && One(code.Small[DoublesCode], () => new() { Doubles = true }) && One(code.Small[TeamsCode], () => new() { SeveralTeams = true }) && One(code.Small[KeyItemsCode], () => new() { KeyItems = true }) && One(code.Small[CandiesCode], () => new() { SeveralCandies = true })
             && One(code.Small[SingleCode], () => new() { SinglePurchase = true, Counters = Words(code.Marks, BdspSinglePurchase.Marks), Unlimited = BdspSinglePurchase.Items(Words(code.Unlimited, BdspSinglePurchase.ItemWords)) })
             && One(code.Experience, () => ExperienceOf(At(code.Experience[0][0]), At(code.Experience[1][0]), At(code.Experience[2][0])))
             && One(code.Menu, () => (At(code.NoMoves[0]) != code.NoMoves[1], At(code.NoName[0]) != code.NoName[1]) is var (moves, name) && (moves || name) ? new() { RememberMoves = moves, RenameInMenu = name } : null)
