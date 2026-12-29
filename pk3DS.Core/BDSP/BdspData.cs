@@ -54,7 +54,7 @@ public sealed partial class BdspData
             changes.AddRange(BdspTrades.Changes(Project.Game));
         if (ItemsReturn)
             changes.AddRange(BdspHeldItems.Changes(Project.Game));
-        changes.AddRange(BdspOwnCode.Changes(Project.Game, Extras with { Doubles = HasDoubles, SeveralTeams = HasSeveralTeams, KeyItems = HasKeyItems, Counters = Extras.SinglePurchase ? BdspSinglePurchase.Counters(_t) : null }));
+        changes.AddRange(BdspOwnCode.Changes(Project.Game, Extras with { Doubles = HasDoubles, SeveralTeams = HasSeveralTeams, KeyItems = HasKeyItems, SeveralCandies = Extras.EndlessCandy, Counters = Extras.SinglePurchase ? BdspSinglePurchase.Counters(_t) : null }));
         return BdspCodePatch.Write(changes);
     }
     /// <summary>What the patch is for: the pair that flees around the region, and the picture of each starter.</summary>

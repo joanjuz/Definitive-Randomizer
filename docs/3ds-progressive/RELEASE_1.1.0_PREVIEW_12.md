@@ -19,7 +19,7 @@ El detalle de cada opción está en [SWITCH_DIAMANTE_BRILLANTE_PERLA_RELUCIENTE.
 - **Combates:** al doble de velocidad, con botón para quitarlo (palanca derecha); sin mochila contra entrenadores; sin afecto.
 - **Combates dobles y varios equipos:** porcentaje de dobles y a quién afectan; hasta cuatro equipos por jefe, con estilo propio.
 - **Captura** más fácil y sin penalización por nivel, y **probabilidad de shiny**.
-- **Objetos de uso infinito:** Repelente, Caramelo, Cura y MT. Los tres primeros son objetos clave.
+- **Objetos de uso infinito:** Repelente, Caramelo, Cura y MT. Los tres primeros son objetos clave. Con el Caramelo Infinito eliges cuántos niveles subir de una vez.
 - **Objetos en combate:** persistentes, y robados a la bolsa.
 - **Centro Pokémon** sin esperas.
 - **Subsuelo:** qué objetos salen al excavar, cuánto aguanta la pared, todos los Pokémon desde el principio, shiny visibles, otro aspecto y bicicleta.

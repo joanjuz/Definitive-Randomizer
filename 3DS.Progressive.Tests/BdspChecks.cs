@@ -251,7 +251,7 @@ internal static class BdspChecks
     {
         const string caps="16,30,38,46,54,58,65,81,100";var game=p.Files.Game;
         NdsTweakOptions[] each=[new(){EndlessRepel=true},new(){EndlessCandy=true},new(){PlayerLevelCaps=caps},new(){ShinyRolls=2},new(){ShinyRolls=128},new(){RememberMoves=true},new(){RenameInMenu=true},new(){RememberMoves=true,RenameInMenu=true},new(){EndlessCure=true},new(){ExperiencePercent=10},new(){ExperiencePercent=1000},..BdspSmallChange.All.Select(c=>new NdsTweakOptions{SwitchChanges=c.Key}),
-            new(){EndlessRepel=true,EndlessCandy=true,EndlessCure=true,ExperiencePercent=250,PlayerLevelCaps="5,5,20,20,20,50,60,70,100",ShinyRolls=8,RememberMoves=true,RenameInMenu=true,SwitchChanges=BdspSmallChange.All.Aggregate(BdspChange.None,(a,c)=>a|c.Key)}];int[] words=[62+23,4+23,104,4,4,257,257,257,39+23,3,3,2,3,1,2,49,47,61,0,2,0,0,2,2,0,2,1,2,0,2,24,1,676+23];
+            new(){EndlessRepel=true,EndlessCandy=true,EndlessCure=true,ExperiencePercent=250,PlayerLevelCaps="5,5,20,20,20,50,60,70,100",ShinyRolls=8,RememberMoves=true,RenameInMenu=true,SwitchChanges=BdspSmallChange.All.Aggregate(BdspChange.None,(a,c)=>a|c.Key)}];int[] words=[62+23,4+23+16,104,4,4,257,257,257,39+23,3,3,2,3,1,2,49,47,61,0,2,0,0,2,2,0,2,1,2,0,2,24,1,676+23+16];
         for(int i=0;i<each.Length;i++)
         {
             p.Apply(p.PreviewTweaks(each[i]));if(words[i]==0){C(p.Data.CodePatch() is null&&p.Data.Extras==new BdspExtras()&&p.Data.FindTweaks()==each[i]&&p.Data.ChangedFiles().Count==1&&p.Data.Tweaks(each[i]).Changes.Count==0,$"Extras_{i}_IsOnlyData {each[i].SwitchChanges}");p.Undo();C(p.Data.FindTweaks() is null,$"Extras_{i}_IsUndone");continue;}
@@ -269,6 +269,13 @@ internal static class BdspChecks
                 var others=each.Take(9).Where(o=>o!=each[i]&&(o.EndlessRepel||o.EndlessCandy||o.EndlessCure)).ToArray();p.Undo();p.Apply(p.PreviewTweaks(others[0]));var shared=Places(p.Data.CodePatch()!);p.Undo();p.Apply(p.PreviewTweaks(each[i]));
                 byte[] old=[..patch[..5],..Enumerable.Range(0,words[i]).Select(w=>patch[(5+w*10)..(15+w*10)]).Where(w=>!shared.Contains(Convert.ToHexString(w[..4]))).SelectMany(w=>w),..patch[^4..]];
                 C(old.Length==9+(words[i]-23)*10&&BdspCodePatch.Read(game,old,out _,out bool _,out var before)&&before==found&&!rolls.Overlaps(shared),$"Extras_{i}_OlderModsAreRead");
+                // And the candy of a mod made before it asked how many levels to raise: the words of the candy itself are the first ones.
+                if(each[i].EndlessCandy)
+                {
+                    var asks=BdspOwnCode.Changes(game,new(){SeveralCandies=true}).Select(w=>w.Place).ToHashSet();var candy=BdspOwnCode.Changes(game,new(){EndlessCandy=true}).Select(w=>w.Place).ToHashSet();
+                    byte[] one=[..patch[..5],..Enumerable.Range(0,words[i]).Select(w=>patch[(5+w*10)..(15+w*10)]).Where(w=>!asks.Contains((int)Convert.ToUInt32(Convert.ToHexString(w[..4]),16)-0x100)).SelectMany(w=>w),..patch[^4..]];
+                    C(asks.Count==16&&!asks.Overlaps(candy)&&one.Length==9+(words[i]-16)*10&&BdspCodePatch.Read(game,one,out _,out bool _,out var single)&&single==found,$"Extras_{i}_TheCandyOfOlderModsIsRead");
+                }
             }
             if(i<each.Length-1)p.Undo();
         }
