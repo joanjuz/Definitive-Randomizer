@@ -54,7 +54,7 @@ if ((Test-Path -LiteralPath $stage) -or (Test-Path -LiteralPath $zip)) { throw '
 $logs = Join-Path $output 'build-logs'
 # Windows PowerShell 5.1 cannot copy or compress paths longer than MAX_PATH; fail before the slow publish.
 $maxPath = 259
-$deepest = @(& git -C $repo ls-files custom_balance_templates pk3DS.WinForms/Templates | ForEach-Object { 'LegacyBatch/custom_balance_templates/'+(Split-Path $_ -Leaf) } | Sort-Object Length -Descending)[0]
+$deepest = @(& git -C $repo ls-files custom_balance_templates pk3DS.WinForms/Templates | ForEach-Object { 'custom_balance_templates/'+(Split-Path $_ -Leaf) } | Sort-Object Length -Descending)[0]
 if (($stage.Length+1+$deepest.Length) -gt $maxPath) { throw "Output path too long for Windows PowerShell ($($stage.Length+1+$deepest.Length) > $maxPath characters with $deepest). Use a shorter -OutputDirectory." }
 New-Item -ItemType Directory -Path $stage,$logs -Force | Out-Null
 Push-Location $repo
@@ -72,24 +72,19 @@ try {
     if ((Get-FileHash -LiteralPath $videoSource -Algorithm SHA256).Hash -ne '532CAFE82CB0E3136A2677EAA82F615EB2BCAFAB2439C264BDE2CCB22DC1965C') { throw 'Mobipeg source checksum mismatch.' }
     & dotnet publish ./3DS.Progressive.App/3DS.Progressive.App.csproj -c Release -r win-x64 --self-contained true -p:UseAppHost=true -p:PublishSingleFile=false -p:PublishTrimmed=false -p:DebugType=None -p:SatelliteResourceLanguages=en "-p:SourceRevisionId=$revision" -o $stage "-bl:$logs/publish-app-{}.binlog" *> (Join-Path $logs 'publish-app.log')
     if ($LASTEXITCODE -ne 0) { throw "WPF publish failed. See $logs/publish-app.log" }
-    & dotnet publish ./pk3DS.WinForms/pk3DS.WinForms.csproj -c Release -r win-x64 --self-contained true -p:UseAppHost=true -p:PublishSingleFile=false -p:PublishTrimmed=false -p:DebugType=None -p:SatelliteResourceLanguages=en "-p:SourceRevisionId=$revision" -o (Join-Path $stage 'LegacyBatch') "-bl:$logs/publish-legacy-{}.binlog" *> (Join-Path $logs 'publish-legacy.log')
-    if ($LASTEXITCODE -ne 0) { throw "Legacy publish failed. See $logs/publish-legacy.log" }
     Move-Item -LiteralPath (Join-Path $stage '3DS.Progressive.exe') -Destination (Join-Path $stage 'DefinitiveRandomizer.exe')
-    foreach ($destination in @('custom_balance_templates','LegacyBatch/custom_balance_templates','Templates','LegacyBatch/Templates')) {
+    foreach ($destination in @('custom_balance_templates','Templates')) {
         New-Item -ItemType Directory -Path (Join-Path $stage $destination) -Force | Out-Null
     }
     # Package only repository-owned defaults, never private recipes or local _state.
     $defaults = @(& git ls-files custom_balance_templates)
     foreach ($file in $defaults) {
         Copy-Item -LiteralPath (Join-Path $repo $file) -Destination (Join-Path $stage 'custom_balance_templates') -Force
-        Copy-Item -LiteralPath (Join-Path $repo $file) -Destination (Join-Path $stage 'LegacyBatch/custom_balance_templates') -Force
     }
     foreach ($file in @(& git ls-files pk3DS.WinForms/Templates)) {
         Copy-Item -LiteralPath (Join-Path $repo $file) -Destination (Join-Path $stage 'Templates') -Force
-        Copy-Item -LiteralPath (Join-Path $repo $file) -Destination (Join-Path $stage 'LegacyBatch/Templates') -Force
     }
     Copy-Item -LiteralPath (Join-Path $repo 'pk3DS.WinForms/Templates/field_items.txt') -Destination (Join-Path $stage 'custom_balance_templates/field_items.txt') -Force
-    Copy-Item -LiteralPath (Join-Path $repo 'pk3DS.WinForms/Templates/field_items.txt') -Destination (Join-Path $stage 'LegacyBatch/custom_balance_templates/field_items.txt') -Force
     Copy-Item -LiteralPath (Join-Path $repo 'LICENSE.md') -Destination $stage
     New-Item -ItemType Directory -Path (Join-Path $stage 'docs') -Force | Out-Null
     foreach ($document in @('PRIMEROS_PASOS.md','RESPALDO_Y_RECUPERACION.md','COMPATIBILIDAD_PUBLICA.md','LIMITACIONES_ESTABLE.md')) {
@@ -111,9 +106,9 @@ try {
         sourceClean = $true; configuration = 'Release'; runtimeIdentifier = 'win-x64'; selfContained = $true
         sdk = (& dotnet --version).Trim(); publicRelease = $distribution.publicRelease
         distributionMode = $distribution.mode; publicReleaseCommit = $distribution.publicReleaseCommit
-        legacyProductVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $stage 'LegacyBatch/pk3DS.WinForms.exe')).ProductVersion
+        legacyProductVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $stage 'pk3DS.WinForms.exe')).ProductVersion
     } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $stage 'BUILD_PROVENANCE.json') -Encoding utf8
-    "# Validation: $Version`n`nSource commit: $revision`n`nWPF/Core/LegacyBatch self-contained publish succeeded. Required dependencies, templates and package exclusions are checked by Publish-Preview.ps1 before compression. SHA256SUMS.txt covers every payload file except itself. Installation and UI validation must be recorded separately against the final ZIP; no game validation is claimed by this packaging step." | Set-Content -LiteralPath (Join-Path $stage 'VALIDATION_REPORT.md') -Encoding utf8
+    "# Validation: $Version`n`nSource commit: $revision`n`nWPF/Core/original engine self-contained publish succeeded. Required dependencies, templates and package exclusions are checked by Publish-Preview.ps1 before compression. SHA256SUMS.txt covers every payload file except itself. Installation and UI validation must be recorded separately against the final ZIP; no game validation is claimed by this packaging step." | Set-Content -LiteralPath (Join-Path $stage 'VALIDATION_REPORT.md') -Encoding utf8
     "Version: $Version`nCommit: $revision`nSource: https://github.com/joanjuz/Definitive-Randomizer/tree/$revision" | Set-Content -LiteralPath (Join-Path $stage 'VERSION.txt') -Encoding utf8
     # Only remove development metadata from this newly generated package.
     Get-ChildItem -LiteralPath $stage -File -Recurse -Force | Where-Object { $_.Extension -in @('.pdb','.binlog','.log') -or $_.Name -in @('.gitignore','Preparar-Mobipeg.ps1') } | ForEach-Object {
@@ -125,18 +120,18 @@ try {
         $packaged = Join-Path $stage $file
         if (-not (Test-Path -LiteralPath $packaged) -or (Get-FileHash -LiteralPath $packaged -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath (Join-Path $repo $file) -Algorithm SHA256).Hash) { throw "Optional template missing or changed while packaging: $file" }
     }
-    foreach ($required in @('DefinitiveRandomizer.exe','LegacyBatch/pk3DS.WinForms.exe','custom_balance_templates/field_items.txt','plantillas-opcionales/eris-ultranova/LEEME.md','Templates/trainer_better_movesets.txt','Tools/Mobipeg/ffmpeg.exe','Tools/Mobipeg/ffprobe.exe','Tools/Mobipeg/mobipeg-v2.3-source.tar.gz','LICENSE.md','LEEME.md','third-party/PokeFeur-LICENSE.txt','third-party/pkNX-LICENSE.txt')) {
+    foreach ($required in @('DefinitiveRandomizer.exe','pk3DS.WinForms.exe','pk3DS.WinForms.dll','pk3DS.WinForms.deps.json','pk3DS.WinForms.runtimeconfig.json','catch_zone_patches/XY.json','catch_zone_patches/ORAS.json','Templates/trainer_held_items.txt','custom_balance_templates/field_items.txt','plantillas-opcionales/eris-ultranova/LEEME.md','Templates/trainer_better_movesets.txt','Tools/Mobipeg/ffmpeg.exe','Tools/Mobipeg/ffprobe.exe','Tools/Mobipeg/mobipeg-v2.3-source.tar.gz','LICENSE.md','LEEME.md','third-party/PokeFeur-LICENSE.txt','third-party/pkNX-LICENSE.txt')) {
         if (-not (Test-Path -LiteralPath (Join-Path $stage $required))) { throw "Missing packaged dependency: $required" }
     }
+    # The original engine shares the runtime of the app: a second copy would add about 110 MB.
+    if (Test-Path -LiteralPath (Join-Path $stage 'LegacyBatch')) { throw 'Unexpected second runtime in the package: LegacyBatch.' }
     # Neutral .NET resources suffice; app labels and ROM language banks are unaffected.
     $satellites = @(Get-ChildItem -LiteralPath $stage -Recurse -File -Filter '*.resources.dll')
     if ($satellites.Count) { throw 'Unexpected localized runtime assemblies in the compact package.' }
     foreach ($file in $defaults) {
         $sourceHash = (Get-FileHash -LiteralPath (Join-Path $repo $file) -Algorithm SHA256).Hash
-        foreach ($folder in @('custom_balance_templates','LegacyBatch/custom_balance_templates')) {
-            $packaged = Join-Path (Join-Path $stage $folder) (Split-Path $file -Leaf)
-            if ((Get-FileHash -LiteralPath $packaged -Algorithm SHA256).Hash -ne $sourceHash) { throw "Template changed while packaging: $file" }
-        }
+        $packaged = Join-Path (Join-Path $stage 'custom_balance_templates') (Split-Path $file -Leaf)
+        if ((Get-FileHash -LiteralPath $packaged -Algorithm SHA256).Hash -ne $sourceHash) { throw "Template changed while packaging: $file" }
     }
     $forbidden = @(Get-ChildItem -LiteralPath $stage -Recurse -File -Force | Where-Object { $_.Extension -in @('.3ds','.cia','.cxi','.cci','.rom','.nds','.pdb','.binlog','.log','.bak') -or $_.FullName -match '[\\/](_state|ErisTemplate|sprites)[\\/]' })
     if ($forbidden.Count) { throw 'Package contains private or generated data.' }

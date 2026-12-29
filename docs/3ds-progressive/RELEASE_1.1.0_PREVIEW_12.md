@@ -50,7 +50,13 @@ Además:
 - «Mecánicas» de Espada/Escudo, en tarjetas y con textos nuevos.
 - Tiendas de Nintendo DS y Diamante Brillante/Perla Reluciente en tabla vertical.
 - El buscador (Ctrl+K) está a la vista en todos los juegos.
+- **Descarga más pequeña:** el motor original, que usan el Batch clásico, los Global Template y el recordador de movimientos de Ultrasol/Ultraluna, comparte el .NET y las plantillas del programa. La carpeta `LegacyBatch` desaparece y los resultados no cambian.
 - Secciones y botones con un solo nombre, en español. «Rebuild» se llama ahora «Reconstruir ROM», y «Sanity», «Compatibilidad garantizada».
+
+## Instalación
+
+- Extrae el ZIP en una carpeta nueva. Si lo extraes encima de una versión anterior, la carpeta `LegacyBatch` antigua queda sin uso y puedes borrarla.
+- Si habías editado a mano los archivos de `LegacyBatch/Templates`, pasa esos cambios a `Templates`.
 
 ## Riesgos y limitaciones
 

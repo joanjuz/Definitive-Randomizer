@@ -22,6 +22,7 @@ internal static class RunnerCatalog
         new("--trainer-stages-real","<extracción 3DS (solo lectura)>",RunnerCategory.Real,false),
         new("--wild-areas-real","<extracción 3DS (solo lectura)>",RunnerCategory.Real,false),
         new("--performance-probe","<extracción 3DS> [Window o editores: Trainers,Wild,FieldItems…]",RunnerCategory.Real,false),
+        new("--engine-package-compare","<extracción 3DS> <paquete anterior> <paquete nuevo> <carpeta nueva> <receta.json, native o relearner>",RunnerCategory.Real,false),
         new("--nds-sister-probe","<carpeta nueva> <Perla, SoulSilver o Negro 2 privado>",RunnerCategory.Real,false),
         new("--bdsp-only","",RunnerCategory.Synthetic,true),
         new("--bdsp-ui-only","",RunnerCategory.Synthetic,true),
