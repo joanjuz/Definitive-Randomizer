@@ -47,6 +47,13 @@ internal static class SwitchTrainerRealChecks
             &&Teams(six).Where(t=>!SwordShieldTrainerRules.Important.Contains(t.Id)).All(t=>t.Header[3]==source[$"bin/trainer/trainer_data/trainer_data_{t.Id:000}.bin"][3]),"SwshTrainers_SixPokemonForImportantOnly");
         check(Teams(six).Where(t=>SwordShieldTrainerRules.MultiBattle.Contains(t.Id)).All(t=>t.Header[3]<=Math.Max(3,(int)source[$"bin/trainer/trainer_data/trainer_data_{t.Id:000}.bin"][3])),"SwshTrainers_MultiBattlesKeepThree");
 
+        // «6 Pokémon» of the cap table: only the marked trainers, three in multi battles.
+        int Before(int id)=>source[$"bin/trainer/trainer_data/trainer_data_{id:000}.bin"][3];
+        var marked=Teams(d).Select(t=>t.Id).Where(id=>SwordShieldTrainerRules.Important.Contains(id)&&id is not (149 or 189 or 190)&&Before(id)<SwordShieldTrainerRules.TeamTarget(id)).Take(12).ToArray();
+        var some=SwordShieldGameplay.Generate(source,personal,shield,new SwordShieldGameplayOptions(21,Trainers:true){RandomizeTrainerSpecies=true,TrainerRules=new(){Levels=[..marked.Select(id=>new SwordShieldTrainerLevel(id,33){Six=true})]}}).Files();
+        check(marked.Length>5&&marked.All(id=>some[$"bin/trainer/trainer_data/trainer_data_{id:000}.bin"][3]==SwordShieldTrainerRules.TeamTarget(id)&&Mons(some[$"bin/trainer/trainer_poke/trainer_poke_{id:000}.bin"]).All(m=>U16(m,0x0A)==33&&U16(m,0x0C)>0))
+            &&some.Where(f=>f.Key.Contains("trainer_data")).All(f=>marked.Any(id=>f.Key.EndsWith($"_{id:000}.bin"))),$"SwshTrainers_SixPokemonForTheMarkedTrainers ({marked.Length})");
+
         var evolutions=SwordShieldTrainerRules.EvolutionMap(SwordShieldDataEditor.Read(SwordShieldDataSection.Evolutions,source,personal));
         var evolved=Run(new(ForceFullyEvolved:true,EvolveLevel:1));
         check(Teams(evolved).SelectMany(t=>Mons(t.Team)).All(m=>{var key=(U16(m,0x0C),U16(m,0x0E));var e=entries.TryGetValue(key,out var x)?x:entries[(key.Item1,0)];return !evolutions.TryGetValue(e.Index,out var next)||!next.Any(n=>entries.ContainsKey(n)||entries.ContainsKey((n.Species,0)));}),"SwshTrainers_ForceFullyEvolved");

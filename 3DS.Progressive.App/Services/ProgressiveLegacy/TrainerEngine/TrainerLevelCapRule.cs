@@ -20,6 +20,10 @@ public sealed class TrainerLevelCapRule
     // The strongest-level ace is always preserved.
     public bool NerfTeam { get; set; }
 
+    // Per-trainer option: the team grows to six Pokémon, even when the option for every important trainer is off.
+    // NerfTeam goes first when both are set.
+    public bool SixTeam { get; set; }
+
     // Per-trainer option: force the selected important battle to have a Mega-capable ace.
     public bool GuaranteeMega { get; set; }
 
@@ -41,6 +45,7 @@ public sealed class TrainerLevelCapRule
             CurrentAceLevel = CurrentAceLevel,
             LevelCap = LevelCap,
             NerfTeam = NerfTeam,
+            SixTeam = SixTeam,
             GuaranteeMega = GuaranteeMega,
             GuaranteeZMove = GuaranteeZMove,
             MinMovePower = MinMovePower,

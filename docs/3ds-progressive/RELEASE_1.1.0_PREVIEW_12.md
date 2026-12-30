@@ -36,6 +36,10 @@ Además:
 - Corregido: en las guaridas del Subsuelo salía siempre el mismo Pokémon nuevo; «Especie pedida» de los intercambios no cambiaba lo que pedía el personaje.
 - El maletín ya no cambia los modelos de los iniciales: con algunos, el juego se cerraba. El nombre y el Pokémon entregado sí son los nuevos.
 
+### Todos los juegos
+
+- **6 Pokémon por entrenador en la tabla de Level Caps:** elige quién lleva el equipo completo, o dáselo a todos los marcados con un botón. Antes solo se podía con todos los entrenadores importantes a la vez.
+
 ### Juegos de 3DS, Nintendo DS y Espada/Escudo
 
 - **No usar evoluciones antes de su nivel** y **forzar la fase intermedia**, en salvajes y entrenadores.

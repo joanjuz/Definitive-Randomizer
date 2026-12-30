@@ -178,7 +178,7 @@ internal sealed class TrainerLogicHost
                 {
                     Id=c.TrainerID,Group=c.Group,Trainer=c.Trainer,Ace=c.CurrentAceLevel,
                     CapUse=cap?.Use??c.Enabled,Cap=cap?.LevelCap??c.LevelCap,
-                    Max3=cap?.NerfTeam??c.NerfTeam,Mega=cap?.Mega??c.GuaranteeMega,
+                    Max3=cap?.NerfTeam??c.NerfTeam,Six=cap?.SixTeam??c.SixTeam,Mega=cap?.Mega??c.GuaranteeMega,
                     ZMove=cap?.ZMove??c.GuaranteeZMove,SupportsZMoves=_config.Generation==7,
                     MoveUse=move?.Use??true,MinPower=move?.MinMovePower??0,
                     StrongStat=move?.StrongStat??false,Tolerance=move?.MixedTolerance??15,
@@ -202,7 +202,7 @@ internal sealed class TrainerLogicHost
             {
                 var cap=template.LevelCaps.Trainers.FirstOrDefault(r=>r.TrainerID==row.Id);
                 if(cap is null){cap=new TrainerLevelCapTemplateEntry{TrainerID=row.Id};template.LevelCaps.Trainers.Add(cap);}
-                cap.Use=row.CapUse;cap.LevelCap=row.Cap;cap.NerfTeam=row.Max3;
+                cap.Use=row.CapUse;cap.LevelCap=row.Cap;cap.NerfTeam=row.Max3;cap.SixTeam=row.Six;
                 cap.Mega=row.Mega;if(_config.Generation==7)cap.ZMove=row.ZMove;cap.CurrentAceLevel=row.Ace;
             }
             else

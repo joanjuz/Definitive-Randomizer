@@ -12,7 +12,11 @@ public sealed record SwordShieldBstRange(int MinLevel,int MaxLevel,int MinBst,in
     public static IReadOnlyList<SwordShieldBstRange> Defaults { get; } = Array.AsReadOnly(new[]{new SwordShieldBstRange(1,10,180,320),new(11,20,220,380),new(21,30,280,450),new(31,40,340,520),new(41,50,400,580),new(51,100,480,680)});
 }
 public sealed record SwordShieldTrainerItemMode(int TrainerId,int Mode);
-public sealed record SwordShieldTrainerLevel(int TrainerId,int Level);
+public sealed record SwordShieldTrainerLevel(int TrainerId,int Level)
+{
+    /// <summary>This team grows to six Pokémon (three in multi battles), even when the option for every important trainer is off.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool Six { get; init; }
+}
 public sealed record SwordShieldTrainerMoveRule(int TrainerId,bool Better,bool Strong,int Power,int Tolerance,bool Status);
 public sealed record SwordShieldTrainerOptions
 {

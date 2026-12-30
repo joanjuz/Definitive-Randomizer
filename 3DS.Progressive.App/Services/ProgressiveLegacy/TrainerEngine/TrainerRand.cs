@@ -699,6 +699,7 @@ public partial class TrainerRand : Form
                     TrainerID = r.TrainerID,
                     Use = true,
                     LevelCap = r.LevelCap,
+                    SixTeam = r.SixTeam,
                     Mega = r.GuaranteeMega,
                     ZMove = r.GuaranteeZMove,
                 }).ToList(),

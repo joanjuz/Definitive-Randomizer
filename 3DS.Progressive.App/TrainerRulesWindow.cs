@@ -73,7 +73,7 @@ internal sealed class TrainerRulesWindow : UserControl
         bottom.Children.Add(new TextBlock
         {
             Text=caps
-                ?"Cap 0 = nivel del Ace dinámico. «Máx. 3» conserva al Pokémon de mayor nivel. Mega y movimiento Z se aplican únicamente donde el juego lo permite."
+                ?"Cap 0 = nivel del Ace dinámico. «Máx. 3» conserva al Pokémon de mayor nivel. «6 Pokémon» completa el equipo aunque la opción general esté apagada; si marcas las dos, manda «Máx. 3». Mega y movimiento Z se aplican únicamente donde el juego lo permite."
                 :"EV -1 = conservar. Movimientos mejorados, mejor estadística y Smart Items se configuran en el randomizador general. Los filtros solo afectan a qué filas se muestran, nunca borran reglas de otros entrenadores.",
             Foreground=TextSoft,FontSize=12,TextWrapping=TextWrapping.Wrap,
             Margin=new Thickness(0,0,0,12)
@@ -85,7 +85,9 @@ internal sealed class TrainerRulesWindow : UserControl
         var cancel=ActionButton("Volver al randomizador",()=>Cancelled?.Invoke());
         var apply=ActionButton("Aceptar",Accept);
         EditorPresentation.StyleAction(apply,EditorPresentation.ActionRole.Primary);EditorPresentation.StyleAction(cancel,EditorPresentation.ActionRole.Tertiary);
-        foreach(var button in new[]{selectAll,selectNone,cancel,apply})
+        var sixAll=ActionButton("6 Pokémon a los marcados",SixForChecked);sixAll.Visibility=caps?Visibility.Visible:Visibility.Collapsed;
+        sixAll.ToolTip="Marca «6 Pokémon» en los entrenadores visibles que tienen «Aplicar cap». Si ya lo tienen todos, lo quita.";
+        foreach(var button in new[]{selectAll,selectNone,sixAll,cancel,apply})
         {button.Margin=new Thickness(0,0,8,0);actions.Children.Add(button);}
 
         _grid=new DataGrid
@@ -106,7 +108,7 @@ internal sealed class TrainerRulesWindow : UserControl
         AddCheck(_caps?"Aplicar cap":"Usar regla",_caps?"CapUse":"MoveUse");
         if(_caps)
         {
-            AddCheck("Máx. 3","Max3");if(_rows.Any(row=>row.SupportsMega))AddCheck("Mega","Mega");if(_rows.Any(row=>row.SupportsZMoves))AddCheck("Z-Move","ZMove");
+            AddCheck("Máx. 3","Max3");AddCheck("6 Pokémon","Six");if(_rows.Any(row=>row.SupportsMega))AddCheck("Mega","Mega");if(_rows.Any(row=>row.SupportsZMoves))AddCheck("Z-Move","ZMove");
         }
         else
         {
@@ -171,6 +173,14 @@ internal sealed class TrainerRulesWindow : UserControl
             if(_caps)row.CapUse=selected;
             else row.MoveUse=selected;
         }
+        _view.Refresh();
+    }
+    internal void SixForChecked()
+    {
+        _grid.CommitEdit(DataGridEditingUnit.Cell,true);
+        _grid.CommitEdit(DataGridEditingUnit.Row,true);
+        var rows=_rows.Where(r=>r.CapUse&&MatchesFilters(r)).ToArray();bool on=rows.Any(r=>!r.Six);
+        foreach(var row in rows)row.Six=on;
         _view.Refresh();
     }
     private void Accept()

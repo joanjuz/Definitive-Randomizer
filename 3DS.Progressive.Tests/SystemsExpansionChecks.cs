@@ -79,13 +79,13 @@ internal static class SystemsExpansionChecks
         // An individual rule also reaches an ordinary trainer, and only when it asks for something.
         var ruled=new ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerRandomizerTemplate
         {
-            LevelCaps=new(){ResetUnlistedTrainers=true,Trainers=[new(){TrainerID=7,Use=true,LevelCap=33,NerfTeam=true},new(){TrainerID=8,Use=false},new(){TrainerID=99,Use=true}]},
+            LevelCaps=new(){ResetUnlistedTrainers=true,Trainers=[new(){TrainerID=7,Use=true,LevelCap=33,NerfTeam=true,SixTeam=true},new(){TrainerID=8,Use=false},new(){TrainerID=99,Use=true}]},
             TrainerMoveRules=new(){Trainers=[new(){TrainerID=7,Use=false,EVs=100},new(){TrainerID=8,Use=false,EVs=-1}]}
         };
         var capRules=new List<ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLevelCapRule>{new(){TrainerID=20,Group="Boss"}};
         var evRules=ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerMoveRule.FromLevelCapRules(capRules);
         var ruleResult=ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerRandomizerTemplateFile.ApplyTrainerRules(ruled,capRules,evRules,50);
-        check(capRules.Select(r=>r.TrainerID).SequenceEqual([20,7])&&capRules[1] is {Enabled:true,LevelCap:33,NerfTeam:true,Group:"Regular"}&&!capRules[0].Enabled&&evRules[1].OverrideEVs==100
+        check(capRules.Select(r=>r.TrainerID).SequenceEqual([20,7])&&capRules[1] is {Enabled:true,LevelCap:33,NerfTeam:true,SixTeam:true,Group:"Regular"}&&capRules[1].Clone().SixTeam&&System.Text.Json.JsonSerializer.Serialize(ruled.LevelCaps.Trainers[0]).Contains("SixTeam")&&!System.Text.Json.JsonSerializer.Serialize(ruled.LevelCaps.Trainers[1]).Contains("SixTeam")&&!capRules[0].Enabled&&evRules[1].OverrideEVs==100
             &&ruleResult.UnknownLevelCapTrainerIDs.SequenceEqual([8,99]),"Individual rules reach ordinary trainers and ignore the ids the game does not have");
 
         // Regression: deleting an ORIGINAL middle slot must work, reindex the

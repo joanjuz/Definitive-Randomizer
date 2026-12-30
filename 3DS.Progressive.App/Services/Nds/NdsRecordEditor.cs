@@ -75,7 +75,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 continue;
             if (row.Cap is < 0 or > 100)
                 throw new ArgumentException($"El cap del entrenador #{row.Id} debe estar entre 0 y 100.");
-            if (levelCaps) { rule.CapUse = row.CapUse; rule.Cap = row.Cap; rule.Max3 = row.Max3; }
+            if (levelCaps) { rule.CapUse = row.CapUse; rule.Cap = row.Cap; rule.Max3 = row.Max3; rule.Six = row.Six; }
             else { rule.MoveUse = row.MoveUse; rule.AllowStatus = row.AllowStatus; }
         }
     }
@@ -165,8 +165,8 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             ["Options"] = System.Text.Json.JsonSerializer.SerializeToNode(options.OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(p => p.Key, p => p.Value)),
         };
         if (_section == NdsSection.Trainers && _rules is not null)
-            json["Rules"] = System.Text.Json.JsonSerializer.SerializeToNode(_rules.Values.Where(r => r.CapUse || r.MoveUse || r.Cap != 0 || r.Max3 || !r.AllowStatus)
-                .Select(r => new { r.Id, r.CapUse, r.Cap, r.Max3, r.MoveUse, r.AllowStatus }));
+            json["Rules"] = System.Text.Json.JsonSerializer.SerializeToNode(_rules.Values.Where(r => r.CapUse || r.MoveUse || r.Cap != 0 || r.Max3 || r.Six || !r.AllowStatus)
+                .Select(r => new { r.Id, r.CapUse, r.Cap, r.Max3, r.Six, r.MoveUse, r.AllowStatus }));
         // Only a table that was changed, as in the 3DS template.
         if (_section == NdsSection.Trainers && !TrainerMovePowerTable.IsDefault(_movePower))
             json["MovePower"] = System.Text.Json.JsonSerializer.SerializeToNode(_movePower);
@@ -192,7 +192,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             foreach (var r in rules.OfType<System.Text.Json.Nodes.JsonObject>())
                 if (_rules!.TryGetValue(r["Id"]!.GetValue<int>(), out var row))
                 {
-                    row.CapUse = r["CapUse"]!.GetValue<bool>(); row.Cap = Math.Clamp(r["Cap"]!.GetValue<int>(), 0, 100); row.Max3 = r["Max3"]!.GetValue<bool>();
+                    row.CapUse = r["CapUse"]!.GetValue<bool>(); row.Cap = Math.Clamp(r["Cap"]!.GetValue<int>(), 0, 100); row.Max3 = r["Max3"]!.GetValue<bool>(); row.Six = r["Six"]?.GetValue<bool>() ?? false;
                     row.MoveUse = r["MoveUse"]!.GetValue<bool>(); row.AllowStatus = r["AllowStatus"]!.GetValue<bool>();
                 }
         }
@@ -472,7 +472,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 SmartQualityBoss = V("CB_SmartHeldItemModeBoss", 1), BanBadItems = V("CHK_BanBadItems", 1) == 1, ItemClause = V("CHK_ItemClause") == 1,
                 MaxIvs = V("CHK_MaxDiffPKM", 1) == 1, MaxAi = V("CHK_MaxAI", 1) == 1, DoubleChance = V("CHK_RandomDoubleBattles") == 1 ? V("NUD_DoubleBattleChance") : 0, DoubleFor = V("CHK_RandomDoubleBattles") == 1 ? (NdsDoubleTrainers)V("DoubleFor") : 0, Scope = chosen,
                 ShuffleNames = V("Names") == 1, ShuffleClassNames = V("CHK_RandomClass") == 1,
-                LevelCaps = caps ? _rules?.Values.Where(r => r.CapUse).Select(r => new NdsTrainerLevelCap(r.Id, r.Cap, r.Max3)).ToArray() ?? [] : [],
+                LevelCaps = caps ? _rules?.Values.Where(r => r.CapUse).Select(r => new NdsTrainerLevelCap(r.Id, r.Cap, r.Max3) { Six = r.Six }).ToArray() ?? [] : [],
                 MoveRules = _rules?.Values.Where(r => r.MoveUse).Select(r => new NdsTrainerMoveRule(r.Id, r.AllowStatus)).ToArray() ?? [],
                 ScaleBetweenCaps = caps && V("GlobalCaps.ApplyPrevious", 1) == 1, CapGap = V("GlobalCaps.PreviousGap", 2),
                 // As USUM: the scaling follows the game's story chronology (WikiDex); off, the caps by level as before.

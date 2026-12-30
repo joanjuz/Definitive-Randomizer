@@ -95,6 +95,27 @@ internal static class WildAreaChecks
         int[][] sets=[..Enumerable.Range(0,4).Select(who=>Doubled(Made(With([..basis,("CHK_RandomDoubleBattles",1),("NUD_DoubleBattleChance",100),(keys[3],who)]))))];
         check(sets.All(s=>s.Length>0)&&sets[1].Except(sets[2]).Count()==0&&sets[2].Length>sets[1].Length&&!sets[2].Intersect(sets[3]).Any()&&sets[2].Union(sets[3]).Order().SequenceEqual(sets[0].Order()),
             $"{game}trainers: double battles in all ({sets[0].Length}), bosses ({sets[1].Length}), with important ones ({sets[2].Length}) and the rest ({sets[3].Length})");
+        // «6 Pokémon» of the cap table, with the option for every important trainer off; «Máx. 3» goes first where the engine has it.
+        {
+            string clean=plain.Parameters!["TrainerTemplate"];editor.RestoreOptions(clean);var rows=editor.GetRuleRows();
+            int Size(int id)=>before[id]["Count"].Value;
+            // The levels of the slots in use, by trainer.
+            Dictionary<int,int[]> Levels(EditorProposal p)
+            {
+                var values=before.ToDictionary(t=>t.Key,t=>t.Value.Where(f=>f.Key=="Count"||f.Key.EndsWith(".Level",StringComparison.Ordinal)).ToDictionary(f=>f.Key,f=>f.Value.Value));
+                foreach(var c in p.Changes)if(c.Key is {} k&&values[c.Id].ContainsKey(k))values[c.Id][k]=int.Parse(c.After);
+                return values.ToDictionary(t=>t.Key,t=>Enumerable.Range(0,t.Value["Count"]).Select(i=>t.Value[$"P{i}.Level"]).ToArray());
+            }
+            foreach(var r in rows){r.CapUse=r.Six=r.Max3=false;}
+            var marked=rows.Where(r=>r.Group=="Boss"&&Size(r.Id) is >1 and <6).Take(8).ToArray();foreach(var r in marked){r.CapUse=r.Six=true;r.Cap=37;}
+            editor.UpdateRuleRows(rows,true);string recipe=editor.CaptureOptions(EditorValues.Flatten(editor.RandomOptions));
+            (string,int)[] caps=[..basis.Where(b=>b.Item1!="CHK_LevelCaps"),("CHK_LevelCaps",1),("CHK_6PKM",0)];var made=Made(With(caps));var sizes=Levels(made);
+            editor.RestoreOptions(clean);var normal=Levels(Made(With(caps))).ToDictionary(t=>t.Key,t=>t.Value.Length);
+            check(marked.Length>3&&marked.All(r=>sizes[r.Id].Length==6&&sizes[r.Id].All(level=>level==37))&&sizes.All(t=>marked.Any(r=>r.Id==t.Key)||t.Value.Length==normal[t.Key])&&marked.All(r=>normal[r.Id]<6),
+                $"{game}trainers: six Pokémon only for the {marked.Length} marked in the cap table");
+            check(recipe.Contains("SixTeam",StringComparison.Ordinal)&&!clean.Contains("SixTeam",StringComparison.Ordinal),game+"trainers: the recipe has it only when it is on");
+            editor.RestoreOptions(recipe);check(editor.GetRuleRows().Where(r=>r.Six).Select(r=>r.Id).Order().SequenceEqual(marked.Select(r=>r.Id).Order()),game+"trainers: the recorded table brings it back");
+        }
         editor.RestoreOptions(staged.Parameters!["TrainerTemplate"]);check(EditorValues.Flatten(editor.RandomOptions)[keys[0]]==1,game+"trainers: the recorded recipe turns it on in the editor");
         editor.RestoreOptions(plain.Parameters!["TrainerTemplate"]);check(EditorValues.Flatten(editor.RandomOptions)[keys[0]]==0,game+"trainers: and an older one turns it off");
     }

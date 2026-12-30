@@ -35,7 +35,7 @@ internal sealed class SwordShieldOptionsStore
             if(pair.Key=="Enabled"&&pair.Value is 0 or 1)continue;
             // Legacy per-trainer Move Rules and unselected caps remain importable but are no longer exposed/applied by the Switch editor.
             if(pair.Key=="GlobalItems.Quality"){if(pair.Value is <0 or >2)throw new InvalidDataException("Calidad fuera de rango.");continue;}
-            var old=pair.Key.Split('.');if(old.Length==3&&old[0]=="Rule"&&int.TryParse(old[1],out int oldId)&&oldId>=0&&old[2] is "CapUse" or "LevelCap" or "MoveUse" or "Better" or "Strong" or "Power" or "Tolerance" or "Status")
+            var old=pair.Key.Split('.');if(old.Length==3&&old[0]=="Rule"&&int.TryParse(old[1],out int oldId)&&oldId>=0&&old[2] is "CapUse" or "LevelCap" or "Six" or "MoveUse" or "Better" or "Strong" or "Power" or "Tolerance" or "Status")
             {int legacyMax=old[2]=="LevelCap"?100:old[2] is "Power" or "Tolerance"?255:1;if(pair.Value<(old[2]=="LevelCap"?1:0)||pair.Value>legacyMax)throw new InvalidDataException("Regla heredada fuera de rango.");continue;}
             var parts=pair.Key.Split('.');if(parts.Length!=3||parts[0]!="BST"||!int.TryParse(parts[1],out int range)||range is <0 or >99||parts[2] is not ("MinLevel" or "MaxLevel" or "MinBST" or "MaxBST" or "FullRandom"))throw new InvalidDataException("Opción desconocida: "+pair.Key);
             int max=parts[2].EndsWith("Level",StringComparison.Ordinal)?100:parts[2]=="FullRandom"?1:1530;if(pair.Value<0||pair.Value>max)throw new InvalidDataException("Opción BST fuera de rango.");

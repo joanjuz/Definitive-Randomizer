@@ -143,7 +143,7 @@ public static class SwordShieldGameplay
                 }
                 var originalTeam=data;int theme=extras is {TypeTheme:true}?Pick(options.Seed,path+"/theme",18):-1;
                 // «6 Pokémon para entrenadores importantes» (3 in multi battles): new members at the team's average level, without moves (the game uses level-up moves).
-                if(extras is {SixPokemon:true}&&SwordShieldTrainerRules.Important.Contains(id)&&count<SwordShieldTrainerRules.TeamTarget(id))
+                if((extras is {SixPokemon:true}&&SwordShieldTrainerRules.Important.Contains(id)||options.TrainerRules.Levels.Any(l=>l.Six&&(l.TrainerId==id||l.TrainerId==149&&id is 189 or 190)))&&count<SwordShieldTrainerRules.TeamTarget(id))
                 {
                     int target=SwordShieldTrainerRules.TeamTarget(id);var grown=new byte[target*32];data.CopyTo(grown,0);
                     int average=(int)Math.Round(Enumerable.Range(0,count).Average(s=>BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(s*32+10))));int last=BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan((count-1)*32+12));
