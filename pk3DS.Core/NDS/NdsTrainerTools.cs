@@ -17,7 +17,11 @@ public enum NdsDoubleTrainers { All, Bosses, Important, Normal }
 /// Level cap of one trainer, as the 3DS "Level Caps" table: <paramref name="Level"/> 0 keeps the team as it is (the Ace sets the
 /// stage), a level sets the whole team to it; <paramref name="MaxThree"/> keeps the strongest Pokémon and the first two others.
 /// </summary>
-public sealed record NdsTrainerLevelCap(int TrainerId, int Level, bool MaxThree);
+public sealed record NdsTrainerLevelCap(int TrainerId, int Level, bool MaxThree)
+{
+    /// <summary>The team grows to six Pokémon whatever the general team size is; <see cref="MaxThree"/> goes first.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Six { get; init; }
+}
 
 /// <summary>Trainer move rule of the 3DS "Trainer Move Rules" table: the team gets improved movesets, with or without status moves.</summary>
 public sealed record NdsTrainerMoveRule(int TrainerId, bool AllowStatus);
@@ -442,7 +446,8 @@ public static partial class NdsTrainerTools
             }
 
             string kind = Kind(trainer.ClassName, trainer.Name);
-            int wanted = Math.Min(6, options.SixForImportant && kind != "Normal" ? 6 : options.Extra(kind) > 0 ? team.Count + options.Extra(kind) : 0);
+            bool six = cap is { Six: true, MaxThree: false };
+            int wanted = Math.Min(6, six || options.SixForImportant && kind != "Normal" ? 6 : options.Extra(kind) > 0 ? team.Count + options.Extra(kind) : 0);
             if (wanted > 0)
                 while (team.Count < wanted)
                 {
@@ -455,7 +460,7 @@ public static partial class NdsTrainerTools
                     team.Add(added);
                     changes.Add(new Gen5Change(name + " · Pokémon " + team.Count, "Especie", 0, added.Species));
                 }
-            if (team.Count > Math.Max(1, options.MaxTeamSize))
+            if (!six && team.Count > Math.Max(1, options.MaxTeamSize))
                 team = team.Take(Math.Max(1, options.MaxTeamSize)).ToList();
             if (evolution is not null)
                 for (int i = 0; i < team.Count; i++)

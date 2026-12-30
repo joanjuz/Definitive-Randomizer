@@ -191,6 +191,10 @@ public sealed class TrainerLevelCapTemplateEntry
     // Per-trainer Level Caps option: reduce this team to at most 3 Pokémon.
     public bool NerfTeam { get; set; }
 
+    // Per-trainer Level Caps option: six Pokémon for this team. Not written when off: earlier templates keep their text.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SixTeam { get; set; }
+
     public bool Mega { get; set; }
     public bool ZMove { get; set; }
 }
@@ -323,6 +327,7 @@ public static class TrainerRandomizerTemplateFile
                 rule.Enabled = entry.Use;
                 rule.LevelCap = entry.LevelCap;
                 rule.NerfTeam = entry.NerfTeam;
+                rule.SixTeam = entry.SixTeam;
                 rule.GuaranteeMega = entry.Mega;
                 rule.GuaranteeZMove = entry.ZMove;
                 result.LevelCapsApplied++;

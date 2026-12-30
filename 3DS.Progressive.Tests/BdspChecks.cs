@@ -191,6 +191,13 @@ internal static class BdspChecks
             catch(Exception e){lines.Add((x.Name,false,e.GetType().Name+": "+e.Message+" "+e.StackTrace?.Split('\n').FirstOrDefault(l=>l.Contains("Bdsp"))?.Trim()));}
         });
         foreach(var (name,ok,text) in lines.OrderBy(l=>l.Item1))C(ok,"Option_"+name+" "+text);
+        // «6 Pokémon» of the cap table: only the marked trainer grows, whatever the general maximum; «Máx. 3» goes first.
+        {
+            var original=game.Clean().Trainers().ToDictionary(x=>x.Id,x=>x.Team.Count);Dictionary<int,Gen5Trainer> Caps(params NdsTrainerLevelCap[] caps){var p=game.Clean();p.Apply(p.PreviewTrainers("x",o,t with{LevelCaps=caps,MaxTeamSize=5}));return p.Trainers().ToDictionary(x=>x.Id);}
+            var six=Caps(new NdsTrainerLevelCap(240,30,false){Six=true},new NdsTrainerLevelCap(243,40,true){Six=true},new(175,16,false));
+            C(original[240]<6&&six[240].Team.Count==6&&six[240].Team.All(m=>m.Level==30&&m.Species>0&&m.Moves.Any(v=>v>0))&&six[243].Team.Count==3&&six[175].Team.Count==original[175]&&original.All(x=>x.Key==240||x.Key==243||six[x.Key].Team.Count==Math.Min(5,x.Value)),"SixPokemonForTheMarkedTrainers");
+            C(!System.Text.Json.JsonSerializer.Serialize(new NdsTrainerLevelCap(1,2,false)).Contains("Six")&&System.Text.Json.JsonSerializer.Deserialize<NdsTrainerLevelCap>(System.Text.Json.JsonSerializer.Serialize(new NdsTrainerLevelCap(1,2,false){Six=true}))!.Six,"SixPokemonIsWrittenOnlyWhenOn");
+        }
         bool Refused(Func<BdspSession,NdsPreview> f){try{f(game.Clean());return false;}catch(ArgumentException){return true;}}
         C(Refused(p=>p.PreviewTweaks(new(){ExperiencePercent=5}))&&Refused(p=>p.PreviewTweaks(new(){ExperiencePercent=1001}))&&Refused(p=>p.PreviewRandom("x",o with{Trainers=Gen5SpeciesMode.Random,TeamVariants=5}))&&Refused(p=>p.PreviewTweaks(new(){TypeChart=NdsTypeChartMode.Inverse}))&&Refused(p=>p.PreviewRandom("x",o with{RandomStarterItem=true,Starters=Gen5StarterMode.Random})),"WhatTheseGamesLackIsRefused");
     }

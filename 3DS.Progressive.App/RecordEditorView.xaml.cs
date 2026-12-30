@@ -326,7 +326,7 @@ public partial class RecordEditorView : UserControl
         if(key.StartsWith("Rule.",StringComparison.OrdinalIgnoreCase))
         {
             var name=key[(key.LastIndexOf('.')+1)..];
-            if(name is "CapUse" or "LevelCap")return 1;
+            if(name is "CapUse" or "LevelCap" or "Six")return 1;
             if(name is "MoveUse" or "Power" or "Strong" or "Tolerance" or "Status" or "Better" or "EV")return 2;
             if(name is "Mega" or "ZMove" or "Smart")return 3;
             return 0;

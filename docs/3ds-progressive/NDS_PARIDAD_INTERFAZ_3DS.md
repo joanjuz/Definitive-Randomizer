@@ -19,6 +19,7 @@ Los filtros «Entrenadores importantes» y «Jefes» funcionan igual que en 3DS.
 - **Cap positivo:** todo el equipo pasa a ese nivel.
 - **Cap 0:** el equipo no cambia, y su Ace marca la etapa.
 - **«Máx. 3»:** conserva el Pokémon de mayor nivel y los dos primeros del resto.
+- **«6 Pokémon»** (en la tabla de todos los juegos): completa el equipo de ese entrenador aunque «6 Pokémon para entrenadores importantes» esté apagada y sin contar el máximo general de Pokémon por equipo. Los que ya tenía no cambian de sitio. Si también tiene «Máx. 3», manda «Máx. 3». «6 Pokémon a los marcados» lo pone o lo quita en los entrenadores visibles que tienen cap. Excepciones: en Espada/Escudo, los combates múltiples se quedan en 3; en 3DS no cambian las hordas, el Battle Royal ni el primer combate con Tilo.
 - **«Escalado progresivo de entrenadores sin cap»** (pestaña «Niveles de entrenadores», grupo «Política global de Level Caps», mismas claves que 3DS): los entrenadores sin cap se mueven entre los caps que los rodean con `TrainerLevelProgression`. Quedan como mucho «Separación de nivel» niveles por debajo del cap siguiente, y se conservan las diferencias de nivel dentro de cada equipo.
 
 **Trainer Move Rules.** «Usar regla» da al equipo movimientos mejorados, sea cual sea el modo general. «Mov. estado» permite o excluye los movimientos de estado.

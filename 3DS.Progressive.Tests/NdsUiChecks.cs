@@ -259,12 +259,23 @@ internal static class NdsUiChecks
                 // Options templates (3DS «Cargar/Exportar template de entrenadores»): options and table rows survive a new editor.
                 {
                     var source=new NdsRecordEditor(p,NdsSection.Trainers);var row=source.GetRuleRows().First(r=>r.Group.StartsWith("Jefes",StringComparison.Ordinal));
-                    row.CapUse=true;row.Cap=42;row.Max3=true;source.UpdateRuleRows([row],true);
+                    row.CapUse=true;row.Cap=42;row.Max3=true;row.Six=true;source.UpdateRuleRows([row],true);
                     string path=Path.Combine(output,"trainer-template.json");source.ExportOptions(path,Defaults(source,("CHK_LevelCaps",1),("NUD_RMax",4)));
                     var loaded=new NdsRecordEditor(p,NdsSection.Trainers);loaded.ImportOptions(path);
                     var fields=loaded.RandomOptions.SelectMany(g=>g.Fields).ToDictionary(f=>f.Key,f=>f.Value);var again=loaded.GetRuleRows().Single(r=>r.Id==row.Id);
                     bool wrongSection=false;try{new NdsRecordEditor(p,NdsSection.Encounters).ImportOptions(path);}catch(InvalidDataException){wrongSection=true;}
-                    Check(fields["CHK_LevelCaps"]==1&&fields["NUD_RMax"]==4&&again is {CapUse:true,Cap:42,Max3:true}&&wrongSection,"NdsUi_Real_TrainerTemplateRoundTrip");
+                    Check(fields["CHK_LevelCaps"]==1&&fields["NUD_RMax"]==4&&again is {CapUse:true,Cap:42,Max3:true,Six:true}&&wrongSection,"NdsUi_Real_TrainerTemplateRoundTrip");
+                }
+                // «6 Pokémon» of the cap table: only the marked trainers grow, whatever the general maximum; «Máx. 3» goes first.
+                {
+                    var six=new NdsRecordEditor(p,NdsSection.Trainers);var bosses=six.GetRuleRows().Where(r=>teams0[r.Id].Team.Count is >1 and <6).OrderBy(r=>r.Ace).ToArray();var both=bosses.Last(r=>teams0[r.Id].Team.Count>3);var grown=bosses.Where(r=>r!=both).Take(8).ToArray();
+                    foreach(var r in grown.Append(both)){r.CapUse=true;r.Cap=44;r.Six=true;}both.Max3=true;six.UpdateRuleRows([..grown,both],true);
+                    var preview=six.Preview(Defaults(six,("CHK_RandomPKM",0),("CHK_LevelCaps",1),("NUD_RMax",5),("GlobalCaps.ApplyPrevious",0)),six.Entries.Select(e=>e.Id).ToArray());
+                    using var other=NdsProject.Open(rom,false);var applied=new NdsRecordEditor(other,NdsSection.Trainers);foreach(var r in applied.GetRuleRows())if(grown.Append(both).FirstOrDefault(g=>g.Id==r.Id) is {} g){r.CapUse=true;r.Cap=44;r.Six=true;r.Max3=g.Max3;}
+                    applied.Apply(applied.Preview(Defaults(applied,("CHK_RandomPKM",0),("CHK_LevelCaps",1),("NUD_RMax",5),("GlobalCaps.ApplyPrevious",0)),applied.Entries.Select(e=>e.Id).ToArray()));
+                    var made=other.Trainers().ToDictionary(t=>t.Id);
+                    Check(preview.Changes.Count>0&&grown.All(r=>made[r.Id].Team.Count==6&&made[r.Id].Team.All(m=>m.Level==44&&m.Species>0)&&made[r.Id].Team.Take(teams0[r.Id].Team.Count).Select(m=>m.Species).SequenceEqual(teams0[r.Id].Team.Select(m=>m.Species)))&&made[both.Id].Team.Count==3
+                        &&teams0.Values.Where(t=>t.Team.Count>0&&t.Owner==t.Id&&grown.All(r=>r.Id!=t.Id)&&t.Id!=both.Id&&made[t.Id].Owner==t.Id).All(t=>made[t.Id].Team.Count==Math.Min(5,t.Team.Count)),$"NdsUi_Real_SixPokemonForTheMarkedTrainers ({grown.Length})");
                 }
                 // Trainers: only generation 1 species, no legendaries, at most three Pokémon, six for important trainers, strong attacks from 30.
                 var genBoxes=Enumerable.Range(2,gen-1).Select(g=>("CHK_G"+g,0)).ToArray();

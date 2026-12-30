@@ -51,7 +51,7 @@ public partial class RecordEditorView
         if(!caps)return;
         if(!ConfirmLeave())return;
         if(ToolsPanel.Visibility!=Visibility.Visible)Randomizer_Click(this,new RoutedEventArgs());
-        var groups=Editor.RandomOptions.Select(g=>g with {Fields=g.Fields.Where(f=>f.Key.StartsWith("Rule.")&&(caps?f.Key.EndsWith(".CapUse")||f.Key.EndsWith(".LevelCap"):!f.Key.EndsWith(".CapUse")&&!f.Key.EndsWith(".LevelCap"))).ToArray()}).Where(g=>g.Fields.Count>0).ToArray();
+        var groups=Editor.RandomOptions.Select(g=>g with {Fields=g.Fields.Where(f=>f.Key.StartsWith("Rule.")&&(f.Key.EndsWith(".CapUse")||f.Key.EndsWith(".LevelCap")||f.Key.EndsWith(".Six"))).ToArray()}).Where(g=>g.Fields.Count>0).ToArray();
         var initial=OptionValues().Where(p=>p.Key.StartsWith("Rule.")).ToDictionary(p=>p.Key,p=>p.Value);
         var rows=new List<Dictionary<string,object>>();
         var grid=new DataGrid {AutoGenerateColumns=false,CanUserAddRows=false,CanUserDeleteRows=false,FrozenColumnCount=1,MinHeight=250,MaxHeight=540,EnableRowVirtualization=true};ActiveTrainerRuleGrid=grid;DarkGridTheme.Apply(grid);
@@ -83,6 +83,9 @@ public partial class RecordEditorView
         var view=CollectionViewSource.GetDefaultView(rows);view.Filter=o=>o is Dictionary<string,object> row&&(((string)row["Group"]).StartsWith("Jefes")?bosses.IsChecked==true:important.IsChecked==true);grid.ItemsSource=view;
         void SelectVisible(bool enabled){foreach(var row in view.Cast<Dictionary<string,object>>()){string key="Rule."+row["Id"]+(caps?".CapUse":".MoveUse");if(_options.TryGetValue(key,out var control)&&control is System.Windows.Controls.CheckBox check)check.IsChecked=enabled;}}
         var select=new System.Windows.Controls.Button {Content="Seleccionar visibles",Margin=new Thickness(12,0,0,0)};var deselect=new System.Windows.Controls.Button {Content="Deseleccionar visibles",Margin=new Thickness(8,0,0,0)};select.Click+=(_,_)=>SelectVisible(true);deselect.Click+=(_,_)=>SelectVisible(false);filters.Children.Add(select);filters.Children.Add(deselect);
+        var six=new System.Windows.Controls.Button {Name="SixForCheckedButton",Content="6 Pokémon a los marcados",Margin=new Thickness(8,0,0,0),ToolTip="Marca «6 Pokémon» en los entrenadores visibles que tienen nivel exacto. Si ya lo tienen todos, lo quita."};filters.Children.Add(six);
+        six.Click+=(_,_)=>{System.Windows.Controls.CheckBox? Box(Dictionary<string,object> row,string name)=>_options.GetValueOrDefault("Rule."+row["Id"]+name) as System.Windows.Controls.CheckBox;
+            var boxes=view.Cast<Dictionary<string,object>>().Where(r=>Box(r,".CapUse")?.IsChecked==true).Select(r=>Box(r,".Six")).OfType<System.Windows.Controls.CheckBox>().ToArray();bool on=boxes.Any(b=>b.IsChecked!=true);foreach(var box in boxes)box.IsChecked=on;};
         important.Checked+=(_,_)=>view.Refresh();important.Unchecked+=(_,_)=>view.Refresh();bosses.Checked+=(_,_)=>view.Refresh();bosses.Unchecked+=(_,_)=>view.Refresh();root.Children.Add(grid);
         var heading=new TextBlock {Text=caps?"Tabla de Level Caps":"Tabla de reglas de movimientos",FontSize=22,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,12)};DockPanel.SetDock(heading,Dock.Top);root.Children.Insert(0,heading);
         var surface=new Border {Child=root};surface.SetResourceReference(Border.BackgroundProperty,"Bg");TrainerRulesHost.Content=surface;TrainerRulesHost.Visibility=Visibility.Visible;

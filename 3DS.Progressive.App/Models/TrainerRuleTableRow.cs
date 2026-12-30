@@ -10,6 +10,8 @@ public sealed class TrainerRuleTableRow
     public bool CapUse {get;set;}=true;
     public int Cap {get;set;}
     public bool Max3 {get;set;}
+    /// <summary>The team grows to six Pokémon, even when «6 Pokémon para entrenadores importantes» is off; «Máx. 3» goes first.</summary>
+    public bool Six {get;set;}
     public bool Mega {get;set;}
     public bool SupportsZMoves {get;set;}=true;
     /// <summary>False where the game has no Mega Evolution (Nintendo DS): the table hides the column.</summary>

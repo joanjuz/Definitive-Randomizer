@@ -1580,6 +1580,7 @@ public partial class SMTE : Form
                     LevelCap = r.LevelCap,
                     CurrentAceLevel = r.CurrentAceLevel,
                     NerfTeam = r.NerfTeam,
+                    SixTeam = r.SixTeam,
                     Mega = r.GuaranteeMega,
                     ZMove = r.GuaranteeZMove,
                 }).ToList(),
@@ -3880,6 +3881,10 @@ public partial class SMTE : Form
             rule.NerfTeam);
     }
 
+    /// <summary>«6 Pokémon» of the Level Caps row of this trainer.</summary>
+    private bool ShouldFillTrainerTeam(int trainerID) => CHK_LevelCaps.Checked &&
+        LevelCapRules.Any(rule => rule.Enabled && rule.TrainerID == trainerID && rule.SixTeam && !rule.NerfTeam);
+
     private void ApplyTrainerTeamNerf(TrainerData7 tr)
     {
         if (!ShouldNerfTrainerTeam(tr.ID) || tr.Pokemon.Count <= 3)
@@ -4180,7 +4185,7 @@ public partial class SMTE : Form
                 tr.Pokemon.RemoveRange((int)NUD_RMax.Value, (int)(tr.NumPokemon - NUD_RMax.Value));
                 tr.NumPokemon = (int)NUD_RMax.Value;
             }
-            if (CHK_6PKM.Checked && isImportantTrainer && !protectEarlyHau)
+            if ((CHK_6PKM.Checked && isImportantTrainer || ShouldFillTrainerTeam(tr.ID)) && !protectEarlyHau)
             {
                 for (int g = tr.NumPokemon; g < 6; g++)
                 {

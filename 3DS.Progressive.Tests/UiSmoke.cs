@@ -81,6 +81,10 @@ internal static class UiSmoke
             new TrainerRuleTableRow{Id=9,Group="Important",Trainer="Entrenador importante",Ace=15,CapUse=true},
             new TrainerRuleTableRow{Id=23,Group="Boss",Trainer="Jefe",Ace=20,CapUse=true}
         };
+        var sixRows=new[]{new TrainerRuleTableRow{Id=1,Group="Boss",CapUse=true},new TrainerRuleTableRow{Id=2,Group="Important",CapUse=true,Six=true},new TrainerRuleTableRow{Id=3,Group="Boss",CapUse=false}};
+        var sixTable=new TrainerRulesWindow(sixRows,true);Layout(sixTable,1160,650);var sixButton=Walk(sixTable).OfType<Button>().Single(b=>Equals(b.Content,"6 Pokémon a los marcados"));
+        sixButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));bool allSix=sixRows.Select(r=>r.Six).SequenceEqual([true,true,false]);sixButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        check(allSix&&sixRows.All(r=>!r.Six)&&sixButton.Visibility==Visibility.Visible,"WPF cap table gives six Pokémon to the marked trainers and takes it back");
         foreach(bool caps in new[]{true,false})
         {
             var rulesWindow=new TrainerRulesWindow(candidates,caps);

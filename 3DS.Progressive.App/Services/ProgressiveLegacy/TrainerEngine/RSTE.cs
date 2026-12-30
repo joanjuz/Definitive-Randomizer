@@ -871,7 +871,7 @@ public partial class RSTE : Form
             var moveRule = GetTrainerMoveRule(i);
 
             SetMinMaxPKM(t);
-            SetFullParties(t, rImportant[i] == null);
+            SetFullParties(t, rImportant[i] == null, i);
             ApplyRandomDoubleBattle(t, i);
             RandomizeTrainerAIClass(t, trClass);
             RandomizeTrainerPrizeItem(t);
@@ -1837,7 +1837,7 @@ public partial class RSTE : Form
         }
     }
 
-    private static void SetFullParties(TrainerData6 t, bool important)
+    private static void SetFullParties(TrainerData6 t, bool important, int trainerID)
     {
         int lastPKM = Math.Max(t.NumPokemon - 1, 0); // 0,1-6 => 0-5 (never is 0)
         var avgBST = (int)t.Team.Average(pk => Main.SpeciesStat[pk.Species].BST);
@@ -1846,7 +1846,9 @@ public partial class RSTE : Form
         int avgSpec = Array.IndexOf(Main.SpeciesStat, pinfo);
 
         // 6 pkm for important trainers, skip the first rival battles
-        if (!r6PKM || important)
+        // «6 Pokémon» of the trainer's Level Caps row does the same for that trainer alone, except in hordes.
+        bool six = rUseLevelCaps && t.BattleType != 4 && rLevelCapRules.Any(r => r.Enabled && r.TrainerID == trainerID && r.SixTeam && !r.NerfTeam);
+        if (!six && (!r6PKM || important))
             return;
 
         t.NumPokemon = 6;
