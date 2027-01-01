@@ -137,7 +137,7 @@ internal static class SwitchProfiles
     };
     private static string CodeTweakNames(JsonNode parameters)
     {
-        (string Key,string Name)[] names=[("EndlessCandy","Caramelo Raro infinito"),("EndlessRepel","Repelente infinito"),("EndlessCure","Cura infinita"),("InstantText","texto instantáneo"),("FastBattles","combates más rápidos"),("PersistentItems","objetos persistentes"),("QuickCenter","Centro Pokémon rápido"),("SinglePurchase","compra única en las tiendas especiales"),("TradesObey","obediencia de los Pokémon intercambiados")];
+        (string Key,string Name)[] names=[("EndlessCandy","Caramelo Raro infinito"),("EndlessRepel","Repelente infinito"),("EndlessCure","Cura infinita"),("InstantText","texto instantáneo"),("FastBattles","combates más rápidos"),("PersistentItems","objetos persistentes"),("QuickCenter","Centro Pokémon rápido"),("SinglePurchase","compra única en las tiendas especiales"),("TradesObey","obediencia de los Pokémon intercambiados"),("SecretTrades","intercambios que no dicen qué Pokémon recibes")];
         string[] on=[..names.Where(n=>parameters[n.Key]?.GetValue<bool>()==true).Select(n=>n.Name)];
         string all="Mecánicas de código: "+string.Join(", ",on);
         return on.Length==0?"Mecánicas de código originales":all.Length>200?$"Mecánicas de código: {on.Length} cambios":all;

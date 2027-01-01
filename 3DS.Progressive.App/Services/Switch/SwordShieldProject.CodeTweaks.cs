@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using pk3DS.Core;
 using pk3DS.Core.NX;
 namespace ThreeDS.Progressive.Services.Switch;
 internal sealed record SwordShieldCodeTweaksOperation(string Algorithm,SwitchCodeTweaks Before,SwitchCodeTweaks After,string SourceMainSha256,string? PatchSha256,string InputRevision,string ResultRevision);
@@ -19,11 +20,31 @@ internal sealed partial class SwordShieldProject
         byte[] main=Main();string hash=Hash(main);byte[]? patch=SwordShieldCodeTweaks.Build(Identity.TitleId,main,wanted);
         const string nurse=SwordShieldCodeTweaks.NurseScript;byte[]? script=null;
         if(wanted.QuickCenter!=_codeTweaks.QuickCenter){byte[] now=LoadGameplay(nurse);script=wanted.QuickCenter?SwordShieldCodeTweaks.QuickNurse(now):_gameplayOriginal[nurse];}
+        var dialogues=wanted.SecretTrades!=_codeTweaks.SecretTrades?TradeDialogues(wanted.SecretTrades):[];
         string input=RevisionHash;var before=_codeTweaks;
+        foreach(var (path,made) in dialogues)if(made.AsSpan().SequenceEqual(_gameplayOriginal[path]))_gameplayDraft.Remove(path);else _gameplayDraft[path]=made;
         if(script is not null){if(wanted.QuickCenter)_gameplayDraft[nurse]=script;else _gameplayDraft.Remove(nurse);}
         _dependencies.TryAdd("exefs/main",hash);_codeTweaks=wanted;_codeTweaksPatch=patch;
         _codeTweaksHistory.Add(new(SwordShieldCodeTweaks.Algorithm,before,wanted,hash,patch is null?null:Hash(patch),input,RevisionHash));
         AppendRecipe(RecipeAction("runtime.code-tweaks",wanted));return true;
+    }
+    /// <summary>The dialogues of the trades without the name of the Pokémon given, in every language; or with it again, but for the lines changed by hand since.</summary>
+    private List<(string Path,byte[] Made)> TradeDialogues(bool secret)
+    {
+        var files=new List<(string,byte[])>();
+        foreach(var (language,_) in TextGroups)
+        {
+            string file=language+"/"+SecretNames.SwitchTrades,path=TextPath(file),names=language+"/"+SecretNames.SwitchNames;
+            if(!File.Exists(Path.Combine(Root,"romfs",path))||!File.Exists(Path.Combine(Root,"romfs",TextPath(names))))continue;
+            byte[] now=LoadGameplay(path);
+            // The dialogues have the names of the game, whatever the list says now.
+            var species=SwordShieldText.Lines(_gameplayOriginal.TryGetValue(TextPath(names),out var own)?own:File.ReadAllBytes(Path.Combine(Root,"romfs",TextPath(names))));var lines=SwordShieldText.Lines(now);IReadOnlyDictionary<int,string> changes;
+            if(secret)changes=SecretNames.Switch(language,lines,species);
+            else{var first=SwordShieldText.Lines(_gameplayOriginal[path]);changes=SecretNames.Switch(language,first,species).Where(c=>c.Key<lines.Count&&lines[c.Key]==c.Value).ToDictionary(c=>c.Key,c=>first[c.Key]);}
+            if(changes.Count>0)files.Add((path,SwordShieldText.Replace(now,changes)));
+        }
+        if(secret&&files.Count==0)throw new InvalidDataException("Los diálogos de los intercambios ya no dicen qué Pokémon recibes.");
+        return files;
     }
     private string CodeTweaksRevision(string revision)=>CodeTweaked?Hash(System.Text.Encoding.UTF8.GetBytes(revision+"|"+SwordShieldCodeTweaks.Algorithm+"|"+JsonSerializer.Serialize(_codeTweaks))):revision;
     private void CopyCodeTweaksTo(SwordShieldProject target){target._codeTweaks=_codeTweaks;target._codeTweaksPatch=_codeTweaksPatch;target._codeTweaksHistory.Clear();target._codeTweaksHistory.AddRange(_codeTweaksHistory);}

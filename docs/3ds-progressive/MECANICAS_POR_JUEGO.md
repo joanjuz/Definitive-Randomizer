@@ -24,6 +24,8 @@ Qué cambia cada mecánica, en qué juegos está, dónde vive su código y qué 
 | Texto instantáneo | Sí | Sí | Sí | Sí | Sí | No | Sí | Sí |
 | Combates más rápidos | Sí | Sí | Sí | Sí | Barras | Barras | Sí | Sí |
 | Quitar el afecto | Sí | Sí | Sí | Sí | — | — | Sí | Sí |
+| Habilidad nueva sin decir | Sí | Sí | Sí | Sí | — | — | De serie | De serie |
+| Intercambios sin decir el Pokémon | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
 | Varios equipos por jefe | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
 | Probabilidad de shiny | Sí | Sí | Sí | Sí | Sí | Salvajes | Sí | Sí |
 
@@ -42,6 +44,19 @@ Un Pokémon de otro entrenador deja de hacer caso por encima de cierto nivel seg
 | BDSP | Igual (`isSabotageEnable`) | `SwitchChanges`: `TradesObey` |
 
 Se activa y se retira como las demás; en DS se retira deshaciendo la operación.
+
+## Habilidad e intercambio sorpresa
+
+Solo cambian textos, en todos los idiomas del juego (`pk3DS.Core/SecretNames.cs`). El Pokémon recibido aparece como «Pokémon» y el pedido se sigue nombrando; se ajustan artículos, elisiones y partículas.
+
+| Juego | Cápsula Habilidad | Intercambios |
+|---|---|---|
+| 3DS | `SecretAbility` de `patch.code-tweaks`; se pone y se quita | `SecretTrades` de `patch.code-tweaks`; se retira deshaciendo |
+| DS 4.ª y 5.ª | No existe la cápsula | `SwitchChanges`: `SecretTrades`; se retira deshaciendo |
+| Espada/Escudo | El juego ya pregunta sin decir la habilidad, también con el Parche | `SecretTrades` de `nx.runtime.code-tweaks`; al quitarlo vuelven las líneas que nadie editó después |
+| BDSP | Igual | `SwitchChanges`: `SecretTrades`; editar después un intercambio lo conserva |
+
+Límites: después de cambiar la habilidad, el juego la dice como siempre. En US/UL el intercambio de Phantump sigue diciendo que es el mismo Pokémon, y en SM el de Poliwhirl menciona sus evoluciones. En HeartGold los intercambios de Rapidash, Steelix, Shuckle y Spearow no tienen diálogo localizado que los nombre.
 
 ## 3DS
 

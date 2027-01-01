@@ -477,6 +477,7 @@ internal sealed class ProfileCodeTweaksExecutor:ProfileAddonExecutor
         {
             foreach(string key in GameCodeTweaksService.Keys)
                 if(key==CodeTweaks3ds.Exp)p.Value(key,n=>IsText(n,t=>int.TryParse(t,NumberStyles.None,Invariant,out int v)&&v is >=CodeTweaks3ds.LeastExperience and <=600&&v.ToString(Invariant)==t),"debe ser un porcentaje entre 10 y 600, como texto",optional:true);
+                else if(key==GameSecretTexts.Trades)p.Value(key,n=>IsText(n,t=>t=="1"),"debe ser «1»: los diálogos recuperan el nombre al deshacer la operación",optional:true);
                 else p.Value(key,n=>IsText(n,t=>t is "0" or "1"),"debe ser «1» (activar) o «0» (retirar)",optional:true);
             p.Value(GameCodeTweaksService.UnlimitedKey,n=>IsText(n,t=>{try{return Gen6SinglePurchase.Text(Gen6SinglePurchase.Parse(t))==t;}catch(InvalidDataException){return false;}}),"debe ser una lista de números de objeto en orden, como «50,79»",optional:true);
             CroParameters(p);
@@ -485,7 +486,8 @@ internal sealed class ProfileCodeTweaksExecutor:ProfileAddonExecutor
     private static string? Unlimited(ProfileV2Operation op)=>Parameters(op)[GameCodeTweaksService.UnlimitedKey] is {} list?Str(list):null;
     private static Dictionary<string,int> Wanted(ProfileV2Operation op)=>GameCodeTweaksService.Keys.Where(k=>Parameters(op)[k] is not null).ToDictionary(k=>k,k=>int.Parse(Str(Parameters(op)[k]),NumberStyles.None,Invariant),StringComparer.Ordinal);
     protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>[GameCodeTweaksService.CodePath(session),GameCodeTweaksService.BattlePath(session),Crr(session),
-        ..Parameters(op)[GameCodeTweaksService.Center] is null?Array.Empty<string>():[GameCodeTweaksService.ScriptsPath(session)]];
+        ..Parameters(op)[GameCodeTweaksService.Center] is null?Array.Empty<string>():[GameCodeTweaksService.ScriptsPath(session)],
+        ..Wanted(op).Keys.Any(GameSecretTexts.IsText)?GameSecretTexts.Paths(session,GameCodeTweaksService.FamilyOf(session)!):[]];
     protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
         if(!GameCodeTweaksService.Supports(session))return "Este juego no tiene estas mecánicas de código.";
@@ -495,7 +497,7 @@ internal sealed class ProfileCodeTweaksExecutor:ProfileAddonExecutor
         if(wanted.Count==0&&Unlimited(op) is null)return "La operación no dice qué mecánica cambia.";
         var service=new GameCodeTweaksService(session);
         if(wanted.TryGetValue(CodeTweaks3ds.Exp,out int percent)&&percent>service.MostExperience)return $"En este juego la experiencia llega hasta el {service.MostExperience} %.";
-        var blocked=service.State().Blocked;
+        var blocked=service.State(wanted.Keys.Any(GameSecretTexts.IsText)).Blocked;
         return wanted.Where(w=>blocked.ContainsKey(w.Key)).Select(w=>blocked[w.Key]).FirstOrDefault();
     }
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)

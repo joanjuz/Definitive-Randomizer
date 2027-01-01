@@ -426,7 +426,7 @@ public partial class MainWindow : Window
                 "MultitypeUnlock" when _session.GameConfiguration.USUM=>CreateEditor(new GameMultitypeUnlockService(_session)),
                 "RareCandyMultiUse" when GameRareCandyMultiUseService.Supports(_session)=>CreateEditor(new GameRareCandyMultiUseService(_session)),
                 "Marts"=>_session.Generation==6 ? _mart6View=new Gen6MartView(_session,_sectionOptions.GetValueOrDefault("Tiendas · Gen6")) : _martView=CreateMartView(),
-                "TweakText" or "TweakNurse" or "TweakCenter" or "TweakBattle" or "TweakExperience" or "TweakEndless" or "TweakSingle" or "TweakObey" when CodeTweaksView.Offers(_session,section)=>new CodeTweaksView(_session,section,()=>MechanicsButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent))),
+                "TweakText" or "TweakNurse" or "TweakCenter" or "TweakBattle" or "TweakExperience" or "TweakEndless" or "TweakSingle" or "TweakObey" or "TweakAbility" or "TweakTrades" when CodeTweaksView.Offers(_session,section)=>new CodeTweaksView(_session,section,()=>MechanicsButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent))),
                 "BadgeShop"=>new BadgeShopView(_session,()=>MechanicsButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent))),
                 "FieldItems"=>CreateEditor(fieldEditor!),
                 "GameText"=>_gameTextView=new GameTextView(_session),
@@ -525,7 +525,7 @@ public partial class MainWindow : Window
             SectionHost.Visibility=Visibility.Visible;
             return;
         }
-        if(section is "BadgeShop" or "TweakText" or "TweakNurse" or "TweakCenter" or "TweakBattle" or "TweakExperience" or "TweakEndless" or "TweakSingle" or "TweakObey" or "PlayerCapsXY" or "TrainerClassesXY" or "TitleScreen6" or "TitleScreen7" or "Tutor6" or "RestoreSelected" or "Graphics" or "SMDH" or "GarcShuffle")
+        if(section is "BadgeShop" or "TweakText" or "TweakNurse" or "TweakCenter" or "TweakBattle" or "TweakExperience" or "TweakEndless" or "TweakSingle" or "TweakObey" or "TweakAbility" or "TweakTrades" or "PlayerCapsXY" or "TrainerClassesXY" or "TitleScreen6" or "TitleScreen7" or "Tutor6" or "RestoreSelected" or "Graphics" or "SMDH" or "GarcShuffle")
         {Section_Click(new Button{Tag=section},new RoutedEventArgs());return;}
         if(section is "FacilityNormal" or "FacilityAlternate")
         {Section_Click(new Button{Tag=section},new RoutedEventArgs());return;}

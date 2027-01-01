@@ -121,6 +121,7 @@ internal static class VisualAudit
                     Reminder(run,size,fixture.Session);
                     foreach(var (section,button) in SubViews.Where(s=>shop||s.Section!="MartsButton"))SubView(run,size,section,button);
                 }
+                if(usumSource is not null)Surprises(run,game.Name,usumSource,fixture.Session);
             }
             finally{watcher.Stop();Windows(run);main.Close();_current=null;}
             allIssues.AddRange(run.Issues);allWarnings.AddRange(run.Warnings);views+=run.Views;
@@ -208,6 +209,22 @@ internal static class VisualAudit
         service.Save(species,[..service.Read(species),new(){Move=7,Level=ReminderLevels.Encode(1,false)},new(){Move=8,Level=ReminderLevels.Encode(30,false)}]);
         Click(run,(Button)run.Main.FindName("HistoryButton"),size+" History");Click(run,nav,size+" LevelUp");
         Check(run,View(),size+" LevelUp-recordar");
+    }
+
+    /// <summary>The ability and the trades that the game does not tell, with the texts of a real game: before and after applying them. The last of a game, because its texts replace the synthetic ones.</summary>
+    private static void Surprises(AuditRun run,string name,string source,GameProjectSession session)
+    {
+        string family=GameCodeTweaksService.FamilyOf(session)!,rom=session.GameConfiguration.RomFS;
+        foreach(string bank in new[]{"gametext","storytext"})for(int l=0;l<pk3DS.Core.SecretNames.Languages(family);l++)
+        {
+            string path=session.GameConfiguration.GetGARCReference(bank).GetRelativeGARC(l,bank).Reference,to=Path.Combine(rom,path);Directory.CreateDirectory(Path.GetDirectoryName(to)!);File.Copy(Path.Combine(source,"RomFS",path),to,true);
+        }
+        foreach(string section in new[]{"TweakAbility","TweakTrades"})foreach(bool on in new[]{false,true})
+        {
+            if(on){var service=new GameCodeTweaksService(session);service.Apply(service.Change(new Dictionary<string,int>{[section=="TweakAbility"?GameSecretTexts.Ability:GameSecretTexts.Trades]=1}));}
+            var page=new CodeTweaksView(session,section,()=>{});var host=Host(run.Main);var before=host.Content;host.Content=page;Pump(run.Main);
+            Check(run,page,$"{name} {section}-{(on?"aplicada":"textos")}");host.Content=before;Pump(run.Main);
+        }
     }
 
     private static void HubTools(AuditRun run,string size,string hub)

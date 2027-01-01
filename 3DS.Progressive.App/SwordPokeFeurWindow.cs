@@ -161,6 +161,8 @@ internal sealed class SwordPokeFeurWindow:Window
             new("Cura infinita","Restaurar Todo, Revivir Máximo y Elixir Máximo no se gastan fuera de combate. En combate se gastan como siempre.",t=>t.EndlessCure,(t,on)=>t with{EndlessCure=on}));
         Card("Obedience","Obediencia","Los Pokémon de intercambio te obedecen a cualquier nivel.",null,
             new CodeOption("Los Pokémon intercambiados siempre obedecen","Los que recibes en un intercambio te hacen caso siempre, tengan el nivel que tengan y sin importar cuántas medallas lleves. Así puedes usarlos hasta el tope de nivel que elijas.",t=>t.TradesObey,(t,on)=>t with{TradesObey=on}));
+        Card("SecretTrades","Intercambio sorpresa","Los personajes no te dicen qué Pokémon te van a dar.","La Cápsula y el Parche Habilidad ya preguntan en este juego sin decir la habilidad nueva.",
+            new CodeOption("No decir qué Pokémon recibes","El diálogo nombra solo el Pokémon que te piden; el que te dan aparece como «Pokémon» y lo descubres al recibirlo. Vale para todos los idiomas del juego.",t=>t.SecretTrades,(t,on)=>t with{SecretTrades=on}));
         Card("Persistent","Objetos persistentes","Los objetos que se gastan en combate vuelven al terminar.",null,
             new CodeOption("Objetos persistentes","Las bayas, la Banda Focus y los demás objetos que se gastan o te quitan vuelven al terminar el combate. Lo que consigas de un salvaje con un Pokémon que no llevaba nada te lo quedas.",t=>t.PersistentItems,(t,on)=>t with{PersistentItems=on}));
         Card("Speed","Texto y combates","Texto instantáneo y combates más rápidos.",null,

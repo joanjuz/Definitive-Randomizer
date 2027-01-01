@@ -98,8 +98,12 @@ internal static class NdsMechanics
             var (sold,free)=project.SpecialShops();
             BdspMechanics.SinglePurchase(v,new(sold,free,project.ItemNames),"Vale para el segundo mostrador de los Centros Pokémon y las tiendas especiales que cobran con dinero. El mostrador principal y lo que se paga con puntos siguen igual.",$"Cada tienda recuerda lo que ya te vendió: aparece agotado, como las MT, y si lo pides te dice que no puedes llevar más. En este juego caben hasta {most} objetos sin límite.");
         },patch));
-        all.Add(new("Trades","Intercambios","Los personajes aceptan cualquier Pokémon.",v=>
-            v.Switch("Aceptar cualquier Pokémon","Vale cualquiera que no sea un huevo, aunque el diálogo siga nombrando el que pedían.",o=>o.TradeAnyPokemon,o=>o with{TradeAnyPokemon=true})));
+        all.Add(new("Trades","Intercambios","Los personajes aceptan cualquier Pokémon y no dicen cuál te dan.",v=>
+        {
+            v.Switch("Aceptar cualquier Pokémon","Vale cualquiera que no sea un huevo, aunque el diálogo siga nombrando el que pedían.",o=>o.TradeAnyPokemon,o=>o with{TradeAnyPokemon=true});
+            var secret=BdspSmallChange.All.Single(c=>c.Key==BdspChange.SecretTrades);
+            v.Switch(secret.Title,"El diálogo nombra solo el Pokémon que te piden; el que te dan aparece como «Pokémon» y lo descubres al recibirlo.",o=>o.SwitchChanges.HasFlag(secret.Key),o=>o with{SwitchChanges=o.SwitchChanges|secret.Key});
+        }));
         all.Add(new("Center","Centro Pokémon","La enfermera cura al equipo sin animaciones ni mensajes de en medio.",v=>
         {
             v.Switch("Centro Pokémon sin esperas","La enfermera cura al equipo en cuanto aceptas. El Pokérus y la despedida se conservan.",o=>o.SwitchChanges.HasFlag(BdspChange.QuickCenter),o=>o with{SwitchChanges=o.SwitchChanges|BdspChange.QuickCenter});

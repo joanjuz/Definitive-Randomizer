@@ -46,6 +46,8 @@ internal static class SectionCatalog
         new("BadgeShop","Tienda por medallas","Mechanics","tienda medallas pruebas piedras evolutivos mentas vender"),
         new("TweakExperience","Experiencia de los combates","Mechanics","experiencia porcentaje multiplicador niveles"),
         new("TweakBattle","Combates","Mechanics","mochila objetos entrenadores afecto cariño rapido velocidad barras mensajes"),
+        new("TweakAbility","Habilidad sorpresa","Mechanics","capsula parche habilidad sorpresa secreta desconocida oculta"),
+        new("TweakTrades","Intercambio sorpresa","Mechanics","intercambio sorpresa secreto desconocido oculto dialogo"),
         new("TweakObey","Obediencia","Mechanics","obedecer obediencia intercambio intercambiados medallas level cap nivel"),
         new("TweakEndless","Objetos de uso infinito","Mechanics","repelente caramelo raro cura infinito gastar"),
         new("TweakSingle","Compra única","Mechanics","tienda especial comprar una vez limite objetos"),

@@ -31,7 +31,7 @@ Hay un tipo por cada `Kind` de `DefinitiveRandomizer.NdsGlobal` v1. `config.para
 | `SeveralCandies` | sí | no | el juego ya lo hace en Gen5 |
 | `BadgeShop` | cuatro números | tres números | medallas que pide cada grupo; −1 no lo vende |
 | `SinglePurchase`, `UnlimitedItems` | sí | sí | compra única y objetos sin límite, separados por comas (`0`, ninguno) |
-| `SwitchChanges` | `QuickCenter`, `NoTrainerBag`, `TradesObey` | `QuickCenter`, `NoTrainerBag`, `TradesObey` | lista de nombres |
+| `SwitchChanges` | `QuickCenter`, `NoTrainerBag`, `TradesObey`, `SecretTrades` | `QuickCenter`, `NoTrainerBag`, `TradesObey`, `SecretTrades` | lista de nombres |
 
 - **Otras claves nuevas**: `TradeAnyPokemon`, `TypeChart` y `ChartCells` en los ajustes; `TeamVariants` en los entrenadores (2 a 4 equipos) y `número:Teams` en sus ediciones; `LearnPreEvolutions` (con `LearnKeepLevels`, el recordador los ofrece desde el nivel de la preevolución; cambia también el ARM9 o un overlay) e `ItemPool` en los datos.
 - **Textos**: `nds.text` guarda por archivo solo las líneas cambiadas. BDSP usa `bdsp.text`.

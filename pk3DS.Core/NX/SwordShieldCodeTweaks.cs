@@ -27,6 +27,8 @@ public sealed record SwitchCodeTweaks
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool QuickCenter { get; init; }
     /// <summary>Pokémon from a trade obey at any level, whatever the badges.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TradesObey { get; init; }
+    /// <summary>The dialogues of the trades do not say which Pokémon is given (<see cref="SecretNames"/>). Only texts.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool SecretTrades { get; init; }
     /// <summary>The special money shops sell one of each item.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool SinglePurchase { get; init; }
     /// <summary>With <see cref="SinglePurchase"/>, the items without limit: «50,79».</summary>

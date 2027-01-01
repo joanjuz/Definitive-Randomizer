@@ -71,8 +71,11 @@ internal static class BdspMechanics
                 v.Switch("Caramelo Raro barato en las tiendas (10 ₽)","Se añade a todas las tiendas Pokémon.",o=>o.CheapRareCandy,o=>o with{CheapRareCandy=true});BadgeShop(v,session.Data.SoldByBadges,BdspBadgeShop.Groups,session.Data.ItemNames,$"Las piedras y los demás objetos conservan su precio. Las mentas pasan de 20 a {BdspBadgeShop.MintPrice} ₽.");
             }),
             new("SinglePurchase","Compra única","Las tiendas especiales venden una sola unidad de cada objeto.",v=>SinglePurchase(v,new(session.Data),"Vale para el segundo mostrador de las tiendas Pokémon, las tiendas especiales, los Grandes Almacenes y los puestos de la Torre Batalla. El mostrador principal, las pegatinas y el Subsuelo siguen igual.","Cada tienda recuerda lo que ya te vendió, y te lo dice si lo vuelves a pedir."),code),
-            new("Trades","Intercambios","Los personajes aceptan cualquier Pokémon.",v=>
-                v.Switch("Aceptar cualquier Pokémon","Vale cualquiera que no sea un huevo, aunque el diálogo siga nombrando el que pedían.",o=>o.TradeAnyPokemon,o=>o with{TradeAnyPokemon=true}),code),
+            new("Trades","Intercambios","Los personajes aceptan cualquier Pokémon y no dicen cuál te dan.",v=>
+            {
+                v.Switch("Aceptar cualquier Pokémon","Vale cualquiera que no sea un huevo, aunque el diálogo siga nombrando el que pedían.",o=>o.TradeAnyPokemon,o=>o with{TradeAnyPokemon=true});Small(v,"Trades");
+                v.Note("La Cápsula y el Parche Habilidad ya preguntan en este juego sin decir la habilidad nueva.");
+            },code),
             new("Graphics","Imagen","El desenfoque del mapa.",v=>Small(v,"Graphics"),code),
         ];
         // The change of the program and its data go in two folders of the mod.

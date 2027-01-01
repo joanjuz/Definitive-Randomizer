@@ -142,7 +142,7 @@ public static class NdsTweaks
             throw new ArgumentException("Ajustes no disponibles: " + problem + ".", nameof(options));
         // What Diamond, Platinum and HeartGold have too (see Gen4Code); the rest is of Brilliant Diamond and Shining Pearl.
         if ((options with { ExperiencePercent = 0, PlayerLevelCaps = null, ShinyRolls = 0, EndlessCandy = false, EndlessRepel = false, EndlessCure = false, BadgeShop = null, SinglePurchase = false, UnlimitedItems = null,
-                RememberMoves = false, RenameInMenu = false, SeveralCandies = false, SwitchChanges = options.SwitchChanges & ~(BDSP.BdspChange.NoTrainerBag | BDSP.BdspChange.QuickCenter | BDSP.BdspChange.TradesObey) }).NeedsSwitchCode)
+                RememberMoves = false, RenameInMenu = false, SeveralCandies = false, SwitchChanges = options.SwitchChanges & ~(BDSP.BdspChange.NoTrainerBag | BDSP.BdspChange.QuickCenter | BDSP.BdspChange.TradesObey | BDSP.BdspChange.SecretTrades) }).NeedsSwitchCode)
             throw new ArgumentException(SwitchOnly, nameof(options));
         if (options.DisableLowHpMusic)
             throw new ArgumentException("Quitar la música de PS bajos solo está disponible en los juegos de quinta generación.", nameof(options));
@@ -267,6 +267,8 @@ public static class NdsTweaks
             if (arm9 is not null || !code.AsSpan().SequenceEqual(data.Arm9()))
                 arm9 = code;
         }
+        if (options.SwitchChanges.HasFlag(BDSP.BdspChange.SecretTrades))
+            changes.Add(NdsSecretTrades.Apply(data, texts.Value));
         if (scripts.IsValueCreated)
             files[data.PathOf(Gen4Profile.Scripts)] = scripts.Value.Write();
         if (options.LowerCaseNames)
@@ -430,7 +432,7 @@ public static class NdsTweaks
     public static Gen5RandomizerResult Apply(Gen5Data data, NdsTweakOptions options)
     {
         if ((options with { BadgeShop = null, SinglePurchase = false, UnlimitedItems = null, ExperiencePercent = 0, PlayerLevelCaps = null, EndlessCandy = false, EndlessRepel = false, EndlessCure = false, ShinyRolls = 0,
-                RememberMoves = false, RenameInMenu = false, ChangeNature = false, SwitchChanges = options.SwitchChanges & ~(BDSP.BdspChange.QuickCenter | BDSP.BdspChange.NoTrainerBag | BDSP.BdspChange.TradesObey) }).NeedsSwitchCode)
+                RememberMoves = false, RenameInMenu = false, ChangeNature = false, SwitchChanges = options.SwitchChanges & ~(BDSP.BdspChange.QuickCenter | BDSP.BdspChange.NoTrainerBag | BDSP.BdspChange.TradesObey | BDSP.BdspChange.SecretTrades) }).NeedsSwitchCode)
             throw new ArgumentException(SwitchOnly, nameof(options));
         if (options.FastestText || options.NationalDexAtStart || options.FastDistortionWorld || options.ReusableTms || options.ForgettableHms || options.LowerCaseNames || options.RotomTypes)
             throw new ArgumentException("Los juegos de quinta generación no admiten ese ajuste: está en el ARM9 DSi o en el script de los iniciales.", nameof(options));
@@ -518,6 +520,14 @@ public static class NdsTweaks
         }
         if (Gen5NurseMenu.Has(options))
             changes.AddRange(Gen5NurseMenu.Apply(data, options, scripts.Value.Files, (i, script) => scripts.Value.Files[i] = script, Overlay, files));
+        if (options.SwitchChanges.HasFlag(BDSP.BdspChange.SecretTrades))
+        {
+            // The nurse may have added her lines to the same archive.
+            string path = data.PathOf(Gen5Profile.TextStory);
+            var story = files.TryGetValue(path, out byte[]? made) ? Narc.Read(made) : data.CopyNarc(Gen5Profile.TextStory);
+            changes.Add(NdsSecretTrades.Apply(data, story));
+            files[path] = story.Write();
+        }
         if (Gen5Battle.Has(options))
             changes.AddRange(Gen5Battle.Apply(data, options, Overlay));
         if (options.BadgeShop is { Length: > 0 } sold)

@@ -29,6 +29,8 @@ internal sealed class CodeTweaksView:UserControl
             new(CodeTweaks3ds.Affection,"Quitar la mecánica de afecto en combate","Los Pokémon con mucho cariño dejan de esquivar, aguantar con 1 PS, curarse solos o acertar más golpes críticos.")
         ]),
         new("TweakObey","Obediencia","Los Pokémon de intercambio te obedecen a cualquier nivel.",[new(CodeTweaks3ds.Obey,"Los Pokémon intercambiados siempre obedecen","Los que recibes en un intercambio te hacen caso siempre, tengan el nivel que tengan y sin importar cuántas medallas lleves. Así puedes usarlos hasta el tope de nivel que elijas.")]),
+        new("TweakAbility","Habilidad sorpresa","La Cápsula Habilidad no te dice a qué habilidad va a cambiar.",[new(GameSecretTexts.Ability,"No decir la habilidad nueva","Al usar la cápsula, el juego solo pregunta si quieres cambiar la habilidad del Pokémon. La descubres cuando ya ha cambiado. Vale para todos los idiomas del juego.")]),
+        new("TweakTrades","Intercambio sorpresa","Los personajes no te dicen qué Pokémon te van a dar.",[new(GameSecretTexts.Trades,"No decir qué Pokémon recibes","El diálogo nombra solo el Pokémon que te piden; el que te dan aparece como «Pokémon» y lo descubres al recibirlo. Vale para todos los idiomas del juego.")],GameSecretTexts.OneWay),
         new("TweakEndless","Objetos de uso infinito","Caramelos Raros, repelentes y curas que no se gastan.",
         [
             new(CodeTweaks3ds.Candy,"Caramelo Raro infinito","Al usar un Caramelo Raro no se gasta."),
@@ -55,13 +57,13 @@ internal sealed class CodeTweaksView:UserControl
     {
         try
         {
-            var service=new GameCodeTweaksService(_project);var (now,blocked)=service.State();
+            var service=new GameCodeTweaksService(_project);bool texts=_page.Options.Any(o=>GameSecretTexts.IsText(o.Key));var (now,blocked)=service.State(texts);
             var wanted=new Dictionary<string,int>(StringComparer.Ordinal);string? unlimited=null;
             View=new(new(_page.Section,_page.Title,_page.Description,v=>
             {
                 foreach(var option in _page.Options)
                 {
-                    bool free=!blocked.ContainsKey(option.Key);
+                    bool free=!blocked.ContainsKey(option.Key)&&!(option.Key==GameSecretTexts.Trades&&now[option.Key]==1);
                     // The page only asks what to do: the marker says that something was chosen, and the values go in «wanted».
                     if(option.Key==CodeTweaks3ds.Exp)
                     {

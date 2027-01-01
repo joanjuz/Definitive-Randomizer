@@ -483,8 +483,8 @@ public sealed partial class BdspData
             }
             else if (options.UnlimitedItems is { Length: > 0 })
                 throw new ArgumentException("Los objetos sin límite son para la compra única: actívala también.", nameof(options));
-            var added = options.SwitchChanges & ~had.Changes & ~BdspTableChanges.Found(t);
-            BdspTableChanges.Apply(t, added);
+            var added = options.SwitchChanges & ~had.Changes & ~BdspTableChanges.Found(t, Original._t);
+            BdspTableChanges.Apply(t, Original._t, added);
             foreach (var change in BdspSmallChange.In(added))
                 changes.Add(new Gen5Change("Mecánicas", change.History, 0, 1));
             t.Extras = t.Extras with { EndlessCure = had.EndlessCure || options.EndlessCure, EndlessRepel = had.EndlessRepel || options.EndlessRepel, EndlessCandy = had.EndlessCandy || options.EndlessCandy, RememberMoves = had.RememberMoves || options.RememberMoves, RenameInMenu = had.RenameInMenu || options.RenameInMenu, Changes = had.Changes | options.SwitchChanges & ~BdspTableChanges.All };
@@ -516,7 +516,7 @@ public sealed partial class BdspData
         {
             FastEggHatching = Every("egg_birth", 1), NoEvYields = Every("exp_value", 0), GuaranteedCatch = Every("get_rate", 255),
             TradeAnyPokemon = TradesTakeAny, PersistentItems = ItemsReturn,
-            ExperiencePercent = Extras.ExperiencePercent == 100 ? 0 : Extras.ExperiencePercent, EndlessCure = Extras.EndlessCure, EndlessRepel = Extras.EndlessRepel, EndlessCandy = Extras.EndlessCandy, PlayerLevelCaps = Extras.LevelCaps is { Length: > 0 } caps ? caps : null, ShinyRolls = Extras.ShinyRolls, RememberMoves = Extras.RememberMoves, RenameInMenu = Extras.RenameInMenu, SwitchChanges = Extras.Changes | BdspTableChanges.Found(_t), DiggingBans = BuriedBans is { Count: > 0 } bans ? string.Join(',', bans) : null, DiggingAdds = BuriedAdds is { Count: > 0 } adds ? string.Join(',', adds) : null,
+            ExperiencePercent = Extras.ExperiencePercent == 100 ? 0 : Extras.ExperiencePercent, EndlessCure = Extras.EndlessCure, EndlessRepel = Extras.EndlessRepel, EndlessCandy = Extras.EndlessCandy, PlayerLevelCaps = Extras.LevelCaps is { Length: > 0 } caps ? caps : null, ShinyRolls = Extras.ShinyRolls, RememberMoves = Extras.RememberMoves, RenameInMenu = Extras.RenameInMenu, SwitchChanges = Extras.Changes | BdspTableChanges.Found(_t, Original._t), DiggingBans = BuriedBans is { Count: > 0 } bans ? string.Join(',', bans) : null, DiggingAdds = BuriedAdds is { Count: > 0 } adds ? string.Join(',', adds) : null,
             BadgeShop = SoldByBadges, ChartCells = NdsTypeChart.FromValues(Original._t.TypeChart ?? BdspTypeChart.Original).CellsTo(TypeChart),
             SinglePurchase = Extras.SinglePurchase, UnlimitedItems = Extras.Unlimited.Length > 0 ? Extras.Unlimited : null,
             BalancedPrices = priced.All(p => p.Key == RareCandy || items[p.Key]["price"].Int == p.Value),

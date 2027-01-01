@@ -19,7 +19,7 @@ internal static class Mechanics3dsRealChecks
     internal static void Run(string source,string output,string[] parts,Action<bool,string> check)
     {
         output=Path.GetFullPath(output);if(Directory.Exists(output))throw new IOException("La carpeta de salida debe ser nueva.");
-        foreach(string part in parts)if(part is not ("caps" or "relearner" or "purchase" or "mints" or "badges" or "tweaks" or "tweaks-mix" or "teams" or "teams-mix")&&All.All(a=>a.Key!=part))throw new ArgumentException("Parte desconocida: "+part);
+        foreach(string part in parts)if(part is not ("caps" or "relearner" or "purchase" or "mints" or "badges" or "tweaks" or "tweaks-mix" or "secret" or "teams" or "teams-mix")&&All.All(a=>a.Key!=part))throw new ArgumentException("Parte desconocida: "+part);
         string game=Path.GetFileName(Path.TrimEndingDirectorySeparator(source));int n=0;
         GameProjectSession Copy(){string to=Path.Combine(output,"copia"+n++);Thin(source,to);return GameProjectSession.Open(to,false);}
         foreach(var mechanic in All.Where(a=>parts.Length==0||parts.Contains(a.Key)))
@@ -128,6 +128,7 @@ internal static class Mechanics3dsRealChecks
         }
         if((parts.Length==0||parts.Contains("mints"))&&Copy().Generation==6)Mints6(game,Copy,check);
         if(parts.Length==0||parts.Contains("tweaks"))Tweaks(game,Copy,check);
+        if(parts.Length==0||parts.Contains("secret"))Secret(game,Copy,check);
         if(parts.Length==0||parts.Contains("tweaks-mix"))TweaksMixed(game,Copy,check);
         if(parts.Length==0||parts.Contains("teams"))Teams3dsRealChecks.Run(game,Copy,check);
         if(parts.Length==0||parts.Contains("teams-mix"))TeamsMixed(game,Copy,check);
@@ -174,7 +175,8 @@ internal static class Mechanics3dsRealChecks
         GameProjectSession Open(GameProjectSession p)=>GameProjectSession.Open(p.ProjectRoot,false);
         var project=copy();string tag=game+" · code tweaks: ";var before=Files(project);var service=new GameCodeTweaksService(project);var (now,blocked)=service.State();
         check(now.All(v=>v.Value==(v.Key==CodeTweaks3ds.Exp?100:0))&&blocked.Count==0,tag+"every place holds the original code "+string.Join(" | ",blocked.Select(b=>b.Key+": "+b.Value)));
-        var on=EditorValues.Flatten(service.RandomOptions).ToDictionary(v=>v.Key,v=>v.Key==CodeTweaks3ds.Exp?150:1);
+        // The dialogues of the trades only come back by undoing: they have a part of their own.
+        var on=EditorValues.Flatten(service.RandomOptions).ToDictionary(v=>v.Key,v=>v.Key==CodeTweaks3ds.Exp?150:v.Key==GameSecretTexts.Trades?0:1);
         var proposal=service.Preview(on,[1]);check(proposal.Changes.Count>=7&&Same(Files(project),before),tag+"the preview writes nothing ("+proposal.Changes.Count+" changes)");
         service.Apply(proposal);project=Open(project);var after=Files(project);
         check(EditorValues.Flatten(new GameCodeTweaksService(project).Read(1)).All(v=>v.Value==on[v.Key])&&new GameCodeTweaksService(project).Preview(on,[1]).Changes.Count==0,tag+"it is read as installed in "+string.Join(", ",after.Where(f=>before[f.Key]!=f.Value).Select(f=>f.Key)));
@@ -185,7 +187,7 @@ internal static class Mechanics3dsRealChecks
         var other=copy();var plan=ProfileRunner.Plan(profile.Document,other,new());check(plan.Executable,tag+"the profile can run "+string.Join(" | ",plan.Problems.Select(p=>p.Code+": "+p.Message)));
         ProfileRunner.ExecuteAsync(plan,other).GetAwaiter().GetResult();check(Same(Files(Open(other)),after),tag+"the profile gives the same files");
         // One key at a time: the others stay, and every percentage is read back as it was asked.
-        foreach(string key in on.Keys.ToArray())
+        foreach(string key in on.Keys.Where(k=>k!=GameSecretTexts.Trades).ToArray())
         {
             var editor=new GameCodeTweaksService(project);editor.Apply(editor.Change(new Dictionary<string,int>{[key]=key==CodeTweaks3ds.Exp?100:0}));on[key]=key==CodeTweaks3ds.Exp?100:0;
             check(EditorValues.Flatten(new GameCodeTweaksService(Open(project)).Read(1)).All(v=>v.Value==on[v.Key]),tag+"only «"+key+"» goes off");
@@ -224,6 +226,34 @@ internal static class Mechanics3dsRealChecks
     }
     /// <summary>The same changes with the other patches of those files, before and after them.</summary>
     private static GameProjectSession Open(GameProjectSession p)=>GameProjectSession.Open(p.ProjectRoot,false);
+    /// <summary>The capsule that does not tell the ability and the trades that do not tell the Pokémon, in every language: applied, read back, repeated by the profile, undone.</summary>
+    private static void Secret(string game,Func<GameProjectSession> copy,Action<bool,string> check)
+    {
+        var clock=System.Diagnostics.Stopwatch.StartNew();var told=check;check=(ok,n)=>told(ok,n+$" [{clock.Elapsed.TotalSeconds:0.0} s]");
+        var project=copy();string tag=game+" · secret: ",family=GameCodeTweaksService.FamilyOf(project)!;var before=Files(project);int languages=pk3DS.Core.SecretNames.Languages(family);
+        foreach(string section in new[]{"TweakAbility","TweakTrades"})check(ProjectFeatureAvailability.Supports(project,section)&&CodeTweaksView.Offers(project,section),tag+section+" is offered");
+        void Set(string key,int value){var c=new GameCodeTweaksService(Open(project));c.Apply(c.Change(new Dictionary<string,int>{[key]=value}));}
+        int Now(string key)=>new GameCodeTweaksService(Open(project)).State().Now[key];string[] Changed()=>[..Files(project).Where(f=>before[f.Key]!=f.Value).Select(f=>f.Key)];
+        check(Now(GameSecretTexts.Ability)==0&&Now(GameSecretTexts.Trades)==0,tag+"both are off");
+        Set(GameSecretTexts.Ability,1);check(Now(GameSecretTexts.Ability)==1&&Now(GameSecretTexts.Trades)==0&&Changed().Length==languages,tag+"the capsule in "+Changed().Length+" languages");
+        Set(GameSecretTexts.Ability,0);check(Same(Files(project),before),tag+"the capsule goes back byte for byte");
+        Set(GameSecretTexts.Ability,1);Set(GameSecretTexts.Trades,1);check(Now(GameSecretTexts.Trades)==1&&Changed().Length==languages*2,tag+"the trades in every language");
+        bool refused=false;try{Set(GameSecretTexts.Trades,0);}catch(ArgumentException){refused=true;}check(refused,tag+"the names only come back by undoing");
+        // The game has the same number of files and lines; only the dialogues of the trades are other ones.
+        var other=copy();var story=project.GameConfiguration.GetGARCReference("storytext");int lines=0;bool rest=true;
+        for(int l=0;l<languages;l++)
+        {
+            byte[][] Read(GameProjectSession p)=>new pk3DS.Core.CTR.GARC.MemGARC(File.ReadAllBytes(Path.Combine(p.GameConfiguration.RomFS,story.GetRelativeGARC(l).Reference))).Files;var (was,now)=(Read(other),Read(project));rest&=was.Length==now.Length;
+            for(int i=0;i<was.Length;i++)if(!was[i].SequenceEqual(now[i]))
+            {
+                var (a,b)=(pk3DS.Core.NX.SwordShieldText.Lines(was[i]),pk3DS.Core.NX.SwordShieldText.Lines(now[i]));int changed=Enumerable.Range(0,a.Count).Count(n=>a[n]!=b[n]);lines+=changed;rest&=a.Count==b.Count&&pk3DS.Core.SecretNames.TradeFiles(family).Contains(i)&&changed>0&&pk3DS.Core.TextFile.GetStrings(project.GameConfiguration,now[i]).Length==a.Count;
+            }
+        }
+        check(rest&&lines>=languages*4,tag+"only the trades changed: "+lines+" lines");
+        var profile=ProfileV2FromHistory.FromProject(Open(project).History,new(DateTime.UtcNow,"secret",AppVersion:"1.1.0-preview.12"));var plan=ProfileRunner.Plan(profile.Document,other,new());
+        check(plan.Executable,tag+"its profile can run "+string.Join(" | ",plan.Problems.Select(p=>p.Code+": "+p.Message)));ProfileRunner.ExecuteAsync(plan,other).GetAwaiter().GetResult();check(Same(Files(Open(other)),Files(project)),tag+"its profile gives the same files");
+        project=Open(project);RestorePoints.Undo(project.History,project.ProjectRoot,RestorePoints.LatestUndoable(project.History,project.ProjectRoot)!.Id);check(Now(GameSecretTexts.Trades)==0&&Now(GameSecretTexts.Ability)==1&&Changed().Length==languages,tag+"undo brings the names back");
+    }
     /// <summary>Every other patch that shares room in code.bin or the battle module.</summary>
     private static void Others(GameProjectSession p)
     {
@@ -235,7 +265,7 @@ internal static class Mechanics3dsRealChecks
     }
     /// <summary>«Accept any Pokémon» shares the end of code.bin in Gen7.</summary>
     private static void Trades(GameProjectSession p){if(p.Generation!=7)return;var c=new GameStaticEncounterService(Open(p));c.Apply(c.PreviewTradeAcceptAny());}
-    private static void Every(GameProjectSession p,int value){var c=new GameCodeTweaksService(Open(p));c.Apply(c.Change(EditorValues.Flatten(c.RandomOptions).Keys.ToDictionary(k=>k,k=>k==CodeTweaks3ds.Exp?value==1?200:100:value)));}
+    private static void Every(GameProjectSession p,int value){var c=new GameCodeTweaksService(Open(p));c.Apply(c.Change(EditorValues.Flatten(c.RandomOptions).Keys.Where(k=>k!=GameSecretTexts.Trades).ToDictionary(k=>k,k=>k==CodeTweaks3ds.Exp?value==1?200:100:value)));}
     /// <summary>The routine of the trainers with several teams, before every other patch and after them.</summary>
     private static void TeamsMixed(string game,Func<GameProjectSession> copy,Action<bool,string> check)
     {
@@ -253,10 +283,10 @@ internal static class Mechanics3dsRealChecks
     {
         var project=copy();var other=copy();string tag=game+" · code tweaks: ";
         Others(project);var patched=Files(project);Every(project,1);var both=Files(project);
-        Every(other,1);Others(other);check(Same(Files(other),both),tag+"with several candies, persistent items and level caps, in either order, the files are the same");
+        Every(other,1);Others(other);string wrong=Different(other,Files(other),project,both);check(wrong=="",tag+"with several candies, persistent items and level caps, in either order, the files hold the same "+wrong);
         check(new GameCroIntegrityService(Open(project)).Preview(true).Changes.Count==0,tag+"the hashes are right with all of them");
         if(GameRareCandyMultiUseService.Supports(project)){var c=new GameRareCandyMultiUseService(Open(project));c.Apply(c.Preview(new Dictionary<string,int>{["Enable"]=0},[1]));c=new GameRareCandyMultiUseService(Open(project));c.Apply(c.Preview(new Dictionary<string,int>{["Enable"]=1},[1]));check(Same(Files(project),both),tag+"several candies go off and on again and leave the rest");}
-        Every(project,0);check(Same(Files(project),patched),tag+"taking them off leaves the other patches, byte for byte");
+        var kept=copy();Others(kept);Every(project,0);wrong=Different(project,Files(project),kept,patched);check(wrong=="",tag+"taking them off leaves the other patches "+wrong);
     }
     private static void Caps(string game,Func<GameProjectSession> copy,Action<bool,string> check)
     {
@@ -309,6 +339,18 @@ internal static class Mechanics3dsRealChecks
     }
     private static Dictionary<string,string> Files(GameProjectSession p)=>Directory.GetFiles(p.ProjectRoot,"*",SearchOption.AllDirectories).Where(f=>!Path.GetFileName(f).Contains("progressive",StringComparison.OrdinalIgnoreCase)&&new FileInfo(f).Length>0)
         .Where(f=>f.Contains("RomFS",StringComparison.OrdinalIgnoreCase)||f.Contains("ExeFS",StringComparison.OrdinalIgnoreCase)).ToDictionary(f=>Path.GetRelativePath(p.ProjectRoot,f),f=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f))));
+    /// <summary>The files that are not the same. The mints write the archives of texts too, and each editor orders them in its own way inside: there the lines are compared, one by one.</summary>
+    private static string Different(GameProjectSession a,Dictionary<string,string> left,GameProjectSession b,Dictionary<string,string> right)
+    {
+        string family=GameCodeTweaksService.FamilyOf(a)!;var texts=GameSecretTexts.Paths(a,family).Select(f=>Path.GetRelativePath(a.ProjectRoot,f)).ToHashSet(StringComparer.OrdinalIgnoreCase);var bad=new List<string>();
+        foreach(string file in left.Keys.Union(right.Keys).Where(f=>left.GetValueOrDefault(f)!=right.GetValueOrDefault(f)))
+        {
+            if(!texts.Contains(file)||!left.ContainsKey(file)||!right.ContainsKey(file)){bad.Add(file);continue;}
+            byte[][] Read(GameProjectSession p)=>new pk3DS.Core.CTR.GARC.MemGARC(File.ReadAllBytes(Path.Combine(p.ProjectRoot,file))).Files;var (x,y)=(Read(a),Read(b));
+            int[] entries=[..Enumerable.Range(0,Math.Max(x.Length,y.Length)).Where(i=>i>=x.Length||i>=y.Length||!x[i].SequenceEqual(y[i])&&!pk3DS.Core.NX.SwordShieldText.Lines(x[i]).SequenceEqual(pk3DS.Core.NX.SwordShieldText.Lines(y[i])))];if(entries.Length>0)bad.Add(file+" ["+string.Join(",",entries)+"]");
+        }
+        return string.Join(", ",bad);
+    }
     private static bool Same(Dictionary<string,string> a,Dictionary<string,string> b)=>a.Count==b.Count&&a.All(f=>b.TryGetValue(f.Key,out var h)&&h==f.Value);
     internal static void Thin(string source,string to)
     {

@@ -48,6 +48,7 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 - **Venta por medallas (`BadgeShop`):** cuatro grupos (piedras básicas, piedras especiales, otros objetos evolutivos y mentas), cada uno desde las medallas que elijas o sin vender. Son filas de `ShopTable` para todas las tiendas, la misma forma que usa el juego. Las mentas pasan de 20 a 3000 ₽ mientras se venden.
 - **Compra única (`SinglePurchase`):** las tiendas especiales venden una unidad de cada producto. Tiene su propia sección más abajo.
 - **Experiencia solo para quien combate:** el juego siempre reparte la mitad al resto del equipo; aquí se apaga. Los puntos de esfuerzo siguen a la experiencia.
+- **Intercambio sorpresa:** los cuatro diálogos dejan de nombrar el Pokémon que dan, en los diez idiomas; se ajusta también el ancho guardado de cada línea. Solo datos.
 - **Obediencia:** la función que decide si un Pokémon de otro entrenador puede desobedecer responde siempre que no (2 instrucciones).
 - **MT infinitas:** al terminar de enseñar un movimiento, la mochila pierde 0 MT en lugar de 1.
 - **Captura sin penalización:** el juego multiplica por 0,1 la captura de un Pokémon con más nivel que el tuyo; deja de hacerlo.

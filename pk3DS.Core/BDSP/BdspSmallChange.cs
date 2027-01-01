@@ -33,6 +33,7 @@ public enum BdspChange
     EarlyHideaways = 1048576,
     InstantText = 2097152,
     TradesObey = 4194304,
+    SecretTrades = 8388608,
 }
 
 /// <summary>One of those changes: the mechanic of the window it belongs to, its name and explanation in the window, its line in the history and, when it is in the program, what the instructions of the mod say about it.</summary>
@@ -49,6 +50,9 @@ public sealed record BdspSmallChange(BdspChange Key, string Mechanic, string Tit
         new(BdspChange.TradesObey, "Obedience", "Los Pokémon intercambiados siempre obedecen",
             "Los que recibes en un intercambio te hacen caso siempre, tengan el nivel que tengan y sin importar cuántas medallas lleves. Así puedes usarlos hasta el tope de nivel que elijas.",
             "Los Pokémon intercambiados siempre obedecen", "la obediencia, que los Pokémon intercambiados mantienen a cualquier nivel"),
+        new(BdspChange.SecretTrades, "Trades", "No decir qué Pokémon recibes",
+            "El diálogo nombra solo el Pokémon que te piden; el que te dan aparece como «Pokémon» y lo descubres al recibirlo. Vale para todos los idiomas del juego.",
+            "Intercambios que no dicen qué Pokémon recibes", ""),
         new(BdspChange.NoExpShare, "Experience", "Quitar el Repartir Experiencia automático",
             "Solo ganan experiencia y puntos de esfuerzo los Pokémon que participan en el combate. Sin marcar, todo el equipo gana la mitad aunque no salga.",
             "Experiencia solo para quien combate", "el reparto de experiencia, que queda solo para quien combate"),
@@ -108,7 +112,7 @@ public sealed record BdspSmallChange(BdspChange Key, string Mechanic, string Tit
 internal static class BdspTableChanges
 {
     private const string E = BdspProject.Scripts;
-    internal const BdspChange All = BdspChange.LegendsReturn | BdspChange.EarlyHyperTraining | BdspChange.UndergroundBike | BdspChange.QuickCenter | BdspChange.EarlyHideaways;
+    internal const BdspChange All = BdspChange.LegendsReturn | BdspChange.EarlyHyperTraining | BdspChange.UndergroundBike | BdspChange.QuickCenter | BdspChange.EarlyHideaways | BdspChange.SecretTrades;
     // Where each legendary Pokémon is, and the flag that keeps it away until the League is won again.
     private static readonly (string Script, int Lost)[] Legends =
         [("d05r0114", 1623), ("d05r0115", 1623), ("d05r0116", 1509), ("d16r0103", 1622), ("d17r0104", 1615), ("d20r0106", 1621), ("d28r0103", 1620), ("d29r0103", 1619)];
@@ -116,7 +120,7 @@ internal static class BdspTableChanges
     // The tunnels and the hideaways; the ones after them are the secret bases.
     private static bool IsTunnel(UnityValue zone) => zone["MapType"].Int == 5 && zone["ZoneID"].Int is >= 508 and <= 617;
 
-    internal static void Apply(BdspTables t, BdspChange changes)
+    internal static void Apply(BdspTables t, BdspTables original, BdspChange changes)
     {
         if (changes.HasFlag(BdspChange.LegendsReturn))
             foreach (var (script, lost) in Legends)
@@ -130,6 +134,8 @@ internal static class BdspTableChanges
                 zone["Bicycle"].Int = 1;
         if (changes.HasFlag(BdspChange.EarlyHideaways))
             OpenHideaways(t);
+        if (changes.HasFlag(BdspChange.SecretTrades))
+            BdspTrades.Keep(t, original);
         if (changes.HasFlag(BdspChange.QuickCenter))
             foreach (var copy in t.Copies(E, Common))
                 new BdspScript(copy).HealAtOnce();
@@ -159,7 +165,8 @@ internal static class BdspTableChanges
         return Hideaways(t).SelectMany(a => t.Peek(BdspProject.Underground, a)["table"].Items).All(r => r["zukanflag"].Int == 1 && weights[r["monsno"].Int].Take(6).All(w => w.Int > 0));
     }
 
-    internal static BdspChange Found(BdspTables t) =>
+    internal static BdspChange Found(BdspTables t, BdspTables original) =>
+        (BdspTrades.Keeps(t, original) ? BdspChange.SecretTrades : 0) |
         (Legends.All(l => t.PeekCopies(E, l.Script).All(c => new BdspScript(c).LegendReturns(l.Lost))) ? BdspChange.LegendsReturn : 0) |
         (t.PeekCopies(E, Training).All(c => new BdspScript(c).TrainsAtAnyLevel) ? BdspChange.EarlyHyperTraining : 0) |
         (t.Peek(BdspProject.Settings, "MapInfo")["ZoneData"].Items.Where(IsTunnel).All(z => z["Bicycle"].Int == 1) ? BdspChange.UndergroundBike : 0) |

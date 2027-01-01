@@ -326,7 +326,7 @@ internal static class RunnerCatalog
         new("--nds-official-only","",RunnerCategory.Synthetic,true),
         new("--swsh-profiles-only","",RunnerCategory.Synthetic,false),
         new("--swsh-data-real","<extracción de Espada o Escudo> [runtime|events|machines|economy|personal|trainers|teams|forms]",RunnerCategory.Real,false),
-        new("--mechanics3ds-real","<extracción 3DS> <carpeta nueva> [persistent, candy, caps, relearner, purchase, mints, badges, tweaks, tweaks-mix, teams o teams-mix …]",RunnerCategory.Real,false),
+        new("--mechanics3ds-real","<extracción 3DS> <carpeta nueva> [persistent, candy, caps, relearner, purchase, mints, badges, tweaks, tweaks-mix, secret, teams o teams-mix …]",RunnerCategory.Real,false),
         new("--swsh-maps-real","<extracción de Espada o Escudo> <carpeta nueva>",RunnerCategory.Real,false),
         new("--swsh-field-tms-probe","exactamente 2",RunnerCategory.Real,false),
         new("--swsh-only","",RunnerCategory.Synthetic,true),
