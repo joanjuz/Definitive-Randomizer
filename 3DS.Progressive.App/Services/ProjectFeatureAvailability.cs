@@ -7,6 +7,7 @@ internal static class ProjectFeatureAvailability
     {
         "Tutor6"=>project.GameConfiguration.ORAS,
         "TweakSingle"=>GameCodeTweaksService.SupportsSinglePurchase(project),
+        "TweakObey"=>GameCodeTweaksService.SupportsObedience(project),
         "TitleScreen6"=>project.Generation==6,
         "TitleScreen7"=>project.Generation==7,
         "GarcShuffle"=>project.Generation==6,

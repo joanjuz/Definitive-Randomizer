@@ -26,6 +26,8 @@ public sealed record CodeTweaks
     public string Unlimited { get; init; } = "";
     /// <summary>The nurse of a Pokémon Center also gives nicknames and remembers moves (<see cref="NurseHelp3ds"/>).</summary>
     public bool NurseHelp { get; init; }
+    /// <summary>X/Y and OR/AS: Pokémon from a trade obey at any level, whatever the badges. In Gen7 it is <see cref="Gen7Obedience"/>.</summary>
+    public bool TradesObey { get; init; }
 }
 
 /// <summary>
@@ -36,8 +38,8 @@ public sealed record CodeTweaks
 public static class CodeTweaks3ds
 {
     public const string Text = nameof(CodeTweaks.InstantText), Affection = nameof(CodeTweaks.NoAffection), Bag = nameof(CodeTweaks.NoTrainerBag), Fast = nameof(CodeTweaks.FastBattles),
-        Candy = nameof(CodeTweaks.EndlessCandy), Repel = nameof(CodeTweaks.EndlessRepel), Cure = nameof(CodeTweaks.EndlessCure), Exp = nameof(CodeTweaks.Experience), Single = nameof(CodeTweaks.SinglePurchase), Unlimited = nameof(CodeTweaks.Unlimited), Nurse = nameof(CodeTweaks.NurseHelp);
-    public static readonly string[] Keys = [Text, Affection, Bag, Fast, Candy, Repel, Cure, Exp, Nurse];
+        Candy = nameof(CodeTweaks.EndlessCandy), Repel = nameof(CodeTweaks.EndlessRepel), Cure = nameof(CodeTweaks.EndlessCure), Exp = nameof(CodeTweaks.Experience), Single = nameof(CodeTweaks.SinglePurchase), Unlimited = nameof(CodeTweaks.Unlimited), Nurse = nameof(CodeTweaks.NurseHelp), Obey = nameof(CodeTweaks.TradesObey);
+    public static readonly string[] Keys = [Text, Affection, Bag, Fast, Candy, Repel, Cure, Exp, Nurse, Obey];
     public const int LeastExperience = 10;
     public static int MostExperience(string family) => Known(family).Shifts == 2 ? 600 : 400;
 
@@ -85,6 +87,11 @@ public static class CodeTweaks3ds
         ["SM"] = new(0x4A6F74, [0x342518], 0x495E80, Empty, [0xB35A8, 0xB3718, 0xB3B14], [0x1BFD3A32, 0x1BFD39D6, 0x1BFD38D7], new(0x6E5AC, OldMenu, NewMenu), 0x98048, 0x97F18, 0xE1B00120, 0xE1B00000, 500, 3, Pace(false, 0x293C8, 0x2941C, 0x61D70, 0x61DA0, 0x61DF4)),
         ["USUM"] = new(0x4D407C, [0x35845C, 0x358460], 0x4B9B80, Empty, [0xB75EC, 0xB775C, 0xB7B58], [0x1BFD2A41, 0x1BFD29E5, 0x1BFD28E6], new(0x6FDB8, OldMenu, NewMenu), 0x9AF90, 0x9AE38, 0xE1B00120, 0xE1B00000, 500, 3, Pace(false, 0x2A490, 0x2A4E4, 0x63384, 0x633B4, 0x63408)),
     };
+    // The battle asks whether a Pokémon of another trainer obeys: with eight badges it always does. Zero badges are enough now, so the level is never looked at.
+    private static readonly uint[] ObeyBefore = [0xE3540008, 0x2A000034], ObeyAfter = [0xE3540000, 0x2A000034];
+    private static int? ObeyPlace(string family) => family switch { "XY" => 0x1CC70, "ORAS" => 0x1D7E8, _ => null };
+    /// <summary>Whether this change is here: in the other games the obedience is a table of levels.</summary>
+    public static bool HasObedience(string? family) => family is not null && ObeyPlace(family) is not null;
     /// <summary>Where the text speeds are in code.bin, for the checks.</summary>
     public static int TextPlace(string family) => Known(family).TextTable;
     public static bool Supports(string? family) => family is not null && Games.ContainsKey(family);
@@ -125,6 +132,9 @@ public static class CodeTweaks3ds
         else blocked[Single] = Foreign(program);
         if (NurseHelp3ds.Read(family, code) is { } nurse) now = now with { NurseHelp = nurse };
         else blocked[Nurse] = Foreign(program);
+        if (ObeyPlace(family) is not { } obey) blocked[Obey] = "En este juego está en «Obediencia y formas Mega».";
+        else if (Words(battle, obey, 2) is { } asks && asks.SequenceEqual(ObeyAfter)) now = now with { TradesObey = true };
+        else if (Words(battle, obey, 2) is not { } original || !original.SequenceEqual(ObeyBefore)) blocked[Obey] = Foreign(module);
         return (now, blocked);
     }
 
@@ -149,6 +159,7 @@ public static class CodeTweaks3ds
         if (!want.SinglePurchase) want = want with { Unlimited = "" };
         if ((want.SinglePurchase, want.Unlimited) != (now.SinglePurchase, now.Unlimited)) { Free(Single); code = Gen6SinglePurchase.Apply(family, code, want.SinglePurchase, want.Unlimited); }
         if (want.NurseHelp != now.NurseHelp) { Free(Nurse); NurseHelp3ds.Write(family, code, want.NurseHelp); }
+        if (want.TradesObey != now.TradesObey) { Free(Obey); Put(battle, ObeyPlace(family)!.Value, want.TradesObey ? ObeyAfter : ObeyBefore); }
         var check = Read(family, code, battle);
         if (check.Now != want) throw new InvalidDataException("La relectura de las mecánicas no coincide; no se modificó ningún archivo.");
         return (code, battle);

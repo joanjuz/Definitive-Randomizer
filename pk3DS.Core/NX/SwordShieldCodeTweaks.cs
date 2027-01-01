@@ -25,6 +25,8 @@ public sealed record SwitchCodeTweaks
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PersistentItems { get; init; }
     /// <summary>The nurse heals at once, without the machine.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool QuickCenter { get; init; }
+    /// <summary>Pokémon from a trade obey at any level, whatever the badges.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TradesObey { get; init; }
     /// <summary>The special money shops sell one of each item.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool SinglePurchase { get; init; }
     /// <summary>With <see cref="SinglePurchase"/>, the items without limit: «50,79».</summary>
@@ -106,6 +108,12 @@ public static class SwordShieldCodeTweaks
         // The game has a fourth speed, with the whole page at once, that its options never choose: the «fast» one becomes it.
         if (t.InstantText)
             yield return new(0x13BCFE4 + shift, 0x93407EA8, 0x2A5506A8);            // sxtw x8, w21 → orr w8, w21, w21, lsr #1
+        if (t.TradesObey)
+        {
+            // The battle asks whether the Pokémon may not obey, by its trainer, its level and the badges: never. Before the part that is moved in Shield.
+            yield return new(0x8A1FD0, 0xF81D0FF5, 0x2A1F03E0);                     // mov w0, wzr
+            yield return new(0x8A1FD4, 0xA9014FF4, 0xD65F03C0);                     // ret
+        }
         if (!t.SinglePurchase && t.UnlimitedItems is not null)
             throw new InvalidDataException("Los objetos sin límite son para la compra única, que no está activada.");
         if (t.SinglePurchase)

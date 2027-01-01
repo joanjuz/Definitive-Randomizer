@@ -21,7 +21,7 @@ using TextBox=System.Windows.Controls.TextBox;
 /// <summary>Workspace of Brilliant Diamond and Shining Pearl, rendered off-screen.</summary>
 internal static class BdspUiChecks
 {
-    private static readonly string[] BdspMechanicsKeys=["Experience","Battle","Text","Catching","Endless","Held","Center","Digging","Underground","Legends","Wild","Menu","Info","Breeding","Graphics"];
+    private static readonly string[] BdspMechanicsKeys=["Experience","Obedience","Battle","Text","Catching","Endless","Held","Center","Digging","Underground","Legends","Wild","Menu","Info","Breeding","Graphics"];
     private static readonly string[] Routes=["Home","Pokemon","Moves","Learnsets","Evolutions","MoveLists","Machines","EggMoves","Trainers","Encounters","Statics","Starters","Trades","FieldItems","Maps","Shops","Items","Pickup","Facilities","Texts","Guided","Mechanics","Templates","Profiles","Template","History"];
     internal static void Run(Action<bool,string> check)
     {
@@ -51,11 +51,12 @@ internal static class BdspUiChecks
         var main=new MainWindow();var opened=Wait(main.OpenPathAsync(root));C(opened.Opened&&main.BdspWorkspace?.Session is not null,"TheFolderOpens "+opened.Message);
         var view=main.BdspWorkspace!;var session=view.Session!;Capture(view,"bdsp-home");
         C(!Wait(view.ExportToAsync(output))&&!Directory.Exists(output),"WithoutChangesNothingIsWritten "+view.StatusText);
-        foreach(string route in Routes)
+        // The guide opens a window of its own, which nobody would close here.
+        foreach(string route in Routes.Where(r=>r!=SessionGuide.Route))
         {
             Wait(view.NavigateAsync(route));Capture(view,"bdsp-"+route.ToLowerInvariant());C(view.CurrentRoute==route&&view.PageContent is FrameworkElement,"Opens_"+route);
             // The randomizer of each section with the options it opens with.
-            if(view.PageContent is not RecordEditorView record||record.Editor is not NdsRecordEditor editor)continue;
+            if(view.PageContent is not RecordEditorView record||record.Editor is not NdsRecordEditor {RandomOptions.Count:>0} editor)continue;
             var options=editor.RandomOptions.SelectMany(g=>g.Fields).ToDictionary(f=>f.Key,f=>f.Value);
             Console.WriteLine("  "+route+": "+string.Join(" / ",editor.RandomOptions.Select(g=>g.Name+": "+string.Join(", ",g.Fields.Select(f=>f.Label)))));
             if(route=="Pokemon")options["Types"]=1;if(route=="Moves")options["Power"]=1;

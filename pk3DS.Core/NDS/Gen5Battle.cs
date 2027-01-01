@@ -180,7 +180,10 @@ internal static partial class Gen5Battle
             changed ? BinaryPrimitives.ReadUInt16LittleEndian(now.AsSpan(table)) : 100, caps.Any(c => c != 100) ? caps : null);
     }
 
-    internal static bool Has(NdsTweakOptions o) => o.ShinyRolls != 0 || o.EndlessCandy || o.EndlessCure || o.EndlessRepel || o.PersistentItems || o.ExperiencePercent != 0 || o.PlayerLevelCaps is { Length: > 0 } || o.SwitchChanges.HasFlag(BDSP.BdspChange.NoTrainerBag);
+    // The badges, compared with eight: with them every Pokémon obeys. They are compared with zero.
+    private const string Obedience = "082E..D2381C0F21........0004040C711C0A20";
+
+    internal static bool Has(NdsTweakOptions o) => o.ShinyRolls != 0 || o.EndlessCandy || o.EndlessCure || o.EndlessRepel || o.PersistentItems || o.ExperiencePercent != 0 || o.PlayerLevelCaps is { Length: > 0 } || o.SwitchChanges.HasFlag(BDSP.BdspChange.NoTrainerBag) || o.SwitchChanges.HasFlag(BDSP.BdspChange.TradesObey);
 
     internal static IEnumerable<Gen5Change> Apply(Gen5Data data, NdsTweakOptions options, Func<int, byte[]> overlays)
     {
@@ -197,6 +200,17 @@ internal static partial class Gen5Battle
                 throw new InvalidDataException("Ese ajuste ya está aplicado (la mochila contra entrenadores).");
             Battle()[Gen5SinglePurchase.Find(original, Bag) + BagTrainer] = 0;
             changes.Add(new Gen5Change("Mecánicas", "Mochila contra entrenadores", 1, 0));
+        }
+        if (options.SwitchChanges.HasFlag(BDSP.BdspChange.TradesObey))
+        {
+            int at = Gen5SinglePurchase.Find(original, Obedience);
+            if (at < 0)
+                throw new InvalidDataException("No se encontró la comprobación de obediencia.");
+            byte[] overlay = Battle();
+            if (overlay[at] != 8)
+                throw new InvalidDataException("Ese ajuste ya está aplicado (la obediencia de los intercambiados).");
+            overlay[at] = 0;
+            changes.Add(new Gen5Change("Mecánicas", "Los Pokémon intercambiados siempre obedecen", 0, 1));
         }
         if (options.PersistentItems)
         {

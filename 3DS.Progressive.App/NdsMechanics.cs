@@ -21,6 +21,8 @@ internal static class NdsMechanics
         {
             all.Add(new("Experience","Experiencia","Cambia cuánta experiencia dan los combates.",v=>BdspMechanics.Experience(v),patch));
             all.Add(new("Caps","Tope de nivel","Un nivel máximo para tus Pokémon hasta vencer a cada líder y ganar la Liga.",v=>BdspMechanics.Caps(v,project.CapNames,project.LeaderLevels),patch));
+            all.Add(new("Obedience","Obediencia","Los Pokémon de intercambio te obedecen a cualquier nivel.",v=>v.Switch("Los Pokémon intercambiados siempre obedecen","Los que recibes en un intercambio te hacen caso siempre, tengan el nivel que tengan y sin importar cuántas medallas lleves. Así puedes usarlos hasta el tope de nivel que elijas.",
+                o=>o.SwitchChanges.HasFlag(BdspChange.TradesObey),o=>o with{SwitchChanges=o.SwitchChanges|BdspChange.TradesObey}),patch));
             all.Add(new("Battle","Combates","La mochila en los combates contra entrenadores.",v=>v.Switch("Sin mochila contra entrenadores","En los combates contra entrenadores no se pueden usar objetos de la mochila. Contra salvajes sigue igual.",
                 o=>o.SwitchChanges.HasFlag(BdspChange.NoTrainerBag),o=>o with{SwitchChanges=o.SwitchChanges|BdspChange.NoTrainerBag}),patch));
         }

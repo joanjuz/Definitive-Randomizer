@@ -53,6 +53,8 @@ internal static class Gen4Code
     /// <summary>Overlays of the game that only these mechanics change, with their CRC32.</summary>
     internal static IReadOnlyDictionary<int, uint> OverlaysOf(string gameCode) => Array.IndexOf(Games, gameCode) is >= 0 and var game ? KnownOverlays[game] : new Dictionary<int, uint>();
     /// <summary>«movs r1, #0x84» before the test that forbids the Bag in link and Battle Frontier battles: position in the battle overlay.</summary>
+    // The badges, compared with eight: with them every Pokémon obeys. They are compared with zero.
+    private const string Obedience = "082802DB..B00020F8BD";
     private static readonly int[] BagCheck = [0x10082, 0x10D5C, 0x1131C];
     /// <summary>Position in the ARM9 of the rows (data, icon, palette, GBA number) of the items.</summary>
     private static readonly int[] ItemRows = [0xF85B4, 0xF0CC4, 0x100194];
@@ -75,7 +77,7 @@ internal static class Gen4Code
     private static readonly (int File, int Line)[] NoMoney = [(488, 3), (543, 3), (435, 11)];
     private static readonly int[] BagText = [7, 7, 10];
 
-    internal static bool Has(NdsTweakOptions o) => o.PersistentItems || o.ExperiencePercent != 0 || !string.IsNullOrEmpty(o.PlayerLevelCaps) || o.ShinyRolls != 0 || NoTrainerBag(o) || Endless(o) || Menu(o) || o.SeveralCandies || o.SinglePurchase || !string.IsNullOrEmpty(o.UnlimitedItems) || !string.IsNullOrEmpty(o.BadgeShop);
+    internal static bool Has(NdsTweakOptions o) => o.PersistentItems || o.ExperiencePercent != 0 || !string.IsNullOrEmpty(o.PlayerLevelCaps) || o.ShinyRolls != 0 || NoTrainerBag(o) || o.SwitchChanges.HasFlag(BDSP.BdspChange.TradesObey) || Endless(o) || Menu(o) || o.SeveralCandies || o.SinglePurchase || !string.IsNullOrEmpty(o.UnlimitedItems) || !string.IsNullOrEmpty(o.BadgeShop);
     private static bool Endless(NdsTweakOptions o) => o.EndlessRepel || o.EndlessCandy || o.EndlessCure;
     private static bool Menu(NdsTweakOptions o) => o.RememberMoves || o.RenameInMenu;
     private static bool NoTrainerBag(NdsTweakOptions o) => o.SwitchChanges.HasFlag(BDSP.BdspChange.NoTrainerBag);
@@ -118,6 +120,17 @@ internal static class Gen4Code
                 throw new InvalidDataException("Ese ajuste ya está aplicado (la mochila contra entrenadores).");
             battle[at] = 0x85;
             changes.Add(new Gen5Change("Mecánicas", "Mochila contra entrenadores", 1, 0));
+        }
+        if (options.SwitchChanges.HasFlag(BDSP.BdspChange.TradesObey))
+        {
+            int battle = data.Profile.BattleOverlay, at = Gen5SinglePurchase.Find(data.OriginalOverlay(battle), Obedience);
+            if (at < 0)
+                throw new InvalidDataException("No se encontró la comprobación de obediencia.");
+            byte[] code = overlay(battle);
+            if (BinaryPrimitives.ReadUInt16LittleEndian(code.AsSpan(at)) != 0x2808)
+                throw new InvalidDataException("Ese ajuste ya está aplicado (la obediencia de los intercambiados).");
+            code[at] = 0;
+            changes.Add(new Gen5Change("Mecánicas", "Los Pokémon intercambiados siempre obedecen", 0, 1));
         }
         if (!Has(options with { SwitchChanges = 0 }))
             return;

@@ -17,13 +17,15 @@ public sealed class GameCodeTweaksService:IProjectEditor
     [
         (CodeTweaks3ds.Text,"Texto instantáneo"),(CodeTweaks3ds.Affection,"Quitar la mecánica de afecto en combate"),(CodeTweaks3ds.Bag,"Sin mochila contra entrenadores"),(CodeTweaks3ds.Fast,"Combates más rápidos"),
         (CodeTweaks3ds.Candy,"Caramelo Raro que no se gasta"),(CodeTweaks3ds.Repel,"Repelentes que no se gastan"),(CodeTweaks3ds.Cure,"Curas que no se gastan"),(CodeTweaks3ds.Exp,"Experiencia de los combates (%)"),(Center,"Centro Pokémon rápido"),
-        (CodeTweaks3ds.Single,"Compra única en tiendas especiales"),(CodeTweaks3ds.Nurse,"La enfermera pone motes y recuerda movimientos")
+        (CodeTweaks3ds.Single,"Compra única en tiendas especiales"),(CodeTweaks3ds.Nurse,"La enfermera pone motes y recuerda movimientos"),
+        (CodeTweaks3ds.Obey,"Los Pokémon intercambiados siempre obedecen")
     ];
     /// <summary>The items without limit of the single purchase, in the parameters: «50,79», or empty.</summary>
     internal const string UnlimitedKey=CodeTweaks3ds.Unlimited;
     internal static IEnumerable<string> Keys=>Fields.Select(f=>f.Key);
-    /// <summary>The ones this game has here: in Gen7 the single purchase is in the shops.</summary>
-    internal static IEnumerable<(string Key,string Name)> FieldsOf(string family)=>Fields.Where(f=>f.Key!=CodeTweaks3ds.Single||Gen6SinglePurchase.Supports(family));
+    /// <summary>The ones this game has here: in Gen7 the single purchase is in the shops and the obedience, beside the Mega forms.</summary>
+    internal static IEnumerable<(string Key,string Name)> FieldsOf(string family)=>Fields.Where(f=>(f.Key!=CodeTweaks3ds.Single||Gen6SinglePurchase.Supports(family))&&(f.Key!=CodeTweaks3ds.Obey||CodeTweaks3ds.HasObedience(family)));
+    internal static bool SupportsObedience(GameProjectSession project)=>CodeTweaks3ds.HasObedience(FamilyOf(project));
     internal static bool SupportsSinglePurchase(GameProjectSession project)=>Gen6SinglePurchase.Supports(FamilyOf(project));
     private readonly GameProjectSession _project;private readonly string _code,_battle,_scripts;private byte[] _codeHash,_battleHash,_scriptsHash;private readonly Guid _owner=Guid.NewGuid();
     private readonly string _family;
@@ -50,6 +52,7 @@ public sealed class GameCodeTweaksService:IProjectEditor
         var (now,blocked)=CodeTweaks3ds.Read(_family,GarcTransaction.ReadUnchanged(_code,_codeHash),GarcTransaction.ReadUnchanged(_battle,_battleHash));
         bool? quick=NurseScript3ds.Read(_family,Scripts());var why=new Dictionary<string,string>(blocked);var values=Values(now,quick==true);
         if(!Gen6SinglePurchase.Supports(_family)){why.Remove(CodeTweaks3ds.Single);values.Remove(CodeTweaks3ds.Single);}
+        if(!CodeTweaks3ds.HasObedience(_family)){why.Remove(CodeTweaks3ds.Obey);values.Remove(CodeTweaks3ds.Obey);}
         if(quick is null)why[Center]="El guion de la enfermera no es el del juego: otra herramienta lo cambió, o es otra revisión.";
         return (values,why);
     }
@@ -59,13 +62,13 @@ public sealed class GameCodeTweaksService:IProjectEditor
     {
         [CodeTweaks3ds.Single]=t.SinglePurchase?1:0,
         [CodeTweaks3ds.Text]=t.InstantText?1:0,[CodeTweaks3ds.Affection]=t.NoAffection?1:0,[CodeTweaks3ds.Bag]=t.NoTrainerBag?1:0,[CodeTweaks3ds.Fast]=t.FastBattles?1:0,
-        [CodeTweaks3ds.Candy]=t.EndlessCandy?1:0,[CodeTweaks3ds.Repel]=t.EndlessRepel?1:0,[CodeTweaks3ds.Cure]=t.EndlessCure?1:0,[CodeTweaks3ds.Exp]=t.Experience,[Center]=quick?1:0,[CodeTweaks3ds.Nurse]=t.NurseHelp?1:0,
+        [CodeTweaks3ds.Candy]=t.EndlessCandy?1:0,[CodeTweaks3ds.Repel]=t.EndlessRepel?1:0,[CodeTweaks3ds.Cure]=t.EndlessCure?1:0,[CodeTweaks3ds.Exp]=t.Experience,[Center]=quick?1:0,[CodeTweaks3ds.Nurse]=t.NurseHelp?1:0,[CodeTweaks3ds.Obey]=t.TradesObey?1:0,
     };
     private static CodeTweaks From(IReadOnlyDictionary<string,int> v,string unlimited)=>new()
     {
         SinglePurchase=v.GetValueOrDefault(CodeTweaks3ds.Single)==1,Unlimited=v.GetValueOrDefault(CodeTweaks3ds.Single)==1?unlimited:"",
         InstantText=v[CodeTweaks3ds.Text]==1,NoAffection=v[CodeTweaks3ds.Affection]==1,NoTrainerBag=v[CodeTweaks3ds.Bag]==1,FastBattles=v[CodeTweaks3ds.Fast]==1,
-        EndlessCandy=v[CodeTweaks3ds.Candy]==1,EndlessRepel=v[CodeTweaks3ds.Repel]==1,EndlessCure=v[CodeTweaks3ds.Cure]==1,Experience=v[CodeTweaks3ds.Exp],NurseHelp=v[CodeTweaks3ds.Nurse]==1,
+        EndlessCandy=v[CodeTweaks3ds.Candy]==1,EndlessRepel=v[CodeTweaks3ds.Repel]==1,EndlessCure=v[CodeTweaks3ds.Cure]==1,Experience=v[CodeTweaks3ds.Exp],NurseHelp=v[CodeTweaks3ds.Nurse]==1,TradesObey=v.GetValueOrDefault(CodeTweaks3ds.Obey)==1,
     };
     public IReadOnlyList<EditorGroup> Read(int id)
     {

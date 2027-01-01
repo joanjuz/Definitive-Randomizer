@@ -265,7 +265,7 @@ internal static class BdspChecks
     {
         const string caps="16,30,38,46,54,58,65,81,100";var game=p.Files.Game;
         NdsTweakOptions[] each=[new(){EndlessRepel=true},new(){EndlessCandy=true},new(){PlayerLevelCaps=caps},new(){ShinyRolls=2},new(){ShinyRolls=128},new(){RememberMoves=true},new(){RenameInMenu=true},new(){RememberMoves=true,RenameInMenu=true},new(){EndlessCure=true},new(){ExperiencePercent=10},new(){ExperiencePercent=1000},..BdspSmallChange.All.Select(c=>new NdsTweakOptions{SwitchChanges=c.Key}),
-            new(){EndlessRepel=true,EndlessCandy=true,EndlessCure=true,ExperiencePercent=250,PlayerLevelCaps="5,5,20,20,20,50,60,70,100",ShinyRolls=8,RememberMoves=true,RenameInMenu=true,SwitchChanges=BdspSmallChange.All.Aggregate(BdspChange.None,(a,c)=>a|c.Key)}];int[] words=[62+23,4+23+16,104,4,4,257,257,257,39+23,3,3,2,3,1,2,49,47,11,61,0,2,0,0,2,2,0,2,1,2,0,2,24,1,687+23+16];
+            new(){EndlessRepel=true,EndlessCandy=true,EndlessCure=true,ExperiencePercent=250,PlayerLevelCaps="5,5,20,20,20,50,60,70,100",ShinyRolls=8,RememberMoves=true,RenameInMenu=true,SwitchChanges=BdspSmallChange.All.Aggregate(BdspChange.None,(a,c)=>a|c.Key)}];int[] words=[62+23,4+23+16,104,4,4,257,257,257,39+23,3,3,2,3,2,1,2,49,47,11,61,0,2,0,0,2,2,0,2,1,2,0,2,24,1,689+23+16];
         for(int i=0;i<each.Length;i++)
         {
             p.Apply(p.PreviewTweaks(each[i]));if(words[i]==0){C(p.Data.CodePatch() is null&&p.Data.Extras==new BdspExtras()&&p.Data.FindTweaks()==each[i]&&p.Data.ChangedFiles().Count==1&&p.Data.Tweaks(each[i]).Changes.Count==0,$"Extras_{i}_IsOnlyData {each[i].SwitchChanges}");p.Undo();C(p.Data.FindTweaks() is null,$"Extras_{i}_IsUndone");continue;}

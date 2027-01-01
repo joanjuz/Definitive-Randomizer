@@ -717,7 +717,7 @@ Esta sección prevalece sobre las tablas de D4-A, D4-B y D4-C, que describen lo 
 
 | Tipo | Familias | `Instruction` nuevas | Notas |
 | --- | --- | --- | --- |
-| `patch.code-tweaks` | XY, ORAS, SM, USUM | `3ds.code-tweaks` | estado completo en cada operación: texto, afecto, mochila, combates, objetos infinitos, experiencia, `QuickCenter`, `NurseHelp` y, en Gen6, `SinglePurchase` con `Unlimited`. Lo que no cambia se registra como sin cambios |
+| `patch.code-tweaks` | XY, ORAS, SM, USUM | `3ds.code-tweaks` | estado completo en cada operación: texto, afecto, mochila, obediencia de los intercambiados (XY y ORAS), combates, objetos infinitos, experiencia, `QuickCenter`, `NurseHelp` y, en Gen6, `SinglePurchase` con `Unlimited`. Lo que no cambia se registra como sin cambios |
 | `patch.player-level-caps` | + ORAS, SM | `oras.player-level-caps` | ORAS: diez niveles. SM: la tabla registrada, como en USUM |
 | `patch.rare-candy` | XY, ORAS (los dos), SM, USUM | `xy.rare-candy-multiuse` | instalar y retirar |
 | `patch.nature-mints`, `patch.nature-mints-icons` | + ORAS, SM | `oras.nature-mints.install`, `oras.nature-mints.icons.install` | SM usa las instrucciones de la séptima generación |

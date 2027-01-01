@@ -8,8 +8,8 @@ internal static class SwitchCodeTweaksRealChecks
     internal static void Run(string root,Action<bool,string> check)
     {
         byte[] main=File.ReadAllBytes(Path.Combine(root,"exefs/main"));string title=Convert.ToHexString(main.AsSpan(0x40,4))=="A3B75BCD"?"0100ABF008968000":"01008DB008C2C000",tag="SwshCode_"+title+"_";
-        (string Name,SwitchCodeTweaks Value)[] singles=[("candy",new(){EndlessCandy=true}),("repel",new(){EndlessRepel=true}),("cure",new(){EndlessCure=true}),("text",new(){InstantText=true}),("fast",new(){FastBattles=true}),("items",new(){PersistentItems=true}),("single",new(){SinglePurchase=true,UnlimitedItems="50"})];
-        var all=new SwitchCodeTweaks{EndlessCandy=true,EndlessRepel=true,EndlessCure=true,InstantText=true,FastBattles=true,PersistentItems=true,QuickCenter=true,SinglePurchase=true,UnlimitedItems="50,79"};
+        (string Name,SwitchCodeTweaks Value)[] singles=[("candy",new(){EndlessCandy=true}),("repel",new(){EndlessRepel=true}),("cure",new(){EndlessCure=true}),("text",new(){InstantText=true}),("fast",new(){FastBattles=true}),("items",new(){PersistentItems=true}),("obey",new(){TradesObey=true}),("single",new(){SinglePurchase=true,UnlimitedItems="50"})];
+        var all=new SwitchCodeTweaks{EndlessCandy=true,EndlessRepel=true,EndlessCure=true,InstantText=true,FastBattles=true,PersistentItems=true,QuickCenter=true,TradesObey=true,SinglePurchase=true,UnlimitedItems="50,79"};
         string? keep=Environment.GetEnvironmentVariable("SWSH_TWEAKS_KEEP");
         foreach(var (name,value) in singles.Append(("all",all)))
         {

@@ -11,6 +11,7 @@ Qué cambia cada mecánica, en qué juegos está, dónde vive su código y qué 
 | Tope de nivel del jugador | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
 | Multiplicador de experiencia | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
 | Sin mochila contra entrenadores | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
+| Obediencia de los intercambiados | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
 | Objetos persistentes | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
 | Repelente, caramelo y cura infinitos | Sí | Sí | Sí | Sí | Sí | Sí | Sí | Sí |
 | Varios Caramelos Raros seguidos | Sí | Sí | Sí | Sí | Sí | De serie | — | — |
@@ -27,6 +28,20 @@ Qué cambia cada mecánica, en qué juegos está, dónde vive su código y qué 
 | Probabilidad de shiny | Sí | Sí | Sí | Sí | Sí | Salvajes | Sí | Sí |
 
 «No» en la quinta generación: el texto, las MT y los movimientos de MO están en el ARM9 firmado, que no se modifica. «DS 4.ª» son Diamante, Platino y HeartGold: el código solo se aplica a los ejecutables medidos.
+
+## Obediencia de los intercambiados
+
+Un Pokémon de otro entrenador deja de hacer caso por encima de cierto nivel según las medallas (o las pruebas, en la séptima generación). Con topes de nivel propios ese límite estorba: la mecánica lo quita a cualquier nivel. Solo cambia la comprobación del combate; el Pokémon sigue siendo de intercambio (gana más experiencia y no cambia de mote donde el juego no lo permite).
+
+| Juego | Cambio | Opción |
+|---|---|---|
+| X/Y y OR/AS | Módulo de combate: «¿8 medallas?» pasa a «¿0 medallas?», un byte (`0x1CC70` y `0x1D7E8`) | `TradesObey` de `patch.code-tweaks` |
+| Sol/Luna y US/UL | Tabla de niveles, los seis a 100 (`Gen7Obedience.cs`) | `patch.gen7-adjustments`, tarjeta «Obediencia y formas Mega» |
+| DS 4.ª y 5.ª | Overlay de combate, el mismo byte, localizado por su firma; ni el ARM9 ni el tamaño cambian | `SwitchChanges`: `TradesObey` |
+| Espada/Escudo | La función que decide si puede desobedecer responde siempre que no (`0x8A1FD0`) | `TradesObey` de `nx.runtime.code-tweaks` |
+| BDSP | Igual (`isSabotageEnable`) | `SwitchChanges`: `TradesObey` |
+
+Se activa y se retira como las demás; en DS se retira deshaciendo la operación.
 
 ## 3DS
 
@@ -100,7 +115,7 @@ En 3DS el primer equipo es idéntico al de la misma semilla sin la opción; los 
 
 Opción de Level Up: los evolucionados reciben los movimientos de sus preevoluciones, solo para el recordador. Ni se ofrecen al subir de nivel ni los llevan los salvajes o entrenadores.
 
-- Con «Respetar el nivel de la preevolución» (marcada por defecto), el recordador ofrece cada uno desde el nivel en que lo aprende la preevolución. En el editor salen como «Recordar 30», y escribirlo así en la columna Nivel crea uno.
+- Con «Respetar nivel de preevolución» (marcada por defecto), el recordador ofrece cada uno desde el nivel en que lo aprende la preevolución. En el editor salen como «Recordar 30», y escribirlo así en la columna Nivel crea uno.
 - Sin la casilla el recordador los ofrece todos desde el principio (nivel 2; 4 en la cuarta generación).
 - Al randomizar los movimientos con esto activo, el motor los quita, randomiza los propios y añade los de las listas nuevas con la misma opción. Los perfiles lo repiten igual. El modo Metrónomo no deja ninguno.
 - Volver a pulsar el botón los recalcula: sirve para cambiar de opción o después de cambiar las evoluciones. Las filas «Recordar» escritas a mano también se recalculan.

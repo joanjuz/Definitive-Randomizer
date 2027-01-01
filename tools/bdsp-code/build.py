@@ -1062,6 +1062,8 @@ SMALL = {
     'NoExpShare': [((0x20397f0, 0x2486480), 'mov w0, wzr')],
     # UIBag.UseWazaMachine, its two endings: how many machines are taken out of the bag after a move is learned.
     'EndlessMachines': [((0x1be1224, 0x2049ba4), 'mov w3, wzr'), ((0x1be1464, 0x2049de4), 'mov w3, wzr')],
+    # Section_WazaExec_CheckFail_1st.isSabotageEnable: whether a Pokemon of another trainer may not obey, by its level and the badges.
+    'TradesObey': [((0x217fb70, 0x2582730), 'mov w0, wzr\nret')],
     # MainModule.NeedReduleHighLevelCaptureRate: a wild Pokemon of a higher level multiplies the capture by 0.1.
     'FairCapture': [((0x20349f0, 0x2481680), 'mov w0, wzr\nret')],
     # UgResManager.AppendAsset asks for the model of the same species that is not shiny.

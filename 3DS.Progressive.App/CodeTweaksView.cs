@@ -28,6 +28,7 @@ internal sealed class CodeTweaksView:UserControl
             new(CodeTweaks3ds.Bag,"Sin mochila contra entrenadores","En los combates contra entrenadores no se pueden usar objetos de la mochila. Contra salvajes sigue igual."),
             new(CodeTweaks3ds.Affection,"Quitar la mecánica de afecto en combate","Los Pokémon con mucho cariño dejan de esquivar, aguantar con 1 PS, curarse solos o acertar más golpes críticos.")
         ]),
+        new("TweakObey","Obediencia","Los Pokémon de intercambio te obedecen a cualquier nivel.",[new(CodeTweaks3ds.Obey,"Los Pokémon intercambiados siempre obedecen","Los que recibes en un intercambio te hacen caso siempre, tengan el nivel que tengan y sin importar cuántas medallas lleves. Así puedes usarlos hasta el tope de nivel que elijas.")]),
         new("TweakEndless","Objetos de uso infinito","Caramelos Raros, repelentes y curas que no se gastan.",
         [
             new(CodeTweaks3ds.Candy,"Caramelo Raro infinito","Al usar un Caramelo Raro no se gasta."),
@@ -40,8 +41,8 @@ internal sealed class CodeTweaksView:UserControl
             "Son los servicios del propio juego, con sus condiciones: recordar un movimiento cuesta una Escama Corazón y los Pokémon intercambiados no cambian de mote. Si en las opciones del juego usas L como A, habla con la enfermera pulsando A."),
         new("TweakText","Texto instantáneo","Cada mensaje aparece completo.",[new(CodeTweaks3ds.Text,"Texto instantáneo","Vale para la velocidad de texto rápida: elígela en las opciones del juego. Las otras dos siguen igual.")]),
     ];
-    /// <summary>The pages this game has: in Gen7 the single purchase is in the shops.</summary>
-    internal static IEnumerable<Page> For(GameProjectSession project)=>GameCodeTweaksService.Supports(project)?Pages.Where(p=>p.Section!="TweakSingle"||GameCodeTweaksService.SupportsSinglePurchase(project)):[];
+    /// <summary>The pages this game has: in Gen7 the single purchase is in the shops and the obedience, beside the Mega forms.</summary>
+    internal static IEnumerable<Page> For(GameProjectSession project)=>GameCodeTweaksService.Supports(project)?Pages.Where(p=>(p.Section!="TweakSingle"||GameCodeTweaksService.SupportsSinglePurchase(project))&&(p.Section!="TweakObey"||GameCodeTweaksService.SupportsObedience(project))):[];
     internal static bool Offers(GameProjectSession project,string section)=>For(project).Any(p=>p.Section==section);
     private readonly GameProjectSession _project;private readonly Page _page;private readonly Func<Task> _back;
     internal MechanicView? View{get;private set;}

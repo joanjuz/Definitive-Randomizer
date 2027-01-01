@@ -209,8 +209,17 @@ internal static class Mechanics3dsRealChecks
         string family=GameCodeTweaksService.FamilyOf(project)!;byte[] code=File.ReadAllBytes(GameCodeTweaksService.CodePath(project)),battle=File.ReadAllBytes(GameCodeTweaksService.BattlePath(project));
         int most=CodeTweaks3ds.MostExperience(family);
         check(new[]{10,11,50,99,101,124,125,149,200,249,250,349,350,399,most}.All(p=>CodeTweaks3ds.Read(family,code,CodeTweaks3ds.Apply(family,code,battle,new(){Experience=p}).Battle).Now.Experience==p),tag+"percentages from 10 to "+most+" are read back");
+        // Trades obey: one byte, the badges the battle asks for; in Gen7 it is the table of levels of its own action.
+        bool obeys=GameCodeTweaksService.SupportsObedience(project);check(obeys==(project.Generation==6)&&CodeTweaksView.For(project).Any(p=>p.Section=="TweakObey")==obeys,tag+"the obedience is offered where it belongs");
+        if(obeys)
+        {
+            byte[] asks=CodeTweaks3ds.Apply(family,code,battle,new(){TradesObey=true}).Battle;int[] places=[..Enumerable.Range(0,battle.Length).Where(i=>battle[i]!=asks[i])];
+            check(places.Length==1&&battle[places[0]]==8&&asks[places[0]]==0&&CodeTweaks3ds.Apply(family,code,asks,new()).Battle.SequenceEqual(battle),tag+"trades obey with one byte, and it goes back");
+            var odd=(byte[])battle.Clone();odd[places[0]]=6;check(CodeTweaks3ds.Read(family,code,odd).Blocked.Keys.SequenceEqual([CodeTweaks3ds.Obey]),tag+"another number of badges is foreign");
+        }
+        else{bool no=false;try{CodeTweaks3ds.Apply(family,code,battle,new(){TradesObey=true});}catch(InvalidDataException){no=true;}check(no,tag+"the obedience is refused there");}
         // Foreign code blocks only its own change.
-        code[CodeTweaks3ds.TextPlace(family)]^=4;var foreign=CodeTweaks3ds.Read(family,code,battle).Blocked;check(foreign.Keys.Count(k=>k!=CodeTweaks3ds.Single||Gen6SinglePurchase.Supports(family))==1&&foreign.ContainsKey(CodeTweaks3ds.Text),tag+"foreign code blocks only its own change");
+        code[CodeTweaks3ds.TextPlace(family)]^=4;var foreign=CodeTweaks3ds.Read(family,code,battle).Blocked;check(foreign.Keys.Count(k=>(k!=CodeTweaks3ds.Single||Gen6SinglePurchase.Supports(family))&&(k!=CodeTweaks3ds.Obey||obeys))==1&&foreign.ContainsKey(CodeTweaks3ds.Text),tag+"foreign code blocks only its own change");
         bool refused=false;try{CodeTweaks3ds.Apply(family,code,battle,new(){InstantText=true});}catch(InvalidDataException){refused=true;}check(refused&&CodeTweaks3ds.Apply(family,code,battle,new(){NoTrainerBag=true}).Battle.Length==battle.Length,tag+"that change is refused and the others work");
     }
     /// <summary>The same changes with the other patches of those files, before and after them.</summary>

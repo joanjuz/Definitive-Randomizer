@@ -32,6 +32,7 @@ public enum BdspChange
     NoTrainerBag = 524288,
     EarlyHideaways = 1048576,
     InstantText = 2097152,
+    TradesObey = 4194304,
 }
 
 /// <summary>One of those changes: the mechanic of the window it belongs to, its name and explanation in the window, its line in the history and, when it is in the program, what the instructions of the mod say about it.</summary>
@@ -45,6 +46,9 @@ public sealed record BdspSmallChange(BdspChange Key, string Mechanic, string Tit
         new(BdspChange.NoTrainerBag, "Battle", "Sin mochila contra entrenadores",
             "El menú de los combates contra entrenadores no muestra la mochila, igual que en la Torre Batalla: ni objetos curativos ni potenciadores. Los objetos equipados y los del rival funcionan igual, y contra Pokémon salvajes no cambia nada.",
             "Combates contra entrenadores sin mochila", "la mochila, que no se puede usar contra entrenadores"),
+        new(BdspChange.TradesObey, "Obedience", "Los Pokémon intercambiados siempre obedecen",
+            "Los que recibes en un intercambio te hacen caso siempre, tengan el nivel que tengan y sin importar cuántas medallas lleves. Así puedes usarlos hasta el tope de nivel que elijas.",
+            "Los Pokémon intercambiados siempre obedecen", "la obediencia, que los Pokémon intercambiados mantienen a cualquier nivel"),
         new(BdspChange.NoExpShare, "Experience", "Quitar el Repartir Experiencia automático",
             "Solo ganan experiencia y puntos de esfuerzo los Pokémon que participan en el combate. Sin marcar, todo el equipo gana la mitad aunque no salga.",
             "Experiencia solo para quien combate", "el reparto de experiencia, que queda solo para quien combate"),

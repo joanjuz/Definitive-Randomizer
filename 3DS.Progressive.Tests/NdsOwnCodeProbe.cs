@@ -12,10 +12,12 @@ internal static class NdsOwnCodeProbe
     {
         int checks=0,failed=0;void Check(bool ok,string name){checks++;if(!ok)failed++;Console.WriteLine((ok?"PASS ":"FAIL ")+name);}
         bool Refuses(Action a){try{a();return false;}catch(Exception e) when(e is ArgumentException or InvalidDataException){return true;}}
+        // One byte: the badges are compared with zero instead of eight.
+        static bool OnlyTheBadges(byte[] before,byte[] after,byte compare)=>before.Length==after.Length&&Enumerable.Range(0,before.Length).Where(i=>before[i]!=after[i]).ToArray() is [var at]&&before[at]==8&&after[at]==0&&after[at+1]==compare;
         static string Hash(string path){using var s=File.OpenRead(path);return Convert.ToHexString(SHA256.HashData(s));}
         if(Directory.Exists(output))throw new IOException("La carpeta de salida ya existe: "+output);
         Directory.CreateDirectory(output);
-        var all=new NdsTweakOptions{ExperiencePercent=250,PlayerLevelCaps="16,24,30,34,40,44,48,54,66",ShinyRolls=64,PersistentItems=true,EndlessCandy=true,EndlessRepel=true,EndlessCure=true,BadgeShop="2,-1,5,6",SinglePurchase=true,UnlimitedItems="4,17",RememberMoves=true,RenameInMenu=true,SeveralCandies=true,SwitchChanges=BdspChange.NoTrainerBag};
+        var all=new NdsTweakOptions{ExperiencePercent=250,PlayerLevelCaps="16,24,30,34,40,44,48,54,66",ShinyRolls=64,PersistentItems=true,EndlessCandy=true,EndlessRepel=true,EndlessCure=true,BadgeShop="2,-1,5,6",SinglePurchase=true,UnlimitedItems="4,17",RememberMoves=true,RenameInMenu=true,SeveralCandies=true,SwitchChanges=BdspChange.NoTrainerBag|BdspChange.TradesObey};
         foreach(string source in roms.Select(Path.GetFullPath))
         {
             string before=Hash(source),code;
@@ -47,6 +49,8 @@ internal static class NdsOwnCodeProbe
                     var held5=game.Tweak(new(){PersistentItems=true,SwitchChanges=BdspChange.NoTrainerBag});
                     Check(held5.Overlays.Count==1&&held5.Files.Count==0&&held5.Changes.Count==2&&Refuses(()=>game.Tweak(new(){PersistentItems=true}))&&Refuses(()=>game.Tweak(new(){SwitchChanges=BdspChange.NoTrainerBag}))
                         &&game.D5.ReadOverlay(game.D5.Profile.BattleOverlay).Where((b,i)=>b!=battle5[i]).Count() is >12 and <26,T("BattleItems"));
+                    byte[] asks5=game.D5.ReadOverlay(game.D5.Profile.BattleOverlay);var obey5=game.Tweak(new(){SwitchChanges=BdspChange.TradesObey});
+                    Check(obey5.Overlays.Count==1&&obey5.Files.Count==0&&obey5.Changes.Count==1&&OnlyTheBadges(asks5,game.D5.ReadOverlay(game.D5.Profile.BattleOverlay),0x2E)&&Refuses(()=>game.Tweak(new(){SwitchChanges=BdspChange.TradesObey})),T("TradesObey"));
                     var half5=game.Tweak(new(){ExperiencePercent=50});var levels5=game.Tweak(new(){PlayerLevelCaps=caps5});var more5=game.Tweak(new(){ExperiencePercent=250});var up5=game.Tweak(new(){PlayerLevelCaps="12,18,24,30,34,40,46,52,65"});game.Tweak(new(){PlayerLevelCaps=caps5});
                     Check(half5.Overlays.Count==1&&half5.Changes.Single() is{Before:100,After:50}&&levels5.Overlays.Count==2&&levels5.Changes.Count==9&&more5.Changes.Single() is{Before:50,After:250}&&up5.Changes.Single() is{Before:60,After:65}
                         &&!screen5.SequenceEqual(game.D5.ReadOverlay(game.D5.Profile.TeamScreenOverlay)),T("Experience"));
@@ -71,7 +75,7 @@ internal static class NdsOwnCodeProbe
                     using(var project=NdsProject.Open(source,false))
                     {
                         var levels5b=project.LeaderLevels();Check(project.SeveralTeams&&project.OwnBattles&&project.EndlessUse&&project.ShinyWild&&project.NurseServices&&project.OwnCodeProblem is not null&&project.CapNames.Count==9&&levels5b.Count==9&&levels5b[0] is >10 and <16&&levels5b[8] is >50 and <65,T("Offered")+" "+string.Join(",",levels5b));
-                        string one=Path.Combine(output,code+"-a.nds"),two=Path.Combine(output,code+"-b.nds");var tweaks=new NdsTweakOptions{BadgeShop="1,3,5",SinglePurchase=true,UnlimitedItems="4,17",SwitchChanges=BdspChange.QuickCenter|BdspChange.NoTrainerBag,PersistentItems=true,ExperiencePercent=250,PlayerLevelCaps=caps5,EndlessCandy=true,EndlessRepel=true,EndlessCure=true,ShinyRolls=64,RememberMoves=true,RenameInMenu=true,ChangeNature=true};
+                        string one=Path.Combine(output,code+"-a.nds"),two=Path.Combine(output,code+"-b.nds");var tweaks=new NdsTweakOptions{BadgeShop="1,3,5",SinglePurchase=true,UnlimitedItems="4,17",SwitchChanges=BdspChange.QuickCenter|BdspChange.NoTrainerBag|BdspChange.TradesObey,PersistentItems=true,ExperiencePercent=250,PlayerLevelCaps=caps5,EndlessCandy=true,EndlessRepel=true,EndlessCure=true,ShinyRolls=64,RememberMoves=true,RenameInMenu=true,ChangeNature=true};
                         project.Apply(project.PreviewTweaks(tweaks));var recipe=project.CaptureGlobal();project.Export(one);
                         using(var copy=NdsProject.Open(source,false)){copy.ApplyGlobal(recipe,newSeeds:false);copy.Export(two);}
                         using(var ready=NdsRom.Open(one)){var data=Gen5Data.Open(ready,false).WithDraft(new Dictionary<string,byte[]>(),new Dictionary<int,byte[]>());
@@ -92,6 +96,8 @@ internal static class NdsOwnCodeProbe
                 int size=game.D4.Arm9().Length;
                 var bag=game.Tweak(new(){SwitchChanges=BdspChange.NoTrainerBag});Check(bag.Arm9 is null&&bag.Overlays.Count==1&&bag.Changes.Count==1,T("OnlyTheBattleOverlay"));
                 Check(Refuses(()=>game.Tweak(new(){SwitchChanges=BdspChange.NoTrainerBag})),T("BagOnlyOnce"));
+                byte[] asks=game.D4.ReadOverlay(game.D4.Profile.BattleOverlay);var obey=game.Tweak(new(){SwitchChanges=BdspChange.TradesObey});
+                Check(obey.Arm9 is null&&obey.Overlays.Count==1&&obey.Files.Count==0&&obey.Changes.Count==1&&OnlyTheBadges(asks,game.D4.ReadOverlay(game.D4.Profile.BattleOverlay),0x28)&&Refuses(()=>game.Tweak(new(){SwitchChanges=BdspChange.TradesObey})),T("TradesObey"));
                 var made=game.Tweak(new(){ExperiencePercent=250});Check(made.Arm9!.Length>size&&made.Changes.Single().Before==100,T("Grows")+$" {made.Arm9.Length-size}");
                 int grown=made.Arm9.Length;
                 made=game.Tweak(all with{ExperiencePercent=300,SwitchChanges=0});

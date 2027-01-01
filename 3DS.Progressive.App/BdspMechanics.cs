@@ -23,6 +23,7 @@ internal static class BdspMechanics
         [
             new("Experience","Experiencia","Cambia cuánta experiencia dan los combates y quién la recibe.",v=>{Experience(v," También cambia la experiencia por capturar.");Small(v,"Experience");},code),
             new("Caps","Tope de nivel","Un nivel máximo para tus Pokémon hasta vencer a cada líder y ganar la Liga.",v=>Caps(v,CapNames,session.Data.LeaderLevels),code),
+            new("Obedience","Obediencia","Los Pokémon de intercambio te obedecen a cualquier nivel.",v=>Small(v,"Obedience"),code),
             new("Battle","Combates","Velocidad de los combates, mochila y mecánica de afecto.",v=>Small(v,"Battle"),code),
             new("Types","Tabla de tipos","Cambia la eficacia entre tipos: inversa, al azar o casilla a casilla.",v=>NdsMechanics.Chart(v,session.Data.TypeChartProblem,()=>(session.Data.TypeChart,session.Data.TypeNames))),
             new("Doubles","Combates dobles y varios equipos","Convierte combates en dobles y da a líderes, Alto Mando y rivales hasta cuatro equipos: el juego elige uno en cada combate. Se configuran al randomizar entrenadores, o a mano en cada uno.",null,code,"Trainers"),

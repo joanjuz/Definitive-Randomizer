@@ -48,7 +48,7 @@ internal sealed class LevelUpView : UserControl
     // 3DS only: offensive moves from lower to higher power along the learn levels. Off keeps the fully random order.
     private ProgressiveMovePowerTable? _powerTable;
     private readonly CheckBox _powerCaps=new() {Content="Limitar la potencia según el nivel",IsChecked=false};
-    private readonly CheckBox _keepLevels=new() {Content="Respetar el nivel de la preevolución",IsChecked=true,Margin=new Thickness(0,0,0,8),
+    private readonly CheckBox _keepLevels=new() {Content="Respetar nivel de preevolución",IsChecked=true,Margin=new Thickness(0,0,0,8),
         ToolTip="Marcada: si Charmander aprende un movimiento al 30, el recordador se lo ofrece a Charizard desde el 30. En la lista salen como «Recordar 30».\nSin marcar: el recordador los ofrece todos desde el principio.\nEn ningún caso se aprenden al subir de nivel.\nSi después randomizas los movimientos, se quitan y se vuelven a añadir solos. Si cambias las evoluciones, pulsa otra vez el botón."};
     private readonly CheckBox _scalePower=new() {Content="Escalar potencia según el nivel",IsChecked=false};
     private readonly TextBox _stabPercent=new() {Text="15"};

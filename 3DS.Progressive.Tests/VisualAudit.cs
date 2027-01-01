@@ -200,7 +200,7 @@ internal static class VisualAudit
     {
         if(run.Main.FindName("LevelUpButton") is not Button nav||!Click(run,nav,size+" LevelUp"))return;
         FrameworkElement View()=>(FrameworkElement)Host(run.Main).Content;
-        void Card(){if(Visual(View()).OfType<CheckBox>().FirstOrDefault(c=>c.Content is "Respetar el nivel de la preevolución") is {} box){box.BringIntoView();Pump(run.Main);}}
+        void Card(){if(Visual(View()).OfType<CheckBox>().FirstOrDefault(c=>c.Content is "Respetar nivel de preevolución") is {} box){box.BringIntoView();Pump(run.Main);}}
         Card();Check(run,View(),size+" LevelUp-tarjeta");
         if(pk3DS.Core.Modding.Research.ReminderLevels3ds.Read(File.ReadAllBytes(GameCodeTweaksService.CodePath(session))) is null)return;
         // The rows that are only for the reminder, as the table shows them.

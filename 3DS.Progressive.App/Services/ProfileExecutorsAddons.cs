@@ -491,6 +491,7 @@ internal sealed class ProfileCodeTweaksExecutor:ProfileAddonExecutor
         if(!GameCodeTweaksService.Supports(session))return "Este juego no tiene estas mecánicas de código.";
         var wanted=Wanted(op);
         if(!GameCodeTweaksService.SupportsSinglePurchase(session)&&(wanted.ContainsKey(CodeTweaks3ds.Single)||Unlimited(op) is not null))return "En este juego la compra única está en las tiendas, no en las mecánicas de código.";
+        if(!GameCodeTweaksService.SupportsObedience(session)&&wanted.ContainsKey(CodeTweaks3ds.Obey))return "En este juego la obediencia está en «Obediencia y formas Mega», no en las mecánicas de código.";
         if(wanted.Count==0&&Unlimited(op) is null)return "La operación no dice qué mecánica cambia.";
         var service=new GameCodeTweaksService(session);
         if(wanted.TryGetValue(CodeTweaks3ds.Exp,out int percent)&&percent>service.MostExperience)return $"En este juego la experiencia llega hasta el {service.MostExperience} %.";
