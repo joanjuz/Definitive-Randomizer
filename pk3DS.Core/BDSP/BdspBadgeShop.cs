@@ -16,10 +16,12 @@ public static class BdspBadgeShop
         new("Piedras Día, Noche, Alba, Hielo y Oval", [107, 108, 109, 849, 110], 4),
         new("Objetos para evolucionar equipados o por intercambio", [221, 233, 235, 252, 226, 227, 537, 321, 322, 323, 324, 325, 326, 327], 5),
         new("Mentas", [.. Enumerable.Range(1231, 21)], 6),
+        new("Vitaminas: Más PS, Proteína, Hierro, Calcio, Zinc y Carburante", [45, 46, 47, 49, 52, 48], 3),
     ];
 
     /// <summary>One number for each group: the badges it asks for (0 to 8), or -1 when it is not sold.</summary>
-    public static int[] Parse(string text) => Parse(text, Groups);
+    /// <summary>The vitamins came later: a profile with the first four groups does not sell them.</summary>
+    public static int[] Parse(string text) => Parse(text.Split(',').Length == Groups.Count - 1 ? text + "," + NotSold : text, Groups);
     public static int[] Parse(string text, IReadOnlyList<Group> groups)
     {
         int[] badges = [.. text.Split(',').Select(t => int.TryParse(t, out int n) ? n : NotSold - 1)];
@@ -51,7 +53,7 @@ public static class BdspBadgeShop
     {
         var sold = Counter(t, false).Items.Where(Everywhere).GroupBy(r => r["ItemNo"].Int).ToDictionary(g => g.Key, g => g.Min(r => r["BadgeNum"].Int));
         int[] now = [.. Groups.Select(g => g.Items.Select(i => sold.TryGetValue(i, out int badge) ? badge : NotSold).Distinct().ToArray() is [var one] && one is >= NotSold and <= Badges ? one : NotSold)];
-        return now.All(n => n == NotSold) ? null : string.Join(',', now);
+        return now.All(n => n == NotSold) ? null : string.Join(',', now[^1] == NotSold ? now[..^1] : now);
     }
 
     internal static IEnumerable<(int Item, int Before, int After)> Apply(BdspTables t, BdspTables original, int[] badges)

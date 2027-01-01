@@ -19,7 +19,7 @@ public sealed record BdspBuried(int Id, int Item, string Name, string Group, IRe
 /// </summary>
 internal static class BdspDigging
 {
-    internal const string Spheres = "Gemas", Evolution = "Piedras evolutivas", Fossils = "Fósiles", Plates = "Tablas", Others = "Otros objetos";
+    internal const string Spheres = "Gemas", Evolution = "Piedras evolutivas", Carried = "Objetos para evolucionar", Fossils = "Fósiles", Plates = "Tablas", Others = "Otros objetos";
     private const string Table = "DepositItemRawData", File = BdspProject.Digging;
     internal const int Columns = 6;
     // The gems are not items, and the two Mysterious Shards are not in the list of item names.
@@ -30,11 +30,13 @@ internal static class BdspDigging
 
     // ---- stones that the original game never buries -----------------------------------------------------------------------------------------
     /// <summary>One more stone: its number in the Underground, its item, and the find whose shape and picture it has.</summary>
-    private sealed record Stone(int Id, int Item, int Like);
-    // The Oval Stone has its row, its name and its picture, only without weight. The others go in four numbers that no find, statue or gem has, and
-    // the game has no picture of them in the wall: Sun Stone, Moon Stone, Water Stone and Icy Rock.
+    private sealed record Stone(int Id, int Item, int Like, string Group = Evolution);
+    // The Oval Stone has its row, its name and its picture, only without weight. The others go in numbers that no find, statue or gem has, and the
+    // game has no picture of them in the wall: Sun Stone, Moon Stone, Water Stone and Icy Rock. Then, what a Pokémon carries to evolve and is hard to
+    // find elsewhere: Prism Scale, Dragon Scale, Electirizer and Magmarizer, seen as Heart Scale, Hard Stone, Iron Ball and Heat Rock.
     private const int Oval = 23;
-    private static readonly Stone[] Stones = [new(Oval, 110, Oval), new(62, 107, 17), new(63, 108, 18), new(64, 109, 21), new(65, 849, 38)];
+    private static readonly Stone[] Stones = [new(Oval, 110, Oval), new(62, 107, 17), new(63, 108, 18), new(64, 109, 21), new(65, 849, 38),
+        new(66, 537, 27, Carried), new(67, 235, 44, Carried), new(68, 322, 37, Carried), new(69, 323, 40, Carried)];
     // What the stones of the original weigh, more or less: at the start, further on and with the National Pokédex, the same in both games.
     private static readonly int[] StoneWeights = [3, 15, 15, 3, 15, 15];
     private static readonly string[] NameForms = ["", "_acc", "_classified", "_acc_classified", "_plural", "_plural_classified"];
@@ -113,7 +115,7 @@ internal static class BdspDigging
         {
             int id = r["itemId"].Int, item = Math.Max(0, items[id]);
             return new BdspBuried(id, item, item switch { 0 => SphereNames[id - 1], 1808 => "Esquirla Extraña S", 1809 => "Esquirla Extraña L", _ => names[item] }, Group(item), Weights(r));
-        }), .. Stones.Select(s => new BdspBuried(s.Id, s.Item, names[s.Item], Evolution, StoneWeights, true))];
+        }), .. Stones.Select(s => new BdspBuried(s.Id, s.Item, names[s.Item], s.Group, StoneWeights, true))];
     }
     private static string Group(int item) => item switch
     {

@@ -149,6 +149,22 @@ internal sealed class BdspScript(UnityValue table)
         Insert(place, last, [Make((Command, JumpIfFlag), (Flag, PillarCaught), (Text, String(scene + "4_end"))), Make((Command, Load), (Work, Pillar), (Number, PillarAgain))]);
     }
 
+    // ---- events and days ---------------------------------------------------------------------------------------------------------------
+    private const int HasItem = 192, TimeZone = 554, WeekDay = 658, GiftSent = 731, OtherSave = 1027;
+    private const int OakLetter = 452, MemberCard = 454, CardSent = 275, LetterSent = 276, Friday = 5, Night = 3;
+    /// <summary>The questions about another save, a gift of the Internet, the day or the hour, with the variable of the answer and the one wanted.</summary>
+    private IEnumerable<(UnityValue Label, int Index, UnityValue Answer, int Wanted)> Questions(bool day) => All().Select(c => (c.Label, c.Index, c.Args, Id: Id(c.Args))).Where(c => day
+            ? c.Id is WeekDay or TimeZone
+            : c.Id == OtherSave || c.Id == GiftSent && c.Args[1]["argType"].Int == Work && c.Args[1]["data"].Int is CardSent or LetterSent || c.Id == HasItem && IsNumber(c.Args[1]) && Value(c.Args[1]) is OakLetter or MemberCard)
+        .Select(c => (c.Label, c.Index, c.Args[c.Id is GiftSent ? 2 : c.Id is HasItem ? 3 : 1], c.Id switch { WeekDay => Friday, TimeZone => Night, _ => 1 }));
+    internal bool Asks(bool day) => Questions(day).Any();
+    /// <summary>The answer is written in its variable instead of being asked: the rest of the script, with what the story wants, stays.</summary>
+    internal void AnswerYes(bool day)
+    {
+        foreach (var (label, index, answer, wanted) in Questions(day).ToArray())
+            Replace(label, index, Make((Command, Load), (Work, answer["argType"].Int == Work ? answer["data"].Int : throw new InvalidDataException("El guion del evento no tiene la forma esperada.")), (Number, wanted)));
+    }
+
     private (UnityValue Label, int Index, UnityValue Args) LevelCheck() =>
         All().SingleOrDefault(c => c.Label["Label"].Text == "ev_d31r0101_tokkun_02_00" && Id(c.Args) == JumpIf && IsNumber(c.Args[3]) && Value(c.Args[3]) == 100);
     internal bool TrainsAtAnyLevel => LevelCheck().Label is null;

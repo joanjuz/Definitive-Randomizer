@@ -45,7 +45,7 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 - **Sin afecto en combate:** quita la experiencia extra, los críticos, esquivar, aguantar con 1 PS, las curaciones y los mensajes que da una amistad alta. La amistad no cambia: las evoluciones y los movimientos que dependen de ella siguen igual. Son 2 instrucciones, en la comprobación por la que pasan todos esos efectos.
 - **Sin mochila contra entrenadores:** el menú del combate no la muestra, igual que en la Torre Batalla. Son 3 instrucciones en la función que prepara ese menú; salvajes, objetos equipados y objetos del rival no cambian.
 - **Todos los Pokémon de las guaridas desde el principio:** cada especie de `UgEncount_NN` pasa al primer momento de la historia y recibe peso en los seis. El nivel sigue dependiendo de las medallas. No toca el programa.
-- **Venta por medallas (`BadgeShop`):** cuatro grupos (piedras básicas, piedras especiales, otros objetos evolutivos y mentas), cada uno desde las medallas que elijas o sin vender. Son filas de `ShopTable` para todas las tiendas, la misma forma que usa el juego. Las mentas pasan de 20 a 3000 ₽ mientras se venden.
+- **Venta por medallas (`BadgeShop`):** cinco grupos (piedras básicas, piedras especiales, otros objetos evolutivos, mentas y las seis vitaminas), cada uno desde las medallas que elijas o sin vender. Son filas de `ShopTable` para todas las tiendas, la misma forma que usa el juego. Las mentas pasan de 20 a 3000 ₽ mientras se venden. Un perfil con cuatro números sigue valiendo: no vende vitaminas.
 - **Compra única (`SinglePurchase`):** las tiendas especiales venden una unidad de cada producto. Tiene su propia sección más abajo.
 - **Experiencia solo para quien combate:** el juego siempre reparte la mitad al resto del equipo; aquí se apaga. Los puntos de esfuerzo siguen a la experiencia.
 - **Intercambio sorpresa:** los cuatro diálogos dejan de nombrar el Pokémon que dan, en los diez idiomas; se ajusta también el ancho guardado de cada línea. Solo datos.
@@ -62,6 +62,10 @@ Nunca se reparten los movimientos que el juego oculta ni objetos sin nombre.
 - **Poké Radar:** la cadena gana todos los sorteos al vencer o capturar, y se carga con un paso.
 - **Mapa sin desenfoque:** la distancia a la que el fondo se vuelve borroso pasa a ser enorme.
 - **Legendarios que reaparecen, superentrenamiento a cualquier nivel y bicicleta en el Subsuelo:** no tocan el programa. Los dos primeros cambian los guiones; el tercero, la tabla de zonas (508–617). Los del Parque Hansa siguen gastando una losa por intento.
+- **Pokémon de evento y de cierto día (`OpenEvents`, `AnyDay`):** solo guiones. La pregunta se sustituye por su respuesta en la misma variable (`LOAD`), sin tocar las demás condiciones.
+  - `OpenEvents`: `SaveRendouEnable` (1027) en `t03`, `t01r0202` y `d05r0116`; el objeto 454 y el trabajo 275 en `c02`, `c02r0401` y `d30r0101` (Darkrai); el objeto 452 y el trabajo 276 en `r224` y `d18` (Shaymin).
+  - `AnyDay`: el día de la semana (658) en `d02` (Drifloon) y la franja horaria (554) en `d25r0106` (Rotom). Las marcas 1123 y 1131 se borran cada día, así que hay un combate diario.
+  - **Sin probar en el juego.**
 - **Probabilidad de shiny:** se repite la tirada del juego (2 a 128 veces desde la ventana). Afecta a salvajes, Subsuelo, regalos, huevos y entrenadores. Los intercambios de la historia nunca son shiny.
 - **Menú del equipo:** «Recordar movimiento» solo aparece si hay algo que recordar; es gratis. «Cambiar mote» usa el teclado del Evaluador de Motes; vacío, recupera el nombre de la especie. No aparecen en los huevos ni en las cajas.
 - Estos ajustes necesitan `exefs`. Falta probarlos dentro del juego.
@@ -78,8 +82,9 @@ En «Mecánicas», «Excavación del Subsuelo», se elige qué objetos pueden sa
 - **Sorteo del juego:** cada pared esconde de dos a cuatro tesoros. Uno puede ser una caja con estatua (50 %; siempre durante la bonificación de los Diglett), que esta opción no cambia. Los demás salen por peso de `DepositItemRawData` (`DigFossil/dig/digfossilcontroller`), con una columna por juego y momento: al principio, más adelante y con la Pokédex Nacional. El peso se reparte entre las copias giradas del objeto y se pierde el resto de la división.
 - **Objeto quitado:** peso cero en las seis columnas. El juego ya lo hace así con la Piedra Oval, que no sale nunca.
 - **Piedras que el juego no entierra:** Oval, Día, Noche, Alba y Hielo, sin marcar por defecto. Pesan 3 al principio y 15 después, como las demás piedras. La Oval ya tiene fila, nombre e imagen y solo le falta peso. Las otras cuatro ocupan los números libres 62–65 de `UgItemTable`, con una fila nueva y su nombre en los diez idiomas. El juego no trae su imagen: se ven como la Solar, la Lunar, la Agua y la Roca Helada, con un nombre nuevo en los dos atlas (`dig_texture_atlas` y `dig_result_items_atlas`).
+- **Objetos para evolucionar:** Escama Bella, Escama Dragón, Electrizador y Magmatizador, con la misma técnica y el mismo peso, en los números 66–69. Se ven como la Escama Corazón, la Piedra Dura, la Bola Férrea y la Roca Calor. Sin marcar por defecto y fuera de las selecciones de piedras.
 - **Protección:** el juego repite el sorteo hasta que el objeto cabe, y solo admite una tabla por pared. Si no quedara ningún objeto pequeño (3×3 como mucho), repetible y con peso durante toda la partida, se quedaría en un bucle; esa selección se rechaza. Con tres objetos ya colocados siempre queda un hueco de 3×3 (comprobado con todas las posiciones).
-- **Perfil:** `DiggingBans`, con los números de `UgItemTable` separados por comas. Cada aplicación sustituye a la anterior y `0` los devuelve todos. `DiggingAdds` hace lo mismo con las piedras añadidas (23 y 62–65); las dos opciones son independientes.
+- **Perfil:** `DiggingBans`, con los números de `UgItemTable` separados por comas. Cada aplicación sustituye a la anterior y `0` los devuelve todos. `DiggingAdds` hace lo mismo con las piedras añadidas (23 y 62–69); las dos opciones son independientes.
 - **Sin probar en el juego.**
 
 ## Mecánicas de la aplicación

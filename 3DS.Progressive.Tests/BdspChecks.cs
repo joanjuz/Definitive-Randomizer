@@ -282,7 +282,7 @@ internal static class BdspChecks
     {
         const string caps="16,30,38,46,54,58,65,81,100";var game=p.Files.Game;
         NdsTweakOptions[] each=[new(){EndlessRepel=true},new(){EndlessCandy=true},new(){PlayerLevelCaps=caps},new(){ShinyRolls=2},new(){ShinyRolls=128},new(){RememberMoves=true},new(){RenameInMenu=true},new(){RememberMoves=true,RenameInMenu=true},new(){EndlessCure=true},new(){ExperiencePercent=10},new(){ExperiencePercent=1000},..BdspSmallChange.All.Select(c=>new NdsTweakOptions{SwitchChanges=c.Key}),
-            new(){EndlessRepel=true,EndlessCandy=true,EndlessCure=true,ExperiencePercent=250,PlayerLevelCaps="5,5,20,20,20,50,60,70,100",ShinyRolls=8,RememberMoves=true,RenameInMenu=true,SwitchChanges=BdspSmallChange.All.Aggregate(BdspChange.None,(a,c)=>a|c.Key)}];int[] words=[62+23,4+23+16,104,4,4,257,257,257,39+23,3,3,2,3,2,0,1,2,49,47,11,61,0,2,0,0,2,2,0,2,1,2,0,2,24,1,689+23+16];
+            new(){EndlessRepel=true,EndlessCandy=true,EndlessCure=true,ExperiencePercent=250,PlayerLevelCaps="5,5,20,20,20,50,60,70,100",ShinyRolls=8,RememberMoves=true,RenameInMenu=true,SwitchChanges=BdspSmallChange.All.Aggregate(BdspChange.None,(a,c)=>a|c.Key)}];int[] words=[62+23,4+23+16,104,4,4,257,257,257,39+23,3,3,2,3,2,0,1,2,49,47,11,61,0,2,0,0,0,0,2,2,0,2,1,2,0,2,24,1,689+23+16];
         for(int i=0;i<each.Length;i++)
         {
             p.Apply(p.PreviewTweaks(each[i]));if(words[i]==0){C(p.Data.CodePatch() is null&&p.Data.Extras==new BdspExtras()&&p.Data.FindTweaks()==each[i]&&p.Data.ChangedFiles().Count==(each[i].SwitchChanges==BdspChange.SecretTrades?BdspProject.Languages.Count():1)&&p.Data.Tweaks(each[i]).Changes.Count==0,$"Extras_{i}_IsOnlyData {each[i].SwitchChanges}");p.Undo();C(p.Data.FindTweaks() is null,$"Extras_{i}_IsUndone");continue;}
@@ -324,6 +324,9 @@ internal static class BdspChecks
                 }
             }
             Console.WriteLine("  guiones: "+string.Join(", ",differ));string[] caught=[..differ.Where(d=>d.EndsWith("_capture_ng",StringComparison.Ordinal))];
+            // The events and the days: one answer in each place, without adding or taking commands.
+            string[] events=["ev_t03_madam","ev_t03_gentleman","ev_t01r0202_is_put_tenkainofue","ev_05r0116_flag_change_tenkainofue","ev_05r0116_is_put_tenkainofue","pos_tenkainofue_main","ev_fld_item_307_is","ev_c02_check_c02r0401_entry","ev_c02r0401_flag_change_check2","ev_c02r0401_flag_change_check3","ev_d30r0101_flag_change","ev_r224_flag_change","ev_d18_flag_change","ev_d02_flag_change","ev_d25r0106_sppoke_01"];
+            C(differ.Where(events.Contains).Order().SequenceEqual(events.Order()),"TheEventsChangeWhereTheyAskAndNowhereElse");differ.RemoveAll(events.Contains);
             // Eight places; the script of one of them is twice in the game, and both copies change.
             C(caught.Distinct().Count()==8&&caught.Length==9&&lowered==9&&differ.Count(d=>d.EndsWith("_scene_04",StringComparison.Ordinal))==2&&differ.Contains("ev_d31r0101_tokkun_02_00")&&differ.Except(["_pc_kaifuku_yes","ev_pc_kaihuku_after","gold_pc_kaihuku_02"]).Count()==11&&differ.Count==15&&more==2*2+1-1-22,"OnlyTheLegendariesAndTheTrainingChangeInTheScripts "+differ.Count+" "+lowered+" "+more);
         }
@@ -372,7 +375,7 @@ internal static class BdspChecks
     internal static void Digging(BdspSession game,Action<bool,string> C)
     {
         var p=game.Clean();var added=p.Data.Buried().Where(b=>b.Added).ToArray();var all=p.Data.Buried().Where(b=>!b.Added).ToArray();var groups=all.GroupBy(b=>b.Group).ToDictionary(g=>g.Key,g=>g.Count());
-        C(added.Select(b=>b.Item).SequenceEqual([110,107,108,109,849])&&p.Data.BuriedAdds.Count==0&&all.Length==60&&groups["Gemas"]==10&&groups["Piedras evolutivas"]==6&&groups["Fósiles"]==7&&groups["Tablas"]==17&&all.All(b=>b.Name.Length>0&&b.Weights.Count==6)&&p.Data.BuriedBans.Count==0,"Digging_Everything "+string.Join(", ",all.Select(b=>$"{b.Id}:{b.Item}:{b.Name}"))+" · "+string.Join(',',p.Data.BuriedBans));
+        C(added.Select(b=>b.Item).SequenceEqual([110,107,108,109,849,537,235,322,323])&&p.Data.BuriedAdds.Count==0&&all.Length==60&&groups["Gemas"]==10&&groups["Piedras evolutivas"]==6&&groups["Fósiles"]==7&&groups["Tablas"]==17&&all.All(b=>b.Name.Length>0&&b.Weights.Count==6)&&p.Data.BuriedBans.Count==0,"Digging_Everything "+string.Join(", ",all.Select(b=>$"{b.Id}:{b.Item}:{b.Name}"))+" · "+string.Join(',',p.Data.BuriedBans));
         string Only(Func<BdspBuried,bool> comes)=>string.Join(',',all.Where(b=>!comes(b)).Select(b=>b.Id));
         string evolution=Only(b=>b.Group=="Piedras evolutivas"),spheres=Only(b=>b.Item==0||b.Group=="Piedras evolutivas");
         foreach(var (bans,left) in new[]{(evolution,6),(spheres,16),("45,11,11, 12",57)})
@@ -396,8 +399,8 @@ internal static class BdspChecks
         C(new[]{Only(_=>false),Only(b=>b.Group=="Tablas"),Only(b=>b.Group=="Fósiles"),Only(b=>b.Item is 1808 or 1809),"23","62","-1","x","11,,12"}.All(Refused),"Digging_ImpossibleChoicesAreRefused");
         // The stones that the game never buries: alone, with everything else, and the way back.
         bool RefusedToo(string? bans,string adds){try{p.PreviewTweaks(new(){DiggingBans=bans,DiggingAdds=adds});return false;}catch(ArgumentException){return true;}}
-        C(new[]{"11","61","66","x","23,,62"}.All(a=>RefusedToo(null,a))&&RefusedToo(Only(_=>false),"63,65")&&RefusedToo(Only(_=>false),"65"),"Digging_ImpossibleStonesAreRefused");
-        foreach(var (bans,adds) in new[]{((string?)null,"23"),(null,"62,63,64,65"),(evolution,"23,62,63,64,65"),(Only(_=>false),"64,23")})
+        C(new[]{"11","61","70","x","23,,62"}.All(a=>RefusedToo(null,a))&&RefusedToo(Only(_=>false),"63,65")&&RefusedToo(Only(_=>false),"65"),"Digging_ImpossibleStonesAreRefused");
+        foreach(var (bans,adds) in new[]{((string?)null,"23"),(null,"62,63,64,65"),(evolution,"23,62,63,64,65"),(evolution,"23,62,63,64,65,66,67,68,69"),(Only(_=>false),"64,23")})
         {
             var made=p.PreviewTweaks(new(){DiggingBans=bans,DiggingAdds=adds});p.Apply(made);int[] ids=[..adds.Split(',').Select(int.Parse).Order()];int banned=bans?.Split(',').Length??0;
             var files=p.Data.ChangedFiles();C(made.Result.Changes.Count==banned+ids.Length&&p.Data.BuriedAdds.SequenceEqual(ids)&&p.Data.BuriedBans.Count==banned&&files.Count==(adds=="23"||ids.SequenceEqual([23])?1:12)&&p.Data.CodePatch() is null,$"Digging_Adds_{adds}_{banned} "+files.Count);
@@ -418,8 +421,8 @@ internal static class BdspChecks
         C(BdspTableChanges.EveryHideawaySpeciesCanAppear(p.Data.Tables)&&!BdspTableChanges.EveryHideawaySpeciesCanAppear(game.Clean().Data.Tables)&&p.Data.ChangedFiles().Keys.SequenceEqual([BdspProject.Underground]),"Hideaways_EverythingFromTheStart");p.Undo();
         // What the shops sell by badges: read from the mod, repeated by the recipe, changed and taken off.
         bool NoShop(string sold){try{p.PreviewTweaks(new(){BadgeShop=sold});return false;}catch(ArgumentException){return true;}}
-        C(new[]{"1","1,2,3","1,2,3,9","1,2,3,-2","a,1,2,3","1,2,3,4,5"}.All(NoShop),"BadgeShop_WrongBadgesAreRefused");
-        foreach(string sold in new[]{"2,4,5,6","0,-1,-1,8","-1,3,-1,-1"})
+        C(new[]{"1","1,2,3","1,2,3,9","1,2,3,-2","a,1,2,3","1,2,3,4,9","1,2,3,4,5,6"}.All(NoShop),"BadgeShop_WrongBadgesAreRefused");
+        foreach(string sold in new[]{"2,4,5,6","0,-1,-1,8","-1,3,-1,-1","-1,-1,-1,-1,0","2,4,5,6,3"})
         {
             int amount=BdspBadgeShop.Groups.Zip(BdspBadgeShop.Parse(sold)).Where(g=>g.Second!=-1).Sum(g=>g.First.Items.Count);var made=p.PreviewTweaks(new(){BadgeShop=sold});p.Apply(made);string folder=Path.Combine(Path.GetTempPath(),"shop-"+Guid.NewGuid().ToString("N"));
             try

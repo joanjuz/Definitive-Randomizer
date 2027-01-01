@@ -53,6 +53,7 @@ internal static class BdspMechanics
             new("Digging","Excavación del Subsuelo","Qué objetos salen al excavar y cuánto aguanta la pared.",v=>Digging(v,session),code),
             new("Underground","Pokémon del Subsuelo","Qué Pokémon salen en las guaridas, cómo se ven y la bicicleta en los túneles.",v=>Small(v,"Underground"),code),
             new("Legends","Legendarios","Qué pasa cuando debilitas a un legendario en lugar de capturarlo.",v=>Small(v,"Legends")),
+            new("Events","Pokémon de evento y de cierto día","Los que piden un regalo por internet, una partida de otro juego o un día concreto.",v=>Small(v,"Events")),
             new("Wild","Miel y Poké Radar","Quita esperas y mala suerte a dos formas de encontrar Pokémon.",v=>Small(v,"Wild"),code),
             new("Menu","Menú del equipo","Recordar movimientos y cambiar el mote sin ir a ningún personaje.",v=>
             {
@@ -137,6 +138,7 @@ internal static class BdspMechanics
         view.Card(trials?"A la venta según las pruebas superadas":"A la venta según las medallas");
         if(now is not null)view.Applied();
         int[] badges=now is null?[..groups.Select(_=>BdspBadgeShop.NotSold)]:[..now.Split(',').Select(int.Parse)];
+        badges=[..badges,..Enumerable.Repeat(BdspBadgeShop.NotSold,groups.Count-badges.Length)];
         view.Help("Se añaden al mostrador principal de todas las tiendas Pokémon, junto a lo que ya venden.");
         // What each line of the lists means: not sold, or the badges it asks for.
         int[] values=[BdspBadgeShop.NotSold,..steps??[..Enumerable.Range(0,BdspBadgeShop.Badges+1)]];
