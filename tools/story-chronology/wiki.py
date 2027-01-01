@@ -8,7 +8,7 @@ def _get(params):
     url = API + '?' + urllib.parse.urlencode(params)
     for attempt in range(4):
         try:
-            req = urllib.request.Request(url, headers={'User-Agent': 'DefinitiveRandomizer-story/1.0 (chronology research)'})
+            req = urllib.request.Request(url, headers={'User-Agent': 'python-wiki-reader/1.0'})
             with urllib.request.urlopen(req, timeout=60) as r:
                 return json.loads(r.read().decode('utf-8'))
         except Exception as e:

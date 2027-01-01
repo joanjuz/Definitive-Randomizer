@@ -1,0 +1,814 @@
+id,class,name,ace,stage,order,previous stage,source,reason,place
+581,Team Plasma,Colress,1,0,0,0,level,not in the walkthrough nor on a map,
+616,no data,    ,1,0,0,0,level,not in the walkthrough nor on a map,
+617,no data,    ,1,0,0,0,level,not in the walkthrough nor on a map,
+618,no data,    ,1,0,0,0,level,not in the walkthrough nor on a map,
+619,no data,    ,1,0,0,0,level,not in the walkthrough nor on a map,
+620,no data,    ,1,0,0,0,level,not in the walkthrough nor on a map,
+660,Nursery Aide,Naoise,1,0,0,0,level,not in the walkthrough nor on a map,
+661,Gentleman,Rich,1,0,0,0,level,not in the walkthrough nor on a map,
+699,Lass,Diana,1,0,0,0,level,not in the walkthrough nor on a map,
+161,⒆⒇ Trainer,Rival,5,0,1,0,guide,1: Aspertia City,
+162,⒆⒇ Trainer,Rival,5,0,1,0,guide,1: Aspertia City,
+163,⒆⒇ Trainer,Rival,5,0,1,0,guide,1: Aspertia City,
+164,Youngster,Terrell,4,0,2,0,guide,2: Route 20,Route 20 · Z446
+165,Lass,Isabel,4,0,3,0,guide,2: Route 20,Route 20 · Z446
+392,Youngster,Petey,4,0,4,0,guide,2: Route 20,Route 20 · Z446
+181,Lass,Molly,6,0,5,0,guide,2: Route 20,Floccesy Ranch · Z445
+182,Janitor,Orville,6,0,6,0,guide,2: Route 20,Floccesy Ranch · Z445
+180,Youngster,Kenny,6,0,7,0,guide,2: Route 20,Floccesy Ranch · Z445
+166,⒆⒇ Trainer,Rival,8,0,8,0,guide,2: Route 20,
+167,⒆⒇ Trainer,Rival,8,0,8,0,guide,2: Route 20,
+168,⒆⒇ Trainer,Rival,8,0,8,0,guide,2: Route 20,
+169,School Kid,Seymour,9,0,9,0,guide,2: Floccesy Town,
+170,School Kid,Cassie,9,0,10,0,guide,2: Floccesy Town,
+747,School Kid,Seymour,9,0,11,0,guide,2: Floccesy Town,
+748,School Kid,Cassie,9,0,12,0,guide,2: Floccesy Town,
+749,School Kid,Seymour,9,0,13,0,guide,2: Floccesy Town,
+750,School Kid,Cassie,9,0,14,0,guide,2: Floccesy Town,
+171,Youngster,Pedro,9,0,15,0,guide,2: Aspertia City,
+172,Lass,Serena,9,0,16,0,guide,2: Aspertia City,
+156,Leader,Cheren,13,0,17,0,boss,Líder · Cheren,
+206,Hiker,Jerome,11,1,0,0,guide,2: Route 20,
+173,Preschooler,Albert,10,1,1,0,guide,2: Route 20,Route 20 · Z446
+174,Preschooler,Lin,10,1,2,0,guide,2: Route 20,Route 20 · Z446
+175,Twins,Lia & Lily,9,1,3,0,guide,2: Route 20,Route 20 · Z446
+176,Nursery Aide,Kimya,11,1,4,0,guide,2: Route 20,Route 20 · Z446
+763,Team Plasma,Grunt,14,1,5,0,guide,2: Route 20 (Defeat Team Plasma at Virbank City),
+712,Black Belt,Rodrigo,15,1,6,1,level,not in the walkthrough nor on a map,
+713,Black Belt,Gordon,15,1,6,1,level,not in the walkthrough nor on a map,
+714,Black Belt,Andrey,15,1,6,1,level,not in the walkthrough nor on a map,
+715,Black Belt,Grigor,15,1,6,1,level,not in the walkthrough nor on a map,
+716,Black Belt,Donny,15,1,6,1,level,not in the walkthrough nor on a map,
+717,Black Belt,Mathis,15,1,6,1,level,not in the walkthrough nor on a map,
+745,Youngster,Masahiro,13,1,7,1,guide,3: Virbank City,Virbank Complex · Z457
+204,Worker,Mitchell,12,1,8,1,guide,3: Virbank City,
+746,Youngster,Waylon,13,1,9,1,guide,3: Virbank City,Virbank Complex · Z457
+205,Worker,Nathan,12,1,10,1,guide,3: Virbank City,
+203,Worker,Isaac,12,1,11,1,guide,3: Virbank City,
+738,Lass,Daya,13,1,12,1,guide,3: Virbank City,Virbank Complex · Z457
+157,Leader,Roxie,18,1,13,1,boss,Líder · Roxie,
+178,Roughneck,Nicky,14,1,13,1,wikidex,next to 157 Roxie,
+179,Guitarist,Billy Jo,14,1,13,1,wikidex,next to 157 Roxie,
+690,Team Plasma,Grunt,14,2,0,1,guide,3: Virbank City,
+211,Fisherman,Andrew,16,2,1,3,access,the south of Route 4 is open from Castelia City; the Crustle that close the rest wait for three Badges,Route 4 · Z326 / Route 4 · Z551
+212,Policeman,Braven,16,2,2,3,access,the south of Route 4 is open from Castelia City; the Crustle that close the rest wait for three Badges,Route 4 · Z326
+147,Lady,Lina,22,2,3,3,map,Route 4 · Z551,Route 4 · Z551
+210,Fisherman,Hubert,17,2,3,3,map,Route 4 · Z326/Route 4 · Z551,Route 4 · Z326 / Route 4 · Z551
+213,Backpacker,Clifford,16,2,3,3,access,the south of Route 4 is open from Castelia City; the Crustle that close the rest wait for three Badges,Route 4 · Z551
+221,Rich Boy,Keenan,22,2,3,3,map,Route 4 · Z551,Route 4 · Z551
+222,Backpacker,Roland,21,2,3,3,map,Route 4 · Z551,Route 4 · Z551
+223,Backpacker,Rachel,21,2,3,3,map,Route 4 · Z551,Route 4 · Z551
+224,Pokéfan,Norbert,21,2,3,2,map,Route 4 · Z551,Route 4 · Z551
+225,Pokéfan,Sachiko,22,2,3,3,map,Route 4 · Z551,Route 4 · Z551
+226,Twins,Tara & Val,20,2,3,3,map,Route 4 · Z551,Route 4 · Z551
+214,Policeman,Dell,21,2,4,3,map,Route 4 · Z326,Route 4 · Z326
+215,Policeman,Neagle,22,2,4,3,map,Route 4 · Z326,Route 4 · Z326
+216,Roughneck,Joey,21,2,4,3,map,Route 4 · Z326,Route 4 · Z326
+217,Roughneck,Silvester,22,2,4,3,map,Route 4 · Z326,Route 4 · Z326
+218,Biker,Stanley,21,2,4,3,map,Route 4 · Z326,Route 4 · Z326
+284,Youngster,Sinclair,22,2,4,3,map,Route 4 · Z326,Route 4 · Z326
+296,⒆⒇ Breeder,Irene,16,2,4,3,access,the south of Route 4 is open from Castelia City; the Crustle that close the rest wait for three Badges,Route 4 · Z326 / Route 4 · Z551
+624,Ace Trainer,Mariana,18,2,5,1,guide,4: Castelia City,
+625,Ace Trainer,Henry,18,2,6,1,guide,4: Castelia City,
+626,Lass,Sibyl,16,2,7,1,guide,4: Castelia City,
+627,Rich Boy,Brad,16,2,8,1,guide,4: Castelia City,
+628,Lady,Elizandra,16,2,9,1,guide,4: Castelia City,
+629,Socialite,Cassandra,17,2,10,1,guide,4: Castelia City,
+630,Gentleman,Robert,17,2,11,1,guide,4: Castelia City,
+631,Maid,Tanya,17,2,12,1,guide,4: Castelia City,
+623,Clerk ⑭,Chaz,16,2,13,1,guide,4: Castelia City,
+622,Youngster,Abe,16,2,14,1,guide,4: Castelia City,
+501,Clerk ⑭,Clemens,16,2,15,1,guide,4: Castelia City,
+502,Clerk ⑭,Warren,16,2,16,1,guide,4: Castelia City,
+691,Clerk ⑮,Britney,16,2,17,1,guide,4: Castelia City,Castelia City · Z045
+692,Clerk ⑭,Gilligan,17,2,18,1,guide,4: Castelia City,Castelia City · Z045
+503,School Kid,Neil,17,2,19,1,guide,4: Castelia City,
+592,GAME FREAK,Morimoto,14,2,20,1,guide,4: Castelia City,
+357,GAME FREAK,Nishino,16,2,21,1,guide,4: Castelia City,
+356,Team Plasma,Grunt,16,2,22,2,guide,4: Castelia City,
+563,Backpacker,Kendall,18,2,23,2,access,"Relic Passage, the end that Castelia Sewers reach",Relic Passage · Z503
+567,Scientist,Terrance,18,2,24,2,access,"Relic Passage, the end that Castelia Sewers reach",Relic Passage · Z503
+568,Scientist,Lumina,17,2,25,2,access,"Relic Passage, the end that Castelia Sewers reach",Relic Passage · Z503
+342,Team Plasma,Grunt,16,2,26,2,guide,4: Castelia City,
+765,Leader,Roxie,18,2,26,2,wikidex,next to 342 Grunt,
+461,Janitor,Felix,16,2,27,2,guide,4: Castelia City,Castelia Sewers · Z495
+465,Worker,Zack,17,2,28,2,guide,4: Castelia City,Castelia Sewers · Z495
+679,Doctor,Heath,17,2,29,2,guide,4: Castelia City,Castelia Sewers · Z495
+463,Scientist,Clarke,17,2,30,2,guide,4: Castelia City,Castelia Sewers · Z495
+466,Worker,Scott,17,2,31,2,guide,4: Castelia City,Castelia Sewers · Z495
+464,Scientist,Caroline,17,2,32,2,guide,4: Castelia City,Castelia Sewers · Z495
+588,⒆⒇ Trainer,Rival,20,2,33,2,guide,4: Castelia City,
+589,⒆⒇ Trainer,Rival,20,2,33,2,guide,4: Castelia City,
+590,⒆⒇ Trainer,Rival,20,2,33,2,guide,4: Castelia City,
+734,Harlequin,Clarence,20,2,34,2,guide,4: Castelia City,Castelia City · Z029
+735,Harlequin,Jack,20,2,35,2,guide,4: Castelia City,
+736,Harlequin,Gary,19,2,36,2,guide,4: Castelia City,Castelia City · Z029
+737,Harlequin,Anders,20,2,37,2,guide,4: Castelia City,Castelia City · Z029
+29,Infielder,Alex,24,2,38,2,level,not in the walkthrough nor on a map,
+139,Waitress,Aurora,24,2,38,2,level,not in the walkthrough nor on a map,
+154,Leader,Burgh,24,2,39,2,boss,Líder · Burgh,
+764,Leader,Cheren,13,3,0,0,level,rematch,
+766,Leader,Burgh,24,3,0,2,level,rematch,
+220,Hooligans,Rob & Sal,21,3,1,3,guide,5: Route 4,Route 4 · Z326
+358,⒆⒇ Trainer,Colress,23,3,2,3,guide,5: Route 4,
+662,Backpacker,Walt,22,3,3,3,access,"Desert Resort, from the north of Route 4",Desert Resort · Z158
+663,Backpacker,Sam,22,3,4,3,access,"Desert Resort, from the north of Route 4",Desert Resort · Z158
+664,Backpacker,Tami,22,3,5,3,access,"Desert Resort, from the north of Route 4",Desert Resort · Z158
+665,Backpacker,Clara,22,3,6,3,access,"Desert Resort, from the north of Route 4",Desert Resort · Z158
+666,⒆⒇ Ranger,Jaden,23,3,7,3,access,"Desert Resort, from the north of Route 4",Desert Resort · Z158
+667,⒆⒇ Ranger,Anja,23,3,8,3,access,"Desert Resort, from the north of Route 4",Desert Resort · Z158
+668,Psychic,Tommy,22,3,9,3,access,"Desert Resort, from the north of Route 4",Desert Resort · Z158
+669,Psychic,Future,23,3,10,3,access,"Desert Resort, from the north of Route 4",Desert Resort · Z158
+670,Nurse,Mariah,22,3,11,3,access,"Desert Resort, from the north of Route 4",Desert Resort · Z158
+2,Linebacker,Dan,25,3,12,3,level,not in the walkthrough nor on a map,
+227,Linebacker,Bob,25,3,12,3,level,not in the walkthrough nor on a map,
+232,Infielder,Connor,25,3,12,3,level,not in the walkthrough nor on a map,
+242,Hoopster,John,25,3,12,3,level,not in the walkthrough nor on a map,
+243,Hoopster,Lamarcus,25,3,12,3,level,not in the walkthrough nor on a map,
+247,Smasher,Aspen,25,3,12,3,level,not in the walkthrough nor on a map,
+360,⒆⒇ Trainer,Nate,25,3,12,3,level,not in the walkthrough nor on a map,
+361,⒆⒇ Trainer,Nate,25,3,12,3,level,not in the walkthrough nor on a map,
+362,⒆⒇ Trainer,Nate,25,3,12,3,level,not in the walkthrough nor on a map,
+363,⒆⒇ Trainer,Rosa,25,3,12,3,level,not in the walkthrough nor on a map,
+364,⒆⒇ Trainer,Rosa,25,3,12,3,level,not in the walkthrough nor on a map,
+365,⒆⒇ Trainer,Rosa,25,3,12,3,level,not in the walkthrough nor on a map,
+1,Smasher,Elena,26,3,13,3,level,not in the walkthrough nor on a map,
+8,Hoopster,Bobby,26,3,13,3,level,not in the walkthrough nor on a map,
+13,Striker,Tony,26,3,13,3,level,not in the walkthrough nor on a map,
+45,Ace Trainer,Austin,26,3,13,3,level,not in the walkthrough nor on a map,
+228,Linebacker,Jonah,26,3,13,3,level,not in the walkthrough nor on a map,
+233,Infielder,Todd,26,3,13,3,level,not in the walkthrough nor on a map,
+237,Striker,Roberto,26,3,13,3,level,not in the walkthrough nor on a map,
+238,Striker,Marco,26,3,13,3,level,not in the walkthrough nor on a map,
+248,Smasher,Mari,26,3,13,3,level,not in the walkthrough nor on a map,
+46,Rich Boy,Martin,23,3,14,3,wikidex,next to 512 Low,
+137,Preschooler,Winter,23,3,14,3,wikidex,next to 512 Low,
+510,Psychic,Dua,23,3,14,3,map,first visit to Relic Castle · Z161,Relic Castle · Z161
+511,Psychic,Perry,23,3,14,3,map,first visit to Relic Castle · Z160,Relic Castle · Z160
+512,Psychic,Low,23,3,14,3,map,first visit to Relic Castle · Z161,Relic Castle · Z161
+262,Depot Agent,Hank,25,3,15,3,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Route 16 · Z383
+260,Cyclist,Hector,25,3,16,3,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Route 16 · Z383
+258,Backpacker,Ivan,25,3,17,3,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Route 16 · Z383
+257,Backers,Stu & Art,24,3,18,3,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Route 16 · Z383
+261,Cyclist,Krissa,25,3,19,3,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Route 16 · Z383
+259,Backpacker,Blossom,25,3,20,3,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Route 16 · Z383
+299,⒆⒇ Breeder,Galen,24,3,21,3,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Lostlorn Forest · Z385
+297,⒆⒇ Ranger,Serenity,26,3,22,3,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Lostlorn Forest · Z385
+298,⒆⒇ Ranger,Forrest,26,3,23,3,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Lostlorn Forest · Z385
+252,Backers,Ava & Aya,24,3,24,4,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Route 5 · Z329
+253,Baker,Jenn,24,3,25,4,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Route 5 · Z329
+254,Artist,Horton,25,3,26,4,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Route 5 · Z329
+255,Dancer,Brian,25,3,27,4,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Route 5 · Z329
+256,Musician,Preston,25,3,27,4,wikidex,next to 255 Brian,
+293,⒆⒇ Ranger,Lois,25,3,28,4,access,Routes 16 and 5 and Lostlorn Forest are open from Nimbasa City; only the drawbridge waits for the Bolt Badge,Route 5 · Z329
+733,Subway Boss,Emmet,26,3,29,3,guide,6: Nimbasa City,
+732,Subway Boss,Ingo,26,3,30,3,guide,6: Nimbasa City,
+621,Rich Boy,Rolan,24,3,31,3,guide,6: Nimbasa City,
+148,Lady,Colette,24,3,32,3,guide,6: Nimbasa City,
+47,Lass,Persephone,24,3,33,2,guide,6: Nimbasa City,
+803,Nursery Aide,June,24,3,34,2,guide,6: Nimbasa City,
+323,Worker,Tavarius,29,3,35,3,level,not in the walkthrough nor on a map,
+10,Clerk ⑮,Trisha,24,3,36,3,guide,6: Nimbasa City,
+804,Beauty,December,24,3,37,3,guide,6: Nimbasa City,
+138,Dancer,Dirk,24,3,38,3,guide,6: Nimbasa City,
+805,Clerk ⑭,Augustin,24,3,39,3,guide,6: Nimbasa City,
+136,Hiker,Andy,24,3,40,2,guide,6: Nimbasa City,
+806,Guitarist,January,24,3,41,3,guide,6: Nimbasa City,
+207,Beauty,Nikola,27,3,42,3,guide,6: Nimbasa City,
+208,Beauty,Fleming,27,3,43,3,guide,6: Nimbasa City,
+209,Beauty,Ampère,27,3,44,3,guide,6: Nimbasa City,
+153,Leader,Elesa,30,3,45,3,boss,Líder · Elesa,
+767,Leader,Elesa,30,3,45,3,level,rematch,
+359,Team Plasma,Grunt,27,4,0,3,guide,6: Nimbasa City,
+751,Team Plasma,Grunt,27,4,1,3,guide,6: Nimbasa City,
+21,Backers,Hawk & Dar,31,4,2,4,level,not in the walkthrough nor on a map,
+22,Backers,Joe & Ross,31,4,2,4,level,not in the walkthrough nor on a map,
+23,Backers,Masa & Yas,31,4,2,4,level,not in the walkthrough nor on a map,
+24,Backers,Kay & Ali,31,4,2,4,level,not in the walkthrough nor on a map,
+25,Backers,Ami & Eira,31,4,2,4,level,not in the walkthrough nor on a map,
+54,Infielder,Alex,32,4,3,4,level,not in the walkthrough nor on a map,
+754,Roughneck,Ricky,32,4,3,4,level,not in the walkthrough nor on a map,
+755,Dancer,Jean-Paul,32,4,3,4,level,not in the walkthrough nor on a map,
+339,Motorcyclist,Charles,26,4,4,4,guide,7: Route 5,
+340,Motorcyclist,Charles,26,4,4,4,guide,7: Route 5,
+366,Motorcyclist,Charles,26,4,4,4,guide,7: Route 5,
+367,Motorcyclist,Charles,26,4,4,4,guide,7: Route 5,
+346,⒆⒇ Trainer,Rood,27,4,5,4,guide,7: Driftveil City,
+64,Linebacker,Dan,33,4,6,4,level,not in the walkthrough nor on a map,
+229,Linebacker,Bob,33,4,6,4,level,not in the walkthrough nor on a map,
+234,Infielder,Connor,33,4,6,4,level,not in the walkthrough nor on a map,
+244,Hoopster,John,33,4,6,4,level,not in the walkthrough nor on a map,
+245,Hoopster,Lamarcus,33,4,6,4,level,not in the walkthrough nor on a map,
+249,Smasher,Aspen,33,4,6,4,level,not in the walkthrough nor on a map,
+756,Guitarist,Tina,33,4,6,4,level,not in the walkthrough nor on a map,
+158,Leader,Clay,33,4,7,4,boss,Líder · Clay,
+319,Worker,Maynard,31,4,7,4,wikidex,next to 158 Clay,
+320,Worker,Pasqual,30,4,7,4,wikidex,next to 158 Clay,
+321,Worker,Tibor,30,4,7,4,wikidex,next to 158 Clay,
+322,Worker,Niel,30,4,7,4,wikidex,next to 158 Clay,
+324,Worker,Noel,31,4,7,4,wikidex,next to 158 Clay,
+325,Worker,Friedrich,31,4,7,4,wikidex,next to 158 Clay,
+768,Leader,Clay,33,4,7,4,level,rematch,
+371,⒆⒇ Trainer,Cheren,33,5,0,4,guide,8: Plasma Frigate,
+368,⒆⒇ Trainer,Rival,33,5,1,4,guide,8: Plasma Frigate,
+369,⒆⒇ Trainer,Rival,33,5,1,4,guide,8: Plasma Frigate,
+370,⒆⒇ Trainer,Rival,33,5,1,4,guide,8: Plasma Frigate,
+372,Team Plasma,Grunt,30,5,2,5,guide,8: Plasma Frigate,
+49,Smasher,Elena,34,5,3,5,level,not in the walkthrough nor on a map,
+59,Striker,Tony,34,5,3,5,level,not in the walkthrough nor on a map,
+69,Hoopster,Bobby,34,5,3,5,level,not in the walkthrough nor on a map,
+230,Linebacker,Jonah,34,5,3,5,level,not in the walkthrough nor on a map,
+235,Infielder,Todd,34,5,3,5,level,not in the walkthrough nor on a map,
+250,Smasher,Mari,34,5,3,5,level,not in the walkthrough nor on a map,
+373,Team Plasma,Grunt,30,5,4,5,guide,8: Plasma Frigate,
+375,Team Plasma,Grunt,29,5,5,5,guide,8: Plasma Frigate,
+374,Team Plasma,Grunt,29,5,6,5,guide,8: Plasma Frigate,
+377,Team Plasma,Grunt,29,5,7,5,guide,8: Plasma Frigate,
+376,Team Plasma,Grunt,29,5,8,5,guide,8: Plasma Frigate,
+566,Backpacker,Eileen,32,5,9,4,guide,8: Relic Passage,Relic Passage · Z505
+564,Backpacker,Randall,32,5,10,4,guide,8: Relic Passage,Relic Passage · Z505
+562,Hiker,Keith,31,5,11,4,guide,8: Relic Passage,Relic Passage · Z505
+561,Hiker,Tobias,31,5,12,4,guide,8: Relic Passage,Relic Passage · Z504
+569,Psychic,Tully,33,5,13,4,guide,8: Relic Passage,Relic Passage · Z504
+570,Psychic,Ena,32,5,14,4,guide,8: Relic Passage,Relic Passage · Z504
+565,Backpacker,Annie,32,5,15,4,guide,8: Relic Passage,Relic Passage · Z504
+263,Scientist,Jacques,28,5,16,5,map,first visit to Route 6 · Z331,Route 6 · Z331
+264,Scientist,Marissa,27,5,16,5,map,first visit to Route 6 · Z331,Route 6 · Z331
+265,School Kid,Alvin,27,5,16,5,map,first visit to Route 6 · Z331,Route 6 · Z331
+266,School Kid,Mara,27,5,16,5,map,first visit to Route 6 · Z331,Route 6 · Z331
+267,Parasol Lady,Nicole,28,5,16,5,map,first visit to Route 6 · Z331,Route 6 · Z331
+268,Parasol Lady,Tihana,28,5,16,5,map,first visit to Route 6 · Z331,Route 6 · Z331
+292,⒆⒇ Ranger,Richard,28,5,16,5,map,first visit to Route 6 · Z331,Route 6 · Z331
+752,⒆⒇ Breeder,April,27,5,16,5,map,first visit to Route 6 · Z331,Route 6 · Z331
+386,⒆⒇ Ranger,Leaf,32,5,17,4,access,Route 20: Surf,Route 20 · Z446
+462,Janitor,Brady,31,5,17,4,access,Castelia Sewers: Surf,Castelia Sewers · Z495
+389,⒆⒇ Ranger,Malory,33,5,18,4,access,Route 20: Surf,Route 20 · Z446
+388,⒆⒇ Ranger,Bret,33,5,19,4,access,Route 20: Surf,Route 20 · Z446
+240,Striker,Marco,34,5,20,5,wikidex,next to 681 Shelby,
+681,Hiker,Shelby,32,5,20,5,guide,9: Route 6 (1F),Mistralton Cave · Z333
+680,Hiker,Jebediah,32,5,21,5,guide,9: Route 6 (1F),Mistralton Cave · Z333
+682,Ace Trainer,Geoff,33,5,22,5,guide,9: Route 6 (2F),Mistralton Cave · Z334
+683,Ace Trainer,Belle,33,5,23,5,guide,9: Route 6 (2F),Mistralton Cave · Z334
+537,Guitarist,Anna,30,5,24,5,guide,9: Chargestone Cave,Chargestone Cave · Z195
+541,Scientist,Ronald,30,5,25,5,guide,9: Chargestone Cave,Chargestone Cave · Z195
+539,Hiker,Otto,32,5,26,5,map,Chargestone Cave · Z195,Chargestone Cave · Z195
+546,Ace Trainer,Corky,33,5,26,5,guide,9: Chargestone Cave,Chargestone Cave · Z195
+544,⒆⒇ Ranger,Louis,34,5,27,5,guide,9: Chargestone Cave,Chargestone Cave · Z195
+548,Ace Trainer,Mary,34,5,28,5,guide,9: Chargestone Cave,Chargestone Cave · Z195
+543,⒆⒇ Ranger,Briana,33,5,29,5,guide,9: Chargestone Cave,Chargestone Cave · Z196
+671,Doctor,Kit,32,5,30,5,guide,9: Chargestone Cave,Chargestone Cave · Z196
+542,Scientist,Lumi,32,5,31,5,guide,9: Chargestone Cave,Chargestone Cave · Z196
+538,Guitarist,Beverly,33,5,32,5,guide,9: Chargestone Cave,Chargestone Cave · Z197
+540,Hiker,Jeremy,32,5,33,5,map,Chargestone Cave · Z197,Chargestone Cave · Z197
+547,Ace Trainer,Shaye,34,5,33,5,guide,9: Chargestone Cave,Chargestone Cave · Z197
+545,Ace Trainer,Vicki,33,5,34,5,guide,9: Chargestone Cave,Chargestone Cave · Z197
+149,Pilot,Flynn,37,5,35,5,map,first visit to Mistralton City · Z108,Mistralton City · Z108
+150,Pilot,Winslow,37,5,35,5,map,first visit to Mistralton City · Z108,Mistralton City · Z108
+151,Pilot,Ewing,37,5,35,5,map,first visit to Mistralton City · Z108,Mistralton City · Z108
+152,Pilot,Chase,36,5,35,5,map,first visit to Mistralton City · Z108,Mistralton City · Z108
+332,Pilot,Elron,36,5,35,5,map,first visit to Mistralton City · Z108,Mistralton City · Z108
+302,⒆⒇ Breeder,Marcus,34,5,36,5,guide,10: Route 7,Route 7 · Z337
+270,Youngster,Cody,33,5,37,5,guide,10: Route 7,Route 7 · Z337
+269,Lass,Flo,33,5,38,5,guide,10: Route 7,Route 7 · Z337
+271,Nursery Aide,Hollie,34,5,39,5,guide,10: Route 7,Route 7 · Z337
+272,Preschooler,Greg,34,5,40,5,guide,10: Route 7,Route 7 · Z337
+273,Preschooler,Chrissy,34,5,41,5,guide,10: Route 7,Route 7 · Z337
+274,Twins,Sola & Ana,33,5,42,5,guide,10: Route 7,Route 7 · Z337
+275,Harlequin,Pat,35,5,43,5,guide,10: Route 7,Route 7 · Z337
+276,Harlequin,Ian,35,5,44,5,guide,10: Route 7,Route 7 · Z337
+554,Psychic,Joyce,36,5,45,6,guide,10: Route 7,Celestial Tower · Z339
+455,School Kid,Alberta,35,5,46,6,guide,10: Route 7,
+549,Pokéfan,Jude,35,5,47,6,guide,10: Route 7,Celestial Tower · Z339
+550,Pokéfan,Georgia,35,5,48,6,guide,10: Route 7,Celestial Tower · Z340
+553,Psychic,Micki,36,5,49,6,guide,10: Route 7,Celestial Tower · Z340
+555,Psychic,Bryce,35,5,50,6,guide,10: Route 7,Celestial Tower · Z340
+673,Nurse,Dixie,35,5,51,6,guide,10: Route 7,Celestial Tower · Z340
+552,Socialite,Grace,35,5,52,6,guide,10: Route 7,Celestial Tower · Z341
+551,Gentleman,Daniel,35,5,53,6,guide,10: Route 7,Celestial Tower · Z341
+556,Psychic,Sarah,35,5,54,6,guide,10: Route 7,Celestial Tower · Z341
+155,Leader,Skyla,39,5,55,5,boss,Líder · Skyla,
+769,Leader,Skyla,39,5,55,5,level,rematch,
+390,Backpacker,Boone,36,6,0,6,guide,11: Strange House,Strange House · Z570
+391,Psychic,Lynette,36,6,1,6,guide,11: Strange House,Strange House · Z571
+4,⒆⒇ Trainer,Bianca,40,6,2,6,level,not in the walkthrough nor on a map,
+718,Ace Trainer,Natasha,40,6,2,6,level,not in the walkthrough nor on a map,
+719,Ace Trainer,Nina,40,6,2,6,level,not in the walkthrough nor on a map,
+720,Ace Trainer,Eve,40,6,2,6,level,not in the walkthrough nor on a map,
+721,Ace Trainer,Trish,40,6,2,6,level,not in the walkthrough nor on a map,
+722,Ace Trainer,Jacqueline,40,6,2,6,level,not in the walkthrough nor on a map,
+723,Ace Trainer,Layla,40,6,2,6,level,not in the walkthrough nor on a map,
+467,Cyclist,Adelaide,37,6,3,5,map,first visit to Reversal Mountain · Z461,Reversal Mountain · Z461
+468,Cyclist,Jeremiah,37,6,3,6,map,first visit to Reversal Mountain · Z461,Reversal Mountain · Z461
+523,Black Belt,Corey,37,6,4,6,guide,11: Reversal Mountain,Reversal Mountain · Z533 / Reversal Mountain · Z539
+522,Hiker,Markus,37,6,5,6,guide,11: Reversal Mountain,Reversal Mountain · Z533 / Reversal Mountain · Z539
+513,Backpacker,Kiyo,37,6,6,6,guide,11: Reversal Mountain,Reversal Mountain · Z533
+788,Backpacker,Kiyo,37,6,6,6,guide,11: Reversal Mountain,Reversal Mountain · Z539
+517,⒆⒇ Ranger,Eliza,38,6,7,6,guide,11: Reversal Mountain,Reversal Mountain · Z533
+672,Doctor,Derek,38,6,8,6,guide,11: Reversal Mountain,Reversal Mountain · Z533 / Reversal Mountain · Z539
+524,Battle Girl,Chan,37,6,9,6,guide,11: Reversal Mountain,Reversal Mountain · Z533 / Reversal Mountain · Z539
+514,Backpacker,Kumiko,37,6,10,6,guide,11: Reversal Mountain,Reversal Mountain · Z539
+789,Backpacker,Kumiko,37,6,10,6,guide,11: Reversal Mountain,Reversal Mountain · Z533
+521,Hiker,Jared,37,6,11,6,guide,11: Reversal Mountain,Reversal Mountain · Z533 / Reversal Mountain · Z539
+519,Ace Trainer,Ray,39,6,12,6,guide,11: Reversal Mountain,Reversal Mountain · Z539
+786,Ace Trainer,Ray,39,6,12,6,guide,11: Reversal Mountain,Reversal Mountain · Z533
+520,Ace Trainer,Cora,39,6,13,6,guide,11: Reversal Mountain,Reversal Mountain · Z533
+787,Ace Trainer,Cora,39,6,13,6,guide,11: Reversal Mountain,Reversal Mountain · Z539
+515,⒆⒇ Ranger,Lewis,38,6,14,6,guide,11: Reversal Mountain,Reversal Mountain · Z532
+516,⒆⒇ Ranger,Lewis,38,6,15,6,guide,11: Reversal Mountain,Reversal Mountain · Z539
+518,⒆⒇ Ranger,Eliza,38,6,16,6,guide,11: Reversal Mountain,Reversal Mountain · Z538
+277,Gentleman,Sheldon,39,6,17,5,access,"Route 14, from Undella Town",Route 14 · Z374
+278,Socialite,Marian,39,6,18,5,access,"Route 14, from Undella Town",Route 14 · Z374
+279,Ace Trainer,Kipp,39,6,19,5,access,"Route 14, from Undella Town",Route 14 · Z374
+280,Ace Trainer,Junko,39,6,20,5,access,"Route 14, from Undella Town",Route 14 · Z374
+282,Battle Girl,Glinda,40,6,21,6,access,"Route 14, from Undella Town",Route 14 · Z374
+283,Fisherman,Sid,38,6,22,5,access,"Route 14, from Undella Town",Route 14 · Z374
+285,Backpacker,Reece,38,6,23,5,access,"Route 14, from Undella Town",Route 14 · Z374
+378,⒆⒇ Trainer,Rival,41,6,24,6,guide,11: Undella Town,
+379,⒆⒇ Trainer,Rival,41,6,24,6,guide,11: Undella Town,
+380,⒆⒇ Trainer,Rival,41,6,24,6,guide,11: Undella Town,
+313,Ace Trainer,Summer,40,6,25,6,map,first visit to Undella Bay · Z240,Undella Bay · Z240
+314,Swimmer ⑭,Matt,39,6,25,6,map,first visit to Undella Bay · Z240,Undella Bay · Z240
+315,Swimmer ⑭,Bart,39,6,25,6,map,first visit to Undella Bay · Z240,Undella Bay · Z240
+316,Swimmer ⑭,Tim,39,6,25,6,map,first visit to Undella Bay · Z240,Undella Bay · Z240
+317,Swimmer ⑮,Arissa,39,6,25,6,map,first visit to Undella Bay · Z240,Undella Bay · Z240
+318,Swimmer ⑮,Mitzi,38,6,25,6,map,first visit to Undella Bay · Z240,Undella Bay · Z240
+133,Ace Trainer,Angi,41,6,26,6,map,first visit to Route 13 · Z370,Route 13 · Z370
+134,Ace Trainer,Miguel,41,6,26,6,map,first visit to Route 13 · Z370,Route 13 · Z370
+286,Fisherman,Jones,40,6,26,6,map,first visit to Route 13 · Z370,Route 13 · Z370
+287,Fisherman,Damon,39,6,26,6,map,first visit to Route 13 · Z370,Route 13 · Z370
+288,Fisherman,Leroy,40,6,26,6,map,first visit to Route 13 · Z370,Route 13 · Z370
+289,Fisherman,Vince,40,6,26,6,map,first visit to Route 13 · Z370,Route 13 · Z370
+290,Parasol Lady,Laura,40,6,26,6,map,first visit to Route 13 · Z370,Route 13 · Z370
+294,⒆⒇ Ranger,Daryl,39,6,26,6,map,first visit to Route 13 · Z370,Route 13 · Z370
+295,⒆⒇ Ranger,Dianne,39,6,26,6,map,first visit to Route 13 · Z370,Route 13 · Z370
+730,Black Belt,Wesley,41,6,26,6,map,first visit to Route 13 · Z370,Route 13 · Z370
+731,Battle Girl,Alize,41,6,26,6,map,first visit to Route 13 · Z370,Route 13 · Z370
+701,⒆⒇ Trainer,Rival,43,6,27,6,guide,12: Lacunosa Town,
+702,⒆⒇ Trainer,Rival,43,6,27,6,guide,12: Lacunosa Town,
+703,⒆⒇ Trainer,Rival,43,6,27,6,guide,12: Lacunosa Town,
+704,Team Plasma,Zinzolin,44,6,28,6,guide,12: Lacunosa Town,
+705,Team Plasma,Grunt,39,6,29,6,guide,12: Lacunosa Town,
+291,Backers,Cleo & Rio,40,6,30,6,map,first visit to Route 12 · Z368,Route 12 · Z368
+300,Black Belt,Jeriel,42,6,30,6,map,first visit to Route 12 · Z368,Route 12 · Z368
+301,Battle Girl,Azra,41,6,30,6,map,first visit to Route 12 · Z368,Route 12 · Z368
+73,Backers,Hawk & Dar,45,6,31,6,level,not in the walkthrough nor on a map,
+75,Backers,Joe & Ross,45,6,31,6,level,not in the walkthrough nor on a map,
+77,Backers,Masa & Yas,45,6,31,6,level,not in the walkthrough nor on a map,
+81,Backers,Kay & Ali,45,6,31,6,level,not in the walkthrough nor on a map,
+83,Backers,Ami & Eira,45,6,31,6,level,not in the walkthrough nor on a map,
+727,Smasher,Lizzy,44,6,32,6,guide,12: Village Bridge,Village Bridge · Z255
+728,Smasher,Amy,44,6,33,6,guide,12: Village Bridge,Village Bridge · Z255
+177,Gentleman,Stonewall,43,6,34,6,guide,12: Village Bridge,
+338,Artist,Gough,42,6,35,6,guide,12: Village Bridge,Village Bridge · Z255
+336,Youngster,Karl,42,6,36,6,guide,12: Village Bridge,Village Bridge · Z255
+335,Baker,Chris,42,6,37,6,guide,12: Village Bridge,
+349,Fisherman,Dean,42,6,38,6,guide,12: Village Bridge,Village Bridge · Z255
+729,Hoopster,Nicolas,42,6,39,6,guide,12: Village Bridge,Village Bridge · Z255
+726,Hoopster,Derrick,42,6,40,6,guide,12: Village Bridge,Village Bridge · Z255
+55,Infielder,Alex,46,6,41,6,level,not in the walkthrough nor on a map,
+303,⒆⒇ Breeder,Magnolia,41,6,42,6,guide,12: Route 11,Route 11 · Z365
+305,⒆⒇ Ranger,Crofton,42,6,43,6,guide,12: Route 11,Route 11 · Z365
+329,Roughneck,Chance,43,6,44,6,guide,13: Route 9,Route 9 · Z348
+219,Biker,Zeke,43,6,45,6,guide,13: Route 9,Route 9 · Z348
+3,Smasher,Aspen,47,6,46,6,level,not in the walkthrough nor on a map,
+9,Hoopster,John,47,6,46,6,level,not in the walkthrough nor on a map,
+26,Linebacker,Bob,47,6,46,6,level,not in the walkthrough nor on a map,
+30,Infielder,Connor,47,6,46,6,level,not in the walkthrough nor on a map,
+65,Linebacker,Dan,47,6,46,6,level,not in the walkthrough nor on a map,
+236,Infielder,Todd,47,6,46,6,level,not in the walkthrough nor on a map,
+241,Striker,Marco,47,6,46,6,level,rematch,
+246,Hoopster,Lamarcus,47,6,46,6,level,not in the walkthrough nor on a map,
+331,Biker,Phillip,43,6,47,6,guide,13: Route 9,Route 9 · Z348
+11,Waiter,Lou,43,6,48,6,wikidex,next to 328 Jim & Cas,Shopping Mall · Z350
+12,Waitress,Olwen,43,6,48,6,wikidex,next to 328 Jim & Cas,Shopping Mall · Z350
+328,Hooligans,Jim & Cas,42,6,48,6,guide,13: Route 9,Route 9 · Z348
+330,Roughneck,Reese,43,6,49,6,guide,13: Route 9,Route 9 · Z348
+381,Veteran,Lucius,46,6,50,6,guide,13: Opelucid City,
+383,Veteran,Rhona,45,6,51,6,guide,13: Opelucid City,
+382,Veteran,Jerry,45,6,52,6,guide,13: Opelucid City,
+385,Veteran,Denae,44,6,53,6,guide,13: Opelucid City,
+50,Smasher,Elena,48,6,54,6,level,not in the walkthrough nor on a map,
+60,Striker,Tony,48,6,54,6,level,not in the walkthrough nor on a map,
+70,Hoopster,Bobby,48,6,54,6,level,not in the walkthrough nor on a map,
+231,Linebacker,Jonah,48,6,54,6,level,not in the walkthrough nor on a map,
+251,Smasher,Mari,48,6,54,6,level,not in the walkthrough nor on a map,
+384,Veteran,Ron,44,6,55,6,guide,13: Opelucid City,
+159,Leader,Drayden,48,6,56,6,boss,Líder · Drayden,
+770,Leader,Drayden,48,6,56,6,level,rematch,
+585,Team Plasma,Grunt,44,7,0,6,guide,13: Opelucid City,
+587,Team Plasma,Grunt,44,7,1,6,guide,13: Opelucid City,
+586,Team Plasma,Grunt,44,7,2,6,guide,13: Opelucid City,
+584,Team Plasma,Zinzolin,48,7,3,6,guide,13: Opelucid City,
+583,Team Plasma,Shadow,48,7,4,6,guide,13: Opelucid City,
+794,⒆⒇ Trainer,Rival,50,7,5,7,level,rematch,
+795,⒆⒇ Trainer,Rival,50,7,5,7,level,rematch,
+796,⒆⒇ Trainer,Rival,50,7,5,7,level,rematch,
+44,Ace Trainer,Shel,47,7,6,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Route 22 · Z474
+306,Backpacker,Myra,45,7,7,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Route 22 · Z474
+334,Hiker,Justin,45,7,8,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Route 22 · Z474
+333,⒆⒇ Breeder,Addison,45,7,9,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Route 22 · Z474
+307,Backpacker,Lowell,45,7,10,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Route 22 · Z474
+43,Ace Trainer,Lucca,47,7,11,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Route 22 · Z474
+311,Swimmer ⑮,Desiree,46,7,12,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Route 21 · Z463
+309,Swimmer ⑮,Kaoru,45,7,13,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Route 21 · Z463
+310,Swimmer ⑭,Harold,46,7,14,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Route 21 · Z463
+326,Black Belt,Kenneth,47,7,15,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Route 21 · Z463
+308,Swimmer ⑭,Kyle,45,7,16,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Route 21 · Z463
+327,Doctor,Braid,46,7,17,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Route 21 · Z463
+312,Fisherman,Kenzo,44,7,18,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Route 21 · Z463
+474,⒆⒇ Ranger,Mikiko,46,7,19,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Seaside Cave · Z515
+473,⒆⒇ Ranger,Johan,46,7,20,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Seaside Cave · Z515
+580,Black Belt,Rocky,44,7,21,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",
+470,Battle Girl,Tia,47,7,22,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Seaside Cave · Z515
+469,Black Belt,Drago,47,7,23,6,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Seaside Cave · Z515
+472,Battle Girl,Maki,47,7,24,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Seaside Cave · Z516
+471,Black Belt,Rich,47,7,25,8,access,"Routes 22 and 21 and Seaside Cave are open from Humilau City, before its Gym",Seaside Cave · Z516
+350,Ace Trainer,Doyle,47,7,26,7,guide,13: Humilau City,Humilau City · Z473
+351,Ace Trainer,Melina,48,7,27,7,guide,13: Humilau City,Humilau City · Z473
+354,Ace Trainer,Santino,48,7,28,7,guide,13: Humilau City,Humilau City · Z473
+353,Ace Trainer,Jeanne,47,7,29,7,guide,13: Humilau City,Humilau City · Z473
+355,Ace Trainer,Sable,47,7,30,7,guide,13: Humilau City,Humilau City · Z473
+352,Ace Trainer,Enzio,46,7,31,7,guide,13: Humilau City,Humilau City · Z473
+160,Leader,Marlon,51,7,32,7,boss,Líder · Marlon,
+771,Leader,Marlon,51,7,32,7,level,rematch,
+500,Team Plasma,Grunt,46,8,0,6,guide,14: Plasma Frigate,
+798,Team Plasma,Grunt,46,8,1,6,guide,14: Plasma Frigate,
+799,Team Plasma,Grunt,46,8,2,6,guide,14: Plasma Frigate,
+431,Team Plasma,Grunt,47,8,3,6,guide,14: Plasma Frigate,Plasma Frigate · Z561
+446,Team Plasma,Grunt,47,8,3,6,guide,14: Plasma Frigate,Plasma Frigate · Z564
+800,Team Plasma,Grunt,47,8,3,6,guide,14: Plasma Frigate,Plasma Frigate · Z558
+435,Team Plasma,Grunt,47,8,4,6,guide,14: Plasma Frigate,
+450,Team Plasma,Grunt,47,8,4,6,guide,14: Plasma Frigate,
+801,Team Plasma,Grunt,47,8,4,6,guide,14: Plasma Frigate,Plasma Frigate · Z558
+436,Team Plasma,Grunt,45,8,5,6,guide,14: Plasma Frigate,Plasma Frigate · Z575
+451,Team Plasma,Grunt,45,8,5,6,guide,14: Plasma Frigate,
+343,Team Plasma,Grunt,46,8,6,6,guide,14: Plasma Frigate,Plasma Frigate · Z575
+440,Team Plasma,Grunt,46,8,6,6,guide,14: Plasma Frigate,
+427,Team Plasma,Grunt,47,8,7,6,guide,14: Plasma Frigate,Plasma Frigate · Z559
+442,Team Plasma,Grunt,47,8,7,6,guide,14: Plasma Frigate,
+426,Team Plasma,Grunt,46,8,8,6,guide,14: Plasma Frigate,Plasma Frigate · Z559
+441,Team Plasma,Grunt,46,8,8,6,guide,14: Plasma Frigate,
+437,Team Plasma,Grunt,45,8,9,6,guide,14: Plasma Frigate,Plasma Frigate · Z578
+452,Team Plasma,Grunt,45,8,9,6,guide,14: Plasma Frigate,Plasma Frigate · Z564
+428,Team Plasma,Grunt,47,8,10,6,guide,14: Plasma Frigate,Plasma Frigate · Z577
+443,Team Plasma,Grunt,47,8,10,6,guide,14: Plasma Frigate,
+429,Team Plasma,Grunt,46,8,11,6,guide,14: Plasma Frigate,Plasma Frigate · Z577
+444,Team Plasma,Grunt,46,8,11,6,guide,14: Plasma Frigate,
+183,Boss Trainer,Abigail,53,8,12,8,level,not in the walkthrough nor on a map,
+184,Boss Trainer,Abed,53,8,12,8,level,not in the walkthrough nor on a map,
+812,Team Plasma,Grunt,45,8,13,6,guide,14: Plasma Frigate,Plasma Frigate · Z558
+432,Team Plasma,Grunt,47,8,14,6,guide,14: Plasma Frigate,
+447,Team Plasma,Grunt,47,8,14,6,guide,14: Plasma Frigate,Plasma Frigate · Z564
+802,Team Plasma,Grunt,47,8,14,6,guide,14: Plasma Frigate,Plasma Frigate · Z558
+347,Team Plasma,Zinzolin,50,8,15,7,guide,14: Plasma Frigate,
+797,Team Plasma,Grunt,45,8,16,6,guide,14: Plasma Frigate,
+724,Team Plasma,Grunt,47,8,17,8,guide,14: Giant Chasm,
+809,Team Plasma,Grunt,46,8,18,6,guide,14: Giant Chasm,Plasma Frigate · Z554
+807,Team Plasma,Grunt,46,8,19,6,guide,14: Giant Chasm,Plasma Frigate · Z554
+430,Team Plasma,Grunt,45,8,20,6,guide,14: Giant Chasm,
+445,Team Plasma,Grunt,45,8,20,6,guide,14: Giant Chasm,Plasma Frigate · Z564
+811,Doctor,Julius,49,8,21,7,guide,14: Giant Chasm,Plasma Frigate · Z561 / Plasma Frigate · Z564
+438,Team Plasma,Grunt,47,8,22,6,guide,14: Giant Chasm,
+453,Team Plasma,Grunt,47,8,22,6,guide,14: Giant Chasm,Plasma Frigate · Z564
+439,Team Plasma,Grunt,46,8,23,6,guide,14: Giant Chasm,
+454,Team Plasma,Grunt,46,8,23,6,guide,14: Giant Chasm,Plasma Frigate · Z564
+434,Team Plasma,Grunt,46,8,24,6,guide,14: Giant Chasm,
+449,Team Plasma,Grunt,46,8,24,6,guide,14: Giant Chasm,Plasma Frigate · Z564
+810,Team Plasma,Grunt,47,8,25,6,guide,14: Giant Chasm,Plasma Frigate · Z561
+808,Team Plasma,Grunt,47,8,26,6,guide,14: Giant Chasm,Plasma Frigate · Z561
+433,Team Plasma,Grunt,46,8,27,6,guide,14: Giant Chasm,
+448,Team Plasma,Grunt,46,8,27,6,guide,14: Giant Chasm,Plasma Frigate · Z564
+497,Team Plasma,Zinzolin,51,8,28,7,guide,14: Giant Chasm,
+344,Team Plasma,Colress,52,8,29,8,guide,14: Giant Chasm,
+348,Team Plasma,Shadow,51,8,30,7,guide,14: Giant Chasm,
+499,Team Plasma,Shadow,51,8,31,7,guide,14: Giant Chasm,
+498,Team Plasma,Shadow,51,8,32,7,guide,14: Giant Chasm,
+345,Team Plasma,Ghetsis,52,8,33,8,guide,14: Giant Chasm,
+478,Battle Girl,Brenda,53,8,34,8,guide,15: Route 23,Route 23 · Z475
+480,Ace Trainer,Grant,53,8,35,8,guide,15: Route 23,Route 23 · Z475
+475,Hiker,Don,51,8,36,8,guide,15: Route 23,Route 23 · Z475
+479,Ace Trainer,Juliet,53,8,37,8,guide,15: Route 23,Route 23 · Z475
+477,Black Belt,Luke,53,8,38,8,guide,15: Route 23,Route 23 · Z475
+484,⒆⒇ Ranger,Steve,52,8,39,8,guide,15: Route 23,Route 23 · Z475
+483,⒆⒇ Ranger,Lena,53,8,40,8,guide,15: Route 23,Route 23 · Z475
+476,Hiker,Doug,53,8,41,8,guide,15: Route 23,Route 23 · Z475
+486,Ace Trainer,Miki,54,8,42,8,guide,15: Route 23,Route 23 · Z475
+481,Black Belt,Benjamin,53,8,43,8,guide,15: Route 23,Route 23 · Z475
+485,Ace Trainer,Tom,54,8,44,8,guide,15: Route 23,Route 23 · Z475
+482,Battle Girl,Tiffany,53,8,45,8,guide,15: Route 23,Route 23 · Z475
+594,Ace Trainer,Billy,55,8,46,8,guide,15: Victory Road,Victory Road · Z587 / Victory Road · Z594
+596,Ace Trainer,Jamie,55,8,47,8,guide,15: Victory Road,Victory Road · Z587 / Victory Road · Z594
+595,Psychic,Alia,54,8,48,8,guide,15: Victory Road,Victory Road · Z587 / Victory Road · Z594
+597,Psychic,Al,54,8,49,8,guide,15: Victory Road,Victory Road · Z587 / Victory Road · Z594
+614,Veteran,Claude,55,8,50,8,guide,15: Victory Road,Victory Road · Z587 / Victory Road · Z594
+615,Veteran,Cecile,55,8,51,8,guide,15: Victory Road,Victory Road · Z587 / Victory Road · Z594
+611,Ace Trainer,Chandra,55,8,52,8,guide,15: Victory Road,Victory Road · Z588 / Victory Road · Z595
+185,Boss Trainer,Brent,56,8,53,8,level,not in the walkthrough nor on a map,
+186,Boss Trainer,Bess,56,8,53,8,level,not in the walkthrough nor on a map,
+598,Ace Trainer,Beckett,55,8,54,8,guide,15: Victory Road,Victory Road · Z588 / Victory Road · Z589
+599,Ace Trainer,Shelly,55,8,55,8,guide,15: Victory Road,Victory Road · Z588 / Victory Road · Z589
+600,Veteran,Cathy,55,8,56,8,guide,15: Victory Road,Victory Road · Z589 / Victory Road · Z595
+601,Doctor,Logan,54,8,57,8,guide,15: Victory Road,Victory Road · Z589 / Victory Road · Z595
+613,Backpacker,Mae,54,8,58,8,guide,15: Victory Road,Victory Road · Z589 / Victory Road · Z595
+610,Ace Trainer,Pierce,55,8,59,8,guide,15: Victory Road,Victory Road · Z589 / Victory Road · Z595
+657,Veteran,Abraham,55,8,60,8,guide,15: Victory Road,Victory Road · Z590
+603,Ace Trainer,Shanta,55,8,61,8,guide,15: Victory Road,Victory Road · Z590
+602,Ace Trainer,Webster,55,8,62,8,guide,15: Victory Road,Victory Road · Z590
+658,⒆⒇ Ranger,Eddie,54,8,63,8,guide,15: Victory Road,Victory Road · Z590
+659,⒆⒇ Ranger,Elle,54,8,64,8,guide,15: Victory Road,Victory Road · Z590
+612,Veteran,Hugo,54,8,65,8,guide,15: Victory Road,Victory Road · Z593
+607,Black Belt,Martell,54,8,66,8,guide,15: Victory Road,Victory Road · Z592
+609,Battle Girl,Chalina,54,8,67,8,guide,15: Victory Road,Victory Road · Z592
+608,Ace Trainer,Elmer,55,8,68,8,guide,15: Victory Road,Victory Road · Z592
+606,Ace Trainer,Caroll,55,8,69,8,guide,15: Victory Road,Victory Road · Z592
+605,Veteran,Portia,54,8,70,8,guide,15: Victory Road,Victory Road · Z592
+604,Veteran,Sterling,54,8,71,8,guide,15: Victory Road,Victory Road · Z592
+387,⒆⒇ Ranger,Naoko,32,8,72,4,access,"Route 20, Lostlorn Forest, Route 14 and Route 11: Surf and Waterfall",Route 20 · Z446
+559,Youngster,Wes,39,8,72,5,access,Abundant Shrine: Surf and Waterfall,Abundant Shrine · Z376
+142,Veteran,Murphy,51,8,73,7,access,"Route 20, Lostlorn Forest, Route 14 and Route 11: Surf and Waterfall",Lostlorn Forest · Z385
+560,Twins,Rae & Ula,38,8,73,5,access,Abundant Shrine: Surf and Waterfall,Abundant Shrine · Z376
+281,Black Belt,Jay,52,8,74,8,access,"Route 20, Lostlorn Forest, Route 14 and Route 11: Surf and Waterfall",Route 14 · Z374
+558,Lass,Lurleen,39,8,74,5,access,Abundant Shrine: Surf and Waterfall,Abundant Shrine · Z376
+304,⒆⒇ Ranger,Thalia,52,8,75,8,access,"Route 20, Lostlorn Forest, Route 14 and Route 11: Surf and Waterfall",Route 11 · Z365
+557,Youngster,Jaye,37,8,75,5,access,Abundant Shrine: Surf and Waterfall,Abundant Shrine · Z376
+95,⒆⒇ Breeder,Owen,57,8,76,8,level,not in the walkthrough nor on a map,
+96,⒆⒇ Breeder,Brooke,57,8,76,8,level,not in the walkthrough nor on a map,
+684,⒆⒇ Trainer,Rival,57,8,77,8,guide,15: Victory Road,
+685,⒆⒇ Trainer,Rival,57,8,77,8,guide,15: Victory Road,
+686,⒆⒇ Trainer,Rival,57,8,77,8,guide,15: Victory Road,
+108,Pokéfan,Darcy,58,8,78,8,level,not in the walkthrough nor on a map,
+113,Clerk ⑭,Nelson,58,8,78,8,level,not in the walkthrough nor on a map,
+38,Elite Four,Shauntal,58,8,79,8,boss,Alto Mando · Caitlin / Grimsley / Marshal / Shauntal,
+39,Elite Four,Marshal,58,8,79,8,boss,Alto Mando · Caitlin / Grimsley / Marshal / Shauntal,
+40,Elite Four,Grimsley,58,8,79,8,boss,Alto Mando · Caitlin / Grimsley / Marshal / Shauntal,
+41,Elite Four,Caitlin,58,8,79,8,boss,Alto Mando · Caitlin / Grimsley / Marshal / Shauntal,
+772,Elite Four,Shauntal,58,8,79,8,level,rematch,
+773,Elite Four,Grimsley,58,8,79,8,level,rematch,
+774,Elite Four,Marshal,58,8,79,8,level,rematch,
+775,Elite Four,Caitlin,58,8,79,8,level,rematch,
+18,Fisherman,Devon,59,9,0,10,level,not in the walkthrough nor on a map,
+187,Boss Trainer,Carleigh,59,9,0,10,level,not in the walkthrough nor on a map,
+188,Boss Trainer,Carlen,59,9,0,10,level,not in the walkthrough nor on a map,
+341,Champion,Iris,59,9,1,9,boss,Final · Iris,
+776,Champion,Iris,59,9,1,10,level,rematch,
+48,Smasher,Mari,63,10,0,10,map,first visit to Nimbasa City · Z086,Nimbasa City · Z086
+51,Smasher,Elena,63,10,0,10,map,first visit to Nimbasa City · Z086,Nimbasa City · Z086
+52,Smasher,Aspen,63,10,0,10,map,first visit to Nimbasa City · Z086,Nimbasa City · Z086
+53,Infielder,Todd,63,10,0,10,map,first visit to Nimbasa City · Z082,Nimbasa City · Z082
+56,Infielder,Alex,62,10,0,10,map,first visit to Nimbasa City · Z082,Nimbasa City · Z082
+57,Infielder,Connor,63,10,0,10,map,first visit to Nimbasa City · Z082,Nimbasa City · Z082
+58,Striker,Marco,63,10,0,10,map,first visit to Nimbasa City · Z083,Nimbasa City · Z083
+61,Striker,Tony,63,10,0,10,map,first visit to Nimbasa City · Z083,Nimbasa City · Z083
+62,Striker,Roberto,62,10,0,10,map,first visit to Nimbasa City · Z083,Nimbasa City · Z083
+63,Linebacker,Jonah,64,10,0,10,map,first visit to Nimbasa City · Z081,Nimbasa City · Z081
+66,Linebacker,Dan,62,10,0,10,map,first visit to Nimbasa City · Z081,Nimbasa City · Z081
+67,Linebacker,Bob,62,10,0,10,map,first visit to Nimbasa City · Z081,Nimbasa City · Z081
+68,Hoopster,Lamarcus,63,10,0,10,map,first visit to Nimbasa City · Z087,Nimbasa City · Z087
+71,Hoopster,Bobby,63,10,0,10,map,first visit to Nimbasa City · Z087,Nimbasa City · Z087
+72,Hoopster,John,63,10,0,10,map,first visit to Nimbasa City · Z087,Nimbasa City · Z087
+74,Backers,Hawk & Dar,61,10,0,10,map,first visit to Nimbasa City · Z081,Nimbasa City · Z081
+76,Backers,Joe & Ross,61,10,0,10,map,first visit to Nimbasa City · Z086,Nimbasa City · Z086
+78,Backers,Masa & Yas,61,10,0,10,map,first visit to Nimbasa City · Z087,Nimbasa City · Z087
+79,Backers,Les & Web,61,10,0,10,map,first visit to Nimbasa City · Z083,Nimbasa City · Z083
+80,Backers,Alf & Fred,61,10,0,10,map,first visit to Nimbasa City · Z082,Nimbasa City · Z082
+82,Backers,Kay & Ali,61,10,0,10,map,first visit to Nimbasa City · Z083,Nimbasa City · Z083
+84,Backers,Ami & Eira,61,10,0,10,map,first visit to Nimbasa City · Z082,Nimbasa City · Z082
+85,Backers,Cam & Abby,61,10,0,10,map,first visit to Nimbasa City · Z081,Nimbasa City · Z081
+86,Backers,Ai & Ciel,61,10,0,10,map,first visit to Nimbasa City · Z086,Nimbasa City · Z086
+87,Backers,Kat & Phae,61,10,0,10,map,first visit to Nimbasa City · Z087,Nimbasa City · Z087
+97,Waiter,Clint,60,10,0,10,map,first visit to Nimbasa City · Z081/Nimbasa City · Z082/Nimbasa City · Z083/Nimbasa City · Z086/Nimbasa City · Z087,Nimbasa City · Z081 / Nimbasa City · Z082 / Nimbasa City · Z083 / Nimbasa City · Z086 / Nimbasa City · Z087
+582,⒆⒇ Trainer,Alder,62,10,1,10,guide,16: Floccesy Town,
+140,GAME FREAK,Morimoto,78,10,2,10,guide,16: Castelia City,
+591,GAME FREAK,Nishino,78,10,3,10,guide,16: Castelia City,
+31,Ace Trainer,Mariana,62,10,4,10,guide,16: Castelia City,
+32,Ace Trainer,Henry,63,10,5,10,guide,16: Castelia City,
+33,Lass,Sibyl,61,10,6,10,guide,16: Castelia City,
+34,Rich Boy,Brad,61,10,7,10,guide,16: Castelia City,
+35,Lady,Elizandra,60,10,8,10,guide,16: Castelia City,
+36,Socialite,Cassandra,61,10,9,10,guide,16: Castelia City,
+37,Gentleman,Robert,60,10,10,10,guide,16: Castelia City,
+141,Maid,Tanya,61,10,11,10,guide,16: Castelia City,
+19,Clerk ⑭,Chaz,61,10,12,10,guide,16: Castelia City,
+16,Youngster,Abe,60,10,13,10,guide,16: Castelia City,
+487,Hiker,Teppei,61,10,14,9,map,first visit to Clay Tunnel · Z506,Clay Tunnel · Z506
+488,Hiker,Manuel,61,10,14,9,map,first visit to Clay Tunnel · Z507,Clay Tunnel · Z507
+489,Worker,Morgann,61,10,14,9,map,first visit to Clay Tunnel · Z506,Clay Tunnel · Z506
+490,Worker,Herman,61,10,14,9,map,first visit to Clay Tunnel · Z507,Clay Tunnel · Z507
+491,Worker,Paul,60,10,14,8,map,first visit to Clay Tunnel · Z507,Clay Tunnel · Z507
+506,Worker,Leo,60,10,14,8,map,first visit to Clay Tunnel · Z508,Clay Tunnel · Z508
+507,Worker,Brand,60,10,14,8,map,first visit to Clay Tunnel · Z508,Clay Tunnel · Z508
+508,⒆⒇ Ranger,Maxwell,62,10,14,10,map,first visit to Clay Tunnel · Z508,Clay Tunnel · Z508
+509,⒆⒇ Ranger,Katie,62,10,14,10,map,first visit to Clay Tunnel · Z508,Clay Tunnel · Z508
+525,Worker,Cairn,60,10,15,8,guide,17: Twist Mountain,Twist Mountain · Z200
+533,Veteran,Julia,63,10,16,10,guide,17: Twist Mountain,Twist Mountain · Z200
+526,Worker,Gus,60,10,17,8,guide,17: Twist Mountain,Twist Mountain · Z200
+528,Worker,Patton,61,10,18,9,guide,17: Twist Mountain,Twist Mountain · Z201
+535,Veteran,Chloris,64,10,19,10,guide,17: Twist Mountain,Twist Mountain · Z201
+530,Hiker,Hunter,61,10,20,9,guide,"17: Twist Mountain (Spring, Summer, Autumn only)",Twist Mountain · Z201
+527,Worker,Victor,61,10,21,9,guide,"17: Twist Mountain (Spring, Summer, Autumn only)",Twist Mountain · Z202
+239,Striker,Roberto,34,10,22,8,wikidex,next to 529 Ryan,
+529,Worker,Ryan,60,10,22,8,guide,17: Twist Mountain (Winter only),Twist Mountain · Z201
+532,Veteran,Zach,63,10,23,10,guide,17: Twist Mountain (Winter only),Twist Mountain · Z202
+534,Veteran,Carter,64,10,24,10,guide,17: Twist Mountain,Twist Mountain · Z199
+531,Hiker,Wade,61,10,25,9,guide,17: Twist Mountain,Twist Mountain · Z199
+725,Nurse,Carol,62,10,26,10,guide,17: Twist Mountain,Twist Mountain · Z199
+492,Worker,Cliff,62,10,27,10,guide,17: Twist Mountain,Twist Mountain · Z199
+693,⒆⒇ Trainer,Rival,64,10,28,10,guide,17: Undella Town,
+694,⒆⒇ Trainer,Rival,64,10,28,10,guide,17: Undella Town,
+695,⒆⒇ Trainer,Rival,64,10,28,10,guide,17: Undella Town,
+456,⒆⒇ Trainer,Cynthia,78,10,29,10,guide,17: Undella Town,
+696,⒆⒇ Trainer,Rival,67,10,30,10,guide,17: Daily Battles against Hugh,
+697,⒆⒇ Trainer,Rival,67,10,30,10,guide,17: Daily Battles against Hugh,
+698,⒆⒇ Trainer,Rival,67,10,30,10,guide,17: Daily Battles against Hugh,
+652,Pokéfan,Elliot,60,10,31,8,guide,18: Route 15,Route 15 · Z378
+655,Backpacker,Talon,60,10,32,8,guide,18: Route 15,Route 15 · Z378
+656,Backpacker,Corin,60,10,33,8,guide,18: Route 15,Route 15 · Z378
+654,Scientist,Marie,60,10,34,8,guide,18: Route 15,Route 15 · Z378
+135,Scientist,Dudley,34,10,35,8,wikidex,next to 653 Lydia,
+653,Pokéfan,Lydia,60,10,35,8,guide,18: Route 15,Route 15 · Z378
+5,⒆⒇ Trainer,N,70,10,36,10,guide,19: N's Castle,
+6,⒆⒇ Trainer,N,70,10,37,10,guide,19: N's Castle,
+782,⒆⒇ Trainer,N,77,10,38,10,guide,19: N's Castle,
+783,⒆⒇ Trainer,N,77,10,39,10,guide,19: N's Castle,
+784,⒆⒇ Trainer,N,77,10,40,10,guide,19: N's Castle,
+785,⒆⒇ Trainer,N,77,10,41,10,guide,19: N's Castle,
+573,Parasol Lady,Ingrid,60,10,42,10,guide,19: Route 8,Route 8 · Z345
+572,Lass,Mai,60,10,43,10,guide,19: Route 8,Route 8 · Z345
+575,Fisherman,Ryder,60,10,44,10,guide,19: Route 8,Route 8 · Z345
+574,Parasol Lady,Tyra,60,10,45,10,guide,19: Route 8,Route 8 · Z345
+571,Youngster,Astor,60,10,46,10,guide,19: Route 8,Icirrus City · Z113 / Route 8 · Z345
+579,⒆⒇ Ranger,Elaine,62,10,47,10,guide,19: Route 8,Moor of Icirrus · Z346
+578,⒆⒇ Ranger,Parker,62,10,48,10,guide,19: Route 8,Moor of Icirrus · Z346
+576,Fisherman,Eustace,60,10,49,10,guide,19: Route 8,Moor of Icirrus · Z346
+577,Fisherman,Arnold,60,10,50,10,guide,19: Route 8,Moor of Icirrus · Z346
+687,Team Plasma,Shadow,67,10,51,10,guide,19: Icirrus City,
+688,Team Plasma,Shadow,67,10,52,10,guide,19: Icirrus City,
+689,Team Plasma,Shadow,67,10,53,10,guide,19: Icirrus City,
+633,School Kid,Keston,60,10,54,8,map,first visit to Pinwheel Forest · Z154,Pinwheel Forest · Z154
+634,School Kid,Millie,60,10,54,8,map,first visit to Pinwheel Forest · Z154,Pinwheel Forest · Z154
+635,Ace Trainer,Kelsey,63,10,54,10,map,first visit to Pinwheel Forest · Z154,Pinwheel Forest · Z154
+636,Ace Trainer,Kathrine,63,10,54,10,map,first visit to Pinwheel Forest · Z154,Pinwheel Forest · Z154
+637,Black Belt,Kentaro,61,10,54,9,map,first visit to Pinwheel Forest · Z154,Pinwheel Forest · Z154
+638,Battle Girl,Lee,61,10,54,9,map,first visit to Pinwheel Forest · Z154,Pinwheel Forest · Z154
+639,⒆⒇ Ranger,Ralph,62,10,54,10,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+640,⒆⒇ Ranger,Dwayne,62,10,54,10,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+641,⒆⒇ Ranger,Melita,62,10,54,10,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+642,⒆⒇ Ranger,Hillary,62,10,54,10,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+643,Veteran,Sinan,64,10,54,10,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+644,Veteran,Rosaline,64,10,54,10,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+645,Youngster,Keita,60,10,54,8,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+646,Youngster,Nicholas,60,10,54,8,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+647,Nursery Aide,Ethel,61,10,54,9,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+648,Preschooler,Jojo,60,10,54,8,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+649,Preschooler,José,59,10,54,8,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+650,Preschooler,Samantha,59,10,54,8,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+651,Twins,Ally & Amy,60,10,54,8,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+790,Nursery Aide,Rosalyn,61,10,54,9,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+791,Preschooler,Ike,60,10,54,8,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+792,Youngster,Henley,60,10,54,8,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+793,Lass,Helia,60,10,54,8,map,first visit to Pinwheel Forest · Z155,Pinwheel Forest · Z155
+394,School Kid,Marsha,61,10,55,9,guide,20: Route 3,Route 3 · Z321
+400,Fisherman,Mack,58,10,56,8,guide,20: Route 3,Route 3 · Z321
+399,Fisherman,Bruce,61,10,57,9,guide,20: Route 3,Route 3 · Z321
+393,School Kid,Edgar,61,10,58,9,guide,20: Route 3,Route 3 · Z321
+753,Backers,May & Mal,62,10,59,10,guide,20: Route 3,Route 3 · Z321
+337,Lass,Shannon,62,10,60,10,guide,20: Route 3,Route 3 · Z321
+395,Nursery Aide,Autumn,61,10,61,9,guide,20: Route 3,Route 3 · Z321
+397,Preschooler,Eva,61,10,62,9,guide,20: Route 3,Route 3 · Z321
+398,Preschooler,Tyrone,61,10,63,9,guide,20: Route 3,Route 3 · Z321
+396,Preschooler,Buster,61,10,64,9,guide,20: Route 3,Route 3 · Z321
+674,Hiker,Zaiem,61,10,65,9,guide,20: Route 3 (1F),Wellspring Cave · Z324
+675,Battle Girl,Maggie,62,10,66,10,guide,20: Route 3 (1F),Wellspring Cave · Z324
+678,Black Belt,Thomas,62,10,67,10,guide,20: Route 3,Wellspring Cave · Z325
+676,Battle Girl,Xiao,62,10,68,10,guide,20: Route 3,Wellspring Cave · Z325
+677,Black Belt,Edward,62,10,69,10,guide,20: Route 3,Wellspring Cave · Z325
+42,Veteran,Shaun,62,10,70,10,guide,20: Route 3,Wellspring Cave · Z325
+493,Ace Trainer,Dusty,64,10,71,10,guide,20: Striaton City,
+496,⒆⒇ Trainer,Cilan,67,10,72,10,guide,20: Striaton City,
+494,⒆⒇ Trainer,Chili,67,10,73,10,guide,20: Striaton City,
+495,⒆⒇ Trainer,Cress,67,10,74,10,guide,20: Striaton City,
+742,Psychic,Nandor,62,10,75,10,guide,20: Striaton City (Basement),Dreamyard · Z153
+743,Scientist,Athena,63,10,76,10,guide,20: Striaton City (Basement),Dreamyard · Z153
+741,Psychic,Olesia,62,10,77,10,guide,20: Striaton City (Basement),Dreamyard · Z153
+744,Scientist,Franklin,63,10,78,10,guide,20: Striaton City (Basement),Dreamyard · Z153
+739,School Kid,William,63,10,79,10,guide,20: Striaton City (Ruins),Dreamyard · Z152
+593,Youngster,Keita,63,10,80,10,guide,20: Striaton City (Ruins),Dreamyard · Z152
+740,School Kid,Rita,63,10,81,10,guide,20: Striaton City (Ruins),Dreamyard · Z152
+407,Youngster,Mikey,61,10,82,10,guide,21: Route 2,Route 2 · Z319
+408,Lass,Henrietta,61,10,83,10,guide,21: Route 2,Route 2 · Z319
+401,Youngster,Jimmy,61,10,84,10,guide,21: Route 2,Route 2 · Z319
+404,Veteran,Rayne,66,10,85,10,guide,21: Route 2,Route 2 · Z319
+402,Lass,Mali,61,10,86,10,guide,21: Route 2,Route 2 · Z319
+403,Veteran,Oriana,66,10,87,10,guide,21: Route 2,Route 2 · Z319
+406,Backpacker,Jill,62,10,88,10,guide,21: Route 1,Route 1 · Z317
+405,Backpacker,Shane,62,10,89,10,guide,21: Route 1,Route 1 · Z317
+411,Ace Trainer,Sean,66,10,90,10,guide,21: Route 1 (Requires Surf),Route 1 · Z317
+412,Ace Trainer,Cheyenne,66,10,91,10,guide,21: Route 1 (Requires Surf),Route 1 · Z317
+410,⒆⒇ Ranger,Audra,64,10,92,10,guide,21: Route 1 (Requires Surf),Route 1 · Z317
+409,⒆⒇ Ranger,Rick,64,10,93,10,guide,21: Route 1 (Requires Surf),Route 1 · Z317
+413,Fisherman,Lydon,64,10,94,10,guide,21: Route 17 (south),Route 17 · Z423
+416,Swimmer ⑭,Jeffery,65,10,95,10,guide,21: Route 17 (south),Route 17 · Z423
+417,Swimmer ⑮,Ruth,65,10,96,10,guide,21: Route 17 (south),Route 17 · Z423
+414,Fisherman,Bucky,64,10,97,10,guide,21: Route 17 (south),Route 17 · Z423
+415,Swimmer ⑭,Wright,65,10,98,10,guide,21: Route 17 (south),Route 17 · Z423
+418,Swimmer ⑮,Dara,65,10,99,10,guide,21: Route 17 (south),Route 17 · Z423
+423,Veteran,Gina,68,10,100,10,guide,21: Route 18,Route 18 · Z387
+424,Black Belt,Zachary,65,10,101,10,guide,21: Route 18,Route 18 · Z387
+419,Hiker,Stephen,64,10,102,10,guide,21: Route 18,Route 18 · Z387
+420,Veteran,Vincent,70,10,103,10,guide,21: Route 18,Route 18 · Z387
+422,Veteran,Maya,70,10,104,10,guide,21: Route 18,Route 18 · Z387
+421,Veteran,Chester,68,10,105,10,guide,21: Route 18,Route 18 · Z387
+425,Battle Girl,Wendy,65,10,106,10,guide,21: Route 18,Route 18 · Z387
+813,⒆⒇ Trainer,Colress,74,10,107,10,guide,21: Route 17 (north),
+7,Worker,Matthew,61,10,108,10,level,not in the walkthrough nor on a map,
+14,Striker,Roberto,48,10,108,6,level,rematch,
+15,Roughneck,Fletcher,60,10,108,10,level,not in the walkthrough nor on a map,
+17,Youngster,Kevin,60,10,108,10,level,not in the walkthrough nor on a map,
+20,Clerk ⑭,Fredric,62,10,108,10,level,not in the walkthrough nor on a map,
+27,⒆⒇ Ranger,Alain,61,10,108,10,level,not in the walkthrough nor on a map,
+28,⒆⒇ Ranger,Heidi,61,10,108,10,level,not in the walkthrough nor on a map,
+88,Lass,Dana,60,10,108,10,level,not in the walkthrough nor on a map,
+89,School Kid,Alan,60,10,108,10,level,not in the walkthrough nor on a map,
+90,School Kid,Sally,60,10,108,10,level,not in the walkthrough nor on a map,
+91,Ace Trainer,Lucille,63,10,108,10,level,not in the walkthrough nor on a map,
+92,Ace Trainer,Charlie,63,10,108,10,level,not in the walkthrough nor on a map,
+93,Veteran,Arlen,63,10,108,10,level,not in the walkthrough nor on a map,
+94,Veteran,Sayuri,63,10,108,10,level,not in the walkthrough nor on a map,
+98,Waitress,Bonita,61,10,108,10,level,not in the walkthrough nor on a map,
+99,Scientist,Simon,61,10,108,10,level,not in the walkthrough nor on a map,
+100,Scientist,Blythe,61,10,108,10,level,not in the walkthrough nor on a map,
+101,Lady,Sophie,62,10,108,10,level,not in the walkthrough nor on a map,
+102,Rich Boy,Anthony,62,10,108,10,level,not in the walkthrough nor on a map,
+103,Socialite,Emilia,61,10,108,10,level,not in the walkthrough nor on a map,
+104,Gentleman,Renaud,62,10,108,10,level,not in the walkthrough nor on a map,
+105,Black Belt,Lao,61,10,108,10,level,not in the walkthrough nor on a map,
+106,Battle Girl,Janie,63,10,108,10,level,not in the walkthrough nor on a map,
+107,Pokéfan,Colin,61,10,108,10,level,not in the walkthrough nor on a map,
+109,Pilot,Leonard,60,10,108,10,level,not in the walkthrough nor on a map,
+110,Worker,Tyler,61,10,108,10,level,not in the walkthrough nor on a map,
+111,Baker,Lilly,61,10,108,10,level,not in the walkthrough nor on a map,
+112,Nursery Aide,Leah,61,10,108,10,level,not in the walkthrough nor on a map,
+114,Clerk ⑮,Wren,60,10,108,10,level,not in the walkthrough nor on a map,
+115,Janitor,Caleb,61,10,108,10,level,not in the walkthrough nor on a map,
+116,Backpacker,Patty,62,10,108,10,level,not in the walkthrough nor on a map,
+117,Backpacker,Alexander,62,10,108,10,level,not in the walkthrough nor on a map,
+118,Doctor,Jules,62,10,108,10,level,not in the walkthrough nor on a map,
+119,Nurse,Kirsten,62,10,108,10,level,not in the walkthrough nor on a map,
+120,Psychic,Gerard,61,10,108,10,level,not in the walkthrough nor on a map,
+121,Psychic,Madhu,62,10,108,10,level,not in the walkthrough nor on a map,
+122,Depot Agent,Josh,61,10,108,10,level,not in the walkthrough nor on a map,
+123,Dancer,Davey,61,10,108,10,level,not in the walkthrough nor on a map,
+124,Musician,Boris,61,10,108,10,level,not in the walkthrough nor on a map,
+125,Harlequin,Charley,61,10,108,10,level,not in the walkthrough nor on a map,
+126,Artist,Pierre,62,10,108,10,level,not in the walkthrough nor on a map,
+127,Policeman,Jeff,61,10,108,10,level,not in the walkthrough nor on a map,
+128,Maid,Alica,61,10,108,10,level,not in the walkthrough nor on a map,
+129,Parasol Lady,Gwyneth,62,10,108,10,level,not in the walkthrough nor on a map,
+130,Hiker,Russel,60,10,108,10,level,not in the walkthrough nor on a map,
+131,Preschooler,Mia,61,10,108,10,level,not in the walkthrough nor on a map,
+132,Preschooler,Evan,61,10,108,10,level,not in the walkthrough nor on a map,
+143,Elite Four,Shauntal,74,10,108,10,level,rematch,
+144,Elite Four,Marshal,74,10,108,10,level,rematch,
+145,Elite Four,Grimsley,74,10,108,10,level,rematch,
+146,Elite Four,Caitlin,74,10,108,10,level,rematch,
+189,Boss Trainer,Daneil,62,10,108,10,level,not in the walkthrough nor on a map,
+190,Boss Trainer,Danelle,62,10,108,10,level,not in the walkthrough nor on a map,
+191,Boss Trainer,Elie,65,10,108,10,level,not in the walkthrough nor on a map,
+192,Boss Trainer,Ellas,65,10,108,10,level,not in the walkthrough nor on a map,
+193,Boss Trainer,Frederick,68,10,108,10,level,not in the walkthrough nor on a map,
+194,Boss Trainer,Freira,68,10,108,10,level,not in the walkthrough nor on a map,
+195,Boss Trainer,Gail,71,10,108,10,level,not in the walkthrough nor on a map,
+196,Boss Trainer,Gaius,71,10,108,10,level,not in the walkthrough nor on a map,
+197,Boss Trainer,Harmon,74,10,108,10,level,not in the walkthrough nor on a map,
+198,Boss Trainer,Harmony,74,10,108,10,level,not in the walkthrough nor on a map,
+199,Boss Trainer,Iria,77,10,108,10,level,not in the walkthrough nor on a map,
+200,Boss Trainer,Ira,77,10,108,10,level,not in the walkthrough nor on a map,
+201,Boss Trainer,Benga,80,10,108,10,level,not in the walkthrough nor on a map,
+202,Boss Trainer,Benga,80,10,108,10,level,not in the walkthrough nor on a map,
+457,Waitress,Jan,60,10,108,10,level,not in the walkthrough nor on a map,
+458,Nursery Aide,Ilse,62,10,108,10,level,not in the walkthrough nor on a map,
+459,Clerk ⑮,Lana,64,10,108,10,level,not in the walkthrough nor on a map,
+460,Maid,Tammy,66,10,108,10,level,not in the walkthrough nor on a map,
+504,Boss Trainer,Jariel,80,10,108,10,level,not in the walkthrough nor on a map,
+505,Boss Trainer,Janna,80,10,108,10,level,not in the walkthrough nor on a map,
+536,Champion,Iris,78,10,108,10,postgame,after the end of the story,
+632,⒆⒇ Trainer,Cheren,67,10,108,10,level,rematch,
+700,Lass,Diana,63,10,108,10,level,not in the walkthrough nor on a map,
+706,⒆⒇ Trainer,Bianca,65,10,108,10,level,not in the walkthrough nor on a map,
+707,⒆⒇ Trainer,Bianca,65,10,108,10,level,not in the walkthrough nor on a map,
+708,⒆⒇ Trainer,Bianca,65,10,108,10,level,not in the walkthrough nor on a map,
+709,⒆⒇ Trainer,Cheren,67,10,108,10,level,rematch,
+710,⒆⒇ Trainer,Cheren,67,10,108,10,level,rematch,
+711,⒆⒇ Trainer,Cheren,67,10,108,10,level,rematch,
+757,Veteran,Ernest,60,10,108,10,level,not in the walkthrough nor on a map,
+758,Veteran,Eli,60,10,108,10,level,not in the walkthrough nor on a map,
+759,Veteran,Donnaven,60,10,108,10,level,not in the walkthrough nor on a map,
+760,Veteran,Crispin,60,10,108,10,level,not in the walkthrough nor on a map,
+761,Veteran,Joseph,60,10,108,10,level,not in the walkthrough nor on a map,
+762,Veteran,Wain,60,10,108,10,level,not in the walkthrough nor on a map,
+777,Elite Four,Shauntal,75,10,108,10,level,rematch,
+778,Elite Four,Grimsley,75,10,108,10,level,rematch,
+779,Elite Four,Marshal,75,10,108,10,level,rematch,
+780,Elite Four,Caitlin,75,10,108,10,level,rematch,
+781,Champion,Iris,79,10,108,10,level,rematch,

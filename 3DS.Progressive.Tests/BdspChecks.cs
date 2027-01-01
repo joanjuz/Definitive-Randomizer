@@ -474,7 +474,11 @@ internal static class BdspChecks
     /// <summary>The chronology is that of these games: nobody is stronger than the next Leader in the original, and known places are where they are played.</summary>
     private static void Story(BdspSession p,Action<bool,string> C)
     {
-        var story=pk3DS.Core.Randomizers.TrainerStoryProfile.Load("BDSP")!;var teams=p.OriginalTrainers().Where(t=>t.Team.Count>0).ToDictionary(t=>t.Id,t=>t.Team.Max(m=>m.Level));
+        foreach(int version in new[]{1,2})Story(p,version,(ok,name)=>C(ok,name+" v"+version));
+    }
+    private static void Story(BdspSession p,int version,Action<bool,string> C)
+    {
+        var story=pk3DS.Core.Randomizers.TrainerStoryProfile.Load("BDSP",version)!;var teams=p.OriginalTrainers().Where(t=>t.Team.Count>0).ToDictionary(t=>t.Id,t=>t.Team.Max(m=>m.Level));
         C(story.Stages.All(s=>s.Milestones.All(teams.ContainsKey)&&s.Milestones.Max(m=>teams[m])==s.BaseCap||s.Milestones.Count>1),"TheLeadersAreTheOnesOfTheGame "+string.Join(", ",story.Stages.Select(s=>s.BaseCap)));
         var over=story.Points.Where(x=>x.Value.Stage<story.Stages.Count&&teams.TryGetValue(x.Key,out int level)&&level>story.Stages[x.Value.Stage].Milestones.Max(m=>teams[m])).Select(x=>x.Key).ToArray();
         C(over.Length==0,"NobodyIsStrongerThanTheNextLeader "+string.Join(", ",over.Take(5)));

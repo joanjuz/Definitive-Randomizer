@@ -79,7 +79,7 @@ internal static class TrainerStoryV2Checks
             template.LevelCaps.StoryScalingVersion=version;
             try{ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerRandomizerTemplateFile.Validate(template,"XY");return true;}catch(InvalidDataException){return false;}
         }
-        check(Valid(null)&&Valid(1)&&Valid(2)&&!Valid(3)&&!Valid(0),"StoryV2_UnknownVersionRejected");
+        check(Valid(null)&&Valid(1)&&Valid(2)&&Valid(3)&&!Valid(4)&&!Valid(0),"StoryV2_UnknownVersionRejected");
         template.LevelCaps.StoryScalingVersion=2;
         bool Curve(decimal? curve){template.LevelCaps.CurvePower=curve;return Valid(2);}
         check(Curve(null)&&Curve(0.5m)&&Curve(2.4m)&&Curve(4m)&&!Curve(0.4m)&&!Curve(4.1m),"StoryV2_CurvePowerRange");

@@ -1,0 +1,738 @@
+id,class,name,ace,stage,order,previous stage,source,reason,place
+8,Youngster,Joey,4,0,0,0,guide,2: Route 30,Route 30 · R30
+707,Tower Tycoon,Palmer,5,0,1,0,level,not in the walkthrough nor on a map,
+708,Hall Matron,Argenta,5,0,1,0,level,not in the walkthrough nor on a map,
+709,Factory Head,Thorton,5,0,1,0,level,not in the walkthrough nor on a map,
+710,Arcade Star,Dahlia,5,0,1,0,level,not in the walkthrough nor on a map,
+711,Castle Valet,Darach,5,0,1,0,level,not in the walkthrough nor on a map,
+47,Youngster,Mikey,4,0,2,0,guide,2: Route 30,Route 30 · R30
+249,Bug Catcher,Don,3,0,3,0,guide,2: Route 30,Route 30 · R30
+2,Rival,Silver,5,0,4,0,wikidex,next to 496 Boy,
+3,Rival,Silver,5,0,4,0,wikidex,next to 497 Boy,
+265,Rival,Silver,5,0,4,0,wikidex,next to 495 Boy,
+495,Passerby,Boy,5,0,4,0,guide,2: Cherrygrove City,
+496,Passerby,Boy,5,0,4,0,guide,2: Cherrygrove City,
+497,Passerby,Boy,5,0,4,0,guide,2: Cherrygrove City,
+4,Bug Catcher,Wade,3,0,5,0,guide,3: Route 31,Route 31 · R31
+51,Sage,Nico,3,0,6,0,guide,3: Violet City,Sprout Tower · D15R0102
+105,Ace Trainer,Mickey,10,0,7,0,level,not in the walkthrough nor on a map,
+106,Ace Trainer,Mickey,10,0,7,0,level,not in the walkthrough nor on a map,
+107,Ace Trainer,Mickey,10,0,7,0,level,not in the walkthrough nor on a map,
+43,Sage,Chow,3,0,8,0,guide,3: Violet City,Sprout Tower · D15R0101
+52,Sage,Edmond,3,0,9,0,guide,3: Violet City,Sprout Tower · D15R0102
+53,Sage,Jin,6,0,10,0,guide,3: Violet City,Sprout Tower · D15R0103
+55,Sage,Neal,6,0,11,0,guide,3: Violet City,Sprout Tower · D15R0103
+54,Sage,Troy,7,0,12,0,guide,3: Violet City,Sprout Tower · D15R0103
+290,Elder,Li,10,0,13,0,guide,3: Violet City,
+50,Bird Keeper,Abe,9,0,14,0,guide,3: Violet City,Violet City · T22GYM0101
+29,Bird Keeper,Rod,7,0,15,0,guide,3: Violet City,Violet City · T22GYM0101
+20,Leader,Falkner,13,0,16,0,boss,Líder · Falkner,
+49,Youngster,Albert,8,1,0,1,guide,4: Route 32,Route 32 · R32
+27,Picnicker,Liz,8,1,1,1,guide,4: Route 32,Route 32 · R32
+26,Camper,Roland,9,1,2,1,guide,4: Route 32,Route 32 · R32
+60,Fisherman,Henry,8,1,3,1,guide,4: Route 32,Route 32 · R32
+18,Fisherman,Justin,15,1,4,1,guide,4: Route 32,Route 32 · R32
+57,Fisherman,Ralph,10,1,5,1,guide,4: Route 32,Route 32 · R32
+56,Youngster,Gordon,10,1,6,1,guide,4: Route 32,Route 32 · R32
+383,Bird Keeper,Peter,8,1,7,1,guide,4: Route 32,Route 32 · R32
+394,Ace Trainer,Mickey,14,1,8,1,level,not in the walkthrough nor on a map,
+390,Firebreather,Ray,9,1,9,1,guide,4: Union Cave (1F),Union Cave · D25R0101
+384,Hiker,Daniel,11,1,10,1,guide,4: Union Cave (1F),Union Cave · D25R0101
+25,Hiker,Russel,8,1,11,1,guide,4: Union Cave (1F),Union Cave · D25R0101
+319,Firebreather,Bill,6,1,12,1,guide,4: Union Cave (1F),Union Cave · D25R0101
+23,Poké Maniac,Larry,11,1,13,1,guide,4: Union Cave (1F),Union Cave · D25R0101
+138,Camper,Mickey,15,1,14,1,level,not in the walkthrough nor on a map,
+141,Camper,Mickey,15,1,14,1,level,not in the walkthrough nor on a map,
+180,Beauty,Mickey,15,1,14,1,level,not in the walkthrough nor on a map,
+207,Beauty,Mickey,15,1,14,1,level,not in the walkthrough nor on a map,
+340,Beauty,Mickey,15,1,14,1,level,not in the walkthrough nor on a map,
+341,Beauty,Mickey,15,1,14,1,level,not in the walkthrough nor on a map,
+342,Beauty,Mickey,15,1,14,1,level,not in the walkthrough nor on a map,
+343,Beauty,Mickey,15,1,14,1,level,not in the walkthrough nor on a map,
+344,Beauty,Mickey,15,1,14,1,level,not in the walkthrough nor on a map,
+345,Beauty,Mickey,15,1,14,1,level,not in the walkthrough nor on a map,
+347,Beauty,Mickey,15,1,14,1,level,not in the walkthrough nor on a map,
+61,Hiker,Anthony,11,1,15,1,guide,4: Route 33,Route 33 · R33
+88,Sage,Mickey,16,1,16,1,level,not in the walkthrough nor on a map,
+208,Beauty,Mickey,16,1,16,1,level,not in the walkthrough nor on a map,
+101,Team Rocket,Grunt,9,1,17,1,guide,5: Azalea Town,SLOWPOKE Well · D26R0102
+13,Team Rocket,Grunt,11,1,18,1,guide,5: Azalea Town,SLOWPOKE Well · D26R0102
+12,Team Rocket,Grunt,9,1,19,1,guide,5: Azalea Town,SLOWPOKE Well · D26R0102
+63,Team Rocket,Mickey,14,1,19,1,wikidex,next to 12 Grunt,
+229,Team Rocket,Mickey,15,1,19,1,level,rematch,
+486,Executive,Proton,12,1,20,1,guide,5: Azalea Town,
+68,Bug Catcher,Al,12,1,21,1,guide,5: Azalea Town,Azalea Town · T23GYM0102
+67,Bug Catcher,Benny,12,1,22,1,guide,5: Azalea Town,Azalea Town · T23GYM0102
+69,Bug Catcher,Josh,13,1,23,1,guide,5: Azalea Town,Azalea Town · T23GYM0102
+10,Twins,Amy \and Mimi,10,1,24,1,guide,5: Azalea Town,Azalea Town · T23GYM0102
+387,Twins,Amy \and Mimi,10,1,24,1,guide,5: Azalea Town,
+21,Leader,Bugsy,17,1,25,1,boss,Líder · Bugsy,
+1,Rival,Silver,18,2,0,1,guide,5: Azalea Town,
+266,Rival,Silver,18,2,0,1,guide,5: Azalea Town,
+269,Rival,Silver,18,2,0,1,guide,5: Azalea Town,
+62,Youngster,Samuel,10,2,1,2,guide,5: Route 34,Route 34 · R34
+533,Bug Catcher,Wayne,10,2,1,2,wikidex,next to 62 Samuel,
+409,Pokéfan,Brandon,13,2,2,2,guide,5: Route 34,Route 34 · R34
+65,Picnicker,Gina,12,2,3,2,guide,5: Route 34,Route 34 · R34
+64,Youngster,Ian,12,2,4,2,guide,5: Route 34,Route 34 · R34
+6,Policeman,Keith,17,2,5,2,guide,5: Route 34,Route 34 · R34
+66,Camper,Todd,14,2,6,2,guide,5: Route 34,Route 34 · R34
+273,Swimmer♂,Mickey,18,2,7,2,level,not in the walkthrough nor on a map,
+372,Swimmer♂,Mickey,18,2,7,2,level,not in the walkthrough nor on a map,
+375,Swimmer♂,Mickey,18,2,7,2,level,not in the walkthrough nor on a map,
+376,Swimmer♂,Mickey,18,2,7,2,level,not in the walkthrough nor on a map,
+392,Poké Maniac,Donald,11,2,8,2,guide,6: Goldenrod City (North of the three shops),Goldenrod Tunnel · D37R0102
+393,Super Nerd,Teru,11,2,9,2,guide,6: Goldenrod City (North of the three shops),Goldenrod Tunnel · D37R0102
+391,Poké Maniac,Issac,12,2,10,2,guide,6: Goldenrod City (South of the three shops),Goldenrod Tunnel · D37R0102
+233,Super Nerd,Eric,11,2,11,2,guide,6: Goldenrod City (South of the three shops),Goldenrod Tunnel · D37R0102
+77,Picnicker,Kim,15,2,12,3,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",Route 35 · R35
+75,Camper,Elliot,15,2,13,3,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",Route 35 · R35
+76,Picnicker,Brooke,16,2,14,3,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",Route 35 · R35
+74,Camper,Ivan,14,2,15,3,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",Route 35 · R35
+7,Juggler,Irwin,14,2,16,3,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",Route 35 · R35
+388,Firebreather,Walt,16,2,17,3,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",Route 35 · R35
+80,Policeman,Dirk,14,2,18,3,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",Route 35 · R35
+78,Bug Catcher,Arnie,15,2,19,3,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",Route 35 · R35
+72,Bird Keeper,Bryan,14,2,20,3,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",Route 35 · R35
+395,Psychic,Mark,16,2,21,1,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",Route 36 · R36
+24,School Kid,Alan,17,2,22,1,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",Route 36 · R36
+178,School Kid,Jack,15,2,23,3,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",National Park · D22R0101
+181,Pokéfan,William,16,2,24,3,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",National Park · D22R0101
+182,Pokéfan,Beverly,16,2,25,3,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",National Park · D22R0101
+184,Lass,Krise,17,2,26,3,access,"Route 35, National Park and the west of Route 36: open from the first visit to Goldenrod City",National Park · D22R0101
+5,Beauty,Victoria,16,2,27,2,guide,6: Goldenrod City,Goldenrod City · T25GYM0101
+70,Beauty,Samantha,16,2,28,2,guide,6: Goldenrod City,Goldenrod City · T25GYM0101
+22,Lass,Carrie,17,2,29,2,guide,6: Goldenrod City,Goldenrod City · T25GYM0101
+71,Lass,Cathy,15,2,30,2,guide,6: Goldenrod City,Goldenrod City · T25GYM0101
+30,Leader,Whitney,19,2,31,2,boss,Líder · Whitney,
+11,Kimono Girl,Mickey,20,3,0,3,level,not in the walkthrough nor on a map,
+19,Biker,Mickey,20,3,0,3,level,not in the walkthrough nor on a map,
+167,Swimmer♀,Mickey,20,3,0,3,level,not in the walkthrough nor on a map,
+171,Swimmer♂,Mickey,20,3,0,3,level,not in the walkthrough nor on a map,
+174,Biker,Mickey,20,3,0,3,level,not in the walkthrough nor on a map,
+292,Swimmer♀,Mickey,20,3,0,3,level,not in the walkthrough nor on a map,
+295,Swimmer♀,Mickey,20,3,0,3,level,not in the walkthrough nor on a map,
+338,Gentleman,Mickey,20,3,0,3,level,not in the walkthrough nor on a map,
+87,Sage,Mickey,22,3,1,3,level,not in the walkthrough nor on a map,
+221,Team Rocket,Mickey,22,3,1,3,level,rematch,
+81,Twins,Tori \and Til,16,3,2,3,guide,7: Route 37,Route 37 · R37
+385,Twins,Dara \and Dia,16,3,2,3,guide,7: Route 37,
+679,Beauty,Callie,16,3,3,3,guide,7: Route 37,Route 37 · R37
+680,Beauty,Kassandra,16,3,4,3,guide,7: Route 37,Route 37 · R37
+386,Psychic,Greg,17,3,5,3,guide,7: Route 37,Route 37 · R37
+601,Team Rocket,Grunt,12,3,6,3,guide,8: Ecruteak City,
+282,Firebreather,Ned,17,3,7,3,guide,8: Ecruteak City,Burned Tower · D18R0101
+281,Firebreather,Richard,18,3,8,3,guide,8: Ecruteak City,Burned Tower · D18R0101
+263,Rival,Silver,22,3,9,3,guide,8: Ecruteak City,
+267,Rival,Silver,22,3,9,3,guide,8: Ecruteak City,
+270,Rival,Silver,22,3,9,3,guide,8: Ecruteak City,
+410,Sailor,Harry,20,3,10,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Route 38 · R38
+534,Beauty,Kimberly,19,3,10,4,wikidex,next to 410 Harry,
+400,Lass,Dana,19,3,11,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Route 38 · R38
+82,Bird Keeper,Toby,18,3,12,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Route 38 · R38
+397,School Kid,Chad,20,3,13,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Route 38 · R38
+398,Beauty,Valerie,18,3,14,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Route 38 · R38
+389,Psychic,Nelson,20,3,15,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Route 39 · R39
+39,Sailor,Eugene,19,3,16,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Route 39 · R39
+535,Pokéfan,Marigold,16,3,16,4,wikidex,next to 39 Eugene,
+44,Pokéfan,Derek,18,3,17,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Route 39 · R39
+45,Pokéfan,Ruth,17,3,18,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Route 39 · R39
+728,Beauty,Charlotte,16,3,19,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",
+401,Gentleman,Alfred,22,3,20,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Lighthouse · D27R0102
+211,Sailor,Huey,20,3,21,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Lighthouse · D27R0102
+73,Bird Keeper,Theo,19,3,22,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Lighthouse · D27R0104
+213,Sailor,Kent,20,3,23,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Lighthouse · D27R0104
+217,Bird Keeper,Denis,20,3,24,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Lighthouse · D27R0104
+37,Gentleman,Preston,18,3,25,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Lighthouse · D27R0105
+215,Lass,Connie,21,3,26,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Lighthouse · D27R0105
+442,Lass,Mickey,21,3,26,4,wikidex,next to 215 Connie,
+443,Lass,Mickey,21,3,26,4,wikidex,next to 215 Connie,
+212,Sailor,Terrell,20,3,27,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Lighthouse · D27R0106
+214,Sailor,Roberto,18,3,28,4,access,"Routes 38 and 39, Olivine City and its lighthouse: open from Ecruteak City, without the Fog Badge",Lighthouse · D27R0106
+494,Medium,Georgina,16,3,29,1,guide,8: Ecruteak City,Ecruteak City · T27GYM0101
+89,Medium,Grace,20,3,30,3,guide,8: Ecruteak City,Ecruteak City · T27GYM0101
+493,Medium,Edith,22,3,31,3,guide,8: Ecruteak City,Ecruteak City · T27GYM0101
+46,Medium,Martha,20,3,32,3,guide,8: Ecruteak City,Ecruteak City · T27GYM0101
+175,Medium,Bethany,25,3,33,3,level,not in the walkthrough nor on a map,
+176,Medium,Margaret,25,3,33,3,level,not in the walkthrough nor on a map,
+177,Medium,Ethel,25,3,33,3,level,not in the walkthrough nor on a map,
+31,Leader,Morty,25,3,34,3,boss,Líder · Morty,
+120,Ace Trainer,Irene,24,4,0,3,access,Route 34 by sea: Surf and the Fog Badge,
+204,Hiker,Leonard,25,4,0,3,access,lower floors of Union Cave and Ruins of Alph: Surf and the Fog Badge,Union Cave · D25R0102
+203,Hiker,Phillip,25,4,1,3,access,lower floors of Union Cave and Ruins of Alph: Surf and the Fog Badge,Union Cave · D25R0102
+417,Ace Trainer,Jenn,26,4,1,4,access,Route 34 by sea: Surf and the Fog Badge,
+118,Ace Trainer,Kate,28,4,2,4,access,Route 34 by sea: Surf and the Fog Badge,
+201,Poké Maniac,Andrew,24,4,2,3,access,lower floors of Union Cave and Ruins of Alph: Surf and the Fog Badge,Union Cave · D25R0102
+202,Poké Maniac,Calvin,26,4,3,4,access,lower floors of Union Cave and Ruins of Alph: Surf and the Fog Badge,Union Cave · D25R0102
+205,Ace Trainer,Nick,26,4,4,4,access,lower floors of Union Cave and Ruins of Alph: Surf and the Fog Badge,Union Cave · D25R0103
+206,Ace Trainer,Gwen,26,4,5,4,access,lower floors of Union Cave and Ruins of Alph: Surf and the Fog Badge,Union Cave · D25R0103
+363,Ace Trainer,Emma,28,4,6,4,access,lower floors of Union Cave and Ruins of Alph: Surf and the Fog Badge,Union Cave · D25R0103
+42,Psychic,Nathan,26,4,7,4,access,lower floors of Union Cave and Ruins of Alph: Surf and the Fog Badge,Ruins of Alph · D24R0101
+16,Swimmer♂,Simon,20,4,8,4,guide,9: Route 40 (Requires Surf),Route 40 · W40
+9,Swimmer♀,Elaine,21,4,9,4,guide,9: Route 40 (Requires Surf),Route 40 · W40
+85,Swimmer♀,Paula,19,4,10,4,guide,9: Route 40 (Requires Surf),Route 40 · W40
+430,School Kid,Jack,29,4,11,4,level,rematch,
+461,Bug Catcher,Wade,29,4,11,4,level,rematch,
+86,Swimmer♂,Randall,20,4,12,4,guide,9: Route 40 (Requires Surf),Route 40 · W40
+95,Swimmer♂,Charlie,21,4,13,4,guide,9: Route 41 (North of the islands),Route 41 · W41
+96,Swimmer♂,George,19,4,14,4,guide,9: Route 41 (North of the islands),Route 41 · W41
+91,Swimmer♀,Susie,22,4,15,3,guide,9: Route 41 (North of the islands),Route 41 · W41
+90,Swimmer♀,Kaylee,20,4,16,4,guide,9: Route 41 (Center of the islands),Route 41 · W41
+99,Swimmer♂,Matthew,23,4,17,4,guide,9: Route 41 (Center of the islands),Route 41 · W41
+94,Swimmer♀,Wendy,21,4,18,4,guide,9: Route 41 (Center of the islands),Route 41 · W41
+97,Swimmer♂,Berke,23,4,19,4,guide,9: Route 41 (Center of the islands),Route 41 · W41
+93,Swimmer♀,Kara,20,4,20,4,guide,9: Route 41 (Center of the islands),Route 41 · W41
+226,Team Rocket,Mickey,30,4,21,4,level,rematch,
+262,Team Rocket,Mickey,30,4,21,4,level,rematch,
+434,School Kid,Chad,30,4,21,4,level,rematch,
+438,Pokéfan,Derek,30,4,21,4,level,rematch,
+98,Swimmer♂,Ronald,20,4,22,4,guide,9: Route 41 (South of the islands),Route 41 · W41
+92,Swimmer♀,Denise,22,4,23,4,guide,9: Route 41 (South of the islands),Route 41 · W41
+109,Ace Trainer,Alton,24,4,24,4,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",Lake of Rage · T29
+123,Fisherman,Tully,19,4,24,4,access,Route 42 and Mt. Mortar: Surf and the Fog Badge,Route 42 · R42
+126,Fisherman,Andre,27,4,24,4,access,Lake of Rage: Surf and the Fog Badge,Lake of Rage · T29
+403,Camper,Spencer,20,4,24,5,access,"Route 43, from Mahogany Town (Surf and the Fog Badge)",Route 43 · R43
+731,Hiker,Devin,19,4,24,4,access,Route 47 opens when the medicine reaches the lighthouse; it only needs the trip to Cianwood City,Route 47 · R47
+127,Fisherman,Raymond,22,4,25,4,access,Lake of Rage: Surf and the Fog Badge,Lake of Rage · T29
+129,Poké Maniac,Shane,17,4,25,4,access,Route 42 and Mt. Mortar: Surf and the Fog Badge,Route 42 · R42
+216,Team Rocket,Grunt,16,4,25,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",Team Rocket HQ · D35R0102
+402,Picnicker,Tiffany,21,4,25,5,access,"Route 43, from Mahogany Town (Surf and the Fog Badge)",Route 43 · R43
+732,Camper,Grant,21,4,25,4,access,Route 47 opens when the medicine reaches the lighthouse; it only needs the trip to Cianwood City,Route 47 · R47
+40,Super Nerd,Mickey,20,4,26,3,level,rematch,
+116,Ace Trainer,Lois,25,4,26,4,access,Lake of Rage: Surf and the Fog Badge,Lake of Rage · T29
+131,Poké Maniac,Brent,24,4,26,5,access,"Route 43, from Mahogany Town (Surf and the Fog Badge)",Route 43 · R43
+134,Hiker,Benjamin,17,4,26,4,access,Route 42 and Mt. Mortar: Surf and the Fog Badge,Route 42 · R42
+470,Scientist,Gregg,20,4,26,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",Team Rocket HQ · D35R0102
+475,Super Nerd,Mickey,20,4,26,5,wikidex,next to 470 Gregg,
+476,Super Nerd,Mickey,27,4,26,4,level,rematch,
+477,Super Nerd,Mickey,30,4,26,4,level,rematch,
+730,Double Team,Thom \and Kae,25,4,26,4,access,Route 47 opens when the medicine reaches the lighthouse; it only needs the trip to Cianwood City,Route 47 · R47
+130,Poké Maniac,Beckett,20,4,27,5,access,"Route 43, from Mahogany Town (Surf and the Fog Badge)",Route 43 · R43
+220,Team Rocket,Grunt,18,4,27,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",Team Rocket HQ · D35R0103
+537,Poké Maniac,Harrison,17,4,27,4,access,Route 42 and Mt. Mortar: Surf and the Fog Badge,Mt. Mortar · D38R0102
+729,Young Couple,Duff \and Eda,22,4,27,3,access,Route 47 opens when the medicine reaches the lighthouse; it only needs the trip to Cianwood City,Route 47 · R47
+132,Poké Maniac,Ron,20,4,28,5,access,"Route 43, from Mahogany Town (Surf and the Fog Badge)",Route 43 · R43
+218,Team Rocket,Grunt,18,4,28,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",Team Rocket HQ · D35R0103
+539,Super Nerd,Markus,19,4,28,4,access,Route 42 and Mt. Mortar: Surf and the Fog Badge,Mt. Mortar · D38R0102
+122,Fisherman,Marvin,20,4,29,5,access,"Route 43, from Mahogany Town (Surf and the Fog Badge)",Route 43 · R43
+219,Team Rocket,Grunt,17,4,29,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",Team Rocket HQ · D35R0103
+468,Scientist,Ross,22,4,30,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",Team Rocket HQ · D35R0104
+473,Super Nerd,Mickey,22,4,30,5,wikidex,next to 468 Ross,
+404,Team Rocket,Grunt,18,4,31,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",Team Rocket HQ · D35R0104
+469,Scientist,Mitch,24,4,32,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",Team Rocket HQ · D35R0104
+474,Super Nerd,Mickey,24,4,32,5,wikidex,next to 469 Mitch,
+222,Team Rocket,Grunt,19,4,33,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",Team Rocket HQ · D35R0104
+223,Team Rocket,Grunt,19,4,34,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",
+224,Team Rocket,Grunt,18,4,35,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",
+488,Executive,Petrel,24,4,36,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",
+675,[PK][MN] Trainer,Lance,40,4,36,7,access,partner in the hideout,
+479,Executive,Ariana,27,4,37,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",
+499,Team Rocket,Grunt,20,4,38,5,access,"Team Rocket's hideout of Mahogany Town: it opens after the red Gyarados, without more Badges",
+156,Black Belt,Yoshi,27,4,39,4,guide,10: Cianwood City (West side),Cianwood City · T24GYM0101
+251,Black Belt,Nob,25,4,40,4,guide,10: Cianwood City (West side),Cianwood City · T24GYM0101
+157,Black Belt,Lao,27,4,41,4,guide,10: Cianwood City (East side),Cianwood City · T24GYM0101
+159,Black Belt,Lung,25,4,42,4,guide,10: Cianwood City (East side),Cianwood City · T24GYM0101
+274,Camper,Todd,31,4,43,4,level,rematch,
+436,Pokéfan,Beverly,31,4,43,4,level,rematch,
+613,Lass,Krise,31,4,43,4,level,rematch,
+34,Leader,Chuck,31,4,44,4,boss,Líder · Chuck,
+498,Mystery Man,Eusine,27,5,0,4,guide,10: Cianwood City,
+142,Picnicker,Gina,32,5,1,5,level,rematch,
+432,School Kid,Alan,32,5,1,5,level,rematch,
+464,Lass,Dana,32,5,1,4,level,rematch,
+519,Picnicker,Mickey,32,5,1,5,level,not in the walkthrough nor on a map,
+542,Sage,Mickey,32,5,1,5,level,not in the walkthrough nor on a map,
+543,Sage,Mickey,32,5,1,5,level,not in the walkthrough nor on a map,
+544,Sage,Mickey,32,5,1,5,level,not in the walkthrough nor on a map,
+619,Firebreather,Walt,32,5,1,5,level,rematch,
+100,Hiker,Anthony,33,5,2,5,level,rematch,
+194,Team Rocket,Mickey,33,5,2,5,level,rematch,
+323,Fisherman,Tully,33,5,2,4,level,rematch,
+616,Youngster,Ian,33,5,2,5,level,rematch,
+165,Swimmer♀,Mickey,28,5,3,5,wikidex,next to 480 Diana,
+169,Swimmer♂,Mickey,27,5,3,4,level,rematch,
+170,Swimmer♂,Mickey,25,5,3,5,wikidex,next to 480 Diana,
+480,Skier,Diana,29,5,3,5,guide,11: Mahogany Town (Second room),Mahogany Town · T28GYM0102
+483,Boarder,Patton,27,5,4,5,guide,11: Mahogany Town (Second room),Mahogany Town · T28GYM0102
+168,Swimmer♂,Mickey,26,5,5,5,wikidex,next to 482 Deandre,
+482,Boarder,Deandre,26,5,5,5,guide,11: Mahogany Town (Third room),Mahogany Town · T28GYM0101
+166,Swimmer♀,Mickey,29,5,6,5,wikidex,next to 481 Jill,
+481,Skier,Jill,29,5,6,5,guide,11: Mahogany Town (Third room),Mahogany Town · T28GYM0101
+484,Boarder,Gerardo,26,5,7,5,guide,11: Mahogany Town (Third room),Mahogany Town · T28GYM0101
+158,Black Belt,Kiyo,34,5,8,5,level,not in the walkthrough nor on a map,
+172,Poké Maniac,Brent,34,5,8,5,level,rematch,
+279,Youngster,Joey,34,5,8,5,level,rematch,
+454,Juggler,Irwin,34,5,8,5,level,rematch,
+466,Picnicker,Tiffany,34,5,8,5,level,rematch,
+532,Bug Catcher,Mickey,34,5,8,5,level,not in the walkthrough nor on a map,
+32,Leader,Pryce,34,5,9,5,boss,Líder · Pryce,
+506,School Kid,Mickey,35,6,0,6,level,not in the walkthrough nor on a map,
+33,Leader,Jasmine,35,6,1,6,boss,Líder · Jasmine,
+185,Team Rocket,Grunt,24,7,0,3,guide,12: Goldenrod City,
+198,Team Rocket,Grunt,26,7,1,4,guide,12: Goldenrod City,Radio Tower · D23R0102
+187,Team Rocket,Grunt,23,7,2,3,guide,12: Goldenrod City,Radio Tower · D23R0102
+188,Team Rocket,Grunt,26,7,3,4,guide,12: Goldenrod City,Radio Tower · D23R0102
+186,Team Rocket,Grunt,25,7,4,3,guide,12: Goldenrod City,Radio Tower · D23R0102
+189,Team Rocket,Grunt,23,7,5,3,guide,12: Goldenrod City,Radio Tower · D23R0103
+471,Scientist,Garett,27,7,6,4,guide,12: Goldenrod City,Radio Tower · D23R0103
+190,Team Rocket,Grunt,26,7,7,4,guide,12: Goldenrod City,Radio Tower · D23R0103
+192,Team Rocket,Grunt,24,7,8,3,guide,12: Goldenrod City,Radio Tower · D23R0104
+472,Scientist,Trenton,30,7,9,4,guide,12: Goldenrod City,Radio Tower · D23R0104
+225,Team Rocket,Mickey,36,7,10,7,level,rematch,
+275,Camper,Todd,36,7,10,7,level,rematch,
+360,Bug Catcher,Arnie,36,7,10,7,level,rematch,
+433,School Kid,Alan,36,7,10,7,level,rematch,
+440,Sailor,Huey,36,7,10,7,level,rematch,
+524,Hiker,Mickey,36,7,10,7,level,not in the walkthrough nor on a map,
+526,Camper,Mickey,36,7,10,7,level,not in the walkthrough nor on a map,
+529,Lass,Mickey,36,7,10,7,level,rematch,
+672,Gentleman,Alfred,36,7,10,7,level,rematch,
+200,Team Rocket,Grunt,24,7,11,3,guide,12: Goldenrod City,
+487,Executive,Petrel,32,7,12,5,guide,12: Goldenrod City,
+416,Twins,Jo \and Zoe,37,7,13,7,level,not in the walkthrough nor on a map,
+439,Pokéfan,Derek,37,7,13,7,level,rematch,
+504,School Kid,Mickey,37,7,13,7,level,not in the walkthrough nor on a map,
+511,Youngster,Mickey,37,7,13,7,level,not in the walkthrough nor on a map,
+620,Firebreather,Walt,37,7,13,7,level,rematch,
+195,Team Rocket,Grunt,27,7,14,4,guide,12: Goldenrod City (North side),Goldenrod City · D37R0104
+193,Team Rocket,Grunt,25,7,15,3,guide,12: Goldenrod City (North side),Goldenrod City · D37R0104
+228,Team Rocket,Grunt,24,7,16,3,guide,12: Goldenrod City (North side),Goldenrod City · D37R0104
+14,Burglar,Duncan,25,7,17,3,guide,12: Goldenrod City (In the maze),Goldenrod City · D37R0104
+283,Burglar,Orson,26,7,18,4,guide,12: Goldenrod City (In the maze),Goldenrod City · D37R0104
+199,Team Rocket,Grunt,25,7,19,3,guide,12: Goldenrod City (South side),Goldenrod City · D37R0104
+196,Team Rocket,Grunt,24,7,20,3,guide,12: Goldenrod City,Goldenrod City · D37R0105
+197,Team Rocket,Grunt,26,7,21,4,guide,12: Goldenrod City,Goldenrod City · D37R0105
+227,Team Rocket,Grunt,25,7,22,3,guide,12: Goldenrod City,Goldenrod City · D37R0105
+271,Rival,Silver,32,7,23,5,guide,12: Goldenrod City,
+288,Rival,Silver,34,7,23,5,guide,12: Goldenrod City,
+289,Rival,Silver,34,7,23,5,guide,12: Goldenrod City,
+276,Picnicker,Liz,38,7,24,7,level,rematch,
+324,Fisherman,Tully,38,7,24,7,level,rematch,
+431,School Kid,Jack,38,7,24,7,level,rematch,
+465,Lass,Dana,38,7,24,7,level,rematch,
+508,School Kid,Mickey,38,7,24,7,level,not in the walkthrough nor on a map,
+521,Picnicker,Mickey,38,7,24,7,level,not in the walkthrough nor on a map,
+531,Twins,Mickey,38,7,24,7,level,not in the walkthrough nor on a map,
+614,Lass,Krise,38,7,24,7,level,rematch,
+191,Team Rocket,Grunt,26,7,25,4,guide,12: Goldenrod City (Requires Card Key),Radio Tower · D23R0103
+706,Executive,Proton,33,7,26,5,guide,12: Goldenrod City,Radio Tower · D23R0104
+478,Executive,Ariana,32,7,27,5,guide,12: Goldenrod City,Radio Tower · D23R0105
+485,Executive,Archer,38,7,28,7,guide,12: Goldenrod City,
+435,School Kid,Chad,39,7,29,7,level,rematch,
+516,Fisherman,Mickey,39,7,29,7,level,not in the walkthrough nor on a map,
+405,Psychic,Phil,29,7,30,6,guide,12: Route 44,Route 44 · R44
+125,Fisherman,Edgar,28,7,31,6,guide,12: Route 44,Route 44 · R44
+408,Ace Trainer,Cybil,29,7,32,6,guide,12: Route 44,Route 44 · R44
+407,Ace Trainer,Allen,29,7,33,6,guide,12: Route 44,Route 44 · R44
+406,Poké Maniac,Zach,30,7,34,6,guide,12: Route 44,Route 44 · R44
+124,Fisherman,Wilton,28,7,35,6,guide,12: Route 44,Route 44 · R44
+137,Bird Keeper,Vance,28,7,36,6,guide,12: Route 44,Route 44 · R44
+325,Fisherman,Wilton,36,7,36,6,wikidex,next to 137 Vance,
+447,Bird Keeper,Vance,33,7,36,6,wikidex,next to 137 Vance,
+155,Hiker,Anthony,40,7,37,7,level,rematch,
+210,Beauty,Caroline,40,7,37,7,level,not in the walkthrough nor on a map,
+277,Picnicker,Liz,40,7,37,7,level,rematch,
+280,Youngster,Joey,40,7,37,7,level,rematch,
+460,Bug Catcher,Wade,40,7,37,7,level,rematch,
+462,Fisherman,Ralph,40,7,37,7,level,rematch,
+514,Bug Catcher,Mickey,40,7,37,7,level,not in the walkthrough nor on a map,
+617,Youngster,Ian,40,7,37,7,level,rematch,
+143,Hiker,Erik,27,7,38,8,access,Route 45 starts at Blackthorn City; Route 46 is reached through it,Route 45 · R45
+108,Ace Trainer,Ryan,27,7,39,8,access,Route 45 starts at Blackthorn City; Route 46 is reached through it,Route 45 · R45
+121,Ace Trainer,Kelly,27,7,40,8,access,Route 45 starts at Blackthorn City; Route 46 is reached through it,Route 45 · R45
+145,Hiker,Parry,30,7,41,8,access,Route 45 starts at Blackthorn City; Route 46 is reached through it,Route 45 · R45
+451,Hiker,Parry,38,7,41,8,wikidex,next to 145 Parry,
+452,Hiker,Parry,41,7,41,8,wikidex,next to 145 Parry,
+17,Black Belt,Kenji,28,7,42,8,access,Route 45 starts at Blackthorn City; Route 46 is reached through it,Route 45 · R45
+250,Black Belt,Kenji,32,7,42,5,level,rematch,
+146,Hiker,Timothy,27,7,43,8,access,Route 45 starts at Blackthorn City; Route 46 is reached through it,Route 45 · R45
+144,Hiker,Michael,25,7,44,8,access,Route 45 starts at Blackthorn City; Route 46 is reached through it,Route 45 · R45
+536,Camper,Bertrand,30,7,44,8,wikidex,next to 144 Michael,
+147,Camper,Ted,17,7,45,1,access,Route 45 starts at Blackthorn City; Route 46 is reached through it,Route 46 · R46
+151,Picnicker,Erin,17,7,46,1,access,Route 45 starts at Blackthorn City; Route 46 is reached through it,Route 46 · R46
+154,Hiker,Bailey,13,7,47,0,access,Route 45 starts at Blackthorn City; Route 46 is reached through it,Route 46 · R46
+110,Ace Trainer,Paulo,35,7,48,6,guide,13: Blackthorn City (First platform),Blackthorn City · T30GYM0101
+117,Ace Trainer,Lola,37,7,49,6,guide,13: Blackthorn City (First platform),Blackthorn City · T30GYM0101
+112,Ace Trainer,Cody,37,7,50,6,guide,13: Blackthorn City (Second platform),Blackthorn City · T30GYM0101
+119,Ace Trainer,Fran,38,7,51,7,guide,13: Blackthorn City (Second platform),Blackthorn City · T30GYM0101
+448,Bird Keeper,Vance,42,7,51,7,wikidex,next to 119 Fran,
+450,Fisherman,Wilton,40,7,51,7,wikidex,next to 119 Fran,
+111,Ace Trainer,Mike,38,7,52,7,guide,13: Blackthorn City (Second platform),Blackthorn City · T30GYM0101
+243,Swimmer♀,Katie,41,7,53,7,level,not in the walkthrough nor on a map,
+278,Black Belt,Kenji,41,7,53,7,level,rematch,
+335,Picnicker,Erin,41,7,53,7,level,rematch,
+441,Sailor,Huey,41,7,53,7,level,rematch,
+467,Picnicker,Tiffany,41,7,53,7,level,rematch,
+35,Leader,Clair,41,7,54,7,boss,Líder · Clair,
+538,Super Nerd,Hugh,39,8,0,7,access,"Mt. Mortar, behind a waterfall: Waterfall and the Rising Badge",Mt. Mortar · D38R0103
+500,Ace Trainer,Kobe,37,8,1,6,guide,13: Blackthorn City,Dragon’s Den · D44R0102
+501,Ace Trainer,Piper,35,8,2,8,guide,13: Blackthorn City,Dragon’s Den · D44R0102
+502,Twins,Clea \and Gil,35,8,3,8,guide,13: Blackthorn City,Dragon’s Den · D44R0102
+162,Kimono Girl,Zuki,38,8,4,7,guide,14: Ecruteak City,
+160,Kimono Girl,Naoko,38,8,5,7,guide,14: Ecruteak City,
+164,Kimono Girl,Miki,38,8,6,7,guide,14: Ecruteak City,
+161,Kimono Girl,Sayo,38,8,7,7,guide,14: Ecruteak City,
+163,Kimono Girl,Kuni,38,8,8,7,guide,14: Ecruteak City,
+115,Ace Trainer,Megan,32,8,9,8,guide,15: Route 27,Route 27 · R27
+103,Ace Trainer,Blake,33,8,10,8,guide,15: Route 27,Route 27 · R27
+414,Bird Keeper,Jose,40,8,11,8,guide,15: Route 27,Route 27 · R27
+104,Ace Trainer,Brian,35,8,12,8,guide,15: Route 27,Route 27 · R27
+412,Psychic,Eli,34,8,13,8,guide,15: Route 27,Route 27 · R27
+114,Ace Trainer,Reena,36,8,14,8,guide,15: Route 27,Route 27 · R27
+444,Ace Trainer,Reena,38,8,14,8,wikidex,next to 114 Reena,
+413,Fisherman,Scott,34,8,15,8,guide,15: Route 26,Route 26 · R26
+411,Psychic,Vernon,36,8,16,8,guide,15: Route 26,Route 26 · R26
+36,Ace Trainer,Joyce,36,8,17,8,guide,15: Route 26,Route 26 · R26
+102,Ace Trainer,Gaven,32,8,18,8,guide,15: Route 26,Route 26 · R26
+28,Ace Trainer,Jake,35,8,19,8,guide,15: Route 26,Route 26 · R26
+113,Ace Trainer,Jamie,36,8,20,8,guide,15: Route 26,Route 26 · R26
+456,Ace Trainer,Gaven,34,8,20,8,wikidex,next to 113 Jamie,
+457,Ace Trainer,Gaven,39,8,20,8,wikidex,next to 113 Jamie,
+458,Ace Trainer,Jamie,38,8,20,8,wikidex,next to 113 Jamie,
+459,Ace Trainer,Jamie,42,8,20,8,wikidex,next to 113 Jamie,
+264,Rival,Silver,40,8,21,8,guide,15: Victory Road,
+268,Rival,Silver,40,8,21,8,guide,15: Victory Road,
+272,Rival,Silver,40,8,21,8,guide,15: Victory Road,
+304,Camper,Mickey,42,8,22,8,level,not in the walkthrough nor on a map,
+305,Camper,Mickey,42,8,22,8,level,not in the walkthrough nor on a map,
+306,Camper,Mickey,42,8,22,8,level,not in the walkthrough nor on a map,
+307,Camper,Mickey,42,8,22,8,level,not in the walkthrough nor on a map,
+455,Juggler,Irwin,42,8,22,8,level,rematch,
+673,Gentleman,Alfred,42,8,22,8,level,rematch,
+245,Elite Four,Will,42,8,23,8,boss,Alto Mando · Bruno / Karen / Koga / Will,
+246,Elite Four,Karen,47,8,23,8,boss,Alto Mando · Bruno / Karen / Koga / Will,
+247,Elite Four,Koga,44,8,23,8,boss,Alto Mando · Bruno / Karen / Koga / Will,
+418,Elite Four,Bruno,46,8,23,8,boss,Alto Mando · Bruno / Karen / Koga / Will,
+173,Poké Maniac,Brent,43,9,0,10,level,rematch,
+437,Pokéfan,Beverly,43,9,0,10,level,rematch,
+449,Bug Catcher,Arnie,43,9,0,10,level,rematch,
+303,Bird Keeper,Jose,44,9,1,8,level,rematch,
+334,Picnicker,Gina,44,9,1,10,level,rematch,
+541,Pokéfan,Andy,44,9,1,10,level,not in the walkthrough nor on a map,
+463,Fisherman,Ralph,45,9,2,10,level,rematch,
+540,Pokéfan,Rex,45,9,2,10,level,not in the walkthrough nor on a map,
+610,Pokéfan,Derek,47,9,3,10,level,rematch,
+453,Picnicker,Erin,48,9,4,10,level,rematch,
+244,Champion,Lance,50,9,5,9,boss,Final · Lance,
+41,Guitarist,Clyde,42,10,0,8,map,S.S. Aqua · P01R0305,S.S. Aqua · P01R0305
+79,Bug Catcher,Ken,40,10,0,8,map,S.S. Aqua · P01R0305,S.S. Aqua · P01R0305
+209,Beauty,Cassie,42,10,0,8,map,S.S. Aqua · P01R0305,S.S. Aqua · P01R0305
+399,Firebreather,Lyle,39,10,0,8,guide,17: S.S. Aqua,S.S. Aqua · P01R0305
+238,Sailor,Stanly,41,10,1,8,guide,17: S.S. Aqua,
+424,Pokéfan,Colin,40,10,2,8,guide,17: S.S. Aqua,S.S. Aqua · P01R0306
+352,Pokéfan,Georgia,36,10,3,7,map,S.S. Aqua · P01R0306,S.S. Aqua · P01R0306
+367,Super Nerd,Shawn,41,10,3,8,map,S.S. Aqua · P01R0306,S.S. Aqua · P01R0306
+422,Psychic,Rodney,41,10,3,8,map,S.S. Aqua · P01R0306,S.S. Aqua · P01R0306
+423,Pokéfan,Jeremy,36,10,3,8,map,S.S. Aqua · P01R0306,S.S. Aqua · P01R0306
+425,Twins,Meg \and Peg,39,10,3,8,guide,17: S.S. Aqua,S.S. Aqua · P01R0306
+426,Twins,Meg \and Peg,39,10,3,8,guide,17: S.S. Aqua,
+133,Poké Maniac,Morgan,39,10,4,8,map,S.S. Aqua · P01R0304,S.S. Aqua · P01R0304
+231,Gentleman,Edward,41,10,4,8,map,S.S. Aqua · P01R0303,S.S. Aqua · P01R0303
+235,Hiker,Noland,42,10,4,8,guide,17: S.S. Aqua,S.S. Aqua · P01R0304
+236,Ace Trainer,Shaye,43,10,4,8,map,S.S. Aqua · P01R0304,S.S. Aqua · P01R0304
+237,Ace Trainer,Carol,43,10,4,8,map,S.S. Aqua · P01R0304,S.S. Aqua · P01R0304
+284,Burglar,Corey,38,10,4,8,map,S.S. Aqua · P01R0303,S.S. Aqua · P01R0303
+242,Juggler,Fritz,37,10,5,8,guide,17: S.S. Aqua,S.S. Aqua · P01R0307
+128,Fisherman,Jonah,37,10,6,8,map,S.S. Aqua · P01R0307,S.S. Aqua · P01R0307
+239,Sailor,Jeff,40,10,6,8,guide,17: S.S. Aqua,S.S. Aqua · P01R0307
+240,Sailor,Garrett,42,10,6,8,map,S.S. Aqua · P01R0307,S.S. Aqua · P01R0307
+241,Sailor,Kenneth,36,10,6,8,map,S.S. Aqua · P01R0307,S.S. Aqua · P01R0307
+339,Black Belt,Wai,42,10,6,8,map,S.S. Aqua · P01R0307,S.S. Aqua · P01R0307
+427,Teacher,Shirley,43,10,6,8,map,S.S. Aqua · P01R0307,S.S. Aqua · P01R0307
+428,School Kid,Nate,40,10,6,8,map,S.S. Aqua · P01R0307,S.S. Aqua · P01R0307
+429,School Kid,Ricky,40,10,6,8,map,S.S. Aqua · P01R0307,S.S. Aqua · P01R0307
+139,Picnicker,Debra,41,10,7,8,guide,17: S.S. Aqua,S.S. Aqua · P01R0307
+396,Juggler,Horton,43,10,8,8,guide,17: Vermilion City,Vermilion City · T06GYM0101
+232,Guitarist,Vincent,45,10,9,9,guide,17: Vermilion City,Vermilion City · T06GYM0101
+445,Ace Trainer,Reena,47,10,9,9,wikidex,next to 232 Vincent,
+446,Bird Keeper,Jose,45,10,9,9,wikidex,next to 232 Vincent,
+700,Rocket Boss,Giovanni,46,10,9,9,wikidex,next to 232 Vincent,
+337,Gentleman,Gregory,46,10,10,9,guide,17: Vermilion City,Vermilion City · T06GYM0101
+255,Leader,Lt. Surge,53,10,11,10,guide,17: Vermilion City,
+598,Twins,Day \and Dani,41,10,12,8,guide,18: Route 6,Route 6 · R06
+599,Camper,Virgil,43,10,13,8,guide,18: Route 6,Route 6 · R06
+600,Picnicker,Selina,42,10,14,8,guide,18: Route 6,Route 6 · R06
+368,Medium,Rebecca,45,10,15,9,guide,18: Saffron City (Southeast room),Saffron City · T11GYM0101
+415,Psychic,Jared,45,10,16,9,guide,18: Saffron City (Northeast room),Saffron City · T11GYM0101
+369,Medium,Darcy,46,10,17,9,guide,18: Saffron City (Northwest room),Saffron City · T11GYM0101
+230,Psychic,Franklin,47,10,18,9,guide,18: Saffron City (Southwest room),Saffron City · T11GYM0101
+258,Leader,Sabrina,55,10,19,10,guide,18: Saffron City,
+309,Biker,Dwayne,41,10,20,7,guide,19: Route 8 (West to East),Route 8 · R08
+310,Biker,Harris,45,10,21,10,guide,19: Route 8 (West to East),Route 8 · R08
+311,Biker,Zeke,43,10,22,10,guide,19: Route 8 (West to East),Route 8 · R08
+364,Super Nerd,Sam,44,10,23,10,guide,19: Route 8 (West to East),Route 8 · R08
+553,Young Couple,Moe \and Lulu,43,10,24,10,guide,19: Route 8 (West to East),Route 8 · R08
+365,Super Nerd,Tyrone,40,10,25,7,guide,19: Route 8 (West to East),Route 8 · R08
+554,Gentleman,Milton,45,10,26,10,guide,19: Route 8 (West to East),Route 8 · R08
+348,Pokéfan,Robert,43,10,27,10,guide,19: Route 10 (South) (Southern segment),Route 10 · R10R0101
+359,Hiker,Jim,45,10,28,10,guide,19: Route 10 (South) (Southern segment),Route 10 · R10R0101
+333,Picnicker,Edna,45,10,29,9,guide,19: Route 9,Route 9 · R09
+150,Camper,Sid,43,10,30,8,guide,19: Route 9,Route 9 · R09
+149,Camper,Dean,44,10,31,8,guide,19: Route 9,Route 9 · R09
+234,Hiker,Eoin,42,10,32,8,guide,19: Route 9,Route 9 · R09
+332,Picnicker,Heidi,43,10,33,8,guide,19: Route 9,Route 9 · R09
+357,Hiker,Clarke,45,10,34,9,guide,19: Route 9,Route 9 · R09
+353,Team Rocket,Grunt,39,10,35,8,guide,20: Route 24,
+329,School Kid,Dudley,45,10,36,9,guide,20: Route 25,Route 25 · R25
+419,Lass,Ellen,44,10,37,8,guide,20: Route 25,Route 25 · R25
+330,School Kid,Joe,44,10,38,8,guide,20: Route 25,Route 25 · R25
+148,Camper,Lloyd,46,10,39,9,guide,20: Route 25,Route 25 · R25
+354,Lass,Laura,41,10,40,8,guide,20: Route 25,Route 25 · R25
+355,Lass,Shannon,42,10,41,8,guide,20: Route 25,Route 25 · R25
+366,Super Nerd,Pat,47,10,42,9,guide,20: Route 25,Route 25 · R25
+361,Ace Trainer,Kevin,48,10,43,9,guide,20: Route 25,
+377,Swimmer♂,Parker,43,10,44,8,guide,20: Cerulean City,
+676,Sailor,Parker,43,10,44,8,guide,20: Cerulean City,Cerulean City · T04GYM0101
+677,Sailor,Eddie,48,10,45,9,guide,20: Cerulean City,Cerulean City · T04GYM0101
+297,Swimmer♀,Diana,48,10,46,9,guide,20: Cerulean City (Requires Surf),Cerulean City · T04GYM0101
+678,Swimmer♀,Joy,48,10,47,9,guide,20: Cerulean City (Requires Surf),Cerulean City · T04GYM0101
+298,Swimmer♀,Briana,46,10,48,9,guide,20: Cerulean City (Requires Surf),Cerulean City · T04GYM0101
+254,Leader,Misty,54,10,49,10,guide,20: Cerulean City,
+326,Twins,Jo \and Zoe,47,10,50,9,guide,21: Celadon City,Celadon City · T07GYM0101
+346,Beauty,Julia,47,10,51,9,map,Celadon City · T07GYM0101,Celadon City · T07GYM0101
+356,Lass,Michelle,46,10,51,9,guide,21: Celadon City,Celadon City · T07GYM0101
+336,Picnicker,Tanya,49,10,52,9,guide,21: Celadon City,Celadon City · T07GYM0101
+256,Leader,Erika,56,10,53,10,guide,21: Celadon City,
+572,Biker,Dale,47,10,54,10,guide,22: Route 17 (North of the split),Route 17 · R17
+313,Biker,Reese,45,10,55,10,guide,22: Route 17 (North of the split),Route 17 · R17
+314,Biker,Joel,43,10,56,10,guide,22: Route 17 (East of the split),Route 17 · R17
+573,Biker,Jacob,43,10,57,10,guide,22: Route 17 (East of the split),Route 17 · R17
+579,Biker,Ernest,45,10,58,10,guide,22: Route 17 (East of the split),Route 17 · R17
+574,Biker,Aiden,45,10,59,10,guide,22: Route 17 (West of the split),Route 17 · R17
+575,Biker,Dan,39,10,60,7,guide,22: Route 17 (West of the split),Route 17 · R17
+576,Biker,Theron,45,10,61,10,guide,22: Route 17 (West of the split),Route 17 · R17
+315,Biker,Glenn,43,10,62,10,guide,22: Route 17 (West of the split),Route 17 · R17
+578,Biker,Teddy,46,10,63,10,guide,22: Route 17 (West of the split),Route 17 · R17
+577,Biker,Markey,47,10,64,10,guide,22: Route 17 (West of the split),Route 17 · R17
+312,Biker,Charles,42,10,65,8,guide,22: Route 18 (Cycling Road side (requires Bicycle)),Route 18 · R18
+302,Bird Keeper,Bob,48,10,66,10,guide,22: Route 18 (Fuchsia City side),Route 18 · R18
+301,Bird Keeper,Boris,41,10,67,7,guide,22: Route 18 (Fuchsia City side),Route 18 · R18
+83,Picnicker,Cindy,48,10,68,10,guide,22: Fuchsia City,
+84,Camper,Barry,48,10,69,10,guide,22: Fuchsia City,
+183,Lass,Alice,45,10,70,10,guide,22: Fuchsia City,
+136,Lass,Linda,45,10,71,10,guide,22: Fuchsia City,
+257,Leader,Janine,50,10,72,10,guide,22: Fuchsia City,
+179,School Kid,Kipp,40,10,73,8,guide,23: Route 15 (Southern path),Route 15 · R15
+328,School Kid,Tommy,43,10,74,8,guide,23: Route 15 (Southern path),Route 15 · R15
+382,Teacher,Hillary,41,10,75,8,guide,23: Route 15 (Southern path),Route 15 · R15
+637,Teacher,Hillary,43,10,75,8,wikidex,next to 382 Hillary,
+570,Pokéfan,Boone,43,10,76,8,guide,23: Route 15 (Southern path),Route 15 · R15
+135,School Kid,Johnny,42,10,77,8,guide,23: Route 15 (Southern path),Route 15 · R15
+331,School Kid,Billy,39,10,78,8,guide,23: Route 15 (Northern path),Route 15 · R15
+38,Teacher,Colette,45,10,79,9,guide,23: Route 15 (Northern path),Route 15 · R15
+643,Twins,Kay \and Tia,48,10,79,9,wikidex,next to 38 Colette,
+646,Bird Keeper,Josh,47,10,79,9,wikidex,next to 38 Colette,
+649,School Kid,Torin,46,10,79,9,wikidex,next to 38 Colette,
+569,Twins,Kay \and Tia,41,10,80,8,guide,23: Route 15 (Northern path),Route 15 · R15
+571,Pokéfan,Eleanor,43,10,81,8,guide,23: Route 15 (Northern path),Route 15 · R15
+565,Bird Keeper,Josh,37,10,82,8,guide,23: Route 14,Route 14 · R14
+351,Pokéfan,Trevor,42,10,83,8,guide,23: Route 14,Route 14 · R14
+350,Pokéfan,Carter,38,10,84,8,guide,23: Route 14,Route 14 · R14
+300,Bird Keeper,Roy,44,10,85,8,guide,23: Route 14,Route 14 · R14
+566,School Kid,Connor,42,10,86,8,guide,23: Route 14,Route 14 · R14
+564,Teacher,Clarice,43,10,87,8,guide,23: Route 14,Route 14 · R14
+567,School Kid,Torin,41,10,88,8,guide,23: Route 14,Route 14 · R14
+568,School Kid,Travis,42,10,89,8,guide,23: Route 14,Route 14 · R14
+421,Bird Keeper,Bret,41,10,90,8,guide,23: Route 13,Route 13 · R13
+562,Picnicker,Piper,40,10,91,8,guide,23: Route 13,Route 13 · R13
+420,Bird Keeper,Perry,42,10,92,8,guide,23: Route 13,Route 13 · R13
+559,Young Couple,Tim \and Sue,46,10,93,9,guide,23: Route 13,Route 13 · R13
+652,Young Couple,Tim \and Sue,50,10,93,9,wikidex,next to 559 Tim \and Sue,
+656,Hiker,Kenny,46,10,93,9,wikidex,next to 559 Tim \and Sue,
+349,Pokéfan,Joshua,32,10,94,8,guide,23: Route 13,Route 13 · R13
+492,Pokéfan,Alex,65,10,95,10,guide,23: Route 13,Route 13 · R13
+561,Camper,Tanner,38,10,96,8,guide,23: Route 13,Route 13 · R13
+563,Picnicker,Ginger,41,10,97,8,guide,23: Route 13,Route 13 · R13
+560,Camper,Clark,40,10,98,8,guide,23: Route 13,Route 13 · R13
+358,Hiker,Kenny,33,10,99,8,guide,23: Route 13,Route 13 · R13
+59,Fisherman,Kyle,39,10,100,8,guide,23: Route 12,Route 12 · R12
+555,Bird Keeper,Justin,44,10,101,8,guide,23: Route 12,Route 12 · R12
+320,Fisherman,Martin,42,10,102,8,guide,23: Route 12,Route 12 · R12
+557,Young Couple,Vic \and Tara,44,10,103,8,guide,23: Route 12,Route 12 · R12
+321,Fisherman,Stephen,43,10,104,8,guide,23: Route 12,Route 12 · R12
+556,Bird Keeper,Gail,42,10,105,8,guide,23: Route 12,Route 12 · R12
+322,Fisherman,Barney,40,10,106,8,guide,23: Route 12,Route 12 · R12
+558,Fisherman,Kyler,18,10,107,8,guide,23: Route 12,Route 12 · R12
+664,Fisherman,Kyler,18,10,107,8,wikidex,next to 558 Kyler,
+316,Psychic,Herman,39,10,108,8,guide,24: Route 11,Route 11 · R11
+381,Youngster,Jason,42,10,109,8,guide,24: Route 11,Route 11 · R11
+380,Youngster,Owen,44,10,110,8,guide,24: Route 11,Route 11 · R11
+317,Psychic,Fidel,43,10,111,8,guide,24: Route 11,Route 11 · R11
+248,Bug Catcher,Ed,43,10,112,8,guide,24: Route 2 (Northern section),Route 2 · R02R0101
+140,Bug Catcher,Doug,39,10,113,8,guide,24: Route 2 (Southern section),Route 2 · R02
+622,Bug Catcher,Doug,40,10,113,8,wikidex,next to 140 Doug,
+48,Bug Catcher,Rob,40,10,114,8,guide,24: Route 2 (Southern section),Route 2 · R02
+699,Bug Catcher,Abner,44,10,115,8,guide,24: Route 2,Viridian Forest · D46R0101
+698,Bug Catcher,Ellis,46,10,116,9,guide,24: Route 2,Viridian Forest · D46R0101
+697,Bug Catcher,Stacey,60,10,117,10,guide,24: Route 2,Viridian Forest · D46R0101
+696,Bug Catcher,Dion,50,10,118,9,guide,24: Route 2,Viridian Forest · D46R0101
+695,Bug Catcher,Dane,48,10,119,10,guide,24: Route 2,Viridian Forest · D46R0101
+308,Camper,Jerry,50,10,120,10,guide,24: Pewter City,Pewter City · T03GYM0101
+685,Hiker,Edwin,50,10,121,10,guide,24: Pewter City,Pewter City · T03GYM0101
+253,Leader,Brock,54,10,122,10,guide,24: Pewter City,
+552,Youngster,Regis,40,10,123,8,guide,25: Route 3,Route 3 · R03
+378,Youngster,Warren,42,10,124,8,guide,25: Route 3,Route 3 · R03
+379,Youngster,Jimmy,42,10,125,8,guide,25: Route 3,Route 3 · R03
+549,Double Team,Zac \and Jen,47,10,126,9,guide,25: Route 3,Route 3 · R03
+15,Firebreather,Otis,47,10,127,9,guide,25: Route 3,Route 3 · R03
+547,Hiker,Bruce,45,10,128,9,guide,25: Route 3,Route 3 · R03
+548,Black Belt,Manford,47,10,129,9,guide,25: Route 3,Route 3 · R03
+550,Black Belt,Ander,44,10,130,8,guide,25: Route 3,Route 3 · R03
+551,Hiker,Dwight,44,10,131,8,guide,25: Route 3,Route 3 · R03
+318,Firebreather,Burt,45,10,132,9,guide,25: Route 3,Route 3 · R03
+623,Bug Catcher,Doug,47,10,132,9,wikidex,next to 318 Burt,
+624,Bug Catcher,Doug,52,10,132,9,wikidex,next to 318 Burt,
+625,Bug Catcher,Rob,45,10,132,9,wikidex,next to 318 Burt,
+626,Bug Catcher,Rob,52,10,132,9,wikidex,next to 318 Burt,
+285,Rival,Silver,50,10,133,10,guide,25: Mt. Moon,
+286,Rival,Silver,50,10,133,10,guide,25: Mt. Moon,
+287,Rival,Silver,50,10,133,10,guide,25: Mt. Moon,
+152,Picnicker,Hope,44,10,134,10,guide,25: Route 4,Route 4 · R04
+299,Bird Keeper,Hank,44,10,135,10,guide,25: Route 4,Route 4 · R04
+153,Picnicker,Sharon,43,10,136,10,guide,25: Route 4,Route 4 · R04
+681,Ace Trainer,Arabella,53,10,137,10,map,first visit to Viridian City · T02GYM0101,Viridian City · T02GYM0101
+682,Ace Trainer,Bonita,52,10,137,10,map,first visit to Viridian City · T02GYM0101,Viridian City · T02GYM0101
+683,Ace Trainer,Salma,53,10,137,10,map,first visit to Viridian City · T02GYM0101,Viridian City · T02GYM0101
+684,Double Team,Elan \and Ida,52,10,137,10,map,first visit to Viridian City · T02GYM0101,Viridian City · T02GYM0101
+546,School Kid,Sherman,43,10,138,10,guide,26: Route 1,Route 1 · R01
+327,School Kid,Danny,43,10,139,10,guide,26: Route 1,Route 1 · R01
+545,Ace Trainer,French,47,10,140,10,guide,26: Route 1,Route 1 · R01
+362,Ace Trainer,Quinn,47,10,141,10,guide,26: Route 1,Route 1 · R01
+296,Swimmer♀,Nikki,42,10,142,8,guide,27: Route 21,Route 21 · W21
+58,Fisherman,Arnold,44,10,143,10,guide,27: Route 21,Route 21 · W21
+596,Bird Keeper,Kinsley,37,10,144,7,guide,27: Route 21,Route 21 · W21
+589,Fisherman,Murphy,38,10,145,7,guide,27: Route 21,Route 21 · W21
+592,Swimmer♀,Chelan,40,10,146,7,guide,27: Route 21,Route 21 · W21
+590,Fisherman,Liam,42,10,147,8,guide,27: Route 21,Route 21 · W21
+374,Swimmer♂,Tyson,42,10,148,8,guide,27: Route 21,Route 21 · W21
+591,Fisherman,Gideon,44,10,149,10,guide,27: Route 21,Route 21 · W21
+594,Swimmer♂,Esteban,38,10,150,7,guide,27: Route 21,Route 21 · W21
+595,Swimmer♂,Duane,40,10,151,7,guide,27: Route 21,Route 21 · W21
+597,Bird Keeper,Easton,36,10,152,7,guide,27: Route 21,Route 21 · W21
+593,Swimmer♀,Kendra,43,10,153,10,guide,27: Route 21,Route 21 · W21
+373,Swimmer♂,Frankie,44,10,154,10,guide,27: Route 20 (West of the islands),Route 20 · W20
+583,Bird Keeper,Bert,46,10,155,10,guide,27: Route 20 (West of the islands),Route 20 · W20
+588,Swimmer♀,Mina,41,10,156,7,guide,27: Route 20 (West of the islands),Route 20 · W20
+582,Picnicker,Cheyenne,45,10,157,10,guide,27: Route 20 (West of the islands),Route 20 · W20
+584,Bird Keeper,Ernie,48,10,158,10,guide,27: Route 20 (West of the islands),Route 20 · W20
+587,Swimmer♀,Leona,44,10,159,10,guide,27: Route 20 (West of the islands),Route 20 · W20
+581,Picnicker,Adrian,45,10,160,10,guide,27: Route 20 (West of the islands),Route 20 · W20
+586,Swimmer♂,Luis,46,10,161,10,guide,27: Route 20 (East of the islands),Route 20 · W20
+580,Camper,Pedro,45,10,162,10,guide,27: Route 20 (East of the islands),Route 20 · W20
+585,Swimmer♂,Elmo,46,10,163,10,guide,27: Route 20 (East of the islands),Route 20 · W20
+294,Swimmer♀,Lori,42,10,164,8,guide,27: Route 20 (East of the islands),Route 20 · W20
+293,Swimmer♀,Nicole,42,10,165,8,guide,27: Route 20 (East of the islands),Route 20 · W20
+686,Boarder,Bryce,55,10,166,10,map,first visit to Seafoam Islands · D11R0103,Seafoam Islands · D11R0103
+687,Boarder,Shaun,55,10,166,10,map,first visit to Seafoam Islands · D11R0103,Seafoam Islands · D11R0103
+688,Skier,Cady,53,10,166,10,map,first visit to Seafoam Islands · D11R0103,Seafoam Islands · D11R0103
+692,Scientist,Lowell,50,10,167,10,guide,27: Route 20,
+694,Scientist,Daniel,50,10,168,10,guide,27: Route 20,
+689,Super Nerd,Cary,53,10,169,10,guide,27: Route 20,
+693,Scientist,Linden,50,10,170,10,guide,27: Route 20,
+690,Super Nerd,Waldo,53,10,171,10,guide,27: Route 20,
+691,Super Nerd,Merle,53,10,172,10,guide,27: Route 20,
+259,Leader,Blaine,59,10,173,10,guide,27: Route 20,
+371,Swimmer♂,Tucker,44,10,174,10,guide,27: Route 19,Route 19 · W19
+291,Swimmer♀,Debbie,46,10,175,10,guide,27: Route 19,Route 19 · W19
+252,Swimmer♂,Harold,42,10,176,8,guide,27: Route 19,Route 19 · W19
+370,Swimmer♂,Jerome,40,10,177,7,guide,27: Route 19,Route 19 · W19
+261,Leader,Blue,60,10,178,10,guide,28: Viridian City,
+260,[PK][MN] Trainer,Red,88,10,179,10,guide,29: Mt. Silver Cave,
+489,Rival,Silver,60,10,180,10,level,rematch,
+490,Rival,Silver,60,10,180,10,level,rematch,
+491,Rival,Silver,60,10,180,10,level,rematch,
+503,School Kid,Jack,52,10,180,10,level,rematch,
+505,School Kid,Alan,54,10,180,10,level,rematch,
+507,School Kid,Chad,56,10,180,10,level,rematch,
+509,Sailor,Huey,52,10,180,10,level,rematch,
+510,Youngster,Joey,54,10,180,10,level,rematch,
+512,Bug Catcher,Wade,52,10,180,10,level,rematch,
+513,Bug Catcher,Arnie,56,10,180,10,level,rematch,
+515,Fisherman,Ralph,56,10,180,10,level,rematch,
+517,Fisherman,Tully,53,10,180,10,level,rematch,
+518,Picnicker,Liz,60,10,180,10,level,rematch,
+520,Picnicker,Gina,55,10,180,10,level,rematch,
+522,Picnicker,Tiffany,61,10,180,10,level,rematch,
+523,Hiker,Anthony,55,10,180,10,level,rematch,
+525,Camper,Todd,56,10,180,10,level,rematch,
+527,Juggler,Irwin,51,10,180,10,level,rematch,
+528,Lass,Dana,54,10,180,10,level,rematch,
+530,Poké Maniac,Brent,58,10,180,10,level,rematch,
+602,Bird Keeper,Jose,53,10,180,10,level,rematch,
+603,Picnicker,Erin,53,10,180,10,level,rematch,
+604,Ace Trainer,Gaven,52,10,180,10,level,rematch,
+605,Black Belt,Kenji,53,10,180,10,level,rematch,
+606,Hiker,Parry,56,10,180,10,level,rematch,
+607,Ace Trainer,Reena,56,10,180,10,level,rematch,
+608,Fisherman,Wilton,63,10,180,10,level,rematch,
+609,Ace Trainer,Jamie,59,10,180,10,level,rematch,
+611,Pokéfan,Beverly,53,10,180,10,level,rematch,
+612,Bird Keeper,Vance,56,10,180,10,level,rematch,
+615,Lass,Krise,54,10,180,10,level,rematch,
+618,Youngster,Ian,58,10,180,10,level,rematch,
+621,Firebreather,Walt,58,10,180,10,level,rematch,
+627,Bug Catcher,Rob,56,10,180,10,level,rematch,
+628,Biker,Reese,48,10,180,10,level,rematch,
+629,Biker,Reese,50,10,180,10,level,rematch,
+630,Biker,Reese,56,10,180,10,level,rematch,
+631,Biker,Aiden,50,10,180,10,level,rematch,
+632,Biker,Aiden,55,10,180,10,level,rematch,
+633,Biker,Aiden,58,10,180,10,level,rematch,
+634,Biker,Ernest,47,10,180,10,level,rematch,
+635,Biker,Ernest,49,10,180,10,level,rematch,
+636,Biker,Ernest,58,10,180,10,level,rematch,
+638,Teacher,Hillary,49,10,180,10,level,rematch,
+639,Teacher,Hillary,55,10,180,10,level,rematch,
+640,School Kid,Billy,43,10,180,10,level,rematch,
+641,School Kid,Billy,47,10,180,10,level,rematch,
+642,School Kid,Billy,55,10,180,10,level,rematch,
+644,Twins,Kay \and Tia,53,10,180,10,level,rematch,
+645,Twins,Kay \and Tia,55,10,180,10,level,rematch,
+647,Bird Keeper,Josh,51,10,180,10,level,rematch,
+648,Bird Keeper,Josh,55,10,180,10,level,rematch,
+650,School Kid,Torin,51,10,180,10,level,rematch,
+651,School Kid,Torin,53,10,180,10,level,rematch,
+653,Young Couple,Tim \and Sue,52,10,180,10,level,rematch,
+654,Young Couple,Tim \and Sue,56,10,180,10,level,rematch,
+655,Hiker,Kenny,37,10,180,7,level,rematch,
+657,Hiker,Kenny,54,10,180,10,level,rematch,
+658,Camper,Tanner,41,10,180,7,level,rematch,
+659,Camper,Tanner,48,10,180,10,level,rematch,
+660,Camper,Tanner,52,10,180,10,level,rematch,
+661,Fisherman,Kyle,43,10,180,10,level,rematch,
+662,Fisherman,Kyle,47,10,180,10,level,rematch,
+663,Fisherman,Kyle,52,10,180,10,level,rematch,
+665,Fisherman,Kyler,18,10,180,2,level,rematch,
+666,Fisherman,Kyler,18,10,180,2,level,rematch,
+667,[PK][MN] Trainer,Cheryl,65,10,180,10,level,not in the walkthrough nor on a map,
+668,[PK][MN] Trainer,Marley,65,10,180,10,level,not in the walkthrough nor on a map,
+669,[PK][MN] Trainer,Mira,65,10,180,10,level,not in the walkthrough nor on a map,
+670,[PK][MN] Trainer,Riley,65,10,180,10,level,not in the walkthrough nor on a map,
+671,[PK][MN] Trainer,Buck,65,10,180,10,level,not in the walkthrough nor on a map,
+674,Gentleman,Alfred,58,10,180,10,level,rematch,
+701,Champion,Lance,75,10,180,10,level,rematch,
+702,Elite Four,Will,62,10,180,10,level,rematch,
+703,Elite Four,Koga,64,10,180,10,level,rematch,
+704,Elite Four,Bruno,64,10,180,10,level,rematch,
+705,Elite Four,Karen,64,10,180,10,level,rematch,
+712,Leader,Falkner,56,10,180,10,level,rematch,
+713,Leader,Bugsy,56,10,180,10,level,rematch,
+714,Leader,Whitney,58,10,180,10,level,rematch,
+715,Leader,Morty,57,10,180,10,level,rematch,
+716,Leader,Pryce,60,10,180,10,level,rematch,
+717,Leader,Jasmine,62,10,180,10,level,rematch,
+718,Leader,Chuck,60,10,180,10,level,rematch,
+719,Leader,Clair,60,10,180,10,level,rematch,
+720,Leader,Brock,61,10,180,10,level,rematch,
+721,Leader,Misty,60,10,180,10,level,rematch,
+722,Leader,Lt. Surge,60,10,180,10,level,rematch,
+723,Leader,Erika,60,10,180,10,level,rematch,
+724,Leader,Janine,59,10,180,10,level,rematch,
+725,Leader,Sabrina,60,10,180,10,level,rematch,
+726,Leader,Blaine,62,10,180,10,level,rematch,
+727,Leader,Blue,72,10,180,10,level,rematch,
+733,Champion,Lance,75,10,180,10,level,rematch,
+734,Leader,Clair,60,10,180,10,level,rematch,
+735,Rival,Silver,60,10,180,10,level,rematch,
+736,Rival,Silver,60,10,180,10,level,rematch,
+737,Rival,Silver,60,10,180,10,level,rematch,

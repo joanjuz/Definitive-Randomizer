@@ -98,17 +98,17 @@ internal static class LevelGuide
                 var totem=new StoryTotem(entry,name,(int)stage,entry switch{4=>"US",9=>"UM",_=>null});
                 if(stage==Stage.KommooToUltraNecrozma)ceiling=totem;else totems.Add(totem);
             }
-        return new("USUM","tabla auditada de historia USUM (USUMTrainerStoryPoints)",stages,
-            SMTE.USUMTrainerStoryPoints.ToDictionary(x=>x.Key,x=>((int)x.Value.Stage,x.Value.Order,true)),
+        return new("USUM","tabla auditada de historia USUM (USUMAccessStoryPoints)",stages,
+            SMTE.USUMAccessStoryPoints.ToDictionary(x=>x.Key,x=>((int)x.Value.Stage,x.Value.Order,true)),
             SMTE.UPRZXImportantTrainers_USUM.ToHashSet(),SMTE.UPRZXBossTrainers_USUM.ToHashSet(),totems,
             "En el orden de la historia (ventanas de la tabla USUM).",ceiling,[new(229,"Tótem del postgame",(int)Stage.Postgame,"US"),new(231,"Tótem del postgame",(int)Stage.Postgame,"UM")]);
     }
 
     internal static StoryModel Model(string family)=>family switch
     {
-        "XY"=>FromProfile("XY","XY.v2",RSTE.UPRZXImportantTrainers_XY,RSTE.UPRZXBossTrainers_XY,[],"X e Y no tienen tótems."),
-        "ORAS"=>FromProfile("ORAS","ORAS",RSTE.UPRZXImportantTrainers_ORAS,RSTE.UPRZXBossTrainers_ORAS,[],"Rubí Omega y Zafiro Alfa no tienen tótems."),
-        "SM"=>FromProfile("SM","SM",SMTE.UPRZXImportantTrainers_SM,SMTE.UPRZXBossTrainers_SM,SunMoonTotems,
+        "XY"=>FromProfile("XY","XY.v3",RSTE.UPRZXImportantTrainers_XY,RSTE.UPRZXBossTrainers_XY,[],"X e Y no tienen tótems."),
+        "ORAS"=>FromProfile("ORAS","ORAS.v2",RSTE.UPRZXImportantTrainers_ORAS,RSTE.UPRZXBossTrainers_ORAS,[],"Rubí Omega y Zafiro Alfa no tienen tótems."),
+        "SM"=>FromProfile("SM","SM.v2",SMTE.UPRZXImportantTrainers_SM,SMTE.UPRZXBossTrainers_SM,SunMoonTotems,
             "Orden de las pruebas según la tabla de encuentros estáticos: la cronología de Sol y Luna no sitúa a los tótems entre los entrenadores."),
         "USUM"=>Usum(),
         _=>throw new NotSupportedException("La guía de niveles solo admite X/Y, Rubí Omega/Zafiro Alfa, Sol/Luna y Ultra Sol/Ultra Luna."),

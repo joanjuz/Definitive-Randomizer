@@ -3,6 +3,11 @@ using System.IO;
 using System.Text.Json;
 using pk3DS.Core;
 using pk3DS.Core.BDSP;
+using pk3DS.Core.Maps;
+using pk3DS.Core.Maps.Gen6;
+using pk3DS.Core.Maps.Gen7;
+using pk3DS.Core.NDS;
+using pk3DS.Core.NX;
 using pk3DS.Core.Structures;
 using ThreeDS.Progressive.Services.Nds;
 using ThreeDS.Progressive.Services.Switch;
@@ -20,7 +25,28 @@ internal static class TrainerDump
     {
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<string>? Maps { get; init; }
     }
-    private sealed record Dump(string Game, IReadOnlyList<string> Species, IReadOnlyList<Trainer> Trainers);
+    private sealed record Dump(string Game, IReadOnlyList<string> Species, IReadOnlyList<Trainer> Trainers)
+    {
+        /// <summary>English name of every map (location · internal name) and the doors between them.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyDictionary<string, string>? Places { get; init; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<int[]>? Links { get; init; }
+    }
+
+    /// <summary>Where the trainers of a dump stand: map of each one, names of the maps and doors.</summary>
+    private sealed class Atlas
+    {
+        private readonly Dictionary<int, SortedSet<int>> _maps = [];
+        private readonly SortedDictionary<int, string> _names = [];
+        private readonly HashSet<(int, int)> _links = [];
+        public void Name(int map, string name) => _names[map] = name;
+        public void Stands(int trainer, int map) => (_maps.TryGetValue(trainer, out var at) ? at : _maps[trainer] = []).Add(map);
+        public void Door(int from, int to) { if (from != to) _links.Add((from, to)); }
+        public Dump On(Dump dump) => dump with
+        {
+            Trainers = [.. dump.Trainers.Select(t => _maps.TryGetValue(t.Id, out var at) ? t with { Maps = [.. at.Select(m => m.ToString(System.Globalization.CultureInfo.InvariantCulture))] } : t)],
+            Places = _names.ToDictionary(p => p.Key.ToString(System.Globalization.CultureInfo.InvariantCulture), p => p.Value), Links = [.. _links.Order().Select(l => new[] { l.Item1, l.Item2 })],
+        };
+    }
 
     internal static void Run(string source, string output)
     {
@@ -34,7 +60,18 @@ internal static class TrainerDump
     {
         using var project = NdsProject.Open(rom, false);
         var trainers = project.Trainers().Select(t => new Trainer(t.Id, t.ClassName, t.Name, t.Team.Select(p => new Pokemon(p.Species, p.Level)).ToArray())).ToArray();
-        return new(project.Game, project.SpeciesNames.ToArray(), trainers);
+        var atlas = new Atlas();
+        var events = project.Events.Data;
+        foreach (var map in events.Maps)
+        {
+            atlas.Name(map.Id, map.Name + " · " + map.InternalName);
+            foreach (var e in events.Events(map.Id))
+                if (e.Kind == PlatinumEventKind.Warp)
+                    atlas.Door(map.Id, e.Destination);
+                else if (PlatinumTrainerVision.TrainerId(e.Script) - (events is Gen5ZoneEvents ? 1 : 0) is int id)   // Black and White number the script of a trainer from 0.
+                    atlas.Stands(id, map.Id);
+        }
+        return atlas.On(new(project.Game, project.SpeciesNames.ToArray(), trainers));
     }
 
     // English names, as the walkthrough has them, and the zone number of each trainer of the maps.
@@ -69,7 +106,17 @@ internal static class TrainerDump
                 .Select(s => new Pokemon(BinaryPrimitives.ReadUInt16LittleEndian(team.AsSpan(s * 32 + 12)), BinaryPrimitives.ReadUInt16LittleEndian(team.AsSpan(s * 32 + 10)))).ToArray();
             trainers.Add(new(id, "", project.TrainerName(id), pokemon));
         }
-        return new(project.Identity.Game, Enumerable.Range(0, 899).Select(project.SpeciesName).ToArray(), trainers);
+        var atlas = new Atlas();
+        var ids = SwordShieldMaps.Trainers(File.ReadAllBytes(Path.Combine(folder, "trainer_id_hash_table.tbl")));
+        var zones = SwordShieldMaps.Zones(File.ReadAllBytes(Path.Combine(root, "romfs", "bin", "archive", "field", "resident", "placement.gfpak")));
+        foreach (var zone in zones)
+        {
+            atlas.Name(zone.Entry, $"{project.Places?.Zone(zone.Area, zone.Zone)} · {zone.Area}.{zone.Zone}");
+            foreach (var thing in zone.Things)
+                if (thing.Kind == SwordShieldPlaced.Trainer && ids.TryGetValue(thing.Named, out int id))
+                    atlas.Stands(id, zone.Entry);
+        }
+        return atlas.On(new(project.Identity.Game, Enumerable.Range(0, 899).Select(project.SpeciesName).ToArray(), trainers));
     }
 
     private static Dump ThreeDs(string root)
@@ -102,6 +149,44 @@ internal static class TrainerDump
             }
             trainers.Add(new(id, classId < classes.Length ? classes[classId] : "", id < names.Length ? names[id] : "", team));
         }
-        return new(config.Version.ToString(), species, trainers);
+        // English place names, as the walkthrough has them.
+        var english = new GameConfig(count);
+        english.Initialize(romfs, exefs, 2);
+        var atlas = new Atlas();
+        if (config.Generation == 7)
+        {
+            var maps = Gen7MapBackend.FromConfig(english);
+            foreach (var area in maps.Zones)
+            {
+                foreach (var e in maps.ZoneEvents(area.Id))
+                {
+                    string? Of(string name) => e.Properties.FirstOrDefault(p => p.Name == name)?.Value;
+                    int local = int.Parse(Of("Zona local")!, System.Globalization.CultureInfo.InvariantCulture);
+                    int zone = maps.ZoneTable.Values.Where(z => z.Area == area.Id).Select(z => z.Zone).Order().ElementAtOrDefault(local);
+                    atlas.Name(zone, (maps.ZoneTable.TryGetValue(zone, out var info) ? info.Name : area.Name) + $" · area {area.Id}.{local}");
+                    if (Of("Tipo") == "Entrenador")
+                        atlas.Stands(int.Parse(Of("Script")!, System.Globalization.CultureInfo.InvariantCulture) - 1000, zone);
+                    else if (e.Kind == MapEventKind.Warp && System.Text.RegularExpressions.Regex.Match(Of("Destino") ?? "", "zona (\\d+)") is { Success: true } to)
+                        atlas.Door(zone, int.Parse(to.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
+                }
+            }
+        }
+        else
+        {
+            var maps = Gen6MapBackend.FromConfig(english);
+            foreach (var zone in maps.Zones)
+            {
+                atlas.Name(zone.Id, zone.Name);
+                foreach (var e in maps.ZoneEvents(zone.Id))
+                {
+                    int Of(string name) => int.TryParse(e.Properties.FirstOrDefault(p => p.Name == name)?.Value, out int v) ? v : -1;
+                    if (e.Kind == MapEventKind.Warp)
+                        atlas.Door(zone.Id, Of("Zona de destino"));
+                    else if (e.Kind == MapEventKind.Npc && Of("Script") is >= 3000 and < 5000 and var script)
+                        atlas.Stands(script - 3000, zone.Id);
+                }
+            }
+        }
+        return atlas.On(new(config.Version.ToString(), species, trainers));
     }
 }

@@ -106,6 +106,8 @@ public sealed record NdsTrainerOptions(uint Seed)
     /// whose bosses differ) the caps by level are used, as before. Off in older templates, so they replay the same.
     /// </summary>
     public bool StoryScaling { get; init; }
+    /// <summary>Chronology of <see cref="StoryScaling"/>: 2 places each trainer where it can first be reached. Recipes without it used the first one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int StoryVersion { get; init; }
     public IReadOnlyList<NdsTrainerMoveRule> MoveRules { get; init; } = [];
     /// <summary>Extra Pokémon for each group, on top of the team they have (UPR-FVX "additional Pokémon"; up to six in all).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExtraNormal { get; init; }
@@ -371,7 +373,7 @@ public static partial class NdsTrainerTools
             .Where(s => s.OriginalAce > 0).OrderBy(s => s.OriginalAce).ThenBy(s => s.Cap).ToArray();
         // Story chronology: only when the game's bosses are the ones the chronology was built from (not on a romhack that changed them).
         var originalAce = trainers.ToDictionary(t => t.Id, Ace);
-        var story = options.ScaleBetweenCaps && options.StoryScaling ? pk3DS.Core.Randomizers.TrainerStoryProfile.Load(storyKey) : null;
+        var story = options.ScaleBetweenCaps && options.StoryScaling ? pk3DS.Core.Randomizers.TrainerStoryProfile.Load(storyKey, options.StoryVersion) : null;
         if (story is not null && !story.Matches(id => originalAce.TryGetValue(id, out int a) && a > 0 ? a : null))
             story = null;
         // A window's cap: the lowest cap the table gives its milestone trainers (positive = that level, 0 = their own level).

@@ -1,0 +1,406 @@
+id,class,name,ace,stage,order,previous stage,source,reason,place
+4,,Paul,5,0,0,0,guide,1: Postwick (Return Visit),
+5,,Paul,5,0,0,0,guide,1: Postwick (Return Visit),
+6,,Paul,5,0,0,0,guide,1: Postwick (Return Visit),
+2,,Carolina,6,0,1,0,access,Route 2,Ruta 2 · a_0101.3
+3,,Miguelín,6,0,2,0,access,Route 2,Ruta 2 · a_0101.3
+10,,Chechu,7,0,3,0,access,Route 2,Ruta 2 · a_0101.3
+33,,Recluta,9,0,4,0,level,not in the walkthrough nor on a map,
+34,,Recluta,9,0,4,0,level,not in the walkthrough nor on a map,
+35,,Recluta,9,0,4,0,level,not in the walkthrough nor on a map,
+201,,Recluta,9,0,4,0,level,not in the walkthrough nor on a map,
+7,,Paul,8,0,5,0,guide,2: Route 2,
+8,,Paul,8,0,5,0,guide,2: Route 2,
+9,,Paul,8,0,5,0,guide,2: Route 2,
+165,,Toshi,10,0,6,0,level,not in the walkthrough nor on a map,
+166,,Rober,10,0,6,0,level,not in the walkthrough nor on a map,
+167,,Saúl,10,0,6,0,level,not in the walkthrough nor on a map,
+168,,Rubén,10,0,6,0,level,not in the walkthrough nor on a map,
+169,,Mercedes,10,0,6,0,level,not in the walkthrough nor on a map,
+170,,Agustina,10,0,6,0,level,not in the walkthrough nor on a map,
+171,,Lourdes,10,0,6,0,level,not in the walkthrough nor on a map,
+172,,Marcela,10,0,6,0,level,not in the walkthrough nor on a map,
+173,,Jorge,10,0,6,0,level,not in the walkthrough nor on a map,
+174,,Federica,10,0,6,0,level,not in the walkthrough nor on a map,
+294,,Kurt,10,0,6,0,level,not in the walkthrough nor on a map,
+295,,Carol,10,0,6,0,level,not in the walkthrough nor on a map,
+296,,Nicole,10,0,6,0,level,not in the walkthrough nor on a map,
+297,,Koldo,10,0,6,0,level,not in the walkthrough nor on a map,
+298,,Germán,10,0,6,0,level,not in the walkthrough nor on a map,
+299,,Irene,10,0,6,0,level,not in the walkthrough nor on a map,
+300,,Vicky,10,0,6,0,level,not in the walkthrough nor on a map,
+301,,Alejandra,10,0,6,0,level,not in the walkthrough nor on a map,
+302,,Bárbara,10,0,6,0,level,not in the walkthrough nor on a map,
+303,,Manu,10,0,6,0,level,not in the walkthrough nor on a map,
+366,,Alumno,10,0,6,0,level,not in the walkthrough nor on a map,
+367,,Alumna,10,0,6,0,level,not in the walkthrough nor on a map,
+368,,Dreo,10,0,6,0,level,not in the walkthrough nor on a map,
+369,,Sófora,10,0,6,0,level,not in the walkthrough nor on a map,
+370,,Ariette,10,0,6,0,level,not in the walkthrough nor on a map,
+371,,Peony,10,0,6,0,level,not in the walkthrough nor on a map,
+197,,Paul,12,0,7,0,level,rematch,
+198,,Paul,12,0,7,0,level,rematch,
+199,,Paul,12,0,7,0,level,rematch,
+315,,Dreo,12,0,7,0,level,not in the walkthrough nor on a map,
+316,,Sófora,12,0,7,0,level,not in the walkthrough nor on a map,
+304,,Vanesa,13,0,8,0,level,not in the walkthrough nor on a map,
+321,,Mostaz,13,0,8,0,level,not in the walkthrough nor on a map,
+191,,Paul,14,0,9,0,guide,4: Motostoke,
+192,,Paul,14,0,9,0,guide,4: Motostoke,
+193,,Paul,14,0,9,0,guide,4: Motostoke,
+12,,Lidia,12,0,10,1,access,Route 3,Ruta 3 · a_0201.1
+13,,Daniela,13,0,11,1,access,Route 3,Ruta 3 · a_0201.1
+14,,Ángela,13,0,12,1,access,Route 3,Ruta 3 · a_0201.1
+15,,Luis,12,0,13,1,access,Route 3,Ruta 3 · a_0201.1
+16,,Richi,14,0,14,1,access,Route 3,Ruta 3 · a_0201.1
+17,,Hugo,14,0,15,1,access,Route 3,Ruta 3 · a_0201.1
+18,,Abelardo,14,0,16,1,access,Galar Mine,Mina de Galar · a_d0201.0
+19,,Genaro,15,0,17,1,access,Galar Mine,Mina de Galar · a_d0201.0
+20,,Tamara,15,0,18,1,access,Galar Mine,Mina de Galar · a_d0201.0
+21,,Natalia,14,0,19,1,access,Galar Mine,Mina de Galar · a_d0201.0
+195,,Berto,16,0,20,1,guide,5: Galar Mine,
+205,,Recluta,18,0,21,0,level,not in the walkthrough nor on a map,
+206,,Recluta,18,0,21,0,level,not in the walkthrough nor on a map,
+23,,Eugenio,15,0,22,1,access,Route 4,Ruta 4 · a_0301.0
+24,,Adrián,15,0,23,1,access,Route 4,Ruta 4 · a_0301.0
+25,,Guille,15,0,24,1,access,Route 4,Ruta 4 · a_0301.0
+26,,Marco,14,0,25,1,access,Route 4,Ruta 4 · a_0301.0
+27,,Dora,15,0,26,1,access,Route 4,Ruta 4 · a_0301.0
+28,,Alicia,15,0,27,1,access,Route 4,Ruta 4 · a_0301.0
+317,,Dreo,19,0,28,0,level,not in the walkthrough nor on a map,
+318,,Sófora,19,0,28,0,level,not in the walkthrough nor on a map,
+29,,Iker,16,0,29,0,access,Gym of Turffield,Pueblo Hoyuelo · interior · a_t0301_g0102.0
+241,,Gael,10,0,29,0,wikidex,next to 29 Iker,
+30,,Juan,17,0,30,0,access,Gym of Turffield,Pueblo Hoyuelo · interior · a_t0301_g0102.0
+31,,Raquel,17,0,31,0,access,Gym of Turffield,Pueblo Hoyuelo · interior · a_t0301_g0102.0
+32,,Percy,20,0,32,0,boss,Líder · Percy,
+38,,Martina,18,1,0,0,access,"Route 5, after the Grass Badge",Ruta 5 · a_0301.2
+39,,Manel,18,1,1,0,access,"Route 5, after the Grass Badge",Ruta 5 · a_0301.2
+40,,Gema,19,1,2,1,access,"Route 5, after the Grass Badge",Ruta 5 · a_0301.2
+41,,Teodoro,20,1,3,1,access,"Route 5, after the Grass Badge",Ruta 5 · a_0301.2
+42,,Tristán,19,1,4,1,access,"Route 5, after the Grass Badge",Ruta 5 · a_0301.2
+44,,Laura,19,1,5,1,access,"Route 5, after the Grass Badge",Ruta 5 · a_0301.2
+54,,Nuria,19,1,6,1,access,"Route 5, after the Grass Badge",Ruta 5 · a_0301.2
+121,,Paul,21,1,7,1,guide,6: Route 5,
+122,,Paul,21,1,7,1,guide,6: Route 5,
+123,,Paul,21,1,7,1,guide,6: Route 5,
+331,,Alumno,23,1,8,1,level,not in the walkthrough nor on a map,
+335,,Alumna,23,1,8,1,level,not in the walkthrough nor on a map,
+45,,Nami,21,1,9,1,access,Gym of Hulbury,Pueblo Amura · interior · a_t0401_g0102.0
+46,,Sandra,20,1,10,1,access,Gym of Hulbury,Pueblo Amura · interior · a_t0401_g0102.0
+47,,Yolanda,21,1,11,1,access,Gym of Hulbury,Pueblo Amura · interior · a_t0401_g0102.0
+156,,Paul,24,1,12,1,level,rematch,
+157,,Paul,24,1,12,1,level,rematch,
+158,,Paul,24,1,12,1,level,rematch,
+161,,Nobu,24,1,12,1,level,not in the walkthrough nor on a map,
+162,,Eloísa,24,1,12,1,level,not in the walkthrough nor on a map,
+163,,Andrea,24,1,12,1,level,not in the walkthrough nor on a map,
+242,,Gael,24,1,12,1,level,rematch,
+332,,Alumno,24,1,12,1,level,not in the walkthrough nor on a map,
+336,,Alumna,24,1,12,1,level,not in the walkthrough nor on a map,
+36,,Cathy,24,1,13,1,boss,Líder · Cathy,
+48,,Teresa,21,2,0,2,access,Galar Mine No. 2,Mina de Galar n.º 2 · a_d0302.0
+160,,Recluta,22,2,0,2,wikidex,next to 48 Teresa,
+49,,Sergio,21,2,1,2,access,Galar Mine No. 2,Mina de Galar n.º 2 · a_d0302.0
+50,,Chencho,23,2,2,2,access,Galar Mine No. 2,Mina de Galar n.º 2 · a_d0302.0
+159,,Recluta,22,2,2,2,wikidex,next to 50 Chencho,
+240,,Berto,23,2,3,2,guide,7: Galar Mine No. 2,
+22,,Regina,24,2,4,2,access,Motostoke Outskirts,Afueras de Pistón · a_0201.2
+43,,Akira,23,2,5,2,access,Motostoke Outskirts,Afueras de Pistón · a_0201.2
+245,,Elmo,2,2,5,2,wikidex,next to 43 Akira,
+319,,Dreo,25,2,6,2,level,not in the walkthrough nor on a map,
+320,,Sófora,25,2,6,2,level,not in the walkthrough nor on a map,
+333,,Alumno,25,2,6,2,level,not in the walkthrough nor on a map,
+337,,Alumna,25,2,6,2,level,not in the walkthrough nor on a map,
+334,,Alumno,26,2,7,2,level,not in the walkthrough nor on a map,
+338,,Alumna,26,2,7,2,level,not in the walkthrough nor on a map,
+196,,Roxy,26,2,8,2,guide,8: Motostoke,
+37,,Naboru,27,2,9,2,boss,Líder · Naboru,
+305,,Vanesa,30,3,0,3,level,not in the walkthrough nor on a map,
+322,,Mostaz,30,3,0,3,level,not in the walkthrough nor on a map,
+323,,Mostaz,30,3,0,3,level,not in the walkthrough nor on a map,
+51,,Marina,30,3,1,3,access,Route 6,Ruta 6 · a_0601.0
+207,,Recluta,30,3,1,3,wikidex,next to 51 Marina,
+208,,Recluta,30,3,1,3,wikidex,next to 51 Marina,
+55,,Isabel,31,3,2,3,access,Route 6,Ruta 6 · a_0601.0
+56,,Elena,31,3,3,3,access,Route 6,Ruta 6 · a_0601.0
+57,,Daniel,31,3,4,3,access,Route 6,Ruta 6 · a_0601.0
+176,,Ceci,30,3,5,3,access,Route 6,Ruta 6 · a_0601.0
+185,,Omar,31,3,6,3,access,Route 6,Ruta 6 · a_0601.0
+186,,Mariona,31,3,7,3,access,Route 6,Ruta 6 · a_0601.0
+124,,Paul,33,3,8,3,guide,10: Stow-on-Side,
+125,,Paul,33,3,8,3,guide,10: Stow-on-Side,
+126,,Paul,33,3,8,3,guide,10: Stow-on-Side,
+62,,Humberto,32,3,9,3,access,Gym of Stow-on-Side,Pueblo Ladera · interior · a_t0501_g0102.0
+63,,Nicolás,33,3,10,3,access,Gym of Stow-on-Side,Pueblo Ladera · interior · a_t0501_g0102.0
+64,,Adriana,32,3,11,3,access,Gym of Stow-on-Side,Pueblo Ladera · interior · a_t0501_g0102.0
+65,,Kai,31,3,12,4,access,Gym of Stow-on-Side,Pueblo Ladera · interior · a_t0501_g0202.0
+66,,Silvio,33,3,13,4,access,Gym of Stow-on-Side,Pueblo Ladera · interior · a_t0501_g0202.0
+67,,Otilia,32,3,14,4,access,Gym of Stow-on-Side,Pueblo Ladera · interior · a_t0501_g0202.0
+77,,Judith,36,3,15,3,boss,Líder · Alistair / Judith,
+78,,Alistair,36,3,15,3,boss,Líder · Alistair / Judith,
+133,,Berto,35,4,0,3,guide,10: After defeating the Gym,
+59,,Néstor,34,4,1,4,guide,11: Glimwood Tangle,Bosque Lumirinto · a_d0401.0
+243,,Nuno,37,4,2,4,level,not in the walkthrough nor on a map,
+60,,Donald,34,4,3,3,map,Bosque Lumirinto · a_d0401.0,Bosque Lumirinto · a_d0401.0
+61,,Mireia,34,4,3,3,map,Bosque Lumirinto · a_d0401.0,Bosque Lumirinto · a_d0401.0
+68,,Consuelo,33,4,3,4,guide,11: Glimwood Tangle,Bosque Lumirinto · a_d0401.0
+246,,Eva,30,4,4,3,guide,11: Ballonlea,
+113,,Amelia,34,4,5,4,guide,11: Ballonlea Stadium,
+114,,Roxana,34,4,6,4,guide,11: Ballonlea Stadium,
+115,,Estefanía,35,4,7,4,guide,11: Ballonlea Stadium,
+108,,Sally,38,4,8,4,boss,Líder · Sally,
+127,,Paul,37,5,0,5,guide,12: Route 7,
+128,,Paul,37,5,0,5,guide,12: Route 7,
+129,,Paul,37,5,0,5,guide,12: Route 7,
+184,,Laia,36,5,1,5,guide,12: Route 7,Ruta 7 · a_0801.0
+69,,Anselmo,36,5,2,5,guide,12: Route 7,Ruta 7 · a_0801.0
+70,,Paz,36,5,3,5,guide,12: Route 8,Ruta 8 · a_0802.0
+72,,Virginia,37,5,4,5,guide,12: Route 8,Ruta 8 · a_0802.0
+74,,Ángel,37,5,4,4,map,Ruta 8 · a_0802.0,Ruta 8 · a_0802.0
+75,,Fina,37,5,4,4,map,Ruta 8 · a_0802.0,Ruta 8 · a_0802.0
+73,,Enrique,37,5,5,5,guide,12: Route 8,Ruta 8 · a_0802.0
+52,,Servando,41,5,6,5,level,not in the walkthrough nor on a map,Ruta 9 (Afueras de Crampón) · a_0901.3
+53,,Miranda,41,5,6,5,level,not in the walkthrough nor on a map,Ruta 9 (Afueras de Crampón) · a_0901.3
+76,,Leandro,37,5,7,5,guide,12: Route 8,Ruta 8 (Senda Vaporosa) · a_0901.1
+80,,Elvira,38,5,8,5,guide,12: Circhester Stadium (First maze),Pueblo Auriga · interior · a_t0701_g0102.0
+81,,Frida,38,5,9,5,guide,12: Circhester Stadium (Second maze),Pueblo Auriga · interior · a_t0701_g0102.0
+79,,Marcos,39,5,10,5,guide,12: Circhester Stadium (Second maze),Pueblo Auriga · interior · a_t0701_g0102.0
+82,,Carla,39,5,11,5,guide,12: Circhester Stadium (Third maze),Pueblo Auriga · interior · a_t0701_g0102.0
+135,,Morris,42,5,12,5,boss,Líder · Mel / Morris,
+136,,Mel,42,5,12,5,boss,Líder · Mel / Morris,
+83,,Boris,38,6,0,6,guide,12: Circhester Stadium (First maze),Pueblo Auriga · interior · a_t0701_g0202.0
+84,,Mamen,38,6,1,6,guide,12: Circhester Stadium (Second maze),Pueblo Auriga · interior · a_t0701_g0202.0
+85,,Ryan,39,6,2,6,guide,12: Circhester Stadium (Second maze),Pueblo Auriga · interior · a_t0701_g0202.0
+86,,Nino,39,6,3,6,guide,12: Circhester Stadium (Third maze),Pueblo Auriga · interior · a_t0701_g0202.0
+202,,Paul,41,6,4,5,guide,12: After defeating the Gym,
+203,,Paul,41,6,4,5,guide,12: After defeating the Gym,
+204,,Paul,41,6,4,5,guide,12: After defeating the Gym,
+89,,Marisa,39,6,5,6,guide,13: Route 9,Ruta 9 · a_0901.2
+87,,Paula,39,6,6,6,guide,13: Route 9,Ruta 9 · a_0901.2
+137,,Recluta,40,6,7,6,guide,13: Circhester Bay (After defeating Hop at Circhester),
+177,,Kenji,41,6,8,6,guide,13: Circhester Bay (After upgrading the Rotom Bike),Ruta 9 (Bahía de Auriga) · a_0901.4
+88,,Héctor,41,6,9,6,guide,13: Circhester Bay (After upgrading the Rotom Bike),Ruta 9 (Bahía de Auriga) · a_0901.4
+187,,Alisa,40,6,10,6,guide,13: Circhester Bay (After upgrading the Rotom Bike),Ruta 9 (Bahía de Auriga) · a_0901.4
+179,,Marc,39,6,11,6,guide,13: Circhester Bay (After upgrading the Rotom Bike),Ruta 9 (Bahía de Auriga) · a_0901.4
+178,,Gustavo,40,6,12,6,guide,13: Circhester Bay (After upgrading the Rotom Bike),Ruta 9 (Bahía de Auriga) · a_0901.4
+180,,Naomi,40,6,13,6,guide,13: Circhester Bay (After upgrading the Rotom Bike),Ruta 9 (Bahía de Auriga) · a_0901.4
+181,,Belén,39,6,14,6,guide,13: Circhester Bay (After upgrading the Rotom Bike),Ruta 9 (Bahía de Auriga) · a_0901.4
+138,,Roxy,44,6,15,6,guide,13: Outer Spikemuth,
+101,,Recluta,42,6,16,6,guide,13: Spikemuth,
+103,,Recluta,42,6,17,6,guide,13: Spikemuth,
+102,,Recluta,42,6,18,6,guide,13: Spikemuth,
+104,,Recluta,43,6,19,6,guide,13: Spikemuth,
+105,,Recluta,43,6,20,6,guide,13: Spikemuth,
+106,,Jordi,43,6,21,6,guide,13: Spikemuth,
+107,,Nerio,46,6,22,6,boss,Líder · Nerio,
+244,,Eusebio,47,7,0,7,level,not in the walkthrough nor on a map,
+183,,Alfonso,44,7,1,5,guide,14: Route 7,Ruta 7 · a_0801.0
+150,,Briel,45,7,2,6,guide,14: Hammerlocke Stadium,
+151,,Lena,45,7,3,6,guide,14: Hammerlocke Stadium,
+152,,Hitomi,45,7,4,6,guide,14: Hammerlocke Stadium,
+144,,Roy,48,7,5,7,boss,Líder · Roy,
+308,,Bolifacio,50,8,0,9,level,not in the walkthrough nor on a map,
+312,,Paul,50,8,0,9,level,rematch,
+313,,Paul,50,8,0,9,level,rematch,
+314,,Paul,50,8,0,9,level,rematch,
+92,,Alfredo,45,8,1,6,guide,15: Route 10,Ruta 10 · a_1201.0
+93,,Alberto,45,8,2,6,guide,15: Route 10,Ruta 10 · a_1201.0
+97,,Timoteo,45,8,3,6,guide,15: Route 10,Ruta 10 · parte 2 · a_1201.1
+96,,Claudio,46,8,4,6,guide,15: Route 10,Ruta 10 · parte 2 · a_1201.1
+99,,Martina,47,8,5,7,map,Ruta 10 · parte 2 · a_1201.1,Ruta 10 · parte 2 · a_1201.1
+100,,Manel,47,8,5,7,map,Ruta 10 · parte 2 · a_1201.1,Ruta 10 · parte 2 · a_1201.1
+182,,Patricio,46,8,5,6,guide,15: Route 10,Ruta 10 · parte 2 · a_1201.1
+153,,Paul,53,8,6,9,level,rematch,
+154,,Paul,53,8,6,9,level,rematch,
+155,,Paul,53,8,6,9,level,rematch,
+94,,Max,46,8,7,6,guide,15: Route 10,Ruta 10 · parte 2 · a_1201.1
+98,,Gregorio,46,8,8,6,guide,15: Route 10,Ruta 10 · parte 2 · a_1201.1
+247,,Emilio,34,8,9,7,guide,15: Wyndon,
+145,,Roxy,49,8,10,7,guide,16: Wyndon Stadium,
+130,,Paul,49,8,11,7,guide,16: Wyndon Stadium,
+131,,Paul,49,8,11,7,guide,16: Wyndon Stadium,
+132,,Paul,49,8,11,7,guide,16: Wyndon Stadium,
+285,,Diego,47,8,12,7,guide,17: Wyndon,
+286,,Diego,47,8,13,7,guide,17: Wyndon,
+287,,Diego,47,8,14,7,guide,17: Wyndon,
+139,,Píndaro,48,8,15,7,guide,17: Rose Tower,
+309,,Octavia,48,8,16,7,guide,17: Rose Tower,
+140,,Nando,48,8,17,7,guide,17: Rose Tower,
+141,,Armando,48,8,18,7,guide,17: Rose Tower,
+310,,Davinia,48,8,19,7,guide,17: Rose Tower,
+142,,Marilia,49,8,20,9,guide,17: Rose Tower,
+311,,Edelman,49,8,21,9,guide,17: Rose Tower,
+143,,Olivia,52,8,22,9,guide,17: Rose Tower,
+306,,Vanesa,60,8,23,9,level,not in the walkthrough nor on a map,
+414,,Dreo,60,8,23,9,level,not in the walkthrough nor on a map,
+415,,Sófora,60,8,23,9,level,not in the walkthrough nor on a map,
+134,,Berto,53,8,24,8,guide,18: Wyndon Stadium,
+248,,Roxy,60,8,24,8,wikidex,next to 134 Berto,
+268,,Roxy,60,8,24,8,wikidex,next to 134 Berto,
+210,,Cathy,53,8,25,8,guide,18: Wyndon Stadium,
+211,,Judith,54,8,26,8,guide,18: Wyndon Stadium,
+212,,Alistair,54,8,27,8,guide,18: Wyndon Stadium,
+416,,Mostaz,61,8,28,9,level,not in the walkthrough nor on a map,
+213,,Roy,55,8,29,8,guide,18: Wyndon Stadium,
+417,,Dreo,63,8,30,9,level,not in the walkthrough nor on a map,
+418,,Sófora,63,8,30,9,level,not in the walkthrough nor on a map,
+175,,Rose,57,8,31,9,guide,19: Energy Plant,
+194,,Morimoto,65,8,32,9,level,not in the walkthrough nor on a map,
+421,,Alumna,65,8,32,9,level,not in the walkthrough nor on a map,
+425,,Alumno,65,8,32,9,level,not in the walkthrough nor on a map,
+149,,Lionel,65,8,33,8,boss,Final · Lionel,
+189,,Lionel,65,8,33,9,guide,20: Wyndon Stadium,
+190,,Lionel,65,8,33,9,guide,20: Wyndon Stadium,
+214,,Paul,60,9,0,9,guide,21: Slumbering Weald,
+215,,Paul,60,9,0,9,guide,21: Slumbering Weald,
+216,,Paul,60,9,0,9,guide,21: Slumbering Weald,
+221,,Tizonio,60,9,1,9,guide,21: Slumbering Weald,
+222,,Dargo,60,9,2,9,guide,21: Slumbering Weald,
+228,,Paul,60,9,3,9,guide,22: Turffield Stadium,
+229,,Paul,60,9,3,9,guide,22: Turffield Stadium,
+230,,Paul,60,9,3,9,guide,22: Turffield Stadium,
+217,,Nerio,62,9,4,9,guide,22: Turffield Stadium,
+218,,Percy,62,9,5,9,guide,22: Turffield Stadium,
+288,,Percy,62,9,6,9,guide,22: Turffield Stadium,
+219,,Cathy,62,9,7,9,guide,22: Hulbury Stadium,
+220,,Naboru,62,9,8,9,guide,22: Motostoke Stadium,
+225,,Paul,62,9,9,9,guide,22: Wedgehurst,
+226,,Paul,62,9,9,9,guide,22: Wedgehurst,
+227,,Paul,62,9,9,9,guide,22: Wedgehurst,
+223,,Tizonio,62,9,10,9,guide,22: Wedgehurst,
+231,,Berto,63,9,11,9,guide,23: Ballonlea Stadium,
+232,,Tizonio,64,9,12,9,guide,24: Energy Plant,
+233,,Dargo,64,9,13,9,guide,24: Energy Plant,
+234,,Paul,70,9,14,9,guide,24: Slumbering Weald,
+236,,Paul,70,9,14,9,guide,24: Slumbering Weald,
+238,,Paul,70,9,14,9,guide,24: Slumbering Weald,
+235,,Paul,70,9,15,9,guide,24: Slumbering Weald,
+237,,Paul,70,9,15,9,guide,24: Slumbering Weald,
+239,,Paul,70,9,15,9,guide,24: Slumbering Weald,
+224,,Dargo,62,9,16,9,level,rematch,
+249,,Lionel,70,9,16,9,level,rematch,
+250,,Lionel,70,9,16,9,level,rematch,
+251,,Lionel,70,9,16,9,level,rematch,
+252,,Paul,70,9,16,9,wikidex,after the end of the story,
+253,,Paul,70,9,16,9,wikidex,after the end of the story,
+254,,Paul,70,9,16,9,wikidex,after the end of the story,
+255,,Paul,70,9,16,9,wikidex,after the end of the story,
+256,,Paul,70,9,16,9,wikidex,after the end of the story,
+257,,Paul,70,9,16,9,wikidex,after the end of the story,
+258,,Percy,62,9,16,9,wikidex,after the end of the story,
+259,,Cathy,62,9,16,9,wikidex,after the end of the story,
+260,,Naboru,62,9,16,9,wikidex,after the end of the story,
+261,,Judith,62,9,16,9,wikidex,after the end of the story,
+262,,Alistair,62,9,16,9,wikidex,after the end of the story,
+264,,Morris,62,9,16,9,wikidex,after the end of the story,
+265,,Mel,62,9,16,9,wikidex,after the end of the story,
+266,,Nerio,62,9,16,9,wikidex,after the end of the story,
+267,,Roy,62,9,16,9,wikidex,after the end of the story,
+269,,Berto,63,9,16,9,wikidex,after the end of the story,
+270,,Yue,58,9,16,9,wikidex,after the end of the story,
+271,,Norton,58,9,16,9,wikidex,after the end of the story,
+272,,Kent,58,9,16,9,wikidex,after the end of the story,
+273,,Vega,58,9,16,9,wikidex,after the end of the story,
+274,,Eri,58,9,16,9,wikidex,after the end of the story,
+275,,Leah,58,9,16,9,wikidex,after the end of the story,
+276,,Tara,58,9,16,9,wikidex,after the end of the story,
+277,,Sargas,58,9,16,9,wikidex,after the end of the story,
+278,,Ízar,58,9,16,9,wikidex,after the end of the story,
+279,,Adam,58,9,16,9,wikidex,after the end of the story,
+280,,Palma,58,9,16,9,wikidex,after the end of the story,
+281,,Varis,58,9,16,9,wikidex,after the end of the story,
+282,,Alterio,58,9,16,9,wikidex,after the end of the story,
+283,,Dano,58,9,16,9,wikidex,after the end of the story,
+284,,Elías,58,9,16,9,wikidex,after the end of the story,
+289,,Percy,62,9,16,9,wikidex,after the end of the story,
+324,,Tania,60,9,16,9,wikidex,after the end of the story,
+325,,Tania,60,9,16,9,wikidex,after the end of the story,
+326,,Tania,75,9,16,9,level,rematch,
+327,,Tania,75,9,16,9,level,rematch,
+328,,Mostaz,75,9,16,9,level,not in the walkthrough nor on a map,
+329,,Mostaz,75,9,16,9,level,not in the walkthrough nor on a map,
+330,,Peony,70,9,16,9,wikidex,after the end of the story,
+339,,Mostaz,80,9,16,9,level,not in the walkthrough nor on a map,
+340,,Mostaz,80,9,16,9,level,not in the walkthrough nor on a map,
+341,,Berto,74,9,16,9,level,rematch,
+342,,Roxy,74,9,16,9,level,rematch,
+343,,Lionel,80,9,16,9,level,rematch,
+344,,Naboru,74,9,16,9,level,rematch,
+345,,Cathy,74,9,16,9,level,rematch,
+346,,Nerio,74,9,16,9,level,rematch,
+347,,Alistair,74,9,16,9,level,rematch,
+348,,Roy,76,9,16,9,level,rematch,
+349,,Judith,74,9,16,9,level,rematch,
+350,,Dargo,65,9,16,9,level,rematch,
+351,,Paul,70,9,16,9,level,rematch,
+352,,Paul,70,9,16,9,level,rematch,
+353,,Paul,70,9,16,9,level,rematch,
+354,,Paul,70,9,16,9,level,rematch,
+355,,Paul,70,9,16,9,level,rematch,
+356,,Paul,70,9,16,9,level,rematch,
+357,,Mel,74,9,16,9,level,rematch,
+358,,Morris,74,9,16,9,level,rematch,
+359,,Dreo,70,9,16,9,level,rematch,
+360,,Sófora,70,9,16,9,level,rematch,
+361,,Peony,74,9,16,9,level,rematch,
+362,,Tizonio,65,9,16,9,level,rematch,
+363,,Percy,74,9,16,9,level,rematch,
+364,,Sally,70,9,16,9,level,rematch,
+365,,Percy,74,9,16,9,level,rematch,
+372,,Mostaz,80,9,16,9,level,not in the walkthrough nor on a map,
+373,,Mostaz,80,9,16,9,level,not in the walkthrough nor on a map,
+374,,Dreo,67,9,16,9,wikidex,after the end of the story,
+375,,Dreo,70,9,16,9,level,rematch,
+376,,Sófora,67,9,16,9,wikidex,after the end of the story,
+377,,Sófora,70,9,16,9,level,rematch,
+378,,Lionel,80,9,16,9,level,rematch,
+379,,Lionel,80,9,16,9,level,rematch,
+380,,Lionel,80,9,16,9,level,rematch,
+381,,Paul,70,9,16,9,wikidex,after the end of the story,
+382,,Paul,70,9,16,9,wikidex,after the end of the story,
+383,,Paul,70,9,16,9,wikidex,after the end of the story,
+384,,Paul,70,9,16,9,wikidex,after the end of the story,
+385,,Paul,70,9,16,9,wikidex,after the end of the story,
+386,,Paul,70,9,16,9,wikidex,after the end of the story,
+387,,Percy,74,9,16,9,level,rematch,
+388,,Cathy,74,9,16,9,level,rematch,
+389,,Naboru,74,9,16,9,level,rematch,
+390,,Judith,74,9,16,9,level,rematch,
+391,,Alistair,74,9,16,9,level,rematch,
+392,,Morris,74,9,16,9,level,rematch,
+393,,Mel,74,9,16,9,level,rematch,
+394,,Nerio,74,9,16,9,level,rematch,
+395,,Roy,76,9,16,9,level,rematch,
+396,,Roxy,74,9,16,9,level,rematch,
+397,,Berto,74,9,16,9,level,rematch,
+398,,Yue,70,9,16,9,level,rematch,
+399,,Norton,70,9,16,9,level,rematch,
+400,,Kent,70,9,16,9,level,rematch,
+401,,Vega,70,9,16,9,level,rematch,
+402,,Eri,70,9,16,9,level,rematch,
+403,,Leah,70,9,16,9,level,rematch,
+404,,Tara,70,9,16,9,level,rematch,
+405,,Sargas,70,9,16,9,level,rematch,
+406,,Ízar,70,9,16,9,level,rematch,
+407,,Adam,70,9,16,9,level,rematch,
+408,,Palma,70,9,16,9,level,rematch,
+409,,Varis,70,9,16,9,level,rematch,
+410,,Alterio,70,9,16,9,level,rematch,
+411,,Dano,70,9,16,9,level,rematch,
+412,,Elías,70,9,16,9,level,rematch,
+413,,Percy,74,9,16,9,level,rematch,
+419,,Dreo,67,9,16,9,level,rematch,
+420,,Sófora,67,9,16,9,level,rematch,
+422,,Alumno,66,9,16,9,level,not in the walkthrough nor on a map,
+423,,Alumna,67,9,16,9,level,not in the walkthrough nor on a map,
+424,,Alumno,68,9,16,9,level,not in the walkthrough nor on a map,
+426,,Alumna,66,9,16,9,level,not in the walkthrough nor on a map,
+427,,Alumno,67,9,16,9,level,not in the walkthrough nor on a map,
+428,,Alumna,68,9,16,9,level,not in the walkthrough nor on a map,
+429,,Mostaz,70,9,16,9,level,not in the walkthrough nor on a map,
+430,,Mostaz,70,9,16,9,level,not in the walkthrough nor on a map,
+431,,Roxy,74,9,16,9,level,rematch,
+432,,Mostaz,75,9,16,9,level,not in the walkthrough nor on a map,
+433,,Mostaz,75,9,16,9,level,not in the walkthrough nor on a map,
+434,,Peony,74,9,16,9,level,rematch,

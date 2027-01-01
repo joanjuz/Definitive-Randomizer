@@ -1046,9 +1046,7 @@ public partial class RSTE : Form
     }
 
     private static pk3DS.Core.Randomizers.TrainerStoryProfile LoadStoryProfile() =>
-        Main.Config.XY && rLevelCapsStoryVersion >= 2
-            ? pk3DS.Core.Randomizers.TrainerStoryProfile.Load("XY.v2")
-            : pk3DS.Core.Randomizers.TrainerStoryProfile.Load(Main.Config.ORAS ? "ORAS" : "XY");
+        pk3DS.Core.Randomizers.TrainerStoryProfile.Load(Main.Config.ORAS ? "ORAS" : "XY", rLevelCapsStoryVersion);
 
     /// <summary>Version 2: a configured cap below the X/Y minimum is the user's explicit rule and the minimum does not raise it.</summary>
     private static int ExplicitBelowMinimum(int level, bool team, ref int memberFloor)

@@ -241,8 +241,8 @@ public partial class TrainerRand : Form
     private bool ApplyCapsToPreviousTrainers = true;
     // Story chronology (WikiDex) for regular trainers; false for templates captured before it existed.
     private bool StoryScaling;
-    // X/Y: new settings use version 2 of the story scaling; an applied template without a version replays version 1.
-    private int StoryScalingVersion = 2;
+    // New settings use the latest chronology; an applied template without a version replays version 1.
+    private int StoryScalingVersion = pk3DS.Core.Randomizers.TrainerStoryProfile.LatestVersion(Main.Config.XY ? "XY" : "ORAS");
     private int PreviousTrainerGap = 2;
     private decimal RegularTrainerCurvePower = 1.6m;
     private bool GuaranteeMegaInImportantBattles = false;
@@ -690,7 +690,7 @@ public partial class TrainerRand : Form
                 Enabled = CHK_LevelCaps.Checked,
                 ApplyToPreviousTrainers = ApplyCapsToPreviousTrainers,
                 StoryScaling = StoryScaling,
-                StoryScalingVersion = Main.Config.XY ? StoryScalingVersion : null,
+                StoryScalingVersion = Main.Config.XY || StoryScalingVersion >= 2 ? StoryScalingVersion : null,
                 CurvePower = Main.Config.XY ? RegularTrainerCurvePower : null,
                 PreviousTrainerGap = PreviousTrainerGap,
                 ResetUnlistedTrainers = true,

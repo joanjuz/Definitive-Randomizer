@@ -128,7 +128,7 @@ public static class SwordShieldGameplay
             // Story chronology: original aces of every trainer; used only when the bosses are the ones it was built from.
             var originalAces=paths.ToDictionary(p=>int.Parse(Path.GetFileNameWithoutExtension(p).Split('_').Last()),p=>{var d=Get(p);return Enumerable.Range(0,d.Length/32).Select(s=>(int)BinaryPrimitives.ReadUInt16LittleEndian(d.AsSpan(s*32+10))).DefaultIfEmpty(0).Max();});
             int? OriginalAce(int trainer)=>originalAces.TryGetValue(trainer,out int a)&&a>0?a:null;
-            var story=options.TrainerRules.StoryScaling?pk3DS.Core.Randomizers.TrainerStoryProfile.Load("SWSH"):null;
+            var story=options.TrainerRules.StoryScaling?pk3DS.Core.Randomizers.TrainerStoryProfile.Load("SWSH",options.TrainerRules.StoryVersion):null;
             if(story is not null&&!story.Matches(OriginalAce))story=null;
             var extras=options.TrainerExtras;
             var entryMap=personalTable.Entries().GroupBy(e=>(e.Species,e.Form)).ToDictionary(g=>g.Key,g=>g.First());

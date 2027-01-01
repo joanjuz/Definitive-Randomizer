@@ -150,6 +150,8 @@ public partial class SMTE : Form
     private bool StoryGuard;
     private pk3DS.Core.Randomizers.TrainerStoryProfile _story;
     private Dictionary<int, int> _originalAces = [];
+    // New settings use the chronology by access (2); an applied template without a version replays the first one.
+    private int StoryScalingVersion = 2;
     private int PreviousTrainerGap = 2;
     private decimal RegularTrainerCurvePower = 1.6m;
     private const int MinimumTrainerLevel = 1;
@@ -1042,7 +1044,7 @@ public partial class SMTE : Form
             return;
         }
 
-        var candidates = USUMTrainerStoryPoints
+        var candidates = CurrentUSUMStoryPoints
             .Where(entry =>
                 entry.Key > 0 &&
                 entry.Key < Trainers.Length &&
@@ -1575,6 +1577,7 @@ public partial class SMTE : Form
                 ApplyToPreviousTrainers = ApplyCapsToPreviousTrainers,
                 StoryScaling = StoryScaling,
                 StoryGuard = StoryGuard ? true : null,
+                StoryScalingVersion = StoryScalingVersion >= 2 ? StoryScalingVersion : null,
                 PreviousTrainerGap = PreviousTrainerGap,
                 ResetUnlistedTrainers = true,
                 Trainers = LevelCapRules.Where(r => r.Enabled).Select(r => new TrainerLevelCapTemplateEntry
@@ -1725,6 +1728,7 @@ public partial class SMTE : Form
             ApplyCapsToPreviousTrainers = template.LevelCaps.ApplyToPreviousTrainers;
             StoryScaling = template.LevelCaps.StoryScaling == true;
             StoryGuard = template.LevelCaps.StoryGuard == true;
+            StoryScalingVersion = template.LevelCaps.StoryScalingVersion ?? 1;
             PreviousTrainerGap = template.LevelCaps.PreviousTrainerGap;
             CHK_LevelCaps.Checked = template.LevelCaps.Enabled && LevelCapRules.Count > 0;
         }
@@ -3248,6 +3252,36 @@ public partial class SMTE : Form
 
     };
 
+    // Version 2 of the table: trainers that can be reached at another point than the one above (tools/story-chronology, README).
+    internal static readonly Dictionary<int, (USUMTrainerStoryStage Stage, int Order)> USUMAccessStoryPoints = new(USUMTrainerStoryPoints)
+    {
+        // Same battle as 64 and 513.
+        [646] = (USUMTrainerStoryStage.HalaToAraquanid, 120), [211] = (USUMTrainerStoryStage.HalaToAraquanid, 130),
+        // Lapras Paddle, from the second lake of Brooklet Hill and before the trial; the ferry of Heahea City goes back to Melemele.
+        [54] = (USUMTrainerStoryStage.HalaToAraquanid, 540),
+        [34] = (USUMTrainerStoryStage.HalaToAraquanid, 600), [35] = (USUMTrainerStoryStage.HalaToAraquanid, 600), [36] = (USUMTrainerStoryStage.HalaToAraquanid, 600),
+        [37] = (USUMTrainerStoryStage.HalaToAraquanid, 600), [38] = (USUMTrainerStoryStage.HalaToAraquanid, 600), [39] = (USUMTrainerStoryStage.HalaToAraquanid, 600),
+        [509] = (USUMTrainerStoryStage.HalaToAraquanid, 610),
+        // Battle Royal Dome: Royal Avenue opens after Lana's trial.
+        [185] = (USUMTrainerStoryStage.AraquanidToMarowak, 600),
+        // The north of Route 5 is only reached from Route 8, after Kiawe's trial.
+        [96] = (USUMTrainerStoryStage.MarowakToLurantis, 400), [102] = (USUMTrainerStoryStage.MarowakToLurantis, 410), [104] = (USUMTrainerStoryStage.MarowakToLurantis, 420),
+        [571] = (USUMTrainerStoryStage.LurantisToOlivia, 450),
+        // Malie Garden, the bridge: once Guzma is defeated.
+        [461] = (USUMTrainerStoryStage.TogedemaruToMimikyu, 90), [462] = (USUMTrainerStoryStage.TogedemaruToMimikyu, 91), [463] = (USUMTrainerStoryStage.TogedemaruToMimikyu, 92),
+        [460] = (USUMTrainerStoryStage.TogedemaruToMimikyu, 93), [471] = (USUMTrainerStoryStage.TogedemaruToMimikyu, 94),
+        // Route 15 by sea only needs Lapras Paddle, before Acerola's trial.
+        [488] = (USUMTrainerStoryStage.TogedemaruToMimikyu, 510),
+        // Po Town, after Guzma.
+        [566] = (USUMTrainerStoryStage.MimikyuToNanu, 710), [570] = (USUMTrainerStoryStage.MimikyuToNanu, 720),
+        // Nanu in Aether House belongs to Mina's trial.
+        [508] = (USUMTrainerStoryStage.UltraNecrozmaToRibombee, 750),
+        // Ultra Forest: Ultra Warp Ride, once Ultra Necrozma is defeated.
+        [610] = (USUMTrainerStoryStage.UltraNecrozmaToRibombee, 50), [611] = (USUMTrainerStoryStage.UltraNecrozmaToRibombee, 50),
+    };
+
+    private Dictionary<int, (USUMTrainerStoryStage Stage, int Order)> CurrentUSUMStoryPoints => StoryScalingVersion >= 2 ? USUMAccessStoryPoints : USUMTrainerStoryPoints;
+
     private static readonly HashSet<int> USUMOptionalStoryTrainerIDs =
     [
         16, 34, 35, 36, 37, 38, 39, 40,
@@ -3257,11 +3291,13 @@ public partial class SMTE : Form
         395, 427, 465, 466, 468, 474, 476, 509,
         510, 512, 522, 526, 536, 537, 538, 540,
         563, 567, 569, 574, 575, 576,
+        // Only in the chronology by access.
+        460, 461, 462, 463, 471, 566, 570, 571, 610, 611,
     ];
-    private static bool TryGetUSUMTrainerStoryPoint(
+    private bool TryGetUSUMTrainerStoryPoint(
         int trainerID,
         out (USUMTrainerStoryStage Stage, int Order) point)
-        => USUMTrainerStoryPoints.TryGetValue(trainerID, out point);
+        => CurrentUSUMStoryPoints.TryGetValue(trainerID, out point);
 
     private static int CompareUSUMStoryPoint(
         (USUMTrainerStoryStage Stage, int Order) left,
@@ -3444,7 +3480,7 @@ public partial class SMTE : Form
         // every audited main-story position: Regular + Important + Boss.
         // This lets a LevelCap 0 Important/Boss trainer scale according to its
         // real walkthrough position instead of its old ROM level.
-        return USUMTrainerStoryPoints
+        return CurrentUSUMStoryPoints
             .Where(entry =>
                 entry.Value.Stage == stage &&
                 !IsUSUMOptionalStoryTrainer(entry.Key))
@@ -3528,7 +3564,7 @@ public partial class SMTE : Form
         // so early-game trainers are not artificially lowered.
         int minimumAce = int.MaxValue;
 
-        foreach (var entry in USUMTrainerStoryPoints)
+        foreach (var entry in CurrentUSUMStoryPoints)
         {
             if (entry.Value.Stage != stage ||
                 IsUSUMOptionalStoryTrainer(entry.Key) ||
@@ -3980,7 +4016,7 @@ public partial class SMTE : Form
     }
 
 
-    private static bool IsUSUMBeforeKaudan(int trainerID)
+    private bool IsUSUMBeforeKaudan(int trainerID)
     {
         if (!Main.Config.USUM)
             return false;
@@ -4121,7 +4157,7 @@ public partial class SMTE : Form
         var levelCapStages = BuildLevelCapStages();
         // SM chronology: original aces before any change (the first window starts at the lowest), only when the bosses match.
         _originalAces = Enumerable.Range(1, Math.Max(0, Trainers.Length - 1)).Where(id => Trainers[id].Pokemon.Count > 0).ToDictionary(id => id, id => GetAceLevel(Trainers[id]));
-        _story = !Main.Config.USUM && StoryScaling && ApplyCapsToPreviousTrainers ? pk3DS.Core.Randomizers.TrainerStoryProfile.Load("SM") : null;
+        _story = !Main.Config.USUM && StoryScaling && ApplyCapsToPreviousTrainers ? pk3DS.Core.Randomizers.TrainerStoryProfile.Load("SM", StoryScalingVersion) : null;
         if (_story is not null && !_story.Matches(id => _originalAces.TryGetValue(id, out int a) && a > 0 ? a : null))
             _story = null;
 

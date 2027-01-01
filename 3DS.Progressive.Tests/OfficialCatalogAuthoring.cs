@@ -547,7 +547,9 @@ internal static class OfficialCatalogAuthoring
             ("GlobalMoves.MovePower",1),("GlobalMoves.MovePowerGuarantee",1),("CB_Moves",2),("CHK_ForceFullyEvolved",1),("NUD_ForceFullyEvolved",p.FullyEvolvedLevel),("CHK_6PKM",p.SixPokemon?1:0),
             ("CHK_NoFixedDamage",1),("CHK_E",0),("CHK_L",0)};
         if(family!="USUM")common.Add(("GlobalCaps.Story",1));
-        if(family=="XY")common.AddRange([("GlobalCaps.StoryVersion",2),("GlobalCaps.CurvePower",c.CurvePower)]);
+        // The chronology these profiles were calibrated with.
+        common.Add(("GlobalCaps.StoryVersion",family=="XY"?2:1));
+        if(family=="XY")common.AddRange([("GlobalCaps.CurvePower",c.CurvePower)]);
         if(ReferenceEquals(p,Of03))
         {
             // OF-03 exactly as authored in P2.2-C/F (frozen in the catalog).

@@ -184,6 +184,9 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             : [.. TrainerMovePowerTable.Default.Select((row, i) => row with { MaxPower = options.GetValueOrDefault($"MovePower.{i}", row.MaxPower) })]);
         foreach (string old in options.Keys.Where(k => k.StartsWith("MovePower.", StringComparison.Ordinal)).ToArray())
             options.Remove(old);
+        // A template from before the chronology had versions keeps the one it was made with.
+        if (_section == NdsSection.Trainers)
+            options.TryAdd("GlobalCaps.StoryVersion", 1);
         _optionValues = options;
         // The rows name trainers of one game: only that game takes them.
         if (_section == NdsSection.Trainers && json["Game"]?.GetValue<string>() == _project.GameCode && json["Rules"] is System.Text.Json.Nodes.JsonArray rules)
@@ -232,7 +235,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 Flag("RandomShiny", "Randomizar shinies", 0), new EditorField("ShinyPercent", "Probabilidad shiny (%)", 3, 1, 100)], false)] : Array.Empty<EditorGroup>(),
             // The per-trainer caps are in «Tabla de Level Caps»; they apply with «Límites de nivel».
             new EditorGroup("Política global de Level Caps", [Flag("GlobalCaps.ApplyPrevious", "Escalado progresivo de entrenadores sin cap", 1),
-                Flag("GlobalCaps.Story", "Escalado según la cronología de la historia", 1),
+                Flag("GlobalCaps.Story", "Escalado según la cronología de la historia", 1), StoryVersions.Field("GlobalCaps.StoryVersion", "DP"),
                 new EditorField("GlobalCaps.PreviousGap", "Separación de nivel con entrenadores anteriores", 2, 0, 20)], false),
             new EditorGroup("Objetos equipados", [Flag("CHK_ItemClause", "No repetir objetos en el equipo", 0), Flag("CHK_BanBadItems", "Excluir objetos poco útiles", 1),
                 new EditorField("CB_SmartHeldItemModeBoss", "Calidad Smart Items · jefes", 1, 0, 2, Quality), new EditorField("CB_SmartHeldItemModeImportant", "Calidad Smart Items · importantes", 1, 0, 2, Quality),
@@ -482,6 +485,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 // As USUM: the scaling follows the game's story chronology (WikiDex); off, the caps by level as before.
                 RandomNatures = _project.Generation == 8 && V("RandomNatures") == 1, RandomEvs = _project.Generation == 8 && V("RandomEvs") == 1, ShinyPercent = _project.Generation == 8 && V("RandomShiny") == 1 ? V("ShinyPercent", 3) : 0,
                 StoryScaling = caps && V("GlobalCaps.ApplyPrevious", 1) == 1 && V("GlobalCaps.Story", 1) == 1,
+                StoryVersion = StoryVersions.Of(V("GlobalCaps.StoryVersion", 1)),
             };
             return Propose(_project.PreviewTrainers(action, (Gen5RandomizerOptions)config, tools), seed);
         }

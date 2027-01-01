@@ -1,0 +1,835 @@
+id,class,name,ace,stage,order,previous stage,source,reason,place
+1,Entrenador,Bruno,5,0,0,0,guide,1: Route 103,
+2,Entrenador,Bruno,5,0,0,0,guide,1: Route 103,
+3,Entrenador,Bruno,5,0,0,0,guide,1: Route 103,
+4,Entrenadora,Aura,5,0,0,0,guide,1: Route 103,
+5,Entrenadora,Aura,5,0,0,0,guide,1: Route 103,
+6,Entrenadora,Aura,5,0,0,0,guide,1: Route 103,
+863,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+864,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+865,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+866,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+867,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+868,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+869,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+870,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+871,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+872,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+873,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+874,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+875,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+876,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+877,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+878,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+879,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+880,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+881,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+882,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+883,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+884,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+885,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+886,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+887,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+888,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+889,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+890,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+891,Base Secreta,Miembro,5,0,1,0,level,not in the walkthrough nor on a map,
+899,Base Secreta,Recluta,5,0,1,0,level,not in the walkthrough nor on a map,
+7,Joven,Calixto,4,0,2,0,guide,1: Route 102,024 · Route 102
+8,Cazabichos,Ricky,4,0,3,0,guide,1: Route 102,024 · Route 102
+10,Chica,Tina,5,0,3,,map,024 · Route 102,024 · Route 102
+301,Joven,Alfredo,4,0,4,0,guide,1: Route 102,024 · Route 102
+16,Joven,Berto,6,0,5,0,guide,2: Route 104,027 · Route 104
+62,Joven,[~ 62],9,0,6,0,level,not in the walkthrough nor on a map,
+639,Niño Bien,Gustavo,8,0,7,0,guide,2: Route 104,027 · Route 104
+640,Damisela,Verónica,10,0,8,0,guide,2: Route 104,026 · Route 104
+17,Chica,Herminia,8,0,9,0,guide,2: Route 104,026 · Route 104
+275,Gemelas,Gina y Mía,9,0,10,0,guide,2: Route 104,026 · Route 104
+14,Pescador,Iván,7,0,11,0,guide,2: Route 104,026 · Route 104
+9,Cazabichos,Lalo,5,0,12,0,guide,2: Route 104,082 · Petalburg Woods
+20,Equipo Aqua,Recluta,9,0,13,0,guide,2: Route 104,
+247,Equipo Magma,Recluta,9,0,13,0,guide,2: Route 104,
+302,Cazabichos,Jaime,8,0,14,0,guide,2: Route 104,082 · Petalburg Woods
+562,Joven,José,9,0,15,0,guide,2: Rustboro City,441 · Rustboro City
+22,Joven,Tomi,10,0,16,0,guide,2: Rustboro City,441 · Rustboro City
+667,Escolar,Gregoria,10,0,16,0,guide,2: Rustboro City,441 · Rustboro City
+668,Equipo Magma,Reclutas,14,0,17,0,level,not in the walkthrough nor on a map,
+671,Equipo Aqua,Reclutas,14,0,17,0,level,not in the walkthrough nor on a map,
+561,Líder,Petra,14,0,18,0,boss,Líder · Petra,
+23,Joven,Pepe,9,1,0,1,guide,2: Route 116,043 · Route 116
+24,Cazabichos,Jose,7,1,1,1,guide,2: Route 116,043 · Route 116
+25,Chica,Lucrecia,10,1,2,1,guide,2: Route 116,043 · Route 116
+273,Montañero,Carlo,10,1,3,1,guide,2: Route 116,043 · Route 116
+18,Escolar,Jerónimo,10,1,4,1,guide,2: Route 116 (Requires Cut),043 · Route 116
+19,Escolar,Corina,8,1,5,1,guide,2: Route 116 (Requires Cut),043 · Route 116
+254,Equipo Aqua,Recluta,13,1,6,0,guide,2: Route 116,
+255,Equipo Magma,Recluta,13,1,6,0,guide,2: Route 116,
+60,Luchadora,Laura,13,1,7,1,guide,3: Dewford Town,428 · Dewford Town
+56,Karateka,Hideki,13,1,8,1,guide,3: Dewford Town,428 · Dewford Town
+59,Luchadora,Tesa,11,1,9,1,guide,3: Dewford Town,428 · Dewford Town
+563,Líder,Marcial,16,1,10,1,boss,Líder · Marcial,
+33,Pescador,Néstor,13,2,0,0,guide,3: Route 106,029 · Route 106
+720,Mochilero,Ralf,13,2,1,0,guide,3: Route 106,029 · Route 106
+32,Pescador,Eloy,12,2,2,0,guide,3: Route 106,029 · Route 106
+46,Marinero,Humberto,15,2,3,1,guide,4: Route 109,032 · Route 109
+47,Marinero,Edmundo,14,2,4,0,guide,4: Route 109,032 · Route 109
+564,Playero,Richi,14,2,5,0,guide,4: Route 109,032 · Route 109
+48,Playera,Lola,14,2,6,0,guide,4: Route 109,032 · Route 109
+836,Joven,Iñaki,17,2,7,2,level,not in the walkthrough nor on a map,
+837,Joven,Omar,17,2,7,2,level,not in the walkthrough nor on a map,
+838,Escolar,Ana,17,2,7,2,level,not in the walkthrough nor on a map,
+840,Niña Soñadora,Licia,17,2,7,2,level,not in the walkthrough nor on a map,
+209,Playero,Simón,14,2,8,0,guide,4: Route 109 (Seashore House),368 · Route 109
+798,Macarra,Jessy,15,2,9,1,guide,4: Route 109 (Seashore House),368 · Route 109
+789,Macarra,Jonathan,14,2,10,0,guide,4: Route 109 (Seashore House),368 · Route 109
+515,Modelo,Juana,15,2,11,1,guide,4: Route 109 (Seashore House),368 · Route 109
+208,Marinero,Dimas,13,2,12,0,guide,4: Route 109 (Seashore House),368 · Route 109
+269,Equipo Magma,Recluta,16,2,13,1,guide,4: Slateport City (Inside the Oceanic Museum),
+270,Equipo Magma,Recluta,14,2,14,0,guide,4: Slateport City (Inside the Oceanic Museum),
+267,Equipo Aqua,Recluta,16,2,15,1,guide,4: Slateport City (Inside the Oceanic Museum),
+268,Equipo Aqua,Recluta,14,2,16,0,guide,4: Slateport City (Inside the Oceanic Museum),
+210,Joven,Edu,14,2,17,0,map,first visit to 373 · Route 110,373 · Route 110
+211,Chica,Susana,16,2,17,1,map,first visit to 373 · Route 110,373 · Route 110
+212,Chica,Roberta,18,2,17,2,map,first visit to 375 · Route 110,375 · Route 110
+213,Luchadora,Coral,17,2,17,2,map,first visit to 373 · Route 110,373 · Route 110
+215,Escolar,Tico,19,2,17,2,map,first visit to 375 · Route 110,375 · Route 110
+217,Escolar,Kitty,16,2,17,1,map,first visit to 374 · Route 110,374 · Route 110
+221,Karateka,Yuji,18,2,17,2,map,first visit to 374 · Route 110,374 · Route 110
+222,Pokémon Ranger,Sebastián,18,2,17,2,map,first visit to 374 · Route 110,374 · Route 110
+223,Pokémon Ranger,Sofía,17,2,17,2,map,first visit to 374 · Route 110,374 · Route 110
+829,Dúo Guay,Mona y Luis,21,2,17,2,map,first visit to 375 · Route 110,375 · Route 110
+650,Pokéfan,Isabel,15,2,18,0,guide,4: Route 110,033 · Route 110
+305,Joven,Tino,14,2,19,2,guide,4: Route 110,033 · Route 110
+53,Pokécolector,Edgardo,15,2,20,2,guide,4: Route 110,033 · Route 110
+565,Médium,Diógenes,17,2,21,2,guide,4: Route 110,033 · Route 110
+54,Pescador,Daniel,16,2,22,2,guide,4: Route 110,033 · Route 110
+289,Entrenador,Bruno,20,2,23,2,guide,4: Route 110,
+290,Entrenador,Bruno,20,2,23,2,guide,4: Route 110,
+291,Entrenador,Bruno,20,2,23,2,guide,4: Route 110,
+295,Entrenadora,Aura,20,2,23,2,guide,4: Route 110,
+296,Entrenadora,Aura,20,2,23,2,guide,4: Route 110,
+297,Entrenadora,Aura,20,2,23,2,guide,4: Route 110,
+11,Srta. Aroma,Azucena,17,2,24,2,guide,4: Route 103 (East),025 · Route 103
+12,Gemelas,Ali y Lía,16,2,25,0,guide,4: Route 103 (East),025 · Route 103
+644,Pokéfan,Miguel,17,2,26,2,guide,4: Route 103 (East),025 · Route 103
+13,Pescador,Andrés,16,2,27,0,guide,4: Route 103 (East),025 · Route 103
+74,Modelo,Melisa,17,2,28,2,access,Seaside Cycling Road: a bicycle of Mauville City,034 · Route 110
+787,Ruinamaníaco,Constantino,15,2,28,2,access,"Granite Cave, lower floors: the Mach Bike of Mauville City",080 · Granite Cave
+839,Escolar,Clara,17,2,28,2,access,Seaside Cycling Road: a bicycle of Mauville City,
+788,Montañero,Salva,15,2,29,2,access,"Granite Cave, lower floors: the Mach Bike of Mauville City",080 · Granite Cave
+714,Triatleta,Fermín,17,2,30,2,access,Seaside Cycling Road: a bicycle of Mauville City,034 · Route 110
+49,Triatleta,Jacobo,16,2,31,2,access,Seaside Cycling Road: a bicycle of Mauville City,034 · Route 110
+50,Triatleta,Antón,17,2,32,2,access,Seaside Cycling Road: a bicycle of Mauville City,034 · Route 110
+274,Triatleta,Benjamín,17,2,33,2,access,Seaside Cycling Road: a bicycle of Mauville City,034 · Route 110
+715,Triatleta,Abel,17,2,34,2,access,Seaside Cycling Road: a bicycle of Mauville City,034 · Route 110
+518,Entrenador,Blasco,17,2,35,2,guide,5: Mauville City,
+100,Srta. Aroma,Rosa,16,2,36,5,access,Route 118 west is open from Mauville City; only its river needs Surf,045 · Route 118
+308,Dominguera,Pepa,18,2,36,3,access,the south of Route 111 is open from Mauville City; what waits for Rock Smash is further north,037 · Route 111
+585,Estudiantes,Ani y Mati,18,2,36,2,access,"Route 117 is open from Mauville City, before its Gym",044 · Route 117
+309,Campista,Tobías,19,2,37,3,access,the south of Route 111 is open from Mauville City; what waits for Rock Smash is further north,037 · Route 111
+317,Pescador,Guido,17,2,37,5,access,Route 118 west is open from Mauville City; only its river needs Surf,045 · Route 118
+492,Triatleta,Dan,18,2,37,2,access,"Route 117 is open from Mauville City, before its Gym",044 · Route 117
+89,Criapokémon,Lidia,17,2,38,2,access,"Route 117 is open from Mauville City, before its Gym",044 · Route 117
+367,Guitarrista,Mike,16,2,38,5,access,Route 118 west is open from Mauville City; only its river needs Surf,045 · Route 118
+641,Estratega,Víctor,19,2,38,3,access,the south of Route 111 is open from Mauville City; what waits for Rock Smash is further north,
+306,Bichomaníaco,Dante,15,2,39,1,access,"Route 117 is open from Mauville City, before its Gym",044 · Route 117
+642,Estratega,Victoria,20,2,39,3,access,the south of Route 111 is open from Mauville City; what waits for Rock Smash is further north,
+76,Estratega,Vivi,16,2,40,3,access,the south of Route 111 is open from Mauville City; what waits for Rock Smash is further north,
+126,Criapokémon,Isaac,17,2,40,2,access,"Route 117 is open from Mauville City, before its Gym",044 · Route 117
+578,Estratega,Vicky,22,2,41,3,access,the south of Route 111 is open from Mauville City; what waits for Rock Smash is further north,
+34,Guitarrista,Liam,16,2,42,2,guide,5: Mauville City (Front room),440 · Mauville City
+568,Joven,Ben,17,2,43,2,guide,5: Mauville City (Back room),440 · Mauville City
+614,Luchadora,Viviana,19,2,44,2,guide,5: Mauville City (Back room),440 · Mauville City
+35,Guitarrista,Isma,17,2,45,2,guide,5: Mauville City (Back room),440 · Mauville City
+567,Líder,Erico,21,2,46,2,boss,Líder · Erico,
+195,Joven,Calixto,12,3,0,0,level,rematch,
+196,Joven,Calixto,15,3,0,1,level,rematch,
+199,Chica,Herminia,11,3,0,0,level,rematch,
+200,Chica,Herminia,15,3,0,1,level,rematch,
+369,Pescador,Eloy,14,3,0,0,level,rematch,
+413,Escolar,Jerónimo,14,3,0,0,level,rematch,
+417,Escolar,Corina,12,3,0,0,level,rematch,
+477,Cazabichos,Jaime,10,3,0,0,level,rematch,
+478,Cazabichos,Jaime,12,3,0,0,level,rematch,
+655,Damisela,Verónica,13,3,0,0,level,rematch,
+656,Damisela,Verónica,17,3,0,2,level,rematch,
+658,Niño Bien,Gustavo,13,3,0,0,level,rematch,
+659,Niño Bien,Gustavo,17,3,0,2,level,rematch,
+725,Mochilero,Ralf,17,3,0,2,level,rematch,
+307,Montañero,Migue,16,3,1,1,access,Rusturf Tunnel: Rock Smash and the Dynamo Badge,075 · Rusturf Tunnel
+173,Periodistas,Gabi y Teo,20,3,2,3,guide,7: Route 111 (south),
+721,Mochilero,Loren,21,3,3,3,guide,7: Route 111 (south),037 · Route 111
+79,Campista,Leandro,18,3,4,2,guide,7: Route 112 (south),039 · Route 112
+80,Dominguera,Mila,19,3,5,2,guide,7: Route 112 (south),039 · Route 112
+78,Montañero,Tarsi,17,3,6,2,guide,7: Route 112 (south),039 · Route 112
+77,Montañero,Baltasar,18,3,7,2,guide,7: Route 112 (south),039 · Route 112
+790,Macarra,Joshua,21,3,8,2,guide,7: Route 112 (north),038 · Route 112
+310,Entrenador Guay,Valentín,20,3,9,3,guide,7: Route 111 (north),036 · Route 111
+766,Niña Soñadora,Patri,19,3,10,3,guide,7: Route 111 (north),036 · Route 111
+722,Mochilero,Gero,21,3,11,3,guide,7: Route 111 (north),036 · Route 111
+311,Entrenadora Guay,Berta,20,3,12,3,guide,7: Route 111 (north),036 · Route 111
+86,Joven,Nino,19,3,13,2,guide,7: Route 113,040 · Route 113
+767,Niña Soñadora,Petri,22,3,14,3,guide,7: Route 113,040 · Route 113
+591,Chico Ninja,Lao,18,3,15,2,guide,7: Route 113,040 · Route 113
+579,Dama Parasol,Miranda,22,3,16,3,guide,7: Route 113,040 · Route 113
+87,Joven,Dioni,21,3,17,2,guide,7: Route 113,040 · Route 113
+314,Chico Ninja,Lung,20,3,18,2,guide,7: Route 113,040 · Route 113
+232,Equipo Aqua,Recluta,24,3,19,3,level,rematch,
+251,Equipo Magma,Recluta,24,3,19,3,level,rematch,
+397,Montañero,Tarsi,24,3,19,3,level,rematch,
+418,Escolar,Corina,24,3,19,3,level,rematch,
+479,Cazabichos,Jaime,24,3,19,3,level,rematch,
+914,Chico Ninja,Lao,24,3,19,3,level,rematch,
+15,Pescador,Claudio,21,3,20,3,guide,8: Route 114,041 · Route 114
+272,Pescador,Nachete,23,3,21,3,guide,8: Route 114,041 · Route 114
+632,Estudiantes,Tula e Ilda,23,3,22,3,guide,8: Route 114,041 · Route 114
+94,Pokémaníaco,Esteban,23,3,23,3,guide,8: Route 114,041 · Route 114
+92,Campista,Chano,20,3,24,3,guide,8: Route 114,041 · Route 114
+366,Prendefuegos,Lope,22,3,25,3,guide,8: Route 114,041 · Route 114
+91,Montañero,Lucas,22,3,26,3,guide,8: Route 114,041 · Route 114
+90,Montañero,Luciano,23,3,27,3,guide,8: Route 114,041 · Route 114
+201,Chica,Herminia,25,3,28,3,level,rematch,
+385,Pokécolector,Edgardo,25,3,28,3,level,rematch,
+421,Srta. Aroma,Rosa,25,3,28,3,level,rematch,
+425,Guitarrista,Mike,25,3,28,3,level,rematch,
+661,Pokéfan,Isabel,25,3,28,3,level,rematch,
+691,Comandante Magma,Tatiano,23,3,29,3,guide,8: Meteor Falls,
+902,Equipo Magma,Recluta,23,3,30,3,guide,8: Meteor Falls,
+688,Comandante Aqua,Silvina,23,3,31,3,guide,8: Meteor Falls,
+903,Equipo Aqua,Recluta,23,3,32,3,guide,8: Meteor Falls,
+97,Karateka,Noboru,25,3,33,3,guide,8: Route 115,042 · Route 115
+315,Pokécolector,Héctor,24,3,34,3,guide,8: Route 115,042 · Route 115
+99,Pokécolector,Héctor,24,3,35,3,guide,8: Route 115,042 · Route 115
+98,Luchadora,Cecilia,25,3,36,3,guide,8: Route 115,042 · Route 115
+786,Ruinamaníaco,Koldo,25,3,37,3,guide,8: Route 115 (Requires),042 · Route 115
+55,Gemelas,Ali y Lía,26,3,38,3,level,rematch,
+373,Playera,Lola,26,3,38,3,level,rematch,
+389,Entrenador Guay,Valentín,26,3,38,3,level,rematch,
+393,Entrenadora Guay,Berta,26,3,38,3,level,rematch,
+405,Prendefuegos,Lope,26,3,38,3,level,rematch,
+414,Escolar,Jerónimo,26,3,38,3,level,rematch,
+519,Criapokémon,Lidia,26,3,38,3,level,rematch,
+523,Criapokémon,Isaac,26,3,38,3,level,rematch,
+598,Playero,Richi,26,3,38,3,level,rematch,
+674,Entrenador,Bruno,26,3,38,3,level,rematch,
+675,Entrenador,Bruno,26,3,38,3,level,rematch,
+676,Entrenador,Bruno,26,3,38,3,level,rematch,
+677,Entrenadora,Aura,26,3,38,3,level,rematch,
+678,Entrenadora,Aura,26,3,38,3,level,rematch,
+679,Entrenadora,Aura,26,3,38,3,level,rematch,
+252,Equipo Magma,Recluta,22,3,39,3,guide,9: Mt. Chimney,083 · Mt. Chimney
+233,Equipo Aqua,Recluta,22,3,40,3,guide,9: Mt. Chimney,083 · Mt. Chimney
+692,Comandante Magma,Tatiano,24,3,41,3,guide,9: Mt. Chimney,
+689,Comandante Aqua,Silvina,24,3,42,3,guide,9: Mt. Chimney,
+236,Líder Magma,Magno,27,3,43,3,guide,9: Mt. Chimney,
+231,Líder Aqua,Aquiles,27,3,44,3,guide,9: Mt. Chimney,
+197,Joven,Calixto,27,3,45,3,level,rematch,
+377,Triatleta,Benjamín,27,3,45,3,level,rematch,
+494,Triatleta,Dan,27,3,45,3,level,rematch,
+619,Dama Parasol,Miranda,27,3,45,3,level,rematch,
+623,Estudiantes,Ani y Mati,27,3,45,3,level,rematch,
+651,Pokéfan,Miguel,27,3,45,3,level,rematch,
+662,Pokéfan,Isabel,27,3,45,3,level,rematch,
+726,Mochilero,Ralf,27,3,45,3,level,rematch,
+365,Pokéabu,Serafina,26,3,46,3,guide,9: Jagged Pass,084 · Jagged Pass
+279,Montañero,Evaristo,25,3,47,3,guide,9: Jagged Pass,084 · Jagged Pass
+280,Campista,Ezequiel,24,3,48,3,guide,9: Jagged Pass,084 · Jagged Pass
+769,Niña Soñadora,Patro,23,3,49,3,guide,9: Jagged Pass,084 · Jagged Pass
+281,Dominguera,Diana,22,3,50,3,guide,9: Jagged Pass,084 · Jagged Pass
+473,Dominguera,Diana,26,3,50,3,level,rematch,
+81,Prendefuegos,Camilo,23,3,51,3,guide,9: Lavaridge Town,429 · Lavaridge Town
+823,Chico Ninja,Genaro,24,3,52,3,guide,9: Lavaridge Town,429 · Lavaridge Town
+824,Chico Ninja,Setsu,24,3,52,3,guide,9: Lavaridge Town,429 · Lavaridge Town
+83,Prendefuegos,Alejo,25,3,53,3,guide,9: Lavaridge Town,429 · Lavaridge Town
+615,Luchadora,Espe,26,3,54,3,guide,9: Lavaridge Town,429 · Lavaridge Town
+613,Entrenador Guay,Gerardo,26,3,55,3,guide,9: Lavaridge Town,429 · Lavaridge Town
+370,Pescador,Eloy,28,3,56,3,level,rematch,
+469,Campista,Ezequiel,28,3,56,3,level,rematch,
+520,Criapokémon,Lidia,28,3,56,3,level,rematch,
+85,Prendefuegos,Andi,25,3,57,3,guide,9: Lavaridge Town,429 · Lavaridge Town
+569,Líder,Candela,28,3,58,3,boss,Líder · Candela,
+574,Dominguera,Hilaria,26,4,0,3,guide,10: Route 111 (desert),035 · Route 111
+575,Campista,Hiro,26,4,0,3,guide,10: Route 111 (desert),035 · Route 111
+573,Campista,Doroteo,26,4,1,3,guide,10: Route 111 (desert),035 · Route 111
+576,Dominguera,Luisa,26,4,2,3,guide,10: Route 111 (desert),035 · Route 111
+577,Ruinamaníaco,Dacio,26,4,3,3,guide,10: Route 111 (desert),035 · Route 111
+602,Ruinamaníaco,Dacio,27,4,3,3,level,rematch,
+312,Karateka,Daisuke,28,4,4,3,guide,10: Route 111 (desert),035 · Route 111
+524,Criapokémon,Isaac,29,4,5,4,level,rematch,
+624,Estudiantes,Ani y Mati,29,4,5,4,level,rematch,
+652,Pokéfan,Miguel,29,4,5,4,level,rematch,
+657,Damisela,Verónica,29,4,5,4,level,rematch,
+660,Niño Bien,Gustavo,29,4,5,4,level,rematch,
+63,Entrenador Guay,Rodrigo,28,4,6,4,guide,10: Petalburg City (Speed Room),
+67,Entrenadora Guay,Mari,28,4,6,4,guide,10: Petalburg City (Speed Room),
+64,Entrenador Guay,Pascual,28,4,7,4,guide,10: Petalburg City (Zero Reduction Room),
+65,Entrenador Guay,Jorge,28,4,7,4,guide,10: Petalburg City (Zero Reduction Room),
+68,Entrenadora Guay,Lara,28,4,7,4,guide,10: Petalburg City (Zero Reduction Room),
+66,Entrenador Guay,Blas,28,4,8,4,guide,10: Petalburg City (Strength Room),
+69,Entrenadora Guay,Jimena,28,4,8,4,guide,10: Petalburg City (Strength Room),
+203,Karateka,Noboru,30,4,9,4,level,rematch,
+409,Luchadora,Cecilia,30,4,9,4,level,rematch,
+570,Líder,Norman,30,4,10,4,boss,Líder · Norman,
+174,Periodistas,Gabi y Teo,29,5,0,5,access,"Route 118 east, across the river: Surf and the Balance Badge",
+359,Playera,Carmen,26,5,0,3,access,Surf and the Balance Badge,032 · Route 109
+361,Playera,Gema,26,5,0,3,access,Surf and the Balance Badge,032 · Route 109
+815,Entrenadora Guay,Mariana,28,5,1,3,access,Surf and the Balance Badge,032 · Route 109
+38,Nadadora,Yolanda,25,5,2,3,access,Surf and the Balance Badge,030 · Route 107
+45,Nadadora,Alicia,25,5,2,3,access,Surf and the Balance Badge,032 · Route 109
+633,Pareja Joven,Meli y Lino,27,5,3,3,access,Surf and the Balance Badge,032 · Route 109
+37,Nadador,Toni,27,5,4,3,access,Surf and the Balance Badge,030 · Route 107
+360,Pescador,Cayetano,27,5,4,3,access,Surf and the Balance Badge,032 · Route 109
+96,Karateka,Koichi,27,5,5,3,access,Surf and the Balance Badge,042 · Route 115
+95,Pokéabu,Timoteo,30,5,6,4,access,Surf and the Balance Badge,042 · Route 115
+363,Marinero,Dato,28,5,7,3,access,Surf and the Balance Badge,145 · Sea Mauville
+362,Playero,Carmelo,28,5,8,3,access,Surf and the Balance Badge,145 · Sea Mauville
+364,Pareja Joven,Luci y Fito,29,5,9,4,access,Surf and the Balance Badge,147 · Sea Mauville
+780,Hermanas Misteriosas,Lisa y Nerea,29,5,10,4,access,Surf and the Balance Badge,147 · Sea Mauville
+26,Nadador,Lluis,27,5,11,3,access,Surf and the Balance Badge,028 · Route 105
+27,Nadador,Agustín,26,5,12,3,access,Surf and the Balance Badge,028 · Route 105
+28,Nadadora,Belinda,25,5,13,3,access,Surf and the Balance Badge,028 · Route 105
+29,Nadadora,Alba,27,5,14,3,access,Surf and the Balance Badge,028 · Route 105
+30,Nadador,Txomin,27,5,15,3,access,Surf and the Balance Badge,029 · Route 106
+31,Nadadora,Nicolasa,27,5,16,3,access,Surf and the Balance Badge,029 · Route 106
+36,Nadador,Darío,27,5,17,3,access,Surf and the Balance Badge,030 · Route 107
+39,Nadadora,Beatriz,27,5,18,3,access,Surf and the Balance Badge,030 · Route 107
+40,Nadador,Jeromo,25,5,19,3,access,Surf and the Balance Badge,031 · Route 108
+41,Nadador,Mateo,27,5,20,3,access,Surf and the Balance Badge,031 · Route 108
+42,Nadadora,Trini,27,5,21,3,access,Surf and the Balance Badge,031 · Route 108
+43,Nadadora,Merce,24,5,22,3,access,Surf and the Balance Badge,031 · Route 108
+44,Nadador,David,26,5,23,3,access,Surf and the Balance Badge,032 · Route 109
+163,Triatleta,Clemente,27,5,24,3,access,Surf and the Balance Badge,029 · Route 106
+550,Hermanos,Rui y Macu,27,5,25,3,access,Surf and the Balance Badge,030 · Route 107
+595,Ruinamaníaco,Fausto,27,5,26,3,access,Surf and the Balance Badge,028 · Route 105
+716,Triatleta,Martín,25,5,27,3,access,Surf and the Balance Badge,028 · Route 105
+806,Entrenador Guay,Roy,28,5,28,3,access,Surf and the Balance Badge,031 · Route 108
+814,Entrenadora Guay,Cameron,28,5,29,3,access,Surf and the Balance Badge,031 · Route 108
+316,Pescador,Beltrán,26,5,30,5,guide,10: Route 118 (East side),045 · Route 118
+102,Ornitólogo,Pastor,29,5,31,5,guide,10: Route 118 (East side),045 · Route 118
+318,Ornitólogo,Celso,28,5,32,5,guide,10: Route 118 (East side),045 · Route 118
+799,Macarra,Debo,28,5,33,5,guide,10: Route 118 (East side),045 · Route 118
+319,Srta. Aroma,Violeta,36,5,34,6,access,"Route 123, the end that Route 118 reaches",052 · Route 123
+276,Gemelas,Maru y Yola,35,5,35,5,access,"Route 123, the end that Route 118 reaches",052 · Route 123
+398,Montañero,Tarsi,31,5,36,5,level,rematch,
+419,Escolar,Corina,31,5,36,5,level,rematch,
+470,Campista,Ezequiel,31,5,36,5,level,rematch,
+474,Dominguera,Diana,31,5,36,5,level,rematch,
+606,Pokéabu,Timoteo,31,5,36,5,level,rematch,
+620,Dama Parasol,Miranda,31,5,36,5,level,rematch,
+694,Comandante Magma,Carola,31,5,37,5,guide,10: Southern Island,
+114,Chico Ninja,Takashi,29,5,38,4,guide,10: Southern Island,046 · Route 119
+900,Equipo Magma,Recluta,29,5,38,4,guide,10: Southern Island,
+683,Comandante Aqua,Matías,31,5,39,5,guide,10: Southern Island,
+904,Equipo Aqua,Recluta,29,5,40,4,guide,10: Southern Island,
+107,Cazabichos,Gregorio,29,5,41,4,guide,11: Route 119,047 · Route 119
+106,Cazabichos,Domin,28,5,42,3,guide,11: Route 119,047 · Route 119
+104,Bichomaníaco,Donato,30,5,43,4,guide,11: Route 119,047 · Route 119
+108,Cazabichos,Casimiro,29,5,44,4,guide,11: Route 119,047 · Route 119
+103,Bichomaníaco,Bernabé,28,5,45,3,guide,11: Route 119,047 · Route 119
+105,Bichomaníaco,Tirso,30,5,46,4,guide,11: Route 119,047 · Route 119
+401,Pokémaníaco,Esteban,32,5,47,5,level,rematch,
+415,Escolar,Jerónimo,32,5,47,5,level,rematch,
+422,Srta. Aroma,Rosa,32,5,47,5,level,rematch,
+426,Guitarrista,Mike,32,5,47,5,level,rematch,
+603,Ruinamaníaco,Dacio,32,5,47,5,level,rematch,
+663,Pokéfan,Isabel,32,5,47,5,level,rematch,
+110,Pokémon Ranger,Cristina,31,5,48,5,guide,11: Route 119,047 · Route 119
+731,Cuerpo y Mente,Manu y Pío,31,5,49,5,guide,11: Route 119,047 · Route 119
+109,Pokémon Ranger,Joaquín,29,5,50,4,guide,11: Route 119,046 · Route 119
+112,Ornitólogo,Pedro,30,5,51,5,guide,11: Route 119,046 · Route 119
+111,Ornitólogo,Hugo,30,5,52,4,guide,11: Route 119,046 · Route 119
+113,Chico Ninja,Yasu,27,5,53,3,guide,11: Route 119,046 · Route 119
+551,Pescador,Eugenio,27,5,54,3,guide,11: Route 119 (Requires),047 · Route 119
+616,Chico Ninja,Hideo,27,5,55,3,guide,"11: Route 119 (Requires , , Acro Bike)",046 · Route 119
+261,Equipo Magma,Recluta,29,5,56,5,guide,11: Route 119 (1F),392 · Route 119
+262,Equipo Magma,Recluta,30,5,57,5,guide,11: Route 119 (1F),392 · Route 119
+368,Gemelas,Ali y Lía,33,5,58,5,level,rematch,
+374,Playera,Lola,33,5,58,5,level,rematch,
+390,Entrenador Guay,Valentín,33,5,58,5,level,rematch,
+394,Entrenadora Guay,Berta,33,5,58,5,level,rematch,
+406,Prendefuegos,Lope,33,5,58,5,level,rematch,
+429,Pokémon Ranger,Joaquín,33,5,58,5,level,rematch,
+599,Playero,Richi,33,5,58,5,level,rematch,
+263,Equipo Magma,Recluta,28,5,59,5,guide,11: Route 119 (2F),393 · Route 119
+259,Equipo Aqua,Recluta,30,5,60,5,guide,11: Route 119 (2F),393 · Route 119
+264,Equipo Magma,Recluta,30,5,60,5,guide,11: Route 119 (2F),393 · Route 119
+256,Equipo Aqua,Recluta,28,5,61,5,guide,11: Route 119 (1F),392 · Route 119
+257,Equipo Aqua,Recluta,30,5,62,5,guide,11: Route 119 (1F),392 · Route 119
+258,Equipo Aqua,Recluta,28,5,63,5,guide,11: Route 119 (2F),393 · Route 119
+693,Comandante Magma,Tatiano,32,5,64,5,guide,11: Route 119,
+690,Comandante Aqua,Silvina,32,5,65,5,guide,11: Route 119,
+292,Entrenador,Bruno,33,5,66,5,guide,11: Route 119,
+293,Entrenador,Bruno,33,5,66,5,guide,11: Route 119,
+294,Entrenador,Bruno,33,5,66,5,guide,11: Route 119,
+298,Entrenadora,Aura,33,5,66,5,guide,11: Route 119,
+299,Entrenadora,Aura,33,5,66,5,guide,11: Route 119,
+300,Entrenadora,Aura,33,5,66,5,guide,11: Route 119,
+378,Triatleta,Benjamín,34,5,67,5,level,rematch,
+465,Pareja Joven,Luci y Fito,34,5,67,5,level,rematch,
+495,Triatleta,Dan,34,5,67,5,level,rematch,
+511,Nadador,Toni,34,5,67,5,level,rematch,
+653,Pokéfan,Miguel,34,5,67,5,level,rematch,
+727,Mochilero,Ralf,34,5,67,5,level,rematch,
+782,Hermanas Misteriosas,Lisa y Nerea,34,5,67,5,level,rematch,
+856,Experto en Bases,Perico,23,5,68,3,guide,11: Fortree City,
+115,Ornitólogo,Javier,30,5,69,5,guide,11: Fortree City,442 · Fortree City
+517,Dominguera,Elvira,31,5,70,5,guide,11: Fortree City,442 · Fortree City
+516,Campista,Fidel,30,5,71,5,guide,11: Fortree City,442 · Fortree City
+118,Ornitólogo,Gonzalo,32,5,72,5,guide,11: Fortree City,442 · Fortree City
+730,Ornitólogo,Ahmed,32,5,73,5,guide,11: Fortree City,442 · Fortree City
+204,Karateka,Noboru,35,5,74,5,level,rematch,
+433,Pokémon Ranger,Cristina,35,5,74,5,level,rematch,
+457,Pokéabu,Serafina,35,5,74,5,level,rematch,
+680,Entrenador,Máximo,35,5,74,5,level,not in the walkthrough nor on a map,
+733,Cuerpo y Mente,Manu y Pío,35,5,74,5,level,rematch,
+819,Entrenadora Guay,Mariana,35,5,74,5,level,rematch,
+571,Líder,Alana,35,5,75,5,boss,Líder · Alana,
+175,Periodistas,Gabi y Teo,34,6,0,6,wikidex,next to 324 Clarisa,
+324,Dama Parasol,Clarisa,33,6,0,6,guide,12: Route 120,048 · Route 120
+120,Ornitólogo,Roberto,34,6,1,6,guide,12: Route 120,048 · Route 120
+119,Ornitólogo,Cayo,32,6,2,6,guide,12: Route 120 (Return trip),048 · Route 120
+618,Chico Ninja,Raúl,31,6,3,6,guide,12: Route 120 (Return trip),048 · Route 120
+915,Chico Ninja,Lao,31,6,3,6,guide,12: Route 120 (Return trip),
+325,Dama Parasol,Angélica,34,6,4,6,guide,12: Route 120 (Return trip),048 · Route 120
+323,Entrenadora Guay,Juliana,36,6,5,6,guide,12: Route 120 (Return trip),048 · Route 120
+125,Bichomaníaco,Bartolo,34,6,6,6,guide,12: Route 120 (Return trip),048 · Route 120
+791,Macarra,Christian,34,6,7,6,guide,12: Route 120 (Return trip),049 · Route 120
+800,Macarra,Lore,34,6,8,6,guide,12: Route 120 (Return trip),049 · Route 120
+617,Chico Ninja,Keigo,32,6,9,6,guide,12: Route 120 (Return trip),049 · Route 120
+592,Ruinamaníaco,Chicho,32,6,10,6,guide,12: Route 120 (Return trip),049 · Route 120
+123,Pokémon Ranger,Carlos,33,6,11,6,guide,12: Route 120 (Return trip),048 · Route 120
+322,Médium,Jade,36,6,12,6,level,not in the walkthrough nor on a map,
+810,Entrenador Guay,Roy,36,6,12,6,level,rematch,
+124,Pokémon Ranger,Guada,33,6,13,6,guide,12: Route 120 (Return trip),048 · Route 120
+326,Bruja,Tamara,33,6,14,6,guide,12: Route 121,050 · Route 121
+593,Modelo,Gloria,34,6,15,6,guide,12: Route 121,050 · Route 121
+584,Estudiantes,Cati y Feli,35,6,16,6,guide,12: Route 121,050 · Route 121
+327,Aristócrata,Federico,35,6,17,6,guide,12: Route 121,050 · Route 121
+645,Pokéfan,Vanesa,35,6,18,6,guide,12: Route 121,050 · Route 121
+190,Médium,Celia,37,6,19,6,level,not in the walkthrough nor on a map,
+191,Pokémaníaco,Marco,36,6,20,6,guide,12: Route 122 (1F),086 · Mt. Pyre
+189,Médium,Guillermo,35,6,21,5,guide,12: Route 122 (1F),086 · Mt. Pyre
+330,Bruja,Valeria,36,6,22,6,guide,12: Route 122 (1F),086 · Mt. Pyre
+333,Karateka,Atsushi,37,6,23,6,guide,12: Route 122 (2F),087 · Mt. Pyre
+768,Niña Soñadora,Alice,35,6,24,5,guide,12: Route 122 (2F),087 · Mt. Pyre
+332,Pareja Joven,Dulce y Leo,36,6,25,6,guide,12: Route 122 (2F),087 · Mt. Pyre
+781,Hermanas Misteriosas,Marga y Eva,36,6,26,6,guide,12: Route 122 (3F),088 · Mt. Pyre
+331,Bruja,Tirsa,34,6,27,5,guide,12: Route 122 (3F),088 · Mt. Pyre
+723,Mochilero,Eric,36,6,28,6,guide,12: Route 122 (3F),088 · Mt. Pyre
+288,Equipo Magma,Recluta,36,6,29,6,guide,12: Route 122,091 · Mt. Pyre
+287,Equipo Magma,Recluta,35,6,30,5,guide,12: Route 122,091 · Mt. Pyre
+283,Equipo Aqua,Recluta,34,6,31,5,guide,12: Route 122,091 · Mt. Pyre
+286,Equipo Magma,Recluta,34,6,31,5,guide,12: Route 122,091 · Mt. Pyre
+285,Equipo Aqua,Recluta,36,6,32,6,guide,12: Route 122,091 · Mt. Pyre
+471,Campista,Ezequiel,38,6,33,6,level,rematch,
+475,Dominguera,Diana,38,6,33,6,level,rematch,
+284,Equipo Aqua,Recluta,35,6,34,5,guide,12: Route 122,091 · Mt. Pyre
+695,Comandante Magma,Carola,38,6,35,6,guide,12: Route 122,
+684,Comandante Aqua,Matías,38,6,36,6,guide,12: Route 122,
+321,Médium,Silvio,36,6,37,6,guide,12: Route 123 (Accessed via Route 122),052 · Route 123
+219,Dominguera,Daniela,33,6,38,5,guide,12: Route 123 (Accessed via Route 122),052 · Route 123
+371,Pescador,Eloy,39,6,39,6,level,rematch,
+386,Pokécolector,Edgardo,39,6,39,6,level,rematch,
+402,Pokémaníaco,Esteban,39,6,39,6,level,rematch,
+441,Bichomaníaco,Bartolo,39,6,39,6,level,rematch,
+604,Ruinamaníaco,Dacio,39,6,39,6,level,rematch,
+580,Entrenadora Guay,Braulia,36,6,40,6,guide,12: Route 123 (Accessed via Route 122),052 · Route 123
+792,Macarra,Kevin,36,6,41,6,guide,12: Route 123 (Accessed via Route 122),052 · Route 123
+184,Equipo Aqua,Recluta,36,6,42,6,guide,12: Route 123 (Accessed via Route 122),
+241,Equipo Magma,Recluta,36,6,42,6,guide,12: Route 123 (Accessed via Route 122),
+801,Macarra,Vane,36,6,42,6,guide,12: Route 123 (Accessed via Route 122),052 · Route 123
+352,Entrenadora Guay,Julia,37,6,43,6,guide,12: Route 123 (Accessed via Route 122),052 · Route 123
+581,Entrenador Guay,Cecilio,37,6,44,6,guide,12: Route 123 (Accessed via Route 122),052 · Route 123
+774,Pescador,Lucio,36,6,45,6,guide,12: Route 123 (Accessed via Route 122),052 · Route 123
+776,Pescador,Barbo,36,6,46,6,guide,12: Route 123 (Accessed via Route 122),052 · Route 123
+775,Pescador,Carpo,34,6,47,5,guide,12: Route 123 (Accessed via Route 122),052 · Route 123
+329,Equipo Magma,Recluta,34,6,48,5,guide,13: Slateport City,
+227,Médium,Alexa,40,6,49,6,level,not in the walkthrough nor on a map,
+375,Playera,Lola,40,6,49,6,level,rematch,
+407,Prendefuegos,Lope,40,6,49,6,level,rematch,
+430,Pokémon Ranger,Joaquín,40,6,49,6,level,rematch,
+434,Pokémon Ranger,Cristina,40,6,49,6,level,rematch,
+521,Criapokémon,Lidia,40,6,49,6,level,rematch,
+525,Criapokémon,Isaac,40,6,49,6,level,rematch,
+596,Gemelas,Ali y Lía,40,6,49,6,level,rematch,
+600,Playero,Richi,40,6,49,6,level,rematch,
+627,Modelo,Gloria,40,6,49,6,level,rematch,
+770,Niña Soñadora,Alice,40,6,49,6,level,rematch,
+328,Equipo Aqua,Recluta,34,6,50,5,guide,13: Slateport City,
+527,Entrenador,Bruno,39,6,51,6,guide,13: Lilycove City,
+528,Entrenador,Bruno,39,6,51,6,guide,13: Lilycove City,
+529,Entrenador,Bruno,39,6,51,6,guide,13: Lilycove City,
+530,Entrenadora,Aura,39,6,51,6,guide,13: Lilycove City,
+531,Entrenadora,Aura,39,6,51,6,guide,13: Lilycove City,
+532,Entrenadora,Aura,39,6,51,6,guide,13: Lilycove City,
+176,Periodistas,Gabi y Teo,41,6,52,6,level,rematch,
+437,Ornitólogo,Roberto,41,6,52,6,level,rematch,
+444,Aristócrata,Federico,41,6,52,6,level,rematch,
+461,Bruja,Valeria,41,6,52,6,level,rematch,
+466,Pareja Joven,Luci y Fito,41,6,52,6,level,rematch,
+496,Triatleta,Dan,41,6,52,6,level,rematch,
+512,Nadador,Toni,41,6,52,6,level,rematch,
+625,Estudiantes,Ani y Mati,41,6,52,6,level,rematch,
+783,Hermanas Misteriosas,Lisa y Nerea,41,6,52,6,level,rematch,
+794,Macarra,Christian,41,6,52,6,level,rematch,
+802,Macarra,Lore,41,6,52,6,level,rematch,
+237,Equipo Magma,Recluta,35,6,53,6,guide,14: Team Magma Hideout (1F),170 · Team Magma Hideout
+336,Equipo Magma,Recluta,35,6,53,6,guide,14: Team Magma Hideout (1F),170 · Team Magma Hideout
+335,Equipo Aqua,Recluta,37,6,54,6,guide,14: Team Magma Hideout (B1F),094 · Team Aqua Hideout
+337,Equipo Magma,Recluta,37,6,54,6,guide,14: Team Magma Hideout (B1F),171 · Team Magma Hideout
+180,Equipo Aqua,Recluta,37,6,55,6,guide,14: Team Magma Hideout (B1F),093 · Team Aqua Hideout
+238,Equipo Magma,Recluta,37,6,55,6,guide,14: Team Magma Hideout (B1F),171 · Team Magma Hideout
+181,Equipo Aqua,Recluta,36,6,56,6,guide,14: Team Magma Hideout (B1F),094 · Team Aqua Hideout
+239,Equipo Magma,Recluta,36,6,56,6,guide,14: Team Magma Hideout (B1F),171 · Team Magma Hideout
+240,Equipo Magma,Recluta,37,6,57,6,guide,14: Team Magma Hideout (B1F),172 · Team Magma Hideout
+669,Equipo Magma,Reclutas,18,6,58,6,guide,14: Team Magma Hideout (B1F),
+672,Equipo Aqua,Reclutas,18,6,58,6,guide,14: Team Magma Hideout (B1F),
+379,Triatleta,Benjamín,42,6,59,6,level,rematch,
+399,Montañero,Tarsi,42,6,59,6,level,rematch,
+410,Luchadora,Cecilia,42,6,59,6,level,rematch,
+423,Srta. Aroma,Rosa,42,6,59,6,level,rematch,
+445,Médium,Silvio,42,6,59,6,level,rematch,
+458,Pokéabu,Serafina,42,6,59,6,level,rematch,
+621,Dama Parasol,Miranda,42,6,59,6,level,rematch,
+682,Rotadora,Rula,42,6,59,6,level,not in the walkthrough nor on a map,
+734,Cuerpo y Mente,Manu y Pío,42,6,59,6,level,rematch,
+771,Niña Soñadora,Alice,42,6,59,6,level,rematch,
+811,Entrenador Guay,Roy,42,6,59,6,level,rematch,
+820,Entrenadora Guay,Mariana,42,6,59,6,level,rematch,
+916,Chico Ninja,Lao,42,6,59,6,level,rematch,
+696,Comandante Magma,Carola,39,6,60,6,guide,14: Team Magma Hideout,
+179,Equipo Aqua,Recluta,35,6,61,6,guide,14: Team Aqua Hideout (1F),093 · Team Aqua Hideout
+334,Equipo Aqua,Recluta,35,6,61,6,guide,14: Team Aqua Hideout (1F),094 · Team Aqua Hideout
+182,Equipo Aqua,Recluta,37,6,62,6,guide,14: Team Aqua Hideout (B1F),095 · Team Aqua Hideout
+387,Pokécolector,Edgardo,43,6,63,6,level,rematch,
+391,Entrenador Guay,Valentín,43,6,63,6,level,rematch,
+403,Pokémaníaco,Esteban,43,6,63,6,level,rematch,
+427,Guitarrista,Mike,43,6,63,6,level,rematch,
+438,Ornitólogo,Roberto,43,6,63,6,level,rematch,
+442,Bichomaníaco,Bartolo,43,6,63,6,level,rematch,
+462,Bruja,Valeria,43,6,63,6,level,rematch,
+607,Pokéabu,Timoteo,43,6,63,6,level,rematch,
+795,Macarra,Christian,43,6,63,6,level,rematch,
+803,Macarra,Lore,43,6,63,6,level,rematch,
+685,Comandante Aqua,Matías,39,6,64,6,guide,14: Team Aqua Hideout,
+143,Nadadora,Geno,39,6,65,6,guide,14: Route 124,053 · Route 124
+131,Nadador,Román,39,6,66,6,guide,14: Route 124,053 · Route 124
+144,Nadadora,Gracia,38,6,67,6,guide,14: Route 124,053 · Route 124
+545,Hermanos,Saúl y Rita,39,6,68,6,guide,14: Route 124,053 · Route 124
+546,Hermanos,Saúl y Rita,41,6,68,6,level,rematch,
+130,Nadador,Sergio,37,6,69,6,guide,14: Route 124,053 · Route 124
+193,Nadador,Ciro,39,6,70,6,guide,14: Route 124,053 · Route 124
+145,Nadadora,Tania,39,6,71,6,access,"the sea of the east is open from Route 124, before Mossdeep City",054 · Route 125
+133,Nadador,Eusebio,39,6,72,6,access,"the sea of the east is open from Route 124, before Mossdeep City",054 · Route 125
+167,Triatleta,Conrado,39,6,72,6,access,"the sea of the east is open from Route 124, before Mossdeep City",058 · Route 129
+779,Pescador,Lubino,39,6,72,6,access,"the sea of the east is open from Route 124, before Mossdeep City",062 · Route 133
+194,Marinero,Ernesto,36,6,73,6,access,"the sea of the east is open from Route 124, before Mossdeep City",054 · Route 125
+453,Marinero,Ernesto,42,6,73,6,level,rematch,
+631,Estudiantes,Beth e Isis,39,6,74,6,access,"the sea of the east is open from Route 124, before Mossdeep City",054 · Route 125
+146,Nadadora,Silvana,38,6,75,6,access,"the sea of the east is open from Route 124, before Mossdeep City",054 · Route 125
+132,Nadador,César,37,6,76,6,access,"the sea of the east is open from Route 124, before Mossdeep City",054 · Route 125
+540,Ornitólogo,Adrián,38,6,77,6,access,"the sea of the east is open from Route 124, before Mossdeep City",056 · Route 127
+533,Pescador,Jonás,37,6,78,6,access,"the sea of the east is open from Route 124, before Mossdeep City",056 · Route 127
+142,Nadador,Dinio,39,6,79,6,access,"the sea of the east is open from Route 124, before Mossdeep City",
+534,Pescador,Enrique,39,6,79,6,access,"the sea of the east is open from Route 124, before Mossdeep City",056 · Route 127
+717,Triatleta,Germán,39,6,79,6,access,"the sea of the east is open from Route 124, before Mossdeep City",056 · Route 127
+535,Pescador,Rogelio,37,6,80,6,access,"the sea of the east is open from Route 124, before Mossdeep City",056 · Route 127
+807,Entrenador Guay,Coque,41,6,81,6,access,"the sea of the east is open from Route 124, before Mossdeep City",056 · Route 127
+816,Entrenadora Guay,Chloë,38,6,82,6,access,"the sea of the east is open from Route 124, before Mossdeep City",056 · Route 127
+538,Karateka,Koji,39,6,83,6,access,"the sea of the east is open from Route 124, before Mossdeep City",056 · Route 127
+485,Triatleta,Isaías,45,6,84,7,wikidex,next to 808 Justin,
+808,Entrenador Guay,Justin,39,6,84,7,access,"the sea of the east is open from Route 124, before Mossdeep City",057 · Route 128
+539,Pescador,Ubaldo,37,6,85,7,access,"the sea of the east is open from Route 124, before Mossdeep City",057 · Route 128
+828,Playera,Mar,38,6,86,7,access,"the sea of the east is open from Route 124, before Mossdeep City",057 · Route 128
+165,Triatleta,Isaías,36,6,87,7,access,"the sea of the east is open from Route 124, before Mossdeep City",057 · Route 128
+718,Triatleta,Alfonso,39,6,88,6,access,"the sea of the east is open from Route 124, before Mossdeep City",055 · Route 126
+134,Nadador,Boris,39,6,89,6,access,"the sea of the east is open from Route 124, before Mossdeep City",055 · Route 126
+148,Nadadora,Brenda,39,6,90,6,access,"the sea of the east is open from Route 124, before Mossdeep City",055 · Route 126
+809,Entrenador Guay,Ryan,39,6,91,6,access,"the sea of the east is open from Route 124, before Mossdeep City",055 · Route 126
+817,Entrenadora Guay,Samantha,41,6,92,6,access,"the sea of the east is open from Route 124, before Mossdeep City",055 · Route 126
+135,Nadador,Dino,37,6,93,6,access,"the sea of the east is open from Route 124, before Mossdeep City",055 · Route 126
+155,Nadadora,Celeste,39,6,94,6,access,"the sea of the east is open from Route 124, before Mossdeep City",
+778,Pescador,Moreno,39,6,94,6,access,"the sea of the east is open from Route 124, before Mossdeep City",058 · Route 129
+777,Pescador,Mero,37,6,95,6,access,"the sea of the east is open from Route 124, before Mossdeep City",058 · Route 129
+818,Entrenadora Guay,Scarlet,39,6,96,6,access,"the sea of the east is open from Route 124, before Mossdeep City",058 · Route 129
+542,Nadadora,Talía,36,6,97,6,access,"the sea of the east is open from Route 124, before Mossdeep City",058 · Route 129
+541,Nadador,Damián,37,6,98,6,access,"the sea of the east is open from Route 124, before Mossdeep City",058 · Route 129
+149,Nadadora,Chiqui,38,6,99,6,access,"the sea of the east is open from Route 124, before Mossdeep City",059 · Route 130
+719,Triatleta,Pep,37,6,100,6,access,"the sea of the east is open from Route 124, before Mossdeep City",059 · Route 130
+136,Nadador,Rodolfo,39,6,101,6,access,"the sea of the east is open from Route 124, before Mossdeep City",059 · Route 130
+151,Nadadora,Cira,39,6,102,6,access,"the sea of the east is open from Route 124, before Mossdeep City",060 · Route 131
+137,Nadador,Ricardo,39,6,103,6,access,"the sea of the east is open from Route 124, before Mossdeep City",060 · Route 131
+138,Nadador,Hernando,37,6,104,6,access,"the sea of the east is open from Route 124, before Mossdeep City",060 · Route 131
+150,Nadadora,Susi,39,6,105,6,access,"the sea of the east is open from Route 124, before Mossdeep City",060 · Route 131
+544,Hermanos,Ígor y Ruth,39,6,106,6,access,"the sea of the east is open from Route 124, before Mossdeep City",060 · Route 131
+139,Nadador,Gilberto,37,6,107,6,access,"the sea of the east is open from Route 124, before Mossdeep City",061 · Route 132
+58,Karateka,Takao,40,6,108,6,access,"the sea of the east is open from Route 124, before Mossdeep City",061 · Route 132
+502,Pescador,Ronaldo,36,6,109,6,access,"the sea of the east is open from Route 124, before Mossdeep City",061 · Route 132
+506,Ornitólogo,Baldomero,39,6,110,6,access,"the sea of the east is open from Route 124, before Mossdeep City",062 · Route 133
+503,Entrenador Guay,Valerio,38,6,111,6,access,"the sea of the east is open from Route 124, before Mossdeep City",062 · Route 133
+724,Mochilero,Rachid,39,6,112,6,access,"the sea of the east is open from Route 124, before Mossdeep City",062 · Route 133
+153,Nadadora,Débora,39,6,113,6,access,"the sea of the east is open from Route 124, before Mossdeep City",062 · Route 133
+154,Nadadora,Linda,37,6,114,6,access,"the sea of the east is open from Route 124, before Mossdeep City",062 · Route 133
+152,Nadadora,Dora,38,6,115,6,access,"the sea of the east is open from Route 124, before Mossdeep City",062 · Route 133
+141,Nadador,Jaco,38,6,116,6,access,"the sea of the east is open from Route 124, before Mossdeep City",063 · Route 134
+156,Nadadora,Lorena,36,6,117,6,access,"the sea of the east is open from Route 124, before Mossdeep City",063 · Route 134
+504,Ornitólogo,Sandro,37,6,118,6,access,"the sea of the east is open from Route 124, before Mossdeep City",063 · Route 134
+57,Karateka,Hitoshi,39,6,119,6,access,"the sea of the east is open from Route 124, before Mossdeep City",063 · Route 134
+505,Domadragón,Aarón,39,6,120,6,access,"the sea of the east is open from Route 124, before Mossdeep City",063 · Route 134
+228,Entrenadora Guay,Eliana,40,6,121,6,access,"the sea of the east is open from Route 124, before Mossdeep City",063 · Route 134
+140,Nadador,Francis,38,6,122,6,access,"the sea of the east is open from Route 124, before Mossdeep City",062 · Route 133
+827,Playero,Aitor,38,6,123,7,access,"the sea of the east is open from Route 124, before Mossdeep City",057 · Route 128
+395,Entrenadora Guay,Berta,44,6,124,6,level,rematch,
+431,Pokémon Ranger,Joaquín,44,6,124,6,level,rematch,
+435,Pokémon Ranger,Cristina,44,6,124,6,level,rematch,
+446,Médium,Silvio,44,6,124,6,level,rematch,
+459,Pokéabu,Serafina,44,6,124,6,level,rematch,
+628,Modelo,Gloria,44,6,124,6,level,rematch,
+157,Médium,Patricio,42,6,125,6,guide,15: Mossdeep City,443 · Mossdeep City
+226,Médium,Josué,40,6,126,6,guide,15: Mossdeep City,443 · Mossdeep City
+320,Bruja,Cleo,39,6,127,6,guide,15: Mossdeep City,443 · Mossdeep City
+159,Médium,Fede,41,6,128,6,guide,15: Mossdeep City,443 · Mossdeep City
+225,Bruja,Patricia,41,6,129,6,guide,15: Mossdeep City,443 · Mossdeep City
+177,Periodistas,Gabi y Teo,45,6,130,6,level,rematch,
+467,Pareja Joven,Luci y Fito,45,6,130,6,level,rematch,
+507,Nadadora,Geno,45,6,130,6,level,rematch,
+513,Nadador,Toni,45,6,130,6,level,rematch,
+547,Hermanos,Saúl y Rita,45,6,130,6,level,rematch,
+608,Pokéabu,Timoteo,45,6,130,6,level,rematch,
+610,Aristócrata,Federico,45,6,130,6,level,rematch,
+784,Hermanas Misteriosas,Lisa y Nerea,45,6,130,6,level,rematch,
+158,Médium,Virgilio,40,6,131,6,guide,15: Mossdeep City,443 · Mossdeep City
+552,Líderes,Vito y Leti,45,6,132,6,boss,Líder · Vito y Leti,
+752,Buceadora,Matilda,41,7,0,6,access,underwater: Dive and the Mind Badge,064 · Route 107
+739,Buceador,Bruce,40,7,1,6,access,underwater: Dive and the Mind Badge,064 · Route 107
+757,Buceadora,Meg,41,7,2,6,access,underwater: Dive and the Mind Badge,067 · Route 127
+745,Buceador,Rúper,41,7,3,6,access,underwater: Dive and the Mind Badge,067 · Route 127
+758,Buceadora,Noemí,41,7,4,6,access,underwater: Dive and the Mind Badge,067 · Route 127
+754,Buceadora,Lori,39,7,5,7,access,underwater: Dive and the Mind Badge,068 · Route 128
+147,Nadadora,Mónica,38,7,6,6,access,underwater: Dive and the Mind Badge,055 · Route 126
+740,Buceador,Luke,39,7,7,6,access,underwater: Dive and the Mind Badge,066 · Route 126
+741,Buceador,Tomé,41,7,8,6,access,underwater: Dive and the Mind Badge,066 · Route 126
+753,Buceadora,Marta,41,7,9,7,access,underwater: Dive and the Mind Badge,066 · Route 126
+743,Buceador,Mingo,41,7,10,6,access,underwater: Dive and the Mind Badge,069 · Route 129
+744,Buceador,Kai,40,7,11,6,access,underwater: Dive and the Mind Badge,069 · Route 129
+756,Buceadora,Nelly,40,7,12,6,access,underwater: Dive and the Mind Badge,069 · Route 129
+742,Buceador,Randy,39,7,13,6,access,underwater: Dive and the Mind Badge,070 · Route 130
+755,Buceadora,Nuncia,41,7,14,6,access,underwater: Dive and the Mind Badge,070 · Route 130
+484,Triatleta,Isaías,41,7,15,6,access,underwater: Dive and the Mind Badge,
+738,Buceador,Remo,41,7,15,6,access,underwater: Dive and the Mind Badge,065 · Route 124
+737,Buceador,Gus,41,7,16,6,access,underwater: Dive and the Mind Badge,065 · Route 124
+746,Buceador,Gus,45,7,16,6,level,rematch,
+751,Buceadora,Delia,41,7,17,7,access,underwater: Dive and the Mind Badge,065 · Route 124
+750,Buceadora,Elisa,39,7,18,6,access,underwater: Dive and the Mind Badge,065 · Route 124
+759,Buceadora,Elisa,43,7,18,6,level,rematch,
+242,Equipo Magma,Recluta,39,7,19,6,guide,16: Route 128 (Room 1),100 · Seafloor Cavern
+186,Equipo Aqua,Recluta,41,7,20,6,guide,16: Route 128 (Room 1),100 · Seafloor Cavern
+243,Equipo Magma,Recluta,41,7,20,6,guide,16: Route 128 (Room 1),100 · Seafloor Cavern
+858,Equipo Magma,Recluta,41,7,21,6,guide,16: Route 128 (Room 2),106 · Seafloor Cavern
+862,Equipo Magma,Recluta,41,7,22,6,guide,16: Route 128 (Room 3),107 · Seafloor Cavern
+244,Equipo Magma,Recluta,40,7,23,6,guide,16: Route 128 (Room 7),104 · Seafloor Cavern
+185,Equipo Aqua,Recluta,39,7,24,6,guide,16: Route 128 (Room 1),100 · Seafloor Cavern
+860,Equipo Aqua,Recluta,41,7,25,6,guide,16: Route 128 (Room 2),106 · Seafloor Cavern
+353,Equipo Aqua,Recluta,41,7,26,6,guide,16: Route 128 (Room 3),107 · Seafloor Cavern
+187,Equipo Aqua,Recluta,40,7,27,6,guide,16: Route 128 (Room 7),104 · Seafloor Cavern
+235,Líder Magma,Magno,43,7,28,6,guide,16: Route 128,
+178,Líder Aqua,Aquiles,43,7,29,6,guide,16: Route 128,
+647,Pokéfan,Marisa,43,7,30,7,guide,17: Route 126 (1F),444 · Sootopolis City
+342,Chica,Cristi,41,7,31,7,guide,17: Route 126 (1F),444 · Sootopolis City
+594,Modelo,Olivia,43,7,32,7,guide,17: Route 126 (B1F),444 · Sootopolis City
+646,Damisela,Bárbara,41,7,33,7,guide,17: Route 126 (B1F),444 · Sootopolis City
+338,Modelo,Coro,43,7,34,7,guide,17: Route 126 (B1F),444 · Sootopolis City
+339,Modelo,Brígida,43,7,35,7,guide,17: Route 126 (B1F),444 · Sootopolis City
+340,Modelo,Tiziana,41,7,36,7,guide,17: Route 126 (B1F),444 · Sootopolis City
+205,Karateka,Noboru,46,7,37,7,level,rematch,
+411,Luchadora,Cecilia,46,7,37,7,level,rematch,
+480,Cazabichos,Jaime,46,7,37,7,level,rematch,
+605,Ruinamaníaco,Dacio,46,7,37,7,level,rematch,
+735,Cuerpo y Mente,Manu y Pío,46,7,37,7,level,rematch,
+821,Entrenadora Guay,Mariana,46,7,37,7,level,rematch,
+341,Chica,Andrea,42,7,38,7,guide,17: Route 126 (B1F),444 · Sootopolis City
+572,Líder,Plubio,46,7,39,7,boss,Líder · Plubio,
+129,Domadragón,Nicolás,47,8,0,8,access,"Meteor Falls, behind the waterfall: Waterfall and the Rain Badge",072 · Meteor Falls
+634,Pareja Mayor,Juli y Nela,47,8,1,8,access,"Meteor Falls, behind the waterfall: Waterfall and the Rain Badge",072 · Meteor Falls
+729,Luchadora,Leonor,46,8,2,7,access,"Meteor Falls, behind the waterfall: Waterfall and the Rain Badge",073 · Meteor Falls
+763,Domadragón,Adán,47,8,3,8,access,"Meteor Falls, behind the waterfall: Waterfall and the Rain Badge",073 · Meteor Falls
+198,Joven,Calixto,47,8,4,8,level,rematch,
+202,Chica,Herminia,47,8,4,8,level,rematch,
+404,Pokémaníaco,Esteban,47,8,4,8,level,rematch,
+420,Escolar,Corina,47,8,4,8,level,rematch,
+443,Bichomaníaco,Bartolo,47,8,4,6,level,rematch,
+472,Campista,Ezequiel,47,8,4,8,level,rematch,
+812,Entrenador Guay,Roy,47,8,4,8,level,rematch,
+372,Pescador,Eloy,48,8,5,8,level,rematch,
+400,Montañero,Tarsi,48,8,5,8,level,rematch,
+416,Escolar,Jerónimo,48,8,5,8,level,rematch,
+424,Srta. Aroma,Rosa,48,8,5,8,level,rematch,
+428,Guitarrista,Mike,48,8,5,8,level,rematch,
+454,Marinero,Ernesto,48,8,5,8,level,rematch,
+476,Dominguera,Diana,48,8,5,8,level,rematch,
+622,Dama Parasol,Miranda,48,8,5,8,level,rematch,
+760,Buceadora,Elisa,48,8,5,8,level,rematch,
+772,Niña Soñadora,Alice,48,8,5,8,level,rematch,
+796,Macarra,Christian,48,8,5,8,level,rematch,
+917,Chico Ninja,Lao,48,8,5,8,level,rematch,
+380,Triatleta,Benjamín,49,8,6,8,level,rematch,
+388,Pokécolector,Edgardo,49,8,6,8,level,rematch,
+432,Pokémon Ranger,Joaquín,49,8,6,8,level,rematch,
+436,Pokémon Ranger,Cristina,49,8,6,8,level,rematch,
+439,Ornitólogo,Roberto,49,8,6,8,level,rematch,
+463,Bruja,Valeria,49,8,6,8,level,rematch,
+486,Triatleta,Isaías,49,8,6,8,level,rematch,
+508,Nadadora,Geno,49,8,6,8,level,rematch,
+514,Nadador,Toni,49,8,6,8,level,rematch,
+559,Damisela,Verónica,49,8,6,8,level,rematch,
+560,Niño Bien,Gustavo,49,8,6,8,level,rematch,
+629,Modelo,Gloria,49,8,6,8,level,rematch,
+664,Pokéfan,Isabel,49,8,6,8,level,rematch,
+747,Buceador,Gus,49,8,6,8,level,rematch,
+804,Macarra,Lore,49,8,6,8,level,rematch,
+376,Playera,Lola,50,8,7,8,level,rematch,
+408,Prendefuegos,Lope,50,8,7,8,level,rematch,
+481,Domadragón,Nicolás,50,8,7,8,level,rematch,
+497,Triatleta,Dan,50,8,7,8,level,rematch,
+522,Criapokémon,Lidia,50,8,7,8,level,rematch,
+526,Criapokémon,Isaac,50,8,7,8,level,rematch,
+597,Gemelas,Ali y Lía,50,8,7,8,level,rematch,
+601,Playero,Richi,50,8,7,8,level,rematch,
+611,Aristócrata,Federico,50,8,7,8,level,rematch,
+643,Karateka,Noboru,50,8,7,8,level,rematch,
+699,Entrenador,Bruno,50,8,7,8,level,rematch,
+700,Entrenador,Bruno,50,8,7,8,level,rematch,
+701,Entrenador,Bruno,50,8,7,8,level,rematch,
+906,Entrenadora,Aura,50,8,7,8,level,rematch,
+907,Entrenadora,Aura,50,8,7,8,level,rematch,
+908,Entrenadora,Aura,50,8,7,8,level,rematch,
+344,Entrenador Guay,Alberto,45,8,8,8,guide,21: Victory Road,124 · Victory Road
+348,Entrenadora Guay,Roxana,47,8,9,8,guide,21: Victory Road,124 · Victory Road
+835,Pokéabu,Ania,45,8,10,8,guide,21: Victory Road,125 · Victory Road
+447,Médium,Silvio,51,8,11,8,level,rematch,
+468,Pareja Joven,Luci y Fito,51,8,11,8,level,rematch,
+548,Hermanos,Saúl y Rita,51,8,11,8,level,rematch,
+582,Periodistas,Gabi y Teo,51,8,11,8,level,rematch,
+626,Estudiantes,Ani y Mati,51,8,11,8,level,rematch,
+654,Pokéfan,Miguel,51,8,11,8,level,rematch,
+728,Mochilero,Ralf,51,8,11,8,level,rematch,
+785,Hermanas Misteriosas,Lisa y Nerea,51,8,11,8,level,rematch,
+343,Entrenador Guay,Bernardo,47,8,12,8,guide,21: Victory Road,124 · Victory Road
+793,Macarra,Brian,43,8,13,8,guide,21: Victory Road,124 · Victory Road
+830,Dúo Guay,Tara y Nico,47,8,14,8,guide,21: Victory Road,125 · Victory Road
+765,Pokéabu,Sinforiano,47,8,15,8,guide,21: Victory Road,125 · Victory Road
+346,Entrenador Guay,Serafín,44,8,16,8,guide,21: Victory Road,125 · Victory Road
+764,Domadragón,Caín,47,8,17,8,guide,21: Victory Road,125 · Victory Road
+732,Cuerpo y Mente,Rich y Kiko,47,8,18,8,guide,21: Victory Road,124 · Victory Road
+583,Entrenador,Blasco,48,8,19,8,guide,21: Victory Road,
+392,Entrenador Guay,Valentín,52,8,20,8,level,rematch,
+396,Entrenadora Guay,Berta,52,8,20,8,level,rematch,
+412,Luchadora,Cecilia,52,8,20,8,level,rematch,
+553,Alto Mando,Sixto,52,8,21,8,boss,Alto Mando · Dracón / Fátima / Nívea / Sixto,
+554,Alto Mando,Fátima,53,8,21,8,boss,Alto Mando · Dracón / Fátima / Nívea / Sixto,
+555,Alto Mando,Nívea,54,8,21,8,boss,Alto Mando · Dracón / Fátima / Nívea / Sixto,
+556,Alto Mando,Dracón,55,8,21,8,boss,Alto Mando · Dracón / Fátima / Nívea / Sixto,
+736,Cuerpo y Mente,Manu y Pío,53,9,0,10,level,rematch,
+813,Entrenador Guay,Roy,54,9,1,10,level,rematch,
+822,Entrenadora Guay,Mariana,54,9,1,10,level,rematch,
+841,Chica,Moni,55,9,2,10,level,not in the walkthrough nor on a map,
+842,Srta. Aroma,Margarita,55,9,2,10,level,not in the walkthrough nor on a map,
+843,Entrenador Guay,Fabián,55,9,2,10,level,not in the walkthrough nor on a map,
+844,Entrenadora Guay,Flavia,55,9,2,10,level,not in the walkthrough nor on a map,
+853,Niño Bien,Alejandro,55,9,2,10,level,not in the walkthrough nor on a map,
+854,Damisela,Ximena,55,9,2,10,level,not in the walkthrough nor on a map,
+460,Pokéabu,Serafina,56,9,3,10,level,rematch,
+609,Pokéabu,Timoteo,56,9,3,10,level,rematch,
+831,Dúo Guay,Tara y Nico,56,9,3,10,level,rematch,
+635,Pareja Mayor,Juli y Nela,58,9,4,10,level,rematch,
+557,Campeón,Máximo,59,9,5,9,boss,Final · Máximo,
+942,Entrenador,Máximo,59,9,5,9,guide,22: Pokémon League,
+697,Comandante Magma,Carola,53,10,0,10,guide,23: Petalburg City,
+686,Comandante Aqua,Matías,53,10,1,10,guide,23: Petalburg City,
+898,Entrenadora,Tristana,57,10,2,10,guide,23: Route 106,
+207,Equipo Aqua,Recluta,50,10,3,8,guide,23: Rustboro City,094 · Team Aqua Hideout
+250,Equipo Magma,Recluta,50,10,3,8,guide,23: Rustboro City,171 · Team Magma Hideout
+892,Equipo Magma,Recluta,50,10,3,8,guide,23: Rustboro City,
+895,Equipo Aqua,Recluta,50,10,3,8,guide,23: Rustboro City,
+893,Equipo Magma,Recluta,51,10,4,8,guide,23: Rustboro City,
+894,Equipo Magma,Recluta,49,10,5,8,guide,23: Rustboro City,
+896,Equipo Aqua,Recluta,51,10,6,8,guide,23: Rustboro City,
+897,Equipo Aqua,Recluta,49,10,7,8,guide,23: Rustboro City,
+670,Equipo Magma,Reclutas,25,10,8,6,guide,23: Mossdeep City,
+673,Equipo Aqua,Reclutas,25,10,8,6,guide,23: Mossdeep City,
+698,Comandante Magma,Carola,55,10,9,10,guide,23: Mossdeep City,
+901,Equipo Magma,Recluta,51,10,10,8,guide,23: Mossdeep City,
+687,Comandante Aqua,Matías,55,10,11,10,guide,23: Mossdeep City,
+905,Equipo Aqua,Recluta,51,10,12,8,guide,23: Mossdeep City,
+248,Equipo Magma,Recluta,49,10,13,8,guide,23: Lilycove City,170 · Team Magma Hideout
+859,Equipo Magma,Recluta,49,10,13,8,guide,23: Lilycove City,170 · Team Magma Hideout
+948,Equipo Aqua,Recluta,51,10,14,8,guide,23: Lilycove City,094 · Team Aqua Hideout
+949,Equipo Magma,Recluta,51,10,14,8,guide,23: Lilycove City,171 · Team Magma Hideout
+206,Equipo Aqua,Recluta,51,10,15,8,guide,23: Lilycove City,093 · Team Aqua Hideout
+249,Equipo Magma,Recluta,51,10,15,8,guide,23: Lilycove City,171 · Team Magma Hideout
+253,Equipo Magma,Recluta,51,10,16,8,guide,23: Lilycove City,172 · Team Magma Hideout
+21,Equipo Aqua,Recluta,49,10,17,8,guide,23: Lilycove City,093 · Team Aqua Hideout
+861,Equipo Aqua,Recluta,49,10,17,8,guide,23: Lilycove City,094 · Team Aqua Hideout
+234,Equipo Aqua,Recluta,51,10,18,8,guide,23: Lilycove City,095 · Team Aqua Hideout
+943,Clan Arrecípolis,Plubio,57,10,19,10,guide,23: Route 131,
+713,Cronista,Tristana,62,10,20,10,guide,23: Route 131,
+857,Experto en Bases,Perico,53,10,21,10,guide,24: Aarune rematch,
+354,Aristócrata,Tito,49,10,22,8,guide,24: S.S. Tidal (Cabins),218 · S.S. Tidal
+649,Niño Bien,Gabriel,51,10,23,8,guide,24: S.S. Tidal (Cabins),218 · S.S. Tidal
+356,Pareja Joven,Liz y Joel,51,10,24,8,guide,24: S.S. Tidal (Cabins),218 · S.S. Tidal
+558,Pokéfan,Cornelio,48,10,25,8,guide,24: S.S. Tidal (Cabins),218 · S.S. Tidal
+648,Damisela,Anita,51,10,26,8,guide,24: S.S. Tidal (Cabins),218 · S.S. Tidal
+355,Aristócrata,Tomás,51,10,27,8,guide,24: S.S. Tidal (Cabins),218 · S.S. Tidal
+357,Marinero,Felipe,50,10,28,8,guide,24: S.S. Tidal (Basement),217 · S.S. Tidal
+358,Marinero,Leonardo,49,10,29,8,guide,24: S.S. Tidal (Basement),217 · S.S. Tidal
+944,Entrenador,Blasco,66,10,30,10,map,first visit to 516 · Battle Resort,516 · Battle Resort
+909,Alto Mando,Sixto,72,10,31,10,guide,25: Pokémon League: Round 2,
+910,Alto Mando,Fátima,73,10,32,10,guide,25: Pokémon League: Round 2,
+911,Alto Mando,Nívea,74,10,33,10,guide,25: Pokémon League: Round 2,
+912,Alto Mando,Dracón,75,10,34,10,guide,25: Pokémon League: Round 2,
+913,Campeón,Máximo,79,10,35,10,guide,25: Pokémon League: Round 2,
+702,Niño Bien,Rodri,60,10,36,10,level,not in the walkthrough nor on a map,
+703,Niño Bien,Rodri,60,10,36,10,level,not in the walkthrough nor on a map,
+704,Niño Bien,Rodri,60,10,36,10,level,not in the walkthrough nor on a map,
+705,Niño Bien,Rodri,60,10,36,10,level,not in the walkthrough nor on a map,
+706,Niño Bien,Rodri,60,10,36,10,level,not in the walkthrough nor on a map,
+707,Niño Bien,Rodri,60,10,36,10,level,not in the walkthrough nor on a map,
+708,Niño Bien,Rodri,60,10,36,10,level,not in the walkthrough nor on a map,
+709,Pokémaníaco,Kurt,60,10,36,10,level,not in the walkthrough nor on a map,
+710,Bichomaníaco,Maxi,60,10,36,10,level,not in the walkthrough nor on a map,
+711,Srta. Aroma,Petunia,60,10,36,10,level,not in the walkthrough nor on a map,
+712,Niña Soñadora,Gretel,60,10,36,10,level,not in the walkthrough nor on a map,
+845,Macarra,Jimmy,65,10,36,10,level,not in the walkthrough nor on a map,
+846,Macarra,Kike,65,10,36,10,level,not in the walkthrough nor on a map,
+847,Macarra,Fran,65,10,36,10,level,not in the walkthrough nor on a map,
+848,Macarra,Paquito,65,10,36,10,level,not in the walkthrough nor on a map,
+849,Macarra,Jonny,65,10,36,10,level,not in the walkthrough nor on a map,
+850,Macarra,Nano,65,10,36,10,level,not in the walkthrough nor on a map,
+851,Macarra,Fernan,65,10,36,10,level,not in the walkthrough nor on a map,
+852,Karateka,Quim,65,10,36,10,level,not in the walkthrough nor on a map,
+855,Rey Gourmet,Gastro,75,10,36,10,level,not in the walkthrough nor on a map,
+918,Pokémaníaco,Kurt,60,10,36,10,level,not in the walkthrough nor on a map,
+919,Pokémaníaco,Kurt,60,10,36,10,level,not in the walkthrough nor on a map,
+920,Pokémaníaco,Kurt,60,10,36,10,level,not in the walkthrough nor on a map,
+921,Pokémaníaco,Kurt,60,10,36,10,level,not in the walkthrough nor on a map,
+922,Pokémaníaco,Kurt,60,10,36,10,level,not in the walkthrough nor on a map,
+923,Pokémaníaco,Kurt,60,10,36,10,level,not in the walkthrough nor on a map,
+924,Srta. Aroma,Petunia,60,10,36,10,level,not in the walkthrough nor on a map,
+925,Srta. Aroma,Petunia,60,10,36,10,level,not in the walkthrough nor on a map,
+926,Srta. Aroma,Petunia,60,10,36,10,level,not in the walkthrough nor on a map,
+927,Srta. Aroma,Petunia,60,10,36,10,level,not in the walkthrough nor on a map,
+928,Srta. Aroma,Petunia,60,10,36,10,level,not in the walkthrough nor on a map,
+929,Srta. Aroma,Petunia,60,10,36,10,level,not in the walkthrough nor on a map,
+930,Niña Soñadora,Gretel,60,10,36,10,level,not in the walkthrough nor on a map,
+931,Niña Soñadora,Gretel,60,10,36,10,level,not in the walkthrough nor on a map,
+932,Niña Soñadora,Gretel,60,10,36,10,level,not in the walkthrough nor on a map,
+933,Niña Soñadora,Gretel,60,10,36,10,level,not in the walkthrough nor on a map,
+934,Niña Soñadora,Gretel,60,10,36,10,level,not in the walkthrough nor on a map,
+935,Niña Soñadora,Gretel,60,10,36,10,level,not in the walkthrough nor on a map,
+936,Bichomaníaco,Maxi,60,10,36,10,level,not in the walkthrough nor on a map,
+937,Bichomaníaco,Maxi,60,10,36,10,level,not in the walkthrough nor on a map,
+938,Bichomaníaco,Maxi,60,10,36,10,level,not in the walkthrough nor on a map,
+939,Bichomaníaco,Maxi,60,10,36,10,level,not in the walkthrough nor on a map,
+940,Bichomaníaco,Maxi,60,10,36,10,level,not in the walkthrough nor on a map,
+941,Bichomaníaco,Maxi,60,10,36,10,level,not in the walkthrough nor on a map,
+946,Entrenador,Blasco,81,10,36,10,level,rematch,

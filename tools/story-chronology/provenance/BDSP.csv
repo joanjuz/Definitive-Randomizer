@@ -1,0 +1,706 @@
+id,class,name,ace,stage,order,previous stage,source,reason,place
+1,Youngster,Tristan,5,0,0,0,access,"Route 202, on the way to Jubilife City",354
+2,Youngster,Logan,5,0,1,0,access,"Route 202, on the way to Jubilife City",354
+3,Lass,Natalie,3,0,2,0,access,"Route 202, on the way to Jubilife City",354
+7,Lass,Sarah,7,0,3,0,access,Route 204 south is open from the first visit to Jubilife City; only Ravaged Path needs Rock Smash,356
+264,School Kid,Harrison,6,0,3,0,access,"Trainers' School, open from the first visit to Jubilife City",
+267,School Kid,Christine,6,0,3,0,access,"Trainers' School, open from the first visit to Jubilife City",
+5,Youngster,Tyler,5,0,4,0,access,Route 204 south is open from the first visit to Jubilife City; only Ravaged Path needs Rock Smash,356
+6,Lass,Samantha,7,0,5,0,access,Route 204 south is open from the first visit to Jubilife City; only Ravaged Path needs Rock Smash,356
+176,Pokémon Trainer,Cedric,9,0,6,0,guide,2: Route 203,
+177,Pokémon Trainer,Cedric,9,0,6,0,guide,2: Route 203,
+178,Pokémon Trainer,Cedric,9,0,6,0,guide,2: Route 203,
+4,Youngster,Michael,5,0,7,0,guide,2: Route 203,356
+270,Youngster,Dallas,7,0,8,0,guide,2: Route 203,356
+247,Lass,Kaitlin,4,0,9,0,guide,2: Route 203,356
+271,Youngster,Sebastian,7,0,10,0,guide,2: Route 203,356
+246,Lass,Madeline,5,0,11,0,guide,2: Route 203,356
+189,Camper,Curtis,7,0,12,0,access,"Oreburgh Gate, between Route 203 and Oreburgh City",255
+253,Picnicker,Diana,5,0,13,0,access,"Oreburgh Gate, between Route 203 and Oreburgh City",255
+149,Worker,Mason,9,0,14,0,guide,3: Oreburgh Mine,196
+148,Worker,Colin,7,0,15,0,guide,3: Oreburgh Mine,196
+173,Youngster,Jonathon,10,0,16,0,guide,3: Oreburgh Gym,40
+174,Youngster,Darius,8,0,17,0,guide,3: Oreburgh Gym,40
+175,Gym Leader,Roark,14,0,18,0,boss,Líder · Roark,
+487,Pokémon Trainer,Lucas,13,1,0,1,guide,3: Jubilife City,
+488,Pokémon Trainer,Lucas,13,1,0,1,guide,3: Jubilife City,
+489,Pokémon Trainer,Lucas,13,1,0,1,guide,3: Jubilife City,
+490,Pokémon Trainer,Dawn,13,1,0,1,guide,3: Jubilife City,
+491,Pokémon Trainer,Dawn,13,1,0,1,guide,3: Jubilife City,
+492,Pokémon Trainer,Dawn,13,1,0,1,guide,3: Jubilife City,
+318,Team Galactic,Grunt,9,1,1,1,guide,3: Jubilife City,
+317,Team Galactic,Grunt,9,1,2,1,guide,3: Jubilife City,
+283,Reporter,Kinsey,17,1,3,1,guide,3: Jubilife City (Monday),8
+282,Cameraman,Tevin,17,1,4,1,guide,3: Jubilife City (Tuesday),8
+349,Clown,Lee,17,1,5,1,guide,3: Jubilife City (Wednesday),8
+280,Interviewers,Roxy,17,1,6,1,map,8,8
+281,Interviewers,Oli,17,1,6,1,map,8,8
+350,Poké Kid,Ariel,15,1,6,1,guide,3: Jubilife City (Friday),8
+332,Guitarist,Arturo,16,1,7,1,guide,3: Jubilife City (Saturday),8
+284,Idol,Grace,15,1,8,1,guide,3: Jubilife City (Sunday),8
+9,Aroma Lady,Teighler,7,1,9,1,guide,3: Route 204 (North) (North side),358
+8,Bug Catcher,Brandon,7,1,10,1,guide,3: Route 204 (North) (North side),358
+10,Twins,Liv,9,1,10,1,map,358,358
+11,Twins,Liz,9,1,10,1,map,358,358
+221,Team Galactic,Grunt,9,1,11,1,access,Valley Windworks,
+222,Team Galactic,Grunt,11,1,12,1,access,Valley Windworks,
+223,Team Galactic,Grunt,11,1,13,1,access,Valley Windworks,198
+224,Team Galactic,Grunt,10,1,14,1,access,Valley Windworks,198
+669,Team Galactic,Grunt,11,1,15,1,access,Valley Windworks,
+220,Commander,Mars,16,1,16,1,guide,4: Valley Windworks,
+12,Camper,Jacob,14,1,17,1,guide,4: Route 205 (Part 2),359
+14,Hiker,Daniel,11,1,18,1,guide,4: Route 205 (Part 2),359
+17,Aroma Lady,Elizabeth,14,1,19,1,guide,4: Route 205 (Part 2),359
+287,Camper,Zackary,14,1,20,1,guide,4: Route 205 (Part 2),359
+13,Picnicker,Siena,12,1,21,1,guide,4: Route 205 (Part 2),359
+15,Hiker,Nicholas,14,1,22,1,guide,4: Route 205 (Part 2),359
+16,Battle Girl,Kelsey,15,1,23,1,guide,4: Route 205 (Part 2),359
+345,Picnicker,Karina,14,1,24,1,guide,4: Route 205 (Part 2),359
+150,Bug Catcher,Jack,13,1,25,1,access,Eterna Forest,200
+151,Bug Catcher,Phillip,13,1,26,1,access,Eterna Forest,200
+152,Bug Catcher,Donald,12,1,27,1,access,Eterna Forest,200
+153,Lass,Briana,14,1,28,1,access,Eterna Forest,200
+154,Psychic,Elijah,15,1,29,1,access,Eterna Forest,200
+155,Psychic,Lindsey,15,1,30,1,access,Eterna Forest,200
+301,Psychic,Kody,15,1,31,1,access,Eterna Forest,200
+304,Psychic,Rachael,15,1,32,1,access,Eterna Forest,200
+482,Pokémon Trainer,Cheryl,15,1,33,1,guide,4: Eterna Forest,
+19,Fisher,Joseph,14,1,34,1,guide,4: Route 205 (east),361
+18,Fisher,Andrew,10,1,35,1,guide,4: Route 205 (east),361
+20,Fisher,Zachary,13,1,36,1,guide,4: Route 205 (east),361
+248,Lass,Caroline,15,1,37,1,guide,7: Eterna Gym,
+183,Aroma Lady,Jenna,15,1,38,1,guide,7: Eterna Gym,
+184,Aroma Lady,Angela,17,1,39,1,guide,7: Eterna Gym,
+269,Beauty,Lindsay,17,1,40,1,guide,7: Eterna Gym,
+65,Ninja Boy,Zach,15,1,41,2,access,Route 211 west starts at Eterna City and needs nothing,377
+250,Hiker,Louis,15,1,42,2,access,Route 211 west starts at Eterna City and needs nothing,377
+64,Bird Keeper,Alexandra,19,1,43,2,access,Route 211 west starts at Eterna City and needs nothing,377
+240,Gym Leader,Gardenia,22,1,44,1,boss,Líder · Gardenia,
+501,Aroma Lady,Elizabeth,19,2,0,2,level,rematch,
+519,Camper,Zackary,19,2,0,2,level,rematch,
+577,Lass,Samantha,19,2,0,2,level,rematch,
+580,Lass,Madeline,17,2,0,2,level,rematch,
+586,Bug Catcher,Brandon,17,2,0,2,level,rematch,
+592,Picnicker,Karina,19,2,0,2,level,rematch,
+639,Youngster,Tristan,19,2,0,2,level,rematch,
+642,Youngster,Dallas,19,2,0,2,level,rematch,
+315,Team Galactic,Grunt,13,2,1,2,access,Team Galactic Eterna Building,62
+316,Team Galactic,Grunt,13,2,2,2,access,Team Galactic Eterna Building,63
+324,Team Galactic,Grunt,14,2,3,2,access,Team Galactic Eterna Building,62
+325,Team Galactic,Grunt,15,2,4,2,access,Team Galactic Eterna Building,63
+326,Team Galactic,Grunt,12,2,5,2,access,Team Galactic Eterna Building,64
+657,Scientist,Travon,15,2,6,2,access,Team Galactic Eterna Building,64
+311,Commander,Jupiter,20,2,7,2,guide,7: Team Galactic Eterna Building,
+21,Cyclist,Axel,17,2,8,2,guide,8: Route 206,362
+25,Cyclist,Megan,17,2,9,2,guide,8: Route 206,362
+22,Cyclist,James,17,2,10,2,guide,8: Route 206,362
+26,Cyclist,Nicole,15,2,11,2,guide,8: Route 206,362
+23,Cyclist,John,15,2,12,2,guide,8: Route 206,362
+24,Cyclist,Ryan,17,2,13,2,guide,8: Route 206,362
+28,Cyclist,Rachel,15,2,14,2,guide,8: Route 206,362
+27,Cyclist,Kayla,17,2,15,2,guide,8: Route 206,362
+340,Hiker,Theodore,15,2,16,2,guide,8: Route 206,362
+486,Pokémon Trainer,Mira,18,2,17,2,guide,8: Wayward Cave,
+343,Hiker,Reginald,15,2,18,2,guide,8: Wayward Cave,292
+344,Hiker,Lorenzo,17,2,19,2,guide,8: Wayward Cave,292
+339,Lass,Cassidy,17,2,20,2,guide,8: Wayward Cave,292
+372,Youngster,Wayne,15,2,21,2,guide,8: Wayward Cave,292
+347,Picnicker,Tori,15,2,22,2,guide,8: Wayward Cave,292
+289,Camper,Diego,17,2,23,2,guide,8: Wayward Cave,292
+348,Picnicker,Ana,17,2,24,2,guide,8: Wayward Cave,292
+290,Camper,Parker,15,2,25,2,guide,8: Wayward Cave,292
+293,Collector,Terry,17,2,26,2,guide,8: Wayward Cave,292
+334,Ruin Maniac,Gerald,17,2,27,2,guide,8: Wayward Cave,292
+30,Camper,Anthony,19,2,28,2,guide,8: Route 207 (East),364
+31,Picnicker,Lauren,19,2,29,2,guide,8: Route 207 (East),364
+33,Hiker,Justin,18,2,30,2,guide,8: Route 207 (East),364
+29,Youngster,Austin,18,2,31,2,guide,8: Route 207 (East),364
+32,Hiker,Kevyn,17,2,32,2,guide,8: Route 207 (East),364
+34,Battle Girl,Helen,18,2,33,2,guide,8: Route 207 (East),364
+35,Hiker,Robert,17,2,34,2,guide,8: Route 208,365
+38,Black Belt,Kyle,19,2,35,2,guide,8: Route 208,365
+37,Hiker,Jonathan,19,2,36,2,guide,8: Route 208,365
+40,Aroma Lady,Hannah,18,2,37,2,map,365,365
+41,Artist,William,17,2,37,2,guide,8: Route 208,365
+351,Pokémon Trainer,Cedric,21,2,38,2,guide,9: Hearthome City,
+352,Pokémon Trainer,Cedric,21,2,38,2,guide,9: Hearthome City,
+353,Pokémon Trainer,Cedric,21,2,38,2,guide,9: Hearthome City,
+42,Pokémon Breeder,Albert,17,2,39,2,guide,9: Route 209,367
+405,Youngster,Oliver,16,2,39,2,wikidex,next to 42 Albert,369
+45,Jogger,Richard,19,2,40,2,guide,9: Route 209,367
+43,Pokémon Breeder,Jennifer,17,2,41,2,map,367,367
+46,Poké Kid,Danielle,19,2,41,2,guide,9: Route 209,367
+47,Young Couple,Ty,19,2,41,2,map,367,367
+48,Young Couple,Sue,19,2,41,2,map,367,367
+218,Twins,Emma,19,2,41,2,map,367,367
+219,Twins,Lil,19,2,41,2,map,367,367
+233,Jogger,Raul,19,2,42,2,guide,9: Route 209,367
+44,Cowgirl,Shelley,16,2,43,2,guide,9: Route 209,367
+402,Roughneck,Kirby,19,2,44,2,guide,9: Route 209 (3F),370
+403,Poké Fan,Leonard,18,2,45,2,guide,9: Route 209 (3F),370
+404,Poké Fan,Rebekah,19,2,46,2,guide,9: Route 209 (4F),371
+406,Ranchers,Beth,19,2,46,2,map,371,371
+407,Ranchers,Bob,19,2,46,2,map,371,371
+408,Young Couple,Mike,19,2,46,2,map,371,371
+409,Young Couple,Nat,19,2,46,2,map,371,371
+80,Pokémon Ranger,Jeffrey,21,2,47,2,access,the north gate of Route 212 opens once Solaceon Town is visited,383
+81,Pokémon Ranger,Allison,21,2,48,2,access,the north gate of Route 212 opens once Solaceon Town is visited,383
+82,Scientist,Stefano,21,2,49,2,access,the north gate of Route 212 opens once Solaceon Town is visited,383
+256,Police Officer,Danny,20,2,50,2,access,the north gate of Route 212 opens once Solaceon Town is visited,383
+291,Collector,Dominique,19,2,51,2,access,the north gate of Route 212 opens once Solaceon Town is visited,383
+78,Fisher,Travis,20,2,52,2,access,the north gate of Route 212 opens once Solaceon Town is visited,383
+77,Fisher,Cameron,19,2,53,2,access,the north gate of Route 212 opens once Solaceon Town is visited,383
+76,Fisher,Juan,21,2,54,2,access,the north gate of Route 212 opens once Solaceon Town is visited,383
+251,Parasol Lady,Alexa,19,2,55,2,access,the north gate of Route 212 opens once Solaceon Town is visited,383
+79,Pokémon Ranger,Taylor,21,2,56,2,access,the north gate of Route 212 opens once Solaceon Town is visited,383
+365,Scientist,Shaun,19,2,57,2,access,the north gate of Route 212 opens once Solaceon Town is visited,383
+252,Parasol Lady,Sabrina,21,2,58,2,access,the north gate of Route 212 opens once Solaceon Town is visited,383
+73,Police Officer,Bobby,18,2,59,2,access,the north gate of Route 212 opens once Solaceon Town is visited,379
+74,Police Officer,Alex,18,2,60,2,access,the north gate of Route 212 opens once Solaceon Town is visited,379
+75,Police Officer,Dylan,18,2,61,2,access,the north gate of Route 212 opens once Solaceon Town is visited,379
+72,Madame,Reina,19,2,62,2,access,the north gate of Route 212 opens once Solaceon Town is visited,379
+71,Gentleman,Jeremy,19,2,63,2,access,the north gate of Route 212 opens once Solaceon Town is visited,379
+83,Police Officer,Caleb,19,2,64,2,access,the north gate of Route 212 opens once Solaceon Town is visited,379
+69,Rich Boy,Jason,19,2,65,2,access,the north gate of Route 212 opens once Solaceon Town is visited,379
+70,Lady,Melissa,19,2,66,2,access,the north gate of Route 212 opens once Solaceon Town is visited,379
+268,Beauty,Cyndy,23,2,67,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",385
+91,Fisher,Kenneth,22,2,68,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",385
+89,Tuber,Chelsea,23,2,69,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",385
+88,Tuber,Jared,21,2,70,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",385
+410,Aroma Lady,Alison,23,2,71,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+411,Artist,Ismael,23,2,72,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+412,Pokémon Breeder,Kaylee,21,2,73,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+413,Cameraman,Darryl,21,2,74,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+414,Collector,Eugene,20,2,75,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+415,Poké Fan,Meredith,21,2,76,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+416,PI,Kendrick,22,2,77,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+417,Gentleman,Leonardo,21,2,78,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+418,Madame,Rebecca,22,2,79,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+419,Lass,Blythe,21,2,80,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+420,Rich Boy,Roman,23,2,81,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+421,Lady,Kylie,21,2,82,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+422,Reporter,Valerie,23,2,83,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+423,School Kid,Esteban,23,2,84,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+424,Scientist,Emilio,23,2,85,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+425,Beauty,Gabriella,23,2,86,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+426,Beauty,Harley,23,2,87,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+427,Veteran,Emanuel,23,2,88,3,access,"Route 213 on foot and the restaurant of Valor Lakefront, from Pastoria City (reached by Route 212)",348
+95,Psychic,Abigail,24,2,89,3,access,"Route 214, from Valor Lakefront or from Veilstone City",392
+96,PI,Carlos,23,2,90,3,access,"Route 214, from Valor Lakefront or from Veilstone City",392
+197,Collector,Brady,24,2,91,3,access,"Route 214, from Valor Lakefront or from Veilstone City",392
+369,Beauty,Devon,25,2,92,3,access,"Route 214, from Valor Lakefront or from Veilstone City",392
+94,Psychic,Mitchell,23,2,93,3,access,"Route 214, from Valor Lakefront or from Veilstone City",392
+92,Ruin Maniac,Bryan,24,2,94,3,access,"Route 214, from Valor Lakefront or from Veilstone City",392
+292,Collector,Jamal,24,2,95,3,access,"Route 214, from Valor Lakefront or from Veilstone City",392
+93,Ruin Maniac,Hunter,26,2,96,3,access,"Route 214, from Valor Lakefront or from Veilstone City",392
+196,Collector,Douglas,24,2,97,3,access,"Route 214, from Valor Lakefront or from Veilstone City",392
+428,Ruin Maniac,Karl,18,2,98,2,guide,10: Solaceon Town,231
+231,Jogger,Wyatt,21,2,99,2,guide,10: Route 210 (South) (South of the Psyduck),373
+216,Rancher,Marco,19,2,100,2,guide,10: Route 210 (South) (South of the Psyduck),373
+49,Pokémon Breeder,Kahlil,19,2,101,2,guide,10: Route 210 (South) (South of the Psyduck),373
+50,Pokémon Breeder,Amber,19,2,102,2,guide,10: Route 210 (South) (South of the Psyduck),373
+51,Twins,Teri,21,2,102,2,map,373,373
+52,Twins,Tia,21,2,102,2,map,373,373
+214,Ranchers,Ava,21,2,102,2,map,373,373
+215,Ranchers,Matt,21,2,102,2,map,373,373
+278,Waitress,Kati,22,2,103,2,guide,10: Route 210 (South),374
+200,Collector,Edwin,19,2,104,2,guide,10: Route 210 (South),374
+199,Collector,Fernando,20,2,105,2,guide,10: Route 210 (South),374
+229,Ruin Maniac,Calvin,23,2,106,2,guide,10: Route 215,394
+504,Artist,Kevin,29,2,107,2,level,not in the walkthrough nor on a map,
+513,Pokémon Breeder,Albert,29,2,107,2,level,rematch,
+516,Pokémon Breeder,Jennifer,29,2,107,2,level,rematch,
+581,Lass,Madeline,29,2,107,2,level,rematch,
+583,Hiker,Theodore,29,2,107,2,level,rematch,
+587,Bug Catcher,Brandon,29,2,107,2,level,rematch,
+620,Ninja Boy,Zach,29,2,107,2,level,rematch,
+645,Tuber,Jared,29,2,107,2,level,rematch,
+232,Jogger,Craig,21,2,108,2,guide,10: Route 215,394
+98,Black Belt,Derek,25,2,109,2,guide,10: Route 215,394
+97,Black Belt,Gregory,23,2,110,2,guide,10: Route 215,394
+99,Black Belt,Nathaniel,23,2,111,2,guide,10: Route 215,394
+100,Jogger,Scott,23,2,112,2,guide,10: Route 215,394
+202,Ace Trainer,Dennis,23,2,113,2,guide,10: Route 215,394
+211,Ace Trainer,Maya,23,2,114,2,guide,10: Route 215,394
+235,Black Belt,Darren,25,2,115,2,guide,10: Veilstone City,124
+237,Black Belt,Jeffery,26,2,116,2,guide,10: Veilstone City,124
+236,Black Belt,Rafael,28,2,117,2,guide,10: Veilstone City,124
+234,Black Belt,Colby,25,2,118,2,guide,10: Veilstone City,124
+525,Cyclist,John,30,2,119,2,level,rematch,
+589,Parasol Lady,Alexa,30,2,119,2,level,rematch,
+598,Police Officer,Danny,30,2,119,2,level,rematch,
+617,Scientist,Shaun,30,2,119,2,level,rematch,
+242,Gym Leader,Maylene,30,2,120,2,boss,Líder · Maylene,
+495,Pokémon Trainer,Lucas,28,3,0,3,access,"Veilstone warehouse, after the Gym",
+496,Pokémon Trainer,Lucas,28,3,0,3,access,"Veilstone warehouse, after the Gym",
+497,Pokémon Trainer,Lucas,28,3,0,3,access,"Veilstone warehouse, after the Gym",
+498,Pokémon Trainer,Dawn,28,3,0,3,access,"Veilstone warehouse, after the Gym",
+499,Pokémon Trainer,Dawn,28,3,0,3,access,"Veilstone warehouse, after the Gym",
+500,Pokémon Trainer,Dawn,28,3,0,3,access,"Veilstone warehouse, after the Gym",
+659,Team Galactic,Grunt,28,3,1,3,access,"Veilstone warehouse, after the Gym",
+660,Team Galactic,Grunt,28,3,2,3,access,"Veilstone warehouse, after the Gym",
+674,Team Galactic,Grunt,25,3,3,3,access,"Veilstone warehouse, after the Gym",
+675,Team Galactic,Grunt,25,3,4,3,access,"Veilstone warehouse, after the Gym",
+373,Tuber,Jacky,26,3,5,3,guide,12: Pastoria City,112
+307,Fisher,Walter,26,3,6,3,guide,12: Pastoria City,112
+261,Sailor,Damian,24,3,7,3,guide,12: Pastoria City,112
+374,Tuber,Caitlyn,24,3,8,3,guide,12: Pastoria City,112
+217,Fisher,Erick,24,3,9,3,guide,12: Pastoria City,112
+364,Sailor,Samson,24,3,10,3,guide,12: Pastoria City,112
+241,Gym Leader,Wake,30,3,11,3,boss,Líder · Wake,
+354,Pokémon Trainer,Cedric,31,4,0,4,access,the rival waits outside the Gym of Pastoria City,
+355,Pokémon Trainer,Cedric,31,4,0,4,access,the rival waits outside the Gym of Pastoria City,
+356,Pokémon Trainer,Cedric,31,4,0,4,access,the rival waits outside the Gym of Pastoria City,
+673,Team Galactic,Grunt,25,4,1,4,guide,12: Valor Lakefront (Near Lake Valor entrance),
+502,Aroma Lady,Elizabeth,31,4,2,4,level,rematch,
+520,Camper,Zackary,31,4,2,4,level,rematch,
+528,Cyclist,Kayla,31,4,2,4,level,rematch,
+555,Fisher,Joseph,31,4,2,4,level,rematch,
+565,Gentleman,Jeremy,31,4,2,4,level,rematch,
+578,Lass,Samantha,31,4,2,4,level,rematch,
+593,Picnicker,Karina,31,4,2,4,level,rematch,
+595,Poké Kid,Danielle,31,4,2,4,level,rematch,
+603,Lady,Melissa,31,4,2,4,level,rematch,
+606,Pokémon Ranger,Taylor,31,4,2,4,level,rematch,
+640,Youngster,Tristan,31,4,2,4,level,rematch,
+643,Youngster,Dallas,31,4,2,4,level,rematch,
+610,Pokémon Ranger,Allison,32,4,3,4,level,rematch,
+366,Ninja Boy,Fabian,26,4,4,4,guide,13: Route 210 (North) (Between the Psyduck and the fog),373
+507,Battle Girl,Helen,33,4,5,4,level,rematch,
+367,Ninja Boy,Brennan,25,4,6,4,guide,13: Route 210 (North) (Between the Psyduck and the fog),373
+368,Ninja Boy,Bruce,27,4,7,4,guide,13: Route 210 (North) (Between the Psyduck and the fog),373
+57,Ninja Boy,Joel,25,4,8,4,guide,13: Route 210 (North) (Northern (foggy) section),375
+54,Ace Trainer,Alyssa,27,4,9,4,guide,13: Route 210 (North) (Northern (foggy) section),375
+53,Ace Trainer,Ernest,27,4,10,4,guide,13: Route 210 (North) (Northern (foggy) section),375
+59,Ninja Boy,Davey,27,4,11,4,guide,13: Route 210 (North) (Northern (foggy) section),375
+56,Black Belt,Adam,29,4,12,4,guide,13: Route 210 (North) (Northern (foggy) section),375
+62,Double Team,Zac,27,4,12,4,map,375,375
+63,Double Team,Jen,27,4,12,4,map,375,375
+58,Ninja Boy,Nathan,25,4,13,4,guide,13: Route 210 (North) (Northern (foggy) section),375
+61,Bird Keeper,Brianna,27,4,14,4,guide,13: Route 210 (North) (Northern (foggy) section),375
+55,Veteran,Brian,26,4,15,4,guide,13: Route 210 (North) (Northern (foggy) section),375
+319,Team Galactic,Grunt,27,4,16,4,guide,13: Celestic Town (Celestic Ruins entrance),
+66,Black Belt,Sean,29,4,17,4,guide,15: Route 211 (East),378
+68,Bird Keeper,Katherine,31,4,18,4,guide,15: Route 211 (East),378
+333,Ruin Maniac,Harry,30,4,19,4,guide,15: Route 211 (East),378
+67,Ninja Boy,Nick,27,4,20,4,guide,15: Route 211 (East),378
+272,Youngster,Donny,29,4,21,4,guide,15: Hearthome Gym (2F),77
+249,Lass,Molly,30,4,22,4,guide,15: Hearthome Gym (2F),78
+190,Camper,Drew,27,4,23,4,guide,15: Hearthome Gym (3F),76
+254,Picnicker,Cheyenne,28,4,24,4,guide,15: Hearthome Gym (3F),82
+262,School Kid,Chance,30,4,25,4,guide,15: Hearthome Gym (4F),84
+265,School Kid,Mackenzie,28,4,26,4,guide,15: Hearthome Gym (4F),85
+204,Ace Trainer,Allen,30,4,27,4,guide,15: Hearthome Gym (5F),86
+208,Ace Trainer,Catherine,30,4,28,4,guide,15: Hearthome Gym (5F),87
+243,Gym Leader,Fantina,36,4,29,4,boss,Líder · Fantina,
+86,Swimmer,Haley,31,5,0,5,access,Surf and the Relic Badge,385
+84,Swimmer,Shelton,31,5,1,5,access,Surf and the Relic Badge,385
+90,Sailor,Paul,31,5,2,5,access,Surf and the Relic Badge,385
+85,Swimmer,Evan,32,5,3,5,access,Surf and the Relic Badge,385
+87,Swimmer,Mary,32,5,4,5,access,Surf and the Relic Badge,385
+275,Tuber,Mariel,29,5,5,5,access,Surf and the Relic Badge,403
+273,Tuber,Trenton,29,5,6,5,access,Surf and the Relic Badge,403
+123,Swimmer,Jessica,28,5,7,5,access,Surf and the Relic Badge,485
+124,Swimmer,Erica,29,5,8,5,access,Surf and the Relic Badge,485
+120,Swimmer,Adrian,29,5,9,5,access,Surf and the Relic Badge,485
+122,Swimmer,Vincent,29,5,10,5,access,Surf and the Relic Badge,485
+371,Swimmer,Claire,31,5,11,5,access,Surf and the Relic Badge,485
+121,Swimmer,Erik,31,5,12,5,access,Surf and the Relic Badge,485
+125,Swimmer,Katelyn,28,5,13,5,access,Surf and the Relic Badge,485
+126,Swimmer,Dillon,32,5,14,5,access,Surf and the Relic Badge,404
+127,Swimmer,Vanessa,33,5,15,5,access,Surf and the Relic Badge,404
+128,Fisher,Cory,32,5,16,5,access,Surf and the Relic Badge,404
+130,Ace Trainer,Shannon,34,5,17,5,access,Surf and the Relic Badge,404
+129,Ace Trainer,Jake,33,5,18,5,access,Surf and the Relic Badge,404
+198,Collector,Ivan,34,5,19,5,access,Surf and the Relic Badge,404
+39,Fisher,Cody,31,5,20,5,access,Surf and the Relic Badge,365
+118,Fisher,Miguel,29,5,21,5,access,Surf and the Relic Badge,400
+119,Fisher,Luc,31,5,22,5,access,Surf and the Relic Badge,400
+172,Veteran,Grant,35,5,23,5,access,Surf and the Relic Badge,256
+225,Guitarist,Tony,31,5,24,5,access,Surf and the Relic Badge,400
+260,Sailor,Skyler,31,5,25,5,access,Surf and the Relic Badge,400
+670,Worker,Dillan,31,5,26,5,access,Surf and the Relic Badge,202
+671,Worker,Holden,33,5,27,5,access,Surf and the Relic Badge,202
+672,Worker,Conrad,33,5,28,5,access,Surf and the Relic Badge,202
+357,Pokémon Trainer,Cedric,37,5,29,5,guide,16: Canalave City,
+358,Pokémon Trainer,Cedric,37,5,29,5,guide,16: Canalave City,
+359,Pokémon Trainer,Cedric,37,5,29,5,guide,16: Canalave City,
+483,Pokémon Trainer,Riley,34,5,30,5,access,partner in Iron Island,
+288,Camper,Lawrence,31,5,31,5,guide,17: Iron Island,300
+346,Picnicker,Summer,31,5,32,5,guide,17: Iron Island,301
+377,Worker,Willy,31,5,33,5,guide,17: Iron Island,302
+378,Worker,Braden,33,5,34,5,guide,17: Iron Island,302
+341,Hiker,Damon,31,5,35,5,guide,17: Iron Island,-1 / 303
+342,Hiker,Maurice,32,5,36,5,guide,17: Iron Island,-1 / 303
+514,Pokémon Breeder,Albert,38,5,36,5,level,rematch,
+517,Pokémon Breeder,Jennifer,38,5,36,5,level,rematch,
+553,Rancher,Marco,38,5,36,5,level,rematch,
+563,PI,Carlos,38,5,36,5,level,rematch,
+582,Lass,Madeline,38,5,36,5,level,rematch,
+590,Parasol Lady,Alexa,38,5,36,5,level,rematch,
+621,Ninja Boy,Zach,38,5,36,5,level,rematch,
+336,Black Belt,Kendal,35,5,37,5,guide,17: Iron Island,-1 / 303
+285,Battle Girl,Tylor,34,5,38,5,guide,17: Iron Island,-1 / 303
+379,Worker,Brendon,33,5,39,5,guide,17: Iron Island,-1 / 303
+380,Worker,Quentin,31,5,40,5,guide,17: Iron Island,-1 / 303
+295,Ace Trainer,Jonah,34,5,41,5,guide,17: Iron Island,-1 / 303
+298,Ace Trainer,Brenda,33,5,42,5,guide,17: Iron Island,-1 / 303
+661,Team Galactic,Grunt,34,5,43,5,guide,17: Iron Island,
+662,Team Galactic,Grunt,32,5,44,5,guide,17: Iron Island,
+239,Black Belt,Ricky,33,5,45,5,guide,17: Canalave Gym,26
+181,Worker,Gary,31,5,46,5,guide,17: Canalave Gym,26
+180,Worker,Jackson,28,5,47,5,guide,17: Canalave Gym,26
+203,Ace Trainer,Cesar,32,5,48,5,guide,17: Canalave Gym,26
+279,Worker,Gerardo,29,5,49,5,guide,17: Canalave Gym,26
+164,Black Belt,David,32,5,50,5,guide,17: Canalave Gym,26
+207,Ace Trainer,Breanna,33,5,51,5,guide,17: Canalave Gym,26
+505,Artist,Kevin,39,5,52,5,level,not in the walkthrough nor on a map,
+526,Cyclist,John,39,5,52,5,level,rematch,
+536,Ace Trainer,Dennis,39,5,52,5,level,rematch,
+549,Psychic,Abigail,39,5,52,5,level,rematch,
+571,Jogger,Craig,39,5,52,5,level,rematch,
+584,Hiker,Theodore,39,5,52,5,level,rematch,
+179,Gym Leader,Byron,39,5,53,5,boss,Líder · Byron,
+327,Team Galactic,Grunt,33,6,0,6,guide,17: Lake Valor,326
+320,Team Galactic,Grunt,36,6,1,6,guide,17: Lake Valor,326
+321,Team Galactic,Grunt,34,6,2,6,guide,17: Lake Valor,326
+313,Commander,Saturn,37,6,3,6,guide,17: Lake Valor,
+310,Commander,Mars,39,6,4,6,guide,17: Lake Verity,
+322,Team Galactic,Grunt,33,6,5,6,guide,17: Lake Verity,324
+328,Team Galactic,Grunt,32,6,6,6,guide,17: Lake Verity,324
+323,Team Galactic,Grunt,32,6,7,6,guide,17: Lake Verity,324
+329,Team Galactic,Grunt,33,6,8,6,guide,17: Lake Verity,324
+508,Battle Girl,Helen,40,6,9,6,level,rematch,
+529,Cyclist,Kayla,40,6,9,6,level,rematch,
+541,Ace Trainer,Maya,40,6,9,6,level,rematch,
+559,Twins,Teri,40,6,9,6,level,rematch,
+560,Twins,Tia,40,6,9,6,level,rematch,
+566,Gentleman,Jeremy,40,6,9,6,level,rematch,
+575,Madame,Reina,40,6,9,6,level,rematch,
+596,Poké Kid,Danielle,40,6,9,6,level,rematch,
+599,Police Officer,Danny,40,6,9,6,level,rematch,
+604,Lady,Melissa,40,6,9,6,level,rematch,
+607,Pokémon Ranger,Taylor,40,6,9,6,level,rematch,
+618,Scientist,Shaun,40,6,9,6,level,rematch,
+623,Beauty,Cyndy,40,6,9,6,level,rematch,
+641,Youngster,Tristan,40,6,9,6,level,rematch,
+647,Tuber,Chelsea,40,6,9,6,level,rematch,
+648,Veteran,Brian,40,6,9,6,level,rematch,
+101,Ace Trainer,Blake,35,6,10,6,guide,18: Route 216,395
+104,Ace Trainer,Maria,35,6,11,6,guide,18: Route 216,395
+103,Ace Trainer,Laura,37,6,12,6,guide,18: Route 216,395
+106,Skier,Edward,35,6,13,6,guide,18: Route 216,395
+625,Skier,Edward,40,6,13,6,level,rematch,
+102,Ace Trainer,Garrett,35,6,14,6,guide,18: Route 216,395
+182,Black Belt,Philip,40,6,15,6,guide,18: Route 216 (Requires Rock Climb),395
+105,Skier,Bradley,35,6,16,6,guide,18: Route 216 (Requires Rock Climb),395
+107,Skier,Kaitlyn,36,6,17,6,guide,18: Route 216 (Requires Rock Climb),395
+108,Skier,Andrea,38,6,18,6,guide,18: Route 216 (Requires Rock Climb),395
+629,Skier,Andrea,40,6,18,6,level,rematch,
+109,Ace Trainer,Dalton,38,6,19,6,guide,18: Route 217,397
+111,Skier,Shawn,35,6,20,6,guide,18: Route 217,397
+115,Ninja Boy,Antonio,36,6,21,6,guide,18: Route 217,397
+114,Skier,Madison,37,6,22,6,guide,18: Route 217,397
+631,Skier,Madison,40,6,22,6,level,rematch,
+116,Ninja Boy,Ethan,35,6,23,6,guide,18: Route 217,397
+569,Ruin Maniac,Harry,41,6,24,6,level,rematch,
+611,Pokémon Ranger,Allison,41,6,24,6,level,rematch,
+112,Skier,Bjorn,38,6,25,6,guide,18: Route 217,397
+627,Skier,Bjorn,39,6,25,5,level,rematch,
+113,Skier,Lexie,35,6,26,6,guide,18: Route 217,397
+117,Black Belt,Luke,37,6,27,6,guide,18: Route 217,397
+110,Ace Trainer,Olivia,37,6,28,6,guide,18: Route 217,397
+653,Ace Trainer,Anton,39,6,29,6,guide,20: Snowpoint Gym,161
+195,Ace Trainer,Alicia,37,6,30,6,guide,20: Snowpoint Gym,161
+194,Ace Trainer,Savannah,37,6,31,6,guide,20: Snowpoint Gym,161
+192,Ace Trainer,Sergio,37,6,32,6,guide,20: Snowpoint Gym,161
+654,Ace Trainer,Brenna,39,6,33,6,guide,20: Snowpoint Gym,161
+193,Ace Trainer,Isaiah,39,6,34,6,guide,20: Snowpoint Gym,161
+510,Bird Keeper,Brianna,42,6,35,6,level,rematch,
+545,Psychic,Mitchell,42,6,35,6,level,rematch,
+244,Gym Leader,Candice,42,6,36,6,boss,Líder · Candice,
+60,Dragon Tamer,Patrick,39,7,0,7,access,Rock Climb and the Icicle Badge,375
+36,Hiker,Alexander,35,7,1,7,access,Rock Climb and the Icicle Badge,365
+381,Team Galactic,Grunt,37,7,2,7,guide,21: Galactic Warehouse,320
+382,Team Galactic,Grunt,35,7,3,7,guide,21: Galactic Warehouse,320
+308,Team Galactic Boss,Cyrus,43,7,4,7,guide,21: Team Galactic HQ,
+314,Commander,Saturn,40,7,5,7,guide,21: Team Galactic HQ,
+531,Dragon Tamer,Patrick,43,7,6,7,level,rematch,
+330,Team Galactic,Grunt,37,7,7,7,guide,21: Team Galactic HQ (Accessible through the Galactic Warehouse),315
+384,Team Galactic,Grunt,36,7,8,7,guide,21: Team Galactic HQ (Accessible through the Galactic Warehouse),316
+656,Scientist,Fredrick,35,7,9,7,guide,21: Team Galactic HQ (Accessible through the Galactic Warehouse),315
+383,Team Galactic,Grunt,37,7,10,7,guide,21: Team Galactic HQ (Accessible through the Galactic Warehouse),317
+385,Team Galactic,Grunt,36,7,11,7,guide,21: Team Galactic HQ (Accessible through the Galactic Warehouse),317
+386,Team Galactic,Grunt,36,7,12,7,guide,21: Team Galactic HQ (Accessible through the door next to the reception),316
+331,Team Galactic,Grunt,36,7,13,7,guide,21: Team Galactic HQ (Accessible through the door next to the reception),316
+655,Scientist,Darrius,37,7,14,7,guide,21: Team Galactic HQ (Accessible through the door next to the reception),316
+387,Team Galactic,Grunt,36,7,15,7,guide,21: Team Galactic HQ (Accessible through the door next to the reception),317
+395,Team Galactic,Grunt,35,7,16,7,guide,21: Team Galactic HQ (Accessible through the door next to the reception),317
+396,Team Galactic,Grunt,40,7,17,7,guide,21: Mount Coronet (3F),205
+388,Team Galactic,Grunt,39,7,18,7,guide,21: Mount Coronet (3F),205
+389,Team Galactic,Grunt,38,7,19,7,guide,21: Mount Coronet (4F),208
+390,Team Galactic,Grunt,38,7,20,7,guide,21: Mount Coronet (4F),208
+392,Team Galactic,Grunt,40,7,21,7,guide,21: Mount Coronet (North connection),212
+397,Team Galactic,Grunt,38,7,22,7,guide,21: Mount Coronet (North connection),212
+391,Team Galactic,Grunt,38,7,23,7,guide,21: Mount Coronet (North connection),212
+398,Team Galactic,Grunt,38,7,24,7,guide,21: Mount Coronet (5F),210
+393,Team Galactic,Grunt,37,7,25,7,guide,21: Mount Coronet (5F),210
+399,Team Galactic,Grunt,37,7,26,7,guide,21: Mount Coronet (6F),211
+401,Commander,Mars,45,7,27,7,access,Spear Pillar,
+394,Team Galactic,Grunt,38,7,28,7,guide,21: Spear Pillar,
+400,Team Galactic,Grunt,38,7,29,7,guide,21: Spear Pillar,
+481,Pokémon Trainer,Cedric,45,7,30,7,guide,21: Spear Pillar,
+493,Pokémon Trainer,Cedric,45,7,30,7,guide,21: Spear Pillar,
+494,Pokémon Trainer,Cedric,45,7,30,7,guide,21: Spear Pillar,
+312,Commander,Jupiter,46,7,31,7,guide,21: Spear Pillar,
+309,Team Galactic Boss,Cyrus,48,7,32,7,guide,21: Spear Pillar,
+258,Rich Boy,Trey,43,7,33,7,guide,22: Route 222,407
+370,Beauty,Nicola,43,7,34,7,guide,22: Route 222 (Upper path),407
+257,Police Officer,Thomas,42,7,35,7,guide,22: Route 222 (Upper path),407
+259,Sailor,Marc,43,7,36,7,guide,22: Route 222 (Upper path),407
+274,Tuber,Conner,43,7,37,7,guide,22: Route 222 (Upper path),407
+135,Sailor,Luther,43,7,38,7,guide,22: Route 222 (Upper path),407
+132,Fisher,Alec,42,7,39,7,guide,22: Route 222 (Lower path),407
+133,Fisher,George,42,7,40,7,guide,22: Route 222 (Lower path),407
+131,Fisher,Brett,42,7,41,7,guide,22: Route 222 (Lower path),407
+134,Fisher,Cole,41,7,42,7,guide,22: Route 222 (Lower path),407
+276,Tuber,Holly,43,7,43,7,guide,22: Route 222 (Lower path),407
+658,Poké Kid,Janet,41,7,44,7,guide,22: Route 222 (Pikachu Fan Club),408
+266,School Kid,Tiera,44,7,45,7,guide,23: Sunyshore Gym (1 FL 1),144
+226,Guitarist,Jerry,44,7,46,7,guide,23: Sunyshore Gym (1 FL 2),145
+263,School Kid,Forrest,44,7,47,7,guide,23: Sunyshore Gym (1 FL 2),145
+255,Poké Kid,Meghan,41,7,48,7,guide,23: Sunyshore Gym (1 FL 2),145
+228,Guitarist,Lonnie,44,7,49,7,guide,23: Sunyshore Gym (1 FL 3),146
+209,Ace Trainer,Destiny,44,7,50,7,guide,23: Sunyshore Gym (1 FL 3),146
+227,Guitarist,Preston,42,7,51,7,guide,23: Sunyshore Gym (1 FL 3),146
+205,Ace Trainer,Zachery,44,7,52,7,guide,23: Sunyshore Gym (1 FL 3),146
+245,Gym Leader,Volkner,49,7,53,7,boss,Líder · Volkner,
+142,Swimmer,Miranda,43,8,0,8,guide,23: Route 223,486
+143,Swimmer,Aubree,41,8,1,8,guide,23: Route 223,486
+141,Swimmer,Oscar,42,8,2,8,guide,23: Route 223,486
+139,Swimmer,Colton,42,8,3,8,guide,23: Route 223,486
+144,Swimmer,Paige,41,8,4,8,guide,23: Route 223,486
+137,Swimmer,Ricardo,43,8,5,8,guide,23: Route 223,486
+145,Swimmer,Crystal,41,8,6,8,guide,23: Route 223,486
+136,Swimmer,Wesley,41,8,7,8,guide,23: Route 223,486
+363,Sailor,Zachariah,44,8,8,8,guide,23: Route 223,486
+147,Swimmer,Gabrielle,43,8,9,8,guide,23: Route 223,486
+146,Swimmer,Cassandra,41,8,10,8,guide,23: Route 223,486
+138,Swimmer,Francisco,42,8,11,8,guide,23: Route 223,486
+140,Swimmer,Troy,43,8,12,8,guide,23: Route 223,486
+166,Psychic,Bryce,46,8,13,8,guide,23: Victory Road,244
+165,Bird Keeper,Hana,48,8,14,8,guide,23: Victory Road,244
+515,Pokémon Breeder,Albert,53,8,15,8,level,rematch,
+518,Pokémon Breeder,Jennifer,53,8,15,8,level,rematch,
+524,Collector,Ivan,53,8,15,8,level,rematch,
+557,Fisher,Miguel,53,8,15,8,level,rematch,
+558,Fisher,Alec,53,8,15,8,level,rematch,
+588,Bug Catcher,Brandon,53,8,15,8,level,rematch,
+591,Parasol Lady,Alexa,53,8,15,8,level,rematch,
+619,Scientist,Shaun,53,8,15,8,level,rematch,
+622,Ninja Boy,Zach,53,8,15,8,level,rematch,
+646,Tuber,Jared,53,8,15,8,level,rematch,
+158,Ace Trainer,Mariah,48,8,16,8,guide,23: Victory Road,244
+156,Ace Trainer,Omar,48,8,17,8,guide,23: Victory Road,245
+159,Ace Trainer,Sydney,48,8,18,8,guide,23: Victory Road,245
+170,Double Team,Al,47,8,18,8,map,245,245
+171,Double Team,Kay,47,8,18,8,map,245,245
+161,Veteran,Clayton,47,8,19,8,guide,23: Victory Road,245
+522,Ace Trainer,Dalton,54,8,20,8,level,rematch,
+540,Ace Trainer,Shannon,54,8,20,8,level,rematch,
+614,Sailor,Marc,54,8,20,8,level,rematch,
+335,Black Belt,Miles,49,8,21,8,guide,23: Victory Road,244
+167,Psychic,Valencia,48,8,22,8,guide,23: Victory Road,246
+503,Aroma Lady,Elizabeth,55,8,23,8,level,rematch,
+521,Camper,Zackary,55,8,23,8,level,rematch,
+523,Ace Trainer,Olivia,55,8,23,8,level,rematch,
+535,Ace Trainer,Jake,55,8,23,8,level,rematch,
+556,Fisher,Joseph,55,8,23,8,level,rematch,
+568,Guitarist,Tony,55,8,23,8,level,rematch,
+579,Lass,Samantha,55,8,23,8,level,rematch,
+594,Picnicker,Karina,55,8,23,8,level,rematch,
+597,Poké Kid,Danielle,55,8,23,8,level,rematch,
+600,Police Officer,Danny,55,8,23,8,level,rematch,
+601,Rich Boy,Trey,55,8,23,8,level,rematch,
+626,Skier,Edward,55,8,23,8,level,rematch,
+630,Skier,Andrea,55,8,23,8,level,rematch,
+632,Skier,Madison,55,8,23,8,level,rematch,
+644,Youngster,Dallas,55,8,23,8,level,rematch,
+649,Tuber,Chelsea,55,8,23,8,level,rematch,
+157,Ace Trainer,Henry,49,8,24,8,guide,23: Victory Road,246
+168,Double Team,Jo,47,8,24,8,map,246,246
+169,Double Team,Pat,47,8,24,8,map,246,246
+162,Dragon Tamer,Andre,49,8,25,8,guide,23: Victory Road,246
+160,Veteran,Edgar,48,8,26,8,guide,23: Victory Road,244
+163,Dragon Tamer,Clinton,49,8,27,8,guide,23: Victory Road,244
+570,Ruin Maniac,Harry,56,8,28,8,level,rematch,
+360,Pokémon Trainer,Cedric,55,8,29,8,guide,24: The Pokémon League,
+361,Pokémon Trainer,Cedric,55,8,29,8,guide,24: The Pokémon League,
+362,Pokémon Trainer,Cedric,55,8,29,8,guide,24: The Pokémon League,
+573,Black Belt,Philip,57,8,30,8,level,rematch,
+185,Elite Four,Aaron,57,8,31,8,boss,Alto Mando · Aaron / Bertha / Flint / Lucian,
+186,Elite Four,Bertha,59,8,31,8,boss,Alto Mando · Aaron / Bertha / Flint / Lucian,
+187,Elite Four,Flint,61,8,31,8,boss,Alto Mando · Aaron / Bertha / Flint / Lucian,
+188,Elite Four,Lucian,63,8,31,8,boss,Alto Mando · Aaron / Bertha / Flint / Lucian,
+527,Cyclist,John,58,9,0,10,level,rematch,
+546,Psychic,Mitchell,58,9,0,10,level,rematch,
+554,Rancher,Marco,58,9,0,10,level,rematch,
+564,PI,Carlos,58,9,0,10,level,rematch,
+572,Jogger,Craig,58,9,0,10,level,rematch,
+616,Sailor,Zachariah,58,9,0,10,level,rematch,
+628,Skier,Bjorn,58,9,0,10,level,rematch,
+633,Swimmer,Wesley,58,9,0,10,level,rematch,
+634,Swimmer,Francisco,58,9,0,10,level,rematch,
+637,Swimmer,Crystal,58,9,0,10,level,rematch,
+506,Artist,Kevin,59,9,1,10,level,not in the walkthrough nor on a map,
+537,Ace Trainer,Dennis,59,9,1,10,level,rematch,
+550,Psychic,Abigail,59,9,1,10,level,rematch,
+585,Hiker,Theodore,59,9,1,10,level,rematch,
+615,Sailor,Marc,59,9,1,10,level,rematch,
+509,Battle Girl,Helen,60,9,2,10,level,rematch,
+511,Bird Keeper,Brianna,60,9,2,10,level,rematch,
+530,Cyclist,Kayla,60,9,2,10,level,rematch,
+542,Ace Trainer,Maya,60,9,2,10,level,rematch,
+561,Twins,Teri,60,9,2,10,level,rematch,
+562,Twins,Tia,60,9,2,10,level,rematch,
+567,Gentleman,Jeremy,60,9,2,10,level,rematch,
+576,Madame,Reina,60,9,2,10,level,rematch,
+602,Rich Boy,Trey,60,9,2,10,level,rematch,
+605,Lady,Melissa,60,9,2,10,level,rematch,
+608,Pokémon Ranger,Taylor,60,9,2,10,level,rematch,
+624,Beauty,Cyndy,60,9,2,10,level,rematch,
+636,Swimmer,Miranda,60,9,2,10,level,rematch,
+650,Veteran,Brian,60,9,2,10,level,rematch,
+612,Pokémon Ranger,Allison,61,9,3,10,level,rematch,
+532,Dragon Tamer,Patrick,63,9,4,10,level,rematch,
+191,Champion,Cynthia,66,9,5,9,boss,Final · Cynthia,
+296,Ace Trainer,Micah,54,10,0,10,guide,26: Victory Road,247
+299,Ace Trainer,Brandi,54,10,1,10,guide,26: Victory Road,247
+305,Psychic,Desiree,54,10,2,10,guide,26: Victory Road,247
+302,Psychic,Landon,56,10,3,10,guide,26: Victory Road,247
+337,Black Belt,Eddie,58,10,4,10,guide,26: Victory Road,247
+375,Veteran,Terrell,54,10,5,10,guide,26: Victory Road,247
+294,Dragon Tamer,Joe,56,10,6,10,guide,26: Victory Road,247
+286,Bird Keeper,Autumn,57,10,7,10,guide,26: Victory Road,247
+303,Psychic,Deandre,56,10,8,10,guide,26: Victory Road,247
+306,Psychic,Kendra,55,10,9,10,guide,26: Victory Road,247
+338,Black Belt,Willie,56,10,10,10,guide,26: Victory Road,247
+376,Veteran,Brenden,54,10,11,10,guide,26: Victory Road,247
+297,Ace Trainer,Arthur,55,10,12,10,guide,26: Victory Road (Requires Surf),247
+300,Ace Trainer,Clarice,54,10,13,10,guide,26: Victory Road (Requires Surf),247
+206,Ace Trainer,Ruben,54,10,14,10,guide,26: Route 224,411
+213,Psychic,Brittney,54,10,15,10,guide,26: Route 224,411
+212,Psychic,Maxwell,54,10,16,10,guide,26: Route 224,411
+277,Veteran,Armando,54,10,17,10,guide,26: Route 224,411
+238,Black Belt,Carl,56,10,18,10,guide,26: Route 224,411
+230,Ruin Maniac,Larry,54,10,19,10,guide,26: Route 224,411
+210,Ace Trainer,Jamie,56,10,20,10,guide,26: Route 224,411
+201,Dragon Tamer,Hayden,57,10,21,10,guide,26: Route 224,411
+706,GAME FREAK’s,Morimoto,65,10,22,10,guide,27: Hotel Grand Lake,
+429,Bird Keeper,Audrey,54,10,23,10,guide,28: Route 225,412
+469,Pokémon Ranger,Ashlee,56,10,24,10,guide,28: Route 225,412
+460,Psychic,Daisy,55,10,25,10,guide,28: Route 225,412
+468,Pokémon Ranger,Dwayne,55,10,26,10,guide,28: Route 225,412
+438,Ace Trainer,Rodolfo,53,10,27,10,guide,28: Route 225,412
+442,Ace Trainer,Quinn,53,10,28,10,guide,28: Route 225,412
+448,Ace Trainer,Deanna,53,10,29,10,guide,28: Route 225,412
+432,Dragon Tamer,Geoffrey,55,10,30,10,guide,28: Route 225 (Requires Rock Climb),412
+443,Ace Trainer,Graham,56,10,31,10,guide,28: Route 226 (Requires Rock Climb),487
+430,Bird Keeper,Geneva,57,10,32,10,guide,28: Route 226 (Requires Rock Climb),487
+435,Dragon Tamer,Stanley,56,10,33,10,guide,28: Route 226 (Requires Rock Climb),487
+479,Swimmer,Lydia,52,10,34,10,guide,28: Route 226 (Requires Surf),487
+475,Swimmer,Wade,54,10,35,10,guide,28: Route 226 (Requires Surf),487
+439,Ace Trainer,Saul,55,10,36,10,guide,28: Route 227,414
+470,Pokémon Ranger,Felicia,57,10,37,10,guide,28: Route 227,414
+451,Ace Trainer,Mikayla,56,10,38,10,guide,28: Route 227,414
+463,Black Belt,Griffin,57,10,39,10,guide,28: Route 227,414
+433,Dragon Tamer,Darien,60,10,40,10,guide,29: Stark Mountain,259
+444,Ace Trainer,Keenan,57,10,41,10,guide,29: Stark Mountain,261
+454,Ace Trainer,Kassandra,58,10,42,10,guide,29: Stark Mountain,261
+445,Ace Trainer,Stefan,57,10,43,10,guide,29: Stark Mountain,261
+455,Ace Trainer,Jasmin,59,10,44,10,guide,29: Stark Mountain,261
+431,Bird Keeper,Krystal,55,10,45,10,guide,29: Stark Mountain,261
+464,Black Belt,Ray,58,10,46,10,guide,29: Stark Mountain,261
+447,Ace Trainer,Abel,59,10,47,10,guide,29: Stark Mountain,261
+457,Ace Trainer,Monique,57,10,48,10,guide,29: Stark Mountain,261
+461,Psychic,Chelsey,58,10,49,10,guide,29: Stark Mountain,261
+459,Psychic,Sterling,58,10,50,10,guide,29: Stark Mountain,261
+480,Veteran,Harlan,56,10,51,10,guide,29: Stark Mountain,261
+437,Dragon Tamer,Kenny,59,10,52,10,guide,29: Stark Mountain,261
+446,Ace Trainer,Skyler,57,10,53,10,guide,29: Stark Mountain,261
+456,Ace Trainer,Natasha,56,10,54,10,guide,29: Stark Mountain,261
+436,Dragon Tamer,Drake,57,10,55,10,guide,29: Stark Mountain,261
+465,Black Belt,Jarrett,59,10,56,10,guide,29: Stark Mountain,261
+440,Ace Trainer,Jose,55,10,57,10,guide,29: Route 228,416
+462,Black Belt,Davon,55,10,58,10,guide,29: Route 228,416
+449,Ace Trainer,Ariana,54,10,59,10,guide,29: Route 228,416
+434,Dragon Tamer,Keegan,58,10,60,10,guide,29: Route 228,416
+466,Pokémon Ranger,Kyler,58,10,61,10,guide,29: Route 228,416
+471,Pokémon Ranger,Krista,56,10,62,10,guide,29: Route 228,416
+452,Ace Trainer,Meagan,55,10,63,10,guide,29: Route 228,416
+458,Psychic,Corbin,55,10,64,10,guide,29: Route 228,416
+441,Ace Trainer,Felix,55,10,65,10,guide,29: Route 229,420
+450,Ace Trainer,Dana,55,10,66,10,guide,29: Route 229,420
+453,Ace Trainer,Sandra,57,10,67,10,guide,29: Route 229,420
+467,Pokémon Ranger,Deshawn,55,10,68,10,guide,29: Route 229,420
+676,Gym Leader,Roark,72,10,69,10,guide,30: Gym Leader Rematches,
+677,Gym Leader,Gardenia,72,10,70,10,guide,30: Gym Leader Rematches,
+679,Gym Leader,Maylene,74,10,71,10,guide,30: Gym Leader Rematches,
+678,Gym Leader,Wake,72,10,72,10,guide,30: Gym Leader Rematches,
+680,Gym Leader,Fantina,72,10,73,10,guide,30: Gym Leader Rematches,
+682,Gym Leader,Byron,72,10,74,10,guide,30: Gym Leader Rematches,
+681,Gym Leader,Candice,72,10,75,10,guide,30: Gym Leader Rematches,
+683,Gym Leader,Volkner,75,10,76,10,guide,30: Gym Leader Rematches,
+696,Elite Four,Aaron,69,10,77,10,guide,30: First Pokémon League Rematches,
+697,Elite Four,Bertha,71,10,78,10,guide,30: First Pokémon League Rematches,
+698,Elite Four,Flint,73,10,79,10,guide,30: First Pokémon League Rematches,
+699,Elite Four,Lucian,75,10,80,10,guide,30: First Pokémon League Rematches,
+700,Champion,Cynthia,78,10,81,10,guide,30: First Pokémon League Rematches,
+701,Elite Four,Aaron,79,10,82,10,guide,30: Second Pokémon League Rematches,
+702,Elite Four,Bertha,81,10,83,10,guide,30: Second Pokémon League Rematches,
+703,Elite Four,Flint,83,10,84,10,guide,30: Second Pokémon League Rematches,
+704,Elite Four,Lucian,85,10,85,10,guide,30: Second Pokémon League Rematches,
+705,Champion,Cynthia,88,10,86,10,guide,30: Second Pokémon League Rematches,
+472,Swimmer,Glenn,51,10,87,10,wikidex,after the end of the story,489
+473,Swimmer,Kurt,53,10,87,10,wikidex,after the end of the story,489
+474,Swimmer,Sam,51,10,87,10,wikidex,after the end of the story,489
+476,Swimmer,Joanna,54,10,87,10,wikidex,after the end of the story,489
+477,Swimmer,Sophia,52,10,87,10,wikidex,after the end of the story,489
+478,Swimmer,Mallory,54,10,87,10,wikidex,after the end of the story,489
+484,Pokémon Trainer,Marley,57,10,87,10,wikidex,after the end of the story,
+485,Pokémon Trainer,Buck,58,10,87,10,wikidex,after the end of the story,
+512,Bird Keeper,Audrey,59,10,87,10,level,rematch,
+533,Dragon Tamer,Hayden,60,10,87,10,level,rematch,
+534,Dragon Tamer,Geoffrey,61,10,87,10,level,rematch,
+538,Ace Trainer,Rodolfo,60,10,87,10,level,rematch,
+539,Ace Trainer,Saul,62,10,87,10,level,rematch,
+543,Ace Trainer,Deanna,60,10,87,10,level,rematch,
+544,Ace Trainer,Ariana,59,10,87,10,level,rematch,
+547,Psychic,Maxwell,58,10,87,10,level,rematch,
+548,Psychic,Corbin,60,10,87,10,level,rematch,
+551,Psychic,Brittney,58,10,87,10,level,rematch,
+552,Psychic,Daisy,60,10,87,10,level,rematch,
+574,Black Belt,Davon,60,10,87,10,level,rematch,
+609,Pokémon Ranger,Kyler,60,10,87,10,level,rematch,
+613,Pokémon Ranger,Ashlee,60,10,87,10,level,rematch,
+635,Swimmer,Glenn,58,10,87,10,level,rematch,
+638,Swimmer,Joanna,60,10,87,10,level,rematch,
+651,Veteran,Armando,58,10,87,10,level,rematch,
+663,Pokémon Trainer,Cedric,64,10,87,10,wikidex,after the end of the story,
+664,Pokémon Trainer,Cedric,64,10,87,10,wikidex,after the end of the story,
+665,Pokémon Trainer,Cedric,64,10,87,10,wikidex,after the end of the story,
+666,Pokémon Trainer,Cedric,74,10,87,10,wikidex,after the end of the story,
+667,Pokémon Trainer,Cedric,74,10,87,10,wikidex,after the end of the story,
+668,Pokémon Trainer,Cedric,74,10,87,10,wikidex,after the end of the story,
+684,Pokémon Trainer,Lucas,64,10,87,10,wikidex,after the end of the story,
+685,Pokémon Trainer,Lucas,64,10,87,10,wikidex,after the end of the story,
+686,Pokémon Trainer,Lucas,64,10,87,10,wikidex,after the end of the story,
+687,Pokémon Trainer,Lucas,74,10,87,10,wikidex,after the end of the story,
+688,Pokémon Trainer,Lucas,74,10,87,10,wikidex,after the end of the story,
+689,Pokémon Trainer,Lucas,74,10,87,10,wikidex,after the end of the story,
+690,Pokémon Trainer,Dawn,64,10,87,10,wikidex,after the end of the story,
+691,Pokémon Trainer,Dawn,64,10,87,10,wikidex,after the end of the story,
+692,Pokémon Trainer,Dawn,64,10,87,10,wikidex,after the end of the story,
+693,Pokémon Trainer,Dawn,74,10,87,10,wikidex,after the end of the story,
+694,Pokémon Trainer,Dawn,74,10,87,10,wikidex,after the end of the story,
+695,Pokémon Trainer,Dawn,74,10,87,10,wikidex,after the end of the story,

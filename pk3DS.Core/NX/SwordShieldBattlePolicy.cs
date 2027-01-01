@@ -46,6 +46,8 @@ public sealed record SwordShieldTrainerOptions
     /// moving towards <see cref="StoryGap"/> levels below the next gym leader or Leon, as USUM does. Off in older templates.
     /// </summary>
     public bool StoryScaling { get; init; }
+    /// <summary>Chronology of <see cref="StoryScaling"/>: 2 places each trainer where it can first be reached. Recipes without it used the first one.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int StoryVersion { get; init; }
     public int StoryGap { get; init; } = 2;
     public IReadOnlyList<int> BannedMoves { get; init; } = Array.Empty<int>();
     public IReadOnlyList<SwordShieldTrainerLevel> Levels { get; init; } = Array.Empty<SwordShieldTrainerLevel>();

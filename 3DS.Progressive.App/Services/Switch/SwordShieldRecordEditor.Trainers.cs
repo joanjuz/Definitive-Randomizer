@@ -32,7 +32,7 @@ internal sealed partial class SwordShieldRecordEditor
             new("Naturalezas y EV",new[]{Flag("CHK_RandomNature","Randomizar naturalezas",false),Flag("CHK_RandomEVs","Randomizar EV (508 en total, máximo 252 por estadística)",false)}),
             // Sword: the story chronology (WikiDex) for trainers without an exact level; Shield keeps the percentage only.
             new("Niveles de entrenadores",new[]{new EditorField("LevelPercent","Nivel de entrenadores (%)",100,1,1000)}.Concat(IsSword
-                ?new[]{Flag("StoryScaling","Escalado según la cronología de la historia",true),new EditorField("StoryGap","Separación de nivel con el siguiente jefe",2,0,20)}
+                ?new[]{Flag("StoryScaling","Escalado según la cronología de la historia",true),StoryVersions.Field("StoryVersion","SWSH"),new EditorField("StoryGap","Separación de nivel con el siguiente jefe",2,0,20)}
                 :Array.Empty<EditorField>()).ToArray()),
             new("Combates dobles",new[]{new EditorField("DoubleBattleChance","Probabilidad de combate doble (%)",0,0,100),new EditorField("GlobalStages.DoubleFor","Combates dobles en",0,0,3,new[]{new MoveChoice(0,"Todos los entrenadores"),new(1,"Solo líderes de gimnasio"),new(2,"Líderes, rivales y otros jefes"),new(3,"Solo entrenadores normales")})}),
             new("Better Movesets",new[]{Flag("GlobalMoves.Better","Better Movesets",false),Flag("GlobalMoves.IncludeTMs","Incluir MT y TR compatibles",false)}.Concat(CategoryFields("GlobalMoves.Better")).ToArray()),
@@ -72,7 +72,7 @@ internal sealed partial class SwordShieldRecordEditor
         var growth=new[]{"Normal","Important","Boss"}.Where(k=>V("Extra"+k)>0).Select(k=>new SwordShieldTeamGrowth(V("Extra"+k),Entries.Select(e=>e.Id).Where(id=>_project.TrainerKind(id) is var kind&&(kind=="Normal"?"Normal":kind.StartsWith("Jefes",StringComparison.Ordinal)?"Boss":"Important")==k).ToArray())).ToArray();
         if(growth.Length>0)rules=rules with{Growth=growth};
         if(V("GlobalTeams.ShuffleNames")==1)rules=rules with{ShuffleNames=Entries.Select(e=>e.Id).Where(id=>_project.TrainerKind(id)=="Normal").ToArray()};
-        rules=rules with{StoryScaling=IsSword&&V("StoryScaling")==1,StoryGap=IsSword?V("StoryGap",2):2};
+        rules=rules with{StoryScaling=IsSword&&V("StoryScaling")==1,StoryVersion=IsSword&&V("StoryScaling")==1?StoryVersions.Of(V("StoryVersion",1)):0,StoryGap=IsSword?V("StoryGap",2):2};
         // Templates exported before the 3DS trainer options lack these keys: their absence keeps the earlier behaviour.
         bool parity=values.ContainsKey("CHK_MaxDiffPKM");
         var extras=parity?new SwordShieldTrainerExtras(V("CHK_TypeTheme")==1,V("CHK_6PKM")==1,V("CHK_ForceFullyEvolved")==1,V("NUD_ForceFullyEvolved",50),V("CHK_MaxDiffPKM")==1,V("CHK_RandomAbilities")==1,

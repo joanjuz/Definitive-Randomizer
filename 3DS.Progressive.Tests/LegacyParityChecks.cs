@@ -43,7 +43,7 @@ internal static class LegacyParityChecks
         var historical=Read("{\"Version\":1,\"Game\":\"XY\",\"LevelCaps\":{\"StoryScaling\":true,\"PreviousTrainerGap\":2}}");
         check((decimal?)Value(Caps(current),"CurvePower")==2.4m&&(int?)Value(Caps(current),"StoryScalingVersion")==2&&(int)(Value(Caps(current),"PreviousTrainerGap")!)==3
             &&Value(Caps(historical),"CurvePower") is null&&Value(Caps(historical),"StoryScalingVersion") is null,"LegacyBatch reads the X/Y scaling curve, separation and version");
-        check(BatchValid(current)&&!BatchValid(Read("{\"Version\":1,\"Game\":\"XY\",\"LevelCaps\":{\"CurvePower\":9}}"))&&!BatchValid(Read("{\"Version\":1,\"Game\":\"XY\",\"LevelCaps\":{\"StoryScalingVersion\":3}}")),
+        check(BatchValid(current)&&!BatchValid(Read("{\"Version\":1,\"Game\":\"XY\",\"LevelCaps\":{\"CurvePower\":9}}"))&&!BatchValid(Read("{\"Version\":1,\"Game\":\"XY\",\"LevelCaps\":{\"StoryScalingVersion\":4}}")),
             "LegacyBatch validates the X/Y scaling parameters like the app");
 
         (int Result,byte[] Bytes,bool Found) Apply(string name,byte[] battle,bool useBatch)
