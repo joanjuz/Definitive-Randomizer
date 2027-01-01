@@ -1,3 +1,4 @@
+using ThreeDS.Progressive.Services;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -7,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using pk3DS.Core;
+using pk3DS.Core.Randomizers;
 using ThreeDS.Progressive;
 
 /// <summary>
@@ -22,6 +24,12 @@ internal static class VisualAudit
     private sealed record Game(GameVersion Version,string Name,(int Width,int Height)[] Sizes);
 
     // Logical (DIP) sizes: 1280×800 at 100 %, 1920×1080 at 125 % and 150 %, 1366×768 at 125 %.
+    /// <summary>VISUAL_AUDIT_SIZES=1280x800,1093x614 reviews only those windows: a long audit runs in parts.</summary>
+    private static (int Width,int Height)[] Wanted((int Width,int Height)[] sizes)
+    {
+        if(Environment.GetEnvironmentVariable("VISUAL_AUDIT_SIZES") is not {Length:>0} only)return sizes;
+        var chosen=only.Split(',');var some=sizes.Where(s=>chosen.Contains(s.Width+"x"+s.Height)).ToArray();return some.Length>0?some:throw new ArgumentException("VISUAL_AUDIT_SIZES: "+only);
+    }
     private static readonly Game[] Games=[new(GameVersion.USUM,"USUM",[(1280,800),(1536,864),(1280,720),(1093,614)]),
         new(GameVersion.SM,"SM",[(1536,864),(1093,614)]),new(GameVersion.ORAS,"ORAS",[(1536,864),(1093,614)]),new(GameVersion.XY,"XY",[(1536,864),(1093,614)])];
 
@@ -51,7 +59,7 @@ internal static class VisualAudit
 
     /// <param name="usumSource">Optional USUM extraction: only its Shop.cro is copied into the fixture, so Tiendas y BP
     /// (and the single-purchase white list) can be audited. The source is only read.</param>
-    internal static void Run(string output,string? usumSource,Action<bool,string> check)
+    internal static void Run(string output,string? usumSource,Action<bool,string> check,string? only=null)
     {
         Directory.CreateDirectory(output);
         StudioDialog.AutomatedChecks=true;
@@ -72,7 +80,9 @@ internal static class VisualAudit
             (handled?_current.Warnings:_current.Issues).Add($"{_current.Context}: error al abrir ({message})");e.Handled=true;
         };
         var allIssues=new List<string>();var allWarnings=new List<string>();int views=0;
-        foreach(var game in Games)
+        // One game at a time: the audits of several can run together.
+        if(only is not null&&Games.All(g=>g.Name!=only))throw new ArgumentException("Juego desconocido: "+only);
+        foreach(var game in Games.Where(g=>only is null||g.Name==only))
         {
             using var fixture=new Fixture(game.Version);
             ModuleChecks.CreateArchives(fixture);GlobalApplicationChecks.PrepareOpenable(fixture);
@@ -83,7 +93,16 @@ internal static class VisualAudit
                 byte[] code=new byte[0x402000];byte[] signature=[0x03,0x40,0x03,0x41,0x03,0x42,0x03,0x43,0x03];
                 signature.CopyTo(code,0x400000);int tmOffset=0x400000+signature.Length+0x22;
                 for(int i=0;i<100;i++)BitConverter.GetBytes((ushort)(i+1)).CopyTo(code,tmOffset+i*2);
-                File.WriteAllBytes(Path.Combine(fixture.Game.ExeFS,"code.bin"),code);
+                File.WriteAllBytes(Path.Combine(fixture.Game.ExeFS,"code.bin"),code);ProfileManualChecks.TypeChart7(fixture);
+            }
+            if(game.Version==GameVersion.XY)ProfileManualChecks.TypeChart6(fixture);
+            // With an extraction, its program and modules: the cards that change the code of the game open.
+            if(usumSource is not null)
+            {
+                foreach(string file in Directory.GetFiles(Path.Combine(usumSource,"RomFS"),"*.cro"))File.Copy(file,Path.Combine(fixture.Game.RomFS,Path.GetFileName(file)),true);
+                string program=Directory.GetFiles(Path.Combine(usumSource,"ExeFS")).First(f=>Path.GetFileName(f).TrimStart('.') is "code" or "code.bin");File.Copy(program,Path.Combine(fixture.Game.ExeFS,"code.bin"),true);
+                string root=Path.GetDirectoryName(fixture.Game.RomFS)!;foreach(string old in Directory.GetFiles(root).Where(f=>Path.GetFileName(f).EndsWith("exheader.bin",StringComparison.OrdinalIgnoreCase)))File.Delete(old);
+                File.Copy(Path.Combine(usumSource,"exheader.bin"),Path.Combine(root,"exheader.bin"));
             }
             var main=new MainWindow{WindowStartupLocation=WindowStartupLocation.Manual,Left=-32000,Top=-32000,ShowActivated=false,ShowInTaskbar=false};
             main.Show();main.LoadProject(fixture.Session);main.ChooseExperience(false);
@@ -93,12 +112,13 @@ internal static class VisualAudit
             var watcher=new DispatcherTimer(TimeSpan.FromMilliseconds(120),DispatcherPriority.Background,(_,_)=>Windows(run),main.Dispatcher);watcher.Start();
             try
             {
-                foreach(var (width,height) in game.Sizes)
+                foreach(var (width,height) in Wanted(game.Sizes))
                 {
                     main.Width=width;main.Height=height;Pump(main);
                     string size=$"{game.Name}-{width}x{height}";
                     foreach(string name in Sections.Where(s=>shop||s!="MartsButton"))Section(run,size,name);
                     foreach(string hub in Hubs)HubTools(run,size,hub);
+                    Reminder(run,size,fixture.Session);
                     foreach(var (section,button) in SubViews.Where(s=>shop||s.Section!="MartsButton"))SubView(run,size,section,button);
                 }
             }
@@ -175,6 +195,21 @@ internal static class VisualAudit
 
     // A sidebar entry that is collapsed but enabled is still a route (Automatización: search palette and tour), so it is audited too.
     private static bool Reachable(Button nav)=>nav.IsEnabled&&(nav.IsVisible||nav.Visibility==Visibility.Collapsed&&nav.Tag is string);
+    /// <summary>The card of the moves of the pre-evolutions and a list that has them.</summary>
+    private static void Reminder(AuditRun run,string size,GameProjectSession session)
+    {
+        if(run.Main.FindName("LevelUpButton") is not Button nav||!Click(run,nav,size+" LevelUp"))return;
+        FrameworkElement View()=>(FrameworkElement)Host(run.Main).Content;
+        void Card(){if(Visual(View()).OfType<CheckBox>().FirstOrDefault(c=>c.Content is "Respetar el nivel de la preevolución") is {} box){box.BringIntoView();Pump(run.Main);}}
+        Card();Check(run,View(),size+" LevelUp-tarjeta");
+        if(pk3DS.Core.Modding.Research.ReminderLevels3ds.Read(File.ReadAllBytes(GameCodeTweaksService.CodePath(session))) is null)return;
+        // The rows that are only for the reminder, as the table shows them.
+        var service=new GameLevelUpService(session);int species=service.Entries[0].Index;
+        service.Save(species,[..service.Read(species),new(){Move=7,Level=ReminderLevels.Encode(1,false)},new(){Move=8,Level=ReminderLevels.Encode(30,false)}]);
+        Click(run,(Button)run.Main.FindName("HistoryButton"),size+" History");Click(run,nav,size+" LevelUp");
+        Check(run,View(),size+" LevelUp-recordar");
+    }
+
     private static void HubTools(AuditRun run,string size,string hub)
     {
         if(run.Main.FindName(hub) is not Button nav||!Reachable(nav))return;
@@ -300,7 +335,7 @@ internal static class VisualAudit
     }
 
     // Nintendo DS workspace: the same sizes, every section, its randomizer options, adjustments, template and history.
-    private static readonly string[] DsRoutes=["Home","Pokemon","Moves","Learnsets","Evolutions","Machines","MoveLists","Tutors","EggMoves","Trainers","Encounters","Starters","Statics","Trades","FieldItems","Shops","Mechanics","Template","History"];
+    private static readonly string[] DsRoutes=["Templates","Home","Pokemon","Moves","Learnsets","Evolutions","Machines","MoveLists","Tutors","EggMoves","Trainers","Encounters","Starters","Statics","Trades","FieldItems","Shops","Items","Pickup","Facilities","Texts","Mechanics","Template","History"];
 
     /// <param name="roms">DS dumps; they are only read (nothing is exported here).</param>
     internal static void RunDs(string output,IReadOnlyList<string> roms,Action<bool,string> check)
@@ -336,7 +371,7 @@ internal static class VisualAudit
         check(issues.Count==0,$"DS visual audit: no overlapping or clipped controls, cut or unreadable text, light system backgrounds or system-look cell editors ({issues.Count} problem(s))");
     }
 
-    private static readonly string[] BdspRoutes=["Home","Pokemon","Moves","Learnsets","Evolutions","MoveLists","Machines","EggMoves","Trainers","Encounters","Statics","Starters","Trades","FieldItems","Shops","Mechanics","Profiles","Template","History"];
+    private static readonly string[] BdspRoutes=["Home","Templates","Pokemon","Moves","Learnsets","Evolutions","MoveLists","Machines","EggMoves","Trainers","Encounters","Statics","Starters","Trades","FieldItems","Maps","Shops","Items","Pickup","Facilities","Texts","Mechanics","Profiles","Template","History"];
     /// <summary>The same review with the workspace of Brilliant Diamond and Shining Pearl over a real extraction, which is only read.</summary>
     internal static void RunBdsp(string output,string root,Action<bool,string> check)
     {
@@ -367,7 +402,7 @@ internal static class VisualAudit
 
     private static void Review(AuditRun run,MainWindow main,FrameworkElement workspace,string name,string[] routes,Func<string,Task> navigate)
     {
-        foreach(var (width,height) in Games[0].Sizes)
+        foreach(var (width,height) in Wanted(Games[0].Sizes))
         {
             main.Width=width;main.Height=height;Pump(main);
             foreach(string route in routes)

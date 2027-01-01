@@ -19,11 +19,12 @@ public static class LevelCapShifts
 
 public static class LevelCapPresets
 {
-    public static LevelCapTable Build(int shift, byte finalCap)
+    public static LevelCapTable Build(int shift, byte finalCap) => Build(shift, finalCap, LevelCapTable.Default());
+
+    public static LevelCapTable Build(int shift, byte finalCap, LevelCapTable basis)
     {
         finalCap = (byte)Math.Clamp((int)finalCap, 5, (int)LevelCapTable.HardCeiling);
 
-        var basis = LevelCapTable.Default();
         int researchFinal = basis.Entries[^1].Cap;
         double scale = finalCap / (double)researchFinal;
 

@@ -82,16 +82,13 @@ internal static class ProfileRunnerChecks
     private static string Why(ProfilePlan plan)=>plan.Executable?"":" ["+string.Join(" · ",plan.Problems.Select(p=>p.Code+": "+p.Message))+"]";
     private static byte[] Bytes(Fixture f,string relative)=>File.ReadAllBytes(Path.Combine(f.Root,relative.Replace('/','\\')));
 
-    internal static async Task Run(Action<bool,string> check,Action<Action,string> reject)
+    internal static async Task Run(Action<bool,string> check,Action<Action,string> reject,string? only=null)
     {
         using var state=new TestState();
         RegisterStatic();
-        Registry(check);
-        Planning(check);
-        await Modern(check);
-        await Transactions(check);
-        await Legacy(check);
-        await Review(check);
+        (string Name,Func<Task> Run)[] parts=[("planning",()=>{Registry(check);Planning(check);return Task.CompletedTask;}),("modern",()=>Modern(check)),("transactions",()=>Transactions(check)),("legacy",()=>Legacy(check)),("review",()=>Review(check))];
+        if(only is not null&&parts.All(p=>p.Name!=only))throw new ArgumentException("Parte desconocida: "+only);
+        foreach(var part in parts.Where(p=>only is null||p.Name==only)){var clock=System.Diagnostics.Stopwatch.StartNew();await part.Run();Console.WriteLine($"  {part.Name}: {clock.Elapsed.TotalSeconds:0} s");}
     }
 
     /// <summary>Writes fixed bytes into one project file of the stage (a test executor bound to a deterministic type).</summary>

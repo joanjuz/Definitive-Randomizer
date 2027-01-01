@@ -48,6 +48,8 @@ internal sealed class LevelUpView : UserControl
     // 3DS only: offensive moves from lower to higher power along the learn levels. Off keeps the fully random order.
     private ProgressiveMovePowerTable? _powerTable;
     private readonly CheckBox _powerCaps=new() {Content="Limitar la potencia según el nivel",IsChecked=false};
+    private readonly CheckBox _keepLevels=new() {Content="Respetar el nivel de la preevolución",IsChecked=true,Margin=new Thickness(0,0,0,8),
+        ToolTip="Marcada: si Charmander aprende un movimiento al 30, el recordador se lo ofrece a Charizard desde el 30. En la lista salen como «Recordar 30».\nSin marcar: el recordador los ofrece todos desde el principio.\nEn ningún caso se aprenden al subir de nivel.\nSi después randomizas los movimientos, se quitan y se vuelven a añadir solos. Si cambias las evoluciones, pulsa otra vez el botón."};
     private readonly CheckBox _scalePower=new() {Content="Escalar potencia según el nivel",IsChecked=false};
     private readonly TextBox _stabPercent=new() {Text="15"};
     private readonly TextBox _expandTo=new() {Text="25"};
@@ -188,6 +190,9 @@ internal sealed class LevelUpView : UserControl
         randomAll.Click+=(_,_)=>PrepareBulk(false);
         var metronomeAll=new Button {Content="Metrónomo · Todos",Margin=new Thickness(0,0,8,0)};
         metronomeAll.Click+=(_,_)=>PrepareBulk(true);
+        var remember=new Button {Content="Añadir movimientos de las preevoluciones",HorizontalAlignment=System.Windows.HorizontalAlignment.Left};
+        remember.Click+=(_,_)=>PrepareBulk(false,preEvolutions:true);
+        _keepLevels.Checked+=(_,_)=>InvalidateBulk();_keepLevels.Unchecked+=(_,_)=>InvalidateBulk();
         _applyBulk=new Button {Content="Aplicar propuesta global",IsEnabled=false};
         _applyBulk.Click+=(_,_)=>ApplyBulk();
         bulkButtons.Children.Add(randomAll);bulkButtons.Children.Add(metronomeAll);
@@ -198,7 +203,9 @@ internal sealed class LevelUpView : UserControl
         options.Padding=new Thickness(0,0,6,0);
         options.Content=OptionCards.Column(
             OptionCards.Card("Especie seleccionada","Cambios de esta especie; se guardan con «Guardar movimientos».",new UIElement[]{actions},2),
-            OptionCards.Card("Randomizar todos los Pokémon","Genera una vista previa de los aprendizajes de todas las especies. No se escribe nada hasta aplicar la propuesta.",settingsGrid,bulkButtons));
+            OptionCards.Card("Randomizar todos los Pokémon","Genera una vista previa de los aprendizajes de todas las especies. No se escribe nada hasta aplicar la propuesta.",settingsGrid,bulkButtons),
+            OptionCards.Card("Recordador de movimientos","Un Pokémon evolucionado también puede recordar los movimientos por nivel de sus preevoluciones. Solo salen en el recordador: al subir de nivel el juego no los ofrece. Con la casilla marcada, cada uno se puede recordar desde el nivel en que lo aprende la preevolución; sin ella, todos desde el principio. "+
+                "Si luego randomizas los movimientos, se actualizan solos; si cambias las evoluciones, vuelve a pulsar el botón. Genera una vista previa; se guarda con «Aplicar propuesta global».",_keepLevels,remember));
         OptionCards.Primary(_applyBulk);
         _previewBanner.Foreground=(Brush)FindResource("Accent");
         _previewBanner.FontWeight=FontWeights.SemiBold;
@@ -227,8 +234,8 @@ internal sealed class LevelUpView : UserControl
             table.ColumnHeaderStyle=headStyle;
             table.Columns.Add(new DataGridTextColumn
             {
-                Header="Nivel",Width=90,MinWidth=90,Binding=new Binding("Level")
-                {Mode=BindingMode.TwoWay,UpdateSourceTrigger=UpdateSourceTrigger.LostFocus,
+                Header="Nivel",Width=120,MinWidth=120,Binding=new Binding("Level")
+                {Mode=BindingMode.TwoWay,UpdateSourceTrigger=UpdateSourceTrigger.LostFocus,Converter=new ReminderLevelConverter(_service.ShortLevels),
                     ValidatesOnExceptions=true}
             });
             table.Columns.Add(new DataGridComboBoxColumn
@@ -326,7 +333,7 @@ internal sealed class LevelUpView : UserControl
             PowerCaps=_powerCaps.IsChecked==true?_powerTable?.Capture():null
         };
     }
-    private async void PrepareBulk(bool metronome)
+    private async void PrepareBulk(bool metronome,bool preEvolutions=false)
     {
         if(_dirty)
         {
@@ -337,12 +344,13 @@ internal sealed class LevelUpView : UserControl
         try{settings=ReadRandomOptions();}
         catch(Exception ex){StudioDialog.Error(Window.GetWindow(this),"Opciones Level Up",ex.Message);return;}
         _bulkBusy=true;IsEnabled=false;UiProgress.Begin(
-            metronome?"Preparando Metrónomo para todos los Pokémon…":"Randomizando learnsets de todos los Pokémon…");
+            preEvolutions?"Buscando los movimientos de las preevoluciones…":metronome?"Preparando Metrónomo para todos los Pokémon…":"Randomizando learnsets de todos los Pokémon…");
         try
         {
             // The editor creates the dr-seed-1 operation of a 3DS randomization, so the history records the seed actually used.
-            var rng=_service is GameLevelUpService&&!metronome?OperationSeeds.NewOperation():null;
-            LevelUpBatchPreview Prepare()=>_service is GameLevelUpService game&&rng is not null
+            var rng=_service is GameLevelUpService&&!metronome&&!preEvolutions?OperationSeeds.NewOperation():null;
+            bool keepLevels=_keepLevels.IsChecked==true;
+            LevelUpBatchPreview Prepare()=>preEvolutions?_service.PreparePreEvolutions(keepLevels):_service is GameLevelUpService game&&rng is not null
                 ?game.PrepareSeededRandomization(settings,rng)
                 :_service.PrepareRandomization(settings,metronome);
             if(StudioDialog.AutomatedChecks)
@@ -350,7 +358,11 @@ internal sealed class LevelUpView : UserControl
             else
                 _bulkPreview=await Task.Run(Prepare);
             _applyBulk!.IsEnabled=_bulkPreview.CanApply;
+            if(preEvolutions&&_bulkPreview.Changes.Count==0)
+            {InvalidateBulk();_status.Text="No hay nada que añadir: los Pokémon evolucionados ya tienen los movimientos de sus preevoluciones con esta opción.";return;}
             ShowFrozenProposal(_bulkPreview);
+            if(_bulkPreview.Restored)_status.Text+=" Los movimientos de las preevoluciones se han vuelto a añadir para el recordador.";
+            if(_bulkPreview.LeftOut>0)_status.Text+=$" {_bulkPreview.LeftOut} movimientos no caben: este juego admite {(_service is GameLevelUpService game3ds?game3ds.GameLimit:_service.MaxMoves)} por Pokémon.";
         }
         catch(Exception ex){InvalidateBulk();StudioDialog.Error(Window.GetWindow(this),
             "Randomización Level Up",ex.Message);}
@@ -432,7 +444,7 @@ internal sealed class LevelUpView : UserControl
         var valid=_service.RandomMovePool.ToArray();
         if(valid.Length==0)return;
         var rng=new Random(System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue));
-        foreach(var row in _rows)row.Move=valid[rng.Next(valid.Length)];
+        foreach(var row in _rows.Where(r=>!pk3DS.Core.Randomizers.ReminderLevels.IsMarked(r.Level)))row.Move=valid[rng.Next(valid.Length)];
         RebuildCards();Dirty();
     }
     private void Save()
@@ -457,5 +469,19 @@ internal sealed class LevelUpView : UserControl
             _status.Text="CSV exportado.";
         }
         catch(Exception ex){StudioDialog.Error(Window.GetWindow(this),"Error al exportar",ex.Message);}
+    }
+}
+
+/// <summary>A row that only the move reminder offers shows as «Recordar 30»; typing it like that makes one.</summary>
+internal sealed class ReminderLevelConverter(bool shortLevels):IValueConverter
+{
+    public object Convert(object value,Type targetType,object? parameter,System.Globalization.CultureInfo culture)=>
+        value is int level&&pk3DS.Core.Randomizers.ReminderLevels.IsMarked(level)?"Recordar "+pk3DS.Core.Randomizers.ReminderLevels.Decode(level,shortLevels):value?.ToString()??"";
+    public object ConvertBack(object value,Type targetType,object? parameter,System.Globalization.CultureInfo culture)
+    {
+        string text=(value as string??"").Trim();bool only=text.StartsWith("r",StringComparison.OrdinalIgnoreCase);
+        if(only)text=new string(text.Where(char.IsDigit).ToArray());
+        if(!int.TryParse(text,out int level)||only&&level is <1 or >100)throw new FormatException("Escribe un nivel, o «Recordar» y un nivel para que solo lo ofrezca el recordador.");
+        return only?pk3DS.Core.Randomizers.ReminderLevels.Encode(level,shortLevels):level;
     }
 }

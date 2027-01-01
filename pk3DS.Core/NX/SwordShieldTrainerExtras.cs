@@ -30,9 +30,11 @@ public sealed record SwordShieldTrainerExtras(bool TypeTheme=false,bool SixPokem
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool NoEarlyEvolutions {get;init;}
     /// <summary>From this level the first of a line of three is the second; 0 leaves it.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int MiddleLevel {get;init;}
+    /// <summary>What a whole team has to meet, with random species.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public pk3DS.Core.Randomizers.TrainerTeamOptions Team {get;init;}
     public const int EvTotal=508,EvMax=252;
     [System.Text.Json.Serialization.JsonIgnore] public bool NeedsStages=>NoEarlyEvolutions||MiddleLevel>0;
-    public bool NeedsEvolutions=>ForceFullyEvolved||NeedsStages;
+    public bool NeedsEvolutions=>ForceFullyEvolved||NeedsStages||Team is not null;
     public bool NeedsMoves=>NoFixedDamage;
 }
 

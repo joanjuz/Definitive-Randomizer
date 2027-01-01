@@ -2,6 +2,8 @@
 
 Opción de «Mecánicas y CRO»: al usar un Caramelo Raro desde la Bolsa, el juego pregunta cuántos quieres usar y los aplica seguidos. Está desactivada por defecto y solo aparece en proyectos de **Rubí Omega**.
 
+La misma opción está en Zafiro Alfa y en X/Y, cada uno con sus direcciones verificadas y sin prueba en el juego: [MECANICAS_POR_JUEGO.md](MECANICAS_POR_JUEGO.md).
+
 ## Comportamiento en el juego
 
 - Bolsa → Caramelo Raro → Usar → Pokémon. Con más de un Caramelo Raro aparece el selector de cantidad del propio juego; con uno solo, el uso es el original.

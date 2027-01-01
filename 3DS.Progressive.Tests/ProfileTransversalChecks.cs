@@ -45,9 +45,9 @@ internal static class ProfileTransversalChecks
 
     private static void Registry(Action<bool,string> check)
     {
-        // D4-D adds no type: it completes variants of types that already had an executor.
+        // D4-D adds no type; later came the type chart and the moves of the pre-evolutions.
         int executable=ProfileOperationRegistry.Default.All.Count(c=>c.Executable&&c.Platforms.Contains("3ds"));
-        check(executable==61+Profile3dsAnalysis.Types.Length,"Registry_StillSixtyOneExecutableTypes ["+executable+"]");
+        check(executable==62+2+Profile3dsAnalysis.Types.Length,"Registry_ExecutableTypes ["+executable+"]");
         check(new[]{"template.stats","patch.cro-recipes"}.All(t=>ProfileExecutorRegistry.Default.Find(t) is null),"Registry_StatsAndCroRecipesStayWithoutExecutor");
         check(ProfileOperationRegistry.Default.Find("template.authored")!.CroModes.SetEquals([CroPreventiveIntegrity.Legacy,CroPreventiveIntegrity.Preventive])&&
               ProfileOperationRegistry.Default.Find("template.csv")!.CroModes.Count==0&&ProfileOperationRegistry.Default.Find("patch.mega-unlock")!.CroModes.Count==0&&
@@ -64,6 +64,28 @@ internal static class ProfileTransversalChecks
     }
     private static void Trades(Fixture f){UsumShopSetup(f);TradeCode(f);}
     private static void ApplyTrades(GameProjectSession s){var e=new GameStaticEncounterService(s);e.Apply(e.PreviewTradeAcceptAny());}
+
+    // Sun and Moon keep the same call in their own place; the bytes are those of the original code, checked on Sun and Moon.
+    private static void TradesSm(Fixture f)
+    {
+        HistoryCaptureChecks.SetupMartsSm(f);byte[] code=new byte[0x496000];new byte[]{0x9D,0x78,0xFD,0xEB}.CopyTo(code,0x279C68);
+        File.WriteAllBytes(Path.Combine(f.Game.ExeFS,"code.bin"),code);
+        string path=ModuleChecks.PathFor(f,"encounterstatic");
+        if(!File.Exists(path)||new pk3DS.Core.CTR.GARC.MemGARC(File.ReadAllBytes(path)).FileCount<5)
+        {
+            var trade=new byte[pk3DS.Core.Structures.EncounterTrade7.SIZE];var t=new pk3DS.Core.Structures.EncounterTrade7(trade){Species=25,Level=10,TradeRequestSpecies=19};
+            f.WriteGarc(path,[new byte[pk3DS.Core.Structures.EncounterGift7.SIZE*4],new byte[pk3DS.Core.Structures.EncounterStatic7.SIZE],[],[],trade],f.Game.GetGARCReference("encounterstatic"));
+        }
+    }
+    private static async Task TradesSunMoon(Action<bool,string> check)
+    {
+        const string label="SM accept-any: ";using var a=Project(GameVersion.SM,TradesSm);using var b=Project(GameVersion.SM,TradesSm);var original=Files(Open(a));
+        ApplyTrades(Open(a));var edited=Files(Open(a));var code=File.ReadAllBytes(Path.Combine(a.Game.ExeFS,"code.bin"));
+        check(!Same(original,edited)&&BitConverter.ToUInt32(code,0x279C68)==0xEB08706C&&BitConverter.ToUInt32(code,0x495E28)==0xEAF5082D,label+"the call goes through the wrapper and the wrapper returns to the original function");
+        var full=FromHistory(Open(a));var run=await Try(With(full,full.Operations[^1] with {After=[]}),b);
+        check(run.Code is null&&Same(edited,Files(Open(b))),label+"the profile writes the bytes of the editor ["+run.Code+": "+run.Message+"]");
+        check(new GameStaticEncounterService(Open(a)).PreviewTradeAcceptAny().Files.All(x=>!x.Changed),label+"already installed it changes nothing");
+    }
 
     private static async Task TradesUsum(Action<bool,string> check)
     {
@@ -88,8 +110,9 @@ internal static class ProfileTransversalChecks
         using(var sm=Project(GameVersion.SM,f=>HistoryCaptureChecks.SetupMartsSm(f)))
         {
             var before=Files(Open(sm));var run=await Try(Configure(d,o=>{}),sm);
-            check(run.Code is not null&&Same(before,Files(Open(sm))),"USUM accept-any: Sun/Moon has no such hook ["+run.Code+"]");
+            check(run.Code is not null&&Same(before,Files(Open(sm))),"USUM accept-any: the Ultra profile does not run on Sun/Moon ["+run.Code+"]");
         }
+        await TradesSunMoon(check);
         // Already installed and without byte conditions: confirmed, nothing written, its reads kept (dependencies even without changes).
         var installed=Files(Open(a));int count=Records(Open(a)).Length;
         var confirm=With(d,d.Operations[0] with {Preconditions=[]});var plan=ProfileRunner.Plan(confirm,Open(a),new());
@@ -321,7 +344,7 @@ internal static class ProfileTransversalChecks
         {
             var smd=Configure(d,o=>{o["Steps"]=steps.DeepClone();o["SinglePurchase"]=true;});smd=With(smd with {Target=smd.Target with {Family="SM",Games=ProfileV2.Platforms["3ds"]["SM"].Games}},smd.Operations[0] with {Requires=smd.Operations[0].Requires.Where(r=>r!="game:usum").ToArray()});
             var before=Files(Open(sm));var run=await Try(smd,sm);
-            check(run.Code=="executor-incompatible"&&Same(before,Files(Open(sm))),label+"Sun and Moon have no purchase limit ["+run.Code+": "+run.Message+"]");
+            check(run.Code is "executor-incompatible" or "precondition-failed"&&Same(before,Files(Open(sm))),label+"what was recorded in Ultra Sun is refused in Sun and Moon ["+run.Code+": "+run.Message+"]");
         }
     }
 

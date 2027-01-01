@@ -129,7 +129,6 @@ internal sealed class GlobalTemplateView : UserControl
     }
     private void Use(GlobalTemplateDocument document,string? warning=null)
     {
-        ProjectFeatureAvailability.ValidateActions(_project,document.Actions);
         InvalidatePreview();_loaded=document;_previewButton.IsEnabled=true;
         _actions.Clear();
         foreach(var id in document.Actions)_actions.Add(new ActionRow {Id=id,Selected=true,Changed=InvalidatePreview});
@@ -143,14 +142,13 @@ internal sealed class GlobalTemplateView : UserControl
             $"{document.SettingsCount} líneas RandSettings · {document.TrainerCapCount} Trainer Caps · " +
             $"{document.TrainerMoveRuleCount} Trainer Move Rules · {document.PlayerCapCount} Player Caps · " +
             $"{document.AssetCount} assets · {(document.Section("ProgressiveApp")?["ManualEdits"]?["Entries"]?.AsArray().Count??0)+ManualOperations.Read(document).Length} modificaciones exactas · {_actions.Count} acciones · SHA {document.Sha256[..12]}…";
-        if(_project.GameConfiguration.USUM)_meta.Text+=" · Mentas Gen7: "+(UsumMintItemPolicy.Read(document)?"incluidas (requiere parche)":"excluidas del pool");
+        if(_project.Generation==7)_meta.Text+=" · Mentas Gen7: "+(UsumMintItemPolicy.Read(document)?"incluidas (requiere parche)":"excluidas del pool");
         _save.IsEnabled=true;
         _status.Text=warning??"Receta validada y cargada en memoria. Nada se escribió en la ROM.";
     }
     internal void OpenPath(string path)
     {
         var doc=GlobalTemplateDocument.Load(path,Game,_project.Generation);
-        ProjectFeatureAvailability.ValidateActions(_project,doc.Actions);
         var folders=new[]{AppContext.BaseDirectory,Path.Combine(AppContext.BaseDirectory,"custom_balance_templates"),
             Path.GetDirectoryName(path)??"",Path.Combine(_project.ProjectRoot,"custom_balance_templates")};
         var warnings=doc.CheckAssets(folders);
@@ -168,7 +166,6 @@ internal sealed class GlobalTemplateView : UserControl
             var prepared=await Task.Run(()=>
             {
                 var document=GlobalTemplateDocument.Load(path,game,generation);
-                ProjectFeatureAvailability.ValidateActions(_project,document.Actions);
                 var folders=new[]{AppContext.BaseDirectory,Path.Combine(AppContext.BaseDirectory,"custom_balance_templates"),Path.GetDirectoryName(path)??"",Path.Combine(_project.ProjectRoot,"custom_balance_templates")};
                 return(Document:document,Warnings:document.CheckAssets(folders));
             });

@@ -88,6 +88,7 @@ En «Mecánicas», «Excavación del Subsuelo», se elige qué objetos pueden sa
 - **Experiencia (`ExperiencePercent`, 10–1000):** el juego divide por 5 con una multiplicación y un desplazamiento; el parche cambia esas tres instrucciones. También afecta a la experiencia por capturar. Los topes se respetan.
 - **Cura Infinita (`EndlessCure`):** objeto clave nuevo en el hueco 123, con el icono de la Ceniza Sagrada, a la venta por 10 ₽. Cura PS, PP y estados de todo el equipo fuera de combate, también en el Subsuelo.
 - **Centro Pokémon sin esperas:** cambia el guion común (`common_scr`), sin tocar el programa. Conserva el aviso del Pokérus y la despedida; el despertar tras una derrota no cambia.
+- **Texto instantáneo (`InstantText`):** solo con la velocidad «rápida» de las opciones del juego.
 
 ## Compra única
 

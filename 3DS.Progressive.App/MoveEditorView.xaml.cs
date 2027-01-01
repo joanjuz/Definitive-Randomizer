@@ -56,8 +56,7 @@ public partial class MoveEditorView : System.Windows.Controls.UserControl
                 _moves.ApplyMovePreview(preview);
                 if (_selected is not null) ShowMove(_selected);
                 StatusLabel.Text = $"{preview.Action}: {preview.ChangedCount} movimientos guardados y verificados.";
-            }, _moves.ExportMoveTable,defaultBattlePatches:!project.GameConfiguration.SM,supportsBalance:_moves.SupportsProgressiveBalance);
-        BalanceMovesButton.Visibility=_moves.SupportsProgressiveBalance?Visibility.Visible:Visibility.Collapsed;
+            }, _moves.ExportMoveTable,defaultBattlePatches:!project.GameConfiguration.SM);
         ZMoveCard.Visibility = _moves.SupportsZMoves ? Visibility.Visible : Visibility.Collapsed;
         QualityBox.ItemsSource = _moves.Qualities;
         InflictBox.ItemsSource = _moves.Inflictions;

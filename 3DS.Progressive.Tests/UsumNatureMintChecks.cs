@@ -230,7 +230,7 @@ internal static class UsumNatureMintChecks
         buttons.Single(b=>b.Content.ToString()=="Abrir Tiendas y BP").RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
         check(opened==1&&view.ConfirmLeave(),"MintUiNavigatesExistingMartEditor");
         check(ProjectFeatureAvailability.Supports(f.Session,"UsumNatureMints"),"MintUiUsumRouteAvailable");
-        using var other=new Fixture(GameVersion.SM);check(!ProjectFeatureAvailability.Supports(other.Session,"UsumNatureMints"),"MintUiSmRouteUnavailable");
+        using var other=new Fixture(GameVersion.SM);check(ProjectFeatureAvailability.Supports(other.Session,"UsumNatureMints"),"MintUiSmRouteAvailable");
         WpfTestHost.SuppressStartup();ThreeDS.Progressive.StudioDialog.AutomatedChecks=true;
         var main=new ThreeDS.Progressive.MainWindow();
         typeof(ThreeDS.Progressive.MainWindow).GetField("_session",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!.SetValue(main,f.Session);

@@ -291,7 +291,7 @@ internal sealed class AnalysisStage:IDisposable
     internal void Apply(AnalysisTable table,AnalysisValues edits)
     {
         var session=Session();foreach(string file in table.Files(session))_covered.Add(Path.GetFullPath(file));
-        foreach(var file in table.Prepare(session,edits))if(file.Changed)File.WriteAllBytes(file.Path,file.Proposed());
+        foreach(var file in table.Prepare(session,edits))if(file.Changed){_covered.Add(Path.GetFullPath(file.Path));File.WriteAllBytes(file.Path,file.Proposed());}
     }
     /// <summary>Whether some table applied here may write the file.</summary>
     internal bool Covers(string path)=>_covered.Contains(Path.GetFullPath(path));

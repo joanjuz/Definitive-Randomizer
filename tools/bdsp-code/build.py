@@ -1051,6 +1051,7 @@ CALLED = {
     'CatalogOf': (0x186b3c0, 0x1cba320),          # Utils.GetPokemonCatalog(Pokemon): with its form, its sex and whether it is shiny
     'AfterCatalog': (0x1b1b268, 0x1f83be8),
     'AfterBag': (0x1f53aa0, 0x23b4f60),
+    'NoSpeed': (0x1dd749c, 0x223fe1c),
 }
 SMALL = {
     # MainModule.IsFriendshipActive: everything affection does in a battle asks it first.
@@ -1075,6 +1076,10 @@ SMALL = {
     'DisguisedUnderground': [((0x18d5f90, 0x1d24ef0), 'ldr x1, [x19, #0x18]')],
     # DepthOfField.Update: how far the background goes from sharp to blurred. The value is read from an instruction 0x194 before, 1.3e9 as a number.
     'NoBlur': [((0x2ca90fc, 0x1c12ddc), '.word 0x1CFFF369')],
+    # MsgWindowDataModel.ChangeMsgSpeed: the seconds of each letter with the chosen speed. With none, the game writes the whole line at once; the fast
+    # speed (2) has none now. The room is that of a call that leaves a note for the developers.
+    'InstantText': [((0x1dd7460, 0x223fde0), 'ldr x8, [x19, #0x30]\nldr w9, [x8, #0x18]\ncmp w9, w20\nb.ls {NoSpeed}\nadd x8, x8, w20, sxtw #2\nldr w8, [x8, #0x20]\n'
+                     'cmp w20, #2\ncsel w8, wzr, w8, eq\nstp w8, w8, [x19, #0x58]\nnop\nnop')],
     # DigFossilController.OnClicked: a hit takes 8 from the wall with the hammer and 4 with the pickaxe. Half of it, or nothing.
     'HardWall': [((0x1989bc4, 0x1dd8b24), '.word 0x1E221003'), ((0x1989bfc, 0x1dd8b5c), '.word 0x1E201002')],
     'EndlessWall': [((0x1989c08, 0x1dd8b68), '.word 0x1E2703E4')],

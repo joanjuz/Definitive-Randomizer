@@ -79,10 +79,9 @@ public sealed partial class GameMartService
     private IReadOnlyList<ushort>? _singlePurchaseExempt;
     internal bool HasSinglePurchase=>_singlePurchase;
     /// <summary>Items with no purchase limit: the pending white list, or the one already in Shop.cro.</summary>
-    internal IReadOnlyList<ushort> SinglePurchaseExempt=>_singlePurchaseExempt??(_project.GameConfiguration.USUM?Gen7SinglePurchaseStock.Read(_original)?.ExemptItems:null)??[];
+    internal IReadOnlyList<ushort> SinglePurchaseExempt=>_singlePurchaseExempt??Gen7SinglePurchaseStock.Read(_original)?.ExemptItems??[];
     internal void SetSinglePurchaseExempt(IEnumerable<ushort> items)
     {
-        if(!_project.GameConfiguration.USUM)throw new NotSupportedException("La lista blanca de compras únicas está disponible únicamente en USUM.");
         var list=items.Distinct().Order().ToArray();
         if(list.Any(i=>i==0||i>=_project.ItemNames.Count))throw new ArgumentException("La lista blanca tiene un objeto inválido.");
         _singlePurchaseExempt=list;
@@ -90,7 +89,6 @@ public sealed partial class GameMartService
     internal const string SinglePurchaseAction="marts.single-purchase-specials";
     public void SinglePurchaseSpecials()
     {
-        if(!_project.GameConfiguration.USUM)throw new NotSupportedException("Solo un objeto por tienda especial está disponible únicamente en USUM.");
         _singlePurchase=true;if(!_presets.Contains(SinglePurchaseAction)){FlushHandEdits();_presets.Add(SinglePurchaseAction);Step(SinglePurchaseAction);}
     }
     private readonly GameProjectSession _project;
@@ -109,15 +107,18 @@ public sealed partial class GameMartService
         _project = project;
         _path = Path.Combine(project.GameConfiguration.RomFS, "Shop.cro");
         _original = File.ReadAllBytes(_path);
-        _singlePurchase=project.GameConfiguration.USUM&&Gen7SinglePurchaseStock.Read(_original) is not null;
+        _singlePurchase=Gen7SinglePurchaseStock.Read(_original) is not null;
         if(!project.GameConfiguration.USUM)
         {
             if(_original.Length<0x180||!_original.AsSpan(0x80,4).SequenceEqual("CRO0"u8))throw new InvalidDataException("Shop.cro SM no tiene cabecera CRO0.");
-            _smRegularOffset=FindSmTable(_original,SmRegularSignature,SmRegularCounts.Sum()*2);
-            _smBpOffset=FindSmTable(_original,SmBpSignature,SmBpCounts.Sum()*4);
-            if(_smRegularOffset<_smBpOffset+SmBpCounts.Sum()*4&&_smBpOffset<_smRegularOffset+SmRegularCounts.Sum()*2)throw new InvalidDataException("Las tablas SM se superponen.");
+            // Where the pointers of the CRO say, so a file that already grew opens too; by the bytes around the tables when it has none.
+            _smCounts=SmRegularCounts;
+            if(SunMoonShops.TryLayout(_original,out var sm))
+            {_canGrow=true;_smCounts=[..sm.Inventories.Select(i=>i.Length)];_smRegularOffset=(int)sm.DataStart;_smBpOffset=(int)sm.CountTableAddress+sm.MartCount;if(_smBpOffset+SmBpCounts.Sum()*4>_original.Length)throw new InvalidDataException("La tabla BP de SM está incompleta.");}
+            else{_smRegularOffset=FindSmTable(_original,SmRegularSignature,SmRegularCounts.Sum()*2);_smBpOffset=FindSmTable(_original,SmBpSignature,SmBpCounts.Sum()*4);}
+            if(_smRegularOffset<_smBpOffset+SmBpCounts.Sum()*4&&_smBpOffset<_smRegularOffset+_smCounts.Sum()*2)throw new InvalidDataException("Las tablas SM se superponen.");
             int cursor=_smRegularOffset;
-            _regularBefore=SmRegularCounts.Select(count=>{var items=new ushort[count];for(int i=0;i<count;i++,cursor+=2)items[i]=BitConverter.ToUInt16(_original,cursor);return items;}).ToArray();
+            _regularBefore=_smCounts.Select(count=>{var items=new ushort[count];for(int i=0;i<count;i++,cursor+=2)items[i]=BitConverter.ToUInt16(_original,cursor);return items;}).ToArray();
             cursor=_smBpOffset;
             _bpBefore=SmBpCounts.Select(count=>{var items=new (ushort Item,ushort Price)[count];for(int i=0;i<count;i++,cursor+=4)items[i]=(BitConverter.ToUInt16(_original,cursor),BitConverter.ToUInt16(_original,cursor+2));return items;}).ToArray();
             _tutorsBefore=[];
@@ -125,6 +126,7 @@ public sealed partial class GameMartService
             BpShops=_bpBefore.Select((items,i)=>new MartShop(i,true,BpNames[i],items.Select((item,slot)=>new MartSlotRow(slot+1,item.Item,item.Price)))).ToArray();
             Validate();return;
         }
+        _canGrow=true;_smCounts=[];
         if (!Gen7ShopCroLayout.TryRead(_original, out var layout, out string error))
             throw new InvalidDataException("Shop.cro no tiene el layout USUM reconocido: " + error);
         if (layout.RegularMarts.Inventories.Count != RegularNames.Length ||
@@ -255,11 +257,11 @@ public sealed partial class GameMartService
     private MartShopPreview Build()
     {
         Validate();var mode=CroPreventiveIntegrity.EditorMode;
-        bool newMints=_project.GameConfiguration.USUM&&(RegularShops.Any(shop=>shop.Rows.Where((row,i)=>UsumMintItemPolicy.Ids.Contains(row.ItemId)&&
+        bool newMints=(RegularShops.Any(shop=>shop.Rows.Where((row,i)=>UsumMintItemPolicy.Ids.Contains(row.ItemId)&&
             (i>=_regularBefore[shop.Index].Length||_regularBefore[shop.Index][i]!=row.ItemId)).Any())||BpShops.Any(shop=>shop.Rows.Where((row,i)=>
                 UsumMintItemPolicy.Ids.Contains(row.ItemId)&&_bpBefore[shop.Index][i].Item!=row.ItemId).Any()));
         var mintDependency=_mintOperation||newMints?_project.MintItems.Capture():null;
-        if(!SupportsExpansion)return Credit(PrepareSm(),mode);
+        if(!SupportsExpansion)return Credit(PrepareSm(mode),mode);
         ushort[][] inventories = RegularShops
             .Select(shop => shop.Rows.Select(row => checked((ushort)row.ItemId)).ToArray())
             .ToArray();
@@ -326,7 +328,15 @@ public sealed partial class GameMartService
         var items = PrepareItemPatches();
         changes.AddRange(items.Changes);
         var extra=new List<FileChange>();
-        if(_project.GameConfiguration.USUM&&(_singlePurchase||Gen7SinglePurchaseStock.Read(_original) is not null))
+        updated=LimitPurchases(updated,changes,extra,ref report,mode);
+        return Credit(new MartShopPreview((byte[])_original.Clone(), updated, changes, report,
+            items.Original, items.Output){ExtraFiles=extra,MintDependencies=mintDependency?.Files??[]},mode);
+    }
+
+    /// <summary>One purchase of each item in the special shops: the code in Shop.cro and its message in every language. Nothing without the option.</summary>
+    private byte[] LimitPurchases(byte[] updated,List<BatchChange> changes,List<FileChange> extra,ref Gen7ExpandedMartBuildReport report,CroIntegrityMode mode)
+    {
+        if(_singlePurchase||Gen7SinglePurchaseStock.Read(_original) is not null)
         {
             var installed=Gen7SinglePurchaseStock.Read(_original);
             var message=SinglePurchaseShopText.Prepare(_project,installed?.MessageId);
@@ -351,8 +361,7 @@ public sealed partial class GameMartService
             }
             report=report with{FinalFileSize=updated.Length,CodeBytesAdded=report.CodeBytesAdded+Math.Max(0,updated.Length-report.FinalFileSize)};
         }
-        return Credit(new MartShopPreview((byte[])_original.Clone(), updated, changes, report,
-            items.Original, items.Output){ExtraFiles=extra,MintDependencies=mintDependency?.Files??[]},mode);
+        return updated;
     }
 
     /// <summary>

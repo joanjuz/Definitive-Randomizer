@@ -39,7 +39,7 @@ internal static class GuidanceChecks
             using var f=new Fixture(version);ModuleChecks.CreateArchives(f);var plan=new GuidedRandomizationPlan(f.Session);
             check(plan.Choices.All(choice=>!choice.Selected&&choice.Groups is null),"Guidance_NoImplicitSelectionOrEagerArchiveLoad_"+version);
             check(plan.Choices.Any(choice=>choice.Module.Key=="Tutors")== (version is GameVersion.ORAS or GameVersion.USUM),"Guidance_TutorsRespectGameCompatibility_"+version);
-            check(GuidanceCatalog.Available(f.Session).Any(topic=>topic.Route=="PlayerCaps")== (version==GameVersion.USUM),"Guidance_TourFiltersUnsupportedTopics_"+version);
+            string caps="PlayerCaps";check(GuidanceCatalog.Available(f.Session).Any(topic=>topic.Route==caps)==ProjectFeatureAvailability.Supports(f.Session,caps)&&GuidanceCatalog.Available(f.Session).All(topic=>topic.Route is not ("Trade6" or "OPower")||version is GameVersion.XY or GameVersion.ORAS),"Guidance_TourFiltersUnsupportedTopics_"+version);
             reject(()=>plan.BuildDocument(),"Guidance_EmptySelectionRejected_"+version);
             foreach(string key in new[]{"Personal","Moves","LevelUp"}){plan.Get(key).Selected=true;plan.Initialize(key);}
             plan.Get("Personal").Values["Abilities"]=1;plan.Get("Moves").Values["MoveTypes"]=1;plan.Get("LevelUp").Values["CHK_STAB"]=1;plan.Get("LevelUp").Values["NUD_STAB"]=27;

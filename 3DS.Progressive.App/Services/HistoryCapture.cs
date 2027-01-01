@@ -1,5 +1,6 @@
 using System.IO;
 using System.Security.Cryptography;
+using ThreeDS.Progressive.Models;
 using System.Text;
 using System.Text.Json.Nodes;
 using pk3DS.Core;
@@ -82,7 +83,7 @@ internal static class HistoryCapture
     internal static JsonObject Options(IReadOnlyDictionary<string,int> options,IEnumerable<string>? keys=null)
     {
         var result=new JsonObject();
-        foreach(string key in (keys??options.Keys).Order(StringComparer.Ordinal))if(options.TryGetValue(key,out int value))result[key]=value;
+        foreach(string key in (keys??options.Keys).Order(StringComparer.Ordinal))if(options.TryGetValue(key,out int value)&&!LaterOptions.Unused(key,value))result[key]=value;
         return result;
     }
     internal static byte[] Text(string text)=>Encoding.UTF8.GetBytes(text);

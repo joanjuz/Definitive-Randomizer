@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -16,7 +17,13 @@ public static class Gen6NatureMintPatch
 {
     public const int TemplateBase=0x20000, PayloadSize=0xb00;
     private const int MarkerOffset=0xa00, TitleOffset=0xa10, SourceOffset=0xa20, DigestOffset=0xa40;
-    private static readonly int[] Sites=[0x428,0x2b5c];
+    public const ulong OmegaRuby=0x000400000011C400UL,AlphaSapphire=0x000400000011C500UL;
+    public static bool IsXY(ulong title)=>title is 0x0004000000055D00UL or 0x0004000000055E00UL;
+    public static bool IsOras(ulong title)=>title is OmegaRuby or AlphaSapphire;
+    /// <summary>The import thunk of «can this item be used» and the action instruction of Use, in each pair of games.</summary>
+    private static int[] SitesOf(ulong title)=>IsOras(title)?[0x428,0x2ba4]:[0x428,0x2b5c];
+    /// <summary>The two hook words, for whoever has to judge the rest of an Omega Ruby or Alpha Sapphire DllBag.cro.</summary>
+    public static IReadOnlyList<(int Offset,uint Original)> OrasSites=>[(0x428,0xe51ff004),(0x2ba4,0xe5942058)];
     private static readonly uint[] Originals=[0xe51ff004,0xe5942058];
     private static readonly int[] Entries=[0,0x100];
     private static ReadOnlySpan<byte> Marker => "XYMINT-E1\0"u8;
@@ -27,13 +34,16 @@ public static class Gen6NatureMintPatch
             profile.BagSha256.Length!=64||profile.CodeSha256.Length!=64||
             !profile.BagSha256.All(Uri.IsHexDigit)||!profile.CodeSha256.All(Uri.IsHexDigit))
             return new(Gen6MintNativeState.Incompatible,"Huellas del perfil inválidas.");
-        if(profile.TitleId is not (0x0004000000055D00UL or 0x0004000000055E00UL))
-            return new(Gen6MintNativeState.Incompatible,"El perfil no es de X/Y.");
+        if(!IsXY(profile.TitleId)&&!IsOras(profile.TitleId))
+            return new(Gen6MintNativeState.Incompatible,"El perfil no es de X/Y ni de Rubí Omega/Zafiro Alfa.");
+        int[] Sites=SitesOf(profile.TitleId);
         if(!HashesConsistent(bag))return new(Gen6MintNativeState.Incompatible,"CRO0 o hashes inválidos.");
+        // X/Y: «Caramelos Raros personalizados» is judged by its own patch; here the module counts without it.
+        if(IsXY(profile.TitleId))bag=RareCandyXyPatch.Without(bag);
         int marker=bag.AsSpan().IndexOf(Marker);
         if(marker<0)
-            return Hash(bag)==profile.BagSha256 && Sites.Select((at,i)=>at+4<=bag.Length&&BitConverter.ToUInt32(bag,at)==Originals[i]).All(v=>v)
-                ?new(Gen6MintNativeState.Original,"DllBag.cro original compatible; candidato experimental.")
+            return Hash(IsOras(profile.TitleId)?OrasNatureMints.WithoutCandy(bag):bag)==profile.BagSha256 && Sites.Select((at,i)=>at+4<=bag.Length&&BitConverter.ToUInt32(bag,at)==Originals[i]).All(v=>v)
+                ?new(Gen6MintNativeState.Original,IsOras(profile.TitleId)?"DllBag.cro original compatible.":"DllBag.cro original compatible; candidato experimental.")
                 :new(Gen6MintNativeState.Incompatible,"DllBag.cro desconocido o hooks ocupados; no se escribe.");
         int start=marker-MarkerOffset;
         try
@@ -41,7 +51,7 @@ public static class Gen6NatureMintPatch
             if(start<0||start>bag.Length-PayloadSize||bag.AsSpan(marker+Marker.Length).IndexOf(Marker)>=0)
                 throw new InvalidDataException("Marcador ambiguo o truncado.");
             if(BitConverter.ToUInt64(bag,start+TitleOffset)!=profile.TitleId)
-                return new(Gen6MintNativeState.Incompatible,"Candidato de otro título X/Y.");
+                return new(Gen6MintNativeState.Incompatible,"Mentas instaladas para otro juego.");
             byte[] expected=Payload(start,profile);
             if(!bag.AsSpan(start,DigestOffset).SequenceEqual(expected.AsSpan(0,DigestOffset))||
                 !bag.AsSpan(start+DigestOffset+32,PayloadSize-DigestOffset-32).SequenceEqual(expected.AsSpan(DigestOffset+32)))
@@ -59,7 +69,7 @@ public static class Gen6NatureMintPatch
             if(!CroRelocationMap.TryCreate(bag,out var map,out string error)||
                 !map.Segments.Any(s=>s.Index==0&&start>=s.Start&&start+PayloadSize<=s.Start+s.Size))
                 throw new InvalidDataException("Payload fuera del segmento de código: "+error);
-            return new(Gen6MintNativeState.Installed,"21 mentas experimentales reconocidas; aceptación jugable pendiente.",start);
+            return new(Gen6MintNativeState.Installed,IsOras(profile.TitleId)?"21 mentas instaladas.":"21 mentas experimentales reconocidas; aceptación jugable pendiente.",start);
         }
         catch(Exception ex) when(ex is InvalidDataException or ArgumentException or OverflowException)
         {return new(Gen6MintNativeState.Modified,ex.Message);}
@@ -69,12 +79,14 @@ public static class Gen6NatureMintPatch
         var state=Inspect(bag,profile);
         if(state.State==Gen6MintNativeState.Installed)return (byte[])bag.Clone();
         if(state.State!=Gen6MintNativeState.Original)throw new InvalidDataException(state.Report);
+        // The new code goes where that routine is: it is taken out and put back after the mints, so the order does not change the result.
+        if(IsXY(profile.TitleId)&&RareCandyXyPatch.HasRoutine(bag))return RareCandyXyPatch.With(Prepare(RareCandyXyPatch.Without(bag),profile));
         if(!CroPatchSession.TryCreate(bag,out var session,out string error)||
-            !session.TryAllocateRelocatableCode(PayloadSize,"XY nature mints experiment v1",out var grant,out error)||
+            !session.TryAllocateRelocatableCode(PayloadSize,(IsOras(profile.TitleId)?"ORAS nature mints v1":"XY nature mints experiment v1"),out var grant,out error)||
             !session.TryWriteCode(grant,Payload(checked((int)grant.Offset),profile),out error)||
             !session.TryBuildImage(out byte[] result,out _,out error))
             throw new InvalidDataException(error);
-        int start=checked((int)grant.Offset);
+        int start=checked((int)grant.Offset);int[] Sites=SitesOf(profile.TitleId);
         for(int i=0;i<Sites.Length;i++)BitConverter.GetBytes(Branch(Sites[i],start+Entries[i])).CopyTo(result,Sites[i]);
         Digest(result,start).CopyTo(result,start+DigestOffset);
         if(!CroSegmentExpander.TryUpdateHashes(result,out error))throw new InvalidDataException(error);
@@ -84,7 +96,15 @@ public static class Gen6NatureMintPatch
     }
     private static byte[] Payload(int start,Gen6MintNativeProfile profile)
     {
-        byte[] result=Gen6NatureMintPayload.Create();
+        bool oras=IsOras(profile.TitleId);
+        byte[] result=oras?Gen6NatureMintPayload.CreateOras():Gen6NatureMintPayload.Create();
+        // Alpha Sapphire has the second half of code.bin 8 bytes earlier: only these two functions are there.
+        if(profile.TitleId==AlphaSapphire)
+            foreach(var (at,address) in new[]{(0x880,0x46da9cu),(0x884,0x4d2510u)})
+            {
+                if(BitConverter.ToUInt32(result,at)!=address)throw new InvalidDataException("La plantilla de mentas no tiene sus direcciones en el sitio esperado.");
+                BitConverter.GetBytes(address-8).CopyTo(result,at);
+            }
         for(int offset=0;offset<0x880;offset+=4)
         {
             uint word=BitConverter.ToUInt32(result,offset);
@@ -117,7 +137,7 @@ public static class Gen6NatureMintPatch
     private static string Hash(byte[] data)=>Convert.ToHexString(SHA256.HashData(data));
     private static byte[] Digest(byte[] bag,int start)
     {
-        byte[] normalized=bag.AsSpan(0x80).ToArray();
+        byte[] normalized=OrasNatureMints.WithoutCandy(bag).AsSpan(0x80).ToArray();
         normalized.AsSpan(start+DigestOffset-0x80,32).Clear();return SHA256.HashData(normalized);
     }
     private static bool HashesConsistent(byte[] bag)

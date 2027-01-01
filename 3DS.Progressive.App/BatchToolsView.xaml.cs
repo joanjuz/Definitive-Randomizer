@@ -30,7 +30,6 @@ public partial class BatchToolsView : UserControl
     private bool _building;
     private bool _moves;
     private bool _defaultBattlePatches=true;
-    private bool _supportsBalance=true;
     private int _generation;
     private bool _hms;
     private bool _special;
@@ -82,9 +81,8 @@ public partial class BatchToolsView : UserControl
     public void Configure(bool moves, int generation, bool hms, bool special, bool banActive,
         Func<bool> prepare, Func<int, IReadOnlyList<int>> scope,
         Func<BatchAction, BatchSettings, IReadOnlyList<int>, BatchPreview> generate, Action<BatchPreview> apply,
-        Func<IReadOnlyList<int>, string> export,bool defaultBattlePatches=true,bool supportsBalance=true)
+        Func<IReadOnlyList<int>, string> export,bool defaultBattlePatches=true)
     {
-        _supportsBalance=supportsBalance;
         _defaultBattlePatches=defaultBattlePatches;
         _moves = moves; _generation = generation; _hms = hms; _special = special; _banActive = banActive;
         _prepare = prepare; _scope = scope; _generate = generate; _apply = apply; _export = export;
@@ -98,7 +96,6 @@ public partial class BatchToolsView : UserControl
 
     public void OpenAction(BatchAction action)
     {
-        if(action==BatchAction.MoveBalance&&!_supportsBalance)throw new ArgumentException("El balance Progressive no está disponible en Sol/Luna.");
         bool valid = _moves ? action is BatchAction.MoveRandomize or BatchAction.Metronome or BatchAction.MoveBalance
             : action is BatchAction.PersonalRandomize or BatchAction.PersonalModify;
         if (!valid) throw new ArgumentException("Esta acción no pertenece al editor actual.");
@@ -149,7 +146,10 @@ public partial class BatchToolsView : UserControl
                 case BatchAction.MoveRandomize:
                     Check("MoveTypes", "Tipos de movimientos", true);
                     Check("MoveCategories", "Categoría física/especial (conservar movimientos de estado)", true);
-                    ActionHelp.Text = "Forcejeo (165) y Maldición (174) quedan protegidos.";
+                    Check("MovePower", "Potencia (de 20 a 150)");
+                    Check("MoveAccuracy", "Precisión (de 50 a 100)");
+                    Check("MovePp", "PP (de 5 a 40)");
+                    ActionHelp.Text = "Forcejeo (165) y Maldición (174) quedan protegidos. Los movimientos sin potencia fija y los que nunca fallan conservan ese valor.";
                     break;
                 case BatchAction.Metronome:
                     ActionHelp.Text = "En el alcance elegido: Metrónomo (118) tendrá 40 PP; Placaje (33), 1 PP; los demás, 0 PP. Solo modifica PP.";
@@ -169,6 +169,7 @@ public partial class BatchToolsView : UserControl
                     Check("Shuffle", "Barajar estadísticas (preservar BST)");
                     Check("Types", "Randomizar tipos"); Number("SingleTypeChance", "Probabilidad de un solo tipo (%)", 50, 0, 100);
                     Check("Abilities", "Randomizar habilidades", true); Check("WonderGuard", "Permitir Wonder Guard");
+                    Check("FollowEvolutions", "Las evoluciones heredan los tipos y las habilidades al azar");
                     Check("BanTraps", "Excluir Shadow Tag y Arena Trap", true);
                     if (_banActive) _checks["BanTraps"].IsEnabled = false;
                     Check("Items", "Randomizar objetos equipados", true); Check("Catch", "Randomizar ratio de captura");
@@ -261,7 +262,7 @@ public partial class BatchToolsView : UserControl
             Seed = IsRandom ? _lastSeed : 0, Stats = Checked("Stats"), Shuffle = Checked("Shuffle"),
             StatSlots = new[] { "HP", "ATK", "DEF", "SPE", "SPA", "SPD" }.Select(Checked).ToArray(),
             Deviation = Active("Stats", "Deviation", 25), Types = Checked("Types"), SingleTypeChance = Active("Types", "SingleTypeChance", 50),
-            Abilities = Checked("Abilities"), WonderGuard = Checked("WonderGuard"), BanTraps = Checked("BanTraps"),
+            Abilities = Checked("Abilities"), FollowEvolutions = Checked("FollowEvolutions") && (Checked("Types") || Checked("Abilities")), WonderGuard = Checked("WonderGuard"), BanTraps = Checked("BanTraps"),
             Items = Checked("Items"), Catch = Checked("Catch"), Eggs = Checked("Eggs"), SameEggChance = Active("Eggs", "SameEggChance", 50),
             Tms = Checked("Tms"), Hms = Checked("Hms"), TypeTutors = Checked("TypeTutors"), SpecialTutors = Checked("SpecialTutors"),
             RemoveEvs = Checked("RemoveEvs"), SlowGrowth = Checked("SlowGrowth"), ScaleExperience = Checked("ScaleExperience"),
@@ -270,6 +271,7 @@ public partial class BatchToolsView : UserControl
             QuickHatch = Checked("QuickHatch"), SetCatch = Checked("SetCatch"), CatchValue = (int)Active("SetCatch", "CatchValue", 255),
             SetCall = Checked("SetCall"), CallValue = (int)Active("SetCall", "CallValue", 15),
             MoveTypes = Checked("MoveTypes"), MoveCategories = Checked("MoveCategories"),
+            MovePower = Checked("MovePower"), MoveAccuracy = Checked("MoveAccuracy"), MovePp = Checked("MovePp"),
             PersonalTemplate = Checked("PersonalTemplate"),
             TemplatePath = _templatePath, BattlePatches = Checked("BattlePatches"), MoveDescriptions = Checked("MoveDescriptions") && Checked("BattlePatches"),
         };
@@ -290,6 +292,7 @@ public partial class BatchToolsView : UserControl
         foreach (string slot in new[] { "HP", "ATK", "DEF", "SPE", "SPA", "SPD" })
             if (_checks.TryGetValue(slot, out var check)) check.IsEnabled = Checked("Stats");
         if (_checks.TryGetValue("WonderGuard", out var guard)) guard.IsEnabled = Checked("Abilities");
+        if (_checks.TryGetValue("FollowEvolutions", out var follow)) follow.IsEnabled = Checked("Types") || Checked("Abilities");
         TemplatePanel.IsEnabled = _moves || Checked("PersonalTemplate");
         if (_checks.TryGetValue("MoveDescriptions", out var descriptions)) descriptions.IsEnabled = Checked("BattlePatches");
     }

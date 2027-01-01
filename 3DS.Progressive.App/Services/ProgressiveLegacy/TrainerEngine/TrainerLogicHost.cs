@@ -105,6 +105,13 @@ internal sealed class TrainerLogicHost
             }
             Beside("CHK_ForceFullyEvolved",F(StageKeys[0],"No usar evoluciones antes de su nivel",template.Stages?.NoEarlyEvolutions==true?1:0,0,1),
                 F(StageKeys[1],"Forzar la fase intermedia desde el nivel",template.Stages?.MiddleLevel>0?1:0,0,1),F(StageKeys[2],"Nivel para la fase intermedia",template.Stages?.MiddleLevel is >0 and var middle?middle:25,1,100));
+            string species=result.SelectMany(g=>g.Fields).Any(x=>x.Key=="CHK_RandomPKM")?"CHK_RandomPKM":"CHK_TypeTheme";
+            if(_config.Generation==7)Beside("CHK_TypeTheme",F(OneTypeKey,"«Un tipo por entrenador»: el mismo para todo el equipo",1,0,1));
+            result.Insert(Math.Max(0,result.FindIndex(g=>g.Fields.Any(x=>x.Key==species)))+1,new("Reglas de los equipos",[
+                F(TeamKeys[0],"El rival conserva su inicial",template.Stages?.RivalStarter==true?1:0,0,1),F(TeamKeys[1],"Sin repetir especies en un equipo",template.Stages?.NoRepeats==true?1:0,0,1),
+                F(TeamKeys[2],"Tipos variados en cada equipo",template.Stages?.DiverseTypes==true?1:0,0,1),F(TeamKeys[3],"Solo especies que salen salvajes en el juego",template.Stages?.LocalSpecies==true?1:0,0,1),
+                ..(_config.Generation==7?[F(TeamKeys[4],"Naturalezas al azar",template.Stages?.RandomNatures==true?1:0,0,1),F(TeamKeys[5],"EV al azar (508 puntos)",template.Stages?.RandomEvs==true?1:0,0,1)]:Array.Empty<EditorField>())],false));
+            Beside(result.SelectMany(g=>g.Fields).Any(x=>x.Key=="CHK_RandomClass")?"CHK_RandomClass":species,F(ShuffleNamesKey,"Barajar nombres de entrenador",template.Stages?.ShuffleNames==true?1:0,0,1));
             Beside("CHK_RandomDoubleBattles",new EditorField(StageKeys[3],"Combates dobles en",template.Stages?.DoubleFor??0,0,3,
                 [new(0,"Todos los entrenadores"),new(1,"Solo jefes"),new(2,"Jefes y entrenadores importantes"),new(3,"Solo entrenadores normales")]));
             // Progressive Move Power: the switch lives with the move options; its table travels in the template (MovePower).
@@ -220,6 +227,14 @@ internal sealed class TrainerLogicHost
     }
     /// <summary>Not using evolutions early, forcing the middle stage, its level and which trainers double battles are for. Recorded only when used.</summary>
     internal static readonly string[] StageKeys=["GlobalStages.NoEarly","GlobalStages.ForceMiddle","GlobalStages.MiddleLevel","GlobalStages.DoubleFor"];
+    /// <summary>Rules of whole teams, natures and EVs: recorded only when used, one by one.</summary>
+    internal static readonly string[] TeamKeys=["GlobalTeams.RivalStarter","GlobalTeams.NoRepeats","GlobalTeams.DiverseTypes","GlobalTeams.LocalSpecies","GlobalTeams.RandomNatures","GlobalTeams.RandomEvs",ShuffleNamesKey];
+    /// <summary>The names are texts: the service writes them, not the engine.</summary>
+    internal const string ShuffleNamesKey="GlobalTeams.ShuffleNames";
+    /// <summary>Gen7: missing in runs recorded before it, that drew a type for each Pokémon.</summary>
+    internal const string OneTypeKey="GlobalTeams.OneType";
+    /// <summary>Builds the rules inside the run, with its own random draws.</summary>
+    internal Func<pk3DS.Core.Randomizers.TrainerTeamOptions,pk3DS.Core.Randomizers.TrainerTeamRules>? TeamRules {get;set;}
     internal const string MovePowerKey="GlobalMoves.MovePower";
     internal const string MovePowerGuaranteeKey="GlobalMoves.MovePowerGuarantee";
     /// <summary>Summary of Progressive Move Power in the last run, or null when the option was off.</summary>
@@ -325,6 +340,8 @@ internal sealed class TrainerLogicHost
             LastInstalledTables=[];RSTE.rTrainerHeldItemTemplate=null;RSTE.rTrainerBetterMovesetTemplate=null;
             try
             {
+            var team=_template?.Stages?.Team is {Active:true} rules?(TeamRules??throw new InvalidOperationException("Faltan los datos de las reglas de equipo."))(rules):null;
+            RSTE.rTeam=SMTE.TeamRules=team;SMTE.OneTypeByTeam=options.GetValueOrDefault(OneTypeKey)==1;
             if(_config.Generation==7)
             {
                 using var engine=new SMTE(headers,teams);Configure(engine,options);
@@ -339,6 +356,7 @@ internal sealed class TrainerLogicHost
             }
             finally
             {
+                RSTE.rTeam=SMTE.TeamRules=null;SMTE.OneTypeByTeam=false;
                 LastMovePowerReport=(_config.Generation==7?SMTE.LastMovePowerDiagnostics:RSTE.LastMovePowerDiagnostics)?.Summary();
                 if(_config.Generation!=7)
                 {
@@ -413,6 +431,12 @@ internal sealed class TrainerLogicHost
         if(StageKeys.All(values.ContainsKey))
         {
             var stages=new TrainerStageSettings{NoEarlyEvolutions=values[StageKeys[0]]==1,MiddleLevel=values[StageKeys[1]]==1?values[StageKeys[2]]:0,DoubleFor=values[StageKeys[3]]};
+            template.Stages=stages.IsDefault?null:stages;
+        }
+        if(TeamKeys.Any(values.ContainsKey))
+        {
+            bool On(int i)=>values.GetValueOrDefault(TeamKeys[i])==1;var stages=template.Stages??new();
+            stages.RivalStarter=On(0);stages.NoRepeats=On(1);stages.DiverseTypes=On(2);stages.LocalSpecies=On(3);stages.RandomNatures=On(4);stages.RandomEvs=On(5);stages.ShuffleNames=On(6);
             template.Stages=stages.IsDefault?null:stages;
         }
         if(template.TrainerMoveRules is { } moveRules &&

@@ -140,7 +140,10 @@ public sealed class NdsRom : IDisposable
     {
         if (Header.IsDsiEnhanced)
             throw new InvalidOperationException("No se modifica el ARM9 de juegos DSi-enhanced: está protegido por las firmas DSi.");
-        if (arm9.Length != ReadArm9().Length)
+        int original = ReadArm9().Length;
+        // Longer only by the code added to its first autoload section (see Gen4Code).
+        bool longer = arm9.Length > original && arm9.Length <= original + Gen4Code.MaximumGrowth;
+        if (arm9.Length != original && !longer)
             throw new InvalidDataException($"El ARM9 debe conservar su tamaño ({arm9.Length} bytes recibidos).");
         if (!layout.Compressed)
             return arm9;
@@ -149,7 +152,7 @@ public sealed class NdsRom : IDisposable
         byte[] packed = pk3DS.Core.CTR.BLZCoder.CompressArm9(arm9);
         if (!pk3DS.Core.CTR.BLZCoder.Decompress(packed).AsSpan().SequenceEqual(arm9) || !packed.AsSpan(0, 0x4000).SequenceEqual(arm9.AsSpan(0, 0x4000)))
             throw new InvalidDataException("La compresión BLZ del ARM9 no reproduce sus datos.");
-        if (packed.Length > layout.Size)
+        if (packed.Length > layout.Size && !longer)
             throw new InvalidDataException($"El ARM9 comprimido ({packed.Length} bytes) no cabe en su sitio ({layout.Size} bytes).");
         // The module parameters (in the uncompressed start) tell the loader where the compressed data ends.
         BinaryPrimitives.WriteUInt32LittleEndian(packed.AsSpan(layout.ModuleParams + 0x14), layout.RamAddress + (uint)packed.Length);
@@ -209,19 +212,83 @@ public sealed class NdsRom : IDisposable
 
         // Plan every write before touching the output, so an oversize file rejects the whole save.
         var placed = new Dictionary<int, uint>();
-        uint append = Align(Header.NtrEnd, 0x200);
+        uint append = Align(Header.NtrEnd, 0x200), overlayTable = _overlayTable;
+        var displaced = new HashSet<int>();
+        if (arm9Layout is not null && arm9Stored is not null)
+        {
+            // A longer ARM9 takes the place of what follows it: the overlay table and, if needed, the first overlays, which move to the free space.
+            uint end = arm9Layout.Offset + (uint)arm9Stored.Length + 12;
+            foreach (var region in _regions.Where(r => r.Start > arm9Layout.Offset && r.Start < end).OrderBy(r => r.Start))
+            {
+                if (region.Start == _overlayTable)
+                {
+                    uint size = region.End - region.Start;
+                    if ((ulong)append + size > _freeLimit || !IsPadding(append, (int)size))
+                        throw new InvalidDataException("No hay espacio libre en esta ROM para el código añadido.");
+                    overlayTable = append;
+                    append = Align(append + size, 0x200);
+                }
+                else if (_files.FirstOrDefault(f => f.Start == region.Start && f.End == region.End) is { } file)
+                {
+                    displaced.Add(file.Id);
+                    all.TryAdd(file.Id, ReadFile(file));
+                }
+                else
+                    throw new InvalidDataException("El código añadido no cabe junto al ARM9 de esta ROM.");
+            }
+        }
+        bool Appended(int id, int length)
+        {
+            if ((ulong)append + (ulong)length > _freeLimit || !IsPadding(append, length))
+                return false;
+            placed[id] = append;
+            append = Align(append + (uint)length, 0x200);
+            return true;
+        }
+        uint moved = append;
+        var large = new List<int>();
         foreach (var (id, data) in all.OrderBy(p => p.Key))
+            if (data.Length <= SlotLength(_files[id]) && !displaced.Contains(id))
+                placed[id] = _files[id].Start;
+            else
+                large.Add(id);
+        foreach (int id in large)
         {
             var entry = _files[id];
-            if (data.Length <= SlotLength(entry))
-            {
-                placed[id] = entry.Start;
+            if (placed.ContainsKey(id) || Appended(id, all[id].Length))
                 continue;
+            if (displaced.Contains(id) || !MakeRoom(entry))
+                throw new InvalidDataException($"No hay espacio libre para el archivo {entry.Path} ({all[id].Length} bytes) en esta ROM.");
+        }
+
+        // A file too large for the free space grows where it is: the files after it move forward until one small enough to go to the free space leaves its place.
+        bool MakeRoom(NdsFileEntry grown)
+        {
+            placed[grown.Id] = grown.Start;
+            ulong end = grown.Start + (ulong)all[grown.Id].Length;
+            foreach (var region in _regions.Where(r => r.Start > grown.Start).OrderBy(r => r.Start))
+            {
+                ulong next = (end + 0x1FF) & ~0x1FFUL;
+                if (_files.FirstOrDefault(f => f.Start == region.Start && f.End == region.End) is not { } file)
+                {
+                    if (end > region.Start)
+                        return false;
+                    return true;
+                }
+                uint at = placed.TryGetValue(file.Id, out uint chosen) ? chosen : file.Start;
+                if (at >= moved)
+                    continue;
+                if (end <= at)
+                    return true;
+                byte[] data = all.TryGetValue(file.Id, out var changed) ? changed : all[file.Id] = ReadFile(file);
+                if (Appended(file.Id, data.Length))
+                    continue;
+                if (next + (ulong)data.Length > moved)
+                    return false;
+                placed[file.Id] = (uint)next;
+                end = next + (ulong)data.Length;
             }
-            if ((ulong)append + (ulong)data.Length > _freeLimit || !IsPadding(append, data.Length))
-                throw new InvalidDataException($"No hay espacio libre para el archivo {entry.Path} ({data.Length} bytes) en esta ROM.");
-            placed[id] = append;
-            append = Align(append + (uint)data.Length, 0x200);
+            return end <= moved;
         }
 
         string temp = target + ".partial";
@@ -236,21 +303,32 @@ public sealed class NdsRom : IDisposable
                 output2.ReadExactly(header);
                 uint fatOffset = U32(header, 0x48);
                 uint ntrEnd = Header.NtrEnd;
+                // Fill what the files no longer use with the padding byte, so stale data does not remain; all of it before writing, as a file can go where another was.
                 foreach (var (id, data) in all)
                 {
                     var entry = _files[id];
                     uint start = placed[id];
-                    // Fill what the file no longer uses with the padding byte, so stale data does not remain.
                     if (start != entry.Start)
                         WriteAt(output2, entry.Start, Padding(entry.Length));
                     else if (data.Length < entry.Length)
                         WriteAt(output2, entry.Start + (uint)data.Length, Padding(entry.Length - data.Length));
+                }
+                foreach (var (id, data) in all)
+                {
+                    uint start = placed[id];
                     WriteAt(output2, start, data);
                     byte[] fat = new byte[8];
                     BinaryPrimitives.WriteUInt32LittleEndian(fat, start);
                     BinaryPrimitives.WriteUInt32LittleEndian(fat.AsSpan(4), start + (uint)data.Length);
                     WriteAt(output2, fatOffset + (uint)id * 8, fat);
                     ntrEnd = Math.Max(ntrEnd, Align(start + (uint)data.Length, 4));
+                }
+                if (overlayTable != _overlayTable)
+                {
+                    byte[] table = ReadAt(_overlayTable, checked((int)U32(header, 0x54)));
+                    WriteAt(output2, overlayTable, table);
+                    BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(0x50), overlayTable);
+                    ntrEnd = Math.Max(ntrEnd, Align(overlayTable + (uint)table.Length, 4));
                 }
                 if (arm9Layout is not null && arm9Stored is not null)
                 {
@@ -271,7 +349,7 @@ public sealed class NdsRom : IDisposable
                 {
                     byte[] stored = new byte[4];
                     BinaryPrimitives.WriteUInt32LittleEndian(stored, ((uint)data.Length & 0xFFFFFF) | ((uint)flags << 24));
-                    WriteAt(output2, _overlayTable + (uint)overlay.Index * 32 + 28, stored);
+                    WriteAt(output2, overlayTable + (uint)overlay.Index * 32 + 28, stored);
                 }
                 BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(0x80), ntrEnd);
                 BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(HeaderCrcOffset), Crc16(header.AsSpan(0, HeaderCrcOffset)));

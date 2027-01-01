@@ -680,6 +680,10 @@ public static class GARC
         internal byte[] Data = data;
         public int FileCount => garc.fato.EntryCount;
 
+        /// <summary>Where a file is inside the archive, to change it in place.</summary>
+        internal (int Offset, int Length)? Place(int file) => file >= 0 && file < FileCount && garc.fatb.Entries[file].SubEntries[0] is { Exists: true } s
+            && s.Start + (long)garc.DataOffset + s.Length <= Data.Length ? ((int)(s.Start + garc.DataOffset), s.Length) : null;
+
         // Returns an individual file
         public byte[] GetFile(int file, int subfile = 0)
         {
@@ -708,10 +712,16 @@ public static class GARC
                 if (value == null || value.Length != FileCount)
                     throw new ArgumentException();
 
-                var ng = PackGARC(value, garc.Version, (int)garc.ContentPadToNearest);
-                garc = ng.garc;
-                Data = ng.Data;
+                Rebuild(value);
             }
+        }
+
+        /// <summary>The archive with these files, more or fewer than it had.</summary>
+        public void Rebuild(byte[][] value)
+        {
+            var ng = PackGARC(value, garc.Version, (int)garc.ContentPadToNearest);
+            garc = ng.garc;
+            Data = ng.Data;
         }
     }
 

@@ -159,6 +159,44 @@ public sealed class LevelCapTable
 
     public List<LevelCapEntry> Entries { get; init; } = [];
 
+    private const int SunMoonTrainerFlags = 2076;
+    private static LevelCapEntry Trainer(string label, int trainer, byte cap) =>
+        new(label, (ushort)((SunMoonTrainerFlags + trainer) >> 3), (ushort)(1 << ((SunMoonTrainerFlags + trainer) & 7)), cap);
+
+    /// <summary>
+    /// Sun / Moon. The trials and the grand trials keep the event flags of Ultra Sun / Ultra Moon; the other fights use the flag that the game sets
+    /// for each defeated trainer (2076 + trainer) and the champion the story counter (work 0x44, 1 to 144). Caps are the highest level of each fight.
+    /// </summary>
+    public static LevelCapTable SunMoon() => new()
+    {
+        Entries =
+        [
+            new("Clear Normal Trial - Ilima (1dom)", 0x0010, 0x0008, 12),
+            new("Defeat Kahuna Hala", 0x0011, 0x0008, 15),
+            new("Clear Water Trial - Lana (2dom)", 0x0010, 0x0010, 20),
+            new("Clear Fire Trial - Kiawe (3dom)", 0x0010, 0x0040, 22),
+            new("Clear Grass Trial - Mallow (4dom)", 0x0010, 0x0020, 24),
+            new("Defeat Olivia - Mayla", 0x0011, 0x0010, 27),
+            new("Clear Electric Trial - Sophocles (5dom)", 0x0010, 0x0080, 29),
+            new("Clear Ghost Trial - Acerola (6dom)", 0x0011, 0x0001, 33),
+            Trainer("Defeat Guzma", 235, 37),
+            new("Defeat Nanu - Denio", 0x0011, 0x0020, 39),
+            Trainer("Defeat Lusamine", 131, 41),
+            new("Defeat Hapu - Hela", 0x0011, 0x0040, 48),
+            new("Clear Dragon Trial - Poni (7dom)", 0x0011, 0x0002, 48),
+            Trainer("Defeat Lusamine - Ultra Space", 158, 50),
+            Trainer("Elite Four - Hala", 152, 55),
+            Trainer("Elite Four - Olivia (Mayla)", 153, 55),
+            Trainer("Elite Four - Acerola (Zarala)", 149, 55),
+            Trainer("Elite Four - Kahili", 156, 55),
+            new("Defeat Professor Kukui", LevelCapConditionKind.EventWorkAtLeast, 0x0044, 144, 58),
+        ],
+    };
+
+    /// <summary>Every condition of the table exists in Sun / Moon (levels are free).</summary>
+    public static bool IsSunMoon(LevelCapTable table) =>
+        SunMoon().Entries.Select(e => (e.Kind, e.FlagOffset, e.FlagBit)).ToHashSet().IsSupersetOf(table.Entries.Select(e => (e.Kind, e.FlagOffset, e.FlagBit)));
+
     /// <summary>
     /// Canonical table contains only checkpoints proven by the LevelCaps.zip
     /// before/after save pairs. Earlier/unlisted bosses are intentionally not

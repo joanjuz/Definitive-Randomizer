@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
+using pk3DS.Core.Randomizers;
 
 namespace pk3DS.Core.NDS;
 
@@ -55,6 +56,10 @@ public sealed record NdsDataOptions(uint Seed)
     /// games store lists of a fixed size, and their Level Up view writes the longer lists itself.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int LearnExpandTo { get; init; }
+    /// <summary>With <see cref="Learnsets"/> on Keep: evolved Pokémon get the level-up moves of their pre-evolutions, for the move reminder (<see cref="PreEvolutionMoves"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool LearnPreEvolutions { get; init; }
+    /// <summary>With <see cref="LearnPreEvolutions"/>: at the level of the pre-evolution instead of level 1.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool LearnKeepLevels { get; init; }
     /// <summary>Trade evolutions (with or without item, and Karrablast/Shelmet) become level 37.</summary>
     public bool RemoveTradeEvolutions { get; init; }
     /// <summary>Each evolution leads to a species of similar base stat total.</summary>
@@ -148,6 +153,8 @@ public sealed record NdsDataOptions(uint Seed)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PickupNoBad { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PickupNoLuckyEgg { get; init; }
     public IReadOnlySet<int>? Scope { get; init; }
+    internal bool AddsPreEvolutions(NdsSection section) => LearnPreEvolutions && section == NdsSection.Learnsets &&
+        (Learnsets == NdsLearnsetMode.Keep ? true : throw new System.ArgumentException("Los movimientos de las preevoluciones se añaden aparte, después de randomizar."));
     internal bool InScope(int entry) => Scope is null || Scope.Contains(entry);
     internal bool LimitsEvolutions => EvolutionSameType || EvolutionThreeStages || EvolutionForceChange || EvolutionForceGrowth || EvolutionNoConvergence;
 }
@@ -180,14 +187,109 @@ public static class NdsDataRandomizer
     /// <summary>Generation that introduced the species (1–5).</summary>
     public static int GenerationOf(int species) => species switch { <= 151 => 1, <= 251 => 2, <= 386 => 3, <= 493 => 4, _ => 5 };
 
-    public static Gen5RandomizerResult Generate(Gen5Data data, NdsSection section, NdsDataOptions options) =>
-        NdsCells.Write(data, section, Edits(NdsDataSource.Of(data), section, s => NdsCells.Read(data, s), options));
+    public static Gen5RandomizerResult Generate(Gen5Data data, NdsSection section, NdsDataOptions options)
+    {
+        if (section != NdsSection.Learnsets)
+            return Cells(data);
+        bool adds = options.AddsPreEvolutions(section);
+        var lists = NdsLearnsets.ReadAll(data, int.MaxValue);
+        bool? kept = adds ? options.LearnKeepLevels : options.Learnsets == NdsLearnsetMode.Random ? KeepsLevels(lists, false) : null;
+        if (kept is not { } keep)
+            return Cells(data);
+        IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> made = lists;
+        if (!adds)
+        {
+            // The moves of the pre-evolutions are taken out, the own ones change and the ones of now are added again.
+            var own = data.WithDraft(NdsLearnsets.Replace(data, OwnLists(lists)).Files, new Dictionary<int, byte[]>());
+            made = NdsLearnsets.ReadAll(own.WithDraft(Cells(own).Files, new Dictionary<int, byte[]>()), int.MaxValue);
+        }
+        return NdsLearnsets.Replace(data, PreEvolutions(lists, made, NdsCells.Read(data, NdsSection.Evolutions), NdsLearnsets.Limit(data), keep, false, NdsReminderLevels.Supports(data), options.InScope));
+        Gen5RandomizerResult Cells(Gen5Data from) => NdsCells.Write(from, section, Edits(NdsDataSource.Of(from), section, s => NdsCells.Read(from, s), options));
+    }
 
-    public static Gen5RandomizerResult Generate(Gen4Data data, NdsSection section, NdsDataOptions options) =>
-        NdsCells.Write(data, section, Edits(NdsDataSource.Of(data), section, s => NdsCells.Read(data, s), options));
+    public static Gen5RandomizerResult Generate(Gen4Data data, NdsSection section, NdsDataOptions options)
+    {
+        if (section != NdsSection.Learnsets)
+            return Cells(data);
+        bool adds = options.AddsPreEvolutions(section);
+        var lists = NdsLearnsets.ReadAll(data, int.MaxValue);
+        bool? kept = adds ? options.LearnKeepLevels : options.Learnsets == NdsLearnsetMode.Random ? KeepsLevels(lists, true) : null;
+        if (kept is not { } keep)
+            return Cells(data);
+        IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> made = lists;
+        if (!adds)
+        {
+            var own = data.WithDraft(NdsLearnsets.Replace(data, OwnLists(lists)).Files, new Dictionary<int, byte[]>(), null);
+            made = NdsLearnsets.ReadAll(own.WithDraft(Cells(own).Files, new Dictionary<int, byte[]>(), null), int.MaxValue);
+        }
+        return NdsLearnsets.Replace(data, PreEvolutions(lists, made, NdsCells.Read(data, NdsSection.Evolutions), NdsLearnsets.Limit(data), keep, true, NdsReminderLevels.Supports(data), options.InScope));
+        Gen5RandomizerResult Cells(Gen4Data from) => NdsCells.Write(from, section, Edits(NdsDataSource.Of(from), section, s => NdsCells.Read(from, s), options));
+    }
+
+    /// <summary>Whether the lists have moves that only the reminder offers, and with which option; null when there are none.</summary>
+    public static bool? KeepsLevels(IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> lists, bool gen4) => PreEvolutionMoves.KeepsLevels(Pairs(lists).Values, gen4);
+
+    /// <summary>The lists that have those moves, without them.</summary>
+    public static IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> OwnLists(IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> lists) =>
+        lists.Where(p => p.Value.Any(m => ReminderLevels.IsMarked(m.Level))).ToDictionary(p => p.Key, p => (IReadOnlyList<NdsLearnsetMove>)[.. p.Value.Where(m => !ReminderLevels.IsMarked(m.Level))]);
+
+    /// <summary>The lists <paramref name="made"/> with the moves of the pre-evolutions; only the ones that differ from <paramref name="before"/>.</summary>
+    public static IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> PreEvolutions(IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> before, IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> made,
+        IReadOnlyList<NdsCell> evolutions, int limit, bool keepLevels, bool gen4 = false, bool marked = true, Func<int, bool>? scope = null)
+    {
+        var added = WithPreEvolutions(made, evolutions, limit, keepLevels, gen4, marked || keepLevels);
+        return made.Where(p => scope?.Invoke(p.Key) != false).ToDictionary(p => p.Key, p => added.TryGetValue(p.Key, out var with) ? (IReadOnlyList<NdsLearnsetMove>)[.. with.Moves.Select(m => new NdsLearnsetMove(m.Move, m.Level))] : p.Value)
+            .Where(p => !before.TryGetValue(p.Key, out var was) || !was.SequenceEqual(p.Value)).ToDictionary(p => p.Key, p => p.Value);
+    }
+
+    /// <summary>Moves of the pre-evolutions that do not fit in the lists of the game.</summary>
+    public static int PreEvolutionsLeftOut(IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> lists, IReadOnlyList<NdsCell> evolutions, int limit) => WithPreEvolutions(lists, evolutions, limit).Values.Sum(v => v.LeftOut);
+
+    private static Dictionary<int, IReadOnlyList<(int Move, int Level)>> Pairs(IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> lists) => lists.ToDictionary(p => p.Key, p => (IReadOnlyList<(int, int)>)[.. p.Value.Select(m => (m.Move, m.Level))]);
+
+    private static IReadOnlyDictionary<int, PreEvolutionLearnset> WithPreEvolutions(IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> lists, IReadOnlyList<NdsCell> evolutions, int limit, bool keepLevels = false, bool gen4 = false, bool marked = true)
+    {
+        var edges = evolutions.GroupBy(c => c.Entry).SelectMany(g =>
+        {
+            var row = g.ToDictionary(c => c.Local, c => c.Value);
+            return Enumerable.Range(0, row.Count).TakeWhile(i => row.ContainsKey($"E{i}.Method")).Where(i => row[$"E{i}.Method"] != 0 && row[$"E{i}.Species"] > 0).Select(i => (g.Key, row[$"E{i}.Species"]));
+        });
+        return PreEvolutionMoves.Build(Pairs(lists), edges, limit, keepLevels, gen4, marked);
+    }
+
+    /// <summary>New prices of the items that had one.</summary>
+    internal static Dictionary<string, int> ItemPrices(IReadOnlyList<NdsCell> cells, NdsDataOptions options)
+    {
+        var (low, high) = (options.ItemPriceLow, options.ItemPriceHigh);
+        if (low < 1 || high > 1000 || low > high)
+            throw new ArgumentException("Los precios deben variar entre el 1 y el 1000 %, y el mínimo no puede ser mayor que el máximo.", nameof(options));
+        var edits = new Dictionary<string, int>();
+        foreach (var cell in cells.Where(c => options.InScope(c.Entry) && c.Value > 0 && (c.Local == "Price" || c.Local == "Points" && options.ItemPoints)))
+        {
+            long value = (long)cell.Value * (low + Gen5Randomizer.Index(options.Seed, "price/" + cell.Key, high - low + 1));
+            // Money goes by tens, as in the game; a Battle Point cannot be split.
+            edits[cell.Key] = (int)Math.Clamp(cell.Local == "Price" ? (value + 500) / 1000 * 10 : (value + 50) / 100, cell.Local == "Price" ? 10 : 1, cell.Max);
+        }
+        return edits;
+    }
+
+    /// <summary>Other items in the places of Pickup; machines and key items keep theirs.</summary>
+    internal static Dictionary<string, int> PickupItems(IReadOnlyList<NdsCell> cells, NdsDataOptions options, int generation, bool sequel, Func<int, bool> movable, Func<int, bool>? works)
+    {
+        var slots = cells.Where(c => c.Kind == NdsValueKind.Item && options.InScope(c.Entry) && movable(c.Value)).ToArray();
+        if (slots.Length == 0 || options.PickupItems == Gen5ItemMode.Keep)
+            return [];
+        int[] items = NdsItemPools.Field(new Gen5RandomizerOptions(options.Seed) { FieldItems = options.PickupItems, BanBadItems = options.PickupNoBad, BanLuckyEgg = options.PickupNoLuckyEgg }, generation, sequel, [.. slots.Select(c => c.Value)], works);
+        return slots.Zip(items).ToDictionary(z => z.First.Key, z => z.Second);
+    }
 
     internal static Dictionary<string, int> Edits(NdsDataSource source, NdsSection section, Func<NdsSection, IReadOnlyList<NdsCell>> read, NdsDataOptions options)
     {
+        if (section == NdsSection.Items)
+            return ItemPrices(read(section), options);
+        if (section == NdsSection.Pickup)
+            return PickupItems(read(section), options, source.Generation, source.GameCode.StartsWith("IRD", StringComparison.Ordinal) || source.GameCode.StartsWith("IRE", StringComparison.Ordinal),
+                source.Generation == 5 ? Gen5Randomizer.IsMovableItem : Gen4Randomizer.IsMovableItem, null);
         var edits = new Dictionary<string, int>();
         int Pick(string key, int count) => Gen5Randomizer.Index(options.Seed, key, count);
         IReadOnlyDictionary<int, Dictionary<string, int>> Table(NdsSection s) =>

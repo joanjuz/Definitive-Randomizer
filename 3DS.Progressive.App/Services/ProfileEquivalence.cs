@@ -31,7 +31,7 @@ internal static class ProfileControls
     {
         var fields=catalog.ToDictionary(f=>f.Key,StringComparer.Ordinal);
         if(controls.Keys.FirstOrDefault(k=>!fields.ContainsKey(k)) is {} unknown)return "Opción no reconocida por el motor en este juego: «"+unknown+"». No se ignora.";
-        if(fields.Keys.FirstOrDefault(k=>!controls.ContainsKey(k)&&!optional.Contains(k)) is {} missing)return "Falta la opción «"+missing+"».";
+        if(fields.Keys.FirstOrDefault(k=>!controls.ContainsKey(k)&&!optional.Contains(k)&&!LaterOptions.Is(k)) is {} missing)return "Falta la opción «"+missing+"».";
         return controls.FirstOrDefault(c=>c.Value<fields[c.Key].Min||c.Value>fields[c.Key].Max) is {Key:{} key}?
             "«"+key+"» debe estar entre "+fields[key].Min+" y "+fields[key].Max+".":null;
     }
@@ -94,7 +94,7 @@ internal static class ProfileEquivalence
     /// <summary>The members of a configuration where an accredited add-on records its CRO marker (P1.4-D4-C).</summary>
     internal static readonly IReadOnlyDictionary<string,string[]> NestedMarkers=new Dictionary<string,string[]>(StringComparer.Ordinal)
     {
-        ["patch.player-level-caps"]=["Parameters","Settings"],["patch.persistent-items"]=["Parameters"],["patch.mega-ability-sync"]=["Parameters"],
+        ["patch.player-level-caps"]=["Parameters","Settings"],["patch.persistent-items"]=["Parameters"],["patch.mega-ability-sync"]=["Parameters"],["patch.code-tweaks"]=["Parameters"],
     };
     /// <summary>INTEG-CRO-04: an operation recorded without the CRO marker ran with the legacy mode (or the declared one).</summary>
     private static void LegacyMarker(JsonObject a,JsonObject b,string? cro)

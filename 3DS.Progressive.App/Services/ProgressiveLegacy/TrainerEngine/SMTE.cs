@@ -131,6 +131,10 @@ public partial class SMTE : Form
     private pk3DS.Core.Randomizers.TrainerMovePowerSettings _movePower;
     // Evolution stages and double battles (template node Stages). Null: not used.
     private TrainerStageSettings _stages;
+    /// <summary>Rules of whole teams for the next run; null when none is on.</summary>
+    internal static pk3DS.Core.Randomizers.TrainerTeamRules TeamRules;
+    /// <summary>«Un tipo por entrenador» with one type for the whole team. Off in runs recorded before it: they drew one for each Pokémon.</summary>
+    internal static bool OneTypeByTeam;
     private static pk3DS.Core.Randomizers.TrainerMovePowerFilter _power;
     /// <summary>Diagnostics of the last randomization with Progressive Move Power (null when the option was off).</summary>
     public static pk3DS.Core.Randomizers.TrainerMovePowerDiagnostics LastMovePowerDiagnostics;
@@ -4262,10 +4266,13 @@ public partial class SMTE : Form
                 UseItemClause()
                     ? new HashSet<int>()
                     : null;
+            TeamRules?.Start(tr.ID);
+            int teamType = OneTypeByTeam && CHK_TypeTheme.Checked ? Util.Rand.Next(18) : -1;
             // PKM Properties
             for (int p = 0; p < tr.Pokemon.Count; p++)
             {
                 var pk = tr.Pokemon[p];
+                int themeType = -1;
                 if (targetLevel is not null)
                     pk.Level = ApplyLevelTarget(pk.Level, targetLevel, forceExactLevel, trainerAce);
                 else if (CHK_Level.Checked)
@@ -4277,7 +4284,8 @@ public partial class SMTE : Form
                 bool megaAssigned = false;
                 if (CHK_RandomPKM.Checked)
                 {
-                    int Type = CHK_TypeTheme.Checked ? (int)Util.Random32() % 17 : -1;
+                    int Type = teamType >= 0 ? teamType : CHK_TypeTheme.Checked ? (int)Util.Random32() % 17 : -1;
+                    themeType = Type;
                     bool forceMegaSlot = forceMega && p == tr.Pokemon.Count - 1;
 
                     // replaces Megas with another Mega (Dexio and Lysandre in USUM)
@@ -4285,6 +4293,8 @@ public partial class SMTE : Form
                     if ((heldStone && CHK_ReplaceMega.Checked) || forceMegaSlot)
                     {
                         int[] mega = GetRandomMegaForType(Type, CHK_TypeTheme.Checked, out int species);
+                        for (int tries = 0; TeamRules?.Repeats(species) == true && tries < 50; tries++)
+                            mega = GetRandomMegaForType(Type, CHK_TypeTheme.Checked, out species);
                         pk.Species = species;
                         pk.Item = mega[Util.Rand.Next(0, mega.Length)];
                         pk.Form = 0; // allow it to Mega Evolve naturally
@@ -4348,7 +4358,7 @@ public partial class SMTE : Form
 
                 if (forceMega && !CHK_RandomPKM.Checked && p == tr.Pokemon.Count - 1)
                 {
-                    int Type = CHK_TypeTheme.Checked ? (int)Util.Random32() % 17 : -1;
+                    int Type = teamType >= 0 ? teamType : CHK_TypeTheme.Checked ? (int)Util.Random32() % 17 : -1;
                     int[] mega = GetRandomMegaForType(Type, CHK_TypeTheme.Checked, out int species);
                     pk.Species = species;
                     pk.Item = mega[Util.Rand.Next(0, mega.Length)];
@@ -4384,6 +4394,44 @@ public partial class SMTE : Form
                     pk.Species = staged;
                     pk.Form = Randomizer.GetRandomForme(pk.Species, CHK_RandomMegaForm.Checked, true, Main.SpeciesStat);
                 }
+
+                if (TeamRules is not null && (megaAssigned || !CHK_RandomPKM.Checked))
+                    TeamRules.Add(pk.Species);
+                else if (TeamRules is not null)
+                {
+                    bool final = CHK_ForceFullyEvolved.Checked && pk.Level >= NUD_ForceFullyEvolved.Value;
+                    int drawn = pk.Species, drawnForm = pk.Form, type = Math.Max(themeType, -1);
+                    var forms = new Dictionary<int, int>();
+                    int Staged(int s) => evolutionStages is null ? s : _stages.Species(evolutionStages, s, pk.Level, final);
+                    int Again()
+                    {
+                        int s, f = -1;
+                        if (CHK_BST.Checked)
+                        {
+                            var range = SpeciesRandomizer.GetProgressiveBSTRange(pk.Level);
+                            s = rnd.GetRandomSpeciesProgressiveBST(drawn, type, range.MinBST, range.MaxBST);
+                        }
+                        else if (CHK_ProgressiveBST.Checked)
+                            (s, f) = GetProgressiveRandomSpeciesForm(rnd, drawn, drawnForm, type, pk.Level, final);
+                        else
+                            s = rnd.GetRandomSpeciesType(drawn, type);
+                        int now = final && !FinalEvo.Contains(s) ? FinalEvo[Util.Rand.Next(FinalEvo.Length)] : Staged(s);
+                        if (now == s && f >= 0)
+                            forms[s] = f;
+                        return now;
+                    }
+                    int chosen = TeamRules.Starter(tr.ID, p, tr.Pokemon.Count, final, forceMega ? tr.Pokemon.Count - 1 : -1) is int starter ? Staged(starter)
+                        : TeamRules.Fit(drawn, type, Again, rnd.GetAllowedSpeciesPool, s => Main.SpeciesStat[s].BST);
+                    if (chosen != drawn)
+                    {
+                        pk.Species = chosen;
+                        pk.Form = forms.TryGetValue(chosen, out int form) ? form : Randomizer.GetRandomForme(chosen, CHK_RandomMegaForm.Checked, true, Main.SpeciesStat);
+                    }
+                }
+                if (_stages is { RandomNatures: true })
+                    pk.Nature = Util.Rand.Next(25);
+                if (_stages is { RandomEvs: true })
+                    pk.EVs = pk3DS.Core.Randomizers.TrainerSpreads.Evs(Util.Rand.Next);
 
                 // EV spread must use the FINAL randomized species/form.
                 // EV override uses the FINAL randomized species/form.

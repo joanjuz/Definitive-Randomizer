@@ -40,6 +40,10 @@ public interface IMapResourceProvider
     /// game's graphics. Null when the adapter has none.
     /// </summary>
     MapBlockImage? Diagnostic(int zone, int block, int size) => null;
+    /// <summary>Colour (BGRA) of a cell value in an adapter that knows what each one means, or null for a colour per value.</summary>
+    uint? CellColor(uint value) => null;
+    /// <summary>What those colours are, for the legend.</summary>
+    string? Legend => null;
 }
 
 /// <summary>BGRA pixels (first row at the top) of a rendered block.</summary>
@@ -136,6 +140,8 @@ public interface IMapCatchZones
     IReadOnlyList<(int X, int Y)> PaintableCells(int zone);
     /// <summary>Checks the cells and, for a zone without a table, the zone whose table is copied. Nothing is written.</summary>
     MapMutationCheck ValidateCatchCells(int zone, IReadOnlyCollection<(int X, int Y)> cells, int? sourceZone);
+    /// <summary>What a catch zone changes in this game, or null for the text of the 3DS games.</summary>
+    string? CatchNote => null;
 }
 
 /// <summary>Optional part of an adapter that can add a Pokémon Center nurse copied from the game itself.</summary>

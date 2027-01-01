@@ -93,29 +93,24 @@ internal static class ProfileTemplateChecks
         // Gen7 shops write Shop.cro and static.crr without a recorded integrity mode: blocked (see Native). Gen6 «append progression» grows the shop tables: the fixed-size synthetic Gen6 tables cannot hold it (Mart6Checks covers the real expansion), so it is not in this matrix.
     }
 
-    internal static async Task Run(Action<bool,string> check)
+    /// <param name="part">One game (its matrix) or one step by its name; null runs everything, as CI does. The parts do not depend on each other.</param>
+    internal static async Task Run(Action<bool,string> check,string? part=null)
     {
         using var state=new TestState();
         Registry(check);
+        (string Name,Func<Action<bool,string>,Task> Run)[] steps=[("Contents",Contents),("Rules",Rules),("Sequence",Sequence),("Seeds",Seeds),("Strict",Strict),("Blocks",Blocks),("Native",NativeMechanics),("Families",Families),
+            ("Mixed",Mixed),("Owned",Owned),("BuiltIn",BuiltIn),("Integrated",Integrated)];
+        // «XY:0» to «XY:3» are the four quarters of a game's matrix.
+        int quarter=-1;if(part?.IndexOf(':') is int at and >0){quarter=int.Parse(part[(at+1)..]);if(quarter is <0 or >3)throw new ArgumentException("Parte desconocida: "+part);part=part[..at];}
+        if(part is not null&&!All4.Any(v=>v.ToString()==part)&&!steps.Any(s=>s.Name==part))throw new ArgumentException("Parte desconocida: "+part);
         // DR_D2_STEPS_ONLY=1 skips the editor-against-profile matrix (a local shortcut while iterating; CI always runs everything).
-        foreach(var item in Environment.GetEnvironmentVariable("DR_D2_STEPS_ONLY")=="1"?[]:Cases())
-            foreach(var version in item.Games)
+        foreach(var item in Environment.GetEnvironmentVariable("DR_D2_STEPS_ONLY")=="1"?[]:Cases().Where((_,i)=>quarter<0||i%4==quarter))
+            foreach(var version in item.Games.Where(v=>part is null||v.ToString()==part))
             {
                 try{await Module(version,item,check);}
                 catch(Exception e){check(false,version+" "+item.Label+": "+e.GetType().Name+" "+e.Message+" @ "+string.Join(" < ",(e.StackTrace??"").Split('\n').Take(4).Select(x=>x.Trim().Split(" in ")[0])));}
             }
-        await Steps(check,"Contents",Contents);
-        await Steps(check,"Rules",Rules);
-        await Steps(check,"Sequence",Sequence);
-        await Steps(check,"Seeds",Seeds);
-        await Steps(check,"Strict",Strict);
-        await Steps(check,"Blocks",Blocks);
-        await Steps(check,"Native",NativeMechanics);
-        await Steps(check,"Families",Families);
-        await Steps(check,"Mixed",Mixed);
-        await Steps(check,"Owned",Owned);
-        await Steps(check,"BuiltIn",BuiltIn);
-        await Steps(check,"Integrated",Integrated);
+        foreach(var (name,run) in steps.Where(s=>part is null||s.Name==part))await Steps(check,name,run);
     }
     private static async Task Steps(Action<bool,string> check,string label,Func<Action<bool,string>,Task> run)
     {

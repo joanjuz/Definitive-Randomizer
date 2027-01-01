@@ -61,14 +61,15 @@ public static class UsumBagAnchors
     private static readonly byte[] StubCode = [0x04, 0xF0, 0x1F, 0xE5];
 
     /// <summary>True when every mint anchor is intact (sites themselves are not judged here).</summary>
-    public static bool MintAnchorsIntact(byte[] bag, out string reason)
+    public static bool MintAnchorsIntact(byte[] bag, out string reason) => MintAnchorsIntact(bag, Gen7MintForm.Ultra, out reason);
+    public static bool MintAnchorsIntact(byte[] bag, Gen7MintForm form, out string reason)
     {
         reason = "";
-        foreach (var (offset, length, hash) in MintWindows)
+        foreach (var (offset, length, hash) in form.Windows)
         {
             if (offset + length > bag.Length) { reason = $"Bag.cro truncado en 0x{offset:X}."; return false; }
             byte[] window = bag.AsSpan(offset, length).ToArray();
-            foreach (int site in MintSites)
+            foreach (int site in form.Sites)
                 if (site >= offset && site + 4 <= offset + length)
                     window.AsSpan(site - offset, 4).Clear();
             string actual = Convert.ToHexString(SHA256.HashData(window));
@@ -79,7 +80,7 @@ public static class UsumBagAnchors
         try { imports = NamedImportTargets(bag); }
         catch (Exception e) when (e is ArgumentException or IndexOutOfRangeException or InvalidOperationException)
         { reason = "La tabla de importaciones de Bag.cro no se puede leer."; return false; }
-        foreach (var (stub, symbol) in MintStubs)
+        foreach (var (stub, symbol) in form.Stubs)
         {
             if (!bag.AsSpan(stub, 4).SequenceEqual(StubCode) || !imports.TryGetValue(stub + 4, out var name) || name != symbol)
             { reason = $"El stub 0x{stub:X} ya no importa {symbol}."; return false; }

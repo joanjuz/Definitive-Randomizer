@@ -15,6 +15,8 @@ public sealed record SwordShieldEventOptions(bool Species=true,int Generations=0
     public SwordShieldFormOptions? Forms {get;init;}
     /// <summary>Keep the story Zacian, Zamazenta and Eternatus (P09). False in recipes made before the option, as they were.</summary>
     public bool ProtectStoryLegends {get;init;}
+    // Written only when used.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public pk3DS.Core.Randomizers.StarterRules? Starters {get;init;}
 }
 
 public static class SwordShieldEvents

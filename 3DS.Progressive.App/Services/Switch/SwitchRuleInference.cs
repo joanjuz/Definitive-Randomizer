@@ -146,7 +146,7 @@ internal static class SwitchRuleInference
                 case "shops":
                 {
                     double share=Share(cells.ToArray(),c=>c.Old!=c.New);if(share<.5)return Done();
-                    rule="Tiendas con objetos aleatorios";evidence.Add("Cambia el "+Percent(share)+" de los objetos a la venta.");draw.Add(Random(SwordShieldDataSection.Shops,new(0){Shops=new()}));return Done();
+                    rule="Tiendas con objetos aleatorios";evidence.Add("Cambia el "+Percent(share)+" de los objetos a la venta.");draw.Add(Random(SwordShieldDataSection.Shops,new(0){Shops=new()}));after.AddRange(part.Exact.Where(x=>x.Kind=="data.random"));return Done();
                 }
                 case "runtime":
                 {

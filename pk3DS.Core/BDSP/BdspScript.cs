@@ -185,6 +185,34 @@ internal sealed class BdspScript(UnityValue table)
         }
     }
 
+    /// <summary>
+    /// A nurse outside a Pokémon Center: she asks, heals and says goodbye with the commands and the messages of the game. The one of the Center also
+    /// works the machine of the counter, which is not there.
+    /// </summary>
+    internal void AddNurse(string label)
+    {
+        if (table["Scripts"].Items.Any(s => s["Label"].Text == label))
+            return;
+        var ask = Commands("ev_heal_p01_ask").Items.Where(c => Args(c).Count > 0).ToArray();
+        var first = Commands("ev_heal_p01").Items.Where(c => Args(c).Count > 0).ToArray();
+        var hello = first.LastOrDefault(c => Id(Args(c)) == Message);
+        var bye = Commands("_pc_kaifuku_no").Items.Where(c => Args(c).Count > 0).ToArray();
+        if (hello is null || Id(Args(first[0])) != 151 || ask.Length < 3 || Id(Args(ask[0])) != 96 || Id(Args(ask[1])) != JumpIf || Id(Args(ask[2])) != JumpIf || Args(ask[1])[4]["argType"].Int != Text || bye.Length == 0 || Id(Args(bye[0])) != Message)
+            throw new InvalidDataException("El guion del Centro Pokémon no tiene la forma esperada.");
+        var yes = ask[1].Clone();
+        Args(yes)[4]["data"].Int = String(label + "_yes");
+        Append(label, [first[0].Clone(), hello.Clone(), ask[0].Clone(), yes, .. ask.Skip(2).Select(c => c.Clone())]);
+        Append(label + "_yes", [Make((Command, Heal)), Make((Command, PlaySound), (Text, String("S_ME051"))), .. bye.Select(c => c.Clone())]);
+    }
+    private void Append(string name, UnityValue[] commands)
+    {
+        var label = table["Scripts"][0].Clone();
+        label["Label"].Text = name;
+        label["Commands"].Items.Clear();
+        label["Commands"].Items.AddRange(commands);
+        table["Scripts"].Items.Add(label);
+    }
+
     // ---- starters ----------------------------------------------------------------------------------------------------------------
     private UnityValue? Added(string prefix, int i) => table["Scripts"].Items.FirstOrDefault(s => s["Label"].Text == $"{prefix}_{i + 1}_{table["m_Name"].Text}");
     private bool Renew(string prefix, int[] species)

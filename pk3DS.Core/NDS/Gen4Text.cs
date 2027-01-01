@@ -39,9 +39,14 @@ public static class Gen4Text
     /// Rewrites the given lines and keeps every other line's characters exactly as they were (compressed lines included).
     /// Changed lines are stored uncompressed; the file keeps its key, so the result reads back with the same text elsewhere.
     /// </summary>
-    public static byte[] Replace(byte[] data, IReadOnlyDictionary<int, string> changes)
+    public static byte[] Replace(byte[] data, IReadOnlyDictionary<int, string> changes) => Replace(data, changes, []);
+
+    /// <summary>Like <see cref="Replace(byte[], IReadOnlyDictionary{int, string})"/>, with more lines at the end.</summary>
+    public static byte[] Replace(byte[] data, IReadOnlyDictionary<int, string> changes, IReadOnlyList<string> added)
     {
         var lines = RawLines(data);
+        foreach (string line in added)
+            lines.Add(Encode(line));
         foreach (var (line, text) in changes)
         {
             if (line < 0 || line >= lines.Count)

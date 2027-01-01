@@ -30,10 +30,10 @@ internal static class MartSelectorChecks
         // USUM input is read once into our disposable fixture, never edited in place.
         using var f=new Fixture(privateUsumShop is null?GameVersion.SM:GameVersion.USUM);
         string[] mintNames=["Hura\u00f1a","Firme","P\u00edcara","Audaz","Osada","Agitada","Floja","Pl\u00e1cida","Modesta","Afable","Alocada","Mansa","Serena","Amable","Cauta","Grosera","Miedosa","Activa","Alegre","Ingenua","Seria"];
-        var names=f.Game.GetText(TextName.ItemNames);names[48]="Carburante";
+        var names=f.Game.GetText(TextName.ItemNames);names[48]="Carburante";names[49]="Superfirme";
         for(int i=0;i<mintNames.Length;i++)names[UsumNatureMintCatalog.Mints[i].ItemId]="Menta "+mintNames[i];
         f.Game.GameTextStrings[f.Game.GameText.First(t=>t.Name==TextName.ItemNames).Index]=names;
-        if(privateUsumShop is not null)
+        // Both pairs of games read the item texts of every language to look for the mints.
         {
             byte[][] records=f.Game.GameTextStrings.Select(lines=>TextFile.GetBytes(f.Game,lines)).ToArray();
             for(int language=0;language<10;language++)
@@ -91,16 +91,20 @@ internal static class MartSelectorChecks
                 check(((MartShop)picker.SelectedItem).Rows[0].ItemId==114,kind+" changing shop retains the selection");
             }
             check(File.ReadAllBytes(path).SequenceEqual(before)&&project.History.Read().Entries.Count==0,"Selector edits do not write before Apply");
+            // The mints are only sold where their instruction is installed, also in Sun and Moon; an ordinary item goes on.
+            bool refused=false;try{Field<GameMartService>(view,"_service").Prepare();}catch(Exception e)when(e is InvalidDataException or IOException){refused=true;}
+            check(refused,"Mints that are not installed cannot be sold");
+            foreach(string name in new[]{"_regularPicker","_bpPicker"})((MartShop)Field<System.Windows.Controls.Primitives.Selector>(view,name).SelectedItem).Rows[0].ItemId=49;
             typeof(MartEditorView).GetMethod("Preview",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(view,null);
             var preview=Field<MartShopPreview>(view,"_pending");
-            check(preview.Changes.Count(c=>c.Before.Contains("Carburante")&&c.After.Contains("Menta Firme"))==2,"Preview detects both Carburante to Menta Firme changes");
+            check(preview.Changes.Count(c=>c.Before.Contains("Carburante")&&c.After.Contains("Superfirme"))==2,"Preview detects both Carburante to Superfirme changes");
             Field<Button>(view,"_apply").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump();
             check(File.ReadAllBytes(path).SequenceEqual(preview.Output)&&project.History.Read().Entries.Count==1,"Apply writes exact preview with one history transaction");
             var reopened=new MartEditorView(project);
-            check(((MartShop)Field<System.Windows.Controls.Primitives.Selector>(reopened,"_regularPicker").SelectedItem).Rows[0].ItemId==114&&((MartShop)Field<System.Windows.Controls.Primitives.Selector>(reopened,"_bpPicker").SelectedItem).Rows[0] is {ItemId:114} saved&&saved.Price==bpPrice,"Reopening editor preserves both mints and BP price");
+            check(((MartShop)Field<System.Windows.Controls.Primitives.Selector>(reopened,"_regularPicker").SelectedItem).Rows[0].ItemId==49&&((MartShop)Field<System.Windows.Controls.Primitives.Selector>(reopened,"_bpPicker").SelectedItem).Rows[0] is {ItemId:49} saved&&saved.Price==bpPrice,"Reopening editor preserves both items and BP price");
             var reopenedProject=Fixture.CreateSession(f.Game,f.Root,f.PersonalPath);
             var savedService=new GameMartService(reopenedProject);
-            check(savedService.RegularShops[0].Rows[0].ItemId==114&&savedService.BpShops[0].Rows[0].ItemId==114,"Fresh project session reloads saved selections from disk");
+            check(savedService.RegularShops[0].Rows[0].ItemId==49&&savedService.BpShops[0].Rows[0].ItemId==49,"Fresh project session reloads saved selections from disk");
         }
         finally{window.Close();}
     }

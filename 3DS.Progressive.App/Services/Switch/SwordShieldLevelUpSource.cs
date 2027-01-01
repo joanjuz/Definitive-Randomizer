@@ -62,9 +62,22 @@ internal sealed class SwordShieldLevelUpSource : ILevelUpSource
         var changes = Entries.Where(e => sets.TryGetValue(e.Index, out var after) && current.TryGetValue(e.Index, out var before) && !after.SequenceEqual(before))
             .Select(e => new BatchChange(e.Index, e.Name, "Aprendizaje por nivel", $"{current[e.Index].Count} movimientos",
                 metronome ? "Metrónomo al nivel 1" : $"{sets[e.Index].Count} movimientos randomizados")).ToArray();
+        bool restored = !metronome && current.Values.Any(l => l.Any(m => pk3DS.Core.Randomizers.ReminderLevels.IsMarked(m.Level)));
         string action = metronome ? "Modo Metrónomo (todos)" : "Randomizar todos";
         var batch = new LevelUpBatchPreview([], [], changes.Length > 0 ? changes : [new BatchChange(0, "Level Up", "Aprendizaje por nivel", "", $"{preview.Result.Changes.Count} cambios")],
-            action, metronome ? null : settings) { Token = preview };
+            action, metronome ? null : settings) { Token = preview, Restored = restored, LeftOut = restored ? _project.PreEvolutionsLeftOut(preview) : 0 };
+        _previews.Add(batch, preview);
+        return batch;
+    }
+
+    public LevelUpBatchPreview PreparePreEvolutions(bool keepLevels = false)
+    {
+        var current = _project.ReadAllLearnsets();
+        var preview = _project.PreviewData(SwordShieldDataSection.Learnsets, null, new SwordShieldDataOptions(0) { LearnPreEvolutions = true, LearnKeepLevels = keepLevels });
+        var sets = SwordShieldProject.LearnsetsOf(preview);
+        var changes = Entries.Where(e => sets.TryGetValue(e.Index, out var after) && !after.SequenceEqual(current[e.Index]))
+            .Select(e => new BatchChange(e.Index, e.Name, "Aprendizaje por nivel", $"{current[e.Index].Count} movimientos", $"{sets[e.Index].Count(m => pk3DS.Core.Randomizers.ReminderLevels.IsMarked(m.Level))} de sus preevoluciones")).ToArray();
+        var batch = new LevelUpBatchPreview([], [], changes, GameLevelUpService.PreEvolutionsAction, null) { Token = preview, LeftOut = _project.PreEvolutionsLeftOut(preview) };
         _previews.Add(batch, preview);
         return batch;
     }

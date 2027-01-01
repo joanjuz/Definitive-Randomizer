@@ -11,6 +11,7 @@ using UserControl=System.Windows.Controls.UserControl;
 using ListBox=System.Windows.Controls.ListBox;
 using Brush=System.Windows.Media.Brush;
 using Binding=System.Windows.Data.Binding;
+using ComboBox=System.Windows.Controls.ComboBox;
 namespace ThreeDS.Progressive;
 internal sealed class Gen6MartView:UserControl
 {
@@ -20,6 +21,7 @@ internal sealed class Gen6MartView:UserControl
     private readonly ListBox _picker=new();
     private readonly DataGrid _grid=new(){AutoGenerateColumns=false,CanUserAddRows=false,CanUserDeleteRows=false};
     private readonly Dictionary<string,CheckBox> _checks=[];
+    private readonly ComboBox _guaranteed=MartWorkspace.Guaranteed();
     private readonly ListBox _changes=new(){Height=140};
     private readonly TextBlock _status=new(){TextWrapping=TextWrapping.Wrap};
     private readonly TextBlock _shopTitle=new(){FontSize=16,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap};
@@ -56,6 +58,7 @@ internal sealed class Gen6MartView:UserControl
         MartWorkspace.Heading(options,"Opciones de la vista previa y de Global/Batch");
         MartWorkspace.Heading(options,"Randomización");
         foreach(string key in new[]{"Randomize","SpecialOnly","KeepX"})options.Children.Add(_checks[key]);
+        MartWorkspace.Caption(options,MartWorkspace.GuaranteedLabel);options.Children.Add(_guaranteed);_guaranteed.SelectedIndex=values["Guaranteed"];
         MartWorkspace.Heading(options,"Objetos especiales");
         foreach(string key in new[]{"Candies","EVItems"})options.Children.Add(_checks[key]);
         MartWorkspace.Heading(options,"Restricciones");
@@ -97,7 +100,7 @@ internal sealed class Gen6MartView:UserControl
         _changes.Background=(Brush)FindResource("Panel");_changes.Foreground=_status.Foreground=(Brush)FindResource("TextSoft");center.Children.Add(_grid);
         var workspace=new MartWorkspace(shopsPane,center,MartWorkspace.Card(actionsPane)){Margin=new Thickness(0,14,0,0)};
         workspace.FitChanges(_changes,140);root.Children.Add(workspace);
-        Bind();foreach(var check in _checks.Values){check.Checked+=(_,_)=>Dirty();check.Unchecked+=(_,_)=>Dirty();}
+        Bind();_guaranteed.SelectionChanged+=(_,_)=>Dirty();foreach(var check in _checks.Values){check.Checked+=(_,_)=>Dirty();check.Unchecked+=(_,_)=>Dirty();}
     }
     private void UpdateShopHeading()
     {
@@ -118,7 +121,7 @@ internal sealed class Gen6MartView:UserControl
         try{_pending=Editor.PreparePointerRepair();_changes.ItemsSource=_pending.Changes.Select(c=>$"{c.Name} · {c.Field}: {c.Before} → {c.After}").ToArray();_apply.IsEnabled=_pending.Files.Any(f=>f.Changed);_status.Text="Reparación preparada. Conserva exactamente los inventarios guardados y no randomiza; pulsa Aplicar y verificar.";}
         catch(Exception ex){_pending=null;_apply.IsEnabled=false;StudioDialog.Error(Window.GetWindow(this),"Reparar tiendas X/Y",ex.Message);}
     }
-    internal RecordEditorView.UiState RememberOptions(){var values=EditorValues.Flatten(Editor.RandomOptions);values["UseChecks"]=1;foreach(var pair in _checks)values[pair.Key]=pair.Value.IsChecked==true?1:0;return new(values,0);}
+    internal RecordEditorView.UiState RememberOptions(){var values=EditorValues.Flatten(Editor.RandomOptions);values["UseChecks"]=1;foreach(var pair in _checks)values[pair.Key]=pair.Value.IsChecked==true?1:0;values["Guaranteed"]=Math.Max(0,_guaranteed.SelectedIndex);return new(values,0);}
     internal void Preview()
     {
         _grid.CommitEdit(DataGridEditingUnit.Cell,true);_grid.CommitEdit(DataGridEditingUnit.Row,true);

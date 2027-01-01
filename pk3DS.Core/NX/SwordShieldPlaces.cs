@@ -66,6 +66,8 @@ public sealed class SwordShieldPlaces
         var parts=region.Split('/');if(parts.Length!=3||!_tables.TryGetValue(parts[0],out var names)||!int.TryParse(parts[1],out int zone)||!int.TryParse(parts[2],out int weather)||zone>=names.Length||names[zone].Length==0)return null;
         return names[zone]+" · "+(weather<Weather.Length?Weather[weather]:"tabla "+weather)+(parts[0].StartsWith("encount_symbol_",StringComparison.Ordinal)?" · visibles":" · ocultos");
     }
+    /// <summary>The name of one zone of an area, or null.</summary>
+    public string? Zone(string area,int zone)=>_zones.TryGetValue(area,out var zones)&&zone>=0&&zone<zones.Length?Place(zones[zone]):null;
     /// <summary>The places of an area of the map, or null.</summary>
     public string? Area(string area)
     {

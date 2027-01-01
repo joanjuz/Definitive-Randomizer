@@ -19,6 +19,8 @@
 
 El editor señala en el mapa las casillas con encuentros (verde) y las marcadas (verde claro).
 
+**Sol y Luna:** admiten las mismas zonas y la misma hierba visible que Ultra Sol / Ultra Luna, sin prueba en el juego.
+
 ## Qué hace
 
 1. El botón «Zona de captura» abre un panel.

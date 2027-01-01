@@ -73,7 +73,7 @@ public sealed partial class GameMart6Service
     internal EditorProposal PrepareDraft(IReadOnlyList<int[]> inventories,IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext context,IReadOnlyList<int>? fixedPrices=null,IReadOnlyList<int>? customPool=null,IReadOnlySet<int>? banned=null,IReadOnlyDictionary<int,int[]>? exactShops=null)
     {
         using var isolated=OperationSeeds.Isolate(context);int seed=context.Seed32;
-        EditorValues.Validate(RandomOptions,options);byte[] source=Source();var before=ReadAllItems();var rows=inventories.Select(r=>r.ToList()).ToArray();
+        options=LaterOptions.Complete(RandomOptions,new(options));EditorValues.Validate(RandomOptions,options);byte[] source=Source();var before=ReadAllItems();var rows=inventories.Select(r=>r.ToList()).ToArray();
         if(rows.Length!=Entries.Count||rows.Any(r=>r.Count<1||r.Count>MaxItemsPerShop||r.Any(i=>i<0||i>=_items.Count)))throw new InvalidDataException("Inventario Gen6 inválido.");
         int[] ids=scope.Distinct().Order().ToArray();if(ids.Length==0||ids.Any(i=>i<1||i>rows.Length))throw new ArgumentException("Alcance de tiendas inválido.");
         var admitted=Gen6MintItemPolicy.AdmitPool(_project,customPool??ItemPrices.OnlyBuyable(_project.GameConfiguration,ProgressiveLegacy.Randomizer.GetRandomItemList(_project.GameConfiguration)),Gen6MintInclusion,customPool?.ToHashSet(),banned);
@@ -82,10 +82,15 @@ public sealed partial class GameMart6Service
         bool Stays(int item)=>Protected.Contains(item)||options["KeepX"]==1&&item is >=55 and <=62;
         // A shop does not sell the same item twice while others are left; «sold» is what it already has for sure.
         int Draw(HashSet<int> sold){int[] free=pool.Where(i=>!sold.Contains(i)).ToArray();if(free.Length==0)free=pool;int item=free[rng.Next(free.Length)];sold.Add(item);return item;}
-        if(options["Randomize"]==1)foreach(int id in ids.Where(id=>options["SpecialOnly"]==0||id>=11))
+        if(options["Randomize"]==1)
         {
-            var sold=rows[id-1].Where(Stays).ToHashSet();
-            for(int n=0;n<rows[id-1].Count;n++)if(!Stays(rows[id-1][n]))rows[id-1][n]=Draw(sold);
+            var drawn=new List<(int Shop,int Slot)>();var stay=new List<int>();
+            foreach(int id in ids.Where(id=>options["SpecialOnly"]==0||id>=11))
+            {
+                var sold=rows[id-1].Where(Stays).ToHashSet();stay.AddRange(sold);
+                for(int n=0;n<rows[id-1].Count;n++)if(!Stays(rows[id-1][n])){rows[id-1][n]=Draw(sold);drawn.Add((id-1,n));}
+            }
+            if(options["Guaranteed"]>0)foreach(var (index,item) in Guarantee(options["Guaranteed"],[..drawn.Select(d=>rows[d.Shop][d.Slot])],stay,banned,rng))rows[drawn[index].Shop][drawn[index].Slot]=item;
         }
         int regular=_project.GameConfiguration.ORAS?10:9;var prices=new HashSet<int>(fixedPrices??[]);
         if(options["Candies"]==1)foreach(int id in ids.Where(id=>id<=regular)){if(!rows[id-1].Contains(50))rows[id-1].Add(50);prices.Add(50);}

@@ -93,7 +93,7 @@ internal sealed class ProfileMapExecutor:ProfileSecondaryExecutor
         if(variant.Parameters.FirstOrDefault(k=>!parameters.ContainsKey(k)) is {} missing)return "Falta el parámetro «"+missing+"» que el editor registra: no se completa.";
         if(parameters.Select(p=>p.Key).FirstOrDefault(k=>!variant.Parameters.Contains(k)&&!variant.OptionalParameters.Contains(k)) is {} unknown)return "Parámetro no reconocido: «"+unknown+"». No se ignora.";
         string game=P(op,"Game");
-        if(variant.Generation==7?game!="USUM":op.Type=="map.move-reminder"?game is not ("X" or "Y"):game is not ("XY" or "ORAS"))return "«Game» no es un juego en el que el editor registre esta variante.";
+        if(variant.Generation==7?game is not ("USUM" or "SM"):op.Type=="map.move-reminder"?game is not ("X" or "Y"):game is not ("XY" or "ORAS"))return "«Game» no es un juego en el que el editor registre esta variante.";
         string[] numbers=variant.Parameters.Where(k=>k is "Zone" or "Npc" or "X" or "Y" or "Sight" or "Script" or "Model" or "TemplateZone" or "TemplateNpc" or "Area" or "LocalZone" or "Row" or "Cells" or "Block" or "Template" or "EventId" or "Table" or "SourceArea" or "SourceTable").ToArray();
         if(numbers.FirstOrDefault(k=>!Integer(P(op,k),0,int.MaxValue)) is {} bad)return "«"+bad+"» debe ser un entero sin signo escrito como el editor lo escribe.";
         if(variant.Generation==6&&variant.Parameters.Contains("Facing")&&!Integer(P(op,"Facing"),0,3))return "«Facing» debe ser una de las cuatro direcciones verificadas (0–3).";
@@ -166,7 +166,7 @@ internal sealed class ProfileMapExecutor:ProfileSecondaryExecutor
         }
         else
         {
-            foreach(var table in new[]{GARCReference.GARCReference_US,GARCReference.GARCReference_UM})
+            foreach(var table in name=="SM"?new[]{GARCReference.GARCReference_SN,GARCReference.GARCReference_MN}:[GARCReference.GARCReference_US,GARCReference.GARCReference_UM])
             {
                 var encdata=Named(table,"encdata");
                 forms[Rel(encdata)]=true;
@@ -220,7 +220,7 @@ internal sealed class ProfileMapExecutor:ProfileSecondaryExecutor
     protected override string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
         var variant=Variant(op)!;var config=session.GameConfiguration;
-        if(variant.Generation==7)return config.USUM?null:"Esta variante es del editor de mapas de Ultra Sol / Ultra Luna.";
+        if(variant.Generation==7)return config.Generation!=7?"Esta variante es del editor de mapas de séptima generación.":P(op,"Game")==(config.USUM?"USUM":"SM")?null:"La instrucción se registró en "+P(op,"Game")+" y el proyecto es "+(config.USUM?"USUM":"SM")+".";
         if(!config.XY&&!config.ORAS)return "Esta variante es del editor de mapas de X/Y y Rubí Omega/Zafiro Alfa.";
         if(op.Type=="map.move-reminder")return config.XY?null:"El recordador de mapas solo está acreditado en X/Y.";
         return P(op,"Game")==(config.XY?"XY":"ORAS")?null:"La instrucción se registró en "+P(op,"Game")+" y el proyecto es "+(config.XY?"XY":"ORAS")+".";
@@ -229,7 +229,7 @@ internal sealed class ProfileMapExecutor:ProfileSecondaryExecutor
     // ---- run ----------------------------------------------------------------------------------------------------------------
 
     /// <summary>The map adapter of the staged project, built as the editor builds it (never the one of the original project).</summary>
-    private static IMapEditorBackend Backend(GameProjectSession staged)=>staged.GameConfiguration.USUM?Gen7MapBackend.FromConfig(staged.GameConfiguration):
+    private static IMapEditorBackend Backend(GameProjectSession staged)=>staged.Generation==7?Gen7MapBackend.FromConfig(staged.GameConfiguration):
         Gen6MoveReminderProfile.CreateBackend(staged.GameConfiguration);
 
     /// <summary>The view index of a Gen7 event today, from the identity the instruction recorded (local zone and row of its part).</summary>

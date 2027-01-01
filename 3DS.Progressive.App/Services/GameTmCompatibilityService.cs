@@ -164,9 +164,8 @@ public sealed class GameTmCompatibilityService
         return added;
     }
 
-    /// <summary>Exact Gen7 TMEditor7 form-aware propagation over chains and branches.</summary>
-    internal static int ApplyFollowEvolutions(PersonalInfo[] personal,
-        EvolutionSet[] evolutions,int maxSpecies,int machineCount=100,Func<PersonalInfo,bool[]>? selectFlags=null)
+    /// <summary>Every evolution as entries of the personal table, forms included.</summary>
+    internal static HashSet<(int Source,int Target)> EvolutionEdges(PersonalInfo[] personal,EvolutionSet[] evolutions,int maxSpecies)
     {
         var edges=new HashSet<(int Source,int Target)>();
         for(int species=1;species<=Math.Min(maxSpecies,personal.Length-1);species++)
@@ -192,6 +191,13 @@ public sealed class GameTmCompatibilityService
                 edges.Add((source,target));
             }
         }
+        return edges;
+    }
+    /// <summary>Exact Gen7 TMEditor7 form-aware propagation over chains and branches.</summary>
+    internal static int ApplyFollowEvolutions(PersonalInfo[] personal,
+        EvolutionSet[] evolutions,int maxSpecies,int machineCount=100,Func<PersonalInfo,bool[]>? selectFlags=null)
+    {
+        var edges=EvolutionEdges(personal,evolutions,maxSpecies);
         int added=0;bool changed;
         do
         {

@@ -32,7 +32,8 @@ public sealed partial class GameMart6Service : IProjectEditor
         new("SpecialOnly","Randomizar solo tiendas especiales",1,0,1),
         new("KeepX","Conservar objetos X al randomizar",1,0,1),
         new("UseChecks","Usar presets combinados",0,0,1),new("Randomize","Randomizar tiendas",0,0,1),
-        new("Candies","Caramelos raros",0,0,1),new("EVItems","Objetos EV (efecto original)",0,0,1),new("BanCapsule","Prohibir Cápsula Habilidad",0,0,1)])];
+        new("Candies","Caramelos raros",0,0,1),new("EVItems","Objetos EV (efecto original)",0,0,1),new("BanCapsule","Prohibir Cápsula Habilidad",0,0,1),
+        new("Guaranteed","Asegurar en las tiendas randomizadas",0,0,3,[new(0,"Ninguno"),new(1,"Objetos evolutivos"),new(2,"Objetos de combate (X)"),new(3,"Evolutivos y de combate")])])];
     public GameMart6Service(GameProjectSession project)
     {
         if(project.Generation!=6)throw new ArgumentException("El editor requiere XY u ORAS.");
@@ -115,7 +116,7 @@ public sealed partial class GameMart6Service : IProjectEditor
     internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,int seed)=>Preview(options,scope,RngContext.Legacy(seed,RngContext.LocalRandom));
     internal EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope,RngContext context)
     {
-        EditorValues.Validate(RandomOptions,options);int[] ids=scope.Distinct().Order().ToArray();
+        options=LaterOptions.Complete(RandomOptions,new(options));EditorValues.Validate(RandomOptions,options);int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(i=>i<1||i>Entries.Count))throw new ArgumentException("Alcance de tiendas inválido.");
         if(options["UseChecks"]==1)return PrepareDraft(ReadAllItems(),options,scope,context);
         using var isolated=OperationSeeds.Isolate(context);int seed=context.Seed32;
@@ -155,6 +156,12 @@ public sealed partial class GameMart6Service : IProjectEditor
                 if(pool.Any(item=>!sold.Contains(item)))while(sold.Contains(pool[cursor])){cursor++;if(cursor==pool.Length){rng.Shuffle(pool);cursor=0;}}
                 BitConverter.GetBytes((ushort)pool[cursor++]).CopyTo(next,at);
             }
+            if(options["Guaranteed"]>0)
+            {
+                bool Stays(int item)=>Protected.Contains(item)||options["KeepX"]==1&&item is >=55 and <=62;
+                var slots=ids.SelectMany(id=>Enumerable.Range(0,_counts[id-1]).Select(n=>_offsets[id-1]+n*2)).ToArray();var drawn=slots.Where(at=>!Stays(BitConverter.ToUInt16(source,at))).ToArray();
+                foreach(var (index,item) in Guarantee(options["Guaranteed"],[..drawn.Select(at=>(int)BitConverter.ToUInt16(next,at))],slots.Except(drawn).Select(at=>(int)BitConverter.ToUInt16(next,at)),null,rng))BitConverter.GetBytes((ushort)item).CopyTo(next,drawn[index]);
+            }
         }
         next=RebuildExisting(source,next);
         foreach(int id in ids)changes.AddRange(EditorValues.Diff(id,Entries[id-1].Name,Read(id,source),Read(id,next)));
@@ -164,10 +171,12 @@ public sealed partial class GameMart6Service : IProjectEditor
         parameters["ActionId"]=candy?"marts.add-rare-candies":"marts.randomize";
         var proposal=new EditorProposal(_owner,candy?"Añadir Caramelos Raros":"Randomizar tiendas",seed,files,changes,parameters);
         if(mintEvidence is not null)proposal=Gen6MintRecipeBridge.WithEvidence(proposal,mintEvidence,"Gen6MintItems.IncludeMarts",true);
-        var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options,candy?["Operation","UseChecks"]:["Operation","UseChecks","SpecialOnly","KeepX"]),
+        var captured=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options,candy?["Operation","UseChecks"]:["Operation","UseChecks","SpecialOnly","KeepX","Guaranteed"]),
             ["Scope"]=HistoryCapture.Scope(ids,Entries.Count),["IncludeMints"]=mintEvidence is not null};
         return proposal.Captured(candy?new("shops.presets",captured){Reads=proposal.Dependencies}:HistoryCapture.Seeded("shops.randomize",captured,context,proposal.Dependencies));
     }
+    private IReadOnlyDictionary<int,int> Guarantee(int mode,IReadOnlyList<int> drawn,IEnumerable<int> stay,IReadOnlySet<int>? banned,Random rng)=>
+        pk3DS.Core.Randomizers.GuaranteedShopItems.Place(drawn,stay,ItemPrices.OnlyBuyable(_project.GameConfiguration,pk3DS.Core.Randomizers.GuaranteedShopItems.List(mode,6)).Where(i=>i<_items.Count&&banned?.Contains(i)!=true).ToArray(),rng.Next);
     public void Apply(EditorProposal proposal)
     {
         if(proposal.Owner!=_owner)throw new InvalidOperationException("La propuesta pertenece a otro editor.");

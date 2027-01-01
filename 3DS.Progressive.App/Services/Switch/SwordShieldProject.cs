@@ -46,7 +46,7 @@ internal sealed partial class SwordShieldProject
     internal SwordShieldIdentity Identity { get; }
     internal string SourceHash => Hash(_original);
     internal string DraftHash => Hash(_draft);
-    internal bool HasChanges => !_draft.AsSpan().SequenceEqual(_original) || _gameplayDraft.Count != 0 || SurpriseEnabled || PokeFeurEnabled || AffectionRemoved || TrainerBagHidden || TradesAcceptAny;
+    internal bool HasChanges => !_draft.AsSpan().SequenceEqual(_original) || _gameplayDraft.Count != 0 || SurpriseEnabled || PokeFeurEnabled || AffectionRemoved || TrainerBagHidden || TradesAcceptAny || TypeChartChanged || TutorsChanged || CodeTweaked;
     internal IReadOnlyList<SwordShieldChange> History => _history.AsReadOnly();
     internal IReadOnlyList<SwordShieldRandomOperation> Randomizations => _randomizations.AsReadOnly();
     internal IReadOnlyList<SwordShieldPersonalEntry> Entries => new SwordShieldPersonalTable(_draft).Entries().Select(e=>e with {Name=SpeciesName(e.Species)}).ToArray();
@@ -102,7 +102,7 @@ internal sealed partial class SwordShieldProject
     {
         RequireEditable(); VerifySource();
         if(options.HeldItems){var available=ReadData(SwordShieldDataSection.Items).Select(c=>c.Entry).Distinct().Where(SwordShieldGameplay.IsAllowedItem).Order().ToArray();options=options with{HeldItemPool=Array.AsReadOnly(available)};}
-        var result = SwordShieldPersonalRandomizer.Generate(_draft, _original, options);
+        var result = SwordShieldPersonalRandomizer.Generate(_draft, _original, options, options.FollowEvolutions?SwordShieldMachines.Edges(ReadData(SwordShieldDataSection.Evolutions),new SwordShieldPersonalTable(_draft)):null);
         return new(_id, Hash(_draft), result, options);
     }
     internal void Apply(SwordShieldEditPreview preview)=>Guarded(()=>ApplyCore(preview));
@@ -117,7 +117,7 @@ internal sealed partial class SwordShieldProject
         if(preview.RandomOptions is {} options) _randomizations.Add(new(SwordShieldPersonalRandomizer.Algorithm,options,preview.Changes.Count,preview.EligibleEntries,preview.ProtectedSpecies,preview.DraftHash,Hash(_draft)));
     }
     internal void Reset()=>Guarded(()=>ResetCore());
-    private void ResetCore() { _draft = (byte[])_original.Clone(); _history.Clear(); _randomizations.Clear(); _gameplayDraft.Clear(); _gameplayHistory.Clear(); _surpriseDraft.Clear(); _surpriseHistory.Clear(); ResetPokeFeur(); ResetAffection(); ResetTrainerBag();ResetTradeAny(); _dataHistory.Clear(); _recipeJournal.Clear(); _mutationEpoch++; }
+    private void ResetCore() { _draft = (byte[])_original.Clone(); _history.Clear(); _randomizations.Clear(); _gameplayDraft.Clear(); _gameplayHistory.Clear(); _surpriseDraft.Clear(); _surpriseHistory.Clear(); ResetPokeFeur(); ResetAffection(); ResetTrainerBag();ResetTradeAny();ResetTypeChart();ResetTutors();ResetCodeTweaks();_textHistory.Clear(); _dataHistory.Clear(); _recipeJournal.Clear(); _mutationEpoch++; }
     internal SwitchExportResult Export(string destination, SwitchModLayout layout = SwitchModLayout.Atmosphere)
     {
         RequireEditable(); VerifySource();
@@ -156,10 +156,10 @@ internal sealed partial class SwordShieldProject
                 VersionEvidence = "NSO Build ID reconocido; la mezcla base/actualización de RomFS y las licencias DLC no se verifican automáticamente.",
                 SourcePersonalSha256 = SourceHash, ResourceSha256 = Hash(_draft),
                 Resource = "romfs/" + PersonalRelativePath,
-                Dependencies = _dependencies, ChangedValues = net.Count + GameplayNetChanges().Count + DataNetChanges().Count + (SurpriseEnabled?1:0) + (PokeFeurEnabled?1:0) + (AffectionRemoved?1:0) + (TrainerBagHidden?1:0) + (TradesAcceptAny?1:0),
+                Dependencies = _dependencies, ChangedValues = net.Count + GameplayNetChanges().Count + DataNetChanges().Count + TextNetChanges() + (SurpriseEnabled?1:0) + (PokeFeurEnabled?1:0) + (AffectionRemoved?1:0) + (TrainerBagHidden?1:0) + (TradesAcceptAny?1:0) + (TypeChartChanged?1:0) + (CodeTweaked?1:0) + TutorMoves().Zip(GameTutors()).Count(p=>p.First!=p.Second),
                 Surprise = _surpriseHistory.ToArray(), NativeRuntimeExperimental = SurpriseEnabled,
                 PokeFeur = _pokeHistory.ToArray(), PokeFeurProvider = PokeFeurEnabled?PokeFeurPackage.Commit:null,
-                Affection = _affectionHistory.ToArray(), TrainerBag = _trainerBagHistory.ToArray(), TradeAnyMon = _tradeAnyHistory.ToArray(), ExeFsPatch = HasExeFsPatch?ExeFsPatchPath(layout):null,
+                Affection = _affectionHistory.ToArray(), TrainerBag = _trainerBagHistory.ToArray(), TradeAnyMon = _tradeAnyHistory.ToArray(), TypeChart = _typeChartHistory.Count==0?null:_typeChartHistory.ToArray(), Tutors = _tutorHistory.Count==0?null:_tutorHistory.ToArray(), CodeTweaks = _codeTweaksHistory.Count==0?null:_codeTweaksHistory.ToArray(), Texts = _textHistory.Count==0?null:_textHistory.ToArray(), ExeFsPatch = HasExeFsPatch?ExeFsPatchPath(layout):null,
                 DataEditors = _dataHistory.ToArray(), DataChanges = DataNetChanges(), Gameplay = _gameplayHistory.ToArray(), Resources = ExportResources().ToArray(), GameplayChanges = GameplayNetChanges(),
                 Changes = net, Operations = _history.ToArray(), Randomizations = _randomizations.ToArray(),
             };
@@ -172,7 +172,7 @@ internal sealed partial class SwordShieldProject
                 "No se ha certificado la jugabilidad de este prototipo. El manifiesto enumera cada cambio y sus hashes.\n");
             VerifySource(); CheckNoLinks(target);
             Directory.Move(stage, target);
-            return new(target, RevisionHash, net.Count + GameplayNetChanges().Count + DataNetChanges().Count + (SurpriseEnabled?1:0) + (PokeFeurEnabled?1:0) + (AffectionRemoved?1:0) + (TrainerBagHidden?1:0) + (TradesAcceptAny?1:0));
+            return new(target, RevisionHash, net.Count + GameplayNetChanges().Count + DataNetChanges().Count + TextNetChanges() + (SurpriseEnabled?1:0) + (PokeFeurEnabled?1:0) + (AffectionRemoved?1:0) + (TrainerBagHidden?1:0) + (TradesAcceptAny?1:0) + (TypeChartChanged?1:0) + (CodeTweaked?1:0) + TutorMoves().Zip(GameTutors()).Count(p=>p.First!=p.Second));
         }
         finally { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
     }

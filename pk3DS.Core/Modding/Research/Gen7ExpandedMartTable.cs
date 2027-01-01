@@ -57,6 +57,8 @@ public sealed record Gen7ExpandedMartBuildReport(
 public static class Gen7ExpandedMartTable
 {
     public const int RegularMartCount = 28;
+    /// <summary>Sun and Moon have the same structures with 24 marts, and nothing after their lengths.</summary>
+    public const int SunMoonMartCount = 24;
     public const int MaximumSlotsPerMart = 0x7F;
 
     private const byte LengthTerminator = 0xFF;
@@ -90,14 +92,20 @@ public static class Gen7ExpandedMartTable
         var candidates =
             new List<LayoutCandidate>();
 
+        foreach (int martCount in new[] { RegularMartCount, SunMoonMartCount })
         foreach (var countReference in map.References)
         {
+            // The shorter table has no end mark: it is only looked for when there is none of the other.
+            if (martCount == SunMoonMartCount && candidates.Any(c => c.Lengths.Length == RegularMartCount))
+                break;
+
             if (!countReference.TargetFileBacked)
                 continue;
 
             if (!TryReadLengths(
                     shopCro,
                     countReference.TargetAddress,
+                    martCount,
                     out int[] lengths))
             {
                 continue;
@@ -161,13 +169,13 @@ public static class Gen7ExpandedMartTable
             candidates[0];
 
         var inventories =
-            new ushort[RegularMartCount][];
+            new ushort[candidate.Lengths.Length][];
 
         uint cursor =
             candidate.DataStart;
 
         for (int mart = 0;
-             mart < RegularMartCount;
+             mart < candidate.Lengths.Length;
              mart++)
         {
             int count =
@@ -245,17 +253,20 @@ public static class Gen7ExpandedMartTable
             return false;
         }
 
-        if (!TryNormalizeInventories(
-                inventories,
-                out ushort[][] requested,
+        if (!TryRead(
+                shopCro,
+                out Gen7RegularMartSnapshot source,
                 out error))
         {
             return false;
         }
 
-        if (!TryRead(
-                shopCro,
-                out Gen7RegularMartSnapshot source,
+        int martCount = source.MartCount;
+
+        if (!TryNormalizeInventories(
+                inventories,
+                martCount,
+                out ushort[][] requested,
                 out error))
         {
             return false;
@@ -421,10 +432,12 @@ public static class Gen7ExpandedMartTable
         uint countTableAddress =
             countReference.TargetAddress;
 
+        bool terminated = martCount == RegularMartCount;
+
         if (!RangeFits(
                 staged.Length,
                 countTableAddress,
-                RegularMartCount + 1))
+                martCount + (terminated ? 1 : 0)))
         {
             error =
                 "Regular mart length table lies outside the staged Shop.cro.";
@@ -435,7 +448,7 @@ public static class Gen7ExpandedMartTable
             checked((int)countTableAddress);
 
         for (int mart = 0;
-             mart < RegularMartCount;
+             mart < martCount;
              mart++)
         {
             byte expectedOld =
@@ -450,7 +463,7 @@ public static class Gen7ExpandedMartTable
             }
         }
 
-        if (staged[countAt + RegularMartCount] !=
+        if (terminated && staged[countAt + martCount] !=
             LengthTerminator)
         {
             error =
@@ -459,7 +472,7 @@ public static class Gen7ExpandedMartTable
         }
 
         for (int mart = 0;
-             mart < RegularMartCount;
+             mart < martCount;
              mart++)
         {
             staged[countAt + mart] =
@@ -469,13 +482,13 @@ public static class Gen7ExpandedMartTable
 
         var edits =
             new CroRelocationPointerEdit[
-                RegularMartCount];
+                martCount];
 
         uint cursor =
             newDataStart;
 
         for (int mart = 0;
-             mart < RegularMartCount;
+             mart < martCount;
              mart++)
         {
             int relocationIndex =
@@ -560,10 +573,10 @@ public static class Gen7ExpandedMartTable
         }
 
         if (relocationReports.Count !=
-            RegularMartCount)
+            martCount)
         {
             error =
-                $"Expected {RegularMartCount} relocation edits, got {relocationReports.Count}.";
+                $"Expected {martCount} relocation edits, got {relocationReports.Count}.";
             return false;
         }
 
@@ -596,6 +609,7 @@ public static class Gen7ExpandedMartTable
     private static bool TryReadLengths(
         byte[] data,
         uint address,
+        int martCount,
         out int[] lengths)
     {
         lengths =
@@ -604,7 +618,7 @@ public static class Gen7ExpandedMartTable
         if (!RangeFits(
                 data.Length,
                 address,
-                RegularMartCount + 1))
+                martCount + (martCount == RegularMartCount ? 1 : 0)))
         {
             return false;
         }
@@ -613,10 +627,10 @@ public static class Gen7ExpandedMartTable
             checked((int)address);
 
         var candidate =
-            new int[RegularMartCount];
+            new int[martCount];
 
         for (int i = 0;
-             i < RegularMartCount;
+             i < martCount;
              i++)
         {
             int value =
@@ -632,7 +646,7 @@ public static class Gen7ExpandedMartTable
                 value;
         }
 
-        if (data[at + RegularMartCount] !=
+        if (martCount == RegularMartCount && data[at + martCount] !=
             LengthTerminator)
         {
             return false;
@@ -659,7 +673,7 @@ public static class Gen7ExpandedMartTable
 
         if ((dataStart & 1u) != 0 ||
             lengths is null ||
-            lengths.Count != RegularMartCount)
+            lengths.Count is not (RegularMartCount or SunMoonMartCount))
         {
             return false;
         }
@@ -705,7 +719,7 @@ public static class Gen7ExpandedMartTable
         }
 
         var relocations =
-            new int[RegularMartCount];
+            new int[lengths.Count];
 
         var expectedStarts =
             new HashSet<uint>();
@@ -714,7 +728,7 @@ public static class Gen7ExpandedMartTable
             dataStart;
 
         for (int mart = 0;
-             mart < RegularMartCount;
+             mart < lengths.Count;
              mart++)
         {
             expectedStarts.Add(
@@ -751,7 +765,7 @@ public static class Gen7ExpandedMartTable
                 z.TargetAddress < dataEnd);
 
         if (targetsInside !=
-            RegularMartCount)
+            lengths.Count)
         {
             return false;
         }
@@ -837,6 +851,7 @@ public static class Gen7ExpandedMartTable
 
     private static bool TryNormalizeInventories(
         IReadOnlyList<ushort[]> inventories,
+        int martCount,
         out ushort[][] normalized,
         out string error)
     {
@@ -854,18 +869,18 @@ public static class Gen7ExpandedMartTable
         }
 
         if (inventories.Count !=
-            RegularMartCount)
+            martCount)
         {
             error =
-                $"Expected {RegularMartCount} regular marts, got {inventories.Count}.";
+                $"Expected {martCount} regular marts, got {inventories.Count}.";
             return false;
         }
 
         var result =
-            new ushort[RegularMartCount][];
+            new ushort[martCount][];
 
         for (int mart = 0;
-             mart < RegularMartCount;
+             mart < martCount;
              mart++)
         {
             ushort[] inventory =
@@ -921,10 +936,10 @@ public static class Gen7ExpandedMartTable
         long totalSlots = 0;
 
         var lengths =
-            new int[RegularMartCount];
+            new int[inventories.Count];
 
         for (int mart = 0;
-             mart < RegularMartCount;
+             mart < inventories.Count;
              mart++)
         {
             int count =
@@ -954,7 +969,7 @@ public static class Gen7ExpandedMartTable
         int at = 0;
 
         for (int mart = 0;
-             mart < RegularMartCount;
+             mart < inventories.Count;
              mart++)
         {
             ushort[] inventory =

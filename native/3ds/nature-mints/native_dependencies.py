@@ -18,20 +18,31 @@ REFERENCES = ['D2E9B4D91D7B14BCEF0C34D869C1DA60EF85D98B1DF3C34CBC42E42F54CFBA27'
               'A6AA17B6F409264F6ED15D51735E9638D3F44896C0CEC0F05C39940B79FE30E7']
 
 def ranges(code, moon):
-    shift = 8 if moon else 0
-    roots = {0x4ae0e0+shift:'naturaleza', 0x32258c:'abrir acceso',
+    return walk(code, *ULTRA(8 if moon else 0))
+
+# Sun and Moon: the same functions located in their code.bin (identical ranges in both games).
+SUN_MOON = ({0x49206c:'naturaleza', 0x31a3b0:'abrir acceso', 0x491584:'bloque A', 0x31a338:'cerrar acceso',
+             0x492990:'leer IV', 0x31cba8:'escribir IV y recalcular estadisticas'}, 0x596204, 0x4957a0,
+            {0x340070,0x35f11c,0x35f12c,0x35f168,0x497648,0x497698},
+            [(0x5b9634,128,'permutacion de bloques PK7'),(0x5b96b4,125,'modificadores por naturaleza')])
+def ULTRA(shift):
+    return ({0x4ae0e0+shift:'naturaleza', 0x32258c:'abrir acceso',
              0x4ad588+shift:'bloque A', 0x322514:'cerrar acceso',
-             0x4aea1c+shift:'leer IV', 0x324d84:'escribir IV y recalcular estadisticas'}
+             0x4aea1c+shift:'leer IV', 0x324d84:'escribir IV y recalcular estadisticas'}, 0x5ba204, 0x4ba000,
+            {0x3487f8,0x3679dc,0x3679ec,0x367a28,0x4b36d4+shift,0x4b3724+shift},
+            [(0x5e6994,128,'permutacion de bloques PK7'),(0x5e6a14,125,'modificadores por naturaleza'),(0x6486a0,16,'interfaz del mensaje nativo')])
+
+def walk(code, roots, descriptor, text_end, expected, tables):
+    roots = dict(roots)
     # Dispatcher member-function descriptor: r6=[5BA1CC+38], r4=[...+3C].
     # r4==0 selects the direct callback, NOT an arbitrary vtable target.
-    descriptor = 0x5ba204
     word = lambda at: struct.unpack_from('<I', code, at-BASE)[0]
     if word(descriptor+4) != 0: raise ValueError('Unknown callback descriptor')
     roots[word(descriptor)] = 'callback del gestor nativo'
     md = Cs(CS_ARCH_ARM, CS_MODE_ARM); md.detail = True
     todo = list(roots); seen = set(); pools = set(); indirect = set()
     def decode(at):
-        if at % 4 or not BASE <= at < BASE+0x4ba000: raise ValueError(hex(at))
+        if at % 4 or not BASE <= at < BASE+text_end: raise ValueError(hex(at))
         return next(md.disasm(code[at-BASE:at-BASE+4], at))
     while todo:
         at = todo.pop()
@@ -67,7 +78,6 @@ def ranges(code, moon):
         if not terminal: todo.append(at+4)
     # Explicitly reviewed interfaces of the generic engine event manager.
     # Pin adapter bodies, the descriptor above and its resolved callback.
-    expected={0x3487f8,0x3679dc,0x3679ec,0x367a28,0x4b36d4+shift,0x4b3724+shift}
     if indirect != expected: raise ValueError('Review indirect ABI sites: '+str(sorted(indirect)))
     locations = seen | pools
     # Block selectors use index=(EC>>13)&31 and byte stride 4. Nature math
@@ -76,7 +86,7 @@ def ranges(code, moon):
     for at in sorted(locations):
         if intervals and intervals[-1][1]==at: intervals[-1][1]+=4
         else: intervals.append([at,at+4])
-    for start,size,name in [(0x5e6994,128,'permutacion de bloques PK7'),(0x5e6a14,125,'modificadores por naturaleza'),(descriptor,8,'descriptor del callback nativo'),(0x6486a0,16,'interfaz del mensaje nativo')]:
+    for start,size,name in tables+[(descriptor,8,'descriptor del callback nativo')]:
         intervals.append([start,start+size]);roots[start]=name
     intervals.sort()
     return intervals, roots

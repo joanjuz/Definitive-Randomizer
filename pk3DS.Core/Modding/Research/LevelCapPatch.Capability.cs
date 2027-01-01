@@ -18,8 +18,8 @@ public static partial class LevelCapPatch
         byte[] battleCro,
         byte[] codeBin)
     {
-        var battle = Classify(battleCro, "Battle.cro", "EXP en combate", BattleHook, BattleOriginal, 0, true, out LevelCapTable battleTable);
-        var candy = Classify(codeBin, "code.bin", "Caramelo Raro", CandyHook, CandyOriginal, 2, false, out LevelCapTable candyTable);
+        var battle = Classify(battleCro, "Battle.cro", "EXP en combate", BattleHookOf(battleCro), BattleOriginal, 0, true, out LevelCapTable battleTable);
+        var candy = Classify(codeBin, "code.bin", "Caramelo Raro", CandyHookOf(codeBin), CandyOriginal, 2, false, out LevelCapTable candyTable);
         PatchResourceReport[] resources = [battle, candy];
 
         PatchCapabilityReport Report(PatchCapabilityLevel level, string summary, IReadOnlyList<PatchChangedRange> changes = null, IReadOnlyList<string> resized = null) =>
@@ -35,7 +35,7 @@ public static partial class LevelCapPatch
         // Every site is the original or an installation of this patch (complete, earlier or damaged): the managed
         // installer decides, simulated on copies with the table that is (or would be) installed.
         bool own = resources.Any(r => r.State is PatchResourceState.PartialInstall or PatchResourceState.OwnInstallEarlierFormat);
-        LevelCapTable table = battleTable ?? candyTable ?? LevelCapTable.Default();
+        LevelCapTable table = battleTable ?? candyTable ?? (IsSunMoonBattle(battleCro) ? LevelCapTable.SunMoon() : LevelCapTable.Default());
         LevelCapInstallResult result;
         try { result = InstallManaged(battleCro, codeBin, table); }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or IndexOutOfRangeException or OverflowException or System.IO.InvalidDataException)

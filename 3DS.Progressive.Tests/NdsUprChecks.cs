@@ -194,6 +194,7 @@ internal static class NdsUprChecks
         {
             foreach(var (p,b) in r.Files)_files[p]=b;foreach(var (i,b) in r.Overlays)_overlays[i]=b;_arm9=r.Arm9??_arm9;_packed.UnionWith(r.RecompressOverlays);return r;
         }
+        internal bool Changed(NdsFileEntry f)=>_files.ContainsKey(f.Path)||(_overlays.Count>0&&(_g4?.IsOverlay(f.Id,_overlays.Keys)??_g5!.IsOverlay(f.Id,_overlays.Keys)));
         internal void Export(string path){var all=new Gen5RandomizerResult(_files,[],_overlays){Arm9=_arm9,RecompressOverlays=_packed};if(Gen4)_g4!.Export(path,all);else _g5!.Export(path,all);}
     }
 
@@ -208,21 +209,22 @@ internal static class NdsUprChecks
         }
         var current=game.Chart();game.Tweak(new(){TypeChart=NdsTypeChartMode.Inverse,InverseImmunities=true,Seed=4});check(Count(game.Chart(),0)==7&&Same(game.Chart(),current.With(NdsTypeChartMode.Inverse,4,true)),T("ChartInverse"));
         bool g4=game.Gen4,rotom=game.Kind is not null and not Gen4Kind.DiamondPearl;
-        var all=new NdsTweakOptions{ReusableTms=g4,ForgettableHms=g4,FasterBars=g4,LowerCaseNames=g4,RotomTypes=rotom,FastEggHatching=true,NoEvYields=true,BalancedPrices=true,CheapRareCandy=true,NoFreeLuckyEgg=!g4};
-        foreach(var other in new NdsTweakOptions[]{new(){DiggingBans="11"},new(){DiggingAdds="23"},new(){BadgeShop="2,4,5,6"},new(){SinglePurchase=true},new(){UnlimitedItems="50"},new(){EndlessRepel=true},new(){EndlessCandy=true},new(){PlayerLevelCaps="16,30,38,46,54,58,65,81,100"},new(){ShinyRolls=8},new(){RememberMoves=true},new(){RenameInMenu=true},new(){EndlessCure=true},new(){ExperiencePercent=200},new(){SwitchChanges=pk3DS.Core.BDSP.BdspChange.NoAffection}})
+        var all=new NdsTweakOptions{ReusableTms=g4,ForgettableHms=g4,FasterBars=true,LowerCaseNames=g4,RotomTypes=rotom,FastEggHatching=true,NoEvYields=true,BalancedPrices=true,CheapRareCandy=true,NoFreeLuckyEgg=!g4,TradeAnyPokemon=true};
+        foreach(var other in new NdsTweakOptions[]{new(){DiggingBans="11"},new(){DiggingAdds="23"},new(){UnlimitedItems="50"},new(){SwitchChanges=pk3DS.Core.BDSP.BdspChange.NoAffection}}.Concat(game.Gen4?[]:[new(){SeveralCandies=true}]))
             try{game.Tweak(other);check(false,T("SwitchOnlyTweaksAreRefused"));}catch(ArgumentException){}
         check(true,T("SwitchOnlyTweaksAreRefused"));
-        foreach(var other in new Gen5RandomizerOptions[]{new(1){Trainers=Gen5SpeciesMode.Random,TeamVariants=3},new(1){Trainers=Gen5SpeciesMode.Random,TeamStyles=true},new(1){Wild=Gen5SpeciesMode.Random,WildArea=NdsWildArea.Place}})
+        foreach(var other in new Gen5RandomizerOptions[]{new(1){Trainers=Gen5SpeciesMode.Random,TeamVariants=5},new(1){Trainers=Gen5SpeciesMode.Random,TeamStyles=true},new(1){Wild=Gen5SpeciesMode.Random,WildArea=NdsWildArea.Place}})
             try{game.Species(other);check(false,T("SwitchOnlyRandomizersAreRefused"));}catch(ArgumentException){}
         check(true,T("SwitchOnlyRandomizersAreRefused"));
         var made=game.Tweak(all);foreach(var c in made.Changes.Where(c=>c.Location.StartsWith("Ajustes",StringComparison.Ordinal)))Console.WriteLine($"  {c.Location}: {c.Field} {c.Before} → {c.After}");
+        int open=made.Changes.Single(c=>c.Location.EndsWith("con cualquier Pokémon",StringComparison.Ordinal)).After;check(open==(game.Kind is Gen4Kind.DiamondPearl or Gen4Kind.Platinum?4:g4?10:game.D5.Profile.Sequel?7:5),T("OpenTrades")+" "+open);
         var stats=game.Table("PokemonStats").Files;check(stats.Skip(1).Where(f=>f.Length>20).All(f=>f[g4?17:19]<=1&&(BinaryPrimitives.ReadUInt16LittleEndian(f.AsSpan(10))&0xFFF)==0),T("EggsAndEffort"));
         if(rotom)check(new[]{10,11,15,2,12}.Select((t,i)=>stats[503+i][7]==t&&stats[503+i][6]==13).All(x=>x),T("RotomForms")+" "+string.Join(" ",stats.Skip(494).Select(f=>f[6]+"/"+f[7])));
         if(g4)check(game.Source.SpeciesNames[25]=="Pikachu"&&game.Source.SpeciesNames[122] is "Mr. Mime"&&game.Source.SpeciesNames[83].EndsWith("d",StringComparison.Ordinal),T("Names")+" "+game.Source.SpeciesNames[83]);
         var shops=game.Read(NdsSection.Shops).GroupBy(c=>c.Entry).ToArray();check(shops.Count(s=>s.Any(c=>c.Value==50))>3,T("CandyInShops")+$" {shops.Count(s=>s.Any(c=>c.Value==50))} de {shops.Length}");
         int Price(int item)=>BinaryPrimitives.ReadUInt16LittleEndian(game.Table("ItemData").Files[NdsItemPrices.Record(game.Generation,game.Kind==Gen4Kind.DiamondPearl,item)])*(g4?1:10);
         check(Price(50)==10&&Price(4)==200&&Price(1)==3000&&Price(135)==10000&&Price(221)==5000,T("Prices"));
-        bool twice=false;try{game.Tweak(g4?new(){ReusableTms=true}:new(){NoFreeLuckyEgg=true});}catch(InvalidDataException){twice=true;}check(twice,T("OnlyOnce"));
+        foreach(var one in new NdsTweakOptions[]{g4?new(){ReusableTms=true}:new(){NoFreeLuckyEgg=true},new(){TradeAnyPokemon=true}}){bool twice=false;try{game.Tweak(one);}catch(InvalidDataException){twice=true;}check(twice,T("OnlyOnce"));}
         game.Export(target);using var exported=NdsRom.Open(target);var again=Game.Open(exported,false);check(Same(again.Chart(game),game.Chart())&&again.Read(NdsSection.Shops).Select(c=>c.Value).SequenceEqual(game.Read(NdsSection.Shops).Select(c=>c.Value))&&again.Table("ItemData").Write().AsSpan().SequenceEqual(game.Table("ItemData").Write()),T("ExportReadsBack"));
     }
     // The randomizer options, each on top of the last, as a player would stack them.

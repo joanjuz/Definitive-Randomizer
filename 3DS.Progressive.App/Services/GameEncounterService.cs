@@ -119,8 +119,10 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
                     ..(Config.Generation==7?new[]{Field("FormBST","BST progresivo también en la forma",0,0,1)}:[]),
                     Field("NoEarly","No usar evoluciones antes de su nivel",0,0,1),
                     // In Gen7 each file is already a whole place.
-                    Field("WildArea","Reemplazo de cada especie",0,0,Config.Generation==7?1:2,
-                        [new(0,"Distinto en cada casilla"),new(1,"El mismo en todo el mapa"),..Config.Generation==7?Array.Empty<MoveChoice>():[new(2,"El mismo en todos los mapas con el mismo nombre")]]),
+                    Field("WildArea","Reemplazo de cada especie",0,0,3,
+                        [new(0,"Distinto en cada casilla"),new(1,"El mismo en todo el mapa"),..Config.Generation==7?Array.Empty<MoveChoice>():[new(2,"El mismo en todos los mapas con el mismo nombre")],new(3,"El mismo en todo el juego")]),
+                    Field("CatchEmAll","Que aparezcan todas las especies permitidas",0,0,1),
+                    Field("WildThemes","Un tipo por zona",0,0,1),
                     ..(Config.Generation==6?new[]{Field("SplitMethods","Al repartir por mapa, separar tierra, surf y pesca",0,0,1)}:[]),
                     Field("SkipInaccessible","No randomizar tablas inaccesibles (Gen7)",0,0,1),
                     Field("PreservePlaceholders","Proteger tablas internas de Pikipek",0,0,1),
@@ -277,7 +279,9 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
         return inputs.Credit(captured);
     }
     /// <summary>Options added after the first recipes: without them an operation is the earlier one, and they are recorded only when used.</summary>
-    internal static readonly string[] Later=["FormBST","NoEarly","WildArea","SplitMethods"];
+    internal static readonly string[] Later=["FormBST","NoEarly","WildArea","SplitMethods","CatchEmAll","WildThemes"];
+    private HashSet<int> _missing=[];
+    private Dictionary<string,int> _themes=[];
     private Random? _draw;
     private Dictionary<(string Place,int Original),(int Species,int Form)> _areaChoices=[];
     private Dictionary<string,HashSet<int>> _areaUsed=[];
@@ -307,6 +311,8 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
         }
         if(options["SimilarBST"]==1&&options["Progressive"]==1)
             throw new ArgumentException("Elige solo un modo BST: similar o progresivo.");
+        if(Config.Generation==7&&options.GetValueOrDefault("WildArea")==2)
+            throw new ArgumentException("El reparto por nombre de mapa es de X/Y y Rubí Omega/Zafiro Alfa.");
         if(!Enumerable.Range(1,Config.Limits.Expanded?9:Config.Generation).Any(i=>options.GetValueOrDefault($"G{i}")==1))
             throw new ArgumentException("Selecciona al menos una generación.");
         var picker=new SpeciesRandomizer(Config)
@@ -355,7 +361,7 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
         // One generator serves the whole operation: another one is another operation.
         if(!ReferenceEquals(random,_draw))
         {
-            (_draw,_areaChoices,_areaUsed,_stages)=(random,[],[],null);
+            (_draw,_areaChoices,_areaUsed,_stages)=(random,[],[],null);(_missing,_themes)=([],[]);
             // Species at their level draw nothing: the line of the chosen one is walked back.
             if(options.GetValueOrDefault("NoEarly")==1)_stages=EvolutionStages3ds.Read(Config,0);
         }
@@ -373,7 +379,7 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
                 isSos?ShouldRandomizeWildGroup(group,slotMode,options["SOS"]==1,options["Weather"]==1):
                 slotMode is not 2);
             if(!allow||options["Species"]!=1||values[key]<=0)continue;
-            string place=area==0?"":(area==1?$"m{_locations[id].Map}":"p"+_locations[id].Place)+(options.GetValueOrDefault("SplitMethods")==1&&Config.Generation==6?"/"+Medium(key):"");
+            string place=area==0?"":area==3?"all":(area==1?$"m{_locations[id].Map}":"p"+_locations[id].Place)+(options.GetValueOrDefault("SplitMethods")==1&&Config.Generation==6?"/"+Medium(key):"");
             int highest=Math.Max(1,Config.Generation==7?values["Max"]:values.GetValueOrDefault(key[..^7]+"Max"));
             // The first slot of the area decides for that species, also with the strength by level.
             if(area!=0&&_areaChoices.TryGetValue((place,values[key]),out var known))
@@ -401,6 +407,31 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
                     throw new InvalidDataException($"No hay reemplazos dentro de la tolerancia BST del slot {key}. " +
                         "Aumenta la tolerancia o habilita el fallback BST.");
             }
+            // One type for each table, map or place; not when a species has the same replacement in the whole game.
+            if(options.GetValueOrDefault("WildThemes")==1&&area!=3)
+            {
+                string zone=area==0?$"t{id}":place;
+                if(!_themes.TryGetValue(zone,out int theme))
+                {
+                    int[] types=allowed.SelectMany(s=>Config.Personal[s].Types).Distinct().Order().ToArray();
+                    _themes[zone]=theme=types[random.Next(types.Length)];
+                }
+                // Without that type at this strength the slot keeps the others.
+                int[] themed=slotPool.Where(s=>Config.Personal[s].Types.Contains(theme)).ToArray();
+                if(themed.Length>0)slotPool=themed;
+            }
+            if(options.GetValueOrDefault("CatchEmAll")==1)
+            {
+                if(_missing.Count==0)_missing=[..allowed];
+                // While species are missing they come first; when none has this strength or type, the closest in strength.
+                int[] left=slotPool.Where(_missing.Contains).ToArray();
+                if(left.Length==0)
+                {
+                    double middle=slotPool.Average(s=>Config.Personal[s].BST),closest=_missing.Min(s=>Math.Abs(Config.Personal[s].BST-middle));
+                    left=allowed.Where(s=>_missing.Contains(s)&&Math.Abs(Config.Personal[s].BST-middle)<=closest).ToArray();
+                }
+                slotPool=left;
+            }
             if(options["UniquePerTable"]==1)
             {
                 HashSet<int>? used;
@@ -411,6 +442,7 @@ public sealed partial class GameEncounterService : ArchiveProjectEditor, IOption
             }
             int chosen=WildSpeciesSelection.ChooseReplacement(slotPool,values[key],random);
             if(options["UniquePerTable"]==1)(area!=0?_areaUsed[place]:usedByRow[group]).Add(chosen);
+            _missing.Remove(chosen);
             int original=values[key],form=Config.Generation==7
                 ?PickWildForm(chosen,random,options["MegaForms"]==1,
                     options["AlolanForms"]==1,formFits):0;

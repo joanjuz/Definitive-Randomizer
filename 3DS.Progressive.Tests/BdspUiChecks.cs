@@ -21,8 +21,8 @@ using TextBox=System.Windows.Controls.TextBox;
 /// <summary>Workspace of Brilliant Diamond and Shining Pearl, rendered off-screen.</summary>
 internal static class BdspUiChecks
 {
-    private static readonly string[] BdspMechanicsKeys=["Experience","Battle","Catching","Endless","Held","Center","Digging","Underground","Legends","Wild","Menu","Info","Breeding","Graphics"];
-    private static readonly string[] Routes=["Home","Pokemon","Moves","Learnsets","Evolutions","MoveLists","Machines","EggMoves","Trainers","Encounters","Statics","Starters","Trades","FieldItems","Shops","Items","Pickup","Mechanics","Profiles","Template","History"];
+    private static readonly string[] BdspMechanicsKeys=["Experience","Battle","Text","Catching","Endless","Held","Center","Digging","Underground","Legends","Wild","Menu","Info","Breeding","Graphics"];
+    private static readonly string[] Routes=["Home","Pokemon","Moves","Learnsets","Evolutions","MoveLists","Machines","EggMoves","Trainers","Encounters","Statics","Starters","Trades","FieldItems","Maps","Shops","Items","Pickup","Facilities","Texts","Guided","Mechanics","Templates","Profiles","Template","History"];
     internal static void Run(Action<bool,string> check)
     {
         var view=new BdspWorkspaceView(new Window(),null);

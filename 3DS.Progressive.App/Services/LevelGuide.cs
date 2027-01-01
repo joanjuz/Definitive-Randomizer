@@ -291,7 +291,11 @@ internal static class LevelGuide
                     var state=Gen6XYPlayerCapsPatch.Inspect(code,File.ReadAllBytes(cro),exheader,out int[]? caps);
                     return XyCaps(state,caps);
                 }
-                case "USUM":
+                case "ORAS":
+                {
+                    var read=new GameXYPlayerCapsService(project).Inspect();return XyCaps(read.State,read.Caps,true);
+                }
+                case "SM" or "USUM":
                 {
                     var streams=new List<FileStream>();
                     try
@@ -312,13 +316,14 @@ internal static class LevelGuide
     private const string NoCaps="No hay topes de nivel del jugador instalados en este proyecto.";
 
     /// <summary>X/Y: the caps table read by the patch's own inspector (one cap per badge count).</summary>
-    internal static LevelGuideCaps XyCaps(Gen6XYPlayerCapsPatch.State state,int[]? caps)
+    internal static LevelGuideCaps XyCaps(Gen6XYPlayerCapsPatch.State state,int[]? caps,bool oras=false)
     {
+        var points=GameXYPlayerCapsService.PointsOf(oras);
         if(state==Gen6XYPlayerCapsPatch.State.Partial)return new(false,["Player Level Caps está instalado a medias: los topes no se pueden leer. Deshazlo desde el historial."]);
         if(state==Gen6XYPlayerCapsPatch.State.Original||caps is null)return new(false,[NoCaps]);
-        var lines=new List<string>{"Instalado (X/Y). El tope depende de las medallas y se aplica a la experiencia y al Caramelo Raro."};
-        for(int i=0;i<caps.Length&&i<GameXYPlayerCapsService.Milestones.Length;i++)
-            lines.Add($"  {(i<8?$"{i} medalla{(i==1?"":"s")}":i==8?"8 medallas":"Alto Mando vencido"),-20} · hasta {GameXYPlayerCapsService.Milestones[i].Label,-11} · tope Nv. {caps[i]}");
+        var lines=new List<string>{"Instalado ("+(oras?"OR/AS":"X/Y")+"). El tope depende de las medallas y se aplica a la experiencia y al Caramelo Raro."};
+        for(int i=0;i<caps.Length&&i<points.Length;i++)
+            lines.Add($"  {(i<8?$"{i} medalla{(i==1?"":"s")}":i==8?"8 medallas":"Alto Mando vencido"),-20} · hasta {points[i].Label,-11} · tope Nv. {caps[i]}");
         return new(true,lines);
     }
 

@@ -295,6 +295,8 @@ public sealed class Gen4Data
                 known[Profile.BattleOverlay] = Profile.BattleOverlayCrc32;
             if (Profile.SummaryOverlay >= 0)
                 known[Profile.SummaryOverlay] = Profile.SummaryOverlayCrc32;
+            foreach (var (id, crc) in Gen4Code.OverlaysOf(Profile.GameCode))
+                known[id] = crc;
             return known;
         }
     }
@@ -317,13 +319,16 @@ public sealed class Gen4Data
         return overlay;
     }
 
+    /// <summary>Whether this file of the ROM is one of these overlays.</summary>
+    internal bool IsOverlay(int file, IEnumerable<int> overlays) => _rom.Overlays.Any(o => o.FileId == file && overlays.Contains(o.Id));
     /// <summary>Overlay as it is in the ROM, before any draft change (code patches are located in it).</summary>
     internal byte[] OriginalOverlay(int id) => (_base ?? this).ReadOverlay(id);
 
     /// <summary>A plain file of the profile (not a NARC) with the draft's changes, checked against its CRC32 when original tables are required.</summary>
     public byte[] ReadRawFile(string path)
     {
-        if (path != Profile.TutorCompatFile)
+        bool compat = path == Profile.TutorCompatFile;
+        if (!compat && !NdsFacility.Of(Profile.GameCode).Any(x => path == x.Trainers || path == x.Pokemon))
             throw new InvalidOperationException("El perfil no usa el archivo " + path + ".");
         if (_draftFiles is not null && _draftFiles.TryGetValue(path, out byte[]? draft))
             return (byte[])draft.Clone();
@@ -331,7 +336,7 @@ public sealed class Gen4Data
             return _base.ReadRawFile(path);
         byte[] bytes = _rom.ReadFile(path);
         uint actual = Gen5Data.Crc32(bytes);
-        if (_requireOriginalTables && actual != Profile.TutorCompatFileCrc32)
+        if (compat && _requireOriginalTables && actual != Profile.TutorCompatFileCrc32)
             throw new InvalidDataException($"{path} no coincide con el perfil de {Profile.GameCode}: CRC32 {actual:X8}, se esperaba {Profile.TutorCompatFileCrc32:X8}.");
         return bytes;
     }
@@ -578,6 +583,9 @@ public sealed class Gen4Data
     /// <summary>Bytes per team member: 6, plus the held item and custom moves when flagged, plus 2 in Platinum and HeartGold.</summary>
     public int TeamEntrySize(int flags) => 6 + ((flags & 2) != 0 ? 2 : 0) + ((flags & 1) != 0 ? 8 : 0) + (Profile.Kind == Gen4Kind.DiamondPearl ? 0 : 2);
 
+    /// <summary>Whether some trainer has more teams than the one of the game (see <see cref="Gen4Teams"/>).</summary>
+    internal bool HasExtraTeams => _base is not null && Narc(Gen4Profile.TrainerData).Files.Count > _base.Narc(Gen4Profile.TrainerData).Files.Count;
+
     public IReadOnlyList<Gen5Trainer> Trainers()
     {
         var headers = Narc(Gen4Profile.TrainerData).Files;
@@ -587,6 +595,7 @@ public sealed class Gen4Data
         var names = Text(Profile.TrainerNamesText);
         var classes = Text(Profile.TrainerClassesText);
         var trainers = new List<Gen5Trainer>();
+        var extra = (HasExtraTeams ? Gen4Code.TeamsOf(Arm9()) : []).SelectMany(r => Enumerable.Range(0, r.Count).Select(n => (Id: r.First + n, r.Trainer, Number: n + 2))).ToDictionary(r => r.Id);
         // Entry 0 is a placeholder; name line N belongs to trainer N.
         for (int id = 1; id < headers.Count; id++)
         {
@@ -610,8 +619,8 @@ public sealed class Gen4Data
                 pokemon.Add(new Gen5TrainerPokemon(value & 0x3FF, value >> 10, BinaryPrimitives.ReadUInt16LittleEndian(team.AsSpan(at + 2)),
                     team[at], team[at + 1] >> 4, team[at + 1] & 0xF, item, moveIds));
             }
-            trainers.Add(new Gen5Trainer(id, flags, header[1], header[16], id < names.Count ? names[id] : "",
-                header[1] < classes.Count ? classes[header[1]] : "", pokemon));
+            trainers.Add(new Gen5Trainer(id, flags, header[1], header[16], (extra.TryGetValue(id, out var row) ? row.Trainer : id) is var named && named < names.Count ? names[named] : "",
+                header[1] < classes.Count ? classes[header[1]] : "", pokemon) { OwnerId = row.Trainer, TeamNumber = Math.Max(1, row.Number) });
         }
         return trainers;
     }

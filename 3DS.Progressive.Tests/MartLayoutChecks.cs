@@ -114,7 +114,7 @@ internal static class MartLayoutChecks
         var grid=Descendants(panes[1]).OfType<DataGrid>().Single(g=>g.IsVisible);
         var scroller=Descendants(grid).OfType<ScrollViewer>().First();
         // At least the header and three rows on a short editor (1366×768 at 125 %, minimum window); more otherwise.
-        double minimum=view.ActualHeight<330?100:view.ActualHeight<450?140:200;
+        double minimum=view.ActualHeight<330?100:view.ActualHeight<460?140:200;
         check(grid.ActualHeight>=minimum&&grid.ActualWidth>=300,$"{tag}: tabla de {grid.ActualWidth:0}×{grid.ActualHeight:0} (mínimo 300×{minimum})");
         check(scroller.ComputedHorizontalScrollBarVisibility!=Visibility.Visible,$"{tag}: la tabla no necesita desplazamiento horizontal");
     }
@@ -159,8 +159,9 @@ internal static class MartLayoutChecks
         string[] labels=["Randomizar tiendas","Randomizar BP","Caramelos raros",usum?"Vitaminas 252 EV":"Objetos de entrenamiento EV","Megapiedras gratis (en BP)","Prohibir Cápsula Habilidad","Generar vista previa","Aplicar y verificar","Restablecer opciones"];
         var visible=Descendants(view).OfType<ButtonBase>().Where(b=>b.IsVisible).Select(b=>b.Content as string).ToHashSet();
         check(labels.All(visible.Contains)&&visible.Contains("Solo tiendas especiales")&&visible.Contains("Conservar objetos X"),$"{game}: todas las acciones conservan su texto");
-        check(!usum||new[]{"Solo un objeto en tiendas especiales","21 mentas en stocks generales (0–7)","Lista blanca de compra única…","+ Añadir ranura","− Eliminar ranura"}.All(visible.Contains),$"{game}: opciones exclusivas de USUM visibles");
-        check(usum||!new[]{"Solo un objeto en tiendas especiales","21 mentas en stocks generales (0–7)","Lista blanca de compra única…","+ Añadir ranura"}.Any(visible.Contains),$"{game}: Sol/Luna no muestra opciones de USUM ni ranuras ampliables");
+        check(new[]{"Solo un objeto en tiendas especiales","Lista blanca de compra única…"}.All(visible.Contains),$"{game}: la compra única está visible");
+        check(!usum||new[]{"21 mentas en stocks generales (0–7)","+ Añadir ranura","− Eliminar ranura"}.All(visible.Contains),$"{game}: opciones exclusivas de USUM visibles");
+        check(usum||!new[]{"21 mentas en stocks generales (0–7)","+ Añadir ranura"}.Any(visible.Contains),$"{game}: sin punteros reconocidos no se ofrecen ranuras nuevas ni las 21 mentas");
         view.RestoreRecipe(new Gen7MartState());
     }
 

@@ -16,7 +16,7 @@ internal static class Profile3dsExecutors
 {
     internal static readonly string[] Types=["moves.randomize","moves.metronome","personal.randomize","personal.modify","personal.ban-traps",
         "evolutions.customize","evolutions.randomize","evolutions.every-level","evolutions.remove-trade","egg-moves.randomize",
-        "level-up-moves.randomize","level-up-moves.metronome","trainers.randomize","encounters.randomize"];
+        "level-up-moves.randomize","level-up-moves.metronome","level-up-moves.pre-evolutions","trainers.randomize","encounters.randomize"];
     internal static string[] Every=>[..Types,..Profile3dsAnalysis.Types,..Profile3dsSecondary.Types,..Profile3dsManual.Types,..Profile3dsTemplates.Types,..Profile3dsMaps.Types,..Profile3dsNative.Types,..Profile3dsGameplay.Types,..Profile3dsAddons.Types];
     internal static ProfileOperationExecutor[] All()=>[..Main(),..Profile3dsAnalysis.All(),..Profile3dsSecondary.All(),..Profile3dsManual.All(),..Profile3dsTemplates.All(),..Profile3dsMaps.All(),..Profile3dsNative.All(),..Profile3dsGameplay.All(),..Profile3dsAddons.All()];
     private static ProfileOperationExecutor[] Main()=>[new ProfileMovesExecutor(),new ProfilePersonalExecutor(),new ProfileEvolutionsExecutor(),
@@ -249,7 +249,7 @@ internal sealed class ProfileMovesExecutor:Profile3dsExecutor
     {
         var c=new ProfileConfigCheck(op.Config).Scope();
         return op.Type=="moves.metronome"?c.Literal("Action",nameof(BatchAction.Metronome)).Problem():
-            c.Literal("Action",nameof(BatchAction.MoveRandomize)).Flag("MoveTypes").Flag("MoveCategories").Number("TypeCount",1,ushort.MaxValue).Problem();
+            c.Literal("Action",nameof(BatchAction.MoveRandomize)).Flag("MoveTypes").Flag("MoveCategories").Flag("MovePower",true).Flag("MoveAccuracy",true).Flag("MovePp",true).Number("TypeCount",1,ushort.MaxValue).Problem();
     }
     protected override string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)=>
         op.Type=="moves.randomize"&&op.Config["TypeCount"]!.GetValue<int>()!=session.Types.Count?
@@ -258,7 +258,8 @@ internal sealed class ProfileMovesExecutor:Profile3dsExecutor
     {
         var config=context.Operation.Config;bool metronome=context.Operation.Type=="moves.metronome";
         var moves=new GameMoveService(staged);
-        var settings=metronome?new BatchSettings():new BatchSettings{MoveTypes=config["MoveTypes"]!.GetValue<bool>(),MoveCategories=config["MoveCategories"]!.GetValue<bool>()};
+        var settings=metronome?new BatchSettings():new BatchSettings{MoveTypes=config["MoveTypes"]!.GetValue<bool>(),MoveCategories=config["MoveCategories"]!.GetValue<bool>(),MovePower=On("MovePower"),MoveAccuracy=On("MoveAccuracy"),MovePp=On("MovePp")};
+        bool On(string key)=>config[key]?.GetValue<bool>()==true;
         using var isolated=Isolate(context);
         var preview=moves.PreviewMoves(metronome?BatchAction.Metronome:BatchAction.MoveRandomize,settings,Scope(config,moves.Entries.Select(e=>e.Id)),metronome?null:Rng(context));
         var game=staged.GameConfiguration;string path=Path.Combine(game.RomFS,game.GetGARCFileName("move"));
@@ -281,6 +282,7 @@ internal sealed class ProfilePersonalExecutor:Profile3dsExecutor
         if(op.Type=="personal.randomize")
         {
             foreach(string flag in RandomFlags)c.Flag(flag);
+            if(op.Config["FollowEvolutions"] is not null)c.Flag("FollowEvolutions");
             return c.Flags("StatSlots",6).Percent("Deviation").Percent("SingleTypeChance").Percent("SameEggChance").Problem();
         }
         foreach(string flag in ModifyFlags)c.Flag(flag);
@@ -328,6 +330,8 @@ internal sealed class ProfileEvolutionsExecutor:Profile3dsExecutor
         int operation=Operation(op.Type);o.Number("Operation",operation,operation);
         if(operation==0)o.Number("Species",0,1).Number("BST",0,100).Number("Trade",0,1).Number("TradeLevel",1,100);
         else if(operation!=3)foreach(string filter in new[]{"OriginalBST","Experience","Type","Legends","Events"})o.Number(filter,0,1);
+        if(operation is 0 or 1)foreach(string key in GameEvolutionService.LimitKeys)o.Number(key,1,1,optional:true);
+        if(operation!=2)foreach(string key in GameEvolutionService.EasierKeys)o.Number(key,1,key=="EvoTime"?1:100,optional:true);
     }).Problem();
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
@@ -361,11 +365,15 @@ internal sealed class ProfileEggMovesExecutor:Profile3dsExecutor
 
 internal sealed class ProfileLevelUpExecutor:Profile3dsExecutor
 {
-    internal override IReadOnlyCollection<string> Types=>["level-up-moves.randomize","level-up-moves.metronome"];
+    internal override IReadOnlyCollection<string> Types=>["level-up-moves.randomize","level-up-moves.metronome",GameLevelUpService.PreEvolutionsType];
     protected override IReadOnlyList<string> Writes=>["levelup"];
+    // The reminder has to read those rows.
+    protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>
+        [..base.Files(op,session),..op.Type==GameLevelUpService.PreEvolutionsType?[GameCodeTweaksService.CodePath(session)]:Array.Empty<string>()];
     protected override string? Validate(ProfileV2Operation op)
     {
         var c=new ProfileConfigCheck(op.Config).Literal("Scope","All");
+        if(op.Type==GameLevelUpService.PreEvolutionsType)return c.Flag("KeepLevels",optional:true).Problem();
         if(op.Type=="level-up-moves.metronome")return c.Problem();
         return c.Ids("Exclusions").Object("Settings",s=>
         {
@@ -382,7 +390,8 @@ internal sealed class ProfileLevelUpExecutor:Profile3dsExecutor
         var service=new GameLevelUpService(staged);var config=context.Operation.Config;
         using var isolated=Isolate(context);
         LevelUpBatchPreview preview;
-        if(context.Operation.Type=="level-up-moves.metronome")
+        if(context.Operation.Type==GameLevelUpService.PreEvolutionsType)preview=service.PreparePreEvolutions(config["KeepLevels"]?.GetValue<bool>()==true);
+        else if(context.Operation.Type=="level-up-moves.metronome")
             // Metronome reads no option: any valid set only satisfies the shared entry point.
             preview=service.PrepareRandomization(new(false,false,0,false,1,false,false,1,false),metronome:true);
         else
@@ -395,7 +404,7 @@ internal sealed class ProfileLevelUpExecutor:Profile3dsExecutor
             preview=service.PrepareSeededRandomization(settings,Rng(context));
         }
         var game=staged.GameConfiguration;
-        return Result(context,preview.Capture,[(Path.Combine(game.RomFS,game.GetGARCFileName("levelup")),preview.Output)]);
+        return Result(context,preview.Capture,[(Path.Combine(game.RomFS,game.GetGARCFileName("levelup")),preview.Output),..preview.Program.Select(f=>(f.Path,f.Proposed()))]);
     }
 }
 
@@ -430,6 +439,9 @@ internal sealed class ProfileTrainersExecutor:Profile3dsExecutor
     }
     internal override IReadOnlyCollection<string> Types=>["trainers.randomize"];
     protected override IReadOnlyList<string> Writes=>["trdata","trpoke"];
+    protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>base.Files(op,session)
+        .Concat(op.Config["Controls"]?[ProgressiveLegacy.TrainerLogicHost.ShuffleNamesKey] is {} names&&names.GetValue<int>()==1?GameTrainerService.NameBanks(session.GameConfiguration).Select(r=>Path.GetFullPath(Path.Combine(session.GameConfiguration.RomFS,r.Reference))):[])
+        .Concat(op.Config["Controls"]?[GameTrainerService.TeamsKey] is {} teams&&teams.GetValue<int>()>1?[Path.GetFullPath(GameCodeTweaksService.CodePath(session))]:[]);
     /// <summary>The installed table the Gen6 engine would read now, against the recorded one (evidence, P1.4-E R03).</summary>
     internal override bool? External(ProfileV2Operation op,HistoryReference input)=>
         ProgressiveLegacy.TrainerLogicHost.InstalledTableSha256(input.Ref[9..]) is {} now?string.Equals(now,input.Sha256,StringComparison.OrdinalIgnoreCase):null;
@@ -440,7 +452,7 @@ internal sealed class ProfileTrainersExecutor:Profile3dsExecutor
         session.Generation!=6||(op.Inputs??[]).Any(i=>i.Ref.StartsWith("external:trainer_",StringComparison.Ordinal));
     /// <summary>Controls a run recorded before Progressive Move Power existed does not have: the restored template decides them.</summary>
     internal static readonly string[] NewGenerations=["CHK_G8","CHK_G9"];
-    internal static readonly string[] HistoricalControls=[ProgressiveLegacy.TrainerLogicHost.MovePowerKey,ProgressiveLegacy.TrainerLogicHost.MovePowerGuaranteeKey,..ProgressiveLegacy.TrainerLogicHost.StageKeys,..NewGenerations];
+    internal static readonly string[] HistoricalControls=[ProgressiveLegacy.TrainerLogicHost.MovePowerKey,ProgressiveLegacy.TrainerLogicHost.MovePowerGuaranteeKey,..ProgressiveLegacy.TrainerLogicHost.StageKeys,..ProgressiveLegacy.TrainerLogicHost.TeamKeys,ProgressiveLegacy.TrainerLogicHost.OneTypeKey,GameTrainerService.TeamsKey,..NewGenerations];
     private static readonly System.Text.RegularExpressions.Regex RuleKey=new(@"^Rule\.([1-9][0-9]{0,5})\.[A-Za-z]+$");
     protected override string? Validate(ProfileV2Operation op)=>
         new ProfileConfigCheck(op.Config).Scope().Integers("Controls").Sha("TemplateSha256",op.Embedded).Problem()??

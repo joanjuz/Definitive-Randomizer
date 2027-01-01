@@ -54,7 +54,7 @@ Opciones que faltaban de Universal Pokémon Randomizer (ZX y FVX), para Gen4 y G
 - **Objetos**: del suelo y de tiendas barajados, aleatorios o repartidos, con exclusiones y objetos de evolución o de combate asegurados.
 - **Estáticos e intercambios**: niveles en %, BST máximo, objetos e IV.
 
-No están en DS, porque exigen código nuevo en el juego: intercambios que aceptan cualquier Pokémon, objetos persistentes y límites de nivel o de experiencia del jugador. En Gen5, texto rápido y MO olvidables modificarían el ARM9 protegido.
+(Desde 2026-12-31 estas mecánicas existen: [MECANICAS_POR_JUEGO.md](MECANICAS_POR_JUEGO.md).) Entonces no estaban en DS, porque exigen código nuevo en el juego: intercambios que aceptan cualquier Pokémon, objetos persistentes y límites de nivel o de experiencia del jugador. En Gen5, texto rápido y MO olvidables modificarían el ARM9 protegido.
 
 Comprobación: `--nds-upr-only` (sintética) y `--nds-upr-probe` (ROM limpias, solo lectura).
 

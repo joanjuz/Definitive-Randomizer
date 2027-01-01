@@ -8,7 +8,7 @@ using System.Linq;
 namespace pk3DS.Core.NDS;
 
 /// <summary>Editable sections of a DS game, in the order the workspace shows them.</summary>
-public enum NdsSection { Starters, Trainers, Encounters, FieldItems, Shops, Pokemon, Moves, Learnsets, Evolutions, Machines, Statics, Trades, EggMoves, Tutors, MoveLists, Items, Pickup }
+public enum NdsSection { Starters, Trainers, Encounters, FieldItems, Shops, Pokemon, Moves, Learnsets, Evolutions, Machines, Statics, Trades, EggMoves, Tutors, MoveLists, Items, Pickup, Facilities, Maps }
 
 /// <summary>What a cell's value names, so the editor can offer a list instead of a number.</summary>
 public enum NdsValueKind { Number, Species, Item, Move, Type, Ability, Option, Flag }
@@ -39,6 +39,8 @@ public static partial class NdsCells
     {
         /// <summary>Other positions of the same NARC that hold the same value and change with it (static encounters' script copies).</summary>
         public IReadOnlyList<(int File, int Offset)> Copies { get; init; } = [];
+        /// <summary>The game keeps the value divided by this.</summary>
+        public int Scale { get; init; } = 1;
         /// <summary>Byte apart with the high part of a one-byte value (a romhack's abilities), or -1.</summary>
         public int HighOffset { get; init; } = -1;
         /// <summary>First of the three high bytes of the species, whose mark says whether the game reads them.</summary>
@@ -69,7 +71,12 @@ public static partial class NdsCells
         if (section == NdsSection.Starters)
             return Gen5Randomizer.Generate(data, new Gen5RandomizerOptions(0) { Starters = Gen5StarterMode.Custom, CustomStarters = StarterValues(data.Starters(), edits, data.Species.Max) });
         var overlays = new Dictionary<int, byte[]>();
-        var result = Apply(Locate(data, section), edits, data.CopyNarc, data.PathOf, id => overlays.TryGetValue(id, out var o) ? o : overlays[id] = data.ReadOverlay(id), null, null);
+        var places = Locate(data, section);
+        if (section == NdsSection.Items)
+            CheckItemPrices(places, edits, () => Read(data, NdsSection.Shops));
+        if (section == NdsSection.Facilities)
+            CheckFacilities(places, edits);
+        var result = Apply(places, edits, data.CopyNarc, data.PathOf, id => overlays.TryGetValue(id, out var o) ? o : overlays[id] = data.ReadOverlay(id), null, data.ReadRawFile);
         // Overlays stored compressed are compressed again (the shop and field overlays do not fit uncompressed).
         return new Gen5RandomizerResult(result.Files, result.Changes, overlays) { RecompressOverlays = overlays.Keys.ToHashSet() };
     }
@@ -89,6 +96,10 @@ public static partial class NdsCells
         byte[]? arm9 = null;
         var overlays = new Dictionary<int, byte[]>();
         var locations = Locate(data, section);
+        if (section == NdsSection.Items)
+            CheckItemPrices(locations, edits, () => Read(data, NdsSection.Shops));
+        if (section == NdsSection.Facilities)
+            CheckFacilities(locations, edits);
         var result = Apply(locations, edits, data.CopyNarc, data.PathOf, id => overlays.TryGetValue(id, out var o) ? o : overlays[id] = data.ReadOverlay(id), () => arm9 ??= data.Arm9(), data.ReadRawFile);
         var files = new Dictionary<string, byte[]>(result.Files);
         var changes = result.Changes.ToList();
@@ -128,6 +139,8 @@ public static partial class NdsCells
                 throw new ArgumentException($"{cell.EntryName} · {cell.Field}: debe estar entre {cell.Min} y {cell.Max}.");
             if (value == cell.Value)
                 continue;
+            if (value % at.Scale != 0)
+                throw new ArgumentException($"{cell.EntryName} · {cell.Field}: debe ser múltiplo de {at.Scale}.");
             byte[] target = at.Target switch
             {
                 Target.File => (narcs.TryGetValue(at.NarcKey, out var n) ? n : narcs[at.NarcKey] = copy(at.NarcKey)).Files[at.File],
@@ -141,7 +154,7 @@ public static partial class NdsCells
                 Write(target, at.Offset, at.Width, (ReadValue(target, at.Offset, at.Width) & ~mask) | ((value << at.Shift) & mask));
             }
             else
-                Write(target, at.Offset, at.Width, value);
+                Write(target, at.Offset, at.Width, value / at.Scale);
             if (at.HighOffset >= 0)
             {
                 if (!NdsDataSource.HasAbilityMark(target, at.HighStart))
@@ -256,12 +269,13 @@ public static partial class NdsCells
                 if (data.Unavailable.ContainsKey(Gen5Feature.Shops))
                     break;
                 var shops = data.Shops();
+                byte[] shopCode = data.Profile.ShopOverlay >= 0 ? data.ShopOverlay() : [];
                 for (int shop = 0; shop < shops.Count; shop++)
                     for (int i = 0; i < shops[shop].Count; i++)
                     {
                         var cell = new NdsCell(shop, "Tienda " + shop + (data.Profile.FixedShops.Contains(shop) ? " · fija" : ""), "Productos", "Producto " + (i + 1), "Item" + i, shops[shop][i], 0, items, NdsValueKind.Item);
                         list.Add(data.Profile.ShopOverlay >= 0
-                            ? new Location(cell, Target.Overlay, "", -1, data.Profile.ShopOverlay, data.Profile.ShopItemOffsets[shop] + i * 2, 2)
+                            ? new Location(cell, Target.Overlay, "", -1, data.Profile.ShopOverlay, data.ShopPlace(shopCode, shop).Offset + i * 2, 2)
                             : new Location(cell, Target.File, Gen5Profile.ShopItems, shop, -1, i * 2, 2));
                     }
                 break;
@@ -286,7 +300,7 @@ public static partial class NdsCells
                 int moves = MaxId(data.Text(data.Profile.MoveNamesText));
                 foreach (var t in data.Trainers())
                 {
-                    string name = $"{t.ClassName} {t.Name}".Trim();
+                    string name = t.Label;
                     int size = data.TeamEntrySize(t.Flags);
                     for (int slot = 0; slot < t.Team.Count; slot++)
                     {

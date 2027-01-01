@@ -440,8 +440,6 @@ internal sealed class ShareableProfile
         if (section.Kind == "actions")
         {
             var actions = ActionsOf(section);
-            try { ProjectFeatureAvailability.ValidateActions(project, actions); }
-            catch (InvalidDataException e) { return (ProfileSectionStatus.Incompatible, e.Message); }
             var again = actions.Where(applied.Contains).ToArray();
             return again.Length == 0 ? null : (ProfileSectionStatus.Conflict, "Ya se aplicó en este proyecto (" + string.Join(", ", again) + "): se volvería a ejecutar sobre el resultado actual.");
         }

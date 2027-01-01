@@ -4,6 +4,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using pk3DS.Core.Structures;
 
 namespace pk3DS.Core.NDS;
 
@@ -66,6 +67,16 @@ public sealed class NdsDataSource
     internal string Personal { get; }
     /// <summary>Decompressed copy of one of the game's overlays, with the draft's changes.</summary>
     internal Func<int, byte[]> Overlay { get; }
+    /// <summary>The same overlay as in the ROM, without the changes of the draft, to find a table whatever it has now.</summary>
+    internal Func<int, byte[]>? OriginalOverlay { get; private init; }
+    /// <summary>A text file of the game with the draft's changes, by number.</summary>
+    internal Func<int, IReadOnlyList<string>> Texts { get; private init; } = _ => [];
+    private int ClassesText { get; init; } = -1;
+    private IReadOnlyList<string>? _classes;
+    internal IReadOnlyList<string> ClassNames => _classes ??= ClassesText < 0 ? [] : Texts(ClassesText);
+    internal int PickupOverlay { get; private init; } = -1;
+    /// <summary>Diamond and Pearl leave out one more item id (NdsItemPrices.Record).</summary>
+    internal bool ShortItemGap { get; private init; }
     /// <summary>Copy of one of the game's plain files (HeartGold tutor compatibility), with the draft's changes.</summary>
     internal Func<string, byte[]> RawFile { get; }
 
@@ -122,12 +133,12 @@ public sealed class NdsDataSource
 
     public static NdsDataSource Of(Gen5Data data) => new(data.Profile.GameCode, 5, data.Species, data.CopyNarc, data.PathOf, data.Text, data.Profile.SpeciesNamesText,
         data.Profile.MoveNamesText, data.Profile.TypeNamesText, data.Profile.AbilityNamesText, data.Profile.ItemNamesText, Gen5Profile.PokemonStats, () => Try(data.ReadArm9),
-        data.ReadOverlay, path => throw new InvalidOperationException("Gen5 no usa el archivo " + path + "."), new NdsMoveTables
+        data.ReadOverlay, data.ReadRawFile, new NdsMoveTables
         {
             EggNarc = !data.Unavailable.ContainsKey(Gen5Feature.EggMoves), EggNarcPerSpecies = true,
             TutorOverlay = data.Profile.FieldOverlay, TutorCount = data.Unavailable.ContainsKey(Gen5Feature.Tutors) ? 0 : data.Profile.TutorCount,
             TutorOffset = data.Profile.TutorOffset, TutorStride = data.Profile.TutorStride, CompatInPersonal = true, CompatOffset = 0x3C,
-        }, editableMachines: false, hack: data.Profile.Hack ? data.Profile : null) { ScriptStatics = data.Profile.Hack ? data.ScriptStatics : null };
+        }, editableMachines: false, hack: data.Profile.Hack ? data.Profile : null) { ScriptStatics = data.Profile.Hack ? data.ScriptStatics : null, OriginalOverlay = data.OriginalOverlay, PickupOverlay = data.Profile.PickupOverlay, Texts = data.Text, ClassesText = data.Profile.TrainerClassesText };
 
     public static NdsDataSource Of(Gen4Data data)
     {
@@ -140,7 +151,7 @@ public sealed class NdsDataSource
                 EggOverlay = !hgss && eggs ? p.FieldOverlay : -1, EggNarc = hgss && eggs,
                 TutorOverlay = p.FieldOverlay, TutorCount = data.Unavailable.ContainsKey(Gen5Feature.Tutors) ? 0 : p.TutorCount, TutorOffset = p.TutorOffset, TutorStride = p.TutorStride,
                 CompatOverlay = hgss ? -1 : p.FieldOverlay, CompatFile = p.TutorCompatFile, CompatOffset = p.TutorCompatOffset, CompatBytes = p.TutorCompatBytes,
-            }, editableMachines: arm9);
+            }, editableMachines: arm9) { OriginalOverlay = data.OriginalOverlay, PickupOverlay = p.BattleOverlay, ShortItemGap = p.Kind == Gen4Kind.DiamondPearl, Texts = data.Text, ClassesText = p.TrainerClassesText };
     }
 
     private static byte[]? Try(Func<byte[]> read)
@@ -166,6 +177,10 @@ public sealed class NdsDataSource
     internal int MoveAccuracy => G5 ? 4 : 5;
     internal int MovePp => G5 ? 5 : 6;
     internal int MovePriority => G5 ? 6 : 10;
+    /// <summary>How many of the <see cref="MoveField.FlagNames"/> Gen5 has; Gen4 has its own eight.</summary>
+    internal const int Gen5MoveFlags = 14;
+    internal static readonly string[] Gen4MoveFlags =
+        ["Hace contacto", "Lo frena Protección", "Lo devuelve Capa Mágica", "Lo roba Robo", "Lo copia Movimiento Espejo", "Lo potencia Roca del Rey", "Mantiene visibles las barras de PS", "Oculta las sombras"];
     public IReadOnlyList<string> Categories => G5 ? ["Estado", "Físico", "Especial"] : ["Físico", "Especial", "Estado"];
     public int StatusCategory => G5 ? 0 : 2;
     /// <summary>Gen4 has a "???" type (9) that no species or move should get.</summary>
@@ -276,6 +291,24 @@ public static partial class NdsCells
                     list.Add(L("Precisión", "Accuracy", m[s.MoveAccuracy], 0, 101, NdsValueKind.Number, s.MoveAccuracy));
                     list.Add(L("PP", "PP", m[s.MovePp], 1, 64, NdsValueKind.Number, s.MovePp));
                     list.Add(L("Prioridad", "Priority", (sbyte)m[s.MovePriority], -7, 7, NdsValueKind.Number, s.MovePriority));
+                    void Extra(string group, string field, string local, int value, int min, int max, int offset, int width = 1, int shift = 0, int bits = 0, IReadOnlyList<string>? options = null) =>
+                        list.Add(new(new NdsCell(move, s.MoveNames[move], group, field, local, value, min, max, bits == 1 ? NdsValueKind.Flag : options is null ? NdsValueKind.Number : NdsValueKind.Option) { Options = options },
+                            Target.File, Gen5Profile.Moves, move, -1, offset, width, -1, shift, bits));
+                    if (s.Generation == 5)
+                        foreach (var x in MoveField.All.Where(x => !x.IsFlag || x.Shift < NdsDataSource.Gen5MoveFlags))
+                        {
+                            int value = x.Read(m, MoveField.Gen5FlagsAt);
+                            var (max, options) = x.For(value);
+                            Extra(x.Group, x.Label, x.Local, value, x.Min, max, x.IsFlag ? MoveField.Gen5FlagsAt : x.Offset, x.Width, x.Shift, x.Bits, options);
+                        }
+                    else
+                    {
+                        Extra(MoveField.Effects, "Secuencia de efecto", "Effect", BinaryPrimitives.ReadUInt16LittleEndian(m), 0, 0xFFFF, 0, 2);
+                        Extra(MoveField.Effects, "Probabilidad de efecto", "InflictPercent", m[7], 0, 255, 7);
+                        Extra(MoveField.Effects, "Objetivo (valor interno)", "Target", BinaryPrimitives.ReadUInt16LittleEndian(m.AsSpan(8)), 0, 0xFFFF, 8, 2);
+                        for (int bit = 0; bit < NdsDataSource.Gen4MoveFlags.Length; bit++)
+                            Extra(MoveField.Marks, NdsDataSource.Gen4MoveFlags[bit], "Flag" + bit, m[11] >> bit & 1, 0, 1, 11, 1, bit, 1);
+                    }
                 }
                 break;
             }
@@ -447,6 +480,15 @@ public static partial class NdsCells
                     }
                 break;
             }
+            case NdsSection.Items:
+                ItemCells(s, list);
+                break;
+            case NdsSection.Pickup:
+                PickupCells(s, list);
+                break;
+            case NdsSection.Facilities:
+                FacilityCells(s, list);
+                break;
             case NdsSection.MoveLists:
             {
                 // HMs stay: the story needs their field moves.

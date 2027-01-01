@@ -159,7 +159,7 @@ internal static class HistoryOperationCapture
         if(editor is GameTrainerService&&p["Template"] is null)return (null,"la randomización de entrenadores no registró su template");
         var fields=editor.RandomOptions.SelectMany(g=>g.Fields).Select(f=>f.Key).ToHashSet();
         var recorded=p["Options"]!.AsObject().Select(o=>o.Key).ToHashSet();
-        if(editor is not GameTrainerService&&!fields.All(recorded.Contains))return (null,"el historial no registró todas las opciones de «"+module+"»");
+        if(editor is not GameTrainerService&&!fields.All(k=>recorded.Contains(k)||LaterOptions.Is(k)))return (null,"el historial no registró todas las opciones de «"+module+"»");
         return (editor,null);
     }
     internal static int ReplayEditor(GameProjectSession project,JsonObject p,bool validateOnly,string? key=null)

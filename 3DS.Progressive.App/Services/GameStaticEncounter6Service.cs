@@ -71,6 +71,11 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
             F("LegendToLegend","Legendarios por legendarios/míticos",0,0,1),
             F("Forms","Randomizar formas",1,0,1),F("Mega","Permitir formas de combate",0,0,1),
             F("Final","Evoluciones finales desde un nivel",0,0,1),F("FinalLevel","Nivel de evolución final",36,1,100)]),
+        new("Tipos y fuerza de los iniciales",[
+            F("StarterTypes","Tipos de los iniciales",0,0,3,[new(0,"Cualquiera"),new(1,"Planta, Fuego y Agua"),new(2,"Tres tipos distintos"),new(3,"Los tres del mismo tipo")]),
+            F("StarterSingleType","Solo especies de un tipo",0,0,1),
+            F("StarterMinBst","BST mínimo (0 = sin límite)",0,0,800),F("StarterMaxBst","BST máximo (0 = sin límite)",0,0,800)
+        ],false),
         new("Alcance y atributos",[
             F("Static","Incluir encuentros estáticos",1,0,1),F("Gifts","Incluir regalos",1,0,1),
             F("Starters","Incluir iniciales y sincronizar selector",1,0,1),
@@ -88,7 +93,7 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
             foreach(string profile in ProfileNames)
             {
                 var fields=shared.SelectMany(g=>g.Fields).Where(f=>!ProfileNames.Contains(f.Key)&&
-                    (profile=="Starters"||f.Key is not ("BasicStarter" or "StarterGeneration"))).Select(f=>f with {Key=profile+"."+f.Key}).ToList();
+                    (profile=="Starters"||!f.Key.Contains("Starter",StringComparison.Ordinal))).Select(f=>f with {Key=profile+"."+f.Key}).ToList();
                 fields.Insert(0,F(profile+".Enabled","Incluir este grupo",1,0,1));
                 groups.Add(new("Perfil independiente · "+(profile=="Static"?"Encuentros estáticos":profile=="Gifts"?"Regalos":"Iniciales"),fields,false));
             }
@@ -224,6 +229,7 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
         var pools=profileOptions.ToDictionary(p=>p.Key,p=>new SpeciesRandomizer(_game)
         {G1=p.Value["G1"]==1,G2=p.Value["G2"]==1,G3=p.Value["G3"]==1,G4=p.Value["G4"]==1,G5=p.Value["G5"]==1,G6=p.Value["G6"]==1,G7=false,L=p.Value["Legends"]==1,E=p.Value["Events"]==1}
         .GetAllowedSpeciesPool().Where(s=>s>0&&s<=_game.MaxSpeciesID&&s<_game.Personal.Table.Length).ToArray());
+        StarterRules.Picker? starters=null;
         foreach(int id in ids)
         {
             var slot=_slots[id];string profile=slot.Gift?(_starters.Contains(slot.Index)?"Starters":"Gifts"):"Static";var rowOptions=profileOptions[profile];var pool=pools[profile];var old=Read(id,before);var v=EditorValues.Flatten(old);
@@ -255,7 +261,13 @@ public sealed class GameStaticEncounter6Service : IProjectEditor, IRecordSection
                 if(!explicitStarter&&rowOptions["BST"]>0){int bst=_game.Personal[species].BST;candidates=candidates.Where(s=>Math.Abs(_game.Personal[s].BST-bst)*100<=bst*rowOptions["BST"]);}
                 int[] allowed=candidates.Where(s=>s>0&&s<=_game.MaxSpeciesID&&s<_game.Personal.Table.Length).ToArray();
                 if(allowed.Length==0)throw new InvalidDataException("Los filtros no dejan especies válidas.");
-                v["Species"]=WildSpeciesSelection.ChooseReplacement(allowed,species,random);v["Form"]=0;v["Gender"]=0;
+                if(starter&&GameStaticEncounterService.StarterRulesOf(rowOptions) is {Active:true} rules)
+                {
+                    starters??=new(rules,s=>_game.Personal[s].Types,s=>_game.Personal[s].BST);int at=Array.IndexOf(_starters,slot.Index);
+                    v["Species"]=starters.Pick(at/3,at%3,allowed,random.Next);
+                }
+                else v["Species"]=WildSpeciesSelection.ChooseReplacement(allowed,species,random);
+                v["Form"]=0;v["Gender"]=0;
             }
             if(rowOptions["Forms"]==1)
             {

@@ -27,6 +27,7 @@ public static class NativeBatchGen7StaticBridge
     {
         var json = document.Section("ProgressiveApp")?["StaticEncounters"]?["Options"] as JsonObject ?? throw new InvalidDataException("Faltan opciones de estáticos.");
         var values = json.ToDictionary(pair => pair.Key, pair => pair.Value?.GetValue<int>() ?? throw new InvalidDataException("Opción vacía: " + pair.Key));
+        LaterOptions.Complete(editor.RandomOptions, values);
         if (!EditorValues.Flatten(editor.RandomOptions).Keys.ToHashSet().SetEquals(values.Keys)) throw new InvalidDataException("Opciones de estáticos Gen7 incompletas o desconocidas.");
         EditorValues.Validate(editor.RandomOptions, values); return values;
     }

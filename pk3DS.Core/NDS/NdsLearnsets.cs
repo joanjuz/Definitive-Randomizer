@@ -34,7 +34,7 @@ public static class NdsLearnsets
     {
         if (moves.Count > 100)
             throw new ArgumentException("No se admiten más de 100 movimientos por especie.");
-        if (moves.Any(m => m.Level is < 1 or > 100 || m.Move < 1 || m.Move > (generation == 5 ? maxMove : Math.Min(maxMove, 0x1FF))))
+        if (moves.Any(m => !Randomizers.ReminderLevels.IsValid(m.Level, generation == 4) || m.Move < 1 || m.Move > (generation == 5 ? maxMove : Math.Min(maxMove, 0x1FF))))
             throw new ArgumentException("Cada movimiento debe tener un nivel 1–100 y un ID válido.");
         var ordered = moves.OrderBy(m => m.Level).ToArray();
         if (generation == 5)
@@ -74,10 +74,10 @@ public static class NdsLearnsets
     }
 
     public static Gen5RandomizerResult Replace(Gen5Data data, IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> sets) =>
-        Replace(data.CopyNarc(Gen5Profile.Learnsets), data.PathOf(Gen5Profile.Learnsets), 5, NdsDataSource.Of(data).MoveNames.Count - 1, data.SpeciesNames(), sets);
+        NdsReminderLevels.With(data, Replace(data.CopyNarc(Gen5Profile.Learnsets), data.PathOf(Gen5Profile.Learnsets), 5, NdsDataSource.Of(data).MoveNames.Count - 1, data.SpeciesNames(), sets), sets.Values);
 
     public static Gen5RandomizerResult Replace(Gen4Data data, IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> sets) =>
-        Replace(data.CopyNarc(Gen4Profile.Learnsets), data.PathOf(Gen4Profile.Learnsets), 4, NdsDataSource.Of(data).MoveNames.Count - 1, data.SpeciesNames(), sets);
+        NdsReminderLevels.With(data, Replace(data.CopyNarc(Gen4Profile.Learnsets), data.PathOf(Gen4Profile.Learnsets), 4, NdsDataSource.Of(data).MoveNames.Count - 1, data.SpeciesNames(), sets), sets.Values);
 
     private static Gen5RandomizerResult Replace(Narc narc, string path, int generation, int maxMove, IReadOnlyList<string> names,
         IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> sets)

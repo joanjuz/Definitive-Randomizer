@@ -4,15 +4,23 @@ using System.Text;
 using ThreeDS.Progressive.Models;
 using pk3DS.Core.Modding.Research;
 namespace ThreeDS.Progressive.Services;
-/// <summary>Native transaction for the previously validated USUM persistent-consumables patch.</summary>
+/// <summary>
+/// Native transaction for the persistent-consumables patch of USUM, and of the same code in Sun/Moon and Omega Ruby/Alpha Sapphire (X/Y has its own installer).
+/// </summary>
 public sealed class GamePersistentItemsService:IProjectEditor
 {
     private readonly GameProjectSession _project;private readonly string _path;private byte[] _hash;private readonly Guid _owner=Guid.NewGuid();
-    public string Title=>"Persistent Items · USUM";
+    internal static readonly string[] Families=["SM","ORAS","USUM"];
+    private static string? FamilyOf(pk3DS.Core.GameConfig config)=>config.USUM?"USUM":config.SM?"SM":config.ORAS?"ORAS":null;
+    internal static bool Supports(GameProjectSession project)=>FamilyOf(project.GameConfiguration) is not null;
+    internal static string TitleOf(string family)=>"Persistent Items · "+family;
+    private string Game=>FamilyOf(_project.GameConfiguration)!;
+    public string Title=>TitleOf(Game);
     public IReadOnlyList<RecordEntry> Entries=>[new(1,"Restaurar consumibles equipados después de combates salvajes y contra entrenadores")];
     public IReadOnlyList<EditorGroup> RandomOptions=>[new("Consumibles persistentes",[new("Enable","Restaurar objetos tras el combate · no afecta instalaciones ni PvP",1,0,1)])];
     public GamePersistentItemsService(GameProjectSession project)
-    {if(!project.GameConfiguration.USUM)throw new NotSupportedException("Persistent Items solo está validado para Ultra Sol/Ultra Luna.");_project=project;_path=new[]{Path.Combine(project.GameConfiguration.RomFS,"Battle.cro"),Path.Combine(project.GameConfiguration.RomFS,"dll","Battle.cro")}.FirstOrDefault(File.Exists)??throw new FileNotFoundException("Battle.cro ausente.");_hash=SHA256.HashData(File.ReadAllBytes(_path));var capability=InspectCapability(File.ReadAllBytes(_path));if(!capability.CanApply)throw new InvalidDataException("No se modificó ningún archivo. "+GamePlayerLevelCapService.Describe(capability));_=Patch(File.ReadAllBytes(_path));}
+    {if(!Supports(project))throw new NotSupportedException("Este juego usa otro instalador de Persistent Items.");_project=project;string cro=CroOf(project.GameConfiguration);_path=new[]{Path.Combine(project.GameConfiguration.RomFS,cro),Path.Combine(project.GameConfiguration.RomFS,"dll",cro)}.FirstOrDefault(File.Exists)??throw new FileNotFoundException(cro+" ausente.");_hash=SHA256.HashData(File.ReadAllBytes(_path));var capability=InspectCapability(File.ReadAllBytes(_path));if(!capability.CanApply)throw new InvalidDataException("No se modificó ningún archivo. "+GamePlayerLevelCapService.Describe(capability));_=Patch(File.ReadAllBytes(_path));}
+    internal static string CroOf(pk3DS.Core.GameConfig config)=>config.Generation==6?"DllBattle.cro":"Battle.cro";
     internal const string CapabilityId="usum.persistent-items";
     /// <summary>
     /// Read-only capability report. This patch has no fixed offsets: each of its two points is located by a masked
@@ -34,8 +42,9 @@ public sealed class GamePersistentItemsService:IProjectEditor
                 ?new(name,role,PatchResourceState.ExternalModification,null,"No se encuentra el código que este parche modifica: otra revisión o una modificación lo cambió.")
                 :new(name,role,PatchResourceState.ExternalModification,null,$"La firma aparece {stock.Length+patched.Length} veces; debe ser única para saber dónde escribir.");
         }
-        PatchResourceReport[] gates=[Gate(cro,battleName,"Comprobación del tipo de combate",BattleTypeGateSignature,BattleTypeGateMask,BattleTypeConditionOffset,BattleTypeStockCondition,BattleTypePatchedCondition),
-            Gate(cro,itemName,"Restauración del objeto equipado",ItemRestoreSignature,ItemRestoreMask,ItemRestoreConditionOffset,ItemRestoreStockCondition,ItemRestorePatchedCondition)];
+        var form=FormOf(cro);
+        PatchResourceReport[] gates=[Gate(cro,battleName,"Comprobación del tipo de combate",form.Battle,BattleTypeGateMask,BattleTypeConditionOffset,BattleTypeStockCondition,BattleTypePatchedCondition),
+            Gate(cro,itemName,"Restauración del objeto equipado",form.Item,form.ItemMask,form.Item.Length-1,ItemRestoreStockCondition,ItemRestorePatchedCondition)];
         if(gates.Any(g=>g.State==PatchResourceState.ExternalModification))return Report(PatchCapabilityLevel.NotAccredited,"No se pueden localizar de forma única los dos puntos del parche.",gates);
         byte[] output;
         try{output=Patch(cro).Bytes;if(Patch(output).Changes!=0)return Report(PatchCapabilityLevel.NotAccredited,"La instalación simulada no se pudo leer de vuelta.",gates);}
@@ -49,13 +58,14 @@ public sealed class GamePersistentItemsService:IProjectEditor
 
     internal static (byte[] Bytes,int Changes) Patch(byte[] data)
     {
-        if(!IsExpectedCro(data)||!TryGetGateState(data,BattleTypeGateSignature,BattleTypeGateMask,BattleTypeConditionOffset,BattleTypeStockCondition,BattleTypePatchedCondition,out int battle,out bool b)||!TryGetGateState(data,ItemRestoreSignature,ItemRestoreMask,ItemRestoreConditionOffset,ItemRestoreStockCondition,ItemRestorePatchedCondition,out int item,out bool i))throw new InvalidDataException("Battle.cro no contiene las dos firmas USUM únicas compatibles. No se modificó ningún archivo.");
-        byte[] output=(byte[])data.Clone();output[battle+BattleTypeConditionOffset]=BattleTypePatchedCondition;output[item+ItemRestoreConditionOffset]=ItemRestorePatchedCondition;
+        var form=FormOf(data);
+        if(!IsExpectedCro(data)||!TryGetGateState(data,form.Battle,BattleTypeGateMask,BattleTypeConditionOffset,BattleTypeStockCondition,BattleTypePatchedCondition,out int battle,out bool b)||!TryGetGateState(data,form.Item,form.ItemMask,form.Item.Length-1,ItemRestoreStockCondition,ItemRestorePatchedCondition,out int item,out bool i))throw new InvalidDataException("Battle.cro no contiene las dos firmas únicas compatibles. No se modificó ningún archivo.");
+        byte[] output=(byte[])data.Clone();output[battle+BattleTypeConditionOffset]=BattleTypePatchedCondition;output[item+form.Item.Length-1]=ItemRestorePatchedCondition;
         return(b&&i?output:CroIntegrity.Rebuild(output),(b?0:1)+(i?0:1));
     }
     public IReadOnlyList<EditorGroup> Read(int id){if(id!=1)throw new ArgumentException("Registro inválido.");var data=GarcTransaction.ReadUnchanged(_path,_hash);return[new("Estado",[new("Enable","Persistent Items activado",Patch(data).Changes==0?1:0,0,1)])];}
     public EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)
-    {EditorValues.Validate(RandomOptions,options);if(options["Enable"]!=1||!scope.Contains(1)||scope.Any(i=>i!=1))throw new ArgumentException("Selecciona habilitar Persistent Items.");var source=GarcTransaction.ReadUnchanged(_path,_hash);var patch=Patch(source);var parameters=new Dictionary<string,string>{{"Game","USUM"}};
+    {EditorValues.Validate(RandomOptions,options);if(options["Enable"]!=1||!scope.Contains(1)||scope.Any(i=>i!=1))throw new ArgumentException("Selecciona habilitar Persistent Items.");var source=GarcTransaction.ReadUnchanged(_path,_hash);var patch=Patch(source);var parameters=new Dictionary<string,string>{{"Game",Game}};
      if(patch.Changes==0)return new(_owner,"Habilitar Persistent Items",0,[new(_path,source,patch.Bytes)],[],parameters);
      // HOTFIX-03: Battle.cro and its static.crr entry in the same transaction (legacy recipes: Battle.cro only).
      var integrity=CroPreventiveIntegrity.Prepare(_path,_project.GameConfiguration.RomFS,source,patch.Bytes,2);foreach(var (k,v) in integrity.Parameters)parameters[k]=v;
@@ -148,7 +158,13 @@ public sealed class GamePersistentItemsService:IProjectEditor
         0x00, 0x00, 0x00, 0xFF,
     ];
 
-    private const int ItemRestoreConditionOffset = 31;
+    // Gen6 (Omega Ruby and Alpha Sapphire) compiles the same two places with other registers and one argument more.
+    private static readonly byte[] Gen6BattleTypeGateSignature = Convert.FromHexString("0000D0E5010050E30000001A000054E30050A0E30000009A");
+    private static readonly byte[] Gen6ItemRestoreSignature = Convert.FromHexString("0600A0E1000000EB0060A0E10010A0E15C0097E51120A0E3000000EB000050E300F020E30000000A");
+    private static readonly byte[] Gen6ItemRestoreMask = Convert.FromHexString("FFFFFFFF000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFFFF000000FF");
+    private static (byte[] Battle, byte[] Item, byte[] ItemMask) FormOf(byte[] data) =>
+        TryGetGateState(data, Gen6ItemRestoreSignature, Gen6ItemRestoreMask, Gen6ItemRestoreSignature.Length - 1, ItemRestoreStockCondition, ItemRestorePatchedCondition, out _, out _)
+            ? (Gen6BattleTypeGateSignature, Gen6ItemRestoreSignature, Gen6ItemRestoreMask) : (BattleTypeGateSignature, ItemRestoreSignature, ItemRestoreMask);
     private const byte ItemRestoreStockCondition = 0x0A;   // BEQ
     private const byte ItemRestorePatchedCondition = 0xEA; // B
 

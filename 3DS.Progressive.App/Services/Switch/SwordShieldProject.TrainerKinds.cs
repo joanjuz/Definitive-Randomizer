@@ -7,7 +7,7 @@ internal sealed partial class SwordShieldProject
     internal string TrainerKind(int id)
     {
         if(_englishTrainerNames is null) {string path=Path.Combine(Root,"romfs/bin/message/English/common/trname.dat");if(File.Exists(path)){CheckNoLinks(path);_englishTrainerNames=SwordShieldText.Read(File.ReadAllBytes(path));}else _englishTrainerNames=Array.Empty<string>();}
-        string name=id>=0&&id<_englishTrainerNames.Count?_englishTrainerNames[id]:TrainerName(id);
+        id=SwordShieldTeams.Owner(id);string name=id>=0&&id<_englishTrainerNames.Count?_englishTrainerNames[id]:TrainerName(id);
         return ClassifyTrainerName(name);
     }
     internal static string ClassifyTrainerName(string name)

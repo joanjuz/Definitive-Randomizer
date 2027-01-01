@@ -13,11 +13,11 @@ public static class UsumMintCodeDataProfile
     public const int TmOffset=0x4BB98E,PidOffset=0x220668,AlwaysShinyOffset=0x2205CF;
     public const int TypeChartOffset=0x4BB558,ObedienceOffset=0x4C4644;
 
-    public static void ValidateMemoryLayout(byte[] exheader,bool moon)
+    public static void ValidateMemoryLayout(byte[] exheader,bool moon,bool sunMoon=false)
     {
-        uint[] expected=[0x100000,0x4BA,moon?0x4B99F8u:0x4B99F0u,0x5BA000,0xAD,0xAC948,0x667000,0x3D,0x3CD48];
+        uint[] expected=sunMoon?[0x100000,0x496,0x4957A0,0x596000,0xA0,0x9FE88,0x636000,0x3D,0x3C430]:[0x100000,0x4BA,moon?0x4B99F8u:0x4B99F0u,0x5BA000,0xAD,0xAC948,0x667000,0x3D,0x3CD48];
         if(exheader.Length<0x40||Enumerable.Range(0,9).Any(i=>BitConverter.ToUInt32(exheader,0x10+(i/3)*0x10+(i%3)*4)!=expected[i]))
-            throw new InvalidDataException("El mapa de memoria del exheader no coincide con las direcciones nativas USUM acreditadas.");
+            throw new InvalidDataException("El mapa de memoria del exheader no coincide con las direcciones nativas acreditadas.");
     }
     // Historical table-normalization utility. It is NOT an installation gate;
     // Match/ValidateNativeDependencies intentionally do not call it.
@@ -42,6 +42,9 @@ public static class UsumMintCodeDataProfile
     }
     public static UsumNatureMintProfile? Match(byte[] code)
     {
+        // Sun and Moon have the same native ranges: the title tells them apart, so either profile stands for both here.
+        if(code.Length==Gen7MintForm.SunMoon.CodeLength)
+        {string failure=NativeFailure(code,SunMoonMintNativeDependencies.Ranges,"Sol/Luna");return failure.Length==0?UsumNatureMintCatalog.SunMoonProfiles[0]:throw new InvalidDataException(failure);}
         if(code.Length!=5914624)return null;
         string[] failures=new string[2];
         for(int i=0;i<2;i++){
@@ -49,6 +52,12 @@ public static class UsumMintCodeDataProfile
             if(failures[i].Length==0)return UsumNatureMintCatalog.Profiles.Single(p=>p.Moon==(i==1));
         }
         throw new InvalidDataException(string.Join("\n",failures));
+    }
+    public static void ValidateNativeDependencies(byte[] code,UsumNatureMintProfile profile)
+    {
+        if(profile.Form==Gen7MintForm.Ultra){ValidateNativeDependencies(code,profile.Moon);return;}
+        if(code.Length!=profile.Form.CodeLength)throw new InvalidDataException("Tamaño de code.bin de Sol/Luna descomprimido incompatible.");
+        string failure=NativeFailure(code,SunMoonMintNativeDependencies.Ranges,"Sol/Luna");if(failure.Length!=0)throw new InvalidDataException(failure);
     }
     public static void ValidateNativeDependencies(byte[] code,bool moon)
     {
@@ -63,9 +72,9 @@ public static class UsumMintCodeDataProfile
         (0x3AB044,0x368,"0F6A8D5E0D861EB3E9CDAE1AEC7FFC3A4F0633DE7862CD0709F3366EC0EE49FA"),(0x3AB04C,0x368,"C9121EAF3EE7C5E63539F7B2308D5CDCA675D3B1CA25E500355EC00A82FCC7B9"),
     ];
     private static string Hash(byte[] code,int offset,int length)=>Convert.ToHexString(SHA256.HashData(code.AsSpan(offset,length)));
-    private static string NativeFailure(byte[] code,bool moon)
+    private static string NativeFailure(byte[] code,bool moon)=>NativeFailure(code,UsumMintNativeDependencies.Profiles[moon?1:0],moon?"UM":"US");
+    private static string NativeFailure(byte[] code,UsumMintNativeDependencies.Range[] profile,string game)
     {
-        var profile=UsumMintNativeDependencies.Profiles[moon?1:0];
         var failed=profile.Where(range=>Convert.ToHexString(SHA256.HashData(code.AsSpan(range.Offset,range.Length)))!=range.Sha256).ToArray();
         // Two routines of the USUM Expansion with the same contract: the loader of personal data accepts more species, and the reader of its
         // fields gets the three Abilities from a nine-bit reader of its own. Nature and stats are read by the original instructions.
@@ -76,8 +85,8 @@ public static class UsumMintCodeDataProfile
         // The count tells a targeted change (a few routines) from a compressed, encrypted or foreign
         // executable (every range). Functional mints never write these routines, so this is never
         // an "already installed" state. Every caller validates before writing anything.
-        return $"Dependencia de mentas {(moon?"UM":"US")} no acreditada: {first.Name}, code.bin 0x{first.Offset:X}–0x{first.Offset+first.Length-1:X} (dirección nativa 0x{first.Offset+0x100000:X}). La implementación, instrucciones o referencias de esta dependencia cambiaron; no se instala. "+
-            $"Difieren {failed.Length} de {profile.Length} dependencias y esta es la primera"+(failed.Length==profile.Length?": el code.bin no es un ejecutable USUM descomprimido de este juego.":"; el resto del ejecutable no se compara.")+
+        return $"Dependencia de mentas {game} no acreditada: {first.Name}, code.bin 0x{first.Offset:X}–0x{first.Offset+first.Length-1:X} (dirección nativa 0x{first.Offset+0x100000:X}). La implementación, instrucciones o referencias de esta dependencia cambiaron; no se instala. "+
+            $"Difieren {failed.Length} de {profile.Length} dependencias y esta es la primera"+(failed.Length==profile.Length?": el code.bin no es un ejecutable descomprimido de este juego.":"; el resto del ejecutable no se compara.")+
             " No corresponde a mentas ya instaladas, que no modifican esas rutinas. Solo se bloquean las mentas: el resto del proyecto puede editarse y reconstruirse, y no se modificó ningún archivo.";
     }
 }

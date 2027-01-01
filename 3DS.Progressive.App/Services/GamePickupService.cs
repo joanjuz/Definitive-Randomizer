@@ -94,7 +94,7 @@ public sealed class GamePickupService
     {
         // Freeze UI values before validation and serialization.
         var rows=draft.Select(r=>r.Copy()).ToArray();byte[] source=Source();var before=Decode(source);
-        var dependency=_randomMints||(_project.GameConfiguration.USUM&&rows.Where((r,i)=>i>=before.Count||r.Item!=before[i].Item).Any(r=>UsumMintItemPolicy.Ids.Contains(r.Item)))?_project.MintItems.Capture():null;
+        var dependency=_randomMints||(_project.Generation==7&&rows.Where((r,i)=>i>=before.Count||r.Item!=before[i].Item).Any(r=>UsumMintItemPolicy.Ids.Contains(r.Item)))?_project.MintItems.Capture():null;
         if((!Gen7&&rows.Length!=29)||rows.Length<1||rows.Length>4096||
             rows.Any(r=>r.Item<0||r.Item>=Items.Count||r.Rates.Length!=10||r.Rates.Any(v=>v<0||v>100)))
             throw new ArgumentException("Filas, objetos o probabilidades Pickup inválidos.");

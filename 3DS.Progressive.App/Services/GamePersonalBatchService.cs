@@ -62,6 +62,9 @@ public sealed partial class GameProjectSession
             // Validate all rows before building any per-entry changes.
             foreach (var row in statRows) PokemonStatTemplates.Apply(row, new PersonalTable((byte[])files[row.Entry].Clone(), _config.Version).Table[0]);
         }
+        // The evolutions on disk now, randomized or edited included.
+        bool follow = action == BatchAction.PersonalRandomize && s.FollowEvolutions && (s.Types || s.Abilities);
+        var evolutions = follow ? SessionInputs.Prepare(_config, true, "evolution") : null;
         // The generator first, then RandomGate: the same order as every other path that takes both. A dr-seed-1 operation runs in
         // its scope; the legacy path holds the generator exclusively, so no scope of another thread can be reseeded meanwhile,
         // and keeps its seed and its shared flow.
@@ -83,11 +86,22 @@ public sealed partial class GameProjectSession
                 ModifyLearnsetTypeTutors = s.TypeTutors,
                 ModifyLearnsetMoveTutors = SupportsSpecialTutors && s.SpecialTutors,
             };
+            if (action == BatchAction.PersonalRandomize)
+                foreach (int id in ids) randomizer.Randomize(table[id], id);
+            if (follow)
+            {
+                var chosen = ids.ToHashSet();
+                foreach (var (parent, child) in EvolutionInheritance.Order(GameTmCompatibilityService.EvolutionEdges(table, _config.Evolutions, _config.MaxSpeciesID)))
+                {
+                    if (!chosen.Contains(child)) continue;
+                    if (s.Types) table[child].Types = (int[])table[parent].Types.Clone();
+                    if (s.Abilities) table[child].Abilities = (int[])table[parent].Abilities.Clone();
+                }
+            }
             foreach (int id in ids)
             {
                 var before = new PersonalTable((byte[])files[id].Clone(), _config.Version).Table[0];
                 var after = table[id];
-                if (action == BatchAction.PersonalRandomize) randomizer.Randomize(after, id);
                 if (action == BatchAction.PersonalModify)
                     BatchAlgorithms.ModifyPersonal(after, s, Generation, _config.XY ? 5 : 7, specialCounts);
                 foreach (var row in statRows.Where(r => r.Entry == id)) PokemonStatTemplates.Apply(row, after);
@@ -103,7 +117,7 @@ public sealed partial class GameProjectSession
             action == BatchAction.PersonalRandomize ? "Randomizar Pokémon" :
             action == BatchAction.PersonalModify ? "Modificar Pokémon" : "Excluir Shadow Tag y Arena Trap",
             s.Seed, ids.Length, changes, s.BanTraps || action == BatchAction.BanTrappingAbilities, dependencies: dependencies,
-            parameters:Parameters(action,s,ids,dependencies,statPath,statBytes,statRows)){Capture=Capture(action,s,ids,dependencies,statPath,statBytes,rng)};
+            parameters:Parameters(action,s,ids,dependencies,statPath,statBytes,statRows)){Capture=evolutions is null?Capture(action,s,ids,dependencies,statPath,statBytes,rng):evolutions.Credit(Capture(action,s,ids,dependencies,statPath,statBytes,rng))};
     }
     /// <summary>Only the settings this action read, with the session rules that overrode them.</summary>
     private CapturedOperation Capture(BatchAction action,BatchSettings s,int[] ids,List<(string Path,byte[] Fingerprint)> dependencies,string? statPath,byte[]? statBytes,RngContext? rng)
@@ -117,6 +131,7 @@ public sealed partial class GameProjectSession
             _=>[]
         };
         foreach(string key in used)config[key]=all[key]?.DeepClone();
+        if(action==BatchAction.PersonalRandomize&&s.FollowEvolutions&&(s.Types||s.Abilities))config["FollowEvolutions"]=true;
         if(action==BatchAction.PersonalRandomize){config["Hms"]=SupportsHms&&s.Hms;config["SpecialTutors"]=SupportsSpecialTutors&&s.SpecialTutors;}
         if(action!=BatchAction.BanTrappingAbilities)config["BanTraps"]=s.BanTraps||TrappingAbilitiesBanned;
         var embedded=new List<byte[]>();

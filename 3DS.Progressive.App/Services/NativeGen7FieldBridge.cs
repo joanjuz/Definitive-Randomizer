@@ -21,6 +21,7 @@ public static class NativeGen7FieldBridge
         if(editor is GameFieldItemsService mintField)mintField.MintInclusion=UsumMintItemPolicy.Read(document);
         if(editor is GameFieldItemsService field&&document.Section("ProgressiveApp")![key]!["Template"] is {} template)field.RestoreOptions(template.ToJsonString());
         var json=document.Section("ProgressiveApp")![key]!["Options"]!.AsObject();var values=json.ToDictionary(pair=>pair.Key,pair=>pair.Value?.GetValue<int>()??throw new InvalidDataException("Opción vacía."));
+        LaterOptions.Complete(editor.RandomOptions,values);
         if(!values.Keys.ToHashSet().SetEquals(EditorValues.Flatten(editor.RandomOptions).Keys))throw new InvalidDataException("Opciones Gen7 incompletas o desconocidas: "+key);
         EditorValues.Validate(editor.RandomOptions,values);return values;
     }

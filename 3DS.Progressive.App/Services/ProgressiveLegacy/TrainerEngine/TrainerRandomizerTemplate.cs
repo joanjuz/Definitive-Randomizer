@@ -46,8 +46,20 @@ public sealed class TrainerStageSettings
     /// <summary>Double battles in 0: every trainer, 1: bosses, 2: bosses and important ones, 3: the rest.</summary>
     public int DoubleFor { get; set; }
 
+    // What a whole team has to meet (TrainerTeamRules), and random natures and EVs of Gen7. Written only when used.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoRepeats { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool DiverseTypes { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool LocalSpecies { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RivalStarter { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RandomNatures { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RandomEvs { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ShuffleNames { get; set; }
+
     [JsonIgnore]
-    public bool IsDefault => !NoEarlyEvolutions && MiddleLevel == 0 && DoubleFor == 0;
+    public pk3DS.Core.Randomizers.TrainerTeamOptions Team => new(NoRepeats, DiverseTypes, LocalSpecies, RivalStarter);
+
+    [JsonIgnore]
+    public bool IsDefault => !NoEarlyEvolutions && MiddleLevel == 0 && DoubleFor == 0 && !Team.Active && !RandomNatures && !RandomEvs && !ShuffleNames;
 
     public bool Doubles(bool boss, bool important) => DoubleFor switch { 1 => boss, 2 => boss || important, 3 => !boss && !important, _ => true };
 

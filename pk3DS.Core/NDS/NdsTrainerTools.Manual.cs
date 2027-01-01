@@ -49,21 +49,24 @@ public static partial class NdsTrainerTools
 
     public static IReadOnlyList<NdsCell> ReadManual(Gen5Data data) => ManualCells(data.Trainers(), 5,
         data.Text(data.Profile.TrainerClassesText), data.Text(data.Profile.ItemNamesText).Count - 1, data.Text(data.Profile.MoveNamesText).Count - 1,
-        data.CopyNarc(Gen5Profile.TrainerData), data.Species.Max);
+        data.CopyNarc(Gen5Profile.TrainerData), data.Species.Max, severalTeams: Gen5Teams.Problem(data) is null);
     public static IReadOnlyList<NdsCell> ReadManual(Gen4Data data) => ManualCells(data.Trainers(), 4,
         data.Text(data.Profile.TrainerClassesText), data.Text(data.Profile.ItemNamesText).Count - 1, data.Text(data.Profile.MoveNamesText).Count - 1,
-        data.CopyNarc(Gen4Profile.TrainerData), Gen4Data.MaxSpecies);
+        data.CopyNarc(Gen4Profile.TrainerData), Gen4Data.MaxSpecies, severalTeams: Gen4Code.Problem(data) is null);
 
-    private static IReadOnlyList<NdsCell> ManualCells(IReadOnlyList<Gen5Trainer> trainers, int generation, IReadOnlyList<string> classes, int items, int moves, Narc headers, int maxSpecies)
+    private static IReadOnlyList<NdsCell> ManualCells(IReadOnlyList<Gen5Trainer> trainers, int generation, IReadOnlyList<string> classes, int items, int moves, Narc headers, int maxSpecies, bool severalTeams = false)
     {
         var cells = new List<NdsCell>();
+        var teams = trainers.GroupBy(t => t.Owner).ToDictionary(g => g.Key, g => g.Count());
         foreach (var t in trainers)
         {
-            string name = $"{t.ClassName} {t.Name}".Trim(), group = "Datos del entrenador";
+            string name = t.Label, group = "Datos del entrenador";
             void Add(string key, string label, int value, int min, int max, NdsValueKind kind = NdsValueKind.Number, IReadOnlyList<string>? options = null) =>
                 cells.Add(new NdsCell(t.Id, name, group, label, key, value, min, max, kind) { Options = options });
             Add("Class", "Clase", t.TrainerClass, 0, Math.Min(255, classes.Count - 1), NdsValueKind.Option, classes);
             Add("Count", "Pokémon en el equipo", t.Team.Count, t.Team.Count == 0 ? 0 : 1, 6);
+            if (severalTeams && t.Owner == t.Id && t.Team.Count > 0)
+                Add("Teams", "Equipos distintos · el juego elige uno en cada combate", teams[t.Id], 1, Gen4Teams.Most);
             Add("HasMoves", "Movimientos personalizados · todo el equipo", t.HasMoves ? 1 : 0, 0, 1);
             Add("HasItems", "Objetos equipados explícitos · todo el equipo", t.HasItems ? 1 : 0, 0, 1);
             // Preserve battle type: changing it manually would bypass the existing doubles patches/guards.
@@ -86,10 +89,12 @@ public static partial class NdsTrainerTools
         return cells;
     }
 
-    public static Gen5RandomizerResult EditManual(Gen5Data data, IReadOnlyDictionary<string, int> edits) => EditManual(
+    public static Gen5RandomizerResult EditManual(Gen5Data data, IReadOnlyDictionary<string, int> edits) => Gen5Teams.Edit(data, edits, EditFields);
+    private static Gen5RandomizerResult EditFields(Gen5Data data, IReadOnlyDictionary<string, int> edits) => EditManual(
         new Layout(true, 8, 0, 2), ReadManual(data), data.CopyNarc(Gen5Profile.TrainerData), data.CopyNarc(Gen5Profile.TrainerPokemon),
         data.PathOf(Gen5Profile.TrainerData), data.PathOf(Gen5Profile.TrainerPokemon), edits);
-    public static Gen5RandomizerResult EditManual(Gen4Data data, IReadOnlyDictionary<string, int> edits) => EditManual(
+    public static Gen5RandomizerResult EditManual(Gen4Data data, IReadOnlyDictionary<string, int> edits) => Gen4Teams.Edit(data, edits, EditFields);
+    private static Gen5RandomizerResult EditFields(Gen4Data data, IReadOnlyDictionary<string, int> edits) => EditManual(
         new Layout(false, 6, data.Profile.Kind == Gen4Kind.DiamondPearl ? 0 : 2, 16), ReadManual(data), data.CopyNarc(Gen4Profile.TrainerData), data.CopyNarc(Gen4Profile.TrainerPokemon),
         data.PathOf(Gen4Profile.TrainerData), data.PathOf(Gen4Profile.TrainerPokemon), edits);
 

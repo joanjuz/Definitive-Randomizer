@@ -5,6 +5,8 @@ La integración final de X se comprobó también desde el guardado WPF real en u
 
 Se conservan debajo las evidencias estáticas y las fases experimentales anteriores, identificadas como tales. Las ROM, extracciones, partidas y logs privados no se versionan. No se modificaron originales ni se publicó una versión.
 
+Sin editar mapas, la mecánica «Motes y recordador» abre el recordador del juego desde cualquier enfermera: [MECANICAS_POR_JUEGO.md](MECANICAS_POR_JUEGO.md).
+
 ## Perfiles de producción separados de X/Y y uso del botón
 
 `Gen6MoveReminderProfile` acredita los Title ID `0004000000055D00` (X) y `0004000000055E00` (Y), seleccionando el ejecutable, `DllField.cro` y `static.crs` propios de cada título de la tabla de huellas. Verifica el miembro común 42, los ocho bancos Story96, el registro completo del NPC original y la entrada completa del modelo 54. El área original debe seguir cargándolo; se rechazan duplicados incluso si sus bytes coinciden. No exige que todo el GARC de mapas o modelos sea original: las enfermeras y otras ediciones previas de mapas se conservan.

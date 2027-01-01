@@ -19,6 +19,9 @@ public sealed record SwordShieldLearnMove(int Move, int Level);
 /// </summary>
 public static class SwordShieldLearnsets
 {
+    /// <summary>Whether a list has rows that only the move reminder offers (<see cref="ReminderLevels"/>), which need a change to the program.</summary>
+    public static bool HasReminderLevels(byte[] learn) => Enumerable.Range(0, learn.Length / RecordSize).Any(e => Read(learn, e).Any(m => ReminderLevels.IsMarked(m.Level)));
+
     public const int Capacity = 64;
     private const int RecordSize = 0x104, MaxMove = 826;
 
@@ -49,7 +52,7 @@ public static class SwordShieldLearnsets
             Check(learn, entry);
             if (list.Count > Capacity)
                 throw new InvalidDataException($"Como máximo {Capacity} movimientos por nivel por Pokémon.");
-            if (list.Any(m => m.Move is < 1 or > MaxMove || m.Level is < 0 or > 100))
+            if (list.Any(m => m.Move is < 1 or > MaxMove || m.Level != 0 && !ReminderLevels.IsValid(m.Level, false)))
                 throw new InvalidDataException("Cada movimiento debe tener un ID válido y un nivel 0–100 (0 = al evolucionar).");
             var before = Read(learn, entry);
             var ordered = list.OrderBy(m => m.Level).ToArray();
@@ -119,7 +122,7 @@ public static class SwordShieldLearnsets
                 chosen.Add(move);
             }
             // Levels: kept where the slot existed unless spread; added slots continue past the last level.
-            int top = options.LearnSpreadTo > 0 ? options.LearnSpreadTo : Math.Max(list.Max(m => m.Level), 50);
+            int top = options.LearnSpreadTo > 0 ? options.LearnSpreadTo : Math.Max(list.Where(m => !ReminderLevels.IsMarked(m.Level)).Select(m => m.Level).DefaultIfEmpty(1).Max(), 50);
             bool respread = options.LearnSpreadTo > 0 || count > list.Count;
             int[] levels = Enumerable.Range(0, count).Select(i => options.LearnStartWithFour && i < 4 ? 1 : respread ? Math.Max(1, i * top / count) : list[i].Level).ToArray();
             if (powered)
@@ -170,6 +173,44 @@ public static class SwordShieldLearnsets
     internal static SwordShieldDataResult Metronome(IReadOnlyDictionary<string, byte[]> files) =>
         Replace(files, ReadAll(files[SwordShieldDataEditor.LearnPath]).Where(p => p.Value.Count > 0)
             .ToDictionary(p => p.Key, p => (IReadOnlyList<SwordShieldLearnMove>)[new(118, 1)]));
+
+    /// <summary>The level-up moves of the pre-evolutions, only for the reminder (<see cref="PreEvolutionMoves"/>); needs the evolution files too.</summary>
+    internal static SwordShieldDataResult AddPreEvolutions(IReadOnlyDictionary<string, byte[]> files, byte[] personal, bool keepLevels) => WithPreEvolutions(files, files[SwordShieldDataEditor.LearnPath], personal, keepLevels);
+
+    /// <summary>Whether the lists have those moves, and with which option; null when there are none.</summary>
+    internal static bool? KeepsLevels(byte[] learn) => PreEvolutionMoves.KeepsLevels(Pairs(learn).Values);
+
+    /// <summary>A randomization of lists that have them: they are taken out, the own ones change and the ones of now are added again.</summary>
+    internal static SwordShieldDataResult RandomizeOwn(IReadOnlyDictionary<string, byte[]> files, byte[] personal, bool keepLevels, Func<IReadOnlyDictionary<string, byte[]>, SwordShieldDataResult> randomize)
+    {
+        var own = new Dictionary<string, byte[]>(files, StringComparer.Ordinal);
+        own[SwordShieldDataEditor.LearnPath] = Replace(files, Pairs(files[SwordShieldDataEditor.LearnPath]).ToDictionary(p => p.Key, p => Moves(PreEvolutionMoves.Own(p.Value)))).Files()[SwordShieldDataEditor.LearnPath];
+        return WithPreEvolutions(files, randomize(own).Files().GetValueOrDefault(SwordShieldDataEditor.LearnPath, own[SwordShieldDataEditor.LearnPath]), personal, keepLevels);
+    }
+
+    /// <summary>Of a result, only the lists of some entries.</summary>
+    public static SwordShieldDataResult Only(IReadOnlyDictionary<string, byte[]> files, SwordShieldDataResult result, IEnumerable<int> entries) =>
+        Replace(files, entries.ToDictionary(e => e, e => Read(result.Files().GetValueOrDefault(SwordShieldDataEditor.LearnPath, files[SwordShieldDataEditor.LearnPath]), e)));
+
+    private static SwordShieldDataResult WithPreEvolutions(IReadOnlyDictionary<string, byte[]> files, byte[] learn, byte[] personal, bool keepLevels)
+    {
+        var edges = Edges(files, personal);
+        var before = Pairs(files[SwordShieldDataEditor.LearnPath]);
+        var lists = Pairs(learn);
+        foreach (var (entry, set) in PreEvolutionMoves.Build(lists, edges, Capacity, keepLevels))
+            lists[entry] = set.Moves;
+        return Replace(files, lists.Where(p => !p.Value.SequenceEqual(before[p.Key])).ToDictionary(p => p.Key, p => Moves(p.Value)));
+    }
+    public static int PreEvolutionsLeftOut(IReadOnlyDictionary<string, byte[]> files, byte[] personal) =>
+        PreEvolutionMoves.Build(Pairs(files[SwordShieldDataEditor.LearnPath]), Edges(files, personal), Capacity).Values.Sum(v => v.LeftOut);
+    private static (int Source, int Target)[] Edges(IReadOnlyDictionary<string, byte[]> files, byte[] personal)
+    {
+        (int, int)[] edges = [.. SwordShieldMachines.Edges(SwordShieldDataEditor.Read(SwordShieldDataSection.Evolutions, files, personal), new SwordShieldPersonalTable(personal))];
+        // Without them the moves would be taken out and never added again.
+        return edges.Length > 0 ? edges : throw new InvalidDataException("Faltan las evoluciones para los movimientos de las preevoluciones.");
+    }
+    private static Dictionary<int, IReadOnlyList<(int Move, int Level)>> Pairs(byte[] learn) => ReadAll(learn).ToDictionary(p => p.Key, p => (IReadOnlyList<(int, int)>)[.. p.Value.Select(m => (m.Move, m.Level))]);
+    private static IReadOnlyList<SwordShieldLearnMove> Moves(IReadOnlyList<(int Move, int Level)> list) => [.. list.Select(m => new SwordShieldLearnMove(m.Move, m.Level))];
 
     private static void Check(byte[] learn, int entry)
     {

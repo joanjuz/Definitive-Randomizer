@@ -1,5 +1,6 @@
 using System.IO;
 using pk3DS.Core;
+using pk3DS.Core.Modding.Research;
 using pk3DS.Core.Structures;
 using ThreeDS.Progressive.Models;
 
@@ -12,13 +13,34 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
     {
         var records=Records();if(records["trdata"].Length!=records["trpoke"].Length)
             throw new InvalidDataException("Las tablas de entrenadores y equipos no coinciden.");
-        var names=Config.GetText(TextName.TrainerNames);
-        Entries=Enumerable.Range(1,records["trdata"].Length-1)
-            .Select(i=>new RecordEntry(i,i<names.Length?names[i]:$"Entrenador {i}")).ToArray();
+        List(records);
     }
+    private void List(Dictionary<string,byte[][]> records)
+    {
+        var names=Config.GetText(TextName.TrainerNames);var others=TrainerTeams3ds.Owners(Family,records["trdata"]);
+        string Name(int i)=>i<names.Length?names[i]:$"Entrenador {i}";
+        Entries=Enumerable.Range(1,records["trdata"].Length-1).Select(i=>new RecordEntry(i,others.TryGetValue(i,out var team)?$"{Name(team.Owner)} · equipo {team.Number}":Name(i))).ToArray();
+    }
+    // ---- trainers with several teams (TrainerTeams3ds): the engine never sees the other teams; it runs once for each number of team.
+    internal const string TeamsKey="TeamVariants";
+    private string? Family=>GameCodeTweaksService.FamilyOf(Project);
+    private protected override bool Resizes=>true;
+    private bool? _severalTeams;
+    /// <summary>Whether the program of this project can choose between several teams.</summary>
+    internal bool SeveralTeams=>_severalTeams??=TrainerTeams3ds.Fits(Family,Records()["trdata"])&&CodeFile() is {} code&&TrainerTeams3ds.Read(Family!,File.ReadAllBytes(code)) is not null;
+    private string? CodeFile(){try{return GameCodeTweaksService.CodePath(Project) is var path&&File.Exists(path)?path:null;}catch(Exception e)when(e is IOException or InvalidDataException or InvalidOperationException){return null;}}
+    /// <summary>The other teams of this project: whose each one is.</summary>
+    internal IReadOnlyDictionary<int,(int Owner,int Number)> OtherTeams()=>TrainerTeams3ds.Owners(Family,Records()["trdata"]);
+    private static int GameCount(IReadOnlyDictionary<int,(int Owner,int Number)> others,int all)=>others.Count==0?all:others.Keys.Min();
+    private ProgressiveLegacy.TrainerLogicHost Engine(Dictionary<string,byte[][]> records)
+    {
+        int game=GameCount(TrainerTeams3ds.Owners(Family,records["trdata"]),records["trdata"].Length);
+        return new(Config,records["trdata"][..game],records["trpoke"][..game]);
+    }
+    private static int TeamSeed(int seed,int number)=>(int)(System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes($"trainer-team/{seed}/{number}")))&int.MaxValue);
     public override string Title=>"Entrenadores";
     internal const string MovePowerReportKey="MovePowerReport";
-    private ProgressiveLegacy.TrainerLogicHost Original=>_original??=new(Config,Records()["trdata"],Records()["trpoke"]);
+    private ProgressiveLegacy.TrainerLogicHost Original=>_original??=Engine(Records());
     public void SelectOptionsEntry(int id) {if(OperatingSystem.IsWindows())Original.SelectedTrainer=id;}
     public void ImportOptions(string path)=>Original.Restore(File.ReadAllText(path));
     public void RestoreOptions(string json)=>Original.Restore(json);
@@ -29,10 +51,12 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
         =>Original.Restore(Original.SaveRuleRows(rows,levelCaps));
     public IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> GetMovePowerRanges()=>OperatingSystem.IsWindows()?Original.MovePowerRanges():pk3DS.Core.Randomizers.TrainerMovePowerTable.Default;
     public void SetMovePowerRanges(IReadOnlyList<pk3DS.Core.Randomizers.TrainerMovePowerRange> ranges){if(OperatingSystem.IsWindows())Original.SetMovePowerRanges(ranges);}
-    public override IReadOnlyList<EditorGroup> RandomOptions=>OperatingSystem.IsWindows()?Original.Options():[new("Randomización",[
+    public override IReadOnlyList<EditorGroup> RandomOptions=>OperatingSystem.IsWindows()?WithTeams(Original.Options()):[new("Randomización",[
         Field("Species","Randomizar especies",1,0,1),
         Field("BST","Tolerancia BST (%) · 0 = cualquier BST",30,0,100),
         Field("LevelScale","Escala de niveles (%)",100,1,1000)])];
+    private IReadOnlyList<EditorGroup> WithTeams(IReadOnlyList<EditorGroup> groups)=>!SeveralTeams?groups:[..groups.Select(g=>g.Fields.Any(f=>f.Key==ProgressiveLegacy.TrainerLogicHost.TeamKeys[0])
+        ?g with{Fields=[..g.Fields,Field(TeamsKey,"Equipos distintos de cada líder, rival y jefe · el juego elige uno en cada combate",1,1,TrainerTeams3ds.Most)]}:g)];
     public override EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>
         OperatingSystem.IsWindows()?Preview(options,scope,OperationSeeds.ForEditor()):base.Preview(options,scope);
     /// <summary>
@@ -53,41 +77,110 @@ public sealed class GameTrainerService : ArchiveProjectEditor,IOptionTemplatePro
         // And for the stages and double battles, that are recorded only when they are used.
         string[] later=ProgressiveLegacy.TrainerLogicHost.StageKeys;
         if(!later.All(input.ContainsKey))foreach(var field in RandomOptions.SelectMany(g=>g.Fields).Where(f=>later.Contains(f.Key)))input.TryAdd(field.Key,field.Value);
+        // The rules of whole teams: absent, they are off.
+        foreach(var field in RandomOptions.SelectMany(g=>g.Fields).Where(f=>f.Key.StartsWith("GlobalTeams.",StringComparison.Ordinal)))input.TryAdd(field.Key,0);
         // The same for the generations only an enlarged project has: absent, they stay out of the draw.
         if(Config.Limits.Expanded)foreach(string key in ProfileTrainersExecutor.NewGenerations)input.TryAdd(key,0);
+        if(SeveralTeams)input.TryAdd(TeamsKey,1);
         EditorValues.Validate(RandomOptions,input);
-        int[] ids=scope.Distinct().Order().ToArray();
-        if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene entrenadores válidos.");
-        var records=Records();
+        if(scope.Count==0||scope.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene entrenadores válidos.");
+        var records=Records();var others=TrainerTeams3ds.Owners(Family,records["trdata"]);int game=GameCount(others,records["trdata"].Length);
+        // The other teams of a trainer go with it.
+        int[] ids=scope.Select(id=>others.TryGetValue(id,out var team)?team.Owner:id).Distinct().Order().ToArray();
+        input.Remove(TeamsKey,out int several);
+        if(several>1)
+        {
+            if(input.GetValueOrDefault("CHK_RandomPKM")!=1)throw new ArgumentException("Los equipos nuevos salen al azar: para tener varios por entrenador hay que randomizar también las especies.");
+            int count=Config.ORAS?7:3;var bosses=Original.RuleRows().Select(r=>r.Id).Where(id=>ids.Contains(id)&&records["trdata"][id][count]>0).ToDictionary(id=>id,_=>several);
+            (records["trdata"],records["trpoke"])=TrainerTeams3ds.With(Family!,records["trdata"],records["trpoke"],bosses,out _);others=TrainerTeams3ds.Owners(Family,records["trdata"]);
+        }
         // The engine reads Personal, moves, Level Up and evolutions from the session. Every path, the legacy one included, always
         // read them as their files are now: only the tables that differ are loaded again, from the bytes credited here.
         var inputs=SessionInputs.Prepare(Config,true,"personal","move","levelup","evolution","eggmove","encounterstatic");
         var dependencies=inputs.Reads.Concat(HistoryCapture.Code(Config)).ToList();
         int seed=rng?.Seed32??System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue);
-        var engine=new ProgressiveLegacy.TrainerLogicHost(Config,records["trdata"],records["trpoke"]);
-        engine.Restore(Original.Capture(input));
+        var engine=Engine(records);string restored=Original.Capture(input);
+        engine.Restore(restored);
+        engine.TeamRules=options=>TeamRules(options);
         if(later.All(k=>k==later[2]||input.GetValueOrDefault(k)==0))foreach(string key in later)input.Remove(key);
+        foreach(string key in input.Keys.Where(k=>k.StartsWith("GlobalTeams.",StringComparison.Ordinal)&&(input[k]==0||k==ProgressiveLegacy.TrainerLogicHost.OneTypeKey&&input.GetValueOrDefault("CHK_TypeTheme")==0)).ToArray())input.Remove(key);
+        // The wild species and the starters of the project now, only when a rule reads them.
+        if(input.ContainsKey(ProgressiveLegacy.TrainerLogicHost.TeamKeys[3]))dependencies.AddRange(SessionInputs.Prepare(Config,true,"encdata").Reads);
+        if(Config.Generation==6&&input.ContainsKey(ProgressiveLegacy.TrainerLogicHost.TeamKeys[0])){string field=System.IO.Path.Combine(Config.RomFS,"DllField.cro");dependencies.Add((field,System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(field))));}
         var output=rng is null?engine.Run(input,seed):engine.Run(input,isolation??rng.Scope);
         var changes=new List<BatchChange>();
-        foreach(int id in ids)
+        void Take(int id,string name,(byte[][] Headers,byte[][] Teams) made,int from)
         {
             var before=ReadRecord(id,records);
-            records["trdata"][id]=output.Headers[id];records["trpoke"][id]=output.Teams[id];
-            changes.AddRange(EditorValues.Diff(id,Entries.First(e=>e.Id==id).Name,before,ReadRecord(id,records)));
+            records["trdata"][id]=Family is {} family&&TrainerTeams3ds.Supports(family)?TrainerTeams3ds.Keep(family,records["trdata"][id],made.Headers[from]):made.Headers[from];records["trpoke"][id]=made.Teams[from];
+            changes.AddRange(EditorValues.Diff(id,name,before,ReadRecord(id,records)));
         }
+        string NameOf(int id)=>Entries.First(e=>e.Id==id).Name;
+        foreach(int id in ids)Take(id,NameOf(id),output,id);
+        // One more run for each number of team, on the trainers as that team has them now and with a seed of its own.
+        var mine=others.Where(o=>ids.Contains(o.Value.Owner)).ToArray();
+        foreach(var number in mine.GroupBy(o=>o.Value.Number).OrderBy(g=>g.Key))
+        {
+            var (headers,teams)=(Records()["trdata"][..game],Records()["trpoke"][..game]);
+            foreach(var (id,team) in number){headers[team.Owner]=records["trdata"][id];teams[team.Owner]=records["trpoke"][id];}
+            var again=new ProgressiveLegacy.TrainerLogicHost(Config,headers,teams);again.Restore(restored);again.TeamRules=options=>TeamRules(options);
+            var made=again.Run(input,()=>pk3DS.Core.Randomizers.RngScope.Enter(TeamSeed(seed,number.Key)));
+            foreach(var (id,team) in number)Take(id,$"{NameOf(team.Owner)} · equipo {team.Number}",made,team.Owner);
+        }
+        if(several>1)input[TeamsKey]=several;
         foreach(var d in dependencies)GarcTransaction.ReadUnchanged(d.Path,d.Fingerprint);
-        var parameters=new Dictionary<string,string>{{"ActionId","trainers.randomize"},{"Scope",ids.Length==Entries.Count?"All":string.Join(",",ids)},
+        var parameters=new Dictionary<string,string>{{"ActionId","trainers.randomize"},{"Scope",ids.Length==game-1?"All":string.Join(",",ids)},
             {"Controls",System.Text.Json.JsonSerializer.Serialize(input)},{"TrainerTemplate",engine.Capture(input)}};
         // Only with Progressive Move Power on: what it replaced, removed or could not satisfy.
         if(engine.LastMovePowerReport is {} report)parameters[MovePowerReportKey]=report;
         // The template the engine ran with holds the rules, caps, scaling, move power, items and exclusions.
         byte[] template=HistoryCapture.Text(parameters["TrainerTemplate"]);
-        var captured=new System.Text.Json.Nodes.JsonObject{["Controls"]=HistoryCapture.Options(input),["Scope"]=HistoryCapture.Scope(ids,Entries.Count),
+        var captured=new System.Text.Json.Nodes.JsonObject{["Controls"]=HistoryCapture.Options(input),["Scope"]=HistoryCapture.Scope(ids,game-1),
             ["TemplateSha256"]=ProjectHistory.Hash(template)};
         LastInstalledTables=engine.LastInstalledTables;
-        return new(ProposalOwner,"Randomizar Entrenadores",seed,Build(records),changes,parameters,dependencies)
+        var files=Build(records);
+        if(several>1)
+        {
+            string path=CodeFile()!;byte[] code=File.ReadAllBytes(path),chooses=TrainerTeams3ds.Install(Family!,code);
+            if(!ReferenceEquals(code,chooses)){files=[..files,new(path,code,chooses)];changes.Add(new(0,"Entrenadores","Equipos distintos: el juego elige uno en cada combate","No","Sí"));}
+        }
+        if(input.ContainsKey(ProgressiveLegacy.TrainerLogicHost.ShuffleNamesKey))files=[..files,..ShuffleNames(ids,(uint)seed,changes)];
+        return new(ProposalOwner,"Randomizar Entrenadores",seed,files,changes,parameters,dependencies)
         {Capture=inputs.Credit(new("trainers.randomize",captured){Rng=rng??RngContext.Legacy(seed,RngContext.GlobalUtilRand),Potential="seeded",Reason=rng is null?HistoryCapture.SharedGenerator:HistoryCapture.SessionTables,
             Reads=[..dependencies,..InstalledTableReads(engine.LastInstalledTables.Where(t=>t.Sha256 is not null).Select(t=>(t.Name,t.Sha256!)))],Embedded=[template]})};
+    }
+    protected override void AfterCommit(){int had=Entries.Count;var records=Records();_severalTeams=null;if(records["trdata"].Length-1!=had)List(records);}
+    /// <summary>The banks with the names of the trainers, one per language the game has.</summary>
+    internal static IEnumerable<GARCReference> NameBanks(GameConfig config)
+    {
+        var bank=config.GetGARCReference("gametext");
+        return (bank.LanguageVariant?Enumerable.Range(0,config.Generation==6?8:10).Select(language=>bank.GetRelativeGARC(language)):[bank]).DistinctBy(r=>r.Reference).Where(r=>File.Exists(System.IO.Path.Combine(config.RomFS,r.Reference)));
+    }
+    /// <summary>Ordinary trainers trade names in every language; the story, the caps and the rival's rules look at the others.</summary>
+    private IReadOnlyList<FileChange> ShuffleNames(int[] ids,uint seed,List<BatchChange> changes)
+    {
+        int bank=Config.GameText.First(t=>t.Name==TextName.TrainerNames).Index;var active=Config.GetGARCReference("gametext");string own=active.LanguageVariant?active.GetRelativeGARC(Config.Language).Reference:active.Reference;
+        var languages=NameBanks(Config).OrderBy(r=>r.Reference==own?0:1).Select(r=>{string path=System.IO.Path.Combine(Config.RomFS,r.Reference);byte[] source=File.ReadAllBytes(path);return (Reference:r,Path:path,Source:source,Records:new pk3DS.Core.CTR.GARC.MemGARC(source).Files);}).ToArray();
+        var special=OperatingSystem.IsWindows()?Original.RuleRows().Select(r=>r.Id).ToHashSet():[];
+        var plan=NameShuffle.Plan([..languages.Select(l=>l.Records[bank])],ids.Where(i=>!special.Contains(i)),seed);
+        string Name(int id)=>Entries.FirstOrDefault(e=>e.Id==id)?.Name??id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        foreach(var (id,from) in plan.OrderBy(p=>p.Key))changes.Add(new(id,Name(id),"Nombre",Name(id),Name(from)));
+        return [..languages.Select(l=>{l.Records[bank]=NameShuffle.Rearrange(l.Records[bank],plan);return new FileChange(l.Path,l.Source,GarcTransaction.Build(l.Source,l.Reference,l.Records,preserveRecordSize:false));})];
+    }
+    private pk3DS.Core.Randomizers.TrainerTeamRules TeamRules(pk3DS.Core.Randomizers.TrainerTeamOptions options)
+    {
+        var table=Config.Personal;int max=Config.MaxSpeciesID;
+        int[] starters=[];
+        if(options.RivalStarter)
+        {
+            IProjectEditor gifts=Config.Generation==7?new GameStaticEncounterService(Project):new GameStaticEncounter6Service(Project);
+            starters=[..(gifts is GameStaticEncounterService seven?gifts.Entries.Where(e=>seven.SectionOf(e.Id)=="Regalos"&&e.Number<3):gifts.Entries.Where(e=>e.Name.StartsWith("Inicial",StringComparison.Ordinal))).Take(3)
+                .Select(e=>gifts.Read(e.Id).SelectMany(g=>g.Fields).First(f=>f.Key=="Species").Value)];
+        }
+        var local=new HashSet<int>();
+        if(options.LocalSpecies){var wild=new GameEncounterService(Project);foreach(var entry in wild.Entries)local.UnionWith(wild.Read(entry.Id).SelectMany(g=>g.Fields).Where(f=>f.Key.EndsWith("Species",StringComparison.Ordinal)&&f.Value>0).Select(f=>f.Value));}
+        var evolutions=Config.Evolutions.Take(max+1).SelectMany((set,from)=>set.PossibleEvolutions.Where(e=>e.Method!=0&&e.Species>0&&e.Species<=max).Select(e=>(from,e.Species)));
+        return new(options,Config.XY?"XY":Config.ORAS?"ORAS":Config.USUM?"USUM":"SM",s=>(table[s].Types[0],table[s].Types[1]),local,starters,evolutions,pk3DS.Core.Util.Rand.Next);
     }
     /// <summary>
     /// Contextual evidence, never a condition: the tables installed with the application that the engine read, by the hash of what it

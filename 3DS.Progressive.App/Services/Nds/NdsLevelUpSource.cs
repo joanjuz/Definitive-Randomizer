@@ -50,6 +50,7 @@ internal sealed class NdsLevelUpSource : ILevelUpSource
         if (settings.Expand && settings.PowerCaps is not null && !metronome && !_project.ExpandsLearnsets)
             throw new ArgumentException("«Limitar la potencia según el nivel» no se puede combinar con ampliar la cantidad de movimientos.");
         var current = _project.ReadAllLearnsets();
+        bool? kept = NdsDataRandomizer.KeepsLevels(current, ShortLevels);
         NdsPreview preview;
         string action = metronome ? "Modo Metrónomo (todos)" : "Randomizar todos";
         if (metronome)
@@ -70,7 +71,7 @@ internal sealed class NdsLevelUpSource : ILevelUpSource
             {
                 int target = Math.Min(settings.ExpandTo, MaxMoves);
                 action = $"Randomizar todos · {target} movimientos";
-                preview = _project.PreviewLearnsets(action + " · Level Up", Expand(_project.LearnsetsOf(preview)!, target, settings, new Random(unchecked((int)seed))));
+                preview = _project.PreviewLearnsets(action + " · Level Up", Again(Expand(Own(_project.LearnsetsOf(preview)!), target, settings, new Random(unchecked((int)seed)))));
             }
         }
         // One summary row per species whose list changes, as the 3DS preview shows.
@@ -78,8 +79,38 @@ internal sealed class NdsLevelUpSource : ILevelUpSource
         var changes = Entries.Where(e => sets is not null && sets.TryGetValue(e.Index, out var after) && current.TryGetValue(e.Index, out var before) && !after.SequenceEqual(before))
             .Select(e => new BatchChange(e.Index, e.Name, "Aprendizaje por nivel", $"{current[e.Index].Count} movimientos",
                 metronome ? "Metrónomo al nivel 1" : $"{sets![e.Index].Count} movimientos randomizados")).ToArray();
+        var final = sets is null ? current : current.ToDictionary(p => p.Key, p => sets.GetValueOrDefault(p.Key, p.Value));
         var batch = new LevelUpBatchPreview([], [], changes.Length > 0 ? changes : [new BatchChange(0, "Level Up", "Aprendizaje por nivel", "", $"{preview.Result.Changes.Count} cambios")],
-            action, metronome ? null : settings) { Token = preview };
+            action, metronome ? null : settings) { Token = preview, Restored = !metronome && kept is not null,
+                LeftOut = metronome || kept is null ? 0 : NdsDataRandomizer.PreEvolutionsLeftOut(final, _project.Read(NdsSection.Evolutions), MaxMoves) };
+        _previews.Add(batch, preview);
+        return batch;
+
+        static IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> Own(IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> lists)
+        {
+            var own = NdsDataRandomizer.OwnLists(lists);
+            return lists.ToDictionary(p => p.Key, p => own.GetValueOrDefault(p.Key, p.Value));
+        }
+        Dictionary<int, IReadOnlyList<NdsLearnsetMove>> Again(Dictionary<int, IReadOnlyList<NdsLearnsetMove>> lists)
+        {
+            if (kept is { } keep)
+                foreach (var (species, list) in NdsDataRandomizer.PreEvolutions(lists, lists, _project.Read(NdsSection.Evolutions), MaxMoves, keep, ShortLevels))
+                    lists[species] = list;
+            return lists;
+        }
+    }
+
+    public bool ShortLevels => _project.Generation == 4;
+
+    public LevelUpBatchPreview PreparePreEvolutions(bool keepLevels = false)
+    {
+        var current = _project.ReadAllLearnsets();
+        var preview = _project.PreviewData(GameLevelUpService.PreEvolutionsAction, NdsSection.Learnsets, new NdsDataOptions(0) { LearnPreEvolutions = true, LearnKeepLevels = keepLevels });
+        var sets = _project.LearnsetsOf(preview);
+        var changes = Entries.Where(e => sets is not null && sets.TryGetValue(e.Index, out var after) && current.TryGetValue(e.Index, out var before) && !after.SequenceEqual(before))
+            .Select(e => new BatchChange(e.Index, e.Name, "Aprendizaje por nivel", $"{current[e.Index].Count} movimientos", $"{(sets![e.Index].Count(m => pk3DS.Core.Randomizers.ReminderLevels.IsMarked(m.Level)) is > 0 and var marked ? marked : sets[e.Index].Count - current[e.Index].Count)} de sus preevoluciones")).ToArray();
+        var batch = new LevelUpBatchPreview([], [], changes, GameLevelUpService.PreEvolutionsAction, null)
+            { Token = preview, LeftOut = NdsDataRandomizer.PreEvolutionsLeftOut(current, _project.Read(NdsSection.Evolutions), MaxMoves) };
         _previews.Add(batch, preview);
         return batch;
     }
@@ -120,7 +151,7 @@ internal sealed class NdsLevelUpSource : ILevelUpSource
                 NdsMovePower.Order(ordered, m => moves.TryGetValue(m, out var data) ? data.Power : 0);
                 chosen = [.. ordered];
             }
-            int top = settings.Spread ? settings.SpreadTo : Math.Max(list.Count > 0 ? list.Max(m => m.Level) : 1, 50);
+            int top = settings.Spread ? settings.SpreadTo : Math.Max(list.Where(m => !pk3DS.Core.Randomizers.ReminderLevels.IsMarked(m.Level)).Select(m => m.Level).DefaultIfEmpty(1).Max(), 50);
             result[species] = chosen.Select((move, i) => new NdsLearnsetMove(move, settings.StartWithFour && i < 4 ? 1 : Math.Max(1, i * top / chosen.Count))).ToArray();
         }
         return result;

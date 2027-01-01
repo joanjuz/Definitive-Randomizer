@@ -35,13 +35,25 @@ internal static class SwitchVisualChecks
                 {
                     var surface=(FrameworkElement)window.Content;surface.Measure(new Size(width,height));surface.Arrange(new Rect(0,0,width,height));surface.UpdateLayout();System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.Background);surface.UpdateLayout();var bitmap=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bitmap.Render(surface);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));string destination=Path.Combine(output,label+"-"+width+".png");using var stream=new FileStream(destination,FileMode.CreateNew);encoder.Save(stream);Console.WriteLine("Rendered "+destination);
                 }
-                foreach(var route in new[]{"Pokemon","Trainers","Encounters","Moves","Learnsets","Machines","Evolutions","Shops","Items","FieldItems","Runtime","Caps","Tools","GlobalTemplate","BatchRomBuilder"})
+                foreach(var route in new[]{"Pokemon","Trainers","Encounters","Moves","Templates","Learnsets","MoveLists","Machines","Evolutions","Shops","Items","FieldItems","Maps","Pickup","Facilities","Texts","Runtime","Caps","Tools","GlobalTemplate","BatchRomBuilder"})
                 {
                     Pump(workspace.NavigateAsync(route));foreach(var size in route=="Pokemon"?new[]{(900,620),(1280,800),(1600,900)}:new[]{(1280,800)})
                     {
                         var surface=(FrameworkElement)window.Content;surface.Measure(new Size(size.Item1,size.Item2));surface.Arrange(new Rect(0,0,size.Item1,size.Item2));surface.UpdateLayout();System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.Background);surface.UpdateLayout();
                         var image=new RenderTargetBitmap(size.Item1,size.Item2,96,96,PixelFormats.Pbgra32);image.Render(surface);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(image));string path=Path.Combine(output,route+"-"+size.Item1+".png");using var file=new FileStream(path,FileMode.CreateNew);png.Save(file);Console.WriteLine("Rendered "+path);
                     }
+                }
+                {
+                    Pump(workspace.NavigateAsync("Tools"));IEnumerable<DependencyObject> All(DependencyObject o)=>LogicalTreeHelper.GetChildren(o).OfType<DependencyObject>().SelectMany(c=>All(c).Prepend(c));
+                    var open=All((DependencyObject)((ContentControl)workspace.FindName("SwitchWorkspacePage")).Content).OfType<System.Windows.Controls.Button>().First(b=>System.Windows.Automation.AutomationProperties.GetName(b)=="Abrir Tabla de tipos");
+                    open.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));Capture("Tools-type-chart",1280,900);
+                    var shop=(All((DependencyObject)((ContentControl)workspace.FindName("SwitchWorkspacePage")).Content).OfType<System.Windows.Controls.Button>().FirstOrDefault(b=>System.Windows.Automation.AutomationProperties.GetName(b)=="Abrir Tienda por medallas"));
+                    if(shop is null){All((DependencyObject)((ContentControl)workspace.FindName("SwitchWorkspacePage")).Content).OfType<System.Windows.Controls.Button>().First(b=>System.Windows.Automation.AutomationProperties.GetName(b)=="Volver a Mecánicas").RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));shop=All((DependencyObject)((ContentControl)workspace.FindName("SwitchWorkspacePage")).Content).OfType<System.Windows.Controls.Button>().First(b=>System.Windows.Automation.AutomationProperties.GetName(b)=="Abrir Tienda por medallas");}
+                    shop.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));Capture("Tools-badge-shop",1280,900);
+                    System.Windows.Controls.Button? Named(string name)=>All((DependencyObject)((ContentControl)workspace.FindName("SwitchWorkspacePage")).Content).OfType<System.Windows.Controls.Button>().FirstOrDefault(b=>System.Windows.Automation.AutomationProperties.GetName(b)==name);
+                    void Press(string name)=>Named(name)!.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                    foreach(string page in new[]{"Objetos de uso infinito","Objetos persistentes","Texto y combates","Centro Pokémon rápido"}){Press("Volver a Mecánicas");Press("Abrir "+page);Capture("Tools-"+page.Replace(' ','-'),1280,900);}
+                    Press("Volver a Mecánicas");Capture("Tools-whole",1280,2000);
                 }
                 object Page()=>((ContentControl)workspace.FindName("SwitchWorkspacePage")).Content;
                 Pump(workspace.NavigateAsync("GlobalTemplate"));if(Page() is SwitchProfilesView profiles){profiles.SourceTabs.SelectedIndex=1;foreach(int n in new[]{0,3}){profiles.ShowOfficial(profiles.Officials[n]);Capture("Profiles-official-"+profiles.Officials[n].Profile.Key,1280,800);}}

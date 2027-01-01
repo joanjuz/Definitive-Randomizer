@@ -14,21 +14,22 @@ using Legacy=ThreeDS.Progressive.Services.ProgressiveLegacy;
 /// </summary>
 internal static partial class HistoryCaptureChecks
 {
-    internal static void Run(Action<bool,string> check,Action<Action,string> reject)
+    internal static void Run(Action<bool,string> check,Action<Action,string> reject,string? part=null)
     {
         using var state=new TestState();
         foreach(var version in new[]{GameVersion.USUM,GameVersion.XY})
         {
+            if(part is not null&&part!=version.ToString())continue;
             using var f=Create(version);string v=version.ToString();
             Moves(f,v,check,reject);Pokemon(f,v,check);Evolutions(f,v,check);EggMoves(f,v,check);LevelUp(f,v,check,reject);
             // Its own tables: Progressive Move Power needs valid moves for every level.
             if(OperatingSystem.IsWindows()){using var clean=TrainerMovePowerScenario.Create(version);Trainers(clean,v,check,reject);}
 
         }
-        Editors(check,reject);
-        MapsAndManual(check,reject);
-        Systems(check,reject);
-        Closing(check,reject);
+        if(part is null or "editors")Editors(check,reject);
+        if(part is null or "maps")MapsAndManual(check,reject);
+        if(part is null or "systems")Systems(check,reject);
+        if(part is null or "closing")Closing(check,reject);
     }
     internal static Fixture Create(GameVersion version)
     {

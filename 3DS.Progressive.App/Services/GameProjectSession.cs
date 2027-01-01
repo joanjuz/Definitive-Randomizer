@@ -88,7 +88,7 @@ public sealed partial class GameProjectSession
     }
     internal void RefreshMintItemNames()
     {
-        if(!_config.USUM)return;
+        if(Generation!=7)return;
         bool cached=UsumNatureMintCatalog.Mints.Any(m=>m.ItemId<ItemNames.Count&&
             (ItemNames[m.ItemId].StartsWith("Menta ",StringComparison.Ordinal)||ItemNames[m.ItemId]==m.EnglishNature+" Mint"));
         string bag=Path.Combine(_config.RomFS,"Bag.cro");

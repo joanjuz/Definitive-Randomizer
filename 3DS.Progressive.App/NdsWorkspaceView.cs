@@ -22,7 +22,7 @@ namespace ThreeDS.Progressive;
 internal sealed class NdsWorkspaceView:UserControl
 {
     private static readonly (NdsSection Section,string Route)[] Sections=
-        [(NdsSection.Pokemon,"Pokemon"),(NdsSection.Moves,"Moves"),(NdsSection.Learnsets,"Learnsets"),(NdsSection.Evolutions,"Evolutions"),(NdsSection.MoveLists,"MoveLists"),(NdsSection.Machines,"Machines"),(NdsSection.Tutors,"Tutors"),(NdsSection.EggMoves,"EggMoves"),(NdsSection.Trainers,"Trainers"),(NdsSection.Encounters,"Encounters"),(NdsSection.Starters,"Starters"),(NdsSection.Statics,"Statics"),(NdsSection.Trades,"Trades"),(NdsSection.FieldItems,"FieldItems"),(NdsSection.Shops,"Shops")];
+        [(NdsSection.Pokemon,"Pokemon"),(NdsSection.Moves,"Moves"),(NdsSection.Learnsets,"Learnsets"),(NdsSection.Evolutions,"Evolutions"),(NdsSection.MoveLists,"MoveLists"),(NdsSection.Machines,"Machines"),(NdsSection.Tutors,"Tutors"),(NdsSection.EggMoves,"EggMoves"),(NdsSection.Trainers,"Trainers"),(NdsSection.Encounters,"Encounters"),(NdsSection.Starters,"Starters"),(NdsSection.Statics,"Statics"),(NdsSection.Trades,"Trades"),(NdsSection.FieldItems,"FieldItems"),(NdsSection.Shops,"Shops"),(NdsSection.Items,"Items"),(NdsSection.Pickup,"Pickup"),(NdsSection.Facilities,"Facilities")];
     private readonly Window _owner;
     private readonly ContentControl _page=new(){HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch};
     private readonly Dictionary<string,Button> _navigation=new();
@@ -98,9 +98,9 @@ internal sealed class NdsWorkspaceView:UserControl
             AutomationProperties.SetName(b,"Sección DS · "+label);b.Click+=async(_,_)=>await NavigateAsync(route);_navigation[route]=b;nav.Children.Add(b);
         }
         void Group(string text){var heading=new TextBlock{Text=text,Margin=new Thickness(10,18,0,6),FontSize=11,FontWeight=FontWeights.SemiBold};heading.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");nav.Children.Add(heading);}
-        Add("Home","Inicio");Group("EDICIÓN");foreach(var (section,route) in Sections)Add(route,NdsProject.SectionName(section));
+        Add("Home","Inicio");Group("EDICIÓN");foreach(var (section,route) in Sections)Add(route,NdsProject.SectionName(section));Add("Texts","Textos");
         Add("Events","Eventos");
-        Group("SISTEMAS");Add(Mechanic.Hub,"Mecánicas");Add("Profiles","Perfiles");Add("Template","Global Template y Batch");Add("History","Historial de cambios");
+        Group("SISTEMAS");Add(SessionGuide.Route,SessionGuide.Label);Add(Mechanic.Hub,"Mecánicas");Add("Templates","Templates");Add("Profiles","Perfiles");Add("Template","Global Template y Batch");Add("History","Historial de cambios");
         _status.Margin=new Thickness(4,15,0,0);_status.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");nav.Children.Add(_status);
         AutomationProperties.SetName(_projectState,"Estado del proyecto DS");AutomationProperties.SetLiveSetting(_projectState,AutomationLiveSetting.Polite);
         nav.Children.Add(_projectState);EditorPresentation.StyleAction(_projectAction,EditorPresentation.ActionRole.Secondary);_projectAction.Click+=(_,_)=>ResolveProjectState();nav.Children.Add(_projectAction);RefreshProjectState();
@@ -113,7 +113,7 @@ internal sealed class NdsWorkspaceView:UserControl
 
     internal bool CanLeave()=>!_busy&&PageCanLeave();
     // The shared record editor and the 3DS views used by DS (Level Up) ask before discarding unsaved changes.
-    private bool PageCanLeave()=>_page.Content switch{RecordEditorView record=>record.PrepareToLeave(),LevelUpView levelUp=>levelUp.ConfirmLeave(),NdsEventEditorView events=>events.ConfirmLeave(),NdsProfilesView profiles=>!profiles.Busy,_=>true};
+    private bool PageCanLeave()=>_page.Content switch{RecordEditorView record=>record.PrepareToLeave(),LevelUpView levelUp=>levelUp.ConfirmLeave(),TextBankView texts=>texts.ConfirmLeave(),NdsEventEditorView events=>events.ConfirmLeave(),NdsProfilesView profiles=>!profiles.Busy,_=>true};
 
     /// <summary>Asks for a DS ROM and opens it; pending changes of the open ROM must be exported or discarded first.</summary>
     internal async Task OpenAsync()
@@ -210,11 +210,20 @@ internal sealed class NdsWorkspaceView:UserControl
         finally{UiProgress.End();SetBusy(false,null);}
     }
 
+    /// <summary>Kept while the ROM is open, so a draft is not lost by looking at another page.</summary>
+    private (NdsProject Of,TemplateStudioView View)? _templates;
+    private TemplateStudioView Templates()
+    {
+        if(_templates is {} open&&open.Of==Project)return open.View;
+        var view=new TemplateStudioView(new NdsTemplateGame(Project!));view.Applied+=()=>{UpdateStatus();ContextChanged?.Invoke();};_templates=(Project!,view);return view;
+    }
+
     internal async Task NavigateAsync(string route,bool force=false)
     {
         if(_busy||!force&&route==CurrentRoute&&route!="Home"&&route!="History")return;
         if(!PageCanLeave())return;
         if(route is not ("Home" or "History" or Mechanic.Hub or "Template")&&Project is null){_status.Text="Abre una ROM de DS para editar.";route="Home";}
+        if(route==SessionGuide.Route){SessionGuide.Open(_owner,new NdsGuidedPlan(Project!),()=>{_pages.Clear();UpdateStatus();ContextChanged?.Invoke();_=NavigateAsync("History",force:true);});return;}
         try
         {
             FrameworkElement content;
@@ -223,7 +232,9 @@ internal sealed class NdsWorkspaceView:UserControl
             else if(route.StartsWith(Mechanic.Hub+"/",StringComparison.Ordinal))content=NdsMechanics.Of(Project!).FirstOrDefault(m=>m.Route==route) is {} mechanic?MechanicPage(mechanic):MechanicsPage();
             else if(route=="Template")content=TemplatePage();
             else if(route=="Profiles")content=new NdsProfilesView(Project!,()=>{_pages.Clear();UpdateStatus();ContextChanged?.Invoke();});
+            else if(route=="Templates")content=Templates();
             else if(route=="History")content=HistoryPage();
+            else if(route=="Texts"){var texts=new TextBankView(TextBankSource.Of(Project!));texts.Changed+=()=>{UpdateStatus();ContextChanged?.Invoke();};await texts.Ready;content=texts;}
             else if(route=="Events")
             {
                 if(!Project!.SupportsEventProfile)content=Notice("Eventos",$"Editor de mapas y eventos: solo {NdsEventProfiles.SupportedLabels}, con tablas acreditadas. Otros títulos y revisiones no están implementados.");

@@ -86,6 +86,7 @@ Alcance: Pokémon (Personal), movimientos, evoluciones (motor original y ajustes
 - **Rutas con generador local:** las heredadas de movimientos, encuentros salvajes y todos los editores secundarios no comparten estado y no lo necesitan.
 - **Orden de adquisición:** primero el generador (ámbito o `Exclusive`) y después los cerrojos propios del servicio (`RandomGate`, `TrainerLogicHost.Gate`).
 - **Entrenadores:** el motor adquiere el generador en su propio hilo STA. Si el hilo llamante ya lo retiene (`RngScope.HeldByCurrentThread`), la llamada se rechaza antes de esperar, porque si no se bloquearía para siempre.
+- **Varios equipos por jefe:** el equipo *n* (desde 2) de un entrenador usa los cuatro primeros bytes (little-endian, sin el bit de signo) del SHA-256 de `trainer-team/{semilla}/{n}`. El primero no consume nada distinto: es el mismo con y sin la opción.
 - **Preparación:** la preparación de una operación (formularios del motor de entrenadores, captura de opciones y lectura de tablas) no sortea fuera de su ámbito.
 
 ## Editores secundarios

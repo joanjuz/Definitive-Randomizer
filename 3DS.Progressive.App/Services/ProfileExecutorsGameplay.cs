@@ -149,7 +149,7 @@ internal sealed class ProfileMoveRelearnerExecutor:ProfileGameplayExecutor
     internal override IReadOnlyCollection<string> Types=>["patch.move-relearner"];
     protected override IReadOnlyDictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>> Instructions=>new Dictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>>
     {
-        [GameUsumRelearnerService.ActionId]=(c,o)=>c.Literal("State","applied").Object("Parameters",p=>p.Literal("OriginalEngine",GameUsumRelearnerService.OriginalEngine)
+        [GameUsumRelearnerService.ActionId]=(c,o)=>c.Literal("State","applied").Object("Parameters",p=>p.Value("OriginalEngine",n=>IsText(n,t=>t is GameUsumRelearnerService.OriginalEngine or SunMoonRelearnerPatch.Engine),"debe ser uno de los motores del recordador")
             .Value("ModifiedFiles",n=>IsText(n,t=>Names(t) is {Length:1 or 2} names&&names.All(x=>x.Length>0&&x.Trim()==x&&x.IndexOfAny(['/','\\'])<0)&&names.Distinct(StringComparer.OrdinalIgnoreCase).Count()==names.Length),
                 "debe nombrar, separados por comas, los archivos que cambió el parche (uno o dos)")),
     };
@@ -159,8 +159,9 @@ internal sealed class ProfileMoveRelearnerExecutor:ProfileGameplayExecutor
     protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>[Story(session),..CodeFiles(session)];
     protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
-        if(!session.GameConfiguration.USUM)return "El recordador nativo solo existe en Ultra Sol y Ultra Luna.";
-        if(!File.Exists(Service(session).RunnerPath))return "Falta el componente del recordador en este paquete.";
+        if(!Service(session).Supported)return "El recordador nativo solo existe en Sol, Luna, Ultra Sol y Ultra Luna.";
+        if(Str(Parameters(op)["OriginalEngine"])!=GameUsumRelearnerService.EngineOf(session))return "El recordador se registró en otro juego.";
+        if(session.GameConfiguration.USUM&&!File.Exists(Service(session).RunnerPath))return "Falta el componente del recordador en este paquete.";
         string story=Path.GetFileName(Story(session));
         // The names the service records: the story text bank and ExeFS code, under either of its names (one resource).
         return Names(Str(Parameters(op)["ModifiedFiles"])).FirstOrDefault(n=>!n.Equals(story,StringComparison.OrdinalIgnoreCase)&&!ProjectFileNames.IsCode(n)) is {} other?
@@ -304,31 +305,35 @@ internal sealed class ProfileTrainerClassesExecutor:ProfileGameplayExecutor
 
 /// <summary>
 /// <c>patch.rare-candy</c>: «Caramelos Raros personalizados» with <see cref="GameRareCandyMultiUseService"/>, installed (<c>enabled</c>) or removed
-/// (<c>disabled</c>). Ultra Sun and Ultra Moon run on the stage; so does Omega Ruby since the P1.4 closure: it is identified by its NCCH header,
-/// which the stage holds as read-only context (<see cref="ProfileStage.ContextFiles"/>). Alpha Sapphire is never accepted. No assisted repair; no
+/// (<c>disabled</c>). Every title is identified by its NCCH header,
+/// which the stage holds as read-only context (<see cref="ProfileStage.ContextFiles"/>). The recorded profile must be the one of the title. No assisted repair; no
 /// backup or binary enters the profile.
 /// </summary>
 internal sealed class ProfileRareCandyExecutor:ProfileGameplayExecutor
 {
-    internal const string Usum="usum.rare-candy-multiuse",Oras="oras.rare-candy-multiuse";
+    internal const string Usum="usum.rare-candy-multiuse",Oras="oras.rare-candy-multiuse",Xy=RareCandyXyPatch.CapabilityId;
     internal override IReadOnlyCollection<string> Types=>["patch.rare-candy"];
     protected override IReadOnlyDictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>> Instructions=>new Dictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>>
     {
-        [Usum]=Toggle(("Profile",RareCandyUsumPatch.ProfileId)),[Oras]=Toggle(("Profile",RareCandyMultiUsePatch.OmegaRuby.Id)),
+        [Usum]=Known(RareCandyUsumPatch.ProfileId,RareCandyUsumPatch.SunMoonProfileId),[Oras]=Known(RareCandyMultiUsePatch.OmegaRuby.Id,RareCandyMultiUsePatch.AlphaSapphire.Id),[Xy]=Known(RareCandyXyPatch.ProfileId),
     };
+    private static Action<ProfileConfigCheck,ProfileV2Operation> Known(params string[] profiles)=>(c,o)=>
+        Toggle(("Profile",o.Config["Parameters"]?["Profile"] is JsonValue v&&v.TryGetValue(out string? id)&&profiles.Contains(id)?id:profiles[0]))(c,o);
     protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)
     {
         var config=session.GameConfiguration;string crr=Crr(session);
-        if(config.USUM)return [GamePlayerLevelCapService.Find(config.RomFS,"Bag.cro",true),crr];
+        if(config.Generation==7)return [GamePlayerLevelCapService.Find(config.RomFS,"Bag.cro",true),crr];
         if(config.ORAS)return [GamePlayerLevelCapService.Find(config.ExeFS,"code.bin",false),GamePlayerLevelCapService.Find(config.RomFS,"DllBag.cro",true),crr];
+        if(config.XY)return [GamePlayerLevelCapService.Find(config.RomFS,"DllBag.cro",true),crr];
         return [];
     }
     protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
         var config=session.GameConfiguration;bool usum=Instruction(op)==Usum;
-        if(usum!=config.USUM||!usum&&!config.ORAS)return "La instrucción «"+Instruction(op)+"» no corresponde a este juego.";
-        if(!GameRareCandyMultiUseService.Supports(session))
-            return usum?"Caramelos Raros personalizados solo admite Ultra Sol y Ultra Luna acreditados por su cabecera NCCH.":"Caramelos Raros personalizados solo admite Rubí Omega: Zafiro Alfa y otros títulos no están acreditados.";
+        if(Instruction(op)!=(config.Generation==7?Usum:config.ORAS?Oras:config.XY?Xy:""))return "La instrucción «"+Instruction(op)+"» no corresponde a este juego.";
+        if(!GameRareCandyMultiUseService.Supports(session))return "Caramelos Raros personalizados solo admite "+GameRareCandyMultiUseService.Every+", acreditados por su cabecera NCCH.";
+        var title=OfficialCatalog.TitleIdOf(session);string own=usum?RareCandyUsumPatch.ProfileOf(title):config.XY?RareCandyXyPatch.ProfileId:RareCandyMultiUsePatch.ProfileOf(title).Id;
+        if(Str(Parameters(op)["Profile"])!=own)return "Caramelos Raros personalizados se registró en otro juego («"+Str(Parameters(op)["Profile"])+"»).";
         // The installer's own checks of the files and of their state (original, installed, partial, conflict, unknown).
         _=new GameRareCandyMultiUseService(session);return null;
     }

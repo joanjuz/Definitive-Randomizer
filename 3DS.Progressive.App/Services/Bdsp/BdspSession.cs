@@ -32,6 +32,7 @@ internal sealed class BdspSession : NdsSession
     internal override string GameCode => Files.Game.Key;
     internal override string RecipeFormat => Format;
     internal override int Generation => 8;
+    internal override bool CanPlace(int item) => Gen5Randomizer.IsMovableItem(item) && _data.Works(item);
     internal override bool IsRomhack => false;
     internal override bool Allows(string feature) => feature != Gen5Feature.Tutors;
     internal override NdsSpeciesSet Species => NdsSpeciesSet.Gen4;
@@ -113,6 +114,10 @@ internal sealed class BdspSession : NdsSession
     private NdsPreview Make(string action, uint? seed, (BdspData Next, IReadOnlyList<Gen5Change> Changes) made, JsonObject recipe) =>
         new(_id, Revision, action, seed, new Gen5RandomizerResult(new Dictionary<string, byte[]>(), made.Changes, new Dictionary<int, byte[]>()), recipe) { State = made.Next };
     internal override NdsPreview PreviewEdits(NdsSection section, IReadOnlyDictionary<string, int> edits) => Make("Edición manual · " + SectionName(section), null, _data.Write(section, edits), EditRecipe(section, edits));
+    internal override IReadOnlyList<(string Key, string Label)> TextGroups => [.. new[] { ("spanish", "Español"), ("english", "Inglés"), ("french", "Francés"), ("german", "Alemán"), ("italian", "Italiano"),
+        ("jpn", "Japonés (kana)"), ("jpn_kanji", "Japonés (kanji)"), ("korean", "Coreano"), ("simp_chinese", "Chino simplificado"), ("trad_chinese", "Chino tradicional") }.Where(l => Files.Has("Message/" + l.Item1))];
+    internal override IReadOnlyList<GameTextBankFile> TextFiles(string group) => _data.TextFiles(group);
+    internal override NdsPreview PreviewText(string file, IReadOnlyDictionary<int, string> lines) => Make(TextAction, null, _data.WriteText(file, lines), TextRecipe(file, lines));
     internal override NdsPreview PreviewTrainerEdits(IReadOnlyDictionary<string, int> edits) => Make("Edición manual · Entrenadores", null, _data.Write(NdsSection.Trainers, edits, trainerFields: true), TrainerEditRecipe(edits));
     internal override NdsPreview PreviewLearnsets(string action, IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> sets) => Make(action, null, _data.ReplaceLearnsets(sets), LearnsetRecipe(action, sets));
     internal override NdsPreview PreviewRandom(string action, Gen5RandomizerOptions options) => Make(action, options.Seed, _data.Randomize(options), SpeciesRecipe(action, options));
@@ -263,9 +268,9 @@ internal sealed class BdspSession : NdsSession
         (atmosphere ? "Copia la carpeta «atmosphere» a la raíz de la tarjeta SD.\r\n"
             : $"En Ryujinx: clic derecho en el juego, «Abrir carpeta de mods», y copia ahí esta carpeta completa (con «romfs» dentro).\r\nID del título: {Files.Game.TitleId}\r\n") +
         "Necesita el juego con la actualización 1.3.0. Empieza una partida nueva y no lo combines con otro mod que cambie los mismos archivos.\r\n" +
-        (!_data.RoamersChange && !_data.StarterPictures && !_data.TradesTakeAny && !_data.ItemsReturn && !_data.HasDoubles && !_data.HasSeveralTeams && _data.Extras == new BdspExtras() ? "" : $"La carpeta «{(atmosphere ? "exefs_patches" : "exefs")}» cambia " +
+        (!_data.RoamersChange && !_data.StarterPictures && !_data.TradesTakeAny && !_data.ItemsReturn && !_data.HasDoubles && !_data.HasSeveralTeams && !_data.HasReminderLevels && _data.Extras == new BdspExtras() ? "" : $"La carpeta «{(atmosphere ? "exefs_patches" : "exefs")}» cambia " +
             string.Join("; ", new[] { _data.StarterPictures ? "la imagen de los iniciales en el maletín" : "", _data.RoamersChange ? "los dos Pokémon que huyen por la región" : "", _data.TradesTakeAny ? "la comprobación de los intercambios, que sin ella detienen el juego" : "", _data.ItemsReturn ? "los objetos equipados, que vuelven tras el combate" : "",
-                _data.HasDoubles ? "los combates dobles contra un solo entrenador" : "", _data.HasSeveralTeams ? "los entrenadores con varios equipos, que sacan uno al azar en cada combate" : "", _data.Extras.EndlessCure ? "la Cura Infinita, que cura a tu equipo y no se gasta" : "",
+                _data.HasDoubles ? "los combates dobles contra un solo entrenador" : "", _data.HasSeveralTeams ? "los entrenadores con varios equipos, que sacan uno al azar en cada combate" : "", _data.HasReminderLevels ? "el recordador de movimientos, que respeta el nivel de los que vienen de las preevoluciones" : "", _data.Extras.EndlessCure ? "la Cura Infinita, que cura a tu equipo y no se gasta" : "",
                 _data.Extras.ExperiencePercent != 100 ? $"la experiencia de los combates (el {_data.Extras.ExperiencePercent} %)" : "",
                 _data.Extras.EndlessRepel ? "el Repelente Infinito, que se enciende y se apaga y no se gasta" : "", _data.Extras.EndlessCandy ? "el Caramelo Infinito, que no se gasta" : "", _data.Extras.SinglePurchase ? "la compra única en las tiendas especiales" : "", _data.Extras.LevelCaps.Length > 0 ? "los topes de nivel de tus Pokémon (" + _data.Extras.LevelCaps.Replace(",", ", ") + ")" : "", _data.Extras.ShinyRolls > 1 ? $"la probabilidad de shiny (1 entre {BdspExtras.OddsOf(_data.Extras.ShinyRolls)})" : "",
                 _data.Extras.RememberMoves || _data.Extras.RenameInMenu ? "el menú de cada Pokémon del equipo" : ""}.Concat(BdspSmallChange.In(_data.Extras.Changes).Select(c => c.ReadMe)).Where(t => t.Length > 0)) +

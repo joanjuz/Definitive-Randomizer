@@ -145,5 +145,7 @@ internal sealed class MechanicView:UserControl
     internal void Add(FrameworkElement element,Func<NdsTweakOptions,NdsTweakOptions>? set=null){_inside.Children.Add(element);if(set is not null)_choices.Add(set);}
     internal void Help(string text){var t=Soft(text,3);t.FontSize=12;t.Margin=new Thickness(24,3,0,2);_inside.Children.Add(t);}
     internal void Note(string text){var t=Soft(text,8);t.FontSize=12;_inside.Children.Add(t);}
+    /// <summary>Why a card is not available; a missing file is named without its path.</summary>
+    internal static string Problem(Exception e)=>e is System.IO.FileNotFoundException {FileName:{Length:>0} file}?$"falta {System.IO.Path.GetFileName(file)} en el proyecto.":e is System.IO.DirectoryNotFoundException?"faltan archivos del juego en el proyecto.":e.Message;
     internal static TextBlock Soft(string text,double top){var t=new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,top,0,0)};t.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");return t;}
 }

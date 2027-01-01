@@ -125,22 +125,27 @@ internal static class ProfileMapChecks
         yield return new("map.catch-zone","catch zone with generated grass (legacy-int32, negative)",GameVersion.XY,Grass6,s=>Paint6(s,-11));
         yield return new("map.catch-zone","catch zone with generated grass (dr-seed-1)",GameVersion.XY,Grass6,s=>Paint6(s));
         yield return new("map.catch-zone","catch zone with a table of its own",GameVersion.XY,Catch6,s=>{var v=new Map3dsCatchZoneService(s);v.Apply(v.Preview(B6(s),1,[(32,2)],Gen6CatchZones.NewTable(3,5),77));});
-        yield return new("map.nurse","nurse",GameVersion.USUM,Nurse7,s=>AddNurse7(s));
-        yield return new("map.npc-move","NPC move",GameVersion.USUM,Nurse7,s=>Move7(s));
-        yield return new("map.trainer-facing","trainer facing",GameVersion.USUM,Facing7,Turn7);
-        yield return new("map.catch-zone","catch zone with a copied table",GameVersion.USUM,Catch7,s=>Paint7(s,1));
-        yield return new("map.visible-grass","visible grass",GameVersion.USUM,Grass7,Grass7Add);
+        foreach(var v in new[]{GameVersion.USUM,GameVersion.SM})
+        {
+            yield return new("map.nurse","nurse",v,Nurse7,s=>AddNurse7(s));
+            yield return new("map.npc-move","NPC move",v,Nurse7,s=>Move7(s));
+            yield return new("map.trainer-facing","trainer facing",v,Facing7,Turn7);
+            yield return new("map.catch-zone","catch zone with a copied table",v,Catch7,s=>Paint7(s,1));
+            yield return new("map.visible-grass","visible grass",v,Grass7,Grass7Add);
+        }
     }
 
-    internal static async Task Run(Action<bool,string> check)
+    /// <param name="part">One family (XY, ORAS, SM, USUM) or "rules"; null runs everything.</param>
+    internal static async Task Run(Action<bool,string> check,string? part=null)
     {
         using var state=new TestState();
         Registry(check);
-        foreach(var item in Cases())
+        foreach(var item in Cases().Where(c=>part is null||c.Version.ToString()==part))
         {
             try{await Module(item,check);}
             catch(Exception e){check(false,item.Version+" "+item.Label+": "+e.GetType().Name+" "+e.Message+" @ "+string.Join(" < ",(e.StackTrace??"").Split('\n').Take(4).Select(x=>x.Trim().Split(" in ")[0])));}
         }
+        if(part is not (null or "rules"))return;
         await Steps(check,"Seeds",Seeds);
         await Steps(check,"Blocks",Blocks);
         await Steps(check,"Identity",Identity);
@@ -158,7 +163,7 @@ internal static class ProfileMapChecks
         var types=ProfileOperationRegistry.Default;
         check(Profile3dsMaps.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is ProfileMapExecutor&&types.Find(t) is {Executable:true,Portable:true}),"Registry_EveryD3TypeHasTheMapExecutor");
         check(ProfileExecutorRegistry.Default.Find("map.restore") is null&&types.Find("map.restore") is {Executable:false,Portable:false},"Registry_RestoreStaysLocalWithoutExecutor");
-        check(Profile3dsMaps.Types.All(t=>!types.Find(t)!.Families.Contains("SM")),"Registry_NoMapEditInSunMoon");
+        check(Profile3dsMaps.Types.All(t=>types.Find(t)!.Families.Contains("SM")==types.Find(t)!.Families.Contains("USUM")),"Registry_SunMoonEditMapsAsUltra");
         check(types.Find("map.catch-zone")!.RngModes.SetEquals([ProfileOperationRegistry.RngNone,ProfileOperationRegistry.RngExplicit])&&
               types.Find("map.catch-zone")!.SeedSchemes.SetEquals([RngContext.DerivedScheme,RngContext.LegacyScheme])&&
               Profile3dsMaps.Types.Where(t=>t!="map.catch-zone").All(t=>types.Find(t)!.RngModes.SetEquals([ProfileOperationRegistry.RngNone])),

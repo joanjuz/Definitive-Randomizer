@@ -118,7 +118,7 @@ public sealed partial class GameFieldItems6Service : IProjectEditor,IOptionTempl
     {
         if(options[slot.Kind]==0||options["Safe"]==1&&_project.GameConfiguration.ORAS&&slot.Kind=="Visible"&&slot.Offset>=0x16A4)return false;
         if(options["Safe"]==1&&item>=_project.ItemNames.Count)return false;
-        if(options["ExcludeMachines"]==1&&item is >=328 and <=434&&!(Gen6MintInclusion&&_project.GameConfiguration.XY&&pk3DS.Core.Modding.Research.Gen6NatureMintCatalog.ExperimentalItemMap.Items.Any(m=>m.ItemId==item)))return false;
+        if(options["ExcludeMachines"]==1&&item is >=328 and <=434&&!(Gen6MintInclusion&&pk3DS.Core.Modding.Research.Gen6NatureMintCatalog.ExperimentalItemMap.Items.Any(m=>m.ItemId==item)))return false;
         string name=Name(item).ToLowerInvariant();
         if(options["ExcludeKey"]==1)
         {

@@ -58,7 +58,7 @@ internal static class Gen6MintPolicyChecks
         var providerFailure=new Gen6MintItemPolicy("XY",6,()=>{failureCalls++;throw new InvalidDataException("Synthetic unrecognized installation");});
         reject(()=>providerFailure.Pool([600],true),"Gen6 mint unrecognized provider cannot admit even preexisting mint IDs");
         check(failureCalls==1,"Gen6 mint provider failure is not retried or bypassed");
-        foreach(var family in new[]{("ORAS",6),("USUM",7),("XY",7)})
+        foreach(var family in new[]{("ORAS",7),("USUM",7),("XY",7)})
         {
             var incompatible=new Gen6MintItemPolicy(family.Item1,family.Item2,()=>throw new Exception("Provider must not run"));
             check(incompatible.Pool(weighted,false).SequenceEqual(weighted),"Gen6 mint incompatible off preserves original "+family);

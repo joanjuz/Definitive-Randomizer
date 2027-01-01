@@ -328,7 +328,7 @@ internal sealed class OfficialCatalog
     /// Installers whose recorded preconditions are hashes of the original texts, items and CRO, which the mod replaces. Each one checks by
     /// itself every signature and free area it needs before writing, so only the recorded hashes leave.
     /// </summary>
-    private static readonly string[] SelfChecked=["patch.persistent-items","patch.nature-mints","patch.rare-candy","patch.player-level-caps",
+    private static readonly string[] SelfChecked=["patch.persistent-items","patch.nature-mints","patch.rare-candy","patch.code-tweaks","patch.player-level-caps",
         "patch.mega-ability-sync","patch.move-relearner","trades.accept-any"];
     /// <summary>
     /// Whether an operation adapted by <see cref="ForExpansion"/> relies on the checks of its installer instead of recorded hashes: only those

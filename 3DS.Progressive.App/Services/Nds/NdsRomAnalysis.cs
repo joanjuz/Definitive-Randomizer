@@ -24,7 +24,7 @@ internal sealed class NdsRomAnalysis:IDisposable
     [
         ("pokemon",NdsSection.Pokemon),("moves",NdsSection.Moves),("evolutions",NdsSection.Evolutions),("learnsets",NdsSection.Learnsets),("egg-moves",NdsSection.EggMoves),("tm-moves",NdsSection.MoveLists),
         ("machines",NdsSection.Machines),("tutors",NdsSection.Tutors),("trainers",NdsSection.Trainers),("encounters",NdsSection.Encounters),("statics",NdsSection.Statics),("trades",NdsSection.Trades),
-        ("starters",NdsSection.Starters),("field-items",NdsSection.FieldItems),("items",NdsSection.Items),("pickup",NdsSection.Pickup),("shops",NdsSection.Shops),
+        ("starters",NdsSection.Starters),("field-items",NdsSection.FieldItems),("items",NdsSection.Items),("pickup",NdsSection.Pickup),("shops",NdsSection.Shops),("facilities",NdsSection.Facilities),("maps",NdsSection.Maps),
     ];
     private static readonly Dictionary<string,string> FieldTables=new(){["pokemon"]=Gen5Profile.PokemonStats,["moves"]=Gen5Profile.Moves,["trainers"]=Gen5Profile.TrainerData,["encounters"]=Gen5Profile.WildPokemon,["trades"]=Gen5Profile.Trades};
     private readonly string _clean,_hack;
@@ -75,7 +75,7 @@ internal sealed class NdsRomAnalysis:IDisposable
     {
         if(section==NdsSection.Learnsets)return p.ReadAllLearnsets().SelectMany(l=>l.Value.OrderBy(m=>m.Level).SelectMany((m,i)=>new[]
         {
-            new NdsCell(l.Key,Name(p,l.Key),"","Movimiento",i+".Move",m.Move,1,p.MoveNames.Count-1,NdsValueKind.Move),new NdsCell(l.Key,Name(p,l.Key),"","Nivel",i+".Level",m.Level,1,100,NdsValueKind.Number)
+            new NdsCell(l.Key,Name(p,l.Key),"","Movimiento",i+".Move",m.Move,1,p.MoveNames.Count-1,NdsValueKind.Move),new NdsCell(l.Key,Name(p,l.Key),"","Nivel",i+".Level",m.Level,1,pk3DS.Core.Randomizers.ReminderLevels.IsMarked(m.Level)?0x164:100,NdsValueKind.Number)
         })).ToDictionary(c=>c.Key);
         return (section==NdsSection.Trainers?p.ReadTrainerFields():p.Read(section)).ToDictionary(c=>c.Key);
     }
@@ -149,7 +149,8 @@ internal sealed class NdsRomAnalysis:IDisposable
                 Values[key]=now.Where(p=>old.ContainsKey(p.Key)).Select(p=>new NdsValue(p.Key,p.Value.Entry,p.Value.Local,old[p.Key].Value,p.Value.Value,old[p.Key].Kind)).ToArray();
             }
             var groups=new List<(int,string,Dictionary<string,int>)>();
-            foreach(var g in now.Values.GroupBy(c=>c.Entry))
+            // An added nurse is repeated further down, not value by value.
+            foreach(var g in now.Values.Where(c=>section!=NdsSection.Maps||!c.EntryName.Contains("· DR_NURSE_",StringComparison.Ordinal)).GroupBy(c=>c.Entry))
             {
                 var first=g.First();string name=section==NdsSection.Trainers?"Entrenador "+g.Key+" ("+first.EntryName+")":first.EntryName;
                 var here=g.Where(c=>old.ContainsKey(c.Key)).ToArray();if(here.Length==0){Skip(g.Key.ToString(),name+": no existe en el juego limpio.");continue;}
@@ -161,6 +162,9 @@ internal sealed class NdsRomAnalysis:IDisposable
                 if(edits.Count>0)groups.Add((g.Key,name,edits));
             }
             foreach(var gone in old.Values.Where(c=>key!="encounters"&&!now.ContainsKey(c.Key)).GroupBy(c=>c.Entry))excluded.Add(gone.First().EntryName+(section is NdsSection.Statics or NdsSection.Starters?": no se encuentra en los scripts de la ROM.":": tiene "+gone.Count()+" valores menos que en el juego limpio."));
+            // The ground, the nurses and the wild Pokémon of another zone are not values the clean game has.
+            if(section==NdsSection.Maps&&Hack is Bdsp.BdspSession there&&made is Bdsp.BdspSession clean)
+                groups.AddRange(there.Data.MapChangesSince(clean.Data).GroupBy(e=>int.Parse(e.Key.Split(':')[0])).Select(g=>(g.Key,"Zona "+g.Key,g.ToDictionary(e=>e.Key,e=>e.Value))));
             Batch(groups,x=>{var all=x.SelectMany(d=>d).ToDictionary(p=>p.Key,p=>p.Value);return section==NdsSection.Trainers?made.PreviewTrainerEdits(all):made.PreviewEdits(section,all);});
         }
         if(rom is not null&&FieldTables.TryGetValue(key,out string? table)&&rom.HasTable(table))

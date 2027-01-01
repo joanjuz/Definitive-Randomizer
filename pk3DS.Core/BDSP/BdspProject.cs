@@ -46,6 +46,14 @@ public sealed class BdspProject
         _assets = Path.Combine(romfs, AssetFolder);
     }
     private readonly string _romfs;
+    /// <summary>The metadata of the program, in the data of the game but outside the folder of the tables; the exported files name it from there.</summary>
+    public const string Metadata = "../../Managed/Metadata/global-metadata.dat";
+    private byte[]? _metadata;
+    /// <summary>The type chart needs it; an extraction may not have it.</summary>
+    internal bool HasMetadata => File.Exists(Path.Combine(_assets, Metadata));
+    internal byte[] ReadMetadata() => _metadata ??= HasMetadata ? File.ReadAllBytes(Path.Combine(_assets, Metadata)) : throw new InvalidDataException("Falta RomFS/Data/Managed/Metadata/global-metadata.dat en la extracción.");
+    /// <summary>The type chart of a mod; null is the original one.</summary>
+    internal byte[]? TypeChart { get; private init; }
     /// <summary>The two Pokémon that flee around the region.</summary>
     internal IReadOnlyList<int> Roamers { get; private init; } = BdspRoamers.Original;
     /// <summary>Held items come back after a battle.</summary>
@@ -67,7 +75,8 @@ public sealed class BdspProject
         if (!Directory.Exists(folder))
             throw new InvalidDataException("La carpeta del mod no existe.");
         string[] romfs = [folder, Path.Combine(folder, "romfs"), Path.Combine(folder, "contents", Game.TitleId, "romfs"), Path.Combine(folder, Game.TitleId, "romfs"), Path.Combine(folder, "atmosphere", "contents", Game.TitleId, "romfs")];
-        string? data = romfs.Select(r => Path.Combine(r, AssetFolder)).FirstOrDefault(Directory.Exists);
+        // A mod can have only the metadata, which are in another folder.
+        string? data = romfs.Select(r => Path.Combine(r, AssetFolder)).FirstOrDefault(d => Directory.Exists(d) || File.Exists(Path.GetFullPath(Path.Combine(d, Metadata))));
         string found = data ?? Path.Combine(folder, "romfs", AssetFolder);
         if (Path.GetFullPath(found).Equals(Path.GetFullPath(_assets), StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Esa carpeta es el juego abierto, no un mod.");
@@ -81,7 +90,9 @@ public sealed class BdspProject
         if (data is null && patches.Length == 0)
             throw new InvalidDataException("Esa carpeta no contiene un mod de " + Game.Name + ": falta " + AssetFolder + ".");
         var read = patches.Select(f => (Known: BdspCodePatch.Read(Game, File.ReadAllBytes(f), out var pair, out bool items, out var extras), Pair: pair, Items: items, Extras: extras)).ToArray();
-        return new(Root, _romfs, Game, found) { Roamers = read.FirstOrDefault(r => r.Pair is not null).Pair ?? BdspRoamers.Original, ItemsReturn = read.Any(r => r.Items), Extras = read.Select(r => r.Extras).FirstOrDefault(e => e != new BdspExtras()) ?? new(), OtherPatches = read.Count(r => !r.Known) };
+        string own = Path.GetFullPath(Path.Combine(found, Metadata));
+        byte[]? chart = HasMetadata && File.Exists(own) ? BdspTypeChart.Read(File.ReadAllBytes(own), ReadMetadata()) : null;
+        return new(Root, _romfs, Game, found) { TypeChart = chart is null || chart.AsSpan().SequenceEqual(BdspTypeChart.Original) ? null : chart, Roamers = read.FirstOrDefault(r => r.Pair is not null).Pair ?? BdspRoamers.Original, ItemsReturn = read.Any(r => r.Items), Extras = read.Select(r => r.Extras).FirstOrDefault(e => e != new BdspExtras()) ?? new(), OtherPatches = read.Count(r => !r.Known) };
     }
     /// <summary>The files of the mod, as the game names them.</summary>
     public IReadOnlyList<string> ModFiles() => _mod is null || !Directory.Exists(_mod) ? [] : [.. Directory.EnumerateFiles(_mod, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(_mod, f).Replace('\\', '/')).Order(StringComparer.Ordinal)];
@@ -146,7 +157,7 @@ public sealed class BdspProject
         {
             foreach (var (file, bytes) in files)
             {
-                string path = Path.Combine(data, file);
+                string path = Path.GetFullPath(Path.Combine(data, file));
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 File.WriteAllBytes(path, bytes);
             }
@@ -197,14 +208,17 @@ internal sealed class BdspTables
     /// <summary>Held items come back after a battle: only in the program.</summary>
     internal bool ItemsReturn { get; set; }
     internal BdspExtras Extras { get; set; }
+    /// <summary>The type chart of the battles; null is the original one.</summary>
+    internal byte[]? TypeChart { get; set; }
 
-    internal BdspTables(BdspProject project) { _shared = new(project); _before = []; Roamers = [.. project.Roamers]; ItemsReturn = project.ItemsReturn; Extras = project.Extras; }
+    internal BdspTables(BdspProject project) { _shared = new(project); _before = []; Roamers = [.. project.Roamers]; ItemsReturn = project.ItemsReturn; Extras = project.Extras; TypeChart = project.TypeChart; }
     private BdspTables(BdspTables from)
     {
         _shared = from._shared;
         Roamers = [.. from.Roamers];
         ItemsReturn = from.ItemsReturn;
         Extras = from.Extras;
+        TypeChart = from.TypeChart;
         _before = new(from._before);
         foreach (var (key, value) in from._own)
             _before[key] = value;
@@ -212,7 +226,7 @@ internal sealed class BdspTables
     internal BdspTables Fork() => new(this);
     /// <summary>The same project without any change.</summary>
     internal BdspTables Original => new(_shared);
-    private BdspTables(Shared shared) { _shared = shared; _before = []; Roamers = [.. shared.Project.Roamers]; ItemsReturn = shared.Project.ItemsReturn; Extras = shared.Project.Extras; }
+    private BdspTables(Shared shared) { _shared = shared; _before = []; Roamers = [.. shared.Project.Roamers]; ItemsReturn = shared.Project.ItemsReturn; Extras = shared.Project.Extras; TypeChart = shared.Project.TypeChart; }
 
     private Source File(string file)
     {
@@ -226,6 +240,8 @@ internal sealed class BdspTables
     }
     internal bool Has(string file) => _shared.Project.Has(file);
     internal IEnumerable<string> Assets(string file) => File(file).Assets.Assets.Select(a => a.Name);
+    /// <summary>The names of the tables of a file by their number, which is how one points to another.</summary>
+    internal IReadOnlyDictionary<long, string> AssetIds(string file) => File(file).Assets.Assets.GroupBy(a => a.Id).ToDictionary(g => g.Key, g => g.First().Name);
     private UnityAssets.Asset[] Named(string file, string asset) => [.. File(file).Assets.Assets.Where(a => a.Name == asset)];
     private static UnityValue One(UnityValue[] found, string file, string asset) => found is [var only] ? only : throw new InvalidDataException($"{file}: se esperaba una sola tabla {asset}.");
 
@@ -275,6 +291,8 @@ internal sealed class BdspTables
             bundle.Main = main;
             files[file.Key] = bundle.Write();
         }
+        if (TypeChart is { } chart)
+            files[BdspProject.Metadata] = BdspTypeChart.Write(_shared.Project.ReadMetadata(), chart);
         return files;
     }
 }

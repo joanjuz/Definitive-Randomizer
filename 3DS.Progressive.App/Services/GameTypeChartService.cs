@@ -1,5 +1,6 @@
 using System.IO;
 using System.Security.Cryptography;
+using pk3DS.Core.NDS;
 using ThreeDS.Progressive.Models;
 
 namespace ThreeDS.Progressive.Services;
@@ -96,8 +97,26 @@ internal sealed class GameTypeChartService
         var file=Preview(changed,repairCro:true).File;
         return _project.Generation==6&&file.Changed&&Crr(file.Proposed()) is {} crr?[file,crr]:[file];
     }
+    /// <summary>A random chart, or the inverse one with as many immunities as before, from the one there is; nothing is written.</summary>
+    internal byte[] Randomize(NdsTypeChartMode mode,bool randomImmunities,RngContext rng)
+    {
+        using var isolated=OperationSeeds.Isolate(rng);
+        byte[] table=NdsTypeChart.FromValues(Read()).With(mode,unchecked((uint)rng.Seed32),randomImmunities).ToValues();
+        _drawn=(table,HistoryCapture.Seeded("type-chart.randomize",new(){["Mode"]=mode.ToString(),["RandomImmunities"]=randomImmunities},rng));
+        return table;
+    }
+    private (byte[] Table,CapturedOperation Capture)? _drawn;
+    /// <summary>What recorded the last <see cref="Randomize"/>.</summary>
+    internal CapturedOperation? Drawn=>_drawn?.Capture;
     internal void Apply(FileChange file,IReadOnlyList<BatchChange> changes)
     {
+        if(_drawn is {} drawn&&file.Proposed() is var made&&made.AsSpan(FindOffset(made),324).SequenceEqual(drawn.Table))
+        {
+            GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
+            var written=new List<FileChange>{file};if(_project.Generation==6&&Crr(made) is {} hashes)written.Add(hashes);
+            _project.History.Commit(written,"Mecánicas y CRO","Randomizar tabla de tipos",changes,new Dictionary<string,string>{{"CellsChanged",changes.Count.ToString()}},operation:HistoryCapture.Describe(_project.History.ProjectRoot,drawn.Capture,written));
+            _drawn=null;_fingerprint=SHA256.HashData(File.ReadAllBytes(_codePath));return;
+        }
         byte[] proposed=file.Proposed(),previous=file.Original();int at=FindOffset(proposed),old=FindOffset(previous);
         var cells=new System.Text.Json.Nodes.JsonArray();
         for(int i=0;i<324;i++)if(previous[old+i]!=proposed[at+i])cells.Add(new System.Text.Json.Nodes.JsonObject{["Record"]=i,["Field"]="Effectiveness",["Value"]=proposed[at+i],["Previous"]=previous[old+i]});

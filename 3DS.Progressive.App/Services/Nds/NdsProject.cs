@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using pk3DS.Core.BDSP;
 using pk3DS.Core.NDS;
 
 namespace ThreeDS.Progressive.Services.Nds;
@@ -31,6 +32,8 @@ internal sealed partial class NdsProject : NdsSession
     internal override bool IsRomhack => _gen5?.IsRomhack ?? _gen4!.IsRomhack;
     internal IReadOnlyDictionary<string, string> Unavailable => _gen5?.Unavailable ?? _gen4!.Unavailable;
     /// <summary>Why the type chart cannot be changed in this game, or null.</summary>
+    /// <summary>The type chart of the project now, with the names of its types.</summary>
+    internal (NdsTypeChart Chart, IReadOnlyList<string> Names) TypeChart() => _gen4 is not null ? NdsTweaks.Chart(Gen4View) : NdsTweaks.Chart(Gen5View);
     internal string? TypeChartProblem => _gen5?.Profile.TypeChartProblem;
     internal override bool Allows(string feature) => !Unavailable.ContainsKey(feature);
     internal override NdsSpeciesSet Species => _gen4 is not null ? NdsSpeciesSet.Gen4 : _gen5!.Species;
@@ -135,6 +138,11 @@ internal sealed partial class NdsProject : NdsSession
         new(_id, Revision, "Edición manual · " + SectionName(section), null, _gen4 is not null ? NdsCells.Write(Gen4View, section, edits) : NdsCells.Write(Gen5View, section, edits),
             EditRecipe(section, edits));
 
+    internal override IReadOnlyList<(string Key, string Label)> TextGroups => NdsTexts.Groups(Generation);
+    internal override IReadOnlyList<GameTextBankFile> TextFiles(string group) => _gen4 is not null ? NdsTexts.Files(Gen4View, group) : NdsTexts.Files(Gen5View, group);
+    internal override NdsPreview PreviewText(string file, IReadOnlyDictionary<int, string> lines) =>
+        new(_id, Revision, TextAction, null, _gen4 is not null ? NdsTexts.Write(Gen4View, file, lines) : NdsTexts.Write(Gen5View, file, lines), TextRecipe(file, lines));
+
     internal override IReadOnlyList<NdsCell> ReadTrainerFields() => _gen4 is not null ? NdsTrainerTools.ReadManual(Gen4View) : NdsTrainerTools.ReadManual(Gen5View);
     internal override IReadOnlyList<Gen5Trainer> OriginalTrainers() => _gen4 is not null ? _gen4.Trainers() : _gen5!.Trainers();
     internal override NdsPreview PreviewTrainerEdits(IReadOnlyDictionary<string, int> edits) =>
@@ -159,7 +167,7 @@ internal sealed partial class NdsProject : NdsSession
             foreach (var (path, data) in first.Files)
                 files[path] = data;
             var second = _gen4 is not null
-                ? NdsTrainerTools.Generate(_gen4.WithDraft(files, new Dictionary<int, byte[]>(_overlays), first.Arm9 ?? _arm9), tools)
+                ? NdsTrainerTools.Generate(_gen4.WithDraft(files, Gen4Overlays(first), first.Arm9 ?? _arm9), tools)
                 : NdsTrainerTools.Generate(_gen5!.WithDraft(files, new Dictionary<int, byte[]>(_overlays)), tools);
             var merged = new Dictionary<string, byte[]>(first.Files);
             foreach (var (path, data) in second.Files)
@@ -176,6 +184,14 @@ internal sealed partial class NdsProject : NdsSession
         return new(_id, Revision, action, species.Seed, result, TrainersRecipe(action, species, tools));
     }
 
+    private Dictionary<int, byte[]> Gen4Overlays(Gen5RandomizerResult first)
+    {
+        var all = new Dictionary<int, byte[]>(_overlays);
+        foreach (var (id, data) in first.Overlays)
+            all[id] = data;
+        return all;
+    }
+
     /// <summary>Why double battles cannot be used on this ROM, or null when they can.</summary>
     internal override string? DoublesProblem => _gen4 is not null ? NdsTrainerTools.DoublesProblem(_gen4) : NdsTrainerTools.DoublesProblem(_gen5!);
 
@@ -183,6 +199,53 @@ internal sealed partial class NdsProject : NdsSession
     internal string? Arm9TweaksProblem => _gen4 is null
         ? "Los juegos de quinta generación guardan el texto instantáneo en el ARM9, protegido por las firmas DSi, y el Pokédex Nacional comparte script con los iniciales"
         : NdsTweaks.Problem(_gen4);
+    /// <summary>Why the mechanics with code of their own (experience, caps, endless objects...) cannot be applied, or null when they can.</summary>
+    internal string? OwnCodeProblem => (_ownCode ??= (_gen4 is null ? "solo están en Diamante, Platino y HeartGold" : NdsTweaks.OwnCodeProblem(_gen4)) ?? "") is { Length: > 0 } p ? p : null;
+    private string? _ownCode;
+    /// <summary>Whether the battles can change: experience, level caps, Bag against trainers and held items. The fifth generation has these without the rest.</summary>
+    internal bool OwnBattles => _ownBattles ??= _gen5 is null ? OwnCodeProblem is null : NdsTweaks.BattleProblem(_gen5) is null;
+    private bool? _ownBattles;
+    /// <summary>Whether the candy, the Repels and the cures of a fifth generation game can be left without an end (the fourth has items of its own for that).</summary>
+    internal bool EndlessUse => _endlessUse ??= _gen5 is not null && NdsTweaks.EndlessProblem(_gen5) is null;
+    private bool? _endlessUse;
+    /// <summary>Whether the chance of a shiny wild Pokémon can change in a fifth generation game.</summary>
+    internal bool ShinyWild => _shinyWild ??= _gen5 is not null && NdsTweaks.ShinyProblem(_gen5) is null;
+    private bool? _shinyWild;
+    /// <summary>Whether the nurse of a fifth generation game can also remember moves, change nicknames and change natures.</summary>
+    internal bool NurseServices => _nurseServices ??= _gen5 is not null && NdsTweaks.NurseProblem(_gen5) is null;
+    private bool? _nurseServices;
+    /// <summary>Whether a trainer can have several teams.</summary>
+    internal bool SeveralTeams => _severalTeams ??= _gen4 is null ? NdsTweaks.SeveralTeamsProblem(_gen5!) is null : OwnCodeProblem is null;
+    private bool? _severalTeams;
+    internal (IReadOnlyList<int> Sold, IReadOnlyList<int> Unlimited) SpecialShops() => _gen5 is null ? NdsTweaks.SpecialShops(Gen4View) : NdsTweaks.SpecialShops(Gen5View);
+    /// <summary>How many items the single purchase of a fifth generation game can leave without a limit; 0 when the game does not have that mechanic.</summary>
+    internal int MostUnlimited => _mostUnlimited ??= ShopsOpen ? NdsTweaks.MostUnlimited(_gen5!) : 0;
+    private int? _mostUnlimited;
+    /// <summary>Whether the main counter of a fifth generation game can sell more by badges.</summary>
+    internal bool ShopsOpen => _gen5 is not null && !Unavailable.ContainsKey(Gen5Feature.Shops);
+    internal IReadOnlyList<pk3DS.Core.BDSP.BdspBadgeShop.Group> ShopGroups => _gen5 is null ? NdsTweaks.ShopGroups : NdsTweaks.ShopGroupsOf(Gen5View);
+    internal string? SoldByBadges => _gen4 is null ? NdsTweaks.SoldByBadges(Gen5View) : NdsTweaks.SoldByBadges(Gen4View);
+    /// <summary>The leaders in the order of the chronology, and the League.</summary>
+    internal IReadOnlyList<string> CapNames => _gen5 is { } five
+        ? five.Profile.Sequel ? ["Cheren", "Hiedra", "Camus", "Camila", "Yakón", "Gerania", "Lirio", "Ciprián", "Liga"]
+            : ["Trío de Gres", "Aloe", "Camus", "Camila", "Yakón", "Gerania", "Junco", "Lirio o Iris", "Liga"]
+        : _gen4!.Profile.Kind switch
+    {
+        Gen4Kind.DiamondPearl => ["Roco", "Gardenia", "Brega", "Mananti", "Fantina", "Acerón", "Inverna", "Lectro", "Liga"],
+        Gen4Kind.Platinum => ["Roco", "Gardenia", "Fantina", "Brega", "Mananti", "Acerón", "Inverna", "Lectro", "Liga"],
+        _ => ["Pegaso", "Antón", "Blanca", "Morti", "Aníbal", "Fredo", "Yasmina", "Débora", "Liga"],
+    };
+    /// <summary>The highest level each leader and the League have now, never going down.</summary>
+    internal IReadOnlyList<int> LeaderLevels()
+    {
+        var story = pk3DS.Core.Randomizers.TrainerStoryProfile.Load(NdsProfiles.StoryKeyOf(NdsProfiles.GameOf(GameCode)))!;
+        var levels = Trainers().Where(t => t.Team.Count > 0).ToDictionary(t => t.Id, t => t.Team.Max(p => p.Level));
+        int[] stages = [.. story.Stages.Select(s => s.Milestones.Max(m => levels.TryGetValue(m, out int l) ? l : s.BaseCap))];
+        int[] caps = [.. stages.Take(BdspExtras.CapCount - 1), stages.Skip(BdspExtras.CapCount - 1).Max()];
+        for (int i = 1; i < caps.Length; i++)
+            caps[i] = Math.Max(caps[i], caps[i - 1]);
+        return caps;
+    }
     internal bool IsDiamond => _gen4?.Profile.Kind == Gen4Kind.DiamondPearl;
     internal bool IsPlatinum => _gen4?.Profile.Kind == Gen4Kind.Platinum;
 
@@ -193,13 +256,18 @@ internal sealed partial class NdsProject : NdsSession
     /// <summary>Why a section cannot be edited in this ROM (the game lacks it, or a romhack changed what it needs), or null.</summary>
     internal override string? SectionProblem(NdsSection section)
     {
-        if (section is NdsSection.Items or NdsSection.Pickup)
-            return "Por ahora solo está en Diamante Brillante y Perla Reluciente.";
+        if (section == NdsSection.Maps)
+            return "Los mapas de los juegos de DS se editan en «Mapas y eventos».";
+        if (section is NdsSection.Pickup or NdsSection.Facilities)
+        {
+            try { return Read(section).Count > 0 ? null : "No disponible en esta ROM."; }
+            catch (Exception e) when (e is InvalidDataException or FileNotFoundException or ArgumentException) { return "No disponible en esta ROM: " + e.Message; }
+        }
         string? feature = section switch
         {
             NdsSection.Shops => Gen5Feature.Shops, NdsSection.Starters => Gen5Feature.Starters, NdsSection.Moves => Gen5Feature.Moves,
             NdsSection.Learnsets => Gen5Feature.Learnsets, NdsSection.Evolutions => Gen5Feature.Evolutions, NdsSection.Trades => Gen5Feature.Trades,
-            NdsSection.EggMoves => Gen5Feature.EggMoves, NdsSection.Tutors => Gen5Feature.Tutors, _ => null,
+            NdsSection.EggMoves => Gen5Feature.EggMoves, NdsSection.Tutors => Gen5Feature.Tutors, NdsSection.Items => Gen5Feature.Prices, _ => null,
         };
         if (feature is not null && Unavailable.TryGetValue(feature, out string? reason))
             return "No disponible en esta ROM: " + reason + ".";

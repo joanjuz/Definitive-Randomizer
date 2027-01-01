@@ -6,7 +6,7 @@ internal sealed partial class AuthoredTemplate
     private static readonly string[] MoveIdFields=["Move","Type","Category","Quality","Targeting","Inflict","UserStat","TargetStat","Stat1","Stat2","Stat3","ZEffect"];
     private IEnumerable<string> IdFields()=>Kind switch
     {
-        "Moves"=>MoveIdFields,"Evolutions"=>["Source","Target","Method","Argument","Form"],"Stats"=>["Entry"],"Shops"=>ShopMode=="Replace"?["Shop","Item"]:["Stage","Item"],_=>[]
+        "Moves"=>MoveIdFields,"Evolutions"=>["Source","Target","Method","Argument","Form"],"Stats"=>["Entry"],"Shops"=>ShopMode=="Replace"?["Shop","Item"]:ShopMode=="Slots"?["Item"]:["Stage","Item"],_=>[]
     };
     internal void CanonicalizeIds(GameProjectSession p)
     {
@@ -27,7 +27,7 @@ internal sealed partial class AuthoredTemplate
         }
         RequireNumericIds();
     }
-    private void RequireNumericIds()
+    internal void RequireNumericIds()
     {
         foreach(var row in Rows)foreach(string field in IdFields())if(row.TryGetValue(field,out string? value)&&!string.IsNullOrWhiteSpace(value)&&!int.TryParse(value,NumberStyles.Integer,CultureInfo.InvariantCulture,out _))throw new InvalidDataException($"{field} debe guardarse como ID numérico, no como nombre traducido.");
     }

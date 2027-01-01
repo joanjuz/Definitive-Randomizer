@@ -98,28 +98,4 @@ public sealed partial class BdspData
             if (rows.SkipLast(1).Sum(r => r["Ratios"].Raw![level]) is not 100 and var sum)
                 throw new ArgumentException($"Recogida · {Brackets[level]}: las probabilidades deben sumar 100 y ahora suman {sum}.");
     }
-
-    private Dictionary<string, int> RandomItems(NdsDataOptions options)
-    {
-        var (low, high) = (options.ItemPriceLow, options.ItemPriceHigh);
-        if (low < 1 || high > 1000 || low > high)
-            throw new ArgumentException("Los precios deben variar entre el 1 y el 1000 %, y el mínimo no puede ser mayor que el máximo.", nameof(options));
-        var edits = new Dictionary<string, int>();
-        foreach (var cell in Read(NdsSection.Items).Where(c => options.InScope(c.Entry) && c.Value > 0 && (c.Local == "Price" || c.Local == "Points" && options.ItemPoints)))
-        {
-            long value = (long)cell.Value * (low + Gen5Randomizer.Index(options.Seed, "price/" + cell.Key, high - low + 1));
-            // Money goes by tens, as in the game; a Battle Point cannot be split.
-            edits[cell.Key] = (int)Math.Clamp(cell.Local == "Price" ? (value + 500) / 1000 * 10 : (value + 50) / 100, cell.Local == "Price" ? 10 : 1, cell.Max);
-        }
-        return edits;
-    }
-
-    private Dictionary<string, int> RandomPickup(NdsDataOptions options)
-    {
-        var slots = Read(NdsSection.Pickup).Where(c => c.Kind == NdsValueKind.Item && options.InScope(c.Entry) && Movable(c.Value)).ToArray();
-        if (slots.Length == 0 || options.PickupItems == Gen5ItemMode.Keep)
-            return [];
-        int[] items = NdsItemPools.Field(new Gen5RandomizerOptions(options.Seed) { FieldItems = options.PickupItems, BanBadItems = options.PickupNoBad, BanLuckyEgg = options.PickupNoLuckyEgg }, 5, true, [.. slots.Select(c => c.Value)], Works);
-        return slots.Zip(items).ToDictionary(z => z.First.Key, z => z.Second);
-    }
 }

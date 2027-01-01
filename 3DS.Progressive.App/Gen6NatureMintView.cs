@@ -26,7 +26,7 @@ internal sealed class Gen6NatureMintView : UserControl
         Background=(Brush)FindResource("Bg");
         var root=new StackPanel{Margin=new Thickness(20)};
         Content=new ScrollViewer{Content=root,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
-        root.Children.Add(new TextBlock{Text="Mentas Gen6 · Pokémon X/Y",FontSize=23,FontWeight=FontWeights.SemiBold,Foreground=(Brush)FindResource("TextMain"),TextWrapping=TextWrapping.Wrap});
+        root.Children.Add(new TextBlock{Text="Mentas Gen6",FontSize=23,FontWeight=FontWeights.SemiBold,Foreground=(Brush)FindResource("TextMain"),TextWrapping=TextWrapping.Wrap});
         root.Children.Add(new TextBlock{Text="21 mentas consumibles que cambian la naturaleza real y recalculan las estadísticas. Compatible con datos ya randomizados cuando el código nativo del parche permanece reconocido. X está aceptado; esta preview permite comprobar Y manualmente.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,10,0,12)});
         root.Children.Add(new TextBlock{Text="Instalar no randomiza ni reparte objetos. Los iconos son una operación independiente. Cada operación se guarda en Historial y se deshace en orden inverso. Reconstruir ROM debe generar una ROM nueva; utiliza una copia de tu guardado.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,0,0,12)});
         var buttons=new WrapPanel();root.Children.Add(buttons);
@@ -35,7 +35,7 @@ internal sealed class Gen6NatureMintView : UserControl
         _installIcons=Add("Instalar iconos corregidos",()=>_ = IconsAsync());
         _shops=Add("Añadir las 21 mentas a tiendas",()=>_ = ShopsAsync());
         Add("Abrir Historial",()=>navigate("History"));Add("Abrir Reconstruir ROM",()=>navigate("Rebuild"));
-        root.Children.Add(new TextBlock{Text="Iconos: descarga local de PokéAPI; © The Pokémon Company. Se verifican sus huellas antes de convertirlos al formato de X/Y.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,8,0,8)});
+        root.Children.Add(new TextBlock{Text="Iconos: descarga local de PokéAPI; © The Pokémon Company. Se verifican sus huellas antes de convertirlos al formato del juego.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextSoft"),Margin=new Thickness(0,8,0,8)});
         _report=new TextBlock{Text="Pulsa Comprobar y preparar para leer el estado y los archivos afectados.",TextWrapping=TextWrapping.Wrap,Foreground=(Brush)FindResource("TextMain"),Margin=new Thickness(0,12,0,0)};root.Children.Add(_report);
         SetBusy(false);
         Loaded+=async(_,_)=>{if(_preview is null)await InspectAsync();};
@@ -57,24 +57,24 @@ internal sealed class Gen6NatureMintView : UserControl
     {
         if(_busy)return;SetBusy(true);using var interaction=UiProgress.BlockInteraction();UiProgress.Begin(title);
         try{int before=_project.History.Read().Entries.Count;await operation();_preview=await Task.Run(_service.Inspect);_report.Text=(_project.History.Read().Entries.Count>before?"Operación guardada en Historial.":"No se guardaron cambios.")+"\n"+_preview.Report;}
-        catch(Exception ex){_report.Text=ex.Message;StudioDialog.Error(Window.GetWindow(this),"Mentas X/Y",ex.Message);}
+        catch(Exception ex){_report.Text=ex.Message;StudioDialog.Error(Window.GetWindow(this),"Mentas",ex.Message);}
         finally{UiProgress.End();SetBusy(false);}
     }
     private Task InstallAsync()
     {
         if(_preview?.Proposal is null)return Task.CompletedTask;
         var frozen=_preview;
-        if(!StudioDialog.Confirm(Window.GetWindow(this),"Mentas X/Y","Instalar las 21 mentas",frozen.Report+"\nSe conservan los demás datos del proyecto. Deshacer está disponible en Historial."))return Task.CompletedTask;
-        return RunAsync("Instalando mentas X/Y…",()=>Task.Run(()=>_service.Apply(frozen)));
+        if(!StudioDialog.Confirm(Window.GetWindow(this),"Mentas","Instalar las 21 mentas",frozen.Report+"\nSe conservan los demás datos del proyecto. Deshacer está disponible en Historial."))return Task.CompletedTask;
+        return RunAsync("Instalando mentas…",()=>Task.Run(()=>_service.Apply(frozen)));
     }
-    private Task IconsAsync()=>RunAsync("Preparando los 21 iconos X/Y…",async()=>
+    private Task IconsAsync()=>RunAsync("Preparando los 21 iconos…",async()=>
     {
         var proposal=await Task.Run(()=>_icons.PrepareAsync());
         if(proposal.State==Gen6MintNativeState.Installed)return;
         if(proposal.Proposal is null)throw new InvalidOperationException(proposal.Report);
-        if(StudioDialog.Confirm(Window.GetWindow(this),"Iconos X/Y","Instalar los 21 iconos corregidos",proposal.Report))await Task.Run(()=>_icons.Apply(proposal));
+        if(StudioDialog.Confirm(Window.GetWindow(this),"Iconos de mentas","Instalar los 21 iconos corregidos",proposal.Report))await Task.Run(()=>_icons.Apply(proposal));
     });
-    private Task ShopsAsync()=>RunAsync("Preparando tiendas con mentas X/Y…",async()=>
+    private Task ShopsAsync()=>RunAsync("Preparando tiendas con mentas…",async()=>
     {
         var service=new GameMart6Service(_project){Gen6MintInclusion=true};
         var proposal=await Task.Run(()=>

@@ -35,7 +35,7 @@ public static class NativeMasterBatchBridge
             if(settings.TemplatePath is not null)embedded=Embedded(path,bytes);
         }
         var native=document.Section("ProgressiveApp") as JsonObject??new();var batches=native["MasterBatches"] as JsonObject??new();
-        var snapshot=batches[module] as JsonObject??new();var options=snapshot["Settings"] as JsonObject??new();foreach(var pair in JsonSerializer.SerializeToNode(settings)!.AsObject())options[pair.Key]=pair.Value?.DeepClone();snapshot["ActionId"]=ActionId(state);snapshot["Scope"]=state.Scope;snapshot["Settings"]=options;snapshot["TemplateSha256"]=hash;
+        var snapshot=batches[module] as JsonObject??new();var options=snapshot["Settings"] as JsonObject??new();foreach(string key in BatchSettings.OptionalKeys)options.Remove(key);foreach(var pair in JsonSerializer.SerializeToNode(settings)!.AsObject())options[pair.Key]=pair.Value?.DeepClone();snapshot["ActionId"]=ActionId(state);snapshot["Scope"]=state.Scope;snapshot["Settings"]=options;snapshot["TemplateSha256"]=hash;
         if(embedded is not null)snapshot["Template"]=embedded;else snapshot.Remove("Template");
         if(origin is not null)snapshot["Origin"]=origin;else snapshot.Remove("Origin");
         batches[module]=snapshot;native["MasterBatches"]=batches;document.SetSection("ProgressiveApp",native);
@@ -63,7 +63,7 @@ public static class NativeMasterBatchBridge
     {
         if(document.Section("ProgressiveApp")?["MasterBatches"]?[module] is not JsonObject node)return null;
         string id=node["ActionId"]?.GetValue<string>()??"";if(Group(id)!=module)throw new InvalidDataException("Acción de snapshot incompatible: "+module);
-        if(node["Settings"] is not JsonObject settings||!settings.Select(pair=>pair.Key).ToHashSet().SetEquals(typeof(BatchSettings).GetProperties().Select(property=>property.Name)))throw new InvalidDataException("Configuración nativa incompleta o desconocida: "+module);
+        if(node["Settings"] is not JsonObject settings||!settings.Select(pair=>pair.Key).Except(BatchSettings.OptionalKeys).ToHashSet().SetEquals(typeof(BatchSettings).GetProperties().Select(property=>property.Name).Except(BatchSettings.OptionalKeys)))throw new InvalidDataException("Configuración nativa incompleta o desconocida: "+module);
         var value=settings.Deserialize<BatchSettings>(new JsonSerializerOptions{UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow})??throw new InvalidDataException("Opciones vacías.");if(value.StatSlots is null)throw new InvalidDataException("Faltan slots de estadísticas.");BatchAlgorithms.Validate(value);
         BatchAction action=id switch{"moves.randomize"=>BatchAction.MoveRandomize,"moves.metronome"=>BatchAction.Metronome,"moves.balance"=>BatchAction.MoveBalance,"personal.randomize"=>BatchAction.PersonalRandomize,_=>BatchAction.PersonalModify};
         if((id=="pokemon-stats.apply")!=value.PersonalTemplate&&module=="Personal")throw new InvalidDataException("La acción no coincide con el template Personal.");
@@ -161,7 +161,6 @@ public static class NativeMasterBatchBridge
     }
     internal static void ValidateSession(GameProjectSession project,GlobalTemplateDocument document,bool forReplay=true)
     {
-        ProjectFeatureAvailability.ValidateActions(project,document.Actions);
         if(forReplay)ValidateDocument(document);
         foreach(string module in new[]{"Moves","Personal"})if(forReplay?Selected(document,module):Read(document,module) is not null)
         {
@@ -185,7 +184,7 @@ public static class NativeMasterBatchBridge
     public static void ExecuteSession(GameProjectSession project,string templateJson,int seed,string module)
     {
         using var replay=HistoryCapture.Suppress();
-        var document=GlobalTemplateDocument.Parse(templateJson,project.GameName,project.Generation,project.GameConfiguration.XY?Environment.GetEnvironmentVariable("DEFINITIVE_TEMPLATE_PATH"):null);ProjectFeatureAvailability.ValidateActions(project,document.Actions);ValidateDocument(document);
+        var document=GlobalTemplateDocument.Parse(templateJson,project.GameName,project.Generation,project.GameConfiguration.XY?Environment.GetEnvironmentVariable("DEFINITIVE_TEMPLATE_PATH"):null);ValidateDocument(document);
         if(!Selected(document,module))throw new InvalidDataException("No hay configuración nativa seleccionada: "+module);
         var result=Preview(project,module,Read(document,module)!,seed);
         if(result.Moves is {} moves)moves.ApplyMovePreview(result.Proposal);else project.ApplyPersonalPreview(result.Proposal);

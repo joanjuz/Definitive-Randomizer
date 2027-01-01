@@ -43,14 +43,16 @@ internal sealed class GameXYTrainerClassService(GameProjectSession project)
     internal static (byte[][] Records, List<(int Id, int From, int To)> Changes) Restore(byte[][] records)
     {
         byte[] original = OriginalClasses();
-        Need(records.Length == original.Length, "trdata no tiene los 785 registros de X/Y; no se restaura una estructura distinta.");
+        var teams = pk3DS.Core.Modding.Research.TrainerTeams3ds.Owners("XY", records);
+        Need(records.Length - teams.Count == original.Length, "trdata no tiene los 785 registros de X/Y; no se restaura una estructura distinta.");
         Need(records[0].Length is 0 or 16 or 20, "Registro reservado ID 0 inesperado.");
         var output = records.Select(r => (byte[])r.Clone()).ToArray(); var changes = new List<(int, int, int)>();
         for (int id = 1; id < records.Length; id++)
         {
             Need(records[id].Length == 20, "Registro de entrenador " + id + " con tamaño inesperado.");
-            if (records[id][1] == original[id]) continue;
-            changes.Add((id, records[id][1], original[id])); output[id][1] = original[id];
+            byte own = original[teams.TryGetValue(id, out var team) ? team.Owner : id];
+            if (records[id][1] == own) continue;
+            changes.Add((id, records[id][1], own)); output[id][1] = own;
         }
         for (int id = 0; id < records.Length; id++)
             for (int i = 0; i < records[id].Length; i++)

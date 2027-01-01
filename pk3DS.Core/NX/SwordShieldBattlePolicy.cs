@@ -18,6 +18,8 @@ public sealed record SwordShieldTrainerLevel(int TrainerId,int Level)
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool Six { get; init; }
 }
 public sealed record SwordShieldTrainerMoveRule(int TrainerId,bool Better,bool Strong,int Power,int Tolerance,bool Status);
+/// <summary>Pokémon added to the teams of some trainers.</summary>
+public sealed record SwordShieldTeamGrowth(int Extra,IReadOnlyList<int> Trainers);
 public sealed record SwordShieldTrainerOptions
 {
     public int DoubleBattleChance {get;init;}
@@ -53,6 +55,15 @@ public sealed record SwordShieldTrainerOptions
     public IReadOnlyList<int>? StrongScope {get;init;}
     public IReadOnlyList<int>? PowerScope {get;init;}
     public IReadOnlyList<int>? SmartItemScope {get;init;}
+    /// <summary>More Pokémon for each group of trainers, up to six in all (three in multi battles).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public IReadOnlyList<SwordShieldTeamGrowth>? Growth {get;init;}
+    /// <summary>Trainers that trade names among them, in every language; null leaves the names.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public IReadOnlyList<int>? ShuffleNames {get;init;}
+    // At least so many attacks and attacks of its own type in each Pokémon, for the chosen trainers (null is every one). Written only when used.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int MinAttacks {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int MinStab {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public IReadOnlyList<int>? MinimumScope {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] public bool NeedsMinimum=>MinAttacks>0||MinStab>0;
     public bool NeedsMoves => BetterMovesets || StrongestAttackStat || MinMovePower>0 || !AllowStatus || MoveRules.Any(r=>r.Better||r.Strong||r.Power>0||!r.Status);
     internal SwordShieldTrainerOptions ForTrainer(int id) {var scoped=this with{SmartItemMode=ItemModes.FirstOrDefault(m=>m.TrainerId==id)?.Mode??SmartItemMode,BetterMovesets=BetterMovesets&&(BetterScope is null||BetterScope.Contains(id)),StrongestAttackStat=StrongestAttackStat&&(StrongScope is null||StrongScope.Contains(id)),MinMovePower=PowerScope is null||PowerScope.Contains(id)?MinMovePower:0,SmartItems=SmartItems&&(SmartItemScope is null||SmartItemScope.Contains(id))};var rule=MoveRules.FirstOrDefault(r=>r.TrainerId==id);return rule is null?scoped with{MoveRules=Array.Empty<SwordShieldTrainerMoveRule>()}:scoped with{BetterMovesets=rule.Better,StrongestAttackStat=rule.Strong,MinMovePower=rule.Power,MixedTolerance=rule.Tolerance,AllowStatus=rule.Status,MoveRules=Array.Empty<SwordShieldTrainerMoveRule>()};}
 }
@@ -65,13 +76,15 @@ public static class SwordShieldBattlePolicy
     {
         var r=options.TrainerRules??throw new InvalidDataException("Faltan reglas de entrenadores.");
         if(options.EmptyMinLevel is <1 or >100||options.EmptyMaxLevel<options.EmptyMinLevel||options.EmptyMaxLevel>100)throw new InvalidDataException("Niveles para encuentros vacíos inválidos.");
-        if(r.DoubleBattleChance is <0 or >100 || r.MixedTolerance is <0 or >255 || r.MinMovePower is <0 or >255 || r.SmartItemMode is <0 or >2 || r.LevelPercent is <1 or >1000 || r.StoryGap is <0 or >20)throw new InvalidDataException("Reglas de entrenadores fuera de rango.");
+        if(r.DoubleBattleChance is <0 or >100 || r.MixedTolerance is <0 or >255 || r.MinMovePower is <0 or >255 || r.SmartItemMode is <0 or >2 || r.LevelPercent is <1 or >1000 || r.StoryGap is <0 or >20 || r.MinAttacks is <0 or >4 || r.MinStab is <0 or >4)throw new InvalidDataException("Reglas de entrenadores fuera de rango.");
         if(r.Levels is null||r.BannedMoves is null||r.Levels.Any(t=>t.TrainerId<0||t.Level is <1 or >100)||r.Levels.Select(t=>t.TrainerId).Distinct().Count()!=r.Levels.Count||r.BannedMoves.Any(m=>m is <1 or >826))throw new InvalidDataException("Lista de reglas de entrenador inválida.");
         if(r.ItemModes is null||r.ItemModes.Any(m=>m.TrainerId<0||m.Mode is <0 or >2)||r.ItemModes.Select(m=>m.TrainerId).Distinct().Count()!=r.ItemModes.Count)throw new InvalidDataException("Calidad por entrenador inválida.");
         if(r.MoveRules is null||r.MoveRules.Any(t=>t.TrainerId<0||t.Power is <0 or >255||t.Tolerance is <0 or >255)||r.MoveRules.Select(t=>t.TrainerId).Distinct().Count()!=r.MoveRules.Count)throw new InvalidDataException("Reglas individuales inválidas.");
-        foreach(var scope in new[]{r.DoubleScope,r.BetterScope,r.StrongScope,r.PowerScope,r.SmartItemScope})if(scope is not null&&(scope.Any(id=>id<0)||scope.Distinct().Count()!=scope.Count))throw new InvalidDataException("Alcance de regla inválido.");
+        foreach(var scope in new[]{r.DoubleScope,r.BetterScope,r.StrongScope,r.PowerScope,r.SmartItemScope,r.MinimumScope,r.ShuffleNames})if(scope is not null&&(scope.Any(id=>id<0)||scope.Distinct().Count()!=scope.Count))throw new InvalidDataException("Alcance de regla inválido.");
+        if(r.Growth is not null&&(r.Growth.Any(g=>g.Extra is <1 or >5||g.Trainers is null||g.Trainers.Any(id=>id<0))||r.Growth.SelectMany(g=>g.Trainers).GroupBy(id=>id).Any(g=>g.Count()>1)))throw new InvalidDataException("Pokémon añadidos a los equipos inválidos.");
+        if(options.TeamVariants is {} variants){SwordShieldTeams.Validate(variants);if(!options.Trainers||!options.RandomizeTrainerSpecies)throw new InvalidDataException("Los equipos nuevos salen al azar: para tener varios por entrenador hay que randomizar también las especies.");}
         if(options.TrainerScope is not null&&(options.TrainerScope.Any(id=>id<0)||options.TrainerScope.Distinct().Count()!=options.TrainerScope.Count))throw new InvalidDataException("Alcance de entrenadores inválido.");
-        if(options.TrainerExtras is {MiddleLevel:<0 or >100}||options.WildArea is <0 or >1)throw new InvalidDataException("Etapa intermedia o reparto de salvajes fuera de rango.");
+        if(options.TrainerExtras is {MiddleLevel:<0 or >100}||options.WildArea is not (0 or 1 or 3))throw new InvalidDataException("Etapa intermedia o reparto de salvajes fuera de rango.");
         if(!options.ProgressiveBst)return;
         if(options.BstRanges is null||options.BstRanges.Count==0)throw new InvalidDataException("Faltan rangos Progressive BST.");
         foreach(var range in options.BstRanges)if(range.MinLevel<1||range.MaxLevel>100||range.MinLevel>range.MaxLevel||range.MinBst<0||range.MaxBst>1530||range.MinBst>range.MaxBst)throw new InvalidDataException("Rango BST inválido.");
@@ -90,6 +103,7 @@ public static class SwordShieldBattlePolicy
         // Personal entries that still evolve (Eviolite).
         internal HashSet<int> Evolves=new();
         internal byte[] Personal=null!;
+        internal SwordShieldTaught Taught=null!;
         internal Dictionary<(int Species,int Form),SwordShieldPersonalEntry> Entries=null!;
         internal Dictionary<int,(int Move,int Level)[]> LearnByEntry=null!;
     }
@@ -102,7 +116,7 @@ public static class SwordShieldBattlePolicy
         IReadOnlyList<SwordShieldDataCell> learn=rules.NeedsMoves?SwordShieldDataEditor.Read(SwordShieldDataSection.Learnsets,source,personal):Array.Empty<SwordShieldDataCell>();
         var items=rules.SmartItems?SwordShieldDataEditor.Read(SwordShieldDataSection.Items,source,personal).Select(c=>c.Entry).ToHashSet():new HashSet<int>();
         var evolves=rules.SmartItems?SwordShieldDataEditor.Read(SwordShieldDataSection.Evolutions,source,personal).Where(c=>c.Field=="Método").Select(c=>c.Entry).ToHashSet():new HashSet<int>();
-        return new(){Table=table,Moves=moves,Usable=usable,Learn=learn,Items=items,Evolves=evolves,Personal=personal,Entries=table.Entries().GroupBy(e=>(e.Species,e.Form)).ToDictionary(g=>g.Key,g=>g.First()),LearnByEntry=learn.GroupBy(c=>c.Entry).ToDictionary(g=>g.Key,g=>g.GroupBy(c=>c.Slot).Select(slot=>(Move:slot.First(c=>c.Field=="Movimiento").Value,Level:slot.First(c=>c.Field=="Nivel").Value)).ToArray())};
+        return new(){Table=table,Moves=moves,Usable=usable,Learn=learn,Items=items,Evolves=evolves,Personal=personal,Taught=SwordShieldMoveLists.Of(source),Entries=table.Entries().GroupBy(e=>(e.Species,e.Form)).ToDictionary(g=>g.Key,g=>g.First()),LearnByEntry=learn.GroupBy(c=>c.Entry).ToDictionary(g=>g.Key,g=>g.GroupBy(c=>c.Slot).Select(slot=>(Move:slot.First(c=>c.Field=="Movimiento").Value,Level:slot.First(c=>c.Field=="Nivel").Value)).ToArray())};
     }
     /// <summary>The moves of <see cref="SwordShieldTrainerOptions.SpeciesMoves"/>. A member without moves already uses those of its level in the game.</summary>
     public static void ApplySpeciesMoves(byte[] team,byte[] original,int trainer,Func<int,int,int?> entry,byte[] learnTable,IReadOnlySet<int> usable,SwordShieldTrainerOptions options,Action<string,int,int,int> change)
@@ -119,7 +133,7 @@ public static class SwordShieldBattlePolicy
     }
     public static void ApplyTrainer(byte[] team,byte[] original,string path,TrainerContext? context,SwordShieldGameplayOptions options,Action<string,int,int,int> change,Action<string>? warn=null)
     {
-        var rules=options.TrainerRules.ForTrainer(int.Parse(System.IO.Path.GetFileNameWithoutExtension(path).Replace("trainer_poke_",""),System.Globalization.CultureInfo.InvariantCulture));if(!rules.NeedsMoves&&!rules.SmartItems)return;
+        var rules=options.TrainerRules.ForTrainer(SwordShieldTeams.Owner(int.Parse(System.IO.Path.GetFileNameWithoutExtension(path).Replace("trainer_poke_",""),System.Globalization.CultureInfo.InvariantCulture)));if(!rules.NeedsMoves&&!rules.SmartItems)return;
         if(context is null)throw new InvalidOperationException("Falta el contexto de entrenadores.");
         var table=context.Table;var moves=context.Moves;var usable=context.Usable;var learn=context.Learn;var items=context.Items;
         void Write(int at,int slot,string name,int value){int before=BinaryPrimitives.ReadUInt16LittleEndian(original.AsSpan(at));BinaryPrimitives.WriteUInt16LittleEndian(team.AsSpan(at),(ushort)value);if(before!=value)change(name,slot,before,value);}
@@ -133,7 +147,7 @@ public static class SwordShieldBattlePolicy
                 var learnset=context.LearnByEntry.TryGetValue(entry.Index,out var list)?list:Array.Empty<(int Move,int Level)>();
                 bool Valid(int id)=>usable.Contains(id)&&moves.ContainsKey(id)&&!rules.BannedMoves.Contains(id);
                 var ids=learnset.Where(m=>m.Level<=level).Select(m=>m.Move);
-                if(rules.BetterMovesets&&rules.IncludeMachines)ids=ids.Concat(SwordShieldMachines.Compatible(context.Personal,entry.Index));
+                if(rules.BetterMovesets&&rules.IncludeMachines)ids=ids.Concat(SwordShieldMachines.Compatible(context.Personal,entry.Index,context.Taught));
                 var learnt=ids.Distinct().Where(Valid).Select(id=>moves[id]).ToArray();
                 int delta=entry.Values[1]-entry.Values[4];bool allowStatus=rules.AllowStatus;
                 var candidates=learnt.Where(m=>m.Category==0?allowStatus:m.Power>=rules.MinMovePower&&(!rules.StrongestAttackStat||Math.Abs(delta)<=rules.MixedTolerance||m.Category==(delta>0?1:2))).ToArray();

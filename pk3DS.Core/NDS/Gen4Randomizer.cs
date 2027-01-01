@@ -15,7 +15,11 @@ public static class Gen4Randomizer
 {
     public static Gen5RandomizerResult Generate(Gen4Data data, Gen5RandomizerOptions options)
     {
+        if (options.TeamVariants != 0)
+            return Gen4Teams.Randomize(data, options);
         Gen5Randomizer.RejectUnavailable(data.Unavailable, options);
+        if (options.Trainers != Gen5SpeciesMode.Keep || options.AdjustsTrainers)
+            options = options with { Scope = Gen4Teams.All(data, options.Scope) };
         var pick = Gen5Randomizer.SpeciesPicker(data.BaseStats(), Gen4Data.MaxSpecies, options);
         var files = new Dictionary<string, byte[]>();
         var changes = new List<Gen5Change>();

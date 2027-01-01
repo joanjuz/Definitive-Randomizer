@@ -17,8 +17,13 @@ internal static class TemplateChecks
             if(version==GameVersion.SM)
             {
                 byte[] before=File.ReadAllBytes(f.MovePath);
-                reject(()=>moves.PreviewMoves(BatchAction.MoveBalance,new BatchSettings{BattlePatches=false,MoveDescriptions=false},[1]),"SM rejects Progressive balance even with battle patches disabled");
-                check(File.ReadAllBytes(f.MovePath).SequenceEqual(before),"SM unsupported balance preserves source");continue;
+                reject(()=>moves.PreviewMoves(BatchAction.MoveBalance,new BatchSettings{BattlePatches=false,MoveDescriptions=false},[1]),"SM has no included balance: it asks for a CSV");
+                check(File.ReadAllBytes(f.MovePath).SequenceEqual(before),"SM without a CSV preserves source");
+                string own=Path.Combine(f.Root,"sm.csv");File.WriteAllText(own,"Move,Type,Power,Accuracy,PP,Priority\n1,Hielo,91,80,12,-2\n");
+                var data=new BatchSettings{TemplatePath=own,BattlePatches=false,MoveDescriptions=false};var saved0=f.MoveRecords;
+                var custom0=moves.PreviewMoves(BatchAction.MoveBalance,data,[1,2]);moves.ApplyMovePreview(custom0);var m0=new Move7(f.MoveRecords[1]);
+                check(m0.Type==14&&m0.Power==91&&m0.Accuracy==80&&m0.PP==12&&unchecked((sbyte)m0.Priority)==-2&&f.MoveRecords[2].SequenceEqual(saved0[2]),"SM applies its own CSV and leaves the other moves");
+                check(moves.PreviewMoves(BatchAction.MoveBalance,data,[1,2]).Changes.Count==0,"SM repeated CSV is idempotent");continue;
             }
             var saved=f.MoveRecords;
             // A recipe recorded before the optional package (TemplatePath null) replays the Eris balance.

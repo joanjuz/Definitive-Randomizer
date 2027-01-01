@@ -540,6 +540,8 @@ public partial class RSTE : Form
     public static pk3DS.Core.Randomizers.TrainerMovePowerSettings rMovePower;
     // Evolution stages and double battles (null = not used), with the evolutions of the current randomization.
     public static TrainerStageSettings rStages;
+    /// <summary>Rules of whole teams for the next run; null when none is on.</summary>
+    internal static pk3DS.Core.Randomizers.TrainerTeamRules rTeam;
     private static pk3DS.Core.NDS.NdsStages _evolutionStages;
     private static pk3DS.Core.Randomizers.TrainerMovePowerFilter _power;
     /// <summary>Diagnostics of the last randomization with Progressive Move Power (null when the option was off).</summary>
@@ -872,6 +874,7 @@ public partial class RSTE : Form
 
             SetMinMaxPKM(t);
             SetFullParties(t, rImportant[i] == null, i);
+            LimitToThree(t, i);
             ApplyRandomDoubleBattle(t, i);
             RandomizeTrainerAIClass(t, trClass);
             RandomizeTrainerPrizeItem(t);
@@ -1232,6 +1235,7 @@ public partial class RSTE : Form
             storyLevels = pk3DS.Core.Randomizers.TrainerStoryProfile.DistributeTeam(spread, targetLevel.Value, memberFloor);
         }
         int last = t.Team.Length - 1;
+        rTeam?.Start(trainerID);
         var randomItemPool = mevo ? RemoveMegaStonesFromItemPool(itemvals) : itemvals;
         if (randomItemPool.Length == 0)
             randomItemPool = itemvals;
@@ -1293,6 +1297,8 @@ public partial class RSTE : Form
                     }
                 }
 //
+                for (int tries = 0; stones != null && rTeam?.Repeats(species) == true && tries < 50; tries++)
+                    stones = GetRandomMegaForType(type, typerand, out species);
                 pk.Species = (ushort)species;
                 pk.Gender = 0; // Set Gender to Random
                 bool mega = rRandomMegas && !(mevo && p == last); // except if mega evolution is forced for the last slot
@@ -1328,6 +1334,29 @@ public partial class RSTE : Form
             {
                 pk.Species = (ushort)staged;
                 pk.Form = (ushort)Randomizer.GetRandomForme(pk.Species, rRandomMegas, true, Main.SpeciesStat);
+            }
+
+            if (rTeam is not null && mevo && p == last)
+                rTeam.Add(pk.Species);
+            else if (rTeam is not null && rPKM)
+            {
+                bool final = rForceFullyEvolved && pk.Level >= rForceFullyEvolvedLevel;
+                int drawn = pk.Species;
+                int Staged(int s) => _evolutionStages is null ? s : rStages.Species(_evolutionStages, s, pk.Level, final);
+                int Again()
+                {
+                    int s = rProgressiveBST ? GetProgressiveRandomSpecies(drawn, -1, pk.Level) : typerand ? rSpeciesRand.GetRandomSpeciesType(drawn, type) : rSpeciesRand.GetRandomSpecies(drawn);
+                    return final && !rFinalEvo.Contains(s) ? rFinalEvo[Rand() % rFinalEvo.Length] : Staged(s);
+                }
+                int chosen = rTeam.Starter(trainerID, p, t.Team.Length, final, mevo ? last : -1) is int starter ? Staged(starter)
+                    : rTeam.Fit(drawn, typerand && !rProgressiveBST ? type : -1, Again, rSpeciesRand.GetAllowedSpeciesPool, s => Main.SpeciesStat[s].BST);
+                if (chosen != drawn)
+                {
+                    pk.Species = (ushort)chosen;
+                    pk.Form = (ushort)Randomizer.GetRandomForme(pk.Species, rRandomMegas, true, Main.SpeciesStat);
+                    if (rItem && rTrainerHeldItemTemplate is null && !rSmartTrainerItems)
+                        pk.Item = RandomHeldItem(slotItemPool, pk.Species);
+                }
             }
 
             // Progressive Move Power: every move source below draws only moves inside the range of the final level.
@@ -1866,6 +1895,20 @@ public partial class RSTE : Form
         }
     }
 
+
+    /// <summary>
+    /// «Máx. 3» of the trainer's Level Caps row, after every other team size rule and except in hordes: the strongest one stays
+    /// (the last of them when several share its level), with the first two of the others.
+    /// </summary>
+    private static void LimitToThree(TrainerData6 t, int trainerID)
+    {
+        if (!rUseLevelCaps || t.BattleType == 4 || t.Team.Length <= 3 || !rLevelCapRules.Any(r => r.Enabled && r.TrainerID == trainerID && r.NerfTeam))
+            return;
+
+        int ace = Enumerable.Range(0, t.Team.Length).Last(i => t.Team[i].Level == t.Team.Max(pk => pk.Level));
+        t.Team = Enumerable.Range(0, t.Team.Length).Where(i => i != ace).Take(2).Append(ace).Order().Select(i => t.Team[i]).ToArray();
+        t.NumPokemon = (byte)t.Team.Length;
+    }
 
     private static void ApplyRandomDoubleBattle(TrainerData6 t, int trainerID)
     {

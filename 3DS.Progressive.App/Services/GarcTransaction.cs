@@ -46,17 +46,17 @@ internal static class GarcTransaction
     }
 
     internal static byte[] Build(byte[] source, GARCReference reference, byte[][] records,
-        bool mini = false, bool preserveRecordSize = true)
+        bool mini = false, bool preserveRecordSize = true, bool resize = false)
     {
         var original = new GARC.MemGARC(source);
         byte[][] originalRecords = mini ? Mini.UnpackMini(original.GetFile(0), "WD") : original.Files;
         if (mini && original.FileCount != 1)
             throw new InvalidDataException("El GARC WD contiene archivos inesperados.");
-        if (originalRecords is null || originalRecords.Length != records.Length ||
+        if (originalRecords is null || originalRecords.Length != records.Length && !(resize && !mini) ||
             (preserveRecordSize && originalRecords.Where((r, i) => r.Length != records[i].Length).Any()))
             throw new InvalidDataException("La cantidad o el tamaño de los registros cambió. No se guardó nada.");
         byte[][] outer = mini ? [Mini.PackMini(records, "WD")] : records;
-        original.Files = outer;
+        original.Rebuild(outer);
         string temp = Path.Combine(Path.GetTempPath(), "3ds-progressive-garc-" + Guid.NewGuid().ToString("N") + ".tmp");
         byte[] bytes;
         try

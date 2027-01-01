@@ -6,7 +6,7 @@ namespace ThreeDS.Progressive.Services;
 
 internal static class SinglePurchaseShopText
 {
-    internal const int Bank=95;
+    private const int UltraBank=95,SunMoonBank=90;
     private static readonly string[] Messages=["この道具はもう買いました。","このどうぐはもうかいました。","You already bought this item.","Vous avez déjà acheté cet objet.","Hai già comprato questo strumento.","Du hast dieses Item bereits gekauft.","Ya compraste este objeto.","이미 구입한 도구입니다.","你已经购买过这个道具了。","你已經購買過這個道具了。"];
     /// <summary>The text archives <see cref="Prepare"/> reads and may write: the shop bank of every language (P1.4-D4-D: what a profile may write).</summary>
     internal static IEnumerable<string> Paths(GameProjectSession project)
@@ -16,14 +16,15 @@ internal static class SinglePurchaseShopText
     }
     internal static (ushort Id,IReadOnlyList<FileChange> Files) Prepare(GameProjectSession project,ushort? existing)
     {
-        if(!project.GameConfiguration.USUM)throw new NotSupportedException("Las compras únicas de tiendas especiales requieren USUM.");
+        if(project.Generation!=7)throw new NotSupportedException("Las compras únicas de tiendas especiales requieren un juego de séptima generación.");
+        int Bank=project.GameConfiguration.USUM?UltraBank:SunMoonBank;
         var config=project.GameConfiguration;var reference=config.GetGARCReference("gametext");
         var banks=new List<(string Path,GARCReference Reference,byte[] Source,byte[][] Records,string[] Lines,int Language)>();
         for(int language=0;language<Messages.Length;language++)
         {
             var relative=reference.GetRelativeGARC(language);string path=Path.Combine(config.RomFS,relative.Reference);
             byte[] source=File.ReadAllBytes(path);var records=new GARC.MemGARC(source).Files;
-            if(records.Length<=Bank)throw new InvalidDataException("Falta el banco de mensajes de tiendas USUM en el idioma "+language+".");
+            if(records.Length<=Bank)throw new InvalidDataException("Falta el banco de mensajes de tiendas en el idioma "+language+".");
             var lines=new TextFile(config,records[Bank],config.RemapCharacters).Lines;
             if(lines.Length<=38)throw new InvalidDataException("Banco de mensajes de tiendas incompleto.");
             banks.Add((path,relative,source,records,lines,language));

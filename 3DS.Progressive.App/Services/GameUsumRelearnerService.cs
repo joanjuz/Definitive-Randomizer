@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
+using pk3DS.Core.Modding.Research;
 
 namespace ThreeDS.Progressive.Services;
 
@@ -14,7 +15,9 @@ internal sealed record RelearnerPreview(IReadOnlyList<RelearnerFileProposal> Fil
 internal sealed class GameUsumRelearnerService(GameProjectSession project,string? runner=null)
 {
     internal const string ActionId="usum.move-relearner",OriginalEngine="USUMMoveRelearnerPatcher";
-    internal bool Supported=>project.GameConfiguration.USUM;
+    internal bool Supported=>project.GameConfiguration.USUM||project.GameConfiguration.SM;
+    /// <summary>Sun and Moon are patched here (<see cref="SunMoonRelearnerPatch"/>); Ultra Sun and Ultra Moon by the original engine.</summary>
+    internal static string EngineOf(GameProjectSession project)=>project.GameConfiguration.SM?SunMoonRelearnerPatch.Engine:OriginalEngine;
     /// <summary>The original engine; another runner only from the internal P1.4-D4-B test seam, never from a profile.</summary>
     internal string RunnerPath=>runner??BatchRomExecution.RunnerPath;
     /// <summary>
@@ -27,7 +30,13 @@ internal sealed class GameUsumRelearnerService(GameProjectSession project,string
     internal async Task<RelearnerPreview> PrepareAsync(Action<string> progress,CancellationToken cancellation=default)
     {
         cancellation.ThrowIfCancellationRequested();
-        if(!Supported)throw new NotSupportedException("USUM Relearner solo admite Ultra Sun y Ultra Moon.");
+        if(!Supported)throw new NotSupportedException("El recordador de movimientos solo admite Sol, Luna, Ultra Sol y Ultra Luna.");
+        if(project.GameConfiguration.SM)
+        {
+            string path=GamePlayerLevelCapService.Find(project.GameConfiguration.ExeFS,"code.bin",false);byte[] source=await File.ReadAllBytesAsync(path,cancellation),patched=SunMoonRelearnerPatch.Install(source);
+            return ReferenceEquals(source,patched)?new([],"El recordador ya está instalado: no se modificó ningún archivo.")
+                :new([new(path,source,patched)],"Las cafeterías de los Centros Pokémon abrirán el recordador de movimientos. Solo se ofrecen los movimientos del nivel actual o anteriores.");
+        }
         if(!File.Exists(RunnerPath))
             throw new FileNotFoundException("Falta pk3DS.WinForms.exe.",RunnerPath);
         string stage=Path.Combine(Path.GetTempPath(),"progressive-relearner-"+Guid.NewGuid().ToString("N"));
@@ -121,7 +130,7 @@ internal sealed class GameUsumRelearnerService(GameProjectSession project,string
     }
     internal void Apply(RelearnerPreview preview)
     {
-        if(!Supported)throw new NotSupportedException("USUM Relearner únicamente USUM.");
+        if(!Supported)throw new NotSupportedException("El recordador de movimientos no existe para este juego.");
         foreach(var file in preview.Files)
         {
             if(!File.Exists(file.Path)||!SHA256.HashData(File.ReadAllBytes(file.Path))
@@ -129,12 +138,12 @@ internal sealed class GameUsumRelearnerService(GameProjectSession project,string
                 throw new IOException("Un archivo cambió después de la vista previa: "+file.Path);
         }
         project.History.Commit(preview.Files.Select(p=>new FileChange(p.Path,p.Before,p.After)).ToArray(),
-            "Mecánicas/CRO","Aplicar USUM Relearner",[],
+            "Mecánicas/CRO",project.GameConfiguration.SM?"Aplicar recordador de movimientos":"Aplicar USUM Relearner",[],
             new Dictionary<string,string>
             {
                 ["ActionId"]=ActionId,
                 ["ModifiedFiles"]=string.Join(",",preview.Files.Select(p=>Path.GetFileName(p.Path))),
-                ["OriginalEngine"]=OriginalEngine
+                ["OriginalEngine"]=EngineOf(project)
             });
     }
 }

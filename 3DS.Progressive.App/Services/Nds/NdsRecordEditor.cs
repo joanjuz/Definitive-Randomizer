@@ -13,7 +13,7 @@ namespace ThreeDS.Progressive.Services.Nds;
 /// manual saves and randomization proposals. Storage stays in <see cref="NdsSession"/>; this view never writes ROM files.
 /// </summary>
 internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPresentation, IWildEditorPresentation, ITableEditorPresentation, ITrainerRuleTableEditor, ITrainerMovePowerEditor,
-    IOptionTemplateProjectEditor, IOptionTemplatePresentation, IRecordSummary
+    IOptionTemplateProjectEditor, IOptionTemplatePresentation, IRecordSummary, ITemplateProjectEditor
 {
     // The Pokémon section shows the header card of the 3DS Pokémon editor; the other sections have no species header.
     public RecordSummary? Summary(int id, IReadOnlyDictionary<string, int> values)
@@ -228,6 +228,8 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
             new EditorGroup("Movimientos mejorados", [Flag("CHK_BetterMovesetsBosses", "Jefes", 1), Flag("CHK_BetterMovesetsImportantTrainers", "Entrenadores importantes", 1),
                 Flag("CHK_BetterMovesetsNormalTrainers", "Entrenadores normales", 1), Flag("CHK_BetterMovesetsIncludeTMs", "Incluir MT", 0), Flag("CHK_BetterMovesets", "Movimientos mejorados", 0)]),
             .. BstRanges(),
+            .. _project.Generation == 8 ? [new EditorGroup("Naturalezas, EV y shiny", [Flag("RandomNatures", "Randomizar naturalezas", 0), Flag("RandomEvs", "Randomizar EV (508 en total, máximo 252 por estadística)", 0),
+                Flag("RandomShiny", "Randomizar shinies", 0), new EditorField("ShinyPercent", "Probabilidad shiny (%)", 3, 1, 100)], false)] : Array.Empty<EditorGroup>(),
             // The per-trainer caps are in «Tabla de Level Caps»; they apply with «Límites de nivel».
             new EditorGroup("Política global de Level Caps", [Flag("GlobalCaps.ApplyPrevious", "Escalado progresivo de entrenadores sin cap", 1),
                 Flag("GlobalCaps.Story", "Escalado según la cronología de la historia", 1),
@@ -242,7 +244,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 Flag("CHK_MovePowerGuarantee", "Garantizar al menos un movimiento ofensivo · si un Pokémon se queda sin ataques válidos, se le asigna excepcionalmente un ataque ajeno a su conjunto natural (respeta la potencia máxima)", 0)], false),
             new EditorGroup("Composición de los equipos", [Flag("ThemeImportant", "Un tipo por entrenador solo en líderes, Alto Mando y rivales", 0),
                 Flag("RivalStarter", "El rival conserva su inicial (con los iniciales del proyecto)", 0), Flag("NoRepeats", "No repetir especies en un equipo", 0), Flag("DiverseTypes", "Tipos variados en cada equipo", 0),
-                .. _project.Generation == 8 ? [new EditorField("TeamVariants", "Equipos distintos de cada líder, Alto Mando y rival · el juego elige uno en cada combate", 1, 1, 4), Flag("TeamStyles", "Un estilo para cada equipo adicional: el 2.º ofensivo y rápido, el 3.º defensivo y el 4.º de lluvia", 0)] : Array.Empty<EditorField>(),
+                .. _project.Generation == 8 ? [new EditorField("TeamVariants", "Equipos distintos de cada líder, Alto Mando y rival · el juego elige uno en cada combate", 1, 1, 4), Flag("TeamStyles", "Un estilo para cada equipo adicional: el 2.º ofensivo y rápido, el 3.º defensivo y el 4.º de lluvia", 0)] : _project is NdsProject { SeveralTeams: true } ? [new EditorField("TeamVariants", "Equipos distintos de cada líder, Alto Mando, rival y jefe · el juego elige uno en cada combate", 1, 1, 4)] : Array.Empty<EditorField>(),
                 Flag("LocalOnly", "Solo especies que aparecen salvajes (y sus familias)", 0), Flag("EvenTrainers", "Usar todas las especies antes de repetir", 0),
                 Flag("NoWonderGuard", "Sin Superguarda antes del nivel 20", 0), new EditorField("EliteUnique", "Pokémon exclusivos de cada miembro del Alto Mando", 0, 0, 6),
                 new EditorField("ExtraBoss", "Pokémon adicionales · jefes", 0, 0, 5), new EditorField("ExtraImportant", "Pokémon adicionales · importantes", 0, 0, 5),
@@ -336,7 +338,9 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 Flag("ForceGrowth", "Siempre a una especie más fuerte", 0), Flag("NoConvergence", "Cada especie viene de una sola", 0), Flag("Easier", "Sin lugares, compañeros ni belleza (nivel 35 o piedra)", 0),
                 Flag("EveryLevel", "Evolucionar en cada nivel", 0)], false),
         ],
-        NdsSection.Items => [new EditorGroup("Precios al azar", [new EditorField("PriceLow", "Precio mínimo (% del actual)", 50, 1, 1000), new EditorField("PriceHigh", "Precio máximo (% del actual)", 150, 1, 1000), Flag("PricePoints", "Cambiar también los precios en Puntos de Batalla", 0)])],
+        NdsSection.Items => [new EditorGroup("Precios al azar", [new EditorField("PriceLow", "Precio mínimo (% del actual)", 50, 1, 1000), new EditorField("PriceHigh", "Precio máximo (% del actual)", 150, 1, 1000), .. _project is NdsProject ? Array.Empty<EditorField>() : [Flag("PricePoints", "Cambiar también los precios en Puntos de Batalla", 0)]])],
+        // As in 3DS, the facilities are only edited.
+        NdsSection.Facilities or NdsSection.Maps => [],
         NdsSection.Pickup =>
         [
             new EditorGroup(Title, [new EditorField("Shuffle", "Objetos que encuentra (la probabilidad de cada hueco no cambia)", 2, 1, 3, [new MoveChoice(1, "Barajar"), new MoveChoice(2, "Aleatorios"), new MoveChoice(3, "Aleatorios sin repetir hasta usarlos todos")])]),
@@ -476,6 +480,7 @@ internal sealed partial class NdsRecordEditor : IProjectEditor, ITrainerEditorPr
                 MoveRules = _rules?.Values.Where(r => r.MoveUse).Select(r => new NdsTrainerMoveRule(r.Id, r.AllowStatus)).ToArray() ?? [],
                 ScaleBetweenCaps = caps && V("GlobalCaps.ApplyPrevious", 1) == 1, CapGap = V("GlobalCaps.PreviousGap", 2),
                 // As USUM: the scaling follows the game's story chronology (WikiDex); off, the caps by level as before.
+                RandomNatures = _project.Generation == 8 && V("RandomNatures") == 1, RandomEvs = _project.Generation == 8 && V("RandomEvs") == 1, ShinyPercent = _project.Generation == 8 && V("RandomShiny") == 1 ? V("ShinyPercent", 3) : 0,
                 StoryScaling = caps && V("GlobalCaps.ApplyPrevious", 1) == 1 && V("GlobalCaps.Story", 1) == 1,
             };
             return Propose(_project.PreviewTrainers(action, (Gen5RandomizerOptions)config, tools), seed);

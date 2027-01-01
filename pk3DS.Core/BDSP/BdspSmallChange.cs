@@ -31,6 +31,7 @@ public enum BdspChange
     QuickCenter = 262144,
     NoTrainerBag = 524288,
     EarlyHideaways = 1048576,
+    InstantText = 2097152,
 }
 
 /// <summary>One of those changes: the mechanic of the window it belongs to, its name and explanation in the window, its line in the history and, when it is in the program, what the instructions of the mod say about it.</summary>
@@ -56,6 +57,9 @@ public sealed record BdspSmallChange(BdspChange Key, string Mechanic, string Tit
         new(BdspChange.FastBattles, "Battle", "Combates al doble de velocidad",
             "Animaciones, mensajes y barras de vida van el doble de rápido. Pulsa la palanca derecha durante un combate para volver a la velocidad normal, y otra vez para acelerar: la elección se guarda con la partida. El sonido suena a su velocidad normal, así que puede quedarse atrás.",
             "Combates al doble de velocidad", "la velocidad de los combates, que es el doble (la palanca derecha, al pulsarla en un combate, la quita y la pone)"),
+        new(BdspChange.InstantText, "Text", "Texto instantáneo",
+            "Cada línea aparece completa. Vale para la velocidad de texto rápida: elígela en las opciones del juego. Las otras dos siguen igual.",
+            "Texto instantáneo con la velocidad rápida", "el texto, que con la velocidad rápida aparece línea a línea de golpe"),
         new(BdspChange.DisguisedUnderground, "Underground", "Ocultar qué Pokémon te espera en el Subsuelo",
             "El Pokémon que ves en la guarida no es el que sale en el combate: se muestra otra especie cualquiera, de tierra o de agua según corresponda. No cambia cuáles pueden salir. Los shiny se muestran tal como son.",
             "Pokémon del Subsuelo con otro aspecto", "el aspecto de los Pokémon de las guaridas, que no es el del combate"),

@@ -2,6 +2,8 @@
 
 Misma opción que en [Rubí Omega](CARAMELOS_RAROS_PERSONALIZADOS_OR.md), con un mecanismo propio de Gen7. Está desactivada por defecto y aparece en proyectos de Ultra Sol (`00040000001B5000`) y Ultra Luna (`00040000001B5100`).
 
+Sol y Luna tienen la misma opción con sus propias direcciones, sin prueba en el juego.
+
 ## Comportamiento en el juego
 
 - Bolsa → Caramelo Raro → Usar → Pokémon. Con más de un Caramelo Raro aparece la ventana de cantidad: es la misma que usa la tienda para vender. Con uno solo, el uso es el original.

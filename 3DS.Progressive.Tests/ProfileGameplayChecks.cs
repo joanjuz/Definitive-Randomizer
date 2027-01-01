@@ -417,11 +417,11 @@ internal static class ProfileGameplayChecks
         check(Profile3dsGameplay.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true,Kind:OperationTypeRegistry.NativePatch})&&
               Profile3dsGameplay.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsGameplay.Types.Order(StringComparer.Ordinal)),"Registry_EveryD4BTypeHasOneExecutor");
         int executable=ProfileOperationRegistry.Default.All.Count(c=>c.Executable&&c.Platforms.Contains("3ds"));
-        check(executable==55+Profile3dsAddons.Types.Length+Profile3dsAnalysis.Types.Length&&Profile3dsExecutors.Every.Distinct().Count()==Profile3dsExecutors.Every.Length,"Registry_55ExecutableTypesPlusD4C ["+executable+"]");
+        check(executable==55+2+Profile3dsAddons.Types.Length+Profile3dsAnalysis.Types.Length&&Profile3dsExecutors.Every.Distinct().Count()==Profile3dsExecutors.Every.Length,"Registry_ExecutableTypesPlusD4C ["+executable+"]");
         string[] later=["template.stats","patch.cro-recipes"];
         check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_StatsAndCroRecipesStayWithoutExecutor");
-        var families=new Dictionary<string,string[]>{["patch.catch-zones"]=["XY","ORAS"],["patch.move-relearner"]=["USUM"],["patch.mega-unlock"]=["USUM"],["patch.trainer-classes"]=["XY"],
-            ["patch.rare-candy"]=["ORAS","USUM"],["patch.disguise"]=["USUM"],["patch.multitype"]=["USUM"]};
+        var families=new Dictionary<string,string[]>{["patch.catch-zones"]=["XY","ORAS"],["patch.move-relearner"]=["SM","USUM"],["patch.mega-unlock"]=["USUM"],["patch.trainer-classes"]=["XY"],
+            ["patch.rare-candy"]=["XY","ORAS","SM","USUM"],["patch.code-tweaks"]=["XY","ORAS","SM","USUM"],["patch.disguise"]=["USUM"],["patch.multitype"]=["USUM"]};
         check(families.All(p=>ProfileOperationRegistry.Default.Find(p.Key)!.Families.SetEquals(p.Value)),"Registry_FamiliesFollowTheInstallers");
         check(Profile3dsGameplay.Types.All(t=>ProfileOperationRegistry.Default.Find(t) is {CroModes.Count:0,RngModes:var r}&&r.SetEquals([ProfileOperationRegistry.RngNone])),
             "Registry_GameplayPatchesDrawNothingAndCarryNoCroMode");
@@ -806,12 +806,15 @@ internal static class ProfileGameplayChecks
         await Refused(Configure(usum,o=>o["Parameters"]!["Profile"]="otro"),GameVersion.USUM,Bag,check,"Rare Candy: the installer profile is not a choice","config-invalid");
         await Refused(Configure(usum,o=>o["Parameters"]!["Enable"]="0"),GameVersion.USUM,Bag,check,"Rare Candy: «Enable» that contradicts the state blocks","config-invalid");
         await Refused(Configure(usum,o=>o["Parameters"]!["RepairIntegrity"]="1"),GameVersion.USUM,Bag,check,"Rare Candy: no repair parameter is accepted","config-invalid");
-        // Alpha Sapphire never; Omega Ruby is identified by its NCCH header, which the stage holds as read-only context (P1.4 closure): a synthetic
+        // An operation is of the game it was recorded in: Omega Ruby's is refused in Alpha Sapphire. Omega Ruby is identified by its NCCH header, which the stage holds as read-only context (P1.4 closure): a synthetic
         // Omega Ruby is refused by the installer's own checks, never by a pending reason (the positive run is on real data, --profile-v2-real).
         using(var s=Project(GameVersion.ORAS,f=>Oras(f,AlphaSapphire)))
         {
             var before=Files(Open(s));var run=await Try(oras,s);
-            check(run.Code=="executor-incompatible"&&run.Message.Contains("Zafiro Alfa",StringComparison.Ordinal)&&Same(before,Files(Open(s))),"Rare Candy: Alpha Sapphire is refused ["+run.Code+": "+run.Message+"]");
+            check(run.Code=="executor-incompatible"&&run.Message.Contains("otro juego",StringComparison.Ordinal)&&Same(before,Files(Open(s))),"Rare Candy: the operation of Omega Ruby is refused in Alpha Sapphire ["+run.Code+": "+run.Message+"]");
+            var own=Declared(await Template(GameVersion.ORAS),"patch.rare-candy",Toggle(ProfileRareCandyExecutor.Oras,"ORAS","patch.rare-candy",true,("Profile",RareCandyMultiUsePatch.AlphaSapphire.Id)));
+            run=await Try(own,s);
+            check(run.Code=="executor-incompatible"&&!run.Message.Contains("otro juego",StringComparison.Ordinal)&&Same(before,Files(Open(s))),"Rare Candy: a synthetic Alpha Sapphire reaches the installer's own checks ["+run.Code+": "+run.Message+"]");
         }
         using(var o=Project(GameVersion.ORAS,f=>Oras(f,OmegaRuby)))
         {
@@ -845,11 +848,13 @@ internal static class ProfileGameplayChecks
         }
         var crossed=Declared(await Template(GameVersion.ORAS),"patch.rare-candy",Toggle(ProfileRareCandyExecutor.Usum,"ORAS","patch.rare-candy",true,("Profile",RareCandyUsumPatch.ProfileId)));
         using(var o=Project(GameVersion.ORAS,f=>Oras(f,OmegaRuby))){var run=await Try(crossed,o);check(run.Code=="executor-incompatible","Rare Candy: the USUM instruction on ORAS is refused ["+run.Code+": "+run.Message+"]");}
-        // X/Y is not a family of the type: an X/Y profile cannot even hold it.
-        var template=await Template(GameVersion.XY);string? refused=null;
-        try{_=Declared(template,"patch.rare-candy",Toggle(ProfileRareCandyExecutor.Oras,"XY","patch.rare-candy",true,("Profile",RareCandyMultiUsePatch.OmegaRuby.Id)));}
-        catch(ProfileV2Exception e){refused=e.Message;}
-        check(refused is not null,"Rare Candy: an X/Y profile cannot hold it ["+refused+"]");
+        // X/Y has its own instruction; the one of Omega Ruby and Alpha Sapphire is refused there.
+        foreach(var (id,profile,name) in new[]{(ProfileRareCandyExecutor.Oras,RareCandyMultiUsePatch.OmegaRuby.Id,"the ORAS instruction on X/Y"),(ProfileRareCandyExecutor.Xy,RareCandyXyPatch.ProfileId,"a synthetic X/Y without its title")})
+        {
+            var xy=Declared(await Template(GameVersion.XY),"patch.rare-candy",Toggle(id,"XY","patch.rare-candy",true,("Profile",profile)));
+            using var p=Project(GameVersion.XY,_=>{});var before=Files(Open(p));var run=await Try(xy,p);
+            check(run.Code=="executor-incompatible"&&Same(before,Files(Open(p))),"Rare Candy: "+name+" is refused without writing ["+run.Code+": "+run.Message+"]");
+        }
     }
 
     private static async Task Disguise(Action<bool,string> check)

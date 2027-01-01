@@ -17,16 +17,20 @@ internal sealed class Gen6MintIconService(GameProjectSession project,
     Func<ulong,System.Text.Json.JsonElement>? resolveProfile=null,IReadOnlyList<UsumMintIconSource>? sources=null)
 {
     internal const int TableOffset=0x43db74, OriginalCount=579, InstalledCount=600;
-    internal const string ArchivePath="a/0/9/4",ActionId="xy.nature-mints.icons.install";
+    internal const string ArchivePath="a/0/9/4",ActionId="xy.nature-mints.icons.install",OrasActionId="oras.nature-mints.icons.install";
+    /// <summary>Where each pair of games keeps the image of every item and how many images it has.</summary>
+    internal sealed record Layout(int Table,int Items,int Images,int Blank,string Archive,string Action);
+    internal static readonly Layout XY=new(TableOffset,718,OriginalCount,577,ArchivePath,ActionId),Oras=new(0x47c644,776,631,629,"a/0/9/2",OrasActionId);
+    internal static Layout Of(GameProjectSession project)=>project.GameConfiguration.ORAS?Oras:XY;
     private readonly Guid _owner=Guid.NewGuid();
     private byte[][]? _preparedTextures;
     private static int[] Ids=>Gen6NatureMintCatalog.ExperimentalItemMap.Items.Select(m=>m.ItemId).ToArray();
     internal static IReadOnlyList<UsumMintIconSource> DefaultSources=>UsumMintIconSources.All.Select((s,i)=>s with{ItemId=Ids[i]}).ToArray();
     private IReadOnlyList<UsumMintIconSource> Sources=>sources??DefaultSources;
     private static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
-    internal static int OriginalImage(int id)=>id switch{622=>492,623=>493,_=>577};
-    internal static bool Mapping(byte[] code,bool installed)=>code.Length>=TableOffset+718*4&&
-        Ids.Select((id,i)=>BitConverter.ToInt32(code,TableOffset+id*4)==(installed?OriginalCount+i:OriginalImage(id))).All(v=>v);
+    internal static int OriginalImage(int id,Layout? at=null)=>id switch{622=>492,623=>493,_=>(at??XY).Blank};
+    internal static bool Mapping(byte[] code,bool installed,Layout? layout=null)=>(layout??XY) is var at&&code.Length>=at.Table+at.Items*4&&
+        Ids.Select((id,i)=>BitConverter.ToInt32(code,at.Table+id*4)==(installed?at.Images+i:OriginalImage(id,at))).All(v=>v);
     internal static byte[] NormalizeCode(byte[] code)
     {
         if(!Mapping(code,true))return code;
@@ -39,7 +43,7 @@ internal sealed class Gen6MintIconService(GameProjectSession project,
         try{new GARCFile(GARC.PackGARC(records,GARC.VER_4,4),reference,temp).Save();return File.ReadAllBytes(temp);}
         finally{if(File.Exists(temp))File.Delete(temp);}
     }
-    internal static byte[][] Records(byte[] archive)
+    internal static byte[][] Records(byte[] archive,Layout? layout=null)
     {
         if(archive.Length<0x28||archive.Length>16*1024*1024||!archive.AsSpan(0,4).SequenceEqual("CRAG"u8)||
             BitConverter.ToInt32(archive,4)!=0x1c||BitConverter.ToUInt16(archive,8)!=0xfeff||
@@ -47,7 +51,7 @@ internal sealed class Gen6MintIconService(GameProjectSession project,
             BitConverter.ToInt32(archive,20)!=archive.Length)
             throw new InvalidDataException("GARC de iconos XY inválido o ajeno a v4.");
         int count=BitConverter.ToUInt16(archive,0x24);
-        if(count is not (OriginalCount or InstalledCount))throw new InvalidDataException("Cantidad de imágenes XY desconocida.");
+        int original=(layout??XY).Images;if(count!=original&&count!=original+21)throw new InvalidDataException("Cantidad de imágenes XY desconocida.");
         int fatb=0x1c+12+4*count,data=checked(fatb+12+16*count+12);
         if(archive.Length<data||BitConverter.ToInt32(archive,16)!=data||!archive.AsSpan(0x1c,4).SequenceEqual("OTAF"u8)||
             BitConverter.ToInt32(archive,0x20)!=12+4*count||BitConverter.ToUInt16(archive,0x26)!=0xffff||
@@ -155,7 +159,8 @@ internal sealed class Gen6MintIconService(GameProjectSession project,
     }
     private (string Code,byte[] CodeBytes,string Icons,byte[] Archive,(string Path,byte[] Fingerprint)[] Dependencies) Read()
     {
-        if(!project.GameConfiguration.XY)throw new NotSupportedException("Iconos de mentas: solo X/Y.");
+        if(!project.GameConfiguration.XY&&!project.GameConfiguration.ORAS)throw new NotSupportedException("Iconos de mentas: solo X/Y, Rubí Omega y Zafiro Alfa.");
+        if(project.GameConfiguration.ORAS)return ReadOras();
         string root=Path.GetFullPath(project.ProjectRoot);
         string header=Gen6MintRuntimeDependencies.Header(root,"ncchheader.bin","HeaderNCCH0.bin","HeaderNCCH.bin");CheckPath(header);
         byte[] identity=File.ReadAllBytes(header);if(identity.Length<0x120)throw new InvalidDataException("Cabecera truncada.");
@@ -186,9 +191,25 @@ internal sealed class Gen6MintIconService(GameProjectSession project,
         foreach(var (path,hash) in dependencies)GarcTransaction.ReadUnchanged(path,hash);
         return(codePath,code,icon,archive,dependencies);
     }
+    private string Action=>project.GameConfiguration.ORAS?"Instalar iconos de mentas":"Instalar iconos de mentas XY";
+    private Layout At=>Of(project);
+    private (string Code,byte[] CodeBytes,string Icons,byte[] Archive,(string Path,byte[] Fingerprint)[] Dependencies) ReadOras()
+    {
+        var mints=Gen6NatureMintService.CaptureOras(project);
+        string codePath=Path.GetFullPath(Gen6MintRuntimeDependencies.CodePath(project)),icon=Path.GetFullPath(Path.Combine(project.GameConfiguration.RomFS,At.Archive));
+        CheckPath(codePath);CheckPath(icon);
+        byte[] code=File.ReadAllBytes(codePath),archive=File.ReadAllBytes(icon);
+        if(!Mapping(code,false,At)&&!Mapping(code,true,At))throw new InvalidDataException("Tabla de imágenes de objetos desconocida.");
+        if((Records(archive,At).Length==At.Images+21)!=Mapping(code,true,At))throw new InvalidDataException("Instalación de iconos parcial.");
+        if(Sources.Count!=21||!Sources.Select(s=>s.ItemId).SequenceEqual(Ids))throw new InvalidDataException("Catálogo de iconos cruzado.");
+        mints.VerifyUnchanged();
+        var dependencies=mints.Dependencies.Select(p=>(p.Key,Convert.FromHexString(p.Value))).Append((icon,SHA256.HashData(archive))).ToArray();
+        foreach(var (path,hash) in dependencies)GarcTransaction.ReadUnchanged(path,hash);
+        return(codePath,code,icon,archive,dependencies);
+    }
     internal Gen6MintIconPreview Inspect()
     {
-        try{var s=Read();return new(Mapping(s.CodeBytes,true)?Gen6MintNativeState.Installed:Gen6MintNativeState.Original,"Iconos XY: "+(Mapping(s.CodeBytes,true)?"21 referencias instaladas.":"pendientes de instalar."));}
+        try{var s=Read();return new(Mapping(s.CodeBytes,true,At)?Gen6MintNativeState.Installed:Gen6MintNativeState.Original,"Iconos: "+(Mapping(s.CodeBytes,true,At)?"21 referencias instaladas.":"pendientes de instalar."));}
         catch(Exception ex) when(ex is IOException or InvalidDataException or ArgumentException or NotSupportedException)
         {return new(Gen6MintNativeState.Incompatible,ex.Message);}
     }
@@ -199,17 +220,17 @@ internal sealed class Gen6MintIconService(GameProjectSession project,
     }
     internal Gen6MintIconPreview Prepare(IReadOnlyList<byte[]> textures)
     {
-        var s=Read();if(Mapping(s.CodeBytes,true))return Inspect();
+        var s=Read();if(Mapping(s.CodeBytes,true,At))return Inspect();
         if(textures.Count!=21||textures.Where((t,i)=>Hash(t)!=Sources[i].TextureSha256).Any())throw new InvalidDataException("Fuentes de iconos no acreditadas.");
-        byte[] code=(byte[])s.CodeBytes.Clone();for(int i=0;i<21;i++)BitConverter.GetBytes(OriginalCount+i).CopyTo(code,TableOffset+Ids[i]*4);
-        var records=Records(s.Archive);var converted=textures.Select(ConvertTexture).ToArray();
-        byte[] archive=Pack(records.Concat(converted.Select(Compress)).ToArray());var verified=Records(archive);
-        if(records.Where((r,i)=>!r.AsSpan().SequenceEqual(verified[i])).Any()||converted.Where((r,i)=>!r.AsSpan().SequenceEqual(Decompress(verified[OriginalCount+i]))).Any())
+        byte[] code=(byte[])s.CodeBytes.Clone();for(int i=0;i<21;i++)BitConverter.GetBytes(At.Images+i).CopyTo(code,At.Table+Ids[i]*4);
+        var records=Records(s.Archive,At);var converted=textures.Select(ConvertTexture).ToArray();
+        byte[] archive=Pack(records.Concat(converted.Select(Compress)).ToArray());var verified=Records(archive,At);
+        if(records.Where((r,i)=>!r.AsSpan().SequenceEqual(verified[i])).Any()||converted.Where((r,i)=>!r.AsSpan().SequenceEqual(Decompress(verified[At.Images+i]))).Any())
             throw new InvalidDataException("La reconstrucción alteró imágenes originales.");
         var files=new[]{new FileChange(s.Code,s.CodeBytes,code),new FileChange(s.Icons,s.Archive,archive)};
-        var proposal=new EditorProposal(_owner,"Instalar iconos de mentas XY",0,files,
-            Ids.Select((id,i)=>new BatchChange(id,"Menta XY","Icono",OriginalImage(id).ToString(),(OriginalCount+i).ToString())),
-            new Dictionary<string,string>{{"ActionId",ActionId},{"Source","PokeAPI/sprites"},{"SourceCommit",UsumMintIconSources.Commit},{"Conversion","XY-BCLIM-30-PaletteRGB5A1-HighNibble-v2"}},s.Dependencies);
+        var proposal=new EditorProposal(_owner,Action,0,files,
+            Ids.Select((id,i)=>new BatchChange(id,project.GameConfiguration.ORAS?"Menta":"Menta XY","Icono",OriginalImage(id,At).ToString(),(At.Images+i).ToString())),
+            new Dictionary<string,string>{{"ActionId",At.Action},{"Source","PokeAPI/sprites"},{"SourceCommit",UsumMintIconSources.Commit},{"Conversion","XY-BCLIM-30-PaletteRGB5A1-HighNibble-v2"}},s.Dependencies);
         _preparedTextures=textures.Select(t=>(byte[])t.Clone()).ToArray();
         return new(Gen6MintNativeState.Original,"21 iconos preparados; solo ejecutable y GARC de imágenes.",proposal);
     }
@@ -227,7 +248,7 @@ internal sealed class Gen6MintIconService(GameProjectSession project,
             foreach(var (path,fingerprint) in canonical.Dependencies){CheckPath(path);
                 if(canonical.Files.Any(f=>f.Path==path))GarcTransaction.ReadUnchanged(path,fingerprint);
                 else{var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);locks.Add(stream);if(!SHA256.HashData(stream).AsSpan().SequenceEqual(fingerprint))throw new IOException("Dependencia cambió.");}}
-            project.History.Commit(canonical.Files,"Mentas XY","Instalar iconos de mentas XY",canonical.Changes,canonical.Parameters,section:"Gen6NatureMintIcons");
+            project.History.Commit(canonical.Files,project.GameConfiguration.ORAS?"Mentas":"Mentas XY",Action,canonical.Changes,canonical.Parameters,section:"Gen6NatureMintIcons");
         }finally{foreach(var stream in locks)stream.Dispose();}
         if(Inspect().State!=Gen6MintNativeState.Installed)throw new IOException("No se reconocen los iconos tras instalar.");
     }

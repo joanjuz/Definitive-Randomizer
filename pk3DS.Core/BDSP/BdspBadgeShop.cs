@@ -19,11 +19,27 @@ public static class BdspBadgeShop
     ];
 
     /// <summary>One number for each group: the badges it asks for (0 to 8), or -1 when it is not sold.</summary>
-    public static int[] Parse(string text)
+    public static int[] Parse(string text) => Parse(text, Groups);
+    public static int[] Parse(string text, IReadOnlyList<Group> groups)
     {
         int[] badges = [.. text.Split(',').Select(t => int.TryParse(t, out int n) ? n : NotSold - 1)];
-        return badges.Length == Groups.Count && badges.All(b => b is >= NotSold and <= Badges) ? badges
-            : throw new ArgumentException($"La tienda por medallas necesita {Groups.Count} números de {NotSold} a {Badges}.");
+        return badges.Length == groups.Count && badges.All(b => b is >= NotSold and <= Badges) ? badges
+            : throw new ArgumentException($"La tienda por medallas necesita {groups.Count} números de {NotSold} a {Badges}.");
+    }
+
+    /// <summary>The badges each group asks for in the counters of each number of badges; null when none is sold. A group sold only in part is not one of these.</summary>
+    public static string? Sold(IReadOnlyList<IReadOnlyCollection<int>> stages, IReadOnlyList<Group> groups)
+    {
+        int[] now = [.. groups.Select(g => g.Items.Select(i => From(stages, i)).Distinct().ToArray() is [var one] ? one : NotSold)];
+        return now.All(n => n == NotSold) ? null : string.Join(',', now);
+    }
+    /// <summary>The badges an item asks for, or -1: not sold, or not always from then on.</summary>
+    public static int From(IReadOnlyList<IReadOnlyCollection<int>> stages, int item)
+    {
+        int first = 0;
+        while (first < stages.Count && !stages[first].Contains(item))
+            first++;
+        return first < stages.Count && stages.Skip(first).All(s => s.Contains(item)) ? first : NotSold;
     }
 
     private static UnityValue Counter(BdspTables t, bool write) => (write ? t.Table(BdspProject.Masterdatas, "ShopTable") : t.Peek(BdspProject.Masterdatas, "ShopTable"))["FS"];

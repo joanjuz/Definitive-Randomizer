@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using pk3DS.Core.Structures;
 using pk3DS.Core.NDS;
 
 namespace pk3DS.Core.BDSP;
@@ -23,7 +24,7 @@ public sealed partial class BdspData
     };
     public static readonly IReadOnlyList<string> Natures = ["Fuerte", "Huraña", "Audaz", "Firme", "Pícara", "Osada", "Dócil", "Plácida", "Agitada", "Floja", "Miedosa", "Activa", "Seria", "Alegre", "Ingenua",
         "Modesta", "Afable", "Mansa", "Tímida", "Alocada", "Serena", "Amable", "Grosera", "Cauta", "Rara"];
-    private static readonly string[] StatNames = ["PS", "Ataque", "Defensa", "Velocidad", "At. esp.", "Def. esp."], TalentFields = ["Hp", "Atk", "Def", "Agi", "SpAtk", "SpDef"];
+    internal static readonly string[] StatNames = ["PS", "Ataque", "Defensa", "Velocidad", "At. esp.", "Def. esp."], TalentFields = ["Hp", "Atk", "Def", "Agi", "SpAtk", "SpDef"];
     private static readonly int[] StarterFirst = [387, 390, 393];
 
     public IReadOnlyList<NdsCell> Read(NdsSection section)
@@ -35,7 +36,8 @@ public sealed partial class BdspData
     /// <summary>Manual edits by key. A value that does not exist or that the game cannot use rejects the whole edit.</summary>
     public (BdspData Next, IReadOnlyList<Gen5Change> Changes) Write(NdsSection section, IReadOnlyDictionary<string, int> edits, bool trainerFields = false)
     {
-        var changes = new List<Gen5Change>();
+        if (section == NdsSection.Maps)
+            return WriteMaps(edits);
         if (section == NdsSection.Starters)
             return SetStarters([.. Starters().Select((s, i) => edits.TryGetValue("0:Starter" + (i + 1), out int v) ? v : s)]);
         if (trainerFields && edits.Where(e => e.Key.EndsWith(":Teams", StringComparison.Ordinal)).ToDictionary(e => int.Parse(e.Key[..^6], System.Globalization.CultureInfo.InvariantCulture), e => e.Value) is { Count: > 0 } teams)
@@ -48,6 +50,12 @@ public sealed partial class BdspData
             var second = first.Next.Write(section, others, trainerFields: true);
             return (second.Next, [.. first.Changes, .. second.Changes]);
         }
+        return WriteCells(section, edits, trainerFields);
+    }
+
+    private (BdspData Next, IReadOnlyList<Gen5Change> Changes) WriteCells(NdsSection section, IReadOnlyDictionary<string, int> edits, bool trainerFields)
+    {
+        var changes = new List<Gen5Change>();
         var next = With(t =>
         {
             var byKey = (trainerFields ? TrainerFields(t.Table) : Locate(section, t.Table, t.Copies, t.Roamers)).ToDictionary(l => l.Cell.Key);
@@ -397,6 +405,9 @@ public sealed partial class BdspData
             case NdsSection.Pickup:
                 CheckPickup(t);
                 break;
+            case NdsSection.Facilities:
+                CheckTower(t, edits, cells);
+                break;
             case NdsSection.Shops:
                 foreach (var (key, value) in edits)
                     if (cells[key].Cell is var cell && cell.Value != value && (cell.EntryName.StartsWith(PointShop, StringComparison.Ordinal) ? _t.Peek(P, "ItemTable")["Item"][value]["bp_price"].Int : Price(value)) <= 0)
@@ -405,6 +416,8 @@ public sealed partial class BdspData
         }
     }
 
+    /// <summary>The first properties of a move (<see cref="MoveField.FlagNames"/>) are the ones of 3DS and the dances.</summary>
+    private const int MoveFlags = 17;
     internal static uint Bits(UnityValue v) => unchecked((uint)(long)v.Plain);
 
     /// <summary>Copies one member of a team, or empties its place with the values the game leaves in one.</summary>
@@ -539,6 +552,10 @@ public sealed partial class BdspData
                 foreach (var cell in PickupCells(table))
                     yield return cell;
                 break;
+            case NdsSection.Facilities:
+                foreach (var cell in TowerCells(table))
+                    yield return cell;
+                break;
             case NdsSection.Shops:
             {
                 var shop = table(M, "ShopTable");
@@ -604,6 +621,18 @@ public sealed partial class BdspData
                     yield return L("Precisión", "Accuracy", w["hitPer"], 0, 101, NdsValueKind.Number);
                     yield return L("PP", "PP", w["basePP"], 1, 64, NdsValueKind.Number);
                     yield return L("Prioridad", "Priority", w["priority"], -7, 7, NdsValueKind.Number);
+                    foreach (var x in MoveField.All.Where(x => !x.IsFlag || x.Shift < MoveFlags))
+                    {
+                        var at = w[x.Column];
+                        if (x.IsFlag)
+                        {
+                            uint mask = 1u << x.Shift;
+                            yield return new(new NdsCell(move, MoveNames[move], x.Group, x.Label, x.Local, (Bits(at) & mask) != 0 ? 1 : 0, 0, 1, NdsValueKind.Flag), v => at.SetBits(v == 1 ? Bits(at) | mask : Bits(at) & ~mask));
+                            continue;
+                        }
+                        var (max, options) = x.For(at.Int);
+                        yield return At(new NdsCell(move, MoveNames[move], x.Group, x.Label, x.Local, at.Int, x.Min, max, options is null ? NdsValueKind.Number : NdsValueKind.Option) { Options = options }, at);
+                    }
                 }
                 break;
             }
@@ -693,6 +722,10 @@ public sealed partial class BdspData
                 }
                 break;
             }
+            case NdsSection.Maps:
+                foreach (var at in MapCells(table))
+                    yield return at;
+                break;
             case NdsSection.Statics:
                 foreach (var st in Statics())
                 {

@@ -24,6 +24,14 @@ internal static class NdsChecks
             byte[] large=Enumerable.Repeat((byte)0xC9,0x300).ToArray();string moved=Path.Combine(temp,"moved.nds");rom.Save(moved,new Dictionary<int,byte[]>{[2]=large});byte[] movedBytes=File.ReadAllBytes(moved);
             using(var edited=NdsRom.Open(moved))check(edited.Files[2].Start==0x2800&&edited.ReadFile("dat/c.bin").SequenceEqual(large)&&edited.Header.NtrEnd==0x2B00&&movedBytes.AsSpan(0x2400,8).ToArray().All(b=>b==0xFF)&&edited.ReadFile("overlay/0003").SequenceEqual(rom.ReadFile("overlay/0003")),"Nds_RelocatesGrownFileToFreePaddingAndUpdatesHeader");
             string tooLarge=Path.Combine(temp,"too-large.nds");reject(()=>rom.Save(tooLarge,new Dictionary<int,byte[]>{[2]=new byte[0x10000]}),"Nds_RejectsFileWithoutFreeSpace");check(!File.Exists(tooLarge)&&!File.Exists(tooLarge+".partial"),"Nds_RejectedSaveLeavesNoOutput");
+            // With almost no free space, the files after the one that grows move forward and a small one leaves its place.
+            string tight=Path.Combine(temp,"tight.nds"),roomy=Path.Combine(temp,"roomy.nds"),full=Path.Combine(temp,"full.nds");File.WriteAllBytes(tight,original[..0x2820]);
+            using(var small=NdsRom.Open(tight))
+            {
+                byte[] longer=Enumerable.Repeat((byte)0xB7,0x210).ToArray(),filled=Enumerable.Range(0,0x1F8).Select(i=>(byte)i).ToArray();small.Save(roomy,new Dictionary<int,byte[]>{[1]=longer,[2]=filled});
+                using(var edited=NdsRom.Open(roomy))check(edited.Files[1].Start==0x2200&&edited.Files[2].Start==0x2600&&edited.Files[3].Start==0x2800&&edited.ReadFile("b.bin").SequenceEqual(longer)&&edited.ReadFile("dat/c.bin").SequenceEqual(filled)&&edited.ReadFile("a.bin").SequenceEqual(small.ReadFile("a.bin"))&&edited.ReadOverlay(0).SequenceEqual(small.ReadOverlay(0)),"Nds_MakesRoomForAGrownFileMovingTheNextOnes");
+                reject(()=>small.Save(full,new Dictionary<int,byte[]>{[1]=new byte[0x420],[2]=filled}),"Nds_RejectsAGrownFileThatNobodyMakesRoomFor");check(!File.Exists(full),"Nds_RejectedRoomLeavesNoOutput");
+            }
             bool overlayRejected=false;try{rom.Save(Path.Combine(temp,"overlay.nds"),new Dictionary<int,byte[]>{[3]=[0]});}catch(NotSupportedException){overlayRejected=true;}check(overlayRejected,"Nds_OverlayFilesOnlyChangeThroughTheOverlayTable");
             check(rom.Overlays.Count==1&&rom.Overlay(0) is {FileId:3,RamSize:0x10,Compressed:false}&&rom.ReadOverlay(0).SequenceEqual(rom.ReadFile("overlay/0003")),"Nds_ReadsOverlayTable");
             byte[] newOverlay=Enumerable.Range(0,16).Select(i=>(byte)i).ToArray();string overlayOut=Path.Combine(temp,"overlay-ok.nds");rom.Save(overlayOut,new Dictionary<int,byte[]>(),new Dictionary<int,byte[]>{[0]=newOverlay});
@@ -43,6 +51,7 @@ internal static class NdsChecks
             check(Gen5Text.Replace(message,new Dictionary<int,string>()).SequenceEqual(message)&&Gen5Text.Replace(message,new Dictionary<int,string>{[1]="Planta y más"}).SequenceEqual(message),"Nds_Gen5TextRewriteWithoutChangesIsByteIdentical");
             var rewritten=Gen5Text.Read(Gen5Text.Replace(message,new Dictionary<int,string>{[1]="Fuego con \\xFFFE salto"}));
             check(rewritten.Count==3&&rewritten[0]=="Uno"&&rewritten[1]=="Fuego con \\xFFFE salto"&&rewritten[2]=="Tres","Nds_Gen5TextReplacesOneLineAndKeepsTheOthers");
+            message=Gen5Message(["Uno","Planta y más","Tres!"],gameKeys:true);byte[] longerText=Gen5Text.Add(message,["Cuatro","Cinco \\xFFFE fin"]);check(Gen5Text.Read(longerText).SequenceEqual(["Uno","Planta y más","Tres!","Cuatro","Cinco \\xFFFE fin"])&&longerText.SequenceEqual(Gen5Text.Add(Gen5Text.Add(message,["Cuatro"]),["Cinco \\xFFFE fin"])),"Nds_Gen5TextAddsLinesWithTheirOwnKeys");
         }
         finally{Directory.Delete(temp,true);}
     }
@@ -115,14 +124,14 @@ internal static class NdsChecks
 
     // Encrypts lines like the game: XOR with a key rotated left by 3 per character, ended by 0xFFFF.
     // Layout: sections, lines, sizes, section offset (16); at the section: its size, the line table, then the text.
-    private static byte[] Gen5Message(string[] lines)
+    private static byte[] Gen5Message(string[] lines,bool gameKeys=false)
     {
         var body=new List<byte>();var table=new List<byte>();int tableLength=lines.Length*8;
         foreach(string line in lines)
         {
             ushort[] chars=line.Select(c=>(ushort)c).Append((ushort)0xFFFF).ToArray();
             table.AddRange(BitConverter.GetBytes(4+tableLength+body.Count));table.AddRange(BitConverter.GetBytes((ushort)chars.Length));table.AddRange(new byte[2]);
-            int key=0x1234+line.Length;
+            int key=gameKeys?(0x7C89+table.Count/8*0x2983-0x2983)&0xFFFF:0x1234+line.Length;
             foreach(ushort c in chars){body.AddRange(BitConverter.GetBytes((ushort)(c^key)));key=((key<<3)|(key>>13))&0xFFFF;}
         }
         int sectionSize=4+tableLength+body.Count;var data=new List<byte>();

@@ -105,16 +105,18 @@ internal static class ProfileNativeChecks
         yield return new("patch.gen7-adjustments","Ultra Warp Ride hint",[GameVersion.USUM],StoryText,s=>{var (files,changes)=Gen7Adjustments.PreviewUltraWarpHint(s);Gen7Adjustments.ApplyUltraWarpHint(s,files,changes);});
     }
 
-    internal static async Task Run(Action<bool,string> check)
+    /// <param name="part">One family (XY, ORAS, SM, USUM) or "rules"; null runs everything.</param>
+    internal static async Task Run(Action<bool,string> check,string? part=null)
     {
         using var state=new TestState();
         Registry(check);
         foreach(var item in Cases())
-            foreach(var version in item.Games)
+            foreach(var version in item.Games.Where(g=>part is null||g.ToString()==part))
             {
                 try{await Module(version,item,check);}
                 catch(Exception e){check(false,version+" "+item.Label+": "+e.GetType().Name+" "+e.Message);}
             }
+        if(part is not (null or "rules"))return;
         await Steps(check,"CRO inventory and idempotence",CroScenarios);
         await Steps(check,"No implicit repair",NoImplicitRepair);
         await Steps(check,"Code names",Names);
@@ -134,8 +136,8 @@ internal static class ProfileNativeChecks
         check(Profile3dsNative.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true,Kind:OperationTypeRegistry.NativePatch})&&
               Profile3dsNative.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsNative.Types.Order(StringComparer.Ordinal)),"Registry_EveryD4ATypeHasOneExecutor");
         int executable=ProfileOperationRegistry.Default.All.Count(c=>c.Executable&&c.Platforms.Contains("3ds"));
-        // 48 after D4-A; D4-B adds its seven (ProfileGameplayChecks) and D4-C its six (ProfileAddonChecks).
-        check(executable==48+Profile3dsGameplay.Types.Length+Profile3dsAddons.Types.Length+Profile3dsAnalysis.Types.Length&&Profile3dsExecutors.Every.Distinct().Count()==Profile3dsExecutors.Every.Length,"Registry_48ExecutableTypesPlusD4BAndD4C ["+executable+"]");
+        // 48 after D4-A; D4-B adds its seven (ProfileGameplayChecks) and D4-C its six (ProfileAddonChecks); later came the type chart and the moves of the pre-evolutions.
+        check(executable==48+2+Profile3dsGameplay.Types.Length+Profile3dsAddons.Types.Length+Profile3dsAnalysis.Types.Length&&Profile3dsExecutors.Every.Distinct().Count()==Profile3dsExecutors.Every.Length,"Registry_48ExecutableTypesPlusD4BAndD4C ["+executable+"]");
         string[] later=["template.stats","patch.cro-recipes"];
         check(later.All(t=>ProfileExecutorRegistry.Default.Find(t) is null&&ProfileOperationRegistry.Default.Find(t) is {Executable:false}),"Registry_StatsAndCroRecipesStayWithoutExecutor");
         check(ProfileOperationRegistry.Default.Find("patch.cro-recipes") is {Portable:false}&&ProfileOperationRegistry.Default.Find("patch.o-power")!.Families.SetEquals(["XY","ORAS"])&&

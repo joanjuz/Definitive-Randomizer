@@ -38,12 +38,12 @@ internal static class ProfileManualChecks
         var service=new GameLevelUpService(s);
         service.Save(1,[new(){Level=1,Move=20},new(){Level=1,Move=7},new(){Level=1,Move=5},new(){Level=9,Move=13},new(){Level=9,Move=5},new(){Level=30,Move=9}]);
     }
-    private static void TypeChart6(Fixture f)
+    internal static void TypeChart6(Fixture f)
     {
         // A CRO with valid regions (XY), so the editor's repair of its hashes runs as it does on a real file.
         File.WriteAllBytes(Path.Combine(f.Game.RomFS,"DllBattle.cro"),Gen6PersistentItemsChecks.Battle());
     }
-    private static void TypeChart7(Fixture f)
+    internal static void TypeChart7(Fixture f)
     {
         var signature=(byte[])typeof(GameTypeChartService).GetField("Signature",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)!.GetValue(null)!;
         string path=Path.Combine(f.Game.ExeFS,"code.bin");byte[] code=File.ReadAllBytes(path);
@@ -195,31 +195,42 @@ internal static class ProfileManualChecks
         }
     }
 
-    internal static async Task Run(Action<bool,string> check)
+    internal static async Task Run(Action<bool,string> check,string? part=null)
     {
         using var state=new TestState();
-        Registry(check);
-        await Steps(check,"Economy",EconomyHistory);
+        GameVersion[] versions=[GameVersion.XY,GameVersion.ORAS,GameVersion.SM,GameVersion.USUM];
+        if(part is not (null or "shared" or "rules" or "owned")&&!versions.Any(v=>v.ToString()==part))throw new ArgumentException("Parte desconocida: "+part);
+        bool In(string name)=>part is null||part==name;
+        if(In("shared")){Registry(check);await Steps(check,"Economy",EconomyHistory);}
         foreach(var item in Cases())
-            foreach(var version in item.Games)
+            foreach(var version in item.Games.Where(v=>In(v.ToString())))
             {
                 try{await Module(version,item,check);}
                 catch(Exception e){check(false,version+" "+item.Label+": "+e.GetType().Name+" "+e.Message);}
             }
-        await Steps(check,"Scopes",Scopes);
-        await Steps(check,"Random then manual",RandomThenManual);
-        await Steps(check,"Independence",Independence);
-        await Steps(check,"Other seed",OtherSeed);
-        await Steps(check,"Consecutive",Consecutive);
-        await Steps(check,"Missing",Missing);
-        await Steps(check,"Families",Families);
-        await Steps(check,"CRO",Cro);
-        await Steps(check,"Code names",Names);
-        await Steps(check,"Flags",Flags);
-        await Steps(check,"Mixed",Mixed);
-        await Steps(check,"Declared",Declared);
-        await Steps(check,"Pending",Pending);
-        await Steps(check,"Owned",Owned);
+        if(In("shared"))
+        {
+            await Steps(check,"Scopes",Scopes);
+            await Steps(check,"Random then manual",RandomThenManual);
+            await Steps(check,"Independence",Independence);
+            await Steps(check,"Other seed",OtherSeed);
+            await Steps(check,"Consecutive",Consecutive);
+            await Steps(check,"Missing",Missing);
+        }
+        if(In("rules"))
+        {
+            await Steps(check,"Families",Families);
+            await Steps(check,"CRO",Cro);
+            await Steps(check,"Code names",Names);
+            await Steps(check,"Flags",Flags);
+            await Steps(check,"Mixed",Mixed);
+            await Steps(check,"Declared",Declared);
+        }
+        if(In("owned"))
+        {
+            await Steps(check,"Pending",Pending);
+            await Steps(check,"Owned",Owned);
+        }
     }
     /// <summary>Only the review checks (R01–R03, R02.1, R02.2): the editor cases and the rest are left to the whole suite.</summary>
     internal static async Task Review(Action<bool,string> check)
