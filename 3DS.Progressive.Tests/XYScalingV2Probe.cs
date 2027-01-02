@@ -46,19 +46,23 @@ internal static class XYScalingV2Probe
             check(story.MatchesLayout(headers.Length, TrainerStoryProfile.LayoutCount("XY")!.Value, id => id > 0 && id < teams.Length && teams[id].Length > 0),
                 $"ScalingV2 layout recognized ({name})");
             bySource[name] = [];
-            // New settings use version 2; a template captured before it existed (no version) replays version 1.
+            // New settings use the latest version; a template captured before it existed (no version) replays version 1.
             var fresh = new ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLogicHost(config, headers, teams);
             int Version(ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLogicHost h) => EditorValues.Flatten(h.Options()).First(p => p.Key == "GlobalCaps.StoryVersion").Value;
             var older = System.Text.Json.Nodes.JsonNode.Parse(fresh.Capture(EditorValues.Flatten(fresh.Options()).ToDictionary(p => p.Key, p => p.Value)))!;
             older["LevelCaps"]!.AsObject().Remove("StoryScalingVersion");
             var replay = new ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLogicHost(config, headers, teams);
             replay.Restore(older.ToJsonString());
-            check(Version(new(config, headers, teams)) == 2 && Version(replay) == 1, $"ScalingV2 new settings use version 2; templates without a version replay version 1 ({name})");
+            check(Version(new(config, headers, teams)) == 3 && Version(replay) == 1, $"ScalingV2 new settings use version 3; templates without a version replay version 1 ({name})");
             foreach (var (configName, caps) in Configurations)
             {
                 var v1 = Run(config, headers, teams, caps, 1);
                 var v2 = Run(config, headers, teams, caps, 2);
                 bySource[name][configName] = v2;
+                // Version 3 only moves Terminus Cave, open from Route 18: the rest of the game is the one of version 2.
+                var v3 = Run(config, headers, teams, caps, 3);
+                int[] cave = [370, 371, 376, 377, 378, 400, 401, 420, 421, 425];
+                check(v2.All(p => cave.Contains(p.Key) || System.Text.Json.JsonSerializer.Serialize(p.Value) == System.Text.Json.JsonSerializer.Serialize(v3[p.Key])), $"ScalingV3 only Terminus Cave changes ({name} · {configName})");
                 string tag = $"{name} · {configName}";
                 int? Configured(IReadOnlyList<int> m) => caps[Array.FindIndex(Milestones, g => g.SequenceEqual(m))];
                 var regular = story.Points.Where(p => p.Value.Stage < post && !story.IsMilestone(p.Key) && v2.ContainsKey(p.Key)).ToArray();

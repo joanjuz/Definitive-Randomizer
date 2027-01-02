@@ -246,15 +246,92 @@ public static partial class LevelCapPatch
         0x0A00001E,
     ];
 
-    public static byte[] BuildBlock(LevelCapTable table)
+    // Sun / Moon: the same two comparisons, at their own places. The routine has the size and the entries of the other one; the save is
+    // reached from the game manager (static pointer -> +0x24 -> +4 -> event data at +0x1590), as the game does when a trainer is defeated.
+    public const uint SunMoonBattleHook = 0x0154CC;
+    public const uint SunMoonCandyHook = 0x21D8F4;
+    internal const uint SunMoonGameManager = 0x0067206C;
+
+    private static readonly uint[] SunMoonRoutine =
+    [
+        0xE2800001, // 00 entry_battle: add  r0, r0, #1
+        0xE92D407E, // 04               push {r1-r6, lr}
+        0xEA000003, // 08               b    body
+        0xE92D407E, // 0C entry_candy:  push {r1-r6, lr}
+        0xE1550000, // 10               cmp  r5, r0
+        0x0A00001F, // 14               beq  deny
+        0xE1A00005, // 18               mov  r0, r5
+        0xE59F4088, // 1C body:         ldr  r4, GameManager
+        0xE5944000, // 20               ldr  r4, [r4]
+        0xE5944024, // 24               ldr  r4, [r4, #0x24] ; game data
+        0xE5944004, // 28               ldr  r4, [r4, #4]    ; save
+        0xE2843A01, // 2C               add  r3, r4, #0x1000
+        0xE2833E59, // 30               add  r3, r3, #0x590  ; event data: works at +4
+        0xE2834E7D, // 34               add  r4, r3, #0x7D0  ; flags at +4
+        0xE28F5070, // 38               adr  r5, table
+        0xE5D51000, // 3C loop:         ldrb r1, [r5, #0] ; kind
+        0xE35100FF, // 40               cmp  r1, #0xFF
+        0x0A00000E, // 44               beq  use_cap
+        0xE3510001, // 48               cmp  r1, #1
+        0x1A000006, // 4C               bne  flag_check
+        0xE1D510B2, // 50 work_check:   ldrh r1, [r5, #2]
+        0xE0831081, // 54               add  r1, r3, r1, lsl #1
+        0xE1D110B4, // 58               ldrh r1, [r1, #4]
+        0xE1D560B4, // 5C               ldrh r6, [r5, #4]
+        0xE1510006, // 60               cmp  r1, r6
+        0x2A00000D, // 64               bhs  advance
+        0xEA000005, // 68               b    use_cap
+        0xE1D510B2, // 6C flag_check:   ldrh r1, [r5, #2]
+        0xE0841001, // 70               add  r1, r4, r1
+        0xE5D11004, // 74               ldrb r1, [r1, #4]
+        0xE5D56004, // 78               ldrb r6, [r5, #4]
+        0xE1110006, // 7C               tst  r1, r6
+        0x1A000006, // 80               bne  advance
+        0xE5D56001, // 84 use_cap:      ldrb r6, [r5, #1]
+        0xE1500006, // 88               cmp  r0, r6
+        0x8A000001, // 8C               bhi  deny
+        0xE3B00001, // 90               movs r0, #1
+        0xE8BD807E, // 94               pop  {r1-r6, pc}
+        0xE3B00000, // 98 deny:         movs r0, #0
+        0xE8BD807E, // 9C               pop  {r1-r6, pc}
+        0xE2855006, // A0 advance:      add  r5, r5, #6
+        0xEAFFFFE4, // A4               b    loop
+        0xE320F000, // A8               nop
+        SunMoonGameManager, // AC
+    ];
+
+    /// <summary>The comparison of Sun / Moon, original or patched, is at its place and the Ultra one is not.</summary>
+    public static bool IsSunMoonBattle(byte[] cro) =>
+        !BattleSite(cro, BattleHook) && BattleSite(cro, SunMoonBattleHook);
+
+    public static bool IsSunMoonCode(byte[] code) =>
+        !CandySite(code, CandyHook) && CandySite(code, SunMoonCandyHook);
+
+    private static bool BattleSite(byte[] cro, uint at) =>
+        // A file that is missing is said later, with its name.
+        cro is not null && (WordsMatch(cro, at, BattleOriginal, out _) ||
+        TryReadWord(cro, at, out uint a) && TryReadWord(cro, at + 4, out uint b) && TryReadWord(cro, at + 8, out uint c) &&
+            IsBranchLink(a) && b == 0xE3500001 && c == 0x1A000004);
+
+    private static bool CandySite(byte[] code, uint at) =>
+        code is not null && TryReadWord(code, at, out uint a) && TryReadWord(code, at + 4, out uint b) && TryReadWord(code, at + 8, out uint c) &&
+        TryReadWord(code, at + 12, out uint d) && a == CandyOriginal[0] && b == CandyOriginal[1] && d == CandyOriginal[3] &&
+        (c == CandyOriginal[2] || IsBranchLink(c));
+
+    private static uint BattleHookOf(byte[] cro) => IsSunMoonBattle(cro) ? SunMoonBattleHook : BattleHook;
+    private static uint CandyHookOf(byte[] code) => IsSunMoonCode(code) ? SunMoonCandyHook : CandyHook;
+
+    public static byte[] BuildBlock(LevelCapTable table) => BuildBlock(table, Routine);
+
+    private static byte[] BuildBlock(LevelCapTable table, uint[] routine)
     {
         ArgumentNullException.ThrowIfNull(table);
 
         var tableBytes = table.ToBytes();
         var block = new byte[PrologueSize + tableBytes.Length];
 
-        for (int i = 0; i < Routine.Length; i++)
-            BitConverter.GetBytes(Routine[i]).CopyTo(block, i * 4);
+        for (int i = 0; i < routine.Length; i++)
+            BitConverter.GetBytes(routine[i]).CopyTo(block, i * 4);
 
         tableBytes.CopyTo(block, PrologueSize);
         return block;
@@ -262,14 +339,15 @@ public static partial class LevelCapPatch
 
     public static LevelCapHookState GetBattleState(byte[] cro, out uint blockOffset)
     {
+        uint battleHook = BattleHookOf(cro);
         blockOffset = 0;
 
-        if (WordsMatch(cro, BattleHook, BattleOriginal, out _))
+        if (WordsMatch(cro, battleHook, BattleOriginal, out _))
             return LevelCapHookState.Stock;
 
-        if (!TryReadWord(cro, BattleHook, out uint first) ||
-            !TryReadWord(cro, BattleHook + 4, out uint second) ||
-            !TryReadWord(cro, BattleHook + 8, out uint third))
+        if (!TryReadWord(cro, battleHook, out uint first) ||
+            !TryReadWord(cro, battleHook + 4, out uint second) ||
+            !TryReadWord(cro, battleHook + 8, out uint third))
         {
             return LevelCapHookState.Unsupported;
         }
@@ -277,7 +355,7 @@ public static partial class LevelCapPatch
         if (!IsBranchLink(first) || second != 0xE3500001 || third != 0x1A000004)
             return LevelCapHookState.Unsupported;
 
-        if (!TryDecodeBranchTarget(BattleHook, first, out uint target) ||
+        if (!TryDecodeBranchTarget(battleHook, first, out uint target) ||
             !InstalledRoutineMatches(cro, target))
         {
             return LevelCapHookState.Unsupported;
@@ -408,6 +486,7 @@ public static partial class LevelCapPatch
         var defaults =
             LevelCapTable.Default()
                 .Entries
+                .Concat(LevelCapTable.SunMoon().Entries)
                 .GroupBy(z =>
                     (z.Kind, z.FlagOffset, z.FlagBit))
                 .ToDictionary(
@@ -596,15 +675,16 @@ public static partial class LevelCapPatch
     }
     public static LevelCapHookState GetCandyState(byte[] code, out uint blockOffset)
     {
+        uint candyHook = CandyHookOf(code);
         blockOffset = 0;
 
-        if (WordsMatch(code, CandyHook, CandyOriginal, out _))
+        if (WordsMatch(code, candyHook, CandyOriginal, out _))
             return LevelCapHookState.Stock;
 
-        if (!TryReadWord(code, CandyHook, out uint first) ||
-            !TryReadWord(code, CandyHook + 4, out uint second) ||
-            !TryReadWord(code, CandyHook + 8, out uint third) ||
-            !TryReadWord(code, CandyHook + 12, out uint fourth))
+        if (!TryReadWord(code, candyHook, out uint first) ||
+            !TryReadWord(code, candyHook + 4, out uint second) ||
+            !TryReadWord(code, candyHook + 8, out uint third) ||
+            !TryReadWord(code, candyHook + 12, out uint fourth))
         {
             return LevelCapHookState.Unsupported;
         }
@@ -615,7 +695,7 @@ public static partial class LevelCapPatch
             return LevelCapHookState.Unsupported;
         }
 
-        if (!TryDecodeBranchTarget(CandyHook + 8, third, out uint entry) ||
+        if (!TryDecodeBranchTarget(candyHook + 8, third, out uint entry) ||
             entry < EntryCandy)
         {
             return LevelCapHookState.Unsupported;
@@ -639,6 +719,7 @@ public static partial class LevelCapPatch
         byte[] codeBin,
         LevelCapTable table)
     {
+        uint battleHook = BattleHookOf(battleCro);
         ArgumentNullException.ThrowIfNull(battleCro);
         ArgumentNullException.ThrowIfNull(codeBin);
         ArgumentNullException.ThrowIfNull(table);
@@ -663,7 +744,21 @@ public static partial class LevelCapPatch
                 ]);
         }
 
-        byte[] block = BuildBlock(table);
+        // Each file gets the routine of its own game; two files of different games are never patched together.
+        bool sunMoon = IsSunMoonBattle(battle);
+        if (sunMoon != IsSunMoonCode(code))
+        {
+            return new LevelCapInstallResult(battle, code,
+                [new LevelCapSite("(game)", false, false, 0, 0, "Battle.cro and code.bin belong to different games")]);
+        }
+
+        if (sunMoon && !LevelCapTable.IsSunMoon(table))
+        {
+            return new LevelCapInstallResult(battle, code,
+                [new LevelCapSite("(table)", false, false, 0, 0, "the table uses story conditions that do not belong to Sun / Moon")]);
+        }
+
+        byte[] block = BuildBlock(table, sunMoon ? SunMoonRoutine : Routine);
 
         LevelCapSite battleSite =
             InstallBattleManaged(
@@ -686,7 +781,7 @@ public static partial class LevelCapPatch
                 false,
                 false,
                 battleSite.BlockOffset,
-                BattleHook,
+                battleHook,
                 "the CRO was modified in memory, but its integrity hashes could not be finalized: " +
                 hashError);
         }
@@ -759,6 +854,7 @@ public static partial class LevelCapPatch
         int oldLength,
         string fallbackReason)
     {
+        uint battleHook = BattleHookOf(cro);
         int originalLength = cro.Length;
 
         if (!CroCodeSpaceManager.TryCreate(
@@ -771,7 +867,7 @@ public static partial class LevelCapPatch
                 false,
                 false,
                 existing,
-                BattleHook,
+                battleHook,
                 "managed CRO space could not be initialized: " + managerError);
         }
 
@@ -786,7 +882,7 @@ public static partial class LevelCapPatch
                 false,
                 false,
                 existing,
-                BattleHook,
+                battleHook,
                 "managed CRO space could not reserve the level-cap routine: " +
                 allocationError);
         }
@@ -801,7 +897,7 @@ public static partial class LevelCapPatch
                 false,
                 false,
                 existing,
-                BattleHook,
+                battleHook,
                 "managed CRO space reserved a block but could not write it: " +
                 writeError);
         }
@@ -815,7 +911,7 @@ public static partial class LevelCapPatch
                 false,
                 false,
                 existing,
-                BattleHook,
+                battleHook,
                 "managed CRO image could not be finalized: " + buildError);
         }
 
@@ -828,7 +924,7 @@ public static partial class LevelCapPatch
                     false,
                     false,
                     existing,
-                    BattleHook,
+                    battleHook,
                     "the existing level-cap block lies outside the managed CRO image");
             }
 
@@ -840,19 +936,19 @@ public static partial class LevelCapPatch
 
         WriteWord(
             managed,
-            BattleHook,
+            battleHook,
             BranchLink(
-                BattleHook,
+                battleHook,
                 grant.Offset + EntryBattle));
 
         WriteWord(
             managed,
-            BattleHook + 4,
+            battleHook + 4,
             0xE3500001);
 
         WriteWord(
             managed,
-            BattleHook + 8,
+            battleHook + 8,
             0x1A000004);
 
         int added = managed.Length - originalLength;
@@ -885,7 +981,7 @@ public static partial class LevelCapPatch
             true,
             true,
             grant.Offset,
-            BattleHook,
+            battleHook,
             detail);
     }
 
@@ -909,7 +1005,9 @@ public static partial class LevelCapPatch
         }
 
         byte[] block = BuildBlock(table);
-        return
+        return IsSunMoonBattle(battleCro) || IsSunMoonCode(codeBin)
+            ? [new LevelCapSite("(game)", false, false, 0, 0, "Sun / Moon is only installed through the managed path")]
+            :
         [
             InstallBattle(battleCro, block),
             InstallCandy(codeBin, block),
@@ -918,6 +1016,7 @@ public static partial class LevelCapPatch
 
     private static LevelCapSite InstallBattle(byte[] cro, byte[] block)
     {
+        uint battleHook = BattleHookOf(cro);
         LevelCapHookState state = GetBattleState(cro, out uint existing);
         if (state == LevelCapHookState.Applied)
         {
@@ -926,7 +1025,7 @@ public static partial class LevelCapPatch
             if (!TryGetInstalledBlockLength(cro, existing, out int oldLength))
             {
                 return new LevelCapSite(
-                    "Battle.cro", false, false, existing, BattleHook,
+                    "Battle.cro", false, false, existing, battleHook,
                     "the existing level-cap routine was found, but its table terminator is invalid");
             }
 
@@ -942,7 +1041,7 @@ public static partial class LevelCapPatch
             if (!CroRelocationMap.TryCreate(cro, out var relocationMap, out string relocationError))
             {
                 return new LevelCapSite(
-                    "Battle.cro", false, false, existing, BattleHook,
+                    "Battle.cro", false, false, existing, battleHook,
                     "the CRO relocation table could not be validated: " + relocationError);
             }
 
@@ -959,7 +1058,7 @@ public static partial class LevelCapPatch
                         : $"overlaps {relocationReferences} CRO relocation reference(s)";
 
                     return new LevelCapSite(
-                        "Battle.cro", false, false, existing, BattleHook,
+                        "Battle.cro", false, false, existing, battleHook,
                         $"the installed block {unsafeReason} and no safe executable page padding is available");
                 }
 
@@ -967,44 +1066,44 @@ public static partial class LevelCapPatch
                 // Player Level Caps. Existing CRO relocation metadata is intentionally untouched.
                 Array.Clear(cro, (int)existing, oldLength);
                 block.CopyTo(cro, (int)migratedAt);
-                WriteWord(cro, BattleHook, BranchLink(BattleHook, migratedAt + EntryBattle));
-                WriteWord(cro, BattleHook + 4, 0xE3500001);
-                WriteWord(cro, BattleHook + 8, 0x1A000004);
+                WriteWord(cro, battleHook, BranchLink(battleHook, migratedAt + EntryBattle));
+                WriteWord(cro, battleHook + 4, 0xE3500001);
+                WriteWord(cro, battleHook + 8, 0x1A000004);
 
                 string migrationReason = !inExecutablePadding
                     ? "migrated Player Level Caps out of .text"
                     : $"migrated Player Level Caps away from {relocationReferences} CRO relocation reference(s)";
 
                 return new LevelCapSite(
-                    "Battle.cro", true, true, migratedAt, BattleHook,
+                    "Battle.cro", true, true, migratedAt, battleHook,
                     $"{migrationReason}; {block.Length} bytes in safe executable page padding");
             }
 
             if (BlockEquals(cro, existing, block))
             {
                 return new LevelCapSite(
-                    "Battle.cro", true, false, existing, BattleHook,
+                    "Battle.cro", true, false, existing, battleHook,
                     "EXP gain already uses this Player Level Caps table");
             }
 
             if (!CanReplaceInstalledBlock(cro, existing, oldLength, block.Length, installedExecutableEnd, out string why))
             {
                 return new LevelCapSite(
-                    "Battle.cro", false, false, existing, BattleHook,
+                    "Battle.cro", false, false, existing, battleHook,
                     "the installed table cannot be resized safely: " + why);
             }
 
             ReplaceInstalledBlock(cro, existing, oldLength, block);
             return new LevelCapSite(
-                "Battle.cro", true, true, existing, BattleHook,
+                "Battle.cro", true, true, existing, battleHook,
                 $"existing Player Level Caps table updated to {block.Length} bytes");
         }
 
         if (state != LevelCapHookState.Stock)
         {
-            WordsMatch(cro, BattleHook, BattleOriginal, out string why);
+            WordsMatch(cro, battleHook, BattleOriginal, out string why);
             return new LevelCapSite(
-                "Battle.cro", false, false, 0, BattleHook,
+                "Battle.cro", false, false, 0, battleHook,
                 (string.IsNullOrWhiteSpace(why) ? "hook is neither stock nor this level-cap patch" : why) +
                 " - this is not a supported USUM Battle.cro state");
         }
@@ -1014,17 +1113,17 @@ public static partial class LevelCapPatch
         if (spot is not { } at)
         {
             return new LevelCapSite(
-                "Battle.cro", false, false, 0, BattleHook,
+                "Battle.cro", false, false, 0, battleHook,
                 $"no run of {block.Length} free bytes exists in the executable page padding after .text");
         }
 
         block.CopyTo(cro, (int)at);
-        WriteWord(cro, BattleHook, BranchLink(BattleHook, at + EntryBattle));
-        WriteWord(cro, BattleHook + 4, 0xE3500001);
-        WriteWord(cro, BattleHook + 8, 0x1A000004);
+        WriteWord(cro, battleHook, BranchLink(battleHook, at + EntryBattle));
+        WriteWord(cro, battleHook + 4, 0xE3500001);
+        WriteWord(cro, battleHook + 8, 0x1A000004);
 
         return new LevelCapSite(
-            "Battle.cro", true, true, at, BattleHook,
+            "Battle.cro", true, true, at, battleHook,
             $"{block.Length} bytes; EXP gain now asks the player level cap");
     }
 
@@ -1042,8 +1141,9 @@ public static partial class LevelCapPatch
 
     private static LevelCapSite InstallCandyExpanded(byte[] code, byte[] block)
     {
+        uint candyHook = CandyHookOf(code);
         const uint at = UsumExpansionCode.Caps - UsumExpansionCode.CodeBase, data = UsumExpansionCode.Data - UsumExpansionCode.CodeBase;
-        LevelCapSite Fail(string why) => new("code.bin", false, false, 0, CandyHook, why);
+        LevelCapSite Fail(string why) => new("code.bin", false, false, 0, candyHook, why);
 
         LevelCapHookState state = GetCandyState(code, out uint existing);
         if (state != LevelCapHookState.Stock && state != LevelCapHookState.Applied)
@@ -1073,16 +1173,17 @@ public static partial class LevelCapPatch
             return Fail("the room left by USUM Expansion is already in use");
         routine.CopyTo(result, (int)at);
         table.CopyTo(result, (int)data);
-        WriteWord(result, CandyHook + 8, BranchLink(CandyHook + 8, at + EntryCandy));
+        WriteWord(result, candyHook + 8, BranchLink(candyHook + 8, at + EntryCandy));
         bool changed = !result.AsSpan().SequenceEqual(code);
         result.CopyTo(code, 0);
-        return new("code.bin", true, changed, at, CandyHook + 8, changed
+        return new("code.bin", true, changed, at, candyHook + 8, changed
             ? $"{routine.Length + table.Length} bytes; Rare Candy now asks the player level cap (USUM Expansion)"
             : "Rare Candy already uses this Player Level Caps table");
     }
 
     private static LevelCapSite InstallCandy(byte[] code, byte[] block)
     {
+        uint candyHook = CandyHookOf(code);
         if (UsumExpansionCode.Present(code))
             return InstallCandyExpanded(code, block);
 
@@ -1093,53 +1194,53 @@ public static partial class LevelCapPatch
             if (!TryGetInstalledBlockLength(code, existing, out int oldLength))
             {
                 return new LevelCapSite(
-                    "code.bin", false, false, existing, CandyHook + 8,
+                    "code.bin", false, false, existing, candyHook + 8,
                     "the existing level-cap routine was found, but its table terminator is invalid");
             }
 
             if (BlockEquals(code, existing, block))
             {
                 return new LevelCapSite(
-                    "code.bin", true, false, existing, CandyHook + 8,
+                    "code.bin", true, false, existing, candyHook + 8,
                     "Rare Candy already uses this Player Level Caps table");
             }
 
             if (!CanReplaceInstalledBlock(code, existing, oldLength, block.Length, installedTextEnd, out string why))
             {
                 return new LevelCapSite(
-                    "code.bin", false, false, existing, CandyHook + 8,
+                    "code.bin", false, false, existing, candyHook + 8,
                     "the installed table cannot be resized safely: " + why);
             }
 
             ReplaceInstalledBlock(code, existing, oldLength, block);
             return new LevelCapSite(
-                "code.bin", true, true, existing, CandyHook + 8,
+                "code.bin", true, true, existing, candyHook + 8,
                 $"existing Player Level Caps table updated to {block.Length} bytes");
         }
 
         if (state != LevelCapHookState.Stock)
         {
-            WordsMatch(code, CandyHook, CandyOriginal, out string why);
+            WordsMatch(code, candyHook, CandyOriginal, out string why);
             return new LevelCapSite(
-                "code.bin", false, false, 0, CandyHook,
+                "code.bin", false, false, 0, candyHook,
                 (string.IsNullOrWhiteSpace(why) ? "hook is neither stock nor this level-cap patch" : why) +
                 " - this is not a supported USUM code.bin state");
         }
 
         uint textEnd = CodeTextEnd(code);
-        uint? spot = FindFreeSpace(code, block.Length, textEnd, CandyHook, 0);
+        uint? spot = FindFreeSpace(CodeTweaks3ds.Reserved(code), block.Length, textEnd, candyHook, 0);
         if (spot is not { } at)
         {
             return new LevelCapSite(
-                "code.bin", false, false, 0, CandyHook,
+                "code.bin", false, false, 0, candyHook,
                 $"no run of {block.Length} free bytes inside executable .text");
         }
 
         block.CopyTo(code, (int)at);
-        WriteWord(code, CandyHook + 8, BranchLink(CandyHook + 8, at + EntryCandy));
+        WriteWord(code, candyHook + 8, BranchLink(candyHook + 8, at + EntryCandy));
 
         return new LevelCapSite(
-            "code.bin", true, true, at, CandyHook + 8,
+            "code.bin", true, true, at, candyHook + 8,
             $"{block.Length} bytes; Rare Candy now asks the player level cap");
     }
 
@@ -1581,21 +1682,26 @@ public static partial class LevelCapPatch
         byte[] bin,
         uint at)
     {
+        return RoutineMatches(bin, at, Routine) || RoutineMatches(bin, at, SunMoonRoutine);
+    }
+
+    private static bool RoutineMatches(byte[] bin, uint at, uint[] routine)
+    {
         if ((long)at >
             bin.Length -
-            (Routine.Length * 4L))
+            (routine.Length * 4L))
         {
             return false;
         }
 
         for (int i = 0;
-             i < Routine.Length;
+             i < routine.Length;
              i++)
         {
             if (BitConverter.ToUInt32(
                     bin,
                     checked((int)at) +
-                    (i * 4)) != Routine[i] &&
+                    (i * 4)) != routine[i] &&
                 !(i == TableWord && HasSeparateTable(bin, at)))
             {
                 return false;

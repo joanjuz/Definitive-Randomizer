@@ -11,7 +11,7 @@ namespace ThreeDS.Progressive;
 /// <summary>What can be found by digging in the Grand Underground: a preset or item by item, with how much of each kind a wall gives.</summary>
 internal sealed class BdspDiggingPicker:StackPanel
 {
-    private const string Own="Selección propia",AddedHelp="El juego original nunca entierra estas. En la pared, la Oval tiene su imagen; las piedras Día, Noche, Alba y Hielo se ven como la Solar, la Lunar, la Agua y la Roca Helada. El nombre y el objeto que recibes son los correctos.";
+    private const string Own="Selección propia",AddedHelp="El juego original nunca entierra estas. En la pared, la Oval tiene su imagen; las piedras Día, Noche, Alba y Hielo se ven como la Solar, la Lunar, la Agua y la Roca Helada; los objetos para evolucionar, como la Escama Corazón, la Piedra Dura, la Bola Férrea y la Roca Calor. El nombre y el objeto que recibes son los correctos.";
     private readonly BdspData _data;
     private readonly IReadOnlyList<BdspBuried> _buried;
     private readonly List<(BdspBuried Item,CheckBox Box)> _boxes=[];

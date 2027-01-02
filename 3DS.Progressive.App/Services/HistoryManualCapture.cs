@@ -22,7 +22,7 @@ internal static class HistoryManualCapture
     private static readonly string[] Games=["XY","ORAS","SM","USUM"];
     /// <summary>Native mechanics save through record editors too; they are not manual data edits.</summary>
     internal static readonly string[] Native=["GameDisguiseUnlockService","GameGen6PersistentItemsService","GameGen6MegaAbilitySyncService","GameMegaAbilitySyncService","GameMultitypeUnlockService",
-        "GameOPowerService","GamePersistentItemsService","GameRareCandyMultiUseService","GameRksUnlockService"];
+        "GameOPowerService","GamePersistentItemsService","GameRareCandyMultiUseService","GameCodeTweaksService","GameRksUnlockService"];
     private static readonly string[] SlotEditors=["GameTrainerService","GameEncounterService","GameEvolutionService","GameEggMoveService","GameStaticEncounterService",
         "GameStaticEncounter6Service","GameFieldItems6Service","GameMegaEvolutionService"];
 

@@ -16,7 +16,7 @@ internal sealed class UsumMintItemPolicy(GameProjectSession project,Func<byte[],
     private Func<byte[],UsumNatureMintProfile>? Identify=>identifyCode??ProfileAddonSeam.Current?.Mints;
     private static bool Remembered(GameProjectSession project)
     {
-        if(!project.GameConfiguration.USUM)return false;
+        if(project.Generation!=7)return false;
         bool include=false;
         foreach(var entry in EffectiveHistory.Of(project.History.Read()).Entries)
         {
@@ -29,7 +29,7 @@ internal sealed class UsumMintItemPolicy(GameProjectSession project,Func<byte[],
     }
     internal (bool Available,string Report) Inspect()
     {
-        if(!project.GameConfiguration.USUM)return(false,"Mentas: solo Ultra Sol / Ultra Luna.");
+        if(project.Generation!=7)return(false,"Mentas: solo Sol, Luna, Ultra Sol y Ultra Luna.");
         var functional=new UsumNatureMintService(project,Identify).Inspect();
         if(functional.State!=UsumMintState.Installed)return(false,"Mentas no disponibles: "+functional.Report);
         var icons=new UsumMintIconService(project,Identify).Inspect();
@@ -38,7 +38,7 @@ internal sealed class UsumMintItemPolicy(GameProjectSession project,Func<byte[],
     }
     internal MintItemDependency Capture()
     {
-        if(!project.GameConfiguration.USUM)throw new InvalidDataException("Las mentas requieren Ultra Sol / Ultra Luna.");
+        if(project.Generation!=7)throw new InvalidDataException("Las mentas requieren Sol, Luna, Ultra Sol o Ultra Luna.");
         var config=project.GameConfiguration;
         string header=new[]{"ncchheader.bin","HeaderNCCH0.bin","HeaderNCCH.bin"}.Select(name=>Path.Combine(project.ProjectRoot,name)).FirstOrDefault(File.Exists)
             ??throw new InvalidDataException("Falta la identidad NCCH para acreditar las mentas.");
@@ -46,7 +46,7 @@ internal sealed class UsumMintItemPolicy(GameProjectSession project,Func<byte[],
             ??throw new InvalidDataException("Falta el mapa de memoria del exheader para acreditar las mentas.");
         var paths=Directory.GetFiles(config.ExeFS).Where(p=>Path.GetFileName(p) is "code.bin" or ".code.bin")
             .Concat(Directory.GetFiles(config.RomFS,"*.cro")).Concat(new[]{header,exheader,
-                Path.Combine(config.RomFS,config.GetGARCFileName("item")),Path.Combine(config.RomFS,"a/1/0/3"),Path.Combine(config.RomFS,".crr/static.crr")})
+                Path.Combine(config.RomFS,config.GetGARCFileName("item")),Path.Combine(config.RomFS,Gen7MintForm.Of(config.SM).PocketPath),Path.Combine(config.RomFS,".crr/static.crr")})
             .Concat(Enumerable.Range(0,10).Select(language=>Path.Combine(config.RomFS,config.GetGARCReference("gametext").GetRelativeGARC(language).Reference)))
             .Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         foreach(string path in paths)CheckPath(project,path);
@@ -59,7 +59,7 @@ internal sealed class UsumMintItemPolicy(GameProjectSession project,Func<byte[],
     internal int[] Pool(IEnumerable<int> original,bool include,Func<int,bool>? allows=null)
     {
         int[] old=original.ToArray();
-        if(!project.GameConfiguration.USUM){if(include)throw new InvalidDataException("Las mentas solo se permiten en USUM.");return old;}
+        if(project.Generation!=7){if(include)throw new InvalidDataException("Las mentas solo se permiten en séptima generación.");return old;}
         if(!include)return old.Where(id=>!Ids.Contains(id)).ToArray();
         _=Capture();
         return old.Concat(UsumNatureMintCatalog.Mints.Select(m=>m.ItemId)).Distinct().Where(id=>allows?.Invoke(id)??true).ToArray();
@@ -69,8 +69,8 @@ internal sealed class UsumMintItemPolicy(GameProjectSession project,Func<byte[],
         var node=document.Section("ProgressiveApp")?[Node];if(node is null)return false;
         if(node is not JsonObject obj||obj["Include"] is not JsonValue value||!value.TryGetValue<bool>(out bool include))
             throw new InvalidDataException("Gen7MintItems requiere una opción Include booleana.");
-        if(include&&(document.Generation!=7||!document.Game.Equals("USUM",StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidDataException("La receta de mentas requiere USUM.");
+        if(include&&document.Generation!=7)
+            throw new InvalidDataException("La receta de mentas requiere un juego de séptima generación.");
         return include;
     }
     internal static void Capture(GlobalTemplateDocument document,bool include)

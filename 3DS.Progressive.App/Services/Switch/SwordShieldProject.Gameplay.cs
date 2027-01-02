@@ -23,7 +23,10 @@ internal sealed partial class SwordShieldProject
     // Egg-move files keep their form table, so the owner of each file is read once.
     internal string EggMoveName(int file){_eggOwners??=SwordShieldEggMoves.Owners(LoadData(SwordShieldDataSection.EggMoves),_draft);return _eggOwners.TryGetValue(file,out var owner)?Entries.FirstOrDefault(e=>e.Index==owner.Index)?.Name??"Entrada "+owner.Index:"Tabla "+file;}
     internal string ItemName(int id)=>CatalogName("itemname",id);
-    internal string TrainerName(int id)=>CatalogName("trname",id);
+    internal string TrainerName(int id)=>CatalogName("trname",SwordShieldTeams.Owner(id))+(SwordShieldTeams.IsExtra(id)?" · equipo "+SwordShieldTeams.Number(id):"");
+    private IReadOnlyList<int>? _towerClasses;
+    // The names of these trainers are drawn by the game in each battle: only their class is known.
+    internal string TowerTrainerName(int id){_towerClasses??=SwordShieldTower.Classes(LoadData(SwordShieldDataSection.Facilities)[SwordShieldTower.TrainerPath]);return id<_towerClasses.Count?CatalogName("trtype",_towerClasses[id]):"";}
     private string CatalogName(string bank,int id)
     {
         if(!_catalogs.TryGetValue(bank,out var names))
@@ -43,7 +46,7 @@ internal sealed partial class SwordShieldProject
     private string[]? _trainerPaths;
     private readonly List<SwordShieldGameplayOperation> _gameplayHistory=new();
     internal IReadOnlyList<SwordShieldGameplayOperation> GameplayHistory=>_gameplayHistory.AsReadOnly();
-    internal string RevisionHash=>TrainerBagRevision(TradeAnyRevision(AffectionRevision(BaseRevisionHash)));
+    internal string RevisionHash=>CodeTweaksRevision(TutorRevision(TypeChartRevision(TrainerBagRevision(TradeAnyRevision(AffectionRevision(BaseRevisionHash))))));
     private string BaseRevisionHash=>_gameplayDraft.Count==0 && _surpriseDraft.Count==0 && _pokeDraft.Count==0 ? DraftHash : Hash(Encoding.UTF8.GetBytes(DraftHash+string.Join("",_gameplayDraft.Concat(_surpriseDraft).Concat(_pokeDraft).OrderBy(p=>p.Key,StringComparer.Ordinal).Select(p=>p.Key+Hash(p.Value)))));
     /// <summary>A romfs file with the edits of the session, or null when nothing changed it (ROM analysis).</summary>
     internal byte[]? CurrentFile(string relative)=>relative==PersonalRelativePath?(byte[])_draft.Clone():_gameplayDraft.TryGetValue(relative,out var draft)?(byte[])draft.Clone():null;
@@ -74,6 +77,8 @@ internal sealed partial class SwordShieldProject
                 string path="bin/trainer/trainer_poke/"+Path.GetFileName(file);Load(path);
                 Load(path.Replace("/trainer_poke/","/trainer_data/",StringComparison.Ordinal).Replace("trainer_poke_","trainer_data_",StringComparison.Ordinal));
             }
+            foreach(string extra in ExtraTeams())input[extra]=_gameplayDraft[extra];
+            if(options.TeamVariants is not null){if(!SwordShieldCodeTweaks.Supports(Identity.TitleId))throw new NotSupportedException("Varios equipos por entrenador no disponibles en esta versión.");_=SwordShieldCodeTweaks.Build(Identity.TitleId,Main(),new(){SeveralTeams=true});}
         }
         // Progressive Move Power reads the move data and the level-up sets of the session.
         if(options.Trainers&&options.MovePower is not null){foreach(var pair in LoadData(SwordShieldDataSection.Moves))input[pair.Key]=pair.Value;foreach(var pair in LoadData(SwordShieldDataSection.Learnsets))input[pair.Key]=pair.Value;}
@@ -85,17 +90,30 @@ internal sealed partial class SwordShieldProject
             if(options.TrainerRules.NeedsMoves)foreach(var pair in LoadData(SwordShieldDataSection.Learnsets))input[pair.Key]=pair.Value;
             if(options.TrainerRules.SmartItems)foreach(var pair in LoadData(SwordShieldDataSection.Items))input[pair.Key]=pair.Value;
         }
+        if(options.Trainers&&options.TrainerRules.ShuffleNames is not null)
+            foreach(string folder in Directory.GetDirectories(Path.Combine(Root,"romfs/bin/message")).Order(StringComparer.Ordinal)){string path="bin/message/"+Path.GetFileName(folder)+"/common/trname.dat";if(File.Exists(Path.Combine(Root,"romfs",path)))Load(path);}
+        if(options.Trainers&&options.TrainerRules.NeedsMinimum)foreach(var section in new[]{SwordShieldDataSection.Moves,SwordShieldDataSection.Learnsets})foreach(var pair in LoadData(section))input[pair.Key]=pair.Value;
+        if(options.Trainers&&options.TrainerRules.IncludeMachines&&MachinesChanged)Load(SwordShieldDataEditor.ItemPath);
         if(options.Trainers&&options.TrainerExtras is {} extras)
         {
             if(extras.NeedsEvolutions)foreach(var pair in LoadData(SwordShieldDataSection.Evolutions))input[pair.Key]=pair.Value;
+            if(extras.Team is {LocalSpecies:true})Load(SwordShieldGameplay.EncountersPath);
             if(extras.NeedsMoves)foreach(var pair in LoadData(SwordShieldDataSection.Moves))input.TryAdd(pair.Key,pair.Value);
         }
         if(options.VisibleEncounters||options.HiddenEncounters||options.Raids is not null||options.RaidRewards is not null||options.WildLevelPercent is not (null or 100))Load(SwordShieldGameplay.EncountersPath);
         if(options.NoEarlyWildEvolutions&&(options.VisibleEncounters||options.HiddenEncounters))foreach(var pair in LoadData(SwordShieldDataSection.Evolutions))input[pair.Key]=pair.Value;
         if(options.Adventures is not null){Load(SwordShieldAdventureOptions.Path);foreach(var pair in LoadData(SwordShieldDataSection.Learnsets))input[pair.Key]=pair.Value;}
         if(options.VisibleItems||options.HiddenItems||options.FieldTms){Load(SwordShieldGameplay.PlacementPath);Load(SwordShieldGameplay.ItemHashesPath);}
-        var result=SwordShieldGameplay.Generate(input,_draft,Identity.TitleId=="01008DB008C2C000",options);VerifySource();
+        var result=SwordShieldGameplay.Generate(input,_draft,Identity.TitleId=="01008DB008C2C000",options,options.TrainerExtras?.Team is {RivalStarter:true}?StarterGifts():null);VerifySource();
         return new(_id,RevisionHash,options,result);
+    }
+    /// <summary>What Leon gives now instead of Grookey, Scorbunny and Sobble, in that order.</summary>
+    private int[] StarterGifts()
+    {
+        var files=LoadData(SwordShieldDataSection.Gifts);string path=SwordShieldDataEditor.EventPath(SwordShieldDataSection.Gifts);
+        Dictionary<int,int> Read(IReadOnlyDictionary<string,byte[]> source,byte[] personal)=>SwordShieldDataEditor.Read(SwordShieldDataSection.Gifts,source,personal).Where(c=>c.Field=="Especie").GroupBy(c=>c.Entry).ToDictionary(g=>g.Key,g=>g.First().Value);
+        var original=Read(new Dictionary<string,byte[]>{{path,_gameplayOriginal[path]}},_original);var now=Read(files,_draft);
+        return new[]{810,813,816}.Select(starter=>original.Where(e=>e.Value==starter).Select(e=>e.Key).DefaultIfEmpty(-1).First() is >=0 and var entry?now[entry]:starter).ToArray();
     }
     internal void ApplyGameplay(SwordShieldGameplayPreview preview)=>Guarded(()=>ApplyGameplayCore(preview));
     private void ApplyGameplayCore(SwordShieldGameplayPreview preview)
@@ -103,8 +121,9 @@ internal sealed partial class SwordShieldProject
         RequireEditable();VerifySource();if(preview.Owner!=_id||preview.Revision!=RevisionHash)throw new InvalidOperationException("Vista previa desactualizada o de otro proyecto.");
         if(preview.Result.Changes.Count==0)return;
         var recipe=CaptureGameplayAction(preview);string before=RevisionHash;
+        if(preview.Options.TeamVariants is not null)_dependencies.TryAdd("exefs/main",Hash(Main()));
         foreach(var pair in preview.Result.Files())
-        {if(pair.Value.AsSpan().SequenceEqual(_gameplayOriginal[pair.Key]))_gameplayDraft.Remove(pair.Key);else _gameplayDraft[pair.Key]=pair.Value;}
+        {if(pair.Value.AsSpan().SequenceEqual(Before(pair.Key)))_gameplayDraft.Remove(pair.Key);else _gameplayDraft[pair.Key]=pair.Value;}
         _gameplayHistory.Add(new(SwordShieldGameplay.Algorithm,preview.Options,preview.Result.Changes,preview.Result.EligibleSlots,preview.Result.SkippedItems,before,RevisionHash,preview.Result.Warnings,preview.Result.FieldTms));AppendRecipe(recipe);
     }
     private IReadOnlyList<SwordShieldGameplayChange> GameplayNetChanges()=>_gameplayHistory.SelectMany(h=>h.Changes).GroupBy(c=>(c.Resource,c.Location,c.Field)).Select(g=>g.First() with {After=g.Last().After}).Where(c=>c.Before!=c.After).ToArray();
@@ -114,7 +133,7 @@ internal sealed partial class SwordShieldProject
         foreach(var p in _surpriseDraft.OrderBy(p=>p.Key,StringComparer.Ordinal))yield return new{Resource=p.Key,SourceSha256=p.Key=="exefs/main"?_dependencies["exefs/main"]:null,ResultSha256=Hash(p.Value)};
         foreach(var p in _pokeDraft.OrderBy(p=>p.Key,StringComparer.Ordinal))yield return new{Resource=p.Key,SourceSha256=p.Key=="exefs/main.npdm"?_dependencies["exefs/main.npdm"]:p.Key=="romfs/"+ScriptRegistryRelative?Hash(_gameplayOriginal[ScriptRegistryRelative]):null,ResultSha256=Hash(p.Value)};
         foreach(var r in ExeFsResources())yield return r;
-        foreach(var p in _gameplayDraft.Where(p=>!(TradesAcceptAny&&p.Key==SwordShieldTradeAnyMon.Path)).OrderBy(p=>p.Key,StringComparer.Ordinal))yield return new{Resource="romfs/"+p.Key,SourceSha256=Hash(_gameplayOriginal[p.Key]),ResultSha256=Hash(p.Value)};
+        foreach(var p in _gameplayDraft.Where(p=>!(TradesAcceptAny&&p.Key==SwordShieldTradeAnyMon.Path)).OrderBy(p=>p.Key,StringComparer.Ordinal))yield return new{Resource="romfs/"+p.Key,SourceSha256=Before(p.Key) is {Length:>0} source?Hash(source):null,ResultSha256=Hash(p.Value)};
     }
     private void ExportGameplay(string stage,SwitchModLayout layout)
     {

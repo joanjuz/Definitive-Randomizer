@@ -64,6 +64,19 @@ public static class Gen5Text
         return lines;
     }
 
+    /// <summary>A line of <see cref="Read"/> as the text editor shows it (<see cref="TextCodes"/>), and back.</summary>
+    public static string Show(string line) => TextCodes.Gen5.Show(Encode(line));
+    public static string Parse(string text)
+    {
+        var line = new StringBuilder();
+        foreach (ushort c in TextCodes.Gen5.Parse(text))
+            if (c > 20 && c <= 0xFFF0)
+                line.Append((char)c);
+            else
+                line.Append("\\x").Append(c.ToString("X4"));
+        return line.ToString();
+    }
+
     /// <summary>
     /// Rewrites only the given lines. Unchanged lines keep their encrypted bytes; changed lines are encrypted with their original
     /// key, compressed again when the original line was (and the text allows it) and stored uncompressed otherwise. Line metadata and
@@ -150,6 +163,49 @@ public static class Gen5Text
             BinaryPrimitives.WriteUInt32LittleEndian(output.AsSpan(16), (uint)(section + size));
             data.AsSpan(second, secondSize).CopyTo(output.AsSpan(section + size));
         }
+        return output;
+    }
+
+    /// <summary>The file with more lines at the end. The key of a line is the one of the first plus its number times a constant, as in the game files.</summary>
+    public static byte[] Add(byte[] data, IReadOnlyList<string> added)
+    {
+        const int step = 0x2983;
+        if (BinaryPrimitives.ReadUInt16LittleEndian(data) != 1)
+            throw new InvalidDataException("Ese archivo de texto Gen5 tiene más de un idioma.");
+        int entries = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(2)), section = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(12)));
+        int oldTable = entries * 8, size = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(section)));
+        int Word(int line, int at) => BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(section + checked((int)BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(section + 4 + line * 8))) + at * 2));
+        int Key(int line) => FirstKey([.. Enumerable.Range(0, BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(section + 8 + line * 8))).Select(i => (ushort)Word(line, i))]);
+        int first = Key(0);
+        if (entries == 0 || section + size != data.Length || Enumerable.Range(0, entries).Any(i => Key(i) != ((first + i * step) & 0xFFFF)))
+            throw new InvalidDataException("Las claves de ese archivo de texto Gen5 no son las esperadas.");
+        int grow = added.Count * 8;
+        using var body = new MemoryStream();
+        body.Write(data.AsSpan(section + 4 + oldTable, size - 4 - oldTable));
+        byte[] table = new byte[oldTable + grow];
+        data.AsSpan(section + 4, oldTable).CopyTo(table);
+        for (int i = 0; i < entries; i++)
+            BinaryPrimitives.WriteUInt32LittleEndian(table.AsSpan(i * 8), BinaryPrimitives.ReadUInt32LittleEndian(table.AsSpan(i * 8)) + (uint)grow);
+        for (int i = 0; i < added.Count; i++)
+        {
+            int key = (first + (entries + i) * step) & 0xFFFF;
+            ushort[] plain = [.. Encode(added[i]), 0xFFFF];
+            var row = table.AsSpan(oldTable + i * 8);
+            BinaryPrimitives.WriteUInt32LittleEndian(row, (uint)(4 + table.Length + body.Length));
+            BinaryPrimitives.WriteUInt16LittleEndian(row[4..], (ushort)plain.Length);
+            foreach (ushort c in plain)
+            {
+                int word = c ^ key;
+                body.Write([(byte)word, (byte)(word >> 8)]);
+                key = ((key << 3) | (key >> 13)) & 0xFFFF;
+            }
+            if (body.Length % 4 != 0)
+                body.Write([(byte)(0xFFFF ^ key), (byte)((0xFFFF ^ key) >> 8)]);
+        }
+        byte[] output = [.. data.AsSpan(0, section + 4), .. table, .. body.ToArray()];
+        BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(2), checked((ushort)(entries + added.Count)));
+        BinaryPrimitives.WriteUInt32LittleEndian(output.AsSpan(4), (uint)(output.Length - section));
+        BinaryPrimitives.WriteUInt32LittleEndian(output.AsSpan(section), (uint)(output.Length - section));
         return output;
     }
 

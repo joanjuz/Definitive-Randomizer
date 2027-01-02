@@ -187,7 +187,7 @@ internal sealed class Map3dsCanvas : FrameworkElement
         var grid = _resources.Cells(block);
         if (grid is null) return _blockImages[block] = null;
         var px = new uint[grid.Width * grid.Height];
-        for (int i = 0; i < px.Length; i++) px[i] = CellColor(grid.Cells[i]);
+        for (int i = 0; i < px.Length; i++) px[i] = _resources.CellColor(grid.Cells[i]) ?? CellColor(grid.Cells[i]);
         var bmp = BitmapSource.Create(grid.Width, grid.Height, 96, 96, PixelFormats.Bgra32, null, px, grid.Width * 4);
         bmp.Freeze();
         return _blockImages[block] = bmp;

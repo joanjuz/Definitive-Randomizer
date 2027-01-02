@@ -159,7 +159,7 @@ public sealed partial class GameFieldItemsService : IProjectEditor,IOptionTempla
         var verify=new GARC.LazyGARC(proposed);
         if(ReadValue(id,verify)!=after)throw new InvalidDataException("La relectura del recogible no coincide.");
         var files=new[]{new FileChange(_path,source,proposed)};
-        var dependency=_config.USUM&&UsumMintItemPolicy.Ids.Contains(after)?_project.MintItems.Capture():null;
+        var dependency=_config.Generation==7&&UsumMintItemPolicy.Ids.Contains(after)?_project.MintItems.Capture():null;
         using var mintLocks=dependency?.Lock(files);
         _project.History.Commit(files,Title,"Editar Field Item",
             [new BatchChange(id,Entries[id-1].Name,"Objeto",GetItemName(before),GetItemName(after))]);
@@ -172,7 +172,7 @@ public sealed partial class GameFieldItemsService : IProjectEditor,IOptionTempla
         var s=_locations[id];
         if(s.Source=="EI"&&settings["IncludeEI"]==0||s.Source=="EB"&&settings["IncludeEB"]==0)return false;
         int item=s.OriginalItem;string name=GetItemName(item).ToLowerInvariant();
-        if(_config.USUM&&UsumMintItemPolicy.Ids.Contains(item))return IncludeMints;
+        if(_config.Generation==7&&UsumMintItemPolicy.Ids.Contains(item))return IncludeMints;
         if(settings["ExcludeMachines"]==1&&(item is >=328 and <=434||
             name.StartsWith("tm")||name.StartsWith("mt")||name.StartsWith("mo")||name.StartsWith("hm")))return false;
         if(settings["ExcludeKey"]==1)
@@ -199,7 +199,7 @@ public sealed partial class GameFieldItemsService : IProjectEditor,IOptionTempla
         int[] candidates=_project.MintItems.Pool(_itemTemplate.AllowedItems.Length>0?_itemTemplate.AllowedItems:original,IncludeMints,_itemTemplate.Allows);
         int[] eligible=candidates.Where(_itemTemplate.Allows).Distinct().Where(item=>
         {
-            if(_config.USUM&&UsumMintItemPolicy.Ids.Contains(item))return IncludeMints;
+            if(_config.Generation==7&&UsumMintItemPolicy.Ids.Contains(item))return IncludeMints;
             string name=GetItemName(item).ToLowerInvariant();
             if(options["ExcludeMachines"]==1&&(item is >=328 and <=434||name.StartsWith("tm")||name.StartsWith("mt")))return false;
             if(options["ExcludeKey"]==1&&new[]{"ticket","key","llave","pase","tarjeta","fósil","fosil","bicicleta","scanner","card"}.Any(name.Contains))return false;

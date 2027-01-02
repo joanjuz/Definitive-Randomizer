@@ -27,7 +27,7 @@ internal sealed class Map3dsGen7CatchZoneService
     internal Map3dsGen7CatchZoneService(GameProjectSession project)
     {
         var config = project.GameConfiguration;
-        if (!config.USUM) throw new NotSupportedException("Las zonas de captura Gen7 solo están verificadas en Ultra Sol / Ultra Luna.");
+        if (config.Generation != 7) throw new NotSupportedException("Las zonas de captura Gen7 solo están verificadas en Sol, Luna, Ultra Sol y Ultra Luna.");
         _project = project;
         _path = Path.Combine(config.RomFS, config.GetGARCFileName("encdata"));
         _reference = config.GetGARCReference("encdata");
@@ -78,7 +78,7 @@ internal sealed class Map3dsGen7CatchZoneService
         if (plan.NewTable) changes.Add(new BatchChange(area, $"Área {area:000}", "Tablas de encuentros", $"{Gen7CatchZones.TableCount(tables)}", $"+1 (copia de la tabla {plan.SourceTable} del área {plan.SourceArea:000})", "catch.table"));
         var parameters = new Dictionary<string, string>
         {
-            { "ActionId", ActionId }, { "Game", "USUM" }, { "Area", area.ToString(inv) }, { "Cells", plan.Cells.ToString(inv) }, { "Table", table.ToString(inv) },
+            { "ActionId", ActionId }, { "Game", _project.GameConfiguration.USUM ? "USUM" : "SM" }, { "Area", area.ToString(inv) }, { "Cells", plan.Cells.ToString(inv) }, { "Table", table.ToString(inv) },
             { "SourceArea", plan.SourceArea.ToString(inv) }, { "SourceTable", plan.SourceTable.ToString(inv) }, { "Mask", "0x" + plan.Mask.ToString("X8", inv) },
             { "Box", $"{plan.Position.X.ToString("0.##", inv)},{plan.Position.Y.ToString("0.##", inv)},{plan.Position.Z.ToString("0.##", inv)} {plan.Size.X.ToString("0", inv)}x{plan.Size.Y.ToString("0", inv)}x{plan.Size.Z.ToString("0", inv)}" },
             { "RestoreBlob", key }, { "Gameplay", "not tested" },
@@ -127,7 +127,7 @@ internal sealed class Map3dsGen7CatchZoneService
         for (int i = 0; i < after.Length; i++)
             if (i != ev && i != tb && !after[i].AsSpan().SequenceEqual(original[i])) throw new InvalidDataException("La reconstrucción cambió otro archivo de campo. No se restauró nada.");
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        var parameters = new Dictionary<string, string> { { "ActionId", ActionId + ".restore" }, { "Game", "USUM" }, { "Area", area.ToString(inv) } };
+        var parameters = new Dictionary<string, string> { { "ActionId", ActionId + ".restore" }, { "Game", _project.GameConfiguration.USUM ? "USUM" : "SM" }, { "Area", area.ToString(inv) } };
         var current = Current(area);
         var capture = HistoryRecords.Restoration(_project.History, parameters, current.Key, [HistoryRecords.Member(_project.History.ProjectRoot, _path, EventsMember(area), Decode(current.Records[EventsMember(area)])),
             HistoryRecords.Member(_project.History.ProjectRoot, _path, TablesMember(area), Decode(current.Records[TablesMember(area)]))]);

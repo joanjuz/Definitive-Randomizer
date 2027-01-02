@@ -81,7 +81,7 @@ internal static class ProfileBatchChecks
     /// <summary>Waits pumping the test thread's dispatcher: the runner's continuations may come back to it.</summary>
     private static T Run<T>(Task<T> task){Wait(task);return task.GetAwaiter().GetResult();}
 
-    internal static void Run(Action<bool,string> check)
+    internal static void Run(Action<bool,string> check,string? only=null)
     {
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         if(Application.Current is null){var app=new App();app.InitializeComponent();WpfTestHost.SuppressStartup();}
@@ -90,17 +90,9 @@ internal static class ProfileBatchChecks
         Environment.SetEnvironmentVariable(ProfileLibrary.RootVariable,isolated);
         try
         {
-            Seeds(check);
-            Batches(check);
-            Recorded(check);
-            LegacyStream(check);
-            Selection(check);
-            Failures(check);
-            Copies(check);
-            Retention(check);
-            Identity(check);
-            Coherence(check);
-            Ui(check);
+            (string Name,Action<Action<bool,string>>[] Run)[] parts=[("batches",[Seeds,Batches,Recorded]),("legacy",[LegacyStream,Selection]),("failures",[Failures,Copies,Retention]),("ui",[Identity,Coherence,Ui])];
+            if(only is not null&&parts.All(p=>p.Name!=only))throw new ArgumentException("Parte desconocida: "+only);
+            foreach(var part in parts.Where(p=>only is null||p.Name==only))foreach(var run in part.Run){var clock=System.Diagnostics.Stopwatch.StartNew();run(check);Console.WriteLine($"  {part.Name}/{run.Method.Name}: {clock.Elapsed.TotalSeconds:0} s");}
         }
         finally{Environment.SetEnvironmentVariable(ProfileLibrary.RootVariable,previous);Directory.Delete(isolated,true);}
     }

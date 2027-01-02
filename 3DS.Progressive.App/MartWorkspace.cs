@@ -12,6 +12,7 @@ using Binding=System.Windows.Data.Binding;
 using Control=System.Windows.Controls.Control;
 using Brushes=System.Windows.Media.Brushes;
 using SelectionMode=System.Windows.Controls.SelectionMode;
+using ComboBox=System.Windows.Controls.ComboBox;
 
 namespace ThreeDS.Progressive;
 
@@ -105,6 +106,13 @@ internal sealed class MartWorkspace : Grid
     }
 
     /// <summary>Vertical-only scrolling inside a card, on the card's own surface.</summary>
+    internal const string GuaranteedLabel="Asegurar en las tiendas randomizadas";
+    internal static ComboBox Guaranteed()
+    {
+        var box=new ComboBox{ItemsSource=new[]{"Ninguno","Objetos evolutivos","Objetos de combate (X)","Evolutivos y de combate"},SelectedIndex=0,Margin=new Thickness(0,0,0,8),
+            ToolTip="Al randomizar, cada objeto de la lista se vende en alguna de las tiendas elegidas. Se quedan fuera los que no tienen precio."};
+        System.Windows.Automation.AutomationProperties.SetName(box,GuaranteedLabel);return box;
+    }
     internal static ScrollViewer Scroll(UIElement content,double gutter=0)=>new()
     {
         Content=content,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,

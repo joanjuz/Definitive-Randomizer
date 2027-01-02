@@ -135,7 +135,7 @@ public partial class StaticEncounterEditor7 : Form
             CB_TRequest.Items.Add(s);
         }
 
-        if (Main.Config.USUM && CB_TRequest.Items.Count > 0)
+        if (CB_TRequest.Items.Count > 0)
             CB_TRequest.Items[0] = "(Any Pokemon)";
         foreach (var s in ability)
         {
@@ -587,7 +587,7 @@ public partial class StaticEncounterEditor7 : Form
         if (WinFormsUtil.Prompt(
             MessageBoxButtons.YesNo,
             "Make all in-game trades accept any Pokemon?",
-            "This sets Requested Species to (Any Pokemon) for every USUM in-game trade. Saving will also patch the party/box selector so the request truly behaves as a wildcard.") != DialogResult.Yes)
+            "This sets Requested Species to (Any Pokemon) for every in-game trade. Saving will also patch the party/box selector so the request truly behaves as a wildcard.") != DialogResult.Yes)
         {
             return;
         }
@@ -607,7 +607,7 @@ public partial class StaticEncounterEditor7 : Form
         GetTrade();
 
         RandomizationSessionState.MarkAction("trades.accept-any");
-        WinFormsUtil.Alert("Trades updated!", $"{Trades.Length} in-game trades are set to accept any Pokemon. Click Save to apply the USUM selector patch.");
+        WinFormsUtil.Alert("Trades updated!", $"{Trades.Length} in-game trades are set to accept any Pokemon. Click Save to apply the selector patch.");
     }
 
     private void B_TradeAcceptAnyRandomOffer_Click(object sender, EventArgs e)
@@ -615,7 +615,7 @@ public partial class StaticEncounterEditor7 : Form
         if (WinFormsUtil.Prompt(
             MessageBoxButtons.YesNo,
             "Randomize in-game trades?",
-            "This will make every USUM in-game trade accept any Pokemon and randomize the Pokemon the NPC gives you. Saving also patches the party/box selector.") != DialogResult.Yes)
+            "This will make every in-game trade accept any Pokemon and randomize the Pokemon the NPC gives you. Saving also patches the party/box selector.") != DialogResult.Yes)
         {
             return;
         }
@@ -943,9 +943,9 @@ public partial class StaticEncounterEditor7 : Form
         SetEncounter();
         SetTrade();
 
-        // In USUM, request species 0 is not a wildcard by itself. The field
+        // Request species 0 is not a wildcard by itself. The field
         // selector must also be patched so the species filter is not enabled.
-        if (Main.Config.USUM && Trades.Any(z => z.TradeRequestSpecies == 0))
+        if (Trades.Any(z => z.TradeRequestSpecies == 0))
         {
             try
             {
@@ -953,7 +953,7 @@ public partial class StaticEncounterEditor7 : Form
             }
             catch (Exception ex)
             {
-                WinFormsUtil.Error("Could not apply the USUM accept-any trade patch.", ex.Message);
+                WinFormsUtil.Error("Could not apply the accept-any trade patch.", ex.Message);
                 return;
             }
         }

@@ -42,6 +42,8 @@ public partial class RecordEditorView : UserControl
             RandomizerButton.Visibility=Visibility.Collapsed;
             // Vanilla Mega Editor only offers manual slots, not a randomizer.
         }
+        if(editor is ThreeDS.Progressive.Services.Nds.NdsRecordEditor {Section:pk3DS.Core.NDS.NdsSection.Facilities} or ThreeDS.Progressive.Services.Switch.SwordShieldRecordEditor {IsFacilities:true})
+            {RandomizerButton.Visibility=ImportOptionsButton.Visibility=ExportOptionsButton.Visibility=Visibility.Collapsed;}
         if(editor is ThreeDS.Progressive.Services.GameTrainerService||editor is ITrainerEditorPresentation {UsesTrainerLayout:true})
             TrainerCapsButton.Visibility=TrainerMovesButton.Visibility=Visibility.Visible;
         if(editor is ThreeDS.Progressive.Services.Switch.SwordShieldRecordEditor)TrainerMovesButton.Visibility=Visibility.Collapsed;
@@ -58,15 +60,17 @@ public partial class RecordEditorView : UserControl
         if(editor is ThreeDS.Progressive.Services.GameStaticEncounterService staticEditor)
         {
             GiftBstButton.Visibility=Visibility.Visible;
+            TradesAnyButton.Visibility=Visibility.Visible;
             if(staticEditor.SupportsTotemRules)
-                TotemCapsButton.Visibility=TotemBstButton.Visibility=TradesAnyButton.Visibility=TradesNamesButton.Visibility=Visibility.Visible;
+                TotemCapsButton.Visibility=TotemBstButton.Visibility=TradesNamesButton.Visibility=Visibility.Visible;
         }
         if(editor is ITemplateProjectEditor template&&template.TemplateButton.Length>0){TemplateButton.Visibility=Visibility.Visible;TemplateButton.Content=template.TemplateButton;TemplatePathText.Text=template.DefaultTemplatePath;}
         if(editor is ThreeDS.Progressive.Services.GameEncounterService wild&&state is not null)
             wild.RestoreRangeOptions(state.Options);
         if(editor is IOptionTemplateProjectEditor optionTemplate &&
            (editor is not ThreeDS.Progressive.Services.GameEncounterService wildOptions || wildOptions.SupportsWildTemplate)
-           &&editor is not ThreeDS.Progressive.Services.Nds.NdsRecordEditor {SupportsOptionTemplates:false})
+           &&editor is not ThreeDS.Progressive.Services.Nds.NdsRecordEditor {SupportsOptionTemplates:false}
+           &&editor is not ThreeDS.Progressive.Services.Switch.SwordShieldRecordEditor {IsFacilities:true})
         {ImportOptionsButton.Visibility=ExportOptionsButton.Visibility=Visibility.Visible;
             if(editor is ThreeDS.Progressive.Services.GameEncounterService)
             {
@@ -767,11 +771,10 @@ public partial class RecordEditorView : UserControl
     }
     private void TradesAny_Click(object sender,RoutedEventArgs e)
     {
-        if(Editor is not ThreeDS.Progressive.Services.GameStaticEncounterService service||
-           !service.SupportsTotemRules||!ConfirmLeave())return;
+        if(Editor is not ThreeDS.Progressive.Services.GameStaticEncounterService service||!ConfirmLeave())return;
         try
         {
-            UiProgress.Begin("Verificando el parche de intercambios USUM…");
+            UiProgress.Begin("Verificando el parche de intercambios…");
             ThreeDS.Progressive.Models.EditorProposal proposal;
             try{proposal=service.PreviewTradeAcceptAny();}
             finally{UiProgress.End();}
@@ -934,7 +937,7 @@ public partial class RecordEditorView : UserControl
             _proposal=_templateMode&&Editor is ITemplateProjectEditor template?template.PreviewTemplate(TemplatePathText.Text,scope):Editor.Preview(OptionValues(),scope);ChangeList.ItemsSource=_proposal.Changes;
             ProposalText.Text=$"{_proposal.Changes.Count} cambios"+(_proposal.Seed==0?"":$" · semilla {_proposal.Seed}")+". Revisa la propuesta antes de aplicar."
                 +(_proposal.Parameters.TryGetValue(ThreeDS.Progressive.Services.GameTrainerService.MovePowerReportKey,out var movePowerReport)?Environment.NewLine+movePowerReport:"");
-            if(_proposal.Parameters.TryGetValue("Warnings",out string? warnings)&&!string.IsNullOrWhiteSpace(warnings))ProposalText.Text+="\nAvisos: "+_proposal.Parameters.GetValueOrDefault("WarningCount")+". "+string.Join("\n",warnings.Split('\n').Take(3))+"\nEl detalle completo se conserva al aplicar en el historial.";
+            if(_proposal.Parameters.TryGetValue("Warnings",out string? warnings)&&!string.IsNullOrWhiteSpace(warnings))ProposalText.Text+="\nAvisos: "+_proposal.Parameters.GetValueOrDefault("WarningCount")+". "+(_proposal.Parameters.ContainsKey("WarningsShown")?warnings:string.Join("\n",warnings.Split('\n').Take(3))+"\nEl detalle completo se conserva al aplicar en el historial.");
             ApplyButton.IsEnabled=_proposal.CanApply;
         }
         catch(Exception ex){Invalidate();ProposalText.Text=ex.Message;}
@@ -943,12 +946,12 @@ public partial class RecordEditorView : UserControl
     private void Template_Click(object sender,RoutedEventArgs e)
     {
         if(!ConfirmLeave())return;if(_dirty&&_id>=0)Show(_id);Invalidate();_templateMode=true;
-        ToolTitle.Text="Template de evoluciones";TemplatePanel.Visibility=Visibility.Visible;OptionsPanel.Visibility=Visibility.Collapsed;
+        var template=(ITemplateProjectEditor)Editor;ToolTitle.Text=template.TemplateButton;DefaultTemplateButton.Visibility=template.DefaultTemplatePath.Length>0?Visibility.Visible:Visibility.Collapsed;TemplatePanel.Visibility=Visibility.Visible;OptionsPanel.Visibility=Visibility.Collapsed;
         FieldsScroll.Visibility=Visibility.Collapsed;ToolsPanel.Visibility=Visibility.Visible;SaveButton.IsEnabled=false;ChangeList.ItemsSource=null;
-        ProposalText.Text="Se conservarán las evoluciones originales y se añadirán o actualizarán las rutas del CSV.";
+        ProposalText.Text=template.TemplateHelp;
     }
     private void ChooseTemplate_Click(object sender,RoutedEventArgs e)
-    {var dialog=new Microsoft.Win32.OpenFileDialog {Filter="Template de evoluciones|*.csv"};if(dialog.ShowDialog(Window.GetWindow(this))==true){TemplatePathText.Text=dialog.FileName;Invalidate();}}
+    {var dialog=new Microsoft.Win32.OpenFileDialog {Filter="Template|*.csv"};if(dialog.ShowDialog(Window.GetWindow(this))==true){TemplatePathText.Text=dialog.FileName;Invalidate();}}
     private void DefaultTemplate_Click(object sender,RoutedEventArgs e)
     {if(Editor is ITemplateProjectEditor template){TemplatePathText.Text=template.DefaultTemplatePath;Invalidate();}}
     private void WildAddRange_Click(object sender,RoutedEventArgs e)=>ChangeWildRanges(true);

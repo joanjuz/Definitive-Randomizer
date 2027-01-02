@@ -107,6 +107,7 @@ public static class NativeBatchGen6Bridge
             foreach(var field in fields)if(field.Key.StartsWith("BST.",StringComparison.Ordinal))values[field.Key]=field.Value;
         if(key=="Marts"&&values.Keys.ToHashSet().SetEquals(new[]{"Operation","SpecialOnly","KeepX"}))
             foreach(var field in fields)if(!values.ContainsKey(field.Key))values[field.Key]=field.Value;
+        LaterOptions.Complete(editor.RandomOptions,values);
         if(!fields.Keys.ToHashSet().SetEquals(values.Keys))throw new InvalidDataException("Configuración incompleta o con opciones desconocidas: "+key);
         EditorValues.Validate(editor.RandomOptions,values);return values;
     }

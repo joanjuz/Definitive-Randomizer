@@ -1,0 +1,383 @@
+id,class,name,ace,stage,order,previous stage,source,reason,place
+6,Entrenador,Tilo,5,0,0,0,guide,1: Iki Town,
+7,Entrenador,Tilo,5,0,0,0,guide,1: Iki Town,
+8,Entrenador,Tilo,5,0,0,0,guide,1: Iki Town,
+459,Chica,Úrsula,3,0,1,0,guide,2: Route 1,Route 1 · area 0.1
+25,Joven,Luis,3,0,2,0,map,Route 1 · area 0.1,Route 1 · area 0.1
+28,Preescolar,Ricky,4,0,2,0,guide,2: Route 1,Route 1 · area 0.1
+9,Entrenador,Tilo,7,0,3,0,guide,2: Iki Town,
+10,Entrenador,Tilo,7,0,3,0,guide,2: Iki Town,
+11,Entrenador,Tilo,7,0,3,0,guide,2: Iki Town,
+1,Chica,Ángela,6,0,4,0,guide,2: Route 1 (Hau'oli Outskirts),Route 1 · area 0.0
+26,Joven,Calixto,6,0,4,0,map,Route 1 · area 0.0,Route 1 · area 0.0
+15,Profesora,Julia,9,0,5,0,wikidex,next to 24 Daniela,
+21,Alevín,Sofi,8,0,5,0,wikidex,next to 24 Daniela,
+22,Joven,Noboru,7,0,5,0,wikidex,next to 24 Daniela,
+24,Preescolar,Daniela,7,0,5,0,guide,2: Route 1 (Hau'oli Outskirts),
+43,Team Skull,Recluta,11,0,5,0,wikidex,next to 24 Daniela,
+396,Capitán,Liam,15,0,5,0,wikidex,next to 24 Daniela,
+436,Entrenador Promesa,Kurt,8,0,5,0,wikidex,next to 24 Daniela,
+127,Entrenador,[~ 127],8,0,6,0,level,not in the walkthrough nor on a map,
+47,Team Skull,Recluta,8,0,7,0,wikidex,next to 52 Liam,
+52,Capitán,Liam,10,0,7,0,guide,3: Hau'oli City,
+215,Capitán,Liam,10,0,7,0,guide,3: Hau'oli City,
+216,Capitán,Liam,10,0,7,0,guide,3: Hau'oli City,
+472,Modelo,Adriana,9,0,8,0,guide,4: Route 2,Route 2 · area 5.0
+469,Preescolar,Jonás,8,0,9,0,guide,4: Route 2,Route 2 · area 5.0
+29,Mochilera,Merche,10,0,10,0,guide,4: Route 2 (After defeating Team Skull at the Berry fields),Route 2 · area 5.0
+30,Criapokémon,Tximo,10,0,11,0,guide,4: Route 2 (After defeating Team Skull at the Berry fields),Route 2 · area 5.0
+2,Chica,Frida,9,0,12,0,guide,4: Route 2 (After defeating Team Skull at the Berry fields),Route 2 · area 5.0
+468,Preescolar,Mar,9,0,13,0,guide,4: Route 2 (After defeating Team Skull at the Berry fields),Route 2 · area 5.0
+19,Team Skull,Recluta,10,0,14,0,wikidex,next to 40 Rómulo,
+40,Empresario,Rómulo,9,0,14,0,map,first visit to Hau’oli Cemetery · area 15.0,Hau’oli Cemetery · area 15.0
+41,Criapokémon,Lidia,9,0,14,0,map,first visit to Hau’oli Cemetery · area 15.0,Hau’oli Cemetery · area 15.0
+42,Aristócrata,Domingo,9,0,14,0,map,first visit to Hau’oli Cemetery · area 15.0,Hau’oli Cemetery · area 15.0
+31,Entrenador Promesa,Albert,13,0,15,0,guide,5: Route 3,Kala’e Bay · area 4.1
+175,Chef,Karlos,13,0,15,0,guide,5: Route 3,
+33,Entrenadora Promesa,Celia,13,0,16,0,guide,5: Route 3,Kala’e Bay · area 4.1
+213,Chica,Georgina,13,0,16,0,guide,5: Route 3,
+32,Entrenador Promesa,Hugo,13,0,17,0,guide,5: Route 3,Kala’e Bay · area 4.1
+187,Entrenadora Guay,Sofía,13,0,17,0,guide,5: Route 3,
+16,Entrenador Guay,Gaspar,14,0,18,0,guide,5: Route 3 (After defeating all other Trainers on the route),
+59,Ayudante de Prueba,Jordi,13,0,19,0,level,not in the walkthrough nor on a map,
+172,Oficinista,Toñi,13,0,19,0,level,not in the walkthrough nor on a map,
+189,Aristócrata,Sancho,13,0,19,0,level,not in the walkthrough nor on a map,
+192,Aristócrata,Cayetana,13,0,19,0,level,not in the walkthrough nor on a map,
+194,Karateka,Beñat,13,0,19,0,level,not in the walkthrough nor on a map,
+196,Criapokémon,Nidia,13,0,19,0,level,not in the walkthrough nor on a map,
+198,Empresario,Lolo,13,0,19,0,level,not in the walkthrough nor on a map,
+205,Joven,Vicente,13,0,19,0,level,not in the walkthrough nor on a map,
+207,Preescolar,Carol,13,0,19,0,level,not in the walkthrough nor on a map,
+209,Entrenador Promesa,Javi,13,0,19,0,level,not in the walkthrough nor on a map,
+211,Modelo,Penélope,13,0,19,0,level,not in the walkthrough nor on a map,
+431,Veraneante,Amaia,13,0,19,0,level,not in the walkthrough nor on a map,
+433,Veraneante,Álex,13,0,19,0,level,not in the walkthrough nor on a map,
+12,Entrenador,Tilo,14,0,20,0,guide,5: Route 3,
+13,Entrenador,Tilo,14,0,20,0,guide,5: Route 3,
+14,Entrenador,Tilo,14,0,20,0,guide,5: Route 3,
+23,Kahuna,Kaudan,15,0,21,0,boss,Líder · Kaudan,
+74,Entrenador,Dexio,16,1,0,0,guide,7: Heahea City,
+75,Entrenadora,Sina,16,1,1,0,guide,7: Heahea City,
+182,Botones,Pavel,14,1,2,0,guide,7: Route 4,Route 4 · area 55.0
+61,Pokécolector,Pastor,14,1,3,0,guide,7: Route 4,Route 4 · area 55.0
+64,Veraneante,Ryan,14,1,4,0,guide,7: Route 4,Route 4 · area 55.0
+333,Chef,Marcel,14,1,5,0,guide,7: Route 4,Route 4 · area 55.0
+76,Entrenador,Tilo,17,1,6,0,guide,7: Paniola Town,
+77,Entrenador,Tilo,17,1,6,0,guide,7: Paniola Town,
+78,Entrenador,Tilo,17,1,6,0,guide,7: Paniola Town,
+122,Criapokémon,Nino,15,1,7,0,map,first visit to Paniola Ranch · area 103.0,Paniola Ranch · area 103.0
+123,Criapokémon,Shakira,15,1,7,0,map,first visit to Paniola Ranch · area 103.0,Paniola Ranch · area 103.0
+124,Aristócrata,Claudio,15,1,7,0,map,first visit to Paniola Ranch · area 103.0,Paniola Ranch · area 103.0
+125,Aristócrata,Regina,15,1,7,0,map,first visit to Paniola Ranch · area 103.0,Paniola Ranch · area 103.0
+390,Criapokémon,Pep,15,1,7,0,wikidex,next to 123 Shakira,
+95,Criapokémon,Elisa,16,1,8,0,guide,8: Route 5 (South),Route 5 · area 57.0
+94,Criapokémon,Adrián,16,1,9,0,guide,8: Route 5 (South),Route 5 · area 57.0
+81,Luchador,Royale,19,1,10,1,level,not in the walkthrough nor on a map,
+82,Entrenador,Tilo,19,1,10,1,level,rematch,
+83,Entrenador,Tilo,19,1,10,1,level,rematch,
+84,Entrenador,Tilo,19,1,10,1,level,rematch,
+395,Ayudante de Prueba,Jorge,22,1,11,1,guide,8: Route 5 (South) (After defeating all other regular Trainers),
+79,Team Skull,Gladio,18,1,12,1,guide,8: Route 5 (South),
+185,Team Skull,Gladio,19,1,12,1,level,rematch,
+54,Pescador,Lubino,17,1,13,0,map,first visit to Brooklet Hill · area 72.0,Brooklet Hill · area 72.0
+55,Pescador,Danilo,17,1,13,0,map,first visit to Brooklet Hill · area 72.1,Brooklet Hill · area 72.1
+56,Pescador,Matías,17,1,13,0,map,first visit to Brooklet Hill · area 72.1,Brooklet Hill · area 72.1
+58,Mochilera,Carmen,17,1,13,0,map,first visit to Brooklet Hill · area 72.1,Brooklet Hill · area 72.1
+60,Pescador,Abelardo,17,1,13,0,map,first visit to Brooklet Hill · area 72.0,Brooklet Hill · area 72.0
+34,Nadador,Richi,18,1,14,1,access,"Melemele Sea: Lapras Paddle, from Brooklet Hill; the ferry of Heahea City goes back to Melemele",Melemele Sea · area 0.2
+35,Nadador,Juanmi,18,1,15,1,access,"Melemele Sea: Lapras Paddle, from Brooklet Hill; the ferry of Heahea City goes back to Melemele",Melemele Sea · area 0.2
+36,Nadadora,Gemma,18,1,16,1,access,"Melemele Sea: Lapras Paddle, from Brooklet Hill; the ferry of Heahea City goes back to Melemele",Melemele Sea · area 0.2
+37,Nadadora,Mireia,18,1,17,1,access,"Melemele Sea: Lapras Paddle, from Brooklet Hill; the ferry of Heahea City goes back to Melemele",Hau’oli City · area 2.1
+38,Nadadora,Bárbara,18,1,18,1,access,"Melemele Sea: Lapras Paddle, from Brooklet Hill; the ferry of Heahea City goes back to Melemele",Melemele Sea · area 0.2
+39,Nadadora,Susana,13,1,19,0,access,"Melemele Sea: Lapras Paddle, from Brooklet Hill; the ferry of Heahea City goes back to Melemele",Hau’oli City · area 2.1
+66,Joven,Toñete,16,1,20,0,guide,8: Route 6,Route 6 · area 58.0
+68,Criapokémon,Risto,17,1,21,0,guide,8: Route 6,Route 6 · area 58.0
+80,Team Skull,Recluta,17,1,22,0,guide,8: Route 6,
+65,Modelo,Carla,17,1,23,0,guide,8: Route 6,Route 6 · area 58.0
+334,Bailarina,Anna,17,1,24,0,guide,8: Route 6,Route 6 · area 58.0
+70,Nadador,Alfredo,19,1,25,1,guide,9: Route 7 (Requires Lapras Paddle or Sharpedo Jet),Route 7 · area 59.0
+73,Nadadora,Nadia,19,1,26,1,guide,9: Route 7 (Requires Lapras Paddle or Sharpedo Jet),Route 7 · area 59.0
+71,Nadador,Gerard,19,1,27,1,guide,9: Route 7 (Requires Lapras Paddle or Sharpedo Jet),Route 7 · area 59.0
+72,Nadadora,Marlene,19,1,28,1,guide,9: Route 7 (Requires Lapras Paddle or Sharpedo Jet),Route 7 · area 59.0
+144,Capitana,Nereida,27,1,29,1,wikidex,next to 174 Melanie,
+174,Veraneante,Melanie,19,1,29,1,guide,9: Wela Volcano Park,Wela Volcano Park · area 70.0
+398,Capitán,Kiawe,27,1,29,1,wikidex,next to 174 Melanie,
+246,Entrenador Guay,Joan,21,1,30,1,guide,9: Wela Volcano Park,Wela Volcano Park · area 70.0
+245,Montañero,Rufo,19,1,31,1,guide,9: Wela Volcano Park,Wela Volcano Park · area 70.0
+443,Team Skull,Recluta,22,1,32,1,level,rematch,
+444,Team Skull,Recluta,22,1,32,1,level,rematch,
+146,Capitana,Lulú,27,1,33,1,wikidex,next to 186 Evaristo,
+186,Montañero,Evaristo,19,1,33,1,guide,9: Wela Volcano Park,
+101,Mochilera,Nelly,20,1,34,1,guide,10: Route 8,Route 8 · area 60.0
+99,Entrenador Promesa,Elías,21,1,35,1,guide,10: Route 8,Route 8 · area 60.0
+100,Entrenadora Promesa,Paquita,21,1,36,1,guide,10: Route 8,Route 8 · area 60.0
+105,Científico,Manu,20,1,37,1,guide,10: Route 8,Route 8 · area 60.0
+331,Karateka,Kenji,21,1,37,1,map,Route 8 · area 60.0,Route 8 · area 60.0
+332,Preescolar,Rober,19,1,37,1,map,Route 8 · area 60.0,Route 8 · area 60.0
+170,Golfista,Guido,20,1,38,1,guide,10: Route 8,Route 8 · area 60.0
+171,Golfista,Berta,20,1,39,1,guide,10: Route 8,Route 8 · area 60.0
+474,Entrenadora Guay,Espe,22,1,40,1,guide,10: Route 8 (After defeating all other regular Trainers on the route),
+88,Team Skull,Recluta,23,1,41,1,level,rematch,
+387,Karateka,Dino,23,1,41,1,level,not in the walkthrough nor on a map,
+371,Preescolar,Loles,24,1,42,1,level,not in the walkthrough nor on a map,
+372,Preescolar,Silvia,24,1,42,1,level,not in the walkthrough nor on a map,
+438,Entrenador,Tilo,24,1,42,1,level,rematch,
+439,Entrenador,Tilo,24,1,42,1,level,rematch,
+440,Entrenador,Tilo,24,1,42,1,level,rematch,
+92,Entrenador Promesa,Genaro,17,1,43,1,map,Route 5 · area 57.0,Route 5 · area 57.0
+93,Entrenadora Promesa,Clau,17,1,43,1,map,Route 5 · area 57.0,Route 5 · area 57.0
+96,Joven,Ben,20,1,43,1,guide,10: Route 5 (North),Route 5 · area 57.0
+97,Preescolar,Trini,15,1,43,0,map,Route 5 · area 57.0,Route 5 · area 57.0
+98,Preescolar,Vicky,15,1,43,0,map,Route 5 · area 57.0,Route 5 · area 57.0
+102,Montañero,Boris,21,1,44,1,guide,10: Route 5 (North),Route 5 · area 57.0
+104,Entrenadora Guay,Mamen,23,1,45,1,guide,10: Route 5 (North),Route 5 · area 57.0
+117,Operario,Pancho,22,1,46,1,map,first visit to Diglett’s Tunnel · area 69.0,Diglett’s Tunnel · area 69.0
+118,Operario,Jose,22,1,46,1,map,first visit to Diglett’s Tunnel · area 69.0,Diglett’s Tunnel · area 69.0
+119,Operario,Montxo,22,1,46,1,map,first visit to Diglett’s Tunnel · area 69.0,Diglett’s Tunnel · area 69.0
+335,Policía,Bermúdez,24,1,47,1,guide,11: Route 9,Route 9 · area 61.0
+375,Golfista,Marilia,25,1,48,1,level,not in the walkthrough nor on a map,
+376,Golfista,Eider,25,1,48,1,level,not in the walkthrough nor on a map,
+126,Pescador,Chencho,23,1,49,1,guide,11: Route 9,Route 9 · area 61.0
+113,Aristócrata,Eugenio,23,1,50,1,map,first visit to Memorial Hill · area 68.0,Memorial Hill · area 68.0
+114,Aristócrata,Victoria,23,1,50,1,map,first visit to Memorial Hill · area 68.0,Memorial Hill · area 68.0
+115,Preescolar,Lalo,22,1,50,1,map,first visit to Memorial Hill · area 68.0,Memorial Hill · area 68.0
+116,Chica Mala,Tamara,23,1,50,1,map,first visit to Memorial Hill · area 68.0,Memorial Hill · area 68.0
+120,Karateka,Lucio,24,1,51,1,map,first visit to Akala Outskirts · area 68.1,Akala Outskirts · area 68.1
+121,Pescador,Fermín,23,1,51,1,map,first visit to Akala Outskirts · area 68.1,Akala Outskirts · area 68.1
+89,Comandante Skull,Francine,26,1,52,1,guide,12: Akala Outskirts,
+90,Kahuna,Mayla,27,1,53,1,boss,Líder · Mayla,
+107,Nadador,Germán,25,2,0,1,map,first visit to Hano Beach · area 62.1,Hano Beach · area 62.1
+108,Nadador,Rafael,25,2,0,1,map,first visit to Hano Beach · area 62.1,Hano Beach · area 62.1
+109,Nadador,Mark,25,2,0,1,map,first visit to Hano Beach · area 62.1,Hano Beach · area 62.1
+110,Nadadora,Cristina,25,2,0,1,map,first visit to Hano Beach · area 62.1,Hano Beach · area 62.1
+111,Nadadora,Alejandra,25,2,0,1,map,first visit to Hano Beach · area 62.1,Hano Beach · area 62.1
+112,Nadadora,Melisa,25,2,0,1,map,first visit to Hano Beach · area 62.1,Hano Beach · area 62.1
+177,Limpiador,Rafi,27,2,1,1,map,first visit to Malie City · area 112.1,Malie City · area 112.1
+366,Limpiador,Feliciano,27,2,1,1,wikidex,next to 177 Rafi,
+383,Entrenador Guay,Nando,29,2,1,1,wikidex,next to 177 Rafi,
+217,Entrenador,Tilo,29,2,2,1,guide,14: Malie City,
+218,Entrenador,Tilo,29,2,2,1,guide,14: Malie City,
+219,Entrenador,Tilo,29,2,2,1,guide,14: Malie City,
+420,Bombero,Amadeo,28,2,3,1,guide,15: Route 10,Route 10 · area 113.0
+248,Modelo,Martina,27,2,4,1,guide,15: Route 10,Route 10 · area 113.0
+173,Policía,Cárdenas,28,2,5,1,guide,15: Route 10,Route 10 · area 113.0
+223,Team Skull,Recluta,27,2,6,1,guide,15: Route 10 (After reading The Light of Alola in the Malie Library),
+224,Team Skull,Recluta,27,2,7,1,guide,15: Route 10 (After reading The Light of Alola in the Malie Library),
+284,Pokécolector,Gerardo,28,2,8,1,map,first visit to Mount Hokulani · area 125.0,Mount Hokulani · area 125.0
+286,Montañero,Iker,28,2,8,1,map,first visit to Mount Hokulani · area 125.0,Mount Hokulani · area 125.0
+344,Oficinista,Rosi,28,2,8,1,map,first visit to Mount Hokulani · area 125.0,Mount Hokulani · area 125.0
+167,Entrenador,Lario,30,2,9,2,guide,15: Mount Hokulani,
+476,Veterano,Camilo,30,2,9,2,wikidex,next to 167 Lario,
+138,Jefe del Team Skull,Guzmán,31,2,10,2,guide,16: Malie City,
+460,Entrenador Promesa,Nadir,30,2,11,2,access,"Malie Garden, the bridge: once Guzma is defeated",Malie Garden · area 124.0
+461,Chica,Vanessa,28,2,12,1,access,"Malie Garden, the bridge: once Guzma is defeated",Malie Garden · area 124.0
+266,Preescolar,Claudia,26,2,13,1,map,Malie Garden · area 124.0,Malie Garden · area 124.0
+276,Veraneante,Charlotte,27,2,13,1,map,Malie Garden · area 124.0,Malie Garden · area 124.0
+279,Veraneante,Marco,27,2,13,1,map,Malie Garden · area 124.0,Malie Garden · area 124.0
+391,Veterano,DJ Futurock,27,2,13,1,wikidex,next to 266 Claudia,
+462,Chica,Pina,28,2,13,1,access,"Malie Garden, the bridge: once Guzma is defeated",Malie Garden · area 124.0
+463,Joven,Humberto,28,2,14,1,access,"Malie Garden, the bridge: once Guzma is defeated",Malie Garden · area 124.0
+464,Veterano,Vladimir,31,2,15,2,wikidex,next to 471 Takashi,
+471,Entrenador Promesa,Takashi,30,2,15,2,access,"Malie Garden, the bridge: once Guzma is defeated",Malie Garden · area 124.0
+437,Preescolar,Patricio,26,2,16,1,guide,16: Route 11,Route 11 · area 119.0
+421,Alevín,Gracia,27,2,17,1,map,Route 11 · area 119.0,Route 11 · area 119.0
+422,Alevín,Berto,27,2,17,1,map,Route 11 · area 119.0,Route 11 · area 119.0
+424,Karateka,Keigo,28,2,17,1,guide,16: Route 11,Route 11 · area 119.0
+326,Entrenadora Promesa,Luana,30,2,18,2,guide,16: Route 12 (Requires Mudsdale Gallop),Route 12 · area 114.1
+327,Entrenador Promesa,Hiro,30,2,19,2,guide,16: Route 12 (Requires Mudsdale Gallop),Route 12 · area 114.1
+425,Chico Malo,Jonathan,29,2,19,2,map,Route 12 · area 114.1,Route 12 · area 114.1
+426,Chica Mala,Loli,29,2,19,2,map,Route 12 · area 114.1,Route 12 · area 114.1
+254,Científico,Gabriel,29,2,20,1,guide,16: Route 12 (Requires Mudsdale Gallop),Route 12 · area 114.1
+393,Pokécolector,Saúl,29,2,21,1,guide,16: Route 12 (After defeating all other Trainers on the route),
+427,Empresario,Fede,30,2,22,2,map,first visit to Blush Mountain · area 126.0,Blush Mountain · area 126.0
+339,Nadador,Polo,30,2,23,2,map,first visit to Secluded Shore · area 114.0,Secluded Shore · area 114.0
+340,Nadadora,Jessica,30,2,23,2,map,first visit to Secluded Shore · area 114.0,Secluded Shore · area 114.0
+251,Entrenadora Guay,Zoe,35,2,24,2,map,Route 15 · area 117.0,Route 15 · area 117.0
+253,Entrenador Guay,Enrique,33,2,24,2,guide,17: Route 15,Route 15 · area 117.0
+270,Nadador,Ian,33,2,24,2,map,Route 15 · area 117.0,Route 15 · area 117.0
+271,Nadador,Txomin,33,2,24,2,map,Route 15 · area 117.0,Route 15 · area 117.0
+299,Nadadora,África,33,2,24,2,map,Route 15 · area 117.0,Route 15 · area 117.0
+300,Nadadora,Virgi,33,2,24,2,map,Route 15 · area 117.0,Route 15 · area 117.0
+394,Ayudante de Prueba,Leonor,34,2,25,2,wikidex,next to 473 Recluta,
+473,Team Skull,Recluta,33,2,25,2,guide,17: Route 15 (After exiting Aether House),
+237,Preescolar,Manel,30,2,26,2,guide,17: Route 15,
+141,Team Skull,Recluta,34,2,27,2,level,rematch,
+227,Team Skull,Recluta,34,2,27,2,level,rematch,
+257,Pescador,Koldo,31,2,28,2,guide,17: Route 14,Route 14 · area 116.1
+341,Pokécolector,Anselmo,31,2,29,2,guide,17: Route 14,Route 14 · area 116.1
+269,Nadador,Guille,31,2,30,2,guide,17: Route 14 (Requires Lapras Paddle or Sharpedo Jet),Route 14 · area 116.1
+238,Comandante Skull,Francine,35,2,31,2,guide,18: Route 15,
+342,Científico,Fernando,33,2,32,2,guide,18: Route 16,Route 16 · area 117.1
+291,Chica,Olivia,34,2,33,2,map,first visit to Ula’ula Meadow · area 123.0,Ula’ula Meadow · area 123.0
+343,Bailarina,Maya,34,2,33,2,map,first visit to Ula’ula Meadow · area 123.0,Ula’ula Meadow · area 123.0
+428,Oficinista,Ceci,34,2,33,2,map,first visit to Ula’ula Meadow · area 123.0,Ula’ula Meadow · area 123.0
+465,Golfista,Ángel,34,2,33,2,wikidex,next to 291 Olivia,
+320,Team Skull,Recluta,34,2,34,2,guide,18: Route 17,Route 17 · area 118.0
+311,Team Skull,Recluta,34,2,35,2,guide,18: Route 17,Route 17 · area 118.0
+319,Team Skull,Recluta,33,2,36,2,guide,18: Route 17,Route 17 · area 118.0
+310,Team Skull,Recluta,34,2,37,2,guide,18: Route 17,Route 17 · area 118.0
+231,Team Skull,Recluta,34,2,38,2,guide,19: Po Town,
+232,Team Skull,Recluta,34,2,39,2,guide,19: Po Town,
+324,Team Skull,Recluta,34,2,40,2,guide,19: Po Town,Po Town · area 120.0
+318,Team Skull,Recluta,35,2,41,2,guide,19: Po Town,Po Town · area 120.0
+321,Team Skull,Recluta,35,2,42,2,guide,19: Po Town (1F),Shady House · area 143.0
+312,Team Skull,Recluta,35,2,43,2,guide,19: Po Town (1F),Shady House · area 143.0
+313,Team Skull,Recluta,35,2,44,2,guide,19: Po Town (1F (north room)),Shady House · area 145.0
+322,Team Skull,Recluta,35,2,45,2,guide,19: Po Town (2F),Shady House · area 144.0
+457,Team Skull,Recluta,35,2,46,2,guide,19: Po Town (2F (west room)),
+316,Team Skull,Recluta,35,2,47,2,guide,19: Po Town (2F (west room)),Po Town · area 120.0
+458,Team Skull,Recluta,35,2,47,2,guide,19: Po Town (2F (west room)),
+323,Team Skull,Recluta,35,2,48,2,guide,19: Po Town (2F (southwest room)),Shady House · area 151.0
+314,Team Skull,Recluta,35,2,49,2,guide,19: Po Town (Roof),Shady House · area 153.0
+315,Team Skull,Recluta,35,2,49,2,guide,19: Po Town (Roof),Po Town · area 120.0
+235,Jefe del Team Skull,Guzmán,37,2,50,2,guide,19: Po Town,
+239,Team Skull,Gladio,38,2,51,2,guide,19: Route 15,
+220,Entrenador,Tilo,39,2,52,3,level,rematch,
+221,Entrenador,Tilo,39,2,52,3,level,rematch,
+222,Entrenador,Tilo,39,2,52,3,level,rematch,
+441,Team Skull,Gladio,39,2,52,3,level,rematch,
+447,Entrenador,Tilo,39,2,52,3,level,rematch,
+448,Entrenador,Tilo,39,2,52,3,level,rematch,
+449,Entrenador,Tilo,39,2,52,3,level,rematch,
+450,Entrenador,Tilo,39,2,52,3,level,rematch,
+451,Entrenador,Tilo,39,2,52,3,level,rematch,
+452,Entrenador,Tilo,39,2,52,3,level,rematch,
+154,Kahuna,Denio,39,2,53,2,boss,Líder · Denio,
+134,Fundación Æther,Empleado,37,3,0,3,level,rematch,
+258,Fundación Æther,Empleado,37,3,0,3,guide,20: Aether Paradise,Aether Paradise · area 229.0
+453,Fundación Æther,Empleado,37,3,0,3,level,rematch,
+454,Fundación Æther,Empleado,37,3,0,3,level,rematch,
+455,Fundación Æther,Empleado,38,3,0,2,level,rematch,
+456,Fundación Æther,Empleado,38,3,0,2,level,rematch,
+136,Fundación Æther,Empleada,37,3,1,3,level,rematch,
+348,Fundación Æther,Empleada,37,3,1,3,guide,20: Aether Paradise,Aether Paradise · area 229.0
+259,Fundación Æther,Empleada,37,3,2,3,guide,20: Aether Paradise,Aether Paradise · area 229.0
+346,Fundación Æther,Empleado,37,3,3,3,guide,20: Aether Paradise,Aether Paradise · area 229.0
+347,Fundación Æther,Empleado,37,3,4,3,guide,20: Aether Paradise,Aether Paradise · area 229.0
+137,Fundación Æther,Empleado,37,3,5,3,guide,20: Aether Paradise (Hallway),
+242,Fundación Æther,Empleado,37,3,6,3,guide,20: Aether Paradise (Hallway),
+243,Fundación Æther,Empleado,37,3,7,3,guide,20: Aether Paradise (Hallway),
+228,Team Skull,Recluta,37,3,8,3,guide,20: Aether Paradise,Aether Paradise · area 224.0
+229,Team Skull,Recluta,37,3,9,3,guide,20: Aether Paradise,Aether Paradise · area 224.0
+132,Director Æther,Fabio,39,3,10,3,guide,20: Aether Paradise,
+241,Director Æther,Fabio,40,3,11,3,guide,20: Aether Paradise,
+442,Fundación Æther,Empleado,38,3,12,2,guide,20: Aether Paradise,
+236,Jefe del Team Skull,Guzmán,41,3,13,3,guide,20: Aether Paradise,
+131,Presidenta Æther,Samina,41,3,14,3,guide,20: Aether Paradise,
+178,Bailarina,Chloë,43,3,15,3,map,first visit to Poni Wilds · area 191.0,Poni Wilds · area 191.0
+330,Chef,Satoshi,43,3,15,3,map,first visit to Poni Wilds · area 191.0,Poni Wilds · area 191.0
+445,Entrenador Guay,Bernardo,45,3,15,3,map,first visit to Poni Wilds · area 191.0,Poni Wilds · area 191.0
+446,Entrenadora Guay,Neusa,45,3,15,3,map,first visit to Poni Wilds · area 191.0,Poni Wilds · area 191.0
+466,Bailarina,Naomi,43,3,15,3,wikidex,next to 330 Satoshi,
+373,Nadadora,Conchi,45,3,16,3,level,not in the walkthrough nor on a map,
+374,Nadadora,Paula,45,3,16,3,level,not in the walkthrough nor on a map,
+285,Pokécolector,Esteban,43,3,17,3,guide,21: Ancient Poni Path,Ancient Poni Path · area 192.0
+233,Team Skull,Recluta,44,3,18,3,guide,21: Ancient Poni Path (After obtaining the Sun Flute / Moon Flute),
+230,Team Skull,Recluta,44,3,19,3,guide,21: Ancient Poni Path (After obtaining the Sun Flute / Moon Flute),
+277,Veraneante,Silvina,43,3,20,3,guide,21: Poni Breaker Coast,Poni Breaker Coast · area 192.1
+155,Kahuna,Hela,48,3,21,3,boss,Líder · Hela,
+306,Veterano,Poli,46,4,0,3,guide,23: Vast Poni Canyon (First cave),Vast Poni Canyon · area 200.0
+262,Entrenadora Guay,Joanna,46,4,1,3,map,Vast Poni Canyon · area 200.0,Vast Poni Canyon · area 200.0
+265,Entrenador Guay,Mingo,46,4,1,3,map,Vast Poni Canyon · area 200.0,Vast Poni Canyon · area 200.0
+297,Mochilera,Clara,44,4,1,3,guide,23: Vast Poni Canyon (First cave),Vast Poni Canyon · area 200.0
+289,Montañero,Josu,44,4,2,3,guide,23: Vast Poni Canyon (Second cave),Vast Poni Canyon · area 201.0
+309,Veterana,Rosa,46,4,3,3,guide,23: Vast Poni Canyon (Second cave),Vast Poni Canyon · area 201.0
+261,Entrenadora Guay,Samantha,46,4,4,3,guide,23: Vast Poni Canyon (Second cave),Vast Poni Canyon · area 201.0
+283,Científico,Gregorio,44,4,5,3,guide,23: Vast Poni Canyon (Third cave),Vast Poni Canyon · area 202.0
+302,Chica Mala,Jessy,44,4,6,3,guide,23: Vast Poni Canyon (Canyon after third cave),Vast Poni Canyon · area 198.0
+301,Chico Malo,Richard,44,4,7,3,guide,23: Vast Poni Canyon (Canyon after third cave),Vast Poni Canyon · area 198.0
+274,Karateka,Hitoshi,46,4,8,3,guide,23: Vast Poni Canyon (Canyon after third cave),Vast Poni Canyon · area 198.0
+264,Entrenador Guay,Timoteo,47,4,9,3,guide,23: Vast Poni Canyon (Canyon after third cave),Vast Poni Canyon · area 198.0
+308,Veterana,Lara,47,4,10,3,guide,23: Vast Poni Canyon (Canyon after third cave),Vast Poni Canyon · area 198.0
+305,Veterano,Robus,47,4,11,3,guide,23: Vast Poni Canyon (Canyon after third cave),Vast Poni Canyon · area 198.0
+275,Karateka,Daisuke,46,4,12,3,guide,23: Vast Poni Canyon (Third cave (bottom level)),Vast Poni Canyon · area 202.0
+158,Presidenta Æther,Samina,50,4,13,3,guide,24: Ultra Space,
+240,Entrenador,Gladio,53,4,14,4,guide,25: Mount Lanakila,
+361,Experta en Vaporeon,Eloísa,55,4,14,4,wikidex,next to 240 Gladio,
+362,Experta en Jolteon,Genoveva,55,4,14,4,wikidex,next to 240 Gladio,
+363,Experta en Glaceon,Fabiola,55,4,14,4,wikidex,next to 240 Gladio,
+367,Experto en Umbreon,Fabricio,55,4,14,4,wikidex,next to 240 Gladio,
+369,Experta en Sylveon,Ania,54,4,14,4,wikidex,next to 240 Gladio,
+386,Karateka,Tomás,56,4,14,4,wikidex,next to 240 Gladio,
+388,Veraneante,Martín,55,4,14,4,wikidex,next to 240 Gladio,
+415,Entrenador,Gladio,53,4,14,4,guide,25: Mount Lanakila,
+416,Entrenador,Gladio,53,4,14,4,guide,25: Mount Lanakila,
+482,Entrenador,Tilo,54,4,15,4,guide,25: Mount Lanakila,
+483,Entrenador,Tilo,54,4,15,4,guide,25: Mount Lanakila,
+484,Entrenador,Tilo,54,4,15,4,guide,25: Mount Lanakila,
+188,Entrenadora Guay,Sofía,55,4,16,4,level,rematch,
+190,Aristócrata,Sancho,55,4,16,4,level,not in the walkthrough nor on a map,
+191,Chef,Karlos,55,4,16,4,level,rematch,
+193,Aristócrata,Cayetana,55,4,16,4,level,not in the walkthrough nor on a map,
+195,Karateka,Beñat,55,4,16,4,level,not in the walkthrough nor on a map,
+197,Criapokémon,Nidia,55,4,16,4,level,not in the walkthrough nor on a map,
+199,Empresario,Lolo,55,4,16,4,level,not in the walkthrough nor on a map,
+200,Oficinista,Toñi,55,4,16,4,level,not in the walkthrough nor on a map,
+206,Joven,Vicente,55,4,16,4,level,not in the walkthrough nor on a map,
+208,Preescolar,Carol,55,4,16,4,level,not in the walkthrough nor on a map,
+210,Entrenador Promesa,Javi,55,4,16,4,level,not in the walkthrough nor on a map,
+212,Modelo,Penélope,55,4,16,4,level,not in the walkthrough nor on a map,
+214,Chica,Georgina,55,4,16,4,level,rematch,
+364,Experto en Flareon,Cirilo,55,4,16,4,level,not in the walkthrough nor on a map,
+365,Experto en Espeon,Cesario,55,4,16,4,level,not in the walkthrough nor on a map,
+368,Experta en Leafeon,Irina,55,4,16,4,level,not in the walkthrough nor on a map,
+432,Veraneante,Amaia,55,4,16,4,level,not in the walkthrough nor on a map,
+434,Veraneante,Álex,55,4,16,4,level,not in the walkthrough nor on a map,
+149,Alto Mando,Zarala,55,4,17,4,boss,Alto Mando · Kahili / Kaudan / Mayla / Zarala,
+152,Alto Mando,Kaudan,55,4,17,4,boss,Alto Mando · Kahili / Kaudan / Mayla / Zarala,
+153,Alto Mando,Mayla,55,4,17,4,boss,Alto Mando · Kahili / Kaudan / Mayla / Zarala,
+156,Alto Mando,Kahili,55,4,17,4,boss,Alto Mando · Kahili / Kaudan / Mayla / Zarala,
+379,Experto en Eevee,Severino,57,5,0,4,level,not in the walkthrough nor on a map,
+380,Directora Escolar,Sonsoles,57,5,0,4,level,not in the walkthrough nor on a map,
+129,Profesor Pokémon,Kukui,58,5,1,5,boss,Final · Kukui,
+413,Profesor Pokémon,Kukui,58,5,1,6,guide,26: The Pokémon League,
+414,Profesor Pokémon,Kukui,58,5,1,6,guide,26: The Pokémon League,
+164,Entrenadora,Destra,61,6,0,6,guide,28: Akala Island,
+435,Capitana,Rika,61,6,1,6,guide,29: Akala Island,
+467,Capitana,Rika,61,6,1,6,guide,29: Akala Island,
+403,Kahuna,Denio,63,6,2,6,guide,29: Poni Island,
+412,Entrenador,Dexio,61,6,3,6,guide,29: Poni Island,
+272,Karateka,Ken,56,6,4,6,guide,30: Poni Island,Poni Grove · area 193.0
+263,Entrenador Guay,Tristán,56,6,5,6,guide,30: Poni Island,Poni Grove · area 193.0
+260,Entrenadora Guay,Roxana,59,6,6,6,guide,30: Poni Island,Poni Plains · area 194.0
+288,Montañero,Ralf,55,6,7,4,guide,30: Poni Island,Poni Plains · area 194.0
+180,Veterano,León,59,6,8,6,guide,30: Poni Island,Poni Plains · area 194.0
+475,Entrenador Guay,Nicolás,57,6,9,6,guide,30: Poni Island (After defeating all other Trainers in the area),
+298,Mochilera,Patri,57,6,10,6,guide,30: Poni Island (Exterior),Resolution Cave · area 211.0
+290,Montañero,Bernabé,57,6,11,6,guide,30: Poni Island (Exterior),Resolution Cave · area 211.0
+278,Veraneante,Gema,59,6,12,6,map,first visit to Poni Coast · area 195.0,Poni Coast · area 195.0
+280,Veraneante,Pascual,59,6,12,6,map,first visit to Poni Coast · area 195.0,Poni Coast · area 195.0
+282,Científico,David,59,6,13,6,guide,32: Poni Gauntlet,Poni Gauntlet · area 196.0
+181,Veterana,Dora,61,6,14,6,guide,32: Poni Gauntlet,Poni Gauntlet · area 196.0
+296,Mochilera,Virginia,59,6,15,6,guide,32: Poni Gauntlet,Poni Gauntlet · area 196.0
+303,Veterano,Jacinto,61,6,15,6,map,Poni Gauntlet · area 196.0,Poni Gauntlet · area 196.0
+307,Veterana,Nuncia,61,6,15,6,map,Poni Gauntlet · area 196.0,Poni Gauntlet · area 196.0
+429,Chico Malo,Christian,59,6,15,6,map,Poni Gauntlet · area 196.0,Poni Gauntlet · area 196.0
+430,Chica Mala,Saray,59,6,15,6,map,Poni Gauntlet · area 196.0,Poni Gauntlet · area 196.0
+273,Karateka,Takao,60,6,16,6,guide,32: Poni Gauntlet,Poni Gauntlet · area 196.0
+159,Entrenador,Rojo,70,6,17,6,guide,32: Battle Tree,
+160,Entrenador,Azul,65,6,18,6,guide,32: Battle Tree,
+349,Alto Mando,Kaudan,63,6,19,6,guide,32: The Pokémon League,
+351,Alto Mando,Mayla,63,6,20,6,guide,32: The Pokémon League,
+350,Alto Mando,Zarala,63,6,21,6,guide,32: The Pokémon League,
+352,Alto Mando,Kahili,63,6,22,6,guide,32: The Pokémon League,
+356,Entrenador,Tilo,63,6,23,6,guide,32: The Pokémon League,
+357,Entrenador,Tilo,63,6,23,6,guide,32: The Pokémon League,
+358,Entrenador,Tilo,63,6,23,6,guide,32: The Pokémon League,
+354,Entrenador,●●●,63,6,24,6,level,not in the walkthrough nor on a map,
+359,Kahuna,Hela,63,6,24,6,wikidex,after the end of the story,
+360,Fundación Æther,Fabio,61,6,24,6,level,not in the walkthrough nor on a map,
+392,GAME FREAK,Tirso,62,6,24,6,level,not in the walkthrough nor on a map,
+400,Entrenador,Guzmán,63,6,24,6,level,not in the walkthrough nor on a map,
+401,Entrenadora,Francine,61,6,24,6,wikidex,after the end of the story,
+405,Capitán,Chris,61,6,24,6,wikidex,after the end of the story,
+409,Entrenador,Olano,61,6,24,6,wikidex,after the end of the story,
+410,Fundación Æther,Fabio,61,6,24,6,level,not in the walkthrough nor on a map,
+417,Entrenador,Gladio,63,6,24,6,wikidex,after the end of the story,
+418,Entrenador,Gladio,63,6,24,6,wikidex,after the end of the story,
+419,Entrenador,Gladio,63,6,24,6,wikidex,after the end of the story,
+477,Profesor Pokémon,Kukui,65,6,24,6,wikidex,after the end of the story,
+478,Profesor Pokémon,Kukui,65,6,24,6,wikidex,after the end of the story,
+479,Profesor Pokémon,Kukui,65,6,24,6,wikidex,after the end of the story,
+480,Joven,José,59,6,24,6,wikidex,after the end of the story,
+481,Entrenador,Lario,61,6,24,6,wikidex,after the end of the story,

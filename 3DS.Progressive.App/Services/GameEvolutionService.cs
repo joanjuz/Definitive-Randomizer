@@ -53,7 +53,54 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
         F("Species","Randomizar destinos de evolución",1,0,1),
         F("BST","Tolerancia BST del destino (%) · 0 = libre",30,0,100),
         F("Trade","Cambiar evoluciones por intercambio a nivel",0,0,1),
-        F("TradeLevel","Nivel para evoluciones por intercambio",37,1,100)])];
+        F("TradeLevel","Nivel para evoluciones por intercambio",37,1,100)]),
+        new("Límites de los destinos al azar",[
+        F("EvoThreeStages","Como mucho tres etapas",0,0,1),F("EvoNewTarget","Nunca la evolución original",0,0,1),
+        F("EvoStronger","Siempre a una especie más fuerte",0,0,1),F("EvoOneOrigin","Cada especie viene de una sola",0,0,1)],false),
+        new("Evoluciones más fáciles",[
+        F("EvoFriendship","Nivel para las de amistad y afecto (0 = sin cambios)",0,0,100),
+        F("EvoSpecial","Nivel para las de lugar, lluvia, compañero o belleza (0 = sin cambios)",0,0,100),
+        F("EvoTime","Quitar la hora del día",0,0,1),F("EvoMaxLevel","Nivel máximo de evolución (0 = sin cambios)",0,0,100)],false)];
+    internal static EvolutionLimits LimitsOf(IReadOnlyDictionary<string,int> o)=>new(o.GetValueOrDefault("EvoThreeStages")==1,o.GetValueOrDefault("EvoNewTarget")==1,o.GetValueOrDefault("EvoStronger")==1,o.GetValueOrDefault("EvoOneOrigin")==1);
+    internal static EasierEvolutions EasierOf(IReadOnlyDictionary<string,int> o)=>new(o.GetValueOrDefault("EvoFriendship"),o.GetValueOrDefault("EvoSpecial"),o.GetValueOrDefault("EvoTime")==1,o.GetValueOrDefault("EvoMaxLevel"));
+    internal static readonly string[] LimitKeys=["EvoThreeStages","EvoNewTarget","EvoStronger","EvoOneOrigin"],EasierKeys=["EvoFriendship","EvoSpecial","EvoTime","EvoMaxLevel"];
+    // Gen6 keeps the level of these methods in the argument.
+    private bool LevelInArgument(int method)=>Config.Generation==6&&method is 4 or >=9 and <=15 or 23 or 24 or 28 or >=30 and <=34;
+    private void Easier(EvolutionMethod[] evolutions,EasierEvolutions rules)
+    {
+        if(!rules.Active)return;
+        var slots=evolutions.Select(e=>LevelInArgument(e.Method)?new EvolutionSlot{Method=e.Method,Level=e.Argument,Species=e.Species}:new EvolutionSlot{Method=e.Method,Argument=e.Argument,Level=e.Level,Species=e.Species}).ToArray();
+        // Gen6 has no Ice Stone: the Dawn Stone, as in DS.
+        rules.Apply(slots,Config.Generation==6?109:849);
+        for(int i=0;i<slots.Length;i++){evolutions[i].Method=slots[i].Method;evolutions[i].Argument=LevelInArgument(slots[i].Method)?slots[i].Level:slots[i].Argument;if(Config.Generation==7)evolutions[i].Level=slots[i].Level;}
+    }
+    private EvolutionLimits.Planner Plan(EvolutionLimits limits,EvolutionSet[] sets,IReadOnlyList<int> ids)
+    {
+        int Row(int i)=>Config.Personal.GetRowSpecies(i,Config.MaxSpeciesID);
+        var original=sets.Select((s,i)=>(Species:Row(i),Targets:s.PossibleEvolutions.Where(e=>e.Method>0&&e.Species>0).Select(e=>e.Species))).GroupBy(p=>p.Species).ToDictionary(g=>g.Key,g=>g.SelectMany(p=>p.Targets).ToHashSet());
+        var drawn=ids.Select(Row).ToHashSet();
+        return new(limits,original,Enumerable.Range(1,Math.Min(Config.MaxSpeciesID,Config.Personal.Table.Length-1)),s=>Config.Personal[s].BST,drawn.Contains);
+    }
+    private EvolutionSet[] Sets(Dictionary<string,byte[][]> records)=>records["evolution"].Select(bytes=>Config.Generation==6?(EvolutionSet)new EvolutionSet6(bytes):new EvolutionSet7(bytes)).ToArray();
+    /// <summary>«Randomizar con filtros» with limits: the filters of the original engine, one draw after another.</summary>
+    private void Limited(EvolutionSet[] sets,int[] ids,IReadOnlyDictionary<string,int> options,EvolutionLimits limits,int seed)
+    {
+        var random=new Random(seed);var plan=Plan(limits,sets,ids);
+        var filter=new SpeciesRandomizer(Config){G7=Config.Generation==7,G8=Config.Limits.Expanded,G9=Config.Limits.Expanded,L=options["Legends"]==1,E=options["Events"]==1};
+        var pool=filter.GetAllowedSpeciesPool().Where(s=>s>0&&s<=Config.MaxSpeciesID).ToHashSet();
+        foreach(int id in ids)
+        {
+            int from=Config.Personal.GetRowSpecies(id,Config.MaxSpeciesID);var source=Config.Personal[id<Config.Personal.Table.Length?id:from];
+            foreach(var e in sets[id].PossibleEvolutions.Where(e=>e.Method>0))
+            {
+                var old=Config.Personal[e.Species];var close=new List<Func<int,bool>>();
+                if(options["Type"]==1)close.Add(s=>Config.Personal[s].Types.Intersect(source.Types).Any());
+                if(options["Experience"]==1)close.Add(s=>Config.Personal[s].EXPGrowth==old.EXPGrowth);
+                if(options["OriginalBST"]==1)close.Add(s=>Config.Personal[s].BST*11>=old.BST*10&&Config.Personal[s].BST*10<=old.BST*11);
+                e.Species=plan.Next(from,e.Species,pool.Contains,close,random.Next);e.Form=0;
+            }
+        }
+    }
     private static EditorField F(string key,string label,int value,int min,int max,IReadOnlyList<MoveChoice>? choices=null)=>new(key,label,value,min,max,choices);
     public override EditorProposal Preview(IReadOnlyDictionary<string,int> options,IReadOnlyList<int> scope)=>Preview(options,scope,OperationSeeds.ForEditor());
     /// <summary>
@@ -65,15 +112,16 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
         EditorValues.Validate(RandomOptions,options);
         if(options["Operation"]==0)
         {
+            _scope=scope.Distinct().ToArray();
             var tables=SessionInputs.Prepare(Config,rng,"personal");var custom=rng is null?base.Preview(options,scope):PreviewRecords(options,scope,rng);
             return new(custom.Owner,custom.Action,custom.Seed,custom.Files,custom.Changes,custom.Parameters,custom.Dependencies)
-            {Capture=Capture("evolutions.customize",options,scope,["Operation","Species","BST","Trade","TradeLevel"],tables,
+            {Capture=Capture("evolutions.customize",options,scope,["Operation","Species","BST","Trade","TradeLevel",..LimitKeys,..EasierKeys],tables,
                 rng??RngContext.Legacy(custom.Seed,RngContext.LocalRandom),"seeded",HistoryCapture.SessionTables)};
         }
         int[] ids=scope.Distinct().Order().ToArray();
         if(ids.Length==0||ids.Any(id=>!Entries.Any(e=>e.Id==id)))throw new ArgumentException("El alcance no contiene evoluciones válidas.");
         var reads=SessionInputs.Prepare(Config,rng,"personal");
-        var records=Records();var sets=records["evolution"].Select(bytes=>Config.Generation==6?(EvolutionSet)new EvolutionSet6(bytes):new EvolutionSet7(bytes)).ToArray();
+        var records=Records();var sets=Sets(records);
         // A dr-seed-1 operation builds and runs the engine inside its scope, never on the outer generator. The legacy path
         // holds the generator exclusively while it reseeds and draws, without changing its seed or its shared flow.
         using IDisposable generator=rng is null?RngScope.Exclusive():rng.Scope();
@@ -83,14 +131,15 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
         // The original games draw from generations 1 to 6 (engine default); an enlarged one uses every species it has.
         if(Config.Limits.Expanded)engine.Randomizer.G7=engine.Randomizer.G8=engine.Randomizer.G9=true;
         int seed=rng?.Seed32??RandomNumberGenerator.GetInt32(int.MaxValue);if(rng is null)Util.ReseedRand(seed);engine.Randomizer.Initialize();
-        switch(options["Operation"]){case 1:engine.Execute();break;case 2:engine.ExecuteEvolveEveryLevel();engine.Execute();break;case 3:engine.ExecuteTrade();break;}
+        switch(options["Operation"]){case 1:if(LimitsOf(options) is {Active:true} limits)Limited(sets,ids,options,limits,seed);else engine.Execute();break;case 2:engine.ExecuteEvolveEveryLevel();engine.Execute();break;case 3:engine.ExecuteTrade();break;}
+        if(options["Operation"]!=2)foreach(int id in ids)Easier(sets[id].PossibleEvolutions,EasierOf(options));
         var changes=new List<BatchChange>();
         foreach(int id in ids){var before=ReadRecord(id,records);records["evolution"][id]=sets[id].Write();changes.AddRange(EditorValues.Diff(id,Entries.First(e=>e.Id==id).Name,before,ReadRecord(id,records)));}
         var parameters=options.ToDictionary(p=>p.Key,p=>p.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         parameters["Scope"]=string.Join(",",ids);parameters["Seed"]=seed.ToString();
         parameters["ActionId"]=options["Operation"] switch{1=>"evolutions.randomize",2=>"evolutions.every-level",_=>"evolutions.remove-trade"};
-        string[] filters=["Operation","OriginalBST","Experience","Type","Legends","Events"];
-        var capture=options["Operation"]==3?Capture("evolutions.remove-trade",options,ids,["Operation"],reads,null,"exact",null):
+        string[] filters=["Operation","OriginalBST","Experience","Type","Legends","Events",..options["Operation"]==1?[..LimitKeys,..EasierKeys]:Array.Empty<string>()];
+        var capture=options["Operation"]==3?Capture("evolutions.remove-trade",options,ids,["Operation",..EasierKeys],reads,null,"exact",null):
             Capture(options["Operation"]==1?"evolutions.randomize":"evolutions.every-level",options,ids,filters,reads,
                 rng??RngContext.Legacy(seed,RngContext.GlobalUtilRand),"seeded",rng is null?HistoryCapture.SharedGenerator:HistoryCapture.SessionTables);
         return new(ProposalOwner,"Evoluciones · motor original",seed,Build(records),changes,parameters){Capture=capture};
@@ -128,15 +177,29 @@ public sealed class GameEvolutionService : ArchiveProjectEditor,ITemplateProject
             if(Config.Generation==7){record[at+6]=unchecked((byte)(sbyte)values[k+"Form"]);record[at+7]=(byte)values[k+"Level"];}
         }
     }
+    private Random? _draw;
+    private EvolutionLimits.Planner? _plan;
+    /// <summary>The entries of «Ajustes personalizados», for the limits.</summary>
+    private IReadOnlyList<int> _scope=[];
     protected override Dictionary<string,int> Randomize(int id,IReadOnlyDictionary<string,int> options,Dictionary<string,byte[][]> records,Random random)
     {
         var values=EditorValues.Flatten(ReadRecord(id,records));
+        // One generator serves the whole operation: another one is another operation.
+        if(options["Species"]==1&&LimitsOf(options) is {Active:true} limits&&(!ReferenceEquals(random,_draw)||_plan is null))(_draw,_plan)=(random,Plan(limits,Sets(records),_scope));
         for(int i=0;i<8;i++)
         {
             string k=$"E{i}.";if(values[k+"Method"]==0)continue;
-            if(options["Species"]==1&&values[k+"Species"]>0){values[k+"Species"]=PickSpecies(values[k+"Species"],random,options["BST"],Config.Personal.GetRowSpecies(id,Config.MaxSpeciesID));if(Config.Generation==7)values[k+"Form"]=0;}
+            if(options["Species"]==1&&values[k+"Species"]>0){
+                int from=Config.Personal.GetRowSpecies(id,Config.MaxSpeciesID),old=values[k+"Species"],tolerance=options["BST"];
+                values[k+"Species"]=LimitsOf(options).Active?_plan!.Next(from,old,_=>true,tolerance==0?[]:[s=>Math.Abs(Config.Personal[s].BST-Config.Personal[old].BST)*100<=Config.Personal[old].BST*tolerance],random.Next):PickSpecies(old,random,tolerance,from);if(Config.Generation==7)values[k+"Form"]=0;}
             if(options["Trade"]==1&&values[k+"Method"] is 5 or 6 or 7)
             {values[k+"Method"]=4;values[k+"Argument"]=Config.Generation==6?options["TradeLevel"]:0;if(Config.Generation==7)values[k+"Level"]=options["TradeLevel"];}
+        }
+        if(EasierOf(options) is {Active:true} easier)
+        {
+            var slots=Enumerable.Range(0,8).Select(i=>new EvolutionMethod{Method=values[$"E{i}.Method"],Argument=values[$"E{i}.Argument"],Species=values[$"E{i}.Species"],Level=values.GetValueOrDefault($"E{i}.Level")}).ToArray();
+            Easier(slots,easier);
+            for(int i=0;i<8;i++){values[$"E{i}.Method"]=slots[i].Method;values[$"E{i}.Argument"]=slots[i].Argument;if(Config.Generation==7)values[$"E{i}.Level"]=slots[i].Level;}
         }
         return values;
     }

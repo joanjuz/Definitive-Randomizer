@@ -35,8 +35,8 @@ internal sealed class SwitchWorkspaceView:UserControl
     internal Task OpenAsync()=>Busy?Task.CompletedTask:_personal.OpenEmbeddedAsync();
     internal Task ExportAsync()=>Busy?Task.CompletedTask:_personal.ExportEmbeddedAsync();
     /// <summary>Settles the open page (no prompt about the project: the universal "Abrir proyecto" asks about that itself).</summary>
-    internal bool CanReplaceProject()=>!Busy&&(_page.Content is not RecordEditorView record||record.PrepareToLeave());
-    internal bool CanLeave()=>!Busy&&(_page.Content is not RecordEditorView record||record.PrepareToLeave())&&_personal.CanLeave();
+    internal bool CanReplaceProject()=>!Busy&&(_page.Content is not TextBankView texts||texts.ConfirmLeave())&&(_page.Content is not RecordEditorView record||record.PrepareToLeave());
+    internal bool CanLeave()=>!Busy&&(_page.Content is not TextBankView texts||texts.ConfirmLeave())&&(_page.Content is not RecordEditorView record||record.PrepareToLeave())&&_personal.CanLeave();
     internal SwitchWorkspaceView(Window owner,Action home)
     {
         SetResourceReference(BackgroundProperty,"Bg");SetResourceReference(ForegroundProperty,"TextMain");
@@ -48,14 +48,15 @@ internal sealed class SwitchWorkspaceView:UserControl
         void Add(string route,string label){var b=new Button{Content=label,HorizontalContentAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,2,0,2)};b.SetResourceReference(StyleProperty,"SidebarButton");b.SetResourceReference(System.Windows.Controls.ContentControl.ContentTemplateProperty,"SwitchNavigationContent");b.Padding=new Thickness(10,8,10,8);AutomationProperties.SetName(b,label+" · Espada/Escudo");b.Click+=async(_,_)=>await NavigateAsync(route);nav.Children.Add(b);_navigation.Add(route,b);RegisterName("SwitchRoute"+route,b);}
         void Group(string text){var heading=new TextBlock{Text=text,Margin=new Thickness(10,18,0,6),FontSize=11,FontWeight=FontWeights.SemiBold};heading.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");nav.Children.Add(heading);}
         Add("Home","Inicio");Group("EDICIÓN");Add("Pokemon","Pokémon");Add("Trainers","Entrenadores");Add("Encounters","Encuentros");Add("FieldItems","Objetos del mapa");
-        foreach(var section in Enum.GetValues<SwordShieldDataSection>().Where(s=>s!=SwordShieldDataSection.TrainerTeams))Add(section.ToString(),SwitchDataEditorView.TitleFor(section));
-        Group("SISTEMAS");Add("Caps","Level caps y EXP");Add("Tools","Mecánicas");Add("GlobalTemplate","Perfiles");Add("BatchRomBuilder","Batch ROM Builder");Add("History","Historial de cambios");_status.Margin=new Thickness(4,15,0,0);nav.Children.Add(_status);_ = NavigateAsync("Pokemon");
+        foreach(var section in Enum.GetValues<SwordShieldDataSection>().Where(s=>s!=SwordShieldDataSection.TrainerTeams).OrderBy(s=>s==SwordShieldDataSection.MoveLists?(int)SwordShieldDataSection.Machines*2-1:(int)s*2))Add(section.ToString(),SwitchDataEditorView.TitleFor(section));
+        Add("Texts","Textos");Group("SISTEMAS");Add(SessionGuide.Route,SessionGuide.Label);Add("Caps","Level caps y EXP");Add("Tools","Mecánicas");Add("Templates","Templates");Add("GlobalTemplate","Perfiles");Add("BatchRomBuilder","Batch ROM Builder");Add("History","Historial de cambios");_status.Margin=new Thickness(4,15,0,0);nav.Children.Add(_status);_ = NavigateAsync("Pokemon");
     }
     internal async Task NavigateAsync(string route)
     {
         if(route=="Gameplay")route="Trainers";
-        if(Busy)return;if(route is not ("Runtime" or "Caps" or "Tools" or "TrainerCaps")&&_pages.TryGetValue(route,out var current)&&ReferenceEquals(_page.Content,current))return;if(_page.Content is RecordEditorView previous&&!previous.PrepareToLeave()||_page.Content is LevelUpView levelUp&&!levelUp.ConfirmLeave())return;if(route=="Pokemon"&&ReferenceEquals(_page.Content,_personalPage))return;if(ReferenceEquals(_page.Content,_personalPage)&&route!="Pokemon"&&!_personal.CanChangeSection())return;if(route=="Home"){_home();return;}var project=_personal.Project;if(project is null&&route!="Pokemon"){_status.Text="Abre una extracción desde Pokémon.";return;}
+        if(Busy)return;if(route is not ("Runtime" or "Caps" or "Tools" or "TrainerCaps")&&_pages.TryGetValue(route,out var current)&&ReferenceEquals(_page.Content,current))return;if(_page.Content is RecordEditorView previous&&!previous.PrepareToLeave()||_page.Content is LevelUpView levelUp&&!levelUp.ConfirmLeave()||_page.Content is TextBankView open&&!open.ConfirmLeave()||_page.Content is SwitchMachineTutorView taught&&!taught.ConfirmLeave())return;if(route=="Pokemon"&&ReferenceEquals(_page.Content,_personalPage))return;if(ReferenceEquals(_page.Content,_personalPage)&&route!="Pokemon"&&!_personal.CanChangeSection())return;if(route=="Home"){_home();return;}var project=_personal.Project;if(project is null&&route!="Pokemon"){_status.Text="Abre una extracción desde Pokémon.";return;}
         if(project is not null&&!project.Identity.CanEdit&&route is not "Pokemon" and not "History"){_status.Text="Build ID desconocido: solo lectura.";return;}
+        if(route==SessionGuide.Route){if(project is not null)SessionGuide.Open(_owner,new SwitchGuidedPlan(project),()=>{ContextChanged?.Invoke();_=NavigateAsync("History");});return;}
         _loadingPage=true;_status.Text="Cargando "+route+"…";
         try
         {
@@ -76,6 +77,10 @@ internal sealed class SwitchWorkspaceView:UserControl
                 // The 3DS Level Up view (not cached, so it always shows the current history).
                 var source=await Task.Run(()=>new SwordShieldLevelUpSource(project!));source.Changed+=()=>ContextChanged?.Invoke();content=new LevelUpView(source);
             }
+            else if(route=="Templates"){var templates=new TemplateStudioView(new SwitchTemplateGame(project!));templates.Applied+=()=>ContextChanged?.Invoke();_pages.Add(route,templates);content=templates;}
+            else if(route=="Texts"){var texts=new TextBankView(TextBankSource.Of(project!));texts.Changed+=()=>ContextChanged?.Invoke();await texts.Ready;content=texts;}
+            else if(route=="Maps"){var maps=await Task.Run(()=>project!.Maps());content=new Map3dsEditorView(maps,Map3dsMover.For(project!,()=>ContextChanged?.Invoke()));}
+            else if(route=="MoveLists"){var lists=new SwitchMachineTutorView(project!);lists.Changed+=()=>ContextChanged?.Invoke();content=lists;}
             else if(route is "Encounters" or "FieldItems")
             {
                 var adapter=await Task.Run(()=>new SwordShieldWorldEditor(project!,route=="FieldItems"));adapter.Changed+=()=>ContextChanged?.Invoke();var view=new RecordEditorView(adapter);_pages.Add(route,view);content=view;

@@ -2,12 +2,14 @@ using System.IO;
 using System.Security.Cryptography;
 using pk3DS.Core;
 using pk3DS.Core.CTR;
+using pk3DS.Core.Modding.Research;
 using ThreeDS.Progressive.Models;
 
 namespace ThreeDS.Progressive.Services;
 
 /// <summary>
-/// Player Level Caps for Pokémon X and Y (original or randomized). Admission is the common XY composition contract
+/// Player Level Caps for the sixth generation: ten caps by badges. Omega Ruby and Alpha Sapphire use <see cref="OrasPlayerCapsPatch"/>
+/// (title, ExHeader map, root getter, hooks and bridge). In X and Y (original or randomized) admission is the common XY composition contract
 /// (<see cref="Gen6MintRuntimeDependencies.Capture"/>): title identity, ExHeader map, the native complement of code.bin
 /// outside the typed randomizer tables, static.crs relocations, every CRO with its accredited shape, the CRR inventory,
 /// item, text and icon slots. Randomized data recognized by that contract is admitted for any seed; unknown instructions,
@@ -16,7 +18,22 @@ namespace ThreeDS.Progressive.Services;
 internal sealed class GameXYPlayerCapsService(GameProjectSession project)
 {
     internal const string ActionId = "xy.player-level-caps";
+    internal const string OrasActionId = "oras.player-level-caps";
     internal const string Section = "Mecánicas y CRO";
+    internal static bool Supports(GameProjectSession project) => project.GameConfiguration.XY || project.GameConfiguration.ORAS;
+    internal static string ActionOf(GameProjectSession project) => project.GameConfiguration.ORAS ? OrasActionId : ActionId;
+    internal static bool IsAction(string? id) => id is ActionId or OrasActionId;
+    internal static string FamilyName(bool oras) => oras ? "Rubí Omega / Zafiro Alfa" : "X/Y";
+    private bool Oras => project.GameConfiguration.ORAS;
+    internal string Name => "Player Level Caps · " + FamilyName(Oras);
+    internal (string Label, int[] Trainers)[] Points => PointsOf(Oras);
+    internal int[] Aces => AcesOf(Oras);
+    internal static (string Label, int[] Trainers)[] PointsOf(bool oras) => oras ? OrasMilestones : Milestones;
+    internal static int[] AcesOf(bool oras) => oras ? OrasAces : OriginalAces;
+    internal static readonly (string Label, int[] Trainers)[] OrasMilestones =
+        OrasPlayerCapsPatch.Milestones.Zip(new int[][] { [561], [563], [567], [569], [570], [571], [552], [572], [553, 554, 555, 556], [557] }).ToArray();
+    /// <summary>Original highest levels of those trainers (identical in Omega Ruby and Alpha Sapphire).</summary>
+    internal static readonly int[] OrasAces = [14, 16, 21, 28, 30, 35, 45, 46, 55, 59];
     /// <summary>Next boss for each badge count. The caps table is indexed by badges: cap[0] applies until Violeta is beaten.</summary>
     internal static readonly (string Label, int[] Trainers)[] Milestones =
     [
@@ -37,12 +54,40 @@ internal sealed class GameXYPlayerCapsService(GameProjectSession project)
 
     private static void Need(bool condition, string message) { if (!condition) throw new InvalidDataException(message); }
     private static string Hash(byte[] b) => Convert.ToHexString(SHA256.HashData(b));
-    internal static string TitleName(ulong title) => title == 0x0004000000055E00UL ? "Pokémon Y" : "Pokémon X";
+    internal static string TitleName(ulong title) => title switch { 0x0004000000055E00UL => "Pokémon Y", RareCandyMultiUsePatch.OmegaRubyTitleId => "Pokémon Rubí Omega", RareCandyMultiUsePatch.AlphaSapphireTitleId => "Pokémon Zafiro Alfa", _ => "Pokémon X" };
 
     internal static string RareCandyFingerprint(byte[] record) => Hash(record.AsSpan(2).ToArray());
 
+    private Snapshot InspectOras()
+    {
+        var config = project.GameConfiguration;
+        string Root(string name, params string[] names) => names.Select(n => Path.Combine(project.ProjectRoot, n)).FirstOrDefault(File.Exists) ?? throw new FileNotFoundException("Falta " + name + ".");
+        var paths = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["ncch"] = Path.GetFullPath(Root("la cabecera NCCH", "ncchheader.bin", "HeaderNCCH0.bin", "HeaderNCCH.bin")),
+            ["exheader"] = Path.GetFullPath(Root("el ExHeader", "exheader.bin", "DecryptedExHeader.bin", "ExHeader.bin")),
+            ["code"] = Path.GetFullPath(GamePlayerLevelCapService.Find(config.ExeFS, "code.bin", false)),
+            ["crr"] = Path.GetFullPath(Path.Combine(config.RomFS, ".crr/static.crr")),
+        };
+        foreach (string cro in Directory.GetFiles(config.RomFS).Where(f => Path.GetExtension(f).Equals(".cro", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal))
+            paths["cro:" + Path.GetFileName(cro)] = Path.GetFullPath(cro);
+        Need(paths.ContainsKey("cro:DllBattle.cro"), "Falta DllBattle.cro con su nombre físico exacto.");
+        var current = paths.ToDictionary(p => p.Key, p => File.ReadAllBytes(p.Value), StringComparer.Ordinal);
+        ulong title = RareCandyMultiUsePatch.ReadTitleId(current["ncch"]) ?? 0;
+        OrasPlayerCapsPatch.RequireExheader(current["exheader"], RequireOras(title));
+        var state = OrasPlayerCapsPatch.Inspect(current["code"], current["cro:DllBattle.cro"], title, out int[]? caps);
+        Need(state != Gen6XYPlayerCapsPatch.State.Partial, "Player Level Caps está instalado parcialmente; deshazlo desde el historial.");
+        var dependencies = paths.Select(p => (Path: p.Value, Fingerprint: SHA256.HashData(current[p.Key]))).OrderBy(d => d.Path, StringComparer.OrdinalIgnoreCase).ToArray();
+        return new(title, state, caps, paths, current, dependencies, () =>
+        {
+            foreach (var d in dependencies) Need(SHA256.HashData(File.ReadAllBytes(d.Path)).AsSpan().SequenceEqual(d.Fingerprint), "Un recurso cambió durante la acreditación: " + Path.GetFileName(d.Path));
+        });
+    }
+    private static ulong RequireOras(ulong title) { _ = OrasPlayerCapsPatch.Hooks(title); return title; }
+
     internal Snapshot Inspect()
     {
+        if (Oras) return InspectOras();
         Need(project.GameConfiguration.XY, "Player Level Caps X/Y solo admite Pokémon X o Y.");
         var admission = Gen6MintRuntimeDependencies.Capture(project, requireInstalled: false, requireMintTextSlots: false);
         var config = project.GameConfiguration;
@@ -77,8 +122,30 @@ internal sealed class GameXYPlayerCapsService(GameProjectSession project)
     /// is rebuilt from the complete inventory inside the same reversible transaction.</summary>
     internal Proposal Preview(IReadOnlyList<int>? caps)
     {
-        if (caps is not null) Gen6XYPlayerCapsPatch.ValidateCaps(caps);
+        if (caps is not null) Gen6XYPlayerCapsPatch.ValidateCaps(caps, Points.Select(p => p.Label).ToArray());
         var s = Inspect();
+        var desired = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        if (Oras)
+        {
+            (desired["code"], desired["battle"]) = OrasPlayerCapsPatch.Build(s.Current["code"], s.Current["cro:DllBattle.cro"], s.Title, caps);
+            desired["exheader"] = s.Current["exheader"]; desired["ncch"] = s.Current["ncch"];
+        }
+        else BuildXY(s, caps, desired);
+        var croKeys = s.Paths.Keys.Where(k => k.StartsWith("cro:", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToArray();
+        foreach (string key in croKeys) desired[key] = key == "cro:DllBattle.cro" ? desired["battle"] : CroIntegrity.Rebuild(s.Current[key]);
+        desired["crr"] = CroIntegrity.RebuildCrr(s.Current["crr"], croKeys.Select(k => desired[k]).ToArray());
+        var order = new[] { "code", "exheader", "ncch" }.Concat(croKeys).Append("crr");
+        var files = order.Select(k => new FileChange(s.Paths[k], s.Current[k], desired[k])).Where(f => f.Changed).ToArray();
+        string action = caps is null ? "Retirar" : s.State == Gen6XYPlayerCapsPatch.State.Installed ? "Actualizar" : "Instalar";
+        string report = action + " Player Level Caps · " + TitleName(s.Title) + "\n" + (caps is null ? "Retirada completa: instrucciones, rutina y puente originales."
+            : string.Join(" · ", Points.Select((m, i) => m.Label + " " + caps[i])) + " · postgame 100")
+            + "\n" + string.Join("\n", files.Select(f => Path.GetFileName(f.Path) + ": " + Hash(f.Original())[..12] + " → " + Hash(f.Proposed())[..12]));
+        s.VerifyUnchanged();
+        return new(_owner, caps?.ToArray(), files, s.Dependencies, report);
+    }
+
+    private static void BuildXY(Snapshot s, IReadOnlyList<int>? caps, Dictionary<string, byte[]> desired)
+    {
         byte[] code = Gen6XYPlayerCapsPatch.NormalizeCode(s.Current["code"]);
         byte[] battle = CroIntegrity.Rebuild(Gen6XYPlayerCapsPatch.NormalizeBattle(s.Current["cro:DllBattle.cro"]));
         byte[] ex = Gen6XYPlayerCapsPatch.NormalizeExheader(s.Current["exheader"]);
@@ -90,24 +157,13 @@ internal sealed class GameXYPlayerCapsService(GameProjectSession project)
         }
         if (Gen6MegaAbilitySyncPatch.IsInstalled(s.Current["cro:DllBattle.cro"])) battle = Gen6MegaAbilitySyncPatch.Patch(battle, true);
         byte[] ncch = ex.AsSpan().SequenceEqual(s.Current["exheader"]) ? s.Current["ncch"] : Gen6XYPlayerCapsPatch.RehashHeader(s.Current["ncch"], s.Current["exheader"], ex);
-        var desired = new Dictionary<string, byte[]>(StringComparer.Ordinal) { ["code"] = code, ["exheader"] = ex, ["ncch"] = ncch };
-        var croKeys = s.Paths.Keys.Where(k => k.StartsWith("cro:", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToArray();
-        foreach (string key in croKeys) desired[key] = key == "cro:DllBattle.cro" ? battle : CroIntegrity.Rebuild(s.Current[key]);
-        desired["crr"] = CroIntegrity.RebuildCrr(s.Current["crr"], croKeys.Select(k => desired[k]).ToArray());
+        desired["code"] = code; desired["exheader"] = ex; desired["ncch"] = ncch; desired["battle"] = battle;
         if (caps is not null)
         {
             Need(Gen6XYPlayerCapsPatch.Inspect(code, battle, ex, out var check) == Gen6XYPlayerCapsPatch.State.Installed && check!.SequenceEqual(caps), "Falló la verificación de la propuesta.");
             Need(Gen6PersistentItemsPatcher.Inspect(battle) != Gen6PersistentItemsPatcher.State.Partial, "La propuesta alteraría Persistent Items.");
         }
         else Need(Gen6XYPlayerCapsPatch.Inspect(code, battle, ex, out _) == Gen6XYPlayerCapsPatch.State.Original, "Falló la verificación de la retirada.");
-        var order = new[] { "code", "exheader", "ncch" }.Concat(croKeys).Append("crr");
-        var files = order.Select(k => new FileChange(s.Paths[k], s.Current[k], desired[k])).Where(f => f.Changed).ToArray();
-        string action = caps is null ? "Retirar" : s.State == Gen6XYPlayerCapsPatch.State.Installed ? "Actualizar" : "Instalar";
-        string report = action + " Player Level Caps · " + TitleName(s.Title) + "\n" + (caps is null ? "Retirada completa: hooks, payload, puente y tamaño de código originales."
-            : string.Join(" · ", Milestones.Select((m, i) => m.Label + " " + caps[i])) + " · postgame 100")
-            + "\n" + string.Join("\n", files.Select(f => Path.GetFileName(f.Path) + ": " + Hash(f.Original())[..12] + " → " + Hash(f.Proposed())[..12]));
-        s.VerifyUnchanged();
-        return new(_owner, caps?.ToArray(), files, s.Dependencies, report);
     }
 
     internal void Apply(Proposal proposal)
@@ -128,10 +184,10 @@ internal sealed class GameXYPlayerCapsService(GameProjectSession project)
                 Need(SHA256.HashData(stream).AsSpan().SequenceEqual(d.Fingerprint), "Dependencia modificada: " + Path.GetFileName(d.Path));
             }
             var caps = proposal.Caps;
-            string title = caps is null ? "Player Level Caps X/Y · retirar" : "Player Level Caps X/Y · instalar o actualizar";
+            string title = "Player Level Caps " + (Oras ? "Rubí Omega / Zafiro Alfa" : "X/Y") + (caps is null ? " · retirar" : " · instalar o actualizar");
             project.History.Commit(canonical.Files, Section, title,
-                (caps ?? []).Select((v, i) => new BatchChange(i, Milestones[i].Label, "Cap", "", v.ToString())).ToArray(),
-                new Dictionary<string, string> { ["ActionId"] = ActionId, ["Caps"] = caps is null ? "" : string.Join(",", caps), ["Enable"] = caps is null ? "0" : "1" }, "Mechanics");
+                (caps ?? []).Select((v, i) => new BatchChange(i, Points[i].Label, "Cap", "", v.ToString())).ToArray(),
+                new Dictionary<string, string> { ["ActionId"] = ActionOf(project), ["Caps"] = caps is null ? "" : string.Join(",", caps), ["Enable"] = caps is null ? "0" : "1" }, "Mechanics");
             foreach (var file in canonical.Files)
                 Need(File.ReadAllBytes(file.Path).AsSpan().SequenceEqual(file.Proposed()), "Falló la relectura: " + Path.GetFileName(file.Path));
         }
@@ -152,14 +208,15 @@ internal sealed class GameXYPlayerCapsService(GameProjectSession project)
     /// gives the trainer's current ace. The Elite Four use the highest of their four rules. Milestones without a rule keep
     /// the current value; the result never goes backwards. Postgame stays at 100 (native Hall of Fame flag).
     /// </summary>
-    internal static int[] FromTrainerRules(IReadOnlyList<int> current, IEnumerable<(int Id, bool Use, int Cap, int Ace)> rules, out int updated)
+    internal static int[] FromTrainerRules(IReadOnlyList<int> current, IEnumerable<(int Id, bool Use, int Cap, int Ace)> rules, out int updated, bool oras = false)
     {
-        Need(current.Count == Milestones.Length, "Se necesitan diez caps.");
+        var points = PointsOf(oras);
+        Need(current.Count == points.Length, "Se necesitan diez caps.");
         var byId = rules.Where(r => r.Use).GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.Last());
         var result = current.ToArray(); updated = 0;
-        for (int i = 0; i < Milestones.Length; i++)
+        for (int i = 0; i < points.Length; i++)
         {
-            var levels = Milestones[i].Trainers.Where(byId.ContainsKey).Select(id => byId[id].Cap > 0 ? byId[id].Cap : byId[id].Ace).Where(v => v is >= 1 and <= 100).ToArray();
+            var levels = points[i].Trainers.Where(byId.ContainsKey).Select(id => byId[id].Cap > 0 ? byId[id].Cap : byId[id].Ace).Where(v => v is >= 1 and <= 100).ToArray();
             if (levels.Length == 0) continue;
             int level = levels.Max();
             if (result[i] != level) { result[i] = level; updated++; }

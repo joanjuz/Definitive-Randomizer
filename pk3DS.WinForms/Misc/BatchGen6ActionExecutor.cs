@@ -143,7 +143,7 @@ internal static class BatchGen6ActionExecutor
     internal static void FinalizeSinglePurchase(GlobalRandomizationTemplate template)
     {
         bool selected=template.Actions.Any(a=>a.Id.Equals("marts.single-purchase-specials",StringComparison.OrdinalIgnoreCase));
-        if(!Main.Config.USUM){if(selected)throw new InvalidDataException("Single-purchase special shops require USUM.");return;}
+        if(!Main.Config.USUM&&!Main.Config.SM){if(selected)throw new InvalidDataException("Single-purchase special shops require a Generation 7 game.");return;}
         string shopPath=Path.Combine(Main.RomFSPath,"Shop.cro");
         if(!selected&&!File.Exists(shopPath))return;
         byte[] shop=File.ReadAllBytes(shopPath);

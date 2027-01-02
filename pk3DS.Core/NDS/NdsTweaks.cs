@@ -28,6 +28,9 @@ public sealed record NdsTweakOptions
     public bool RandomPickupItems { get; init; }
     /// <summary>New type chart (after <see cref="UpdateTypeEffectiveness"/>), chosen with <see cref="Seed"/> when it is random.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public NdsTypeChartMode TypeChart { get; init; }
+    /// <summary>Match-ups chosen one by one, after <see cref="TypeChart"/> (see <see cref="NdsTypeChart.WithCells"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public string? ChartCells { get; init; }
+    [JsonIgnore] internal bool ChangesChart => TypeChart != NdsTypeChartMode.Keep || !string.IsNullOrEmpty(ChartCells);
     /// <summary>With the inverse chart: as many immunities as the original has, among what now resists.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool InverseImmunities { get; init; }
     /// <summary>Gen4 only: TMs are not used up (as in Gen5), and HM moves can be forgotten like any other.</summary>
@@ -49,36 +52,40 @@ public sealed record NdsTweakOptions
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool CheapRareCandy { get; init; }
     /// <summary>Gen5 only: the Lucky Egg the story gives becomes an ordinary item.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoFreeLuckyEgg { get; init; }
-    /// <summary>Brilliant Diamond and Shining Pearl only: the in-game trades take any Pokémon that is not an egg.</summary>
+    /// <summary>The in-game trades take any Pokémon that is not an egg.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool TradeAnyPokemon { get; init; }
-    /// <summary>Brilliant Diamond and Shining Pearl only: held items that are used up or lost come back after the battle.</summary>
+    /// <summary>Held items that are used up or lost come back after the battle.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool PersistentItems { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only, all of them with code of their own (see <c>BdspExtras</c>). One more object: a repellent that is turned on and off and is not used up.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EndlessRepel { get; init; }
     /// <summary>One more object: a candy that raises one level and is not used up.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EndlessCandy { get; init; }
+    /// <summary>Diamond, Platinum and HeartGold only: more candies for the same Pokémon while R is held. The other games choose how many.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool SeveralCandies { get; init; }
     /// <summary>Nine levels separated by commas: the highest of the player until each badge and until the League is won.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public string? PlayerLevelCaps { get; init; }
     /// <summary>Times the game rolls for a shiny Pokémon instead of one.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ShinyRolls { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RememberMoves { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RenameInMenu { get; init; }
+    /// <summary>Black, White and their sequels only: the nurse also changes the nature of a Pokémon for money.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ChangeNature { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only: the changes that are on or off, by name.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault), JsonConverter(typeof(JsonStringEnumConverter<BDSP.BdspChange>))] public BDSP.BdspChange SwitchChanges { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only: numbers, separated by commas, of what is never found by digging in the Grand Underground.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public string? DiggingBans { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only: numbers, separated by commas, of the stones that the original game never buries and this one does.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public string? DiggingAdds { get; init; }
-    /// <summary>Brilliant Diamond and Shining Pearl only: the experience of battles, in percent of the original (0 keeps it).</summary>
+    /// <summary>The experience of battles, in percent of the original (0 keeps it).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ExperiencePercent { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only. One more object: it heals the whole team anywhere and is not used up.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool EndlessCure { get; init; }
-    /// <summary>Brilliant Diamond and Shining Pearl only: badges, separated by commas, that each group of <see cref="BDSP.BdspBadgeShop"/> asks for in the shops (-1: not sold).</summary>
+    /// <summary>Badges, separated by commas, that each group of <see cref="BDSP.BdspBadgeShop"/> asks for in the shops (-1: not sold); in the DS games, of <see cref="NdsTweaks.ShopGroups"/> or <see cref="NdsTweaks.ShopGroupsOf"/>.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public string? BadgeShop { get; init; }
     /// <summary>Brilliant Diamond and Shining Pearl only: one of each object in the special shops, and the numbers, separated by commas, of the ones without a limit ("0": none).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool SinglePurchase { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public string? UnlimitedItems { get; init; }
-    [JsonIgnore] internal bool NeedsSwitchCode => SinglePurchase || !string.IsNullOrEmpty(UnlimitedItems) || ExperiencePercent != 0 || EndlessCure || EndlessRepel || EndlessCandy || !string.IsNullOrEmpty(PlayerLevelCaps) || ShinyRolls != 0 || RememberMoves || RenameInMenu || SwitchChanges != 0 || !string.IsNullOrEmpty(DiggingBans) || !string.IsNullOrEmpty(DiggingAdds) || !string.IsNullOrEmpty(BadgeShop);
+    [JsonIgnore] internal bool NeedsSwitchCode => SinglePurchase || !string.IsNullOrEmpty(UnlimitedItems) || ExperiencePercent != 0 || EndlessCure || EndlessRepel || EndlessCandy || !string.IsNullOrEmpty(PlayerLevelCaps) || ShinyRolls != 0 || RememberMoves || RenameInMenu || ChangeNature || SeveralCandies || SwitchChanges != 0 || !string.IsNullOrEmpty(DiggingBans) || !string.IsNullOrEmpty(DiggingAdds) || !string.IsNullOrEmpty(BadgeShop);
     [JsonIgnore] public bool NeedsSeed => RandomPickupItems || InverseImmunities || TypeChart > NdsTypeChartMode.Inverse;
     public uint Seed { get; init; }
 }
@@ -100,6 +107,31 @@ public static class NdsTweaks
 
     private static string Prefix(Gen4Kind kind) => kind switch { Gen4Kind.DiamondPearl => "dp", Gen4Kind.Platinum => "plat", _ => "hgss" };
 
+    /// <summary>Why the mechanics with code of their own cannot be applied to this ROM, or null when they can.</summary>
+    public static string? OwnCodeProblem(Gen4Data data) => Gen4Code.Problem(data);
+    /// <summary>Why a fifth generation game cannot take the mechanics of the battles (experience, level caps, Bag and held items), or null.</summary>
+    public static string? BattleProblem(Gen5Data data) => Gen5Battle.Problem(data);
+    /// <summary>The same for the items that are never used up.</summary>
+    public static string? EndlessProblem(Gen5Data data) => Gen5Battle.EndlessProblem(data);
+    /// <summary>The same for the chance of a shiny wild Pokémon.</summary>
+    public static string? ShinyProblem(Gen5Data data) => Gen5Battle.ShinyProblem(data);
+    /// <summary>Why the nurse of this game cannot remember moves, change nicknames or change natures, or null.</summary>
+    public static string? NurseProblem(Gen5Data data) => Gen5NurseMenu.Problem(data);
+    /// <summary>What the main counter of the shops can also sell in Diamond, Platinum and HeartGold, and the badges it asks for now (null: not sold).</summary>
+    public static IReadOnlyList<BDSP.BdspBadgeShop.Group> ShopGroups => Gen4Code.ShopGroups;
+    /// <summary>What the special shops of those games sell, and what the single purchase leaves without a limit.</summary>
+    public static (IReadOnlyList<int> Sold, IReadOnlyList<int> Unlimited) SpecialShops(Gen4Data data) => Gen4Code.SpecialShops(data, data.Arm9());
+    public static (IReadOnlyList<int> Sold, IReadOnlyList<int> Unlimited) SpecialShops(Gen5Data data) => Gen5SinglePurchase.Shops(data);
+    /// <summary>Whether the special shops of this fifth generation game can sell one of each item, and how many items can be left without that limit.</summary>
+    public static int MostUnlimited(Gen5Data data) => Gen5SinglePurchase.Supports(data) ? Gen5SinglePurchase.MostUnlimited(data) : 0;
+    /// <summary>Why the trainers of this game cannot have several teams, or null.</summary>
+    public static string? SeveralTeamsProblem(Gen5Data data) => Gen5Teams.Problem(data);
+    public static IReadOnlyList<BDSP.BdspBadgeShop.Group> ShopGroupsOf(Gen5Data data) => Gen5BadgeShop.Groups(data.Profile);
+    /// <summary>The badges that change what the shops of fifth generation sell.</summary>
+    public static IReadOnlyList<int> Gen5ShopBadges => Gen5BadgeShop.Steps;
+    public static string? SoldByBadges(Gen5Data data) => Gen5BadgeShop.Sold(data);
+    public static string? SoldByBadges(Gen4Data data) => Gen4Code.SoldByBadges(data, data.Arm9());
+
     /// <summary>Why the ARM9 tweaks (fastest text, running without shoes) cannot be used on this ROM, or null when they can.</summary>
     public static string? Problem(Gen4Data data) => data.Unavailable.ContainsKey(Gen5Feature.Shops)
         ? "el romhack modifica el ARM9, donde se aplican los ajustes" : null;
@@ -108,11 +140,9 @@ public static class NdsTweaks
     {
         if ((options.FastestText || options.RunWithoutRunningShoes || options.ReusableTms || options.ForgettableHms || options.CheapRareCandy) && Problem(data) is { } problem)
             throw new ArgumentException("Ajustes no disponibles: " + problem + ".", nameof(options));
-        if (options.TradeAnyPokemon)
-            throw new ArgumentException(TradesOnly, nameof(options));
-        if (options.PersistentItems)
-            throw new ArgumentException(ItemsOnly, nameof(options));
-        if (options.NeedsSwitchCode)
+        // What Diamond, Platinum and HeartGold have too (see Gen4Code); the rest is of Brilliant Diamond and Shining Pearl.
+        if ((options with { ExperiencePercent = 0, PlayerLevelCaps = null, ShinyRolls = 0, EndlessCandy = false, EndlessRepel = false, EndlessCure = false, BadgeShop = null, SinglePurchase = false, UnlimitedItems = null,
+                RememberMoves = false, RenameInMenu = false, SeveralCandies = false, SwitchChanges = options.SwitchChanges & ~(BDSP.BdspChange.NoTrainerBag | BDSP.BdspChange.QuickCenter | BDSP.BdspChange.TradesObey | BDSP.BdspChange.SecretTrades) }).NeedsSwitchCode)
             throw new ArgumentException(SwitchOnly, nameof(options));
         if (options.DisableLowHpMusic)
             throw new ArgumentException("Quitar la música de PS bajos solo está disponible en los juegos de quinta generación.", nameof(options));
@@ -219,35 +249,66 @@ public static class NdsTweaks
                 ReplaceAt(code, original, at, original[at..(at + 4)], [0xC0, 0x46, 0x00, 0x20], "la comprobación de las MO");
             }
         }
+        if (options.TradeAnyPokemon)
+            changes.Add(new Gen5Change("Ajustes · Intercambios con cualquier Pokémon", "Lugares de los scripts", 0, NdsTradeScripts.OpenGen4(scripts.Value.Files, data.Profile.Kind is not (Gen4Kind.DiamondPearl or Gen4Kind.Platinum))));
+        if (options.SwitchChanges.HasFlag(BDSP.BdspChange.QuickCenter))
+        {
+            NdsQuickCenter.Apply(scripts.Value.Files, data.Profile.Kind);
+            changes.Add(new Gen5Change("Mecánicas", "Centro Pokémon sin esperas", 0, 1));
+        }
         var files = new Dictionary<string, byte[]>();
+        var texts = new Lazy<Narc>(() => data.CopyNarc(Gen4Profile.Text));
+        var items = new Lazy<Narc>(() => data.CopyNarc(Gen4Profile.ItemData));
+        if (Gen4Code.Has(options))
+        {
+            byte[] code = arm9 ?? data.Arm9();
+            Gen4Code.Apply(data, options, ref code, id => overlays.TryGetValue(id, out var o) ? o : overlays[id] = data.ReadOverlay(id), () => texts.Value, () => items.Value, () => scripts.Value, changes);
+            // Without the Bag the battle overlay is all that changes.
+            if (arm9 is not null || !code.AsSpan().SequenceEqual(data.Arm9()))
+                arm9 = code;
+        }
+        if (options.SwitchChanges.HasFlag(BDSP.BdspChange.SecretTrades))
+            changes.Add(NdsSecretTrades.Apply(data, texts.Value));
         if (scripts.IsValueCreated)
             files[data.PathOf(Gen4Profile.Scripts)] = scripts.Value.Write();
         if (options.LowerCaseNames)
         {
-            var text = data.CopyNarc(Gen4Profile.Text);
+            var text = texts.Value;
             int file = data.Profile.SpeciesNamesText;
             var names = Gen4Text.Read(text.Files[file]);
             var edited = names.Select((n, i) => (i, Name: Capitalized(n))).Where(n => n.Name != names[n.i]).ToDictionary(n => n.i, n => n.Name);
             if (edited.Count > 0)
             {
                 text.Files[file] = Gen4Text.Replace(text.Files[file], edited);
-                files[data.PathOf(Gen4Profile.Text)] = text.Write();
             }
             changes.Add(new Gen5Change("Ajustes · Nombres en minúsculas", "Nombres", 0, edited.Count));
         }
+        if (texts.IsValueCreated)
+            files[data.PathOf(Gen4Profile.Text)] = texts.Value.Write();
         Species(4, options, () => data.CopyNarc(Gen4Profile.PokemonStats), data.PathOf(Gen4Profile.PokemonStats), files, changes);
-        Prices(4, data.Profile.Kind == Gen4Kind.DiamondPearl, options, () => data.CopyNarc(Gen4Profile.ItemData), () => data.PathOf(Gen4Profile.ItemData), files, changes);
+        Prices(4, data.Profile.Kind == Gen4Kind.DiamondPearl, options, () => items.Value, () => data.PathOf(Gen4Profile.ItemData), files, changes);
+        if (items.IsValueCreated)
+            files[data.PathOf(Gen4Profile.ItemData)] = items.Value.Write();
         var result = new Gen5RandomizerResult(files, changes, overlays) { Arm9 = arm9, RecompressOverlays = overlays.Keys.ToHashSet() };
         return options.CheapRareCandy ? WithCandy(result, NdsCells.Read(data, NdsSection.Shops), Gen4Randomizer.IsMovableItem, edits => NdsCells.Write(data.WithDraft(files, overlays, arm9), NdsSection.Shops, edits)) : result;
     }
 
+    /// <summary>The type chart as the game has it now, and the names of its types.</summary>
+    public static (NdsTypeChart Chart, IReadOnlyList<string> Names) Chart(Gen4Data data)
+    {
+        int battle = data.Profile.BattleOverlay;
+        return (NdsTypeChart.Read(4, data.ReadOverlay(battle), data.OriginalOverlay(battle)), data.Text(data.Profile.TypeNamesText));
+    }
+    public static (NdsTypeChart Chart, IReadOnlyList<string> Names) Chart(Gen5Data data) =>
+        (NdsTypeChart.Read(5, data.ReadOverlay(data.Profile.BattleOverlay), data.OriginalOverlay(data.Profile.BattleOverlay)), data.Text(data.Profile.TypeNamesText));
+
     private static void ChangeChart(int generation, NdsTweakOptions options, Func<byte[]> overlay, Func<byte[]> original, Func<IReadOnlyList<string>> names, List<Gen5Change> changes)
     {
-        if (options.TypeChart == NdsTypeChartMode.Keep)
+        if (!options.ChangesChart)
             return;
         byte[] code = overlay(), clean = original();
         var before = NdsTypeChart.Read(generation, code, clean);
-        var after = before.With(options.TypeChart, options.Seed, options.InverseImmunities);
+        var after = before.With(options.TypeChart, options.Seed, options.InverseImmunities).WithCells(options.ChartCells);
         after.Write(generation, code, clean);
         changes.AddRange(before.Changes(after, names()));
     }
@@ -365,26 +426,21 @@ public static class NdsTweaks
         after.CopyTo(code, at);
     }
 
-    private const string TradesOnly = "Los juegos de DS no tienen el ajuste de intercambios con cualquier Pokémon.";
-    private const string ItemsOnly = "Los juegos de DS no tienen el ajuste de objetos persistentes.";
     private const string SwitchOnly = "El Repelente Infinito, el Caramelo Infinito, los topes de nivel, los shiny, el menú del equipo, el afecto y los demás ajustes de ese apartado solo existen en Diamante Brillante y Perla Reluciente.";
 
     /// <summary>Black, White and White 2: tweaks in overlays only (their ARM9 is DSi and never modified).</summary>
     public static Gen5RandomizerResult Apply(Gen5Data data, NdsTweakOptions options)
     {
-        if (options.TradeAnyPokemon)
-            throw new ArgumentException(TradesOnly, nameof(options));
-        if (options.PersistentItems)
-            throw new ArgumentException(ItemsOnly, nameof(options));
-        if (options.NeedsSwitchCode)
+        if ((options with { BadgeShop = null, SinglePurchase = false, UnlimitedItems = null, ExperiencePercent = 0, PlayerLevelCaps = null, EndlessCandy = false, EndlessRepel = false, EndlessCure = false, ShinyRolls = 0,
+                RememberMoves = false, RenameInMenu = false, ChangeNature = false, SwitchChanges = options.SwitchChanges & ~(BDSP.BdspChange.QuickCenter | BDSP.BdspChange.NoTrainerBag | BDSP.BdspChange.TradesObey | BDSP.BdspChange.SecretTrades) }).NeedsSwitchCode)
             throw new ArgumentException(SwitchOnly, nameof(options));
-        if (options.FastestText || options.NationalDexAtStart || options.FastDistortionWorld || options.ReusableTms || options.ForgettableHms || options.FasterBars || options.LowerCaseNames || options.RotomTypes)
+        if (options.FastestText || options.NationalDexAtStart || options.FastDistortionWorld || options.ReusableTms || options.ForgettableHms || options.LowerCaseNames || options.RotomTypes)
             throw new ArgumentException("Los juegos de quinta generación no admiten ese ajuste: está en el ARM9 DSi o en el script de los iniciales.", nameof(options));
         var overlays = new Dictionary<int, byte[]>();
         var changes = new List<Gen5Change>();
         byte[] Overlay(int id) => overlays.TryGetValue(id, out var o) ? o : overlays[id] = data.ReadOverlay(id);
         var p = data.Profile;
-        if (p.TypeChartProblem is { } chart && (options.UpdateTypeEffectiveness || options.TypeChart != NdsTypeChartMode.Keep))
+        if (p.TypeChartProblem is { } chart && (options.UpdateTypeEffectiveness || options.ChangesChart))
             throw new NotSupportedException(chart + ".");
         if (options.RunWithoutRunningShoes)
         {
@@ -423,16 +479,27 @@ public static class NdsTweaks
             overlay[at + 1] = 0xE0;
             changes.Add(new Gen5Change("Ajustes · Sin música de PS bajos", "Bytes del overlay", 0, 1));
         }
+        if (options.FasterBars)
+        {
+            // One routine moves the HP and the experience bars: its step is four times larger, both the one it gets and the one of short bars. It stops
+            // at the exact value by itself. «lsl #27; lsr #24» of the width in tiles becomes «lsl #3», and its place multiplies the step.
+            byte[] overlay = Overlay(p.LowHpOverlay), original = data.OriginalOverlay(p.LowHpOverlay);
+            int at = Gen4Data.FindUnique(original, Convert.FromHexString("06A909781D1C171C0222C9062B689207090E079E9342"), "las barras de combate");
+            ReplaceAt(overlay, original, at + 10, [0xC9, 0x06], [0xC9, 0x00], "las barras de combate");
+            ReplaceAt(overlay, original, at + 16, [0x09, 0x0E, 0x07, 0x9E], [0x07, 0x9E, 0xB6, 0x00], "las barras de combate");
+            ReplaceAt(overlay, original, at + 0x5A, [0x00, 0x02], [0x80, 0x02], "las barras de combate");
+            changes.Add(new Gen5Change("Ajustes · Barras de PS y experiencia rápidas", "Bytes del overlay", 0, 8));
+        }
         if (options.RandomPickupItems)
             changes.AddRange(Pickup(Overlay(p.PickupOverlay), Gen4Data.FindUnique(data.OriginalOverlay(p.PickupOverlay), Convert.FromHexString("19005C00DD00"), "la tabla de Recogida"),
                 29, options.Seed, "items"));
         ChangeChart(5, options, () => Overlay(p.BattleOverlay), () => data.OriginalOverlay(p.BattleOverlay), () => data.Text(p.TypeNamesText), changes);
         var files = new Dictionary<string, byte[]>();
+        var scripts = new Lazy<Narc>(() => data.CopyNarc(Gen5Profile.Scripts));
         if (options.NoFreeLuckyEgg)
         {
             // "Set variable 0x8000 to item 231" in the gift script: once in Black/White, twice in the sequels; Gooey Mulch instead (UPR-ZX removeFreeLuckyEgg).
-            var scripts = data.CopyNarc(Gen5Profile.Scripts);
-            byte[] gift = scripts.Files[p.LuckyEggScript], code = [0x2A, 0x00, 0x00, 0x80, 0xE7, 0x00];
+            byte[] gift = scripts.Value.Files[p.LuckyEggScript], code = [0x2A, 0x00, 0x00, 0x80, 0xE7, 0x00];
             int found = 0;
             for (int at = 0; at + code.Length <= gift.Length; at++)
                 if (gift.AsSpan(at, code.Length).SequenceEqual(code))
@@ -442,9 +509,33 @@ public static class NdsTweaks
                 }
             if (found != (p.Sequel ? 2 : 1))
                 throw new InvalidDataException("El regalo del Huevo Suerte ya se cambió o no está en su script.");
-            files[data.PathOf(Gen5Profile.Scripts)] = scripts.Write();
             changes.Add(new Gen5Change("Ajustes · Sin Huevo Suerte gratis", "Objeto", 231, 98));
         }
+        if (options.TradeAnyPokemon)
+            changes.Add(new Gen5Change("Ajustes · Intercambios con cualquier Pokémon", "Lugares de los scripts", 0, NdsTradeScripts.OpenGen5(scripts.Value.Files, p.Sequel)));
+        if (options.SwitchChanges.HasFlag(BDSP.BdspChange.QuickCenter))
+        {
+            NdsQuickCenter.ApplyGen5(scripts.Value.Files);
+            changes.Add(new Gen5Change("Mecánicas", "Centro Pokémon sin esperas", 0, 1));
+        }
+        if (Gen5NurseMenu.Has(options))
+            changes.AddRange(Gen5NurseMenu.Apply(data, options, scripts.Value.Files, (i, script) => scripts.Value.Files[i] = script, Overlay, files));
+        if (options.SwitchChanges.HasFlag(BDSP.BdspChange.SecretTrades))
+        {
+            // The nurse may have added her lines to the same archive.
+            string path = data.PathOf(Gen5Profile.TextStory);
+            var story = files.TryGetValue(path, out byte[]? made) ? Narc.Read(made) : data.CopyNarc(Gen5Profile.TextStory);
+            changes.Add(NdsSecretTrades.Apply(data, story));
+            files[path] = story.Write();
+        }
+        if (Gen5Battle.Has(options))
+            changes.AddRange(Gen5Battle.Apply(data, options, Overlay));
+        if (options.BadgeShop is { Length: > 0 } sold)
+            changes.AddRange(Gen5BadgeShop.Apply(data, sold, Overlay, files));
+        if (options.SinglePurchase || options.UnlimitedItems is { Length: > 0 })
+            changes.AddRange(Gen5SinglePurchase.Apply(data, options, Overlay(p.FieldOverlay)));
+        if (scripts.IsValueCreated)
+            files[data.PathOf(Gen5Profile.Scripts)] = scripts.Value.Write();
         Species(5, options, () => data.CopyNarc(Gen5Profile.PokemonStats), data.PathOf(Gen5Profile.PokemonStats), files, changes);
         Prices(5, false, options, () => data.CopyNarc(Gen5Profile.ItemData), () => data.PathOf(Gen5Profile.ItemData), files, changes);
         var result = new Gen5RandomizerResult(files, changes, overlays) { RecompressOverlays = overlays.Keys.ToHashSet() };

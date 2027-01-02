@@ -84,6 +84,14 @@ public sealed record BatchSettings
     public int CallValue { get; init; } = 15;
     public bool MoveTypes { get; init; }
     public bool MoveCategories { get; init; }
+    // Written only when used, so earlier templates and histories keep their exact shape (see OptionalKeys).
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool MovePower { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool MoveAccuracy { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool MovePp { get; init; }
+    /// <summary>Settings that a stored recipe may leave out; leaving one out means its default.</summary>
+    /// <summary>With random types or abilities: every evolved Pokémon takes them from the one it evolves from.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool FollowEvolutions { get; init; }
+    internal static readonly string[] OptionalKeys = [nameof(MovePower), nameof(MoveAccuracy), nameof(MovePp), nameof(FollowEvolutions)];
     public string? TemplatePath { get; init; }
     public bool ExplicitBattlePatchSelection { get; init; }
     public bool BattlePatches { get; init; } = true;

@@ -64,10 +64,11 @@ internal sealed partial class AuthoredTemplate
         }
     }
     internal static int Number(IReadOnlyDictionary<string,string> row,string field,int fallback=0)=>!row.TryGetValue(field,out string? s)||string.IsNullOrWhiteSpace(s)?fallback:int.TryParse(s,System.Globalization.NumberStyles.Integer,System.Globalization.CultureInfo.InvariantCulture,out int n)?n:throw new InvalidDataException("Número inválido en "+field+": "+s);
-    internal string Csv()
+    internal string Csv()=>Csv(Columns(Kind,Generation));
+    internal string Csv(IEnumerable<string> fields)
     {
         string Quote(string s)=>"\""+s.Replace("\r\n","\\n").Replace("\n","\\n").Replace("\r","\\n").Replace("\"","\"\"")+"\"";
-        string[] columns=Columns(Kind,Generation);
+        string[] columns=[..fields];
         return string.Join(",",columns)+"\n"+string.Join("\n",Rows.Select(row=>string.Join(",",columns.Select(k=>Quote(row.GetValueOrDefault(k,""))))))+"\n";
     }
     internal static AuthoredTemplate Import(GameProjectSession p,string kind,string path)
@@ -85,7 +86,7 @@ internal sealed partial class AuthoredTemplate
             }
             d=JsonSerializer.Deserialize<AuthoredTemplate>(text)??throw new InvalidDataException("Template vacío.");if(d.Kind!=kind)throw new InvalidDataException("Elige el mismo tipo que el archivo a importar.");d.CanonicalizeIds(p);d.ValidateShape(p);return d;
         }
-        if(kind=="Moves")d.SetMoveRows(p,MoveTemplates.LoadMovePatches(path,p.MoveNames.ToArray()));
+        if(kind=="Moves")d.SetMoveRows(MoveTemplates.LoadMovePatches(path,p.MoveNames.ToArray()),Columns("Moves",p.Generation),p.Generation,p.Types.ToArray());
         else if(kind=="Evolutions")d.Rows=EvolutionTemplates.Load(path,p.GameConfiguration.GetText(pk3DS.Core.TextName.SpeciesNames),p.ItemNames.ToArray(),p.Generation).Select(e=>new Dictionary<string,string>{["Source"]=e.Source.ToString(),["Target"]=e.Target.ToString(),["Method"]=e.Method.ToString(),["Level"]=e.Level.ToString(),["Argument"]=e.Argument.ToString(),["Form"]=e.Form.ToString()}).ToList();
         else if(kind=="Stats")
         {
@@ -95,29 +96,29 @@ internal sealed partial class AuthoredTemplate
         if(p.Generation==6&&kind=="Evolutions")foreach(var row in d.Rows)row.Remove("Form");
         d.ValidateShape(p);return d;
     }
-    private void SetMoveRows(GameProjectSession p,IEnumerable<MoveTemplates.MovePatchRow> patches)
+    internal void SetMoveRows(IEnumerable<MoveTemplates.MovePatchRow> patches,string[] columns,int generation,string[] types)
     {
             foreach(var patch in patches)
             {
-                var row=new Dictionary<string,string>();foreach(string col in Columns("Moves",p.Generation))
+                var row=new Dictionary<string,string>();foreach(string col in columns)
                 {
                     object? value=typeof(MoveTemplates.MovePatchRow).GetProperty(col)?.GetValue(patch);
                     if(col=="Inflict")value=patch.Inflict.HasValue?patch.Inflict.Value.ToString():patch.InflictToken;
                     if(col=="InGameDescription"&&value is string description)value=description.Replace("\\n","\n");
                     row[col]=value is bool b?b?"true":"false":Convert.ToString(value,System.Globalization.CultureInfo.InvariantCulture)??"";
                 }
-                var tokens=new MoveTemplateApplier(p.Generation,p.Types.ToArray());
+                var tokens=new MoveTemplateApplier(generation,types);
                 foreach(string key in new[]{"Type","Category","Quality","Targeting","Inflict","UserStat","TargetStat","Stat1","Stat2","Stat3"})if(!string.IsNullOrWhiteSpace(row[key]))row[key]=tokens.ResolveTemplateChoice(key,row[key]).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                if(patch.KingShieldAttackMinusOne)row["BattlePatch"]=p.Generation==6?"Gen6KingShieldMinusOne":"Gen7KingShieldMinusOne";
+                if(patch.KingShieldAttackMinusOne)row["BattlePatch"]=generation==6?"Gen6KingShieldMinusOne":"Gen7KingShieldMinusOne";
                 Rows.Add(row);
             }
     }
     internal static string[] Names(GameProjectSession p)=>Enumerable.Range(0,p.EntryCount).Select(i=>p.Entries.FirstOrDefault(e=>e.Index==i)?.Name??"—").ToArray();
-    internal void Export(string path)
+    internal void Export(string path,IEnumerable<string>? columns=null)
     {
         RequireNumericIds();
         if(Path.GetExtension(path).Equals(".csv",StringComparison.OrdinalIgnoreCase))
-        {if(Kind is not ("Moves" or "Evolutions" or "Stats"))throw new InvalidDataException("Este template requiere JSON.");File.WriteAllText(path,Csv(),new UTF8Encoding(false));}
+        {if(Kind is not ("Moves" or "Evolutions" or "Stats"))throw new InvalidDataException("Este template requiere JSON.");File.WriteAllText(path,columns is null?Csv():Csv(columns),new UTF8Encoding(false));}
         else if(Kind=="FieldItems")File.WriteAllText(path,JsonSerializer.Serialize(new{Format="DefinitiveRandomizer.FieldItems.v1",Generation,BannedItems,AllowedItems,Options},Json));
         else File.WriteAllText(path,Serialize());
     }

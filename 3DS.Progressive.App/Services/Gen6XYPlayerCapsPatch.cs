@@ -47,10 +47,11 @@ internal static class Gen6XYPlayerCapsPatch
         return (byte[])_template.Clone();
     }
 
-    internal static void ValidateCaps(IReadOnlyList<int> caps)
+    internal static void ValidateCaps(IReadOnlyList<int> caps) => ValidateCaps(caps, Milestones);
+    internal static void ValidateCaps(IReadOnlyList<int> caps, string[] names)
     {
         Need(caps.Count == CapCount && caps.All(x => x is >= 1 and <= 100), "Se necesitan diez caps enteros de 1 a 100.");
-        for (int i = 1; i < caps.Count; i++) Need(caps[i] >= caps[i - 1], "Los caps no pueden retroceder: " + Milestones[i] + " es menor que " + Milestones[i - 1] + ".");
+        for (int i = 1; i < caps.Count; i++) Need(caps[i] >= caps[i - 1], "Los caps no pueden retroceder: " + names[i] + " es menor que " + names[i - 1] + ".");
     }
 
     internal static byte[] Payload(IReadOnlyList<int> caps)

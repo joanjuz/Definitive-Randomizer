@@ -21,9 +21,9 @@ internal static class SwitchProfiles
     // Random actions draw with a seed; the others replay recorded values.
     private static readonly (string Kind,string Type)[] Kinds=[("personal.random",OperationTypeRegistry.Random),("data.random",OperationTypeRegistry.Random),
         ("gameplay.random",OperationTypeRegistry.Random),("runtime.options",OperationTypeRegistry.Random),("personal.manual",OperationTypeRegistry.FixedValues),
-        ("data.manual",OperationTypeRegistry.FixedValues),("learnset.manual",OperationTypeRegistry.FixedValues),("tables.layout",OperationTypeRegistry.FixedValues),("tables.manual",OperationTypeRegistry.FixedValues),("world.manual",OperationTypeRegistry.FixedValues),
-        ("runtime.remove",OperationTypeRegistry.Deterministic),("runtime.affection",OperationTypeRegistry.Deterministic),("runtime.trainer-bag",OperationTypeRegistry.Deterministic),("runtime.trade-any",OperationTypeRegistry.Deterministic)];
-    private static readonly HashSet<string> Seeded=["personal.random","data.random","gameplay.random","runtime.options"];
+        ("data.manual",OperationTypeRegistry.FixedValues),("learnset.manual",OperationTypeRegistry.FixedValues),("tables.layout",OperationTypeRegistry.FixedValues),("tables.manual",OperationTypeRegistry.FixedValues),("world.manual",OperationTypeRegistry.FixedValues),("text.manual",OperationTypeRegistry.FixedValues),("tutors.random",OperationTypeRegistry.Random),("tutors.manual",OperationTypeRegistry.FixedValues),
+        ("runtime.remove",OperationTypeRegistry.Deterministic),("runtime.affection",OperationTypeRegistry.Deterministic),("runtime.trainer-bag",OperationTypeRegistry.Deterministic),("runtime.trade-any",OperationTypeRegistry.Deterministic),("runtime.type-chart",OperationTypeRegistry.Random),("runtime.code-tweaks",OperationTypeRegistry.Deterministic)];
+    private static readonly HashSet<string> Seeded=["personal.random","data.random","gameplay.random","runtime.options","runtime.type-chart","tutors.random"];
 
     internal static string GameOf(string titleId)=>titleId==SwordTitle?"SW":titleId==ShieldTitle?"SH":throw new InvalidDataException("Title ID de Espada/Escudo desconocido: "+titleId);
 
@@ -121,16 +121,26 @@ internal static class SwitchProfiles
     {
         "personal.random"=>"Randomizar Pokémon",
         "personal.manual"=>"Cambios manuales de Pokémon",
+        "data.random" when parameters["Options"]?["BadgeShop"] is not null=>"Tienda por medallas",
         "data.random" or "data.manual"=>(kind=="data.random"?"Randomizar ":"Editar ")+(parameters["Section"]?.GetValueKind()==JsonValueKind.Number?((SwordShieldDataSection)parameters["Section"]!.GetValue<int>()).ToString():parameters["Section"]?.ToString()),
         "learnset.manual"=>"Level Up manual",
         "tables.layout" or "tables.manual"=>parameters["Trainers"] is not null?"Entrenadores: equipos, niveles y objetos":parameters["Machines"] is not null?"Compatibilidad de MT, DT y tutores":"Evoluciones",
         "gameplay.random"=>"Randomizar entrenadores y mundo",
-        "world.manual"=>"Cambios manuales del mundo",
+        "world.manual"=>"Cambios manuales del mundo","text.manual"=>"Textos del juego","tutors.random"=>"Movimientos de los tutores al azar","tutors.manual"=>"Movimientos de los tutores",
         "runtime.options"=>"Opciones de ejecución (level caps y EXP)",
         "runtime.affection"=>parameters["Removed"]?.GetValue<bool>()==false?"Restaurar la mecánica de afecto":"Quitar la mecánica de afecto",
         "runtime.trainer-bag"=>parameters["Hidden"]?.GetValue<bool>()==false?"Mochila disponible contra entrenadores":"Sin mochila contra entrenadores",
+        "runtime.code-tweaks"=>CodeTweakNames(parameters),
+        "runtime.type-chart"=>"Tabla de tipos"+(parameters["Mode"]?.GetValue<string>() switch{"Inverse"=>" inversa",null or "Keep"=>" · casillas elegidas",_=>" al azar"}),
         "runtime.trade-any"=>parameters["Enabled"]?.GetValue<bool>()==false?"Intercambios con la especie original":"Intercambios que aceptan cualquier Pokémon",
         _=>"Retirar el módulo de ejecución",
     };
+    private static string CodeTweakNames(JsonNode parameters)
+    {
+        (string Key,string Name)[] names=[("EndlessCandy","Caramelo Raro infinito"),("EndlessRepel","Repelente infinito"),("EndlessCure","Cura infinita"),("InstantText","texto instantáneo"),("FastBattles","combates más rápidos"),("PersistentItems","objetos persistentes"),("QuickCenter","Centro Pokémon rápido"),("SinglePurchase","compra única en las tiendas especiales"),("TradesObey","obediencia de los Pokémon intercambiados"),("SecretTrades","intercambios que no dicen qué Pokémon recibes")];
+        string[] on=[..names.Where(n=>parameters[n.Key]?.GetValue<bool>()==true).Select(n=>n.Name)];
+        string all="Mecánicas de código: "+string.Join(", ",on);
+        return on.Length==0?"Mecánicas de código originales":all.Length>200?$"Mecánicas de código: {on.Length} cambios":all;
+    }
     private static HashSet<string> Set(params string[] values)=>new(values,StringComparer.Ordinal);
 }

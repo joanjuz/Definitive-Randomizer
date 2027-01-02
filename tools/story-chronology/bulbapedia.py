@@ -15,7 +15,7 @@ def wikitext(title):
     url = API + '?' + urllib.parse.urlencode({'action': 'parse', 'page': title, 'prop': 'wikitext', 'redirects': 1, 'format': 'json', 'formatversion': 2})
     for attempt in range(4):
         try:
-            req = urllib.request.Request(url, headers={'User-Agent': 'DefinitiveRandomizer-story/1.0 (chronology research)'})
+            req = urllib.request.Request(url, headers={'User-Agent': 'python-wiki-reader/1.0'})
             with urllib.request.urlopen(req, timeout=60) as r:
                 text = json.loads(r.read().decode('utf-8'))['parse']['wikitext']
             json.dump({'title': title, 'text': text}, open(path, 'w', encoding='utf-8'), ensure_ascii=False)
@@ -80,10 +80,11 @@ TOKEN = re.compile(r'^(={2,4})\s*(.+?)\s*\1\s*$|\{\{\s*(Trainerentry|Party(?:/[2
                    r'|display=\{\{HM\|0(\d)\|([^}|]+)\}\}', re.M)
 
 
-def battles(part, text):
+def battles(part, text, places=False):
     """Battles in page order: part, section, subsection, kind, class, name, team [(dex, level)], player_choice, location and
     requires (the divider of its trainer table: "Requires Surf", "After becoming Duke/Duchess..."). Also the places where an
-    HM is obtained (kind 'hm'), so a requirement can be placed in the story."""
+    HM is obtained (kind 'hm'), so a requirement can be placed in the story. With places, also every section of the page (kind
+    'place'), whether it has battles or not: the moment a location is visited."""
     out, section, sub, pos, requires = [], '', '', 0, ''
     while True:
         m = TOKEN.search(text, pos)
@@ -113,6 +114,8 @@ def battles(part, text):
             elif len(m.group(1)) == 3:
                 sub = name
             requires = ''
+            if places:
+                out.append(dict(part=part, section=section, sub=sub, kind='place', cls='', name=name, team=[], choice=False, location=section, requires=''))
             pos = m.end()
             continue
         start = m.start()
@@ -155,8 +158,8 @@ def battles(part, text):
             pos = j
 
 
-def walkthrough(title='Walkthrough:Pokémon X and Y', parts=range(1, 18)):
+def walkthrough(title='Walkthrough:Pokémon X and Y', parts=range(1, 18), places=False):
     out = []
     for n in parts:
-        out.extend(battles(n, wikitext(f'{title}/Part {n}')))
+        out.extend(battles(n, wikitext(f'{title}/Part {n}'), places))
     return out

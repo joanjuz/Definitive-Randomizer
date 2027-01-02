@@ -27,7 +27,7 @@ internal sealed class Map3dsGen7NurseService
     internal Map3dsGen7NurseService(GameProjectSession project)
     {
         var config = project.GameConfiguration;
-        if (!config.USUM) throw new NotSupportedException("La enfermera Gen7 solo está verificada en Ultra Sol / Ultra Luna.");
+        if (config.Generation != 7) throw new NotSupportedException("La enfermera Gen7 solo está verificada en Sol, Luna, Ultra Sol y Ultra Luna.");
         _project = project;
         _path = Path.Combine(config.RomFS, config.GetGARCFileName("encdata"));
         _reference = config.GetGARCReference("encdata");
@@ -74,7 +74,7 @@ internal sealed class Map3dsGen7NurseService
         if (characters is not null) changes.Add(new BatchChange(area, $"Área {area:000}", "Modelos de personaje", "sin el modelo 66", $"+ modelo 66 ({plan.Characters} modelos)", "nurse.model"));
         var parameters = new Dictionary<string, string>
         {
-            { "ActionId", ActionId }, { "Game", "USUM" }, { "Area", area.ToString(inv) }, { "Cell", where }, { "Facing", plan.Compass.ToString("0.##", inv) },
+            { "ActionId", ActionId }, { "Game", _project.GameConfiguration.USUM ? "USUM" : "SM" }, { "Area", area.ToString(inv) }, { "Cell", where }, { "Facing", plan.Compass.ToString("0.##", inv) },
             { "EventId", plan.EventId.ToString(inv) }, { "Model", Gen7Nurse.Model.ToString(inv) }, { "Script", Gen7Nurse.HealScript.ToString(inv) },
             { "AddsModel", characters is not null ? "yes" : "no" }, { "RestoreBlob", key }, { "Gameplay", "not tested" },
         };
@@ -125,7 +125,7 @@ internal sealed class Map3dsGen7NurseService
         for (int i = 0; i < after.Length; i++)
             if (i != ev && i != ch && !after[i].AsSpan().SequenceEqual(original[i])) throw new InvalidDataException("La reconstrucción cambió otro archivo de campo. No se restauró nada.");
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        var parameters = new Dictionary<string, string> { { "ActionId", ActionId + ".restore" }, { "Game", "USUM" }, { "Area", area.ToString(inv) } };
+        var parameters = new Dictionary<string, string> { { "ActionId", ActionId + ".restore" }, { "Game", _project.GameConfiguration.USUM ? "USUM" : "SM" }, { "Area", area.ToString(inv) } };
         var current = Current(area);
         var capture = HistoryRecords.Restoration(_project.History, parameters, current.Key, [HistoryRecords.Member(_project.History.ProjectRoot, _path, EventsMember(area), Decode(current.Records[EventsMember(area)])),
             HistoryRecords.Member(_project.History.ProjectRoot, _path, CharactersMember(area), Decode(current.Records[CharactersMember(area)]))]);

@@ -84,7 +84,7 @@ internal static class Gen6PersistentItemsChecks
             int historyCount=fixture.Session.History.Read().Entries.Count;
             bool refused=false;
             try{_=new GamePersistentItemsService(fixture.Session);}
-            catch(NotSupportedException e){refused=e.Message.Contains("Ultra Sol/Ultra Luna",StringComparison.Ordinal);}
+            catch(NotSupportedException e){refused=e.Message.Contains("otro instalador",StringComparison.Ordinal);}
             check(refused,"Gen6PersistentItems_XyServiceRefuses_"+name);
             check(File.ReadAllBytes(actual).SequenceEqual(bytes)&&ExactName()&&
                 fixture.Session.History.Read().Entries.Count==historyCount,

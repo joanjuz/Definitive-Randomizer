@@ -201,13 +201,14 @@ internal static class NdsUiChecks
                 Check(levelUp.MaxMoves>=15&&expanded.Values.All(s=>s.Count==levelUp.MaxMoves&&s.Select(r=>r.Move).Distinct().Count()==s.Count&&s.All(r=>r.Move!=165&&!hms.Contains(r.Move)&&r.Level is >=1 and <=60)
                     &&s.Select(r=>r.Level).SequenceEqual(s.Select(r=>r.Level).Order())),$"NdsUi_Real_LevelUpExpandReachesTheGameLimit ({levelUp.MaxMoves})");
             }
-            // Story chronology (WikiDex) on the original game: every placed trainer ends below its next boss, in walkthrough order.
+            // Story chronology, both versions, on the original game: every placed trainer ends below its next boss, in walkthrough order.
+            foreach(int version in new[]{0,2})
             {
                 using var fresh=NdsProject.Open(rom,false);
                 string key=fresh.Generation==5?(fresh.Game.Contains('2')?"B2W2":"BW"):fresh.Game.Contains("Platino")?"Pt":fresh.Game.Contains("HeartGold")||fresh.Game.Contains("SoulSilver")?"HGSS":"DP";
-                var story=pk3DS.Core.Randomizers.TrainerStoryProfile.Load(key)!;
+                var story=pk3DS.Core.Randomizers.TrainerStoryProfile.Load(key,version)!;
                 var original=fresh.Trainers().Where(t=>t.Team.Count>0).ToDictionary(t=>t.Id,t=>t.Team.Max(p=>p.Level));
-                fresh.Apply(fresh.PreviewTrainers("Escalado según la historia",new pk3DS.Core.NDS.Gen5RandomizerOptions(7),new pk3DS.Core.NDS.NdsTrainerOptions(7){ScaleBetweenCaps=true,StoryScaling=true,CapGap=2}));
+                fresh.Apply(fresh.PreviewTrainers("Escalado según la historia",new pk3DS.Core.NDS.Gen5RandomizerOptions(7),new pk3DS.Core.NDS.NdsTrainerOptions(7){ScaleBetweenCaps=true,StoryScaling=true,StoryVersion=version,CapGap=2}));
                 var scaled=fresh.Trainers().Where(t=>t.Team.Count>0).ToDictionary(t=>t.Id,t=>t.Team.Max(p=>p.Level));
                 var regular=story.Points.Where(p=>p.Value.Stage<story.Stages.Count&&!story.IsMilestone(p.Key)&&scaled.ContainsKey(p.Key)).ToArray();
                 bool below=regular.All(p=>scaled[p.Key]<story.Stages[p.Value.Stage].BaseCap);
@@ -215,7 +216,7 @@ internal static class NdsUiChecks
                 bool postgame=story.Points.Where(p=>p.Value.Stage==story.Stages.Count&&original.ContainsKey(p.Key)).All(p=>scaled[p.Key]==original[p.Key]);
                 bool bosses=story.Stages.SelectMany(s=>s.Milestones).All(id=>scaled[id]==original[id]);
                 Check(story.Matches(id=>original.TryGetValue(id,out int a)?a:null)&&below&&ordered&&postgame&&bosses&&regular.Count(p=>scaled[p.Key]!=original[p.Key])>regular.Length/3,
-                    $"NdsUi_Real_StoryScalingFollowsTheWalkthrough ({key}: {regular.Length} entrenadores, {regular.Count(p=>scaled[p.Key]!=original[p.Key])} cambian)");
+                    $"NdsUi_Real_StoryScalingFollowsTheWalkthrough ({key} v{version}: {regular.Length} entrenadores, {regular.Count(p=>scaled[p.Key]!=original[p.Key])} cambian)");
             }
             // Parity with 3DS: the Level Caps and Trainer Move Rules tables, three-stage starters and egg moves as a form.
             {
@@ -263,6 +264,11 @@ internal static class NdsUiChecks
                     string path=Path.Combine(output,"trainer-template.json");source.ExportOptions(path,Defaults(source,("CHK_LevelCaps",1),("NUD_RMax",4)));
                     var loaded=new NdsRecordEditor(p,NdsSection.Trainers);loaded.ImportOptions(path);
                     var fields=loaded.RandomOptions.SelectMany(g=>g.Fields).ToDictionary(f=>f.Key,f=>f.Value);var again=loaded.GetRuleRows().Single(r=>r.Id==row.Id);
+                    // A template from before the chronology had versions keeps the first one; a new editor starts on the latest.
+                    int Chronology(NdsRecordEditor e)=>e.RandomOptions.SelectMany(g=>g.Fields).First(f=>f.Key=="GlobalCaps.StoryVersion").Value;
+                    var unversioned=System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!;unversioned["Options"]!.AsObject().Remove("GlobalCaps.StoryVersion");
+                    var older=new NdsRecordEditor(p,NdsSection.Trainers);int fresh=Chronology(older);older.RestoreOptions(unversioned.ToJsonString());
+                    Check(fresh==2&&Chronology(older)==1&&Chronology(loaded)==2,"NdsUi_Real_OldTemplatesKeepTheirChronology");
                     bool wrongSection=false;try{new NdsRecordEditor(p,NdsSection.Encounters).ImportOptions(path);}catch(InvalidDataException){wrongSection=true;}
                     Check(fields["CHK_LevelCaps"]==1&&fields["NUD_RMax"]==4&&again is {CapUse:true,Cap:42,Max3:true,Six:true}&&wrongSection,"NdsUi_Real_TrainerTemplateRoundTrip");
                 }

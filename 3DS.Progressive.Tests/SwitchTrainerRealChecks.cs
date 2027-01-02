@@ -102,6 +102,6 @@ internal static class SwitchTrainerRealChecks
         check(wildLegacy.Changes.Where(c=>c.Field=="Especie").Select(c=>c.After).Distinct().Count(x=>SwordShieldEvents.Generation(x)!=8)>0,"SwshWild_OldRecipesKeepEverySpecies");
         var legacy=SwordShieldGameplay.Generate(source,personal,shield,new SwordShieldGameplayOptions(21,Trainers:true){RandomizeTrainerSpecies=true});
         check(legacy.Files().Keys.All(k=>k.Contains("trainer_poke")||k.Contains("trainer_data"))&&legacy.Changes.All(c=>c.Field is "Especie" or "Forma" or "Nivel" or "Gigantamax"),"SwshTrainers_OldRecipesKeepTheEarlierRandomizer");
-        check(Run(new(),null,true,5).Keys.All(k=>Run(new(),null,true,5)[k].AsSpan().SequenceEqual(Run(new(),null,true,5)[k])),"SwshTrainers_Deterministic");
+        var once=Run(new(),null,true,5);var twice=Run(new(),null,true,5);check(once.Count==twice.Count&&once.All(p=>twice[p.Key].AsSpan().SequenceEqual(p.Value)),"SwshTrainers_Deterministic");
     }
 }

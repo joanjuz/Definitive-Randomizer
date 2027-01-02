@@ -26,7 +26,7 @@ internal sealed class Map3dsGen7VisibleGrassService
     internal Map3dsGen7VisibleGrassService(GameProjectSession project)
     {
         var config = project.GameConfiguration;
-        if (!config.USUM) throw new NotSupportedException("La hierba visible Gen7 solo está verificada en Ultra Sol / Ultra Luna.");
+        if (config.Generation != 7) throw new NotSupportedException("La hierba visible Gen7 solo está verificada en Sol, Luna, Ultra Sol y Ultra Luna.");
         _project = project;
         var encdata = config.GetGARCReference("encdata");
         _reference = encdata.GetRelativeGARC(MapArchive - encdata.FileNumber, "map");
@@ -64,7 +64,7 @@ internal sealed class Map3dsGen7VisibleGrassService
         };
         var parameters = new Dictionary<string, string>
         {
-            { "ActionId", ActionId }, { "Game", "USUM" }, { "Area", area.ToString(inv) }, { "Block", plan.TargetBlock.ToString(inv) }, { "Template", plan.TemplateBlock.ToString(inv) },
+            { "ActionId", ActionId }, { "Game", _project.GameConfiguration.USUM ? "USUM" : "SM" }, { "Area", area.ToString(inv) }, { "Block", plan.TargetBlock.ToString(inv) }, { "Template", plan.TemplateBlock.ToString(inv) },
             { "Centre", $"{centre.X},{centre.Y}" }, { "Offset", $"{plan.Delta.X.ToString("0.##", inv)},{plan.Delta.Y.ToString("0.##", inv)},{plan.Delta.Z.ToString("0.##", inv)}" },
             { "Cells", plan.Covered.Count.ToString(inv) }, { "Gameplay", "not tested" },
         };

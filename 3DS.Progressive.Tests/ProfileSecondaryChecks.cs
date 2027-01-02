@@ -107,6 +107,16 @@ internal static class ProfileSecondaryChecks
         yield return new("pickup.randomize","pickup with a hand item",[GameVersion.XY,GameVersion.USUM],f=>{ModuleChecks.CreateArchives(f);HistoryCaptureChecks.SetupPickup(f);},
             s=>{var e=new GamePickupService(s);var rows=e.Randomize(e.Read(),-9);rows[0].Item=rows[0].Item==1?2:1;e.Apply(e.Preview(rows));});
 
+        foreach(var (game,setup) in new[]{(GameVersion.XY,(Action<Fixture>)ProfileManualChecks.TypeChart6),(GameVersion.USUM,ProfileManualChecks.TypeChart7)})
+            // The synthetic charts have a single value, which leaves nothing to deal: some match-ups get another one first.
+            yield return new("type-chart.randomize","random type chart",[game],f=>
+            {
+                setup(f);bool six=f.Game.Generation==6;string path=six?Path.Combine(f.Game.RomFS,"DllBattle.cro"):Path.Combine(f.Game.ExeFS,"code.bin");byte[] raw=File.ReadAllBytes(path);
+                int at=six?0xD12A8:raw.AsSpan().IndexOf(Enumerable.Repeat((byte)4,324).ToArray());for(int i=0;i<324;i+=5)raw[at+i]=8;File.WriteAllBytes(path,six?CroIntegrity.Rebuild(raw):raw);
+            },s=>
+            {
+                var e=new GameTypeChartService(s);var made=e.Preview(e.Randomize(pk3DS.Core.NDS.NdsTypeChartMode.Random,false,Seed(12)),repairCro:true);e.Apply(made.File,made.Changes);
+            });
         Action<Fixture> archives=ModuleChecks.CreateArchives;
         yield return new("statics.randomize","statics",[GameVersion.SM,GameVersion.USUM],archives,
             s=>{var e=new GameStaticEncounterService(s);e.Apply(e.PreviewRecords(Options(e,("Species",0),("ScaleLevels",1),("LevelFlat",3)),All(e),Seed(9)));});
@@ -245,28 +255,31 @@ internal static class ProfileSecondaryChecks
         check(codes.Contains(code)&&Same(before,Files(Open(f)))&&journal==HistorySha(Open(f)),label+" ["+(code??"ran")+": "+message+"]");
     }
 
-    internal static async Task Run(Action<bool,string> check)
+    /// <summary><paramref name="part"/>: the cases of one game, («:0» and «:1» after it, half of them each), or «shared», «preconditions», «cro», «rules» and «mixed» for the rest; the parts can run at the same time. Null runs everything.</summary>
+    internal static async Task Run(Action<bool,string> check,string? part=null)
     {
         using var state=new TestState();
-        Registry(check);
-        foreach(var item in Cases())
-            foreach(var version in item.Games)
+        GameVersion[] versions=[GameVersion.XY,GameVersion.ORAS,GameVersion.SM,GameVersion.USUM];
+        int half=part?.EndsWith(":0",StringComparison.Ordinal)==true?0:part?.EndsWith(":1",StringComparison.Ordinal)==true?1:-1;if(half>=0)part=part![..^2];
+        if(part is not (null or "shared" or "preconditions" or "cro" or "rules" or "mixed")&&!versions.Any(v=>v.ToString()==part))throw new ArgumentException("Parte desconocida: "+part);
+        bool In(string name)=>part is null||part==name;
+        if(In("shared"))Registry(check);
+        foreach(var item in Cases().Where((_,i)=>half<0||i%2==half))
+            foreach(var version in item.Games.Where(v=>In(v.ToString())))
             {
                 try{await Module(version,item,check);}
                 catch(Exception e){check(false,version+" "+item.Label+": "+e.GetType().Name+" "+e.Message);}
             }
-        await Cro(check);
-        await Names(check);
-        await Preconditions(check);
-        await Policy(check);
-        await Rules(check);
-        await Units(check);
-        await Integration(check);
+        if(In("shared"))await Names(check);
+        if(In("preconditions"))await Preconditions(check);
+        if(In("cro"))await Cro(check);
+        if(In("rules")){await Policy(check);await Rules(check);}
+        if(In("mixed")){await Units(check);await Integration(check);}
     }
 
     internal static void Registry(Action<bool,string> check)
     {
-        check(Profile3dsSecondary.Types.Length==15&&Profile3dsSecondary.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true})&&
+        check(Profile3dsSecondary.Types.Length==16&&Profile3dsSecondary.Types.All(t=>ProfileExecutorRegistry.Default.Find(t) is Profile3dsExecutor&&ProfileOperationRegistry.Default.Find(t) is {Executable:true})&&
               Profile3dsSecondary.All().SelectMany(e=>e.Types).Order(StringComparer.Ordinal).SequenceEqual(Profile3dsSecondary.Types.Order(StringComparer.Ordinal))&&
               Profile3dsSecondary.Types.All(t=>Cases().Any(c=>c.Type==t)),"Registry_EveryC4TypeHasOneExecutorAndACase");
         string[] later=["template.stats","patch.cro-recipes"];

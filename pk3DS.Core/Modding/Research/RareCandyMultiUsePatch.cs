@@ -101,6 +101,23 @@ public static class RareCandyMultiUsePatch
         "9DBA2C5147195E3492E171865E1EA411CED589938E85BC02A4BD29510F3964EF",
         0x47A, 0x479604, 0x5EC000, 0x439F4, 0x7EC2C);
 
+    /// <summary>Alpha Sapphire: the same functions, three of them eight bytes earlier, and its own DllBag.cro (it imports them by address).</summary>
+    public static readonly RareCandyMultiUseProfile AlphaSapphire = OmegaRuby with
+    {
+        Id = "Zafiro Alfa (000400000011C500)", TitleId = AlphaSapphireTitleId, TextSize = 0x4795FC,
+        Callees =
+        [
+            (0x46DA94, "comprobar si el objeto se puede usar", "EB59E20E4F760B07DADE5046706F209444A4B03EB379450EDAFF77D450A69C1B"),
+            (0x4635C8, "restar objetos de la Bolsa", "BB329C8680D08836C4BE4AC1EAB707A4D5F77EE606298C258DAF246B4EDA48ED"),
+            (0x46CC68, "aplicar el efecto del objeto", "1C454E583CA709A58C261712F7F192189873C7248EBDA8498010C8E01A9555CC"),
+            (0x14FD1C, "nivel actual", "F83BF674853312496240EE77C782F3DD7049D6300B0FE42551B8D2C608A2CB2E"),
+        ],
+        BagMaskedHash = "66B673EF80CA24A06244EE71A6B6A82728E464A26C3B5C6E88C05686BF509A37",
+    };
+    /// <summary>The profile of a title; Omega Ruby when it has none (its inspection then refuses the title).</summary>
+    public static RareCandyMultiUseProfile ProfileOf(ulong? titleId) => titleId == AlphaSapphireTitleId ? AlphaSapphire : OmegaRuby;
+    public static bool Supports(ulong? titleId) => titleId is OmegaRubyTitleId or AlphaSapphireTitleId;
+
     /// <summary>DllBag.cro hooks: 12 original bytes each, replaced by "mov r12, pc; ldr pc, [pc, #-4]; .word target".</summary>
     public static readonly IReadOnlyList<(int Offset, string Role, byte[] Original, uint Target)> Hooks =
     [
@@ -120,12 +137,33 @@ public static class RareCandyMultiUsePatch
 
     private static readonly RareCandyMultiUsePayload.Block[] Payload = RareCandyMultiUsePayload.Create();
 
+    /// <summary>The routine for a profile: its calls to the native functions lead to where that title has them.</summary>
+    private static RareCandyMultiUsePayload.Block[] PayloadOf(RareCandyMultiUseProfile profile)
+    {
+        if (profile.Callees.Select(c => c.Address).SequenceEqual(NativeCalls.Select(c => c.Address))) return Payload;
+        return Payload.Select(block =>
+        {
+            byte[] bytes = (byte[])block.Bytes.Clone();
+            for (int o = 0; o < bytes.Length; o += 4)
+            {
+                uint word = BitConverter.ToUInt32(bytes, o), at = block.Address + (uint)o;
+                if (word >> 24 != 0xEB) continue;
+                uint target = (uint)(at + 8 + ((int)(word << 8) >> 6));
+                int index = NativeCalls.ToList().FindIndex(c => c.Address == target);
+                if (index >= 0) BitConverter.GetBytes(0xEB000000u | ((uint)((int)(profile.Callees[index].Address - at - 8) >> 2) & 0xFFFFFF)).CopyTo(bytes, o);
+            }
+            return new RareCandyMultiUsePayload.Block(block.Address, bytes);
+        }).ToArray();
+    }
+
     /// <summary>Copies of the routine blocks (VA and bytes), generated from native/3ds/rare-candy-multiuse/candy.s.</summary>
     public static IReadOnlyList<(uint Address, byte[] Bytes)> PayloadBlocks => Payload.Select(b => (b.Address, (byte[])b.Bytes.Clone())).ToArray();
 
     public static RareCandyMultiUseInspection Inspect(ulong? titleId, byte[]? exheader, byte[]? code, byte[]? bag, byte[]? crr, RareCandyMultiUseProfile? profile = null)
     {
-        profile ??= OmegaRuby;
+        profile ??= ProfileOf(titleId);
+        // The small rule changes in code are not part of this patch: it looks at the game without them.
+        if (code is not null) code = CodeTweaks3ds.OriginalCode("ORAS", code);
         var resources = new List<PatchResourceReport>();
         RareCandyMultiUseInspection Result(RareCandyMultiUseState state, PatchCapabilityLevel level, string summary, IReadOnlyList<PatchChangedRange>? changes = null) =>
             new(state, new PatchCapabilityReport(CapabilityId, level, resources.ToArray(), changes ?? [], [], summary));
@@ -133,10 +171,8 @@ public static class RareCandyMultiUsePatch
 
         if (titleId is null)
             return Reject("Datos insuficientes: falta la cabecera NCCH para identificar el juego.");
-        if (titleId == AlphaSapphireTitleId)
-            return Reject("Zafiro Alfa todavía no está investigado; solo se admite Rubí Omega.");
         if (titleId != profile.TitleId)
-            return Reject($"Juego {titleId:X16} sin perfil: solo se admite Rubí Omega (000400000011C400).");
+            return Reject($"Juego {titleId:X16} sin perfil: solo se admiten Rubí Omega y Zafiro Alfa.");
 
         if (exheader is null)
             return Reject("Datos insuficientes: falta el ExHeader para comprobar la memoria que usa la rutina.");
@@ -159,9 +195,11 @@ public static class RareCandyMultiUsePatch
 
         if (bag is null)
             return Reject("Datos insuficientes: falta DllBag.cro.");
-        if (bag.Length != profile.BagLength || bag.Length < 0x180 || !bag.AsSpan(0x80, 4).SequenceEqual("CRO0"u8))
+        // The nature mints add their routine to DllBag.cro; they are checked whole, these four sites apart.
+        bool mints = titleId is { } own && bag.Length != profile.BagLength && OrasNatureMints.Installed(bag, own);
+        if (!mints && bag.Length != profile.BagLength || bag.Length < 0x180 || !bag.AsSpan(0x80, 4).SequenceEqual("CRO0"u8))
             return Reject("DllBag.cro no tiene la cabecera ni el tamaño acreditados.");
-        if (!HashEquals(MaskedBag(bag), profile.BagMaskedHash))
+        if (!mints && !HashEquals(MaskedBag(bag), profile.BagMaskedHash))
             return Reject("DllBag.cro tiene cambios fuera de los cuatro puntos del parche: otra revisión o una modificación.");
         byte[] rehashed = (byte[])bag.Clone();
         if (!CroSegmentExpander.TryUpdateHashes(rehashed, out string hashError) || !rehashed.AsSpan(0, 0x80).SequenceEqual(bag.AsSpan(0, 0x80)))
@@ -179,7 +217,7 @@ public static class RareCandyMultiUsePatch
             return Reject("static.crr no acredita DllBag.cro; usa Integridad CRO/CRR antes de instalar.");
 
         // Sites.
-        var cave = CaveState(code);
+        var cave = CaveState(code, PayloadOf(profile));
         resources.Add(new(CodeCave, "Rutina de uso múltiple", cave.State, (uint)CaveStart, cave.Evidence));
         var detour = code.AsSpan(DetourOffset, 4);
         PatchResourceState detourState = detour.SequenceEqual(DetourOriginal) ? PatchResourceState.Original
@@ -239,7 +277,7 @@ public static class RareCandyMultiUsePatch
         if (inspection.State != RareCandyMultiUseState.Original)
             throw new InvalidDataException("No se escribirá nada. " + inspection.Report.Summary);
         byte[] newCode = (byte[])code.Clone(), newBag = (byte[])bag.Clone();
-        foreach (var block in Payload)
+        foreach (var block in PayloadOf(profile ?? ProfileOf(titleId)))
             block.Bytes.CopyTo(newCode, (int)(block.Address - CodeBase));
         DetourInstalled().CopyTo(newCode, DetourOffset);
         foreach (var hook in Hooks)
@@ -254,7 +292,11 @@ public static class RareCandyMultiUsePatch
         if (inspection.State != RareCandyMultiUseState.Installed)
             throw new InvalidDataException("No se escribirá nada. " + inspection.Report.Summary);
         byte[] newCode = (byte[])code.Clone(), newBag = (byte[])bag.Clone();
+        byte[]? caps = OrasCodePadding.HasCaps(newCode) ? newCode.AsSpan(OrasCodePadding.CapsStart, OrasCodePadding.CapsSize).ToArray() : null;
+        byte[]? tweaks = OrasCodePadding.HasTweaks(newCode) ? newCode.AsSpan(OrasCodePadding.TweaksStart, OrasCodePadding.TweaksSize).ToArray() : null;
         newCode.AsSpan(CaveStart, CaveEnd - CaveStart).Clear();
+        tweaks?.CopyTo(newCode, OrasCodePadding.TweaksStart);
+        caps?.CopyTo(newCode, OrasCodePadding.CapsStart); // Player Level Caps owns this block.
         DetourOriginal.CopyTo(newCode, DetourOffset);
         foreach (var hook in Hooks)
             hook.Original.CopyTo(newBag, hook.Offset);
@@ -285,14 +327,16 @@ public static class RareCandyMultiUsePatch
         return BitConverter.GetBytes(0xEA000000u | ((uint)delta & 0x00FFFFFF));
     }
 
-    private static (PatchResourceState State, string Evidence, bool Reference) CaveState(byte[] code)
+    private static (PatchResourceState State, string Evidence, bool Reference) CaveState(byte[] code, RareCandyMultiUsePayload.Block[] payload)
     {
+        // The Player Level Caps block is judged by its own patch.
+        if (OrasCodePadding.HasCaps(code)) { code = (byte[])code.Clone(); code.AsSpan(OrasCodePadding.CapsStart, OrasCodePadding.CapsSize).Clear(); }
         var region = code.AsSpan(CaveStart, CaveEnd - CaveStart);
         if (!region.ContainsAnyExcept((byte)0))
             return (PatchResourceState.Original, "Relleno vacío (ceros) tras el final de .text.", false);
-        bool ours = Payload.All(b => code.AsSpan((int)(b.Address - CodeBase), b.Bytes.Length).SequenceEqual(b.Bytes));
+        bool ours = payload.All(b => code.AsSpan((int)(b.Address - CodeBase), b.Bytes.Length).SequenceEqual(b.Bytes));
         byte[] masked = region.ToArray();
-        foreach (var block in Payload)
+        foreach (var block in payload)
             masked.AsSpan((int)(block.Address - CodeBase - CaveStart), block.Bytes.Length).Clear();
         bool rest = !masked.AsSpan().ContainsAnyExcept((byte)0);
         if (ours && rest)

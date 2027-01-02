@@ -59,19 +59,19 @@ internal sealed class ProfileOperationRegistry
             ["tutors.randomize"]=["ORAS","USUM"],["tutors.presets"]=["ORAS","USUM"],["tutors.compatibility"]=["ORAS","USUM"],
             // Gen7 trades belong to the static encounter editor (statics.randomize); the Totem rules and the gift baseline are Gen7 only.
             ["trades.randomize"]=["XY","ORAS"],["statics.totem-bst"]=["USUM"],["statics.totem-level-caps"]=["USUM"],["statics.gift-baseline"]=["SM","USUM"],
-            ["map.npc-view"]=["XY","ORAS","USUM"],["map.npc-move"]=["XY","ORAS","USUM"],["map.nurse"]=["XY","ORAS","USUM"],
-            ["map.catch-zone"]=["XY","ORAS","USUM"],["map.trainer-facing"]=["XY","ORAS","USUM"],["map.move-reminder"]=["XY","ORAS"],
-            ["map.visible-grass"]=["USUM"],["map.restore"]=["USUM"],["patch.nature-mints-icons"]=["XY","USUM"],["patch.persistent-items"]=["XY","USUM"],
-            ["patch.move-relearner"]=["USUM"],
+            ["map.npc-view"]=["XY","ORAS","SM","USUM"],["map.npc-move"]=["XY","ORAS","SM","USUM"],["map.nurse"]=["XY","ORAS","SM","USUM"],
+            ["map.catch-zone"]=["XY","ORAS","SM","USUM"],["map.trainer-facing"]=["XY","ORAS","SM","USUM"],["map.move-reminder"]=["XY","ORAS"],
+            ["map.visible-grass"]=["SM","USUM"],["map.restore"]=["SM","USUM"],["patch.nature-mints-icons"]=["XY","ORAS","SM","USUM"],["patch.persistent-items"]=["XY","ORAS","SM","USUM"],
+            ["patch.move-relearner"]=["SM","USUM"],
             // The editor offers it only in Gen7 (Gen7Adjustments.PreviewNoMegas).
             ["records.without-megas"]=["SM","USUM"],
             // P1.4-D4-A: the O-Power editor exists only in Gen6 and the Gen7 adjustments only in Gen7 (their services refuse the other generation).
             ["patch.o-power"]=["XY","ORAS"],["patch.gen7-adjustments"]=["SM","USUM"],
-            // P1.4-D4-B: the families their installers accept (Rare Candy: Omega Ruby and USUM; Alpha Sapphire is refused by title).
-            ["patch.catch-zones"]=["XY","ORAS"],["patch.mega-unlock"]=["USUM"],["patch.trainer-classes"]=["XY"],["patch.rare-candy"]=["ORAS","USUM"],
+            // P1.4-D4-B: the families their installers accept (each one checks the title and the executable).
+            ["patch.catch-zones"]=["XY","ORAS"],["patch.mega-unlock"]=["USUM"],["patch.trainer-classes"]=["XY"],["patch.rare-candy"]=["XY","ORAS","SM","USUM"],["patch.code-tweaks"]=["XY","ORAS","SM","USUM"],
             ["patch.disguise"]=["USUM"],["analysis.values"]=["XY","ORAS","SM","USUM"],["patch.multitype"]=["USUM"],
             // P1.4-D4-C: the families of the installers (Player Level Caps and the mints: X/Y and USUM; the icons and Persistent Items above).
-            ["patch.player-level-caps"]=["XY","USUM"],["patch.nature-mints"]=["XY","USUM"],["patch.alpha-system"]=["USUM"],["patch.mega-ability-sync"]=["XY","USUM"],
+            ["patch.player-level-caps"]=["XY","ORAS","SM","USUM"],["patch.nature-mints"]=["XY","ORAS","SM","USUM"],["patch.alpha-system"]=["USUM"],["patch.mega-ability-sync"]=["XY","USUM"],
         };
         // Highest potential capacity per type (HISTORIAL_V3_MATRIZ.md). Random types are «seeded» unless the matrix says otherwise.
         var potential=new Dictionary<string,string>(StringComparer.Ordinal){["moves.randomize"]="exact"};

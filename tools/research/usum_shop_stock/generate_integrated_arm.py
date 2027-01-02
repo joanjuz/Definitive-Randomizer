@@ -315,18 +315,20 @@ message=0x70c
 assert struct.unpack_from('<I',blob,message)[0]==0xe30b1eef
 root=Path(__file__).resolve().parents[3]
 cs='''// Generated from tools/research/usum_shop_stock/generate_integrated_arm.py. No game assets.
+#nullable enable
 using System;
 using System.Buffers.Binary;
+using System.Collections.Generic;
 namespace pk3DS.Core.Modding.Research;
 public static partial class Gen7SinglePurchaseStock
 {
-    private static byte[] ArmPayload(uint location,uint identity,ushort message)
+    private static byte[] ArmPayload(uint location,uint identity,ushort message,IReadOnlyDictionary<uint,uint>? targets=null)
     {
         byte[] code=Convert.FromHexString("HEX");
         foreach(var (offset,target) in new (int,uint)[]{FIXUPS})
         {
             uint before=BinaryPrimitives.ReadUInt32LittleEndian(code.AsSpan(offset));
-            Write(code,offset,Branch(location+(uint)offset,target,(before&0x01000000)!=0));
+            Write(code,offset,Branch(location+(uint)offset,targets is null?target:targets[target],(before&0x01000000)!=0));
         }
         foreach(int offset in new[]{TAGS})Write(code,offset,identity);
         Write(code,0x70c,0xe3001000u|((uint)(message&0xf000)<<4)|(uint)(message&0x0fff));

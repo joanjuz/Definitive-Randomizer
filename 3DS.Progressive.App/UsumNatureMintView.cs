@@ -25,7 +25,7 @@ internal sealed class UsumNatureMintView : UserControl
         _service=new(project);_iconService=new(project);Background=(Brush)FindResource("Bg");
         var root=new DockPanel{Margin=new Thickness(20)};Content=root;
         var heading=new StackPanel();DockPanel.SetDock(heading,Dock.Top);root.Children.Add(heading);
-        heading.Children.Add(new TextBlock{Text="Mentas Gen7 — Ultra Sol / Ultra Luna",FontSize=23,
+        heading.Children.Add(new TextBlock{Text="Mentas Gen7",FontSize=23,
             FontWeight=FontWeights.SemiBold,Foreground=(Brush)FindResource("TextMain"),TextWrapping=TextWrapping.Wrap});
         heading.Children.Add(new TextBlock{Text=UsumNatureMintService.Warning+".",TextWrapping=TextWrapping.Wrap,
             Margin=new Thickness(0,10,0,12),Foreground=(Brush)FindResource("TextMain")});

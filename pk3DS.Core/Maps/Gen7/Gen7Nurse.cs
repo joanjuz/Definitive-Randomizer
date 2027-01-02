@@ -42,8 +42,12 @@ public static class Gen7Nurse
     /// </summary>
     public const uint HealScript = 30571;
     public const int Position = 0x04, Rotation = 0x10, EventId = 0x2C, ModelField = 0x34, ScriptField = 0x38;
-    /// <summary>Largest character pack and most character models of an area in the game (both versions).</summary>
-    public const int MaxCharacterBytes = 7_344_640, MaxCharacters = 37;
+    /// <summary>
+    /// Largest character pack and most character models of an area of the game: the same in Ultra Sun and Ultra Moon, and in Sun and Moon.
+    /// Sun and Moon also have the healing case, with the same code (member 74), and their zone script of Route 1 (area 39) starts it by number.
+    /// </summary>
+    public readonly record struct Limit(int Bytes, int Characters);
+    public static readonly Limit Ultra = new(7_344_640, 37), SunMoon = new(6_693_504, 30);
 
     /// <summary>Name of a "CP" pack: the ASCII model number at the start of its first part.</summary>
     public static string? CharacterName(byte[] cp)
@@ -67,18 +71,18 @@ public static class Gen7Nurse
     }
 
     /// <summary>The character pack with <paramref name="cp"/> appended (same data start), or the same bytes when the model is already there.</summary>
-    public static byte[] AddCharacter(byte[] ac, byte[] cp)
+    public static byte[] AddCharacter(byte[] ac, byte[] cp, Limit limit)
     {
         string name = CharacterName(cp) ?? throw new ArgumentException("El paquete del modelo no tiene nombre.", nameof(cp));
         var names = Characters(ac);
         if (names.Contains(name)) return ac;
         if (cp.Length % 0x80 != 0) throw new ArgumentException("El paquete del modelo no mide un múltiplo de 0x80.", nameof(cp));
         var parts = Gen7CatchZones.Parts(ac, "AC").Append(cp).ToArray();
-        if (parts.Length > MaxCharacters) throw new InvalidOperationException($"El área tendría {parts.Length} modelos de personaje; el juego no pasa de {MaxCharacters}.");
+        if (parts.Length > limit.Characters) throw new InvalidOperationException($"El área tendría {parts.Length} modelos de personaje; el juego no pasa de {limit.Characters}.");
         // The data start is the header rounded up to 0x80 (311/311 areas of both games: 0x80 up to 30 models, 0x100 above).
         if (Gen7CatchZones.DataStart(ac) != DataStart(parts.Length - 1)) throw new InvalidOperationException("El inicio de datos del paquete de personajes no sigue la regla del juego.");
         byte[] output = Gen7CatchZones.Pack("AC", parts, DataStart(parts.Length));
-        if (output.Length > MaxCharacterBytes) throw new InvalidOperationException($"Los modelos de personaje del área ocuparían {output.Length} bytes; el juego no pasa de {MaxCharacterBytes}.");
+        if (output.Length > limit.Bytes) throw new InvalidOperationException($"Los modelos de personaje del área ocuparían {output.Length} bytes; el juego no pasa de {limit.Bytes}.");
         var reread = Gen7CatchZones.Parts(output, "AC");
         var old = Gen7CatchZones.Parts(ac, "AC");
         if (reread.Length != old.Length + 1 || !old.Select((p, i) => p.AsSpan().SequenceEqual(reread[i])).All(x => x) || !reread[^1].AsSpan().SequenceEqual(cp))

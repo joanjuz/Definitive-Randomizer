@@ -16,7 +16,7 @@ internal static class NdsProfiles
     private static readonly (string Kind,string Id,string Type)[] Kinds=
     [
         ("Species","species",OperationTypeRegistry.Random),("Trainers","trainers",OperationTypeRegistry.Random),("Data","data",OperationTypeRegistry.Random),("Tweaks","tweaks",OperationTypeRegistry.Random),
-        ("Edit","edit",OperationTypeRegistry.FixedValues),("TrainerEdit1","trainer-edit",OperationTypeRegistry.FixedValues),("Learnset","learnset",OperationTypeRegistry.FixedValues),("Fields","fields",OperationTypeRegistry.FixedValues),
+        ("Edit","edit",OperationTypeRegistry.FixedValues),("TrainerEdit1","trainer-edit",OperationTypeRegistry.FixedValues),("Learnset","learnset",OperationTypeRegistry.FixedValues),("Text","text",OperationTypeRegistry.FixedValues),("Fields","fields",OperationTypeRegistry.FixedValues),
     ];
     private static readonly Dictionary<string,string> Games=new(StringComparer.Ordinal){["ADAE"]="D",["CPUE"]="PT",["IPKE"]="HG",["IRBO"]="B",["IRAS"]="W",["IRDO"]="W2",["IMWE"]="BB2",["APAE"]="P",["IPGS"]="SS",["IRES"]="B2",["BD"]="BD",["SP"]="SP"};
     internal static string GameOf(string code)=>Games.TryGetValue(code,out string? game)?game:throw new ProfileV2Exception("target-unsupported","Este juego de DS no admite perfiles: "+code+".");
@@ -127,7 +127,7 @@ internal static class NdsProfiles
     /// </summary>
     internal static OfficialSelection ForBoundless(OfficialSelection s)
     {
-        static bool Kept(ProfileV2Operation o)=>o.Config["parameters"]?["Options"]?["TypeChart"]?.GetValue<string>() is null or "Keep";
+        static bool Kept(ProfileV2Operation o)=>o.Config["parameters"]?["Options"] is not {} options||options["TypeChart"]?.GetValue<string>() is null or "Keep"&&options["ChartCells"] is null;
         var gone=s.Document.Operations.Where(o=>!Kept(o)).Select(o=>o.Id).ToHashSet(StringComparer.Ordinal);
         string[] Rest(string[] ids)=>ids.Where(i=>!gone.Contains(i)).ToArray();
         var operations=s.Document.Operations.Where(o=>!gone.Contains(o.Id)).Select(o=>o with{After=Rest(o.After),Conflicts=Rest(o.Conflicts),DependsOn=o.DependsOn is null?null:Rest(o.DependsOn) is {Length:>0} rest?rest:null}).ToArray();
@@ -193,7 +193,7 @@ internal static class NdsProfiles
     {
         string? action=op["Action"]?.GetValue<string>();
         string section=op["Section"]?.GetValue<string>() is {} s&&Enum.TryParse<pk3DS.Core.NDS.NdsSection>(s,out var known)?NdsSession.SectionName(known):"";
-        string title=op["Kind"]!.GetValue<string>() switch{"Edit"=>"Editar "+section,"TrainerEdit1"=>"Entrenadores: equipos, niveles y objetos","Learnset"=>"Movimientos por nivel","Fields"=>"Datos adicionales de "+Table(op["Table"]?.GetValue<string>()),"Tweaks"=>"Mecánicas",_=>action??"Randomizar "+section};
+        string title=op["Kind"]!.GetValue<string>() switch{"Edit"=>"Editar "+section,"TrainerEdit1"=>"Entrenadores: equipos, niveles y objetos","Learnset"=>"Movimientos por nivel","Text"=>"Textos","Fields"=>"Datos adicionales de "+Table(op["Table"]?.GetValue<string>()),"Tweaks"=>"Mecánicas",_=>action??"Randomizar "+section};
         return title.Length>120?title[..120]:title;
     }
     private static string Table(string? key)=>key switch{"PokemonStats"=>"los Pokémon","Moves"=>"los movimientos","TrainerData"=>"los entrenadores","WildPokemon"=>"las zonas de captura",_=>key??""};

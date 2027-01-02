@@ -57,19 +57,41 @@ internal static class BdspTrades
     /// <summary>After changing the table: the script and the window ask for the same, and the dialogue names both Pokémon.</summary>
     internal static void Follow(BdspTables t, BdspTables original, IReadOnlySet<int> trades)
     {
-        bool any = TakesAny(t);
+        bool any = TakesAny(t), secret = Keeps(t, original);
         var (rows, first) = (t.Peek(M, "LocalKoukanData")["data"], original.Peek(M, "LocalKoukanData")["data"]);
         foreach (int trade in trades.Order())
         {
             if (!any)
                 Ask(t, trade, rows[trade]["target"].Int);
-            Name(t, original, trade, [(first[trade]["target"].Int, rows[trade]["target"].Int), (first[trade]["monsno"].Int, rows[trade]["monsno"].Int)]);
+            Name(t, original, trade, rows, first, secret);
         }
     }
 
-    /// <summary>Writes the dialogue again from the original one, with the new names, in the ten languages.</summary>
-    private static void Name(BdspTables t, BdspTables original, int trade, (int Old, int New)[] species)
+    /// <summary>The dialogues stop naming the Pokémon they give, in the ten languages. They name the one asked for.</summary>
+    internal static void Keep(BdspTables t, BdspTables original)
     {
+        var (rows, first) = (t.Peek(M, "LocalKoukanData")["data"], original.Peek(M, "LocalKoukanData")["data"]);
+        for (int i = 0; i < Places.Length; i++)
+            Name(t, original, i, rows, first, true);
+    }
+
+    /// <summary>Whether the four dialogues keep it to themselves: they say «Pokémon» more times than in the game.</summary>
+    internal static bool Keeps(BdspTables t, BdspTables original) => Places.All(p => Says(t, p) > Says(original, p));
+    private static int Says(BdspTables t, Place place) => t.Peek("Message/english", "english" + place.Text)["labelDataArray"].Items.Where(l => l["labelName"].Text.StartsWith(place.Label, StringComparison.Ordinal))
+        .SelectMany(l => l["wordDataArray"].Items).Sum(w => w["str"].Text.Split(SecretNames.Word("en")).Length - 1);
+
+    // The language as SecretNames calls it, and how wide «Pokémon» is in the dialogues.
+    private const float Latin = 119.671875f;
+    private static (string Code, float Width) Language(string name) => name switch
+    {
+        "jpn" or "jpn_kanji" => ("ja", 126), "korean" => ("ko", 96), "simp_chinese" => ("zh-Hans", 96), "trad_chinese" => ("zh-Hant", 96),
+        "french" => ("fr", Latin), "german" => ("de", Latin), "italian" => ("it", Latin), "spanish" => ("es", Latin), _ => ("en", Latin),
+    };
+
+    /// <summary>Writes the dialogue again from the original one, with the new names, in the ten languages.</summary>
+    private static void Name(BdspTables t, BdspTables original, int trade, UnityValue rows, UnityValue first, bool secret)
+    {
+        (int Old, int New)[] species = [(first[trade]["target"].Int, rows[trade]["target"].Int), (first[trade]["monsno"].Int, rows[trade]["monsno"].Int)];
         var place = Places[trade];
         foreach (string language in BdspProject.Languages)
         {
@@ -77,6 +99,7 @@ internal static class BdspTrades
             var names = original.Peek(BdspProject.Names, language + "_ss_monsname")["labelDataArray"].Items;
             UnityValue Word(int s) => names.First(l => l["labelName"].Text == $"MONSNAME_{s:000}")["wordDataArray"][0];
             var pairs = species.Select(s => (Old: Word(s.Old), New: Word(s.New))).ToArray();
+            var (code, wide) = Language(language);
             var lines = t.Table(file, asset)["labelDataArray"].Items.Where(l => l["labelName"].Text.StartsWith(place.Label, StringComparison.Ordinal)).ToDictionary(l => l["labelName"].Text);
             foreach (var before in original.Peek(file, asset)["labelDataArray"].Items.Where(l => lines.ContainsKey(l["labelName"].Text)))
             {
@@ -86,6 +109,14 @@ internal static class BdspTrades
                 {
                     string text = was[w]["str"].Text;
                     float width = was[w]["strWidth"].Float;
+                    string given = pairs[1].Old["str"].Text;
+                    if (secret && SecretNames.Hide(text, code, [given]) is var kept && kept != text)
+                    {
+                        // An article that changes with the word counts as so many letters of it.
+                        int said = text.Split(given).Length - 1, word = SecretNames.Word(code).Length;
+                        width += said * (wide - pairs[1].Old["strWidth"].Float) + (kept.Length - text.Length - said * (word - given.Length)) * wide / word;
+                        text = kept;
+                    }
                     // Through marks, so that a new name is never taken for an old one.
                     for (int i = 0; i < pairs.Length; i++)
                     {

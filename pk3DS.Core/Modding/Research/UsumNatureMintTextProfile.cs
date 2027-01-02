@@ -6,6 +6,8 @@ namespace pk3DS.Core.Modding.Research;
 // matched in both pinned US and UM profiles, ten languages, four object banks.
 internal static class UsumNatureMintTextProfile
 {
+    /// <summary>Sun and Moon: the same reserved texts, but for one Spanish description. Keys keep the Ultra bank numbers.</summary>
+    internal static IReadOnlyDictionary<string,string> SunMoonHashes=>new Dictionary<string,string>(Hashes){["6:39"]="1C8DC107A2765BF28A26242DC1E3146049DAF49FAA78EE2DF9226AC65FD5355E"};
     internal static readonly IReadOnlyDictionary<string,string> Hashes =
         new ReadOnlyDictionary<string,string>(new Dictionary<string,string> {
             ["0:39"]="E0315B1A26FEEE1246E2834A4547630BAD78AD15CA7C92F7D9C904DA9B751C04",

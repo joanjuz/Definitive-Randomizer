@@ -18,12 +18,12 @@ internal static class OperationTypeRegistry
     private static readonly Dictionary<string,OperationType> Types=Build(
         (Random,["moves.randomize","personal.randomize","evolutions.customize","evolutions.randomize","evolutions.every-level","egg-moves.randomize","level-up-moves.randomize",
             "trainers.randomize","machines.randomize","tutors.randomize","shops.randomize","trades.randomize","statics.randomize","field-items.randomize",
-            "encounters.randomize","pickup.randomize","statics.totem-bst","text.randomize","garc.shuffle","template.authored","global-template.apply"]),
+            "encounters.randomize","pickup.randomize","type-chart.randomize","statics.totem-bst","text.randomize","garc.shuffle","template.authored","global-template.apply"]),
         (Deterministic,["machines.compatibility","tutors.compatibility","shops.presets","machines.presets","tutors.presets",
-            "statics.totem-level-caps","statics.gift-baseline","records.without-megas","moves.metronome","level-up-moves.metronome","evolutions.remove-trade","personal.modify","personal.ban-traps","template.csv","template.stats"]),
+            "statics.totem-level-caps","statics.gift-baseline","records.without-megas","moves.metronome","level-up-moves.metronome","level-up-moves.pre-evolutions","evolutions.remove-trade","personal.modify","personal.ban-traps","template.csv","template.stats"]),
         (FixedValues,["record.edit","resource.replace","text.edit","local.restore","analysis.values"]),
         (MapEdit,["map.npc-view","map.restore","map.catch-zone","map.visible-grass","map.nurse","map.npc-move","map.move-reminder","map.trainer-facing"]),
-        (NativePatch,["trades.accept-any","patch.nature-mints-icons","patch.catch-zones","patch.move-relearner","patch.mega-unlock","patch.trainer-classes","patch.cro-recipes","patch.player-level-caps","patch.nature-mints","patch.persistent-items","patch.rare-candy","patch.disguise","patch.multitype",
+        (NativePatch,["trades.accept-any","patch.nature-mints-icons","patch.catch-zones","patch.move-relearner","patch.mega-unlock","patch.trainer-classes","patch.cro-recipes","patch.player-level-caps","patch.nature-mints","patch.persistent-items","patch.rare-candy","patch.code-tweaks","patch.disguise","patch.multitype",
             "patch.alpha-system","patch.mega-ability-sync","patch.o-power","patch.shiny-rate","patch.gen7-adjustments","patch.cro-integrity"]));
     private static Dictionary<string,OperationType> Build(params (string Kind,string[] Ids)[] groups)=>
         groups.SelectMany(g=>g.Ids.Select(id=>new OperationType(id,g.Kind))).ToDictionary(t=>t.Id,StringComparer.Ordinal);

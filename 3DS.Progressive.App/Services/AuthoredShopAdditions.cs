@@ -55,7 +55,7 @@ internal sealed partial class AuthoredTemplate
         }
         var marts=new GameMartService(p);var normal=marts.RegularShops.Take(count).ToArray();
         var added=normal.Select(shop=>shop.Rows.Select(row=>row.ItemId).ToList()).ToArray();AppendToStages(added,count);
-        if(!marts.SupportsExpansion&&added.Where((row,i)=>row.Count!=normal[i].Rows.Count).Any())throw new InvalidDataException("Sol/Luna todavía no admite ampliar el número de objetos de las tiendas. No se reemplazó ningún objeto ni se guardó ningún cambio.");
+        if(!marts.CanResize&&added.Where((row,i)=>row.Count!=normal[i].Rows.Count).Any())throw new InvalidDataException("Este Shop.cro de Sol/Luna no admite ampliar el número de objetos de las tiendas. No se reemplazó ningún objeto ni se guardó ningún cambio.");
         for(int i=0;i<count;i++)foreach(int item in added[i].Skip(normal[i].Rows.Count))normal[i].Rows.Add(new MartSlotRow(normal[i].Rows.Count+1,item));
         var preview=marts.Prepare();if(!validateOnly&&preview.Changes.Count>0)marts.Apply(preview);return Count(preview.Changes);
     }

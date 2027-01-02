@@ -45,7 +45,9 @@ internal sealed class TemplateItemPolicy : INotifyPropertyChanged
 }
 internal sealed class TemplateStudioView : UserControl
 {
-    private readonly GameProjectSession _project;
+    private readonly TemplateGame _game;
+    /// <summary>The 3DS project, for the description editor; null in the other games.</summary>
+    private readonly GameProjectSession? _project;
     private readonly ComboBox _kind;
     private readonly DataGrid _grid=new(),_catalogue=new(),_preview=new();
     private readonly TextBlock _help=new(),_status=new();
@@ -63,16 +65,19 @@ internal sealed class TemplateStudioView : UserControl
     private bool _busy,_loading;
     private string? _validated;
     private int _seed;
-    internal TemplateStudioView(GameProjectSession project)
+    internal TemplateStudioView(GameProjectSession project):this(new TemplateGame3ds(project)){}
+    /// <summary>A template was applied to the project.</summary>
+    internal event Action? Applied;
+    internal TemplateStudioView(TemplateGame game)
     {
-        _project=project;_document=AuthoredTemplate.Create(project,"Moves");
+        _game=game;_project=(game as TemplateGame3ds)?.Project;_document=game.Create("Moves");
         Background=(Brush)FindResource("Bg");var root=new DockPanel{Margin=new Thickness(20)};Content=root;
-        MinHeight=540;   // below this the page scrolls (SectionHost) instead of crushing the table
+        MinHeight=_project is null?400:540;   // below this the page scrolls (SectionHost) instead of crushing the table
         var top=new StackPanel();DockPanel.SetDock(top,Dock.Top);root.Children.Add(top);
         top.Children.Add(new TextBlock{Text="Templates · crear y personalizar",Style=(Style)FindResource("PageHeading"),Foreground=(Brush)FindResource("TextMain")});
         _help.Foreground=(Brush)FindResource("TextSoft");_help.TextWrapping=TextWrapping.Wrap;_help.Margin=new Thickness(0,8,0,12);top.Children.Add(_help);
         var bar=new WrapPanel();top.Children.Add(bar);
-        _kind=new ComboBox{IsEditable=false,ItemsSource=new[]{new TemplateChoice("Moves","Movimientos"),new("Evolutions","Evoluciones"),new("Stats","Estadísticas Pokémon"),new("FieldItems","Objetos del mapa"),new("Shops","Tiendas")},DisplayMemberPath="Label",SelectedValuePath="Value",SelectedValue="Moves",Width=230,Margin=new Thickness(0,0,8,10)};bar.Children.Add(_kind);
+        _kind=new ComboBox{IsEditable=false,ItemsSource=game.Kinds,DisplayMemberPath="Label",SelectedValuePath="Value",SelectedValue="Moves",Width=230,Margin=new Thickness(0,0,8,10)};bar.Children.Add(_kind);
         Add(bar,"Importar template…",Import);
         _progressive=Add(bar,"Importar Progressive",async ()=>await ImportProgressiveAsync());
         Add(bar,"Exportar template…",Export);
@@ -95,9 +100,11 @@ internal sealed class TemplateStudioView : UserControl
         {
             if(_loading||_kind.SelectedItem is not TemplateChoice)return;string next=CurrentKind;
             try{_drafts[_document.Kind]=Capture();}catch(Exception e){Error(e);_loading=true;_kind.SelectedValue=_document.Kind;_loading=false;return;}
-            await LoadAsync(()=>_drafts.TryGetValue(next,out var saved)?saved:AuthoredTemplate.Create(project,next));
+            await LoadAsync(()=>_drafts.TryGetValue(next,out var saved)?saved:game.Create(next));
         };
         _rows.CollectionChanged+=(_,_)=>Invalidate();_grid.CellEditEnding+=(_,_)=>Invalidate();_catalogue.CellEditEnding+=(_,_)=>Invalidate();LoadDocument(_document);
+        // What each place of a shop sells may have changed in another page.
+        Loaded+=(_,_)=>{if(_busy||_document.ShopMode!="Slots")return;try{LoadDocument(Capture());}catch(InvalidDataException e){_status.Text=e.Message;}};
     }
     private string CurrentKind=>(string?)_kind.SelectedValue??"Moves";
     private void ConfigureGrid(DataGrid grid){grid.AutoGenerateColumns=false;grid.CanUserAddRows=false;grid.CanUserDeleteRows=false;grid.EnableRowVirtualization=true;grid.EnableColumnVirtualization=true;DarkGridTheme.Apply(grid);grid.FrozenColumnCount=1;}
@@ -122,7 +129,7 @@ internal sealed class TemplateStudioView : UserControl
     private AuthoredTemplate Capture()
     {
         Commit();_document.Rows=_rows.Select(r=>new Dictionary<string,string>(r.Values)).ToList();foreach(var pair in _checks)_document.Options[pair.Key]=pair.Value.IsChecked==true?1:0;
-        _document.BannedItems=_items.Where(i=>i.Policy=="Banned").Select(i=>i.Id).ToArray();_document.AllowedItems=_items.Where(i=>i.Policy=="Allowed").Select(i=>i.Id).ToArray();_document.CanonicalizeIds(_project);return JsonSerializer.Deserialize<AuthoredTemplate>(_document.Serialize())!;
+        _document.BannedItems=_items.Where(i=>i.Policy=="Banned").Select(i=>i.Id).ToArray();_document.AllowedItems=_items.Where(i=>i.Policy=="Allowed").Select(i=>i.Id).ToArray();_game.Canonicalize(_document);return JsonSerializer.Deserialize<AuthoredTemplate>(_document.Serialize())!;
     }
     // Battle patches are never implied by a generic option: list them so the user decides explicitly.
     internal static string? BattleMechanicsSummary(AuthoredTemplate d)
@@ -131,37 +138,30 @@ internal sealed class TemplateStudioView : UserControl
         var rows=d.Rows.Where(r=>r.GetValueOrDefault("BattlePatch") is {} p&&!string.IsNullOrWhiteSpace(p)&&!p.Equals("None",StringComparison.OrdinalIgnoreCase)).ToArray();
         return rows.Length==0?null:string.Join(Environment.NewLine,rows.Select(r=>$"Movimiento {r.GetValueOrDefault("Move")}: {r["BattlePatch"]}"));
     }
-    private Task ImportProgressiveAsync(){string kind=CurrentKind;return LoadAsync(()=>AuthoredTemplate.Progressive(_project,kind));}
+    private Task ImportProgressiveAsync(){string kind=CurrentKind;return LoadAsync(()=>_game.Progressive(kind));}
     private async Task LoadAsync(Func<AuthoredTemplate> load)
     {
-        if(_busy)return;_busy=true;IsEnabled=false;using var interaction=UiProgress.BlockInteraction();UiProgress.Begin("Preparando editor de templates…");try{var d=await Task.Run(()=>{var prepared=load();prepared.PrepareMetadata(_project);return prepared;});LoadDocument(d);}catch(Exception e){Error(e);_loading=true;_kind.SelectedValue=_document.Kind;_loading=false;}finally{IsEnabled=true;_busy=false;UiProgress.End();}
+        if(_busy)return;_busy=true;IsEnabled=false;using var interaction=UiProgress.BlockInteraction();UiProgress.Begin("Preparando editor de templates…");try{var d=await Task.Run(()=>{var prepared=load();_game.Prepare(prepared);return prepared;});LoadDocument(d);}catch(Exception e){Error(e);_loading=true;_kind.SelectedValue=_document.Kind;_loading=false;}finally{IsEnabled=true;_busy=false;UiProgress.End();}
     }
     private void LoadDocument(AuthoredTemplate d)
     {
         _loading=true;try
         {
-            if(d.Kind=="Shops"&&d.ShopMode!="AppendProgression")throw new InvalidDataException("Esta plantilla antigua reemplaza inventarios. El creador de tiendas ahora añade objetos por progreso; las recetas Global anteriores mantienen su comportamiento original.");
+            if(d.Kind=="Shops"&&d.ShopMode=="Replace")throw new InvalidDataException("Esta plantilla antigua reemplaza inventarios. El creador de tiendas ahora añade objetos por progreso; las recetas Global anteriores mantienen su comportamiento original.");
             _document=d;_kind.SelectedValue=d.Kind;
             _addRow.Visibility=_removeRows.Visibility=d.Kind=="FieldItems"?Visibility.Collapsed:Visibility.Visible;
-            _progressive.Visibility=AuthoredTemplate.CanImportProgressive(_project,d.Kind)?Visibility.Visible:Visibility.Collapsed;
+            _progressive.Visibility=_game.CanImportProgressive(d.Kind)?Visibility.Visible:Visibility.Collapsed;
             _progressive.ToolTip="Cargar los valores Progressive para editarlos";
             _rows.Clear();_items.Clear();_checks.Clear();_options.Children.Clear();_grid.Columns.Clear();
-            _help.Text=d.Kind switch
-            {
-                "Moves"=>"Añade movimientos y elige sus cambios. Las casillas vacías conservan el valor del juego; el tipo y la categoría se completan al elegir el movimiento. BattlePatch empieza en None: pasa el cursor para ver su función. Las descripciones se aplican al banco de español. Usar guarda una copia y registra el template para Global/Batch, después de randomizar.",
-                "Evolutions"=>"Cada fila añade o actualiza una ruta de evolución. Elige origen, destino, método, nivel y argumento. El argumento puede ser un objeto o un valor del método; las otras rutas se conservan.",
-                "Stats"=>"Elige una especie o forma y escribe solo las estadísticas que quieres modificar (1–255). Las casillas vacías conservan sus valores.",
-                "FieldItems"=>"Configura las opciones y el catálogo de objetos en la segunda pestaña. Si hay permitidos, forman el catálogo de reemplazo; los prohibidos nunca se eligen. Importar Progressive muestra el catálogo del motor para personalizarlo. Usar randomiza los recogibles; Batch utiliza la semilla de cada ROM.",
-                _=>"Añade un objeto y elige desde qué avance de la historia se vende. Se añade una ranura en esa tienda y en las etapas posteriores; se conserva todo el inventario existente, las tiendas especiales y BP. Si el objeto ya está disponible, no se duplica."+(_project.GameConfiguration.SM?" Sol/Luna todavía no admite ampliar estas tablas: se avisará antes de escribir si hace falta una ranura nueva.":"")
-            };
-            foreach(string column in AuthoredTemplate.Columns(d.Kind,d.Generation))if(column!="Price"||d.Generation==7)AddColumn(column);
+            _help.Text=_game.Help(d.Kind);
+            foreach(string column in _game.Columns(d.Kind))AddColumn(column);
             foreach(var row in d.Rows)_rows.Add(Row(row));
             _catalogueTab.Visibility=d.Kind=="FieldItems"?Visibility.Visible:Visibility.Collapsed;
             _tableTab.Visibility=d.Kind=="FieldItems"?Visibility.Collapsed:Visibility.Visible;
             _tabs.SelectedItem=d.Kind=="FieldItems"?_catalogueTab:_tableTab;
             if(d.Kind=="FieldItems")
             {
-                for(int i=1;i<_project.ItemNames.Count;i++){var item=new TemplateItemPolicy{Id=i,Name=_project.ItemNames[i],Policy=d.BannedItems.Contains(i)?"Banned":d.AllowedItems.Contains(i)?"Allowed":"Default"};item.PropertyChanged+=(_,e)=>{if(e.PropertyName==nameof(TemplateItemPolicy.Policy)){Invalidate();if(!_loading)RefreshItemFilter();}};_items.Add(item);}
+                foreach(var (i,name) in _game.Catalogue){var item=new TemplateItemPolicy{Id=i,Name=name,Policy=d.BannedItems.Contains(i)?"Banned":d.AllowedItems.Contains(i)?"Allowed":"Default"};item.PropertyChanged+=(_,e)=>{if(e.PropertyName==nameof(TemplateItemPolicy.Policy)){Invalidate();if(!_loading)RefreshItemFilter();}};_items.Add(item);}
                 var labels=d.OptionLabels;
                 var wrap=new WrapPanel();_options.Children.Add(wrap);foreach(var option in d.Options.Where(p=>p.Key is not ("Operation" or "UseChecks"))){var check=new CheckBox{Content=labels.GetValueOrDefault(option.Key,option.Key),IsChecked=option.Value==1,Margin=new Thickness(0,0,18,10)};check.Checked+=(_,_)=>Invalidate();check.Unchecked+=(_,_)=>Invalidate();_checks[option.Key]=check;wrap.Children.Add(check);}
             }
@@ -176,22 +176,18 @@ internal sealed class TemplateStudioView : UserControl
         {
             Invalidate();if(_document.Kind=="Moves"&&key=="Move"&&int.TryParse(r["Move"],out int id)&&id>0)
             {
-                try{if(id>=_project.GameConfiguration.Moves.Length)throw new InvalidDataException("Movimiento fuera del catálogo de este juego.");var v=_project.GameConfiguration.Moves[id];r["Type"]=v.Type.ToString();r["Category"]=v.Category.ToString();r["BattlePatch"]="";r.BattleChoices=BattlePatchCatalogue.For(_project,id);r.Changed(nameof(r.BattleChoices));r.Changed(nameof(r.BattleDescription));}catch(Exception e){Error(e);}
+                try{var v=_game.Move(id);r["Type"]=v.Type.ToString();r["Category"]=v.Category.ToString();r["BattlePatch"]="";r.BattleChoices=_game.BattleChoices(id);r.Changed(nameof(r.BattleChoices));r.Changed(nameof(r.BattleDescription));}catch(Exception e){Error(e);}
             }
             if(_document.Kind=="Evolutions"&&key=="Method")SetArgumentChoices(r);
             if(key=="BattlePatch")r.Changed(nameof(r.BattleDescription));
         });
         if(_document.Kind=="Evolutions")SetArgumentChoices(row);
-        row.BattleChoices=BattlePatchCatalogue.For(_project,int.TryParse(row["Move"],out int move)?move:0);return row;
+        row.BattleChoices=_game.BattleChoices(int.TryParse(row["Move"],out int move)?move:0);return row;
     }
     private void SetArgumentChoices(TemplateStudioRow row)
     {
         int.TryParse(row["Method"],out int method);
-        IReadOnlyList<TemplateChoice>? choices=method switch
-        {
-            6 or 8 or 17 or 18 or 19 or 20 or 42=>Choices("Item"),
-            21=>Choices("Move"),22=>Choices("Source"),29=>Choices("Type"),_=>null
-        };
+        var choices=_game.ArgumentKey(method) is {} named?Choices(named):null;
         row.ArgumentChoices=choices is null?[]:choices.Select(c=>c.Value==""?c with{Label="Elegir argumento…"}:c).ToArray();
         if(choices is not null&&!choices.Any(c=>c.Value=="0"))row.ArgumentChoices=row.ArgumentChoices.Append(new TemplateChoice("0","000 · Ninguno")).ToArray();
         if(choices is not null&&!string.IsNullOrEmpty(row["Argument"])&&!row.ArgumentChoices.Any(c=>c.Value==row["Argument"]))
@@ -200,7 +196,7 @@ internal sealed class TemplateStudioView : UserControl
     }
     private void EditDescription(object sender,RoutedEventArgs e)
     {
-        if(sender is not FrameworkElement {DataContext:TemplateStudioRow row})return;
+        if(sender is not FrameworkElement {DataContext:TemplateStudioRow row}||_project is null)return;
         int id=int.TryParse(row["Move"],out int selected)&&selected>0&&selected<_project.GameConfiguration.Moves.Length?selected:1;
         var native=_project.GameConfiguration.Moves[id];int Value(string key,int fallback)=>int.TryParse(row[key],out int value)?value:fallback;
         int type=Value("Type",native.Type);string typeName=type>=0&&type<_project.Types.Count?_project.Types[type]:type.ToString();
@@ -208,25 +204,8 @@ internal sealed class TemplateStudioView : UserControl
         var dialog=new TemplateDescriptionWindow(row["InGameDescription"],_project,example){Owner=Window.GetWindow(this)};
         if(dialog.ShowDialog()==true)row["InGameDescription"]=dialog.Description;
     }
-    private void AddRow(){if(_document.Kind=="FieldItems")return;Commit();var row=Row(AuthoredTemplate.Columns(_document.Kind,_project.Generation).ToDictionary(k=>k,_=>""));if(_document.Kind=="Shops")row["Stage"]="0";_rows.Add(row);_grid.SelectedItem=row;_grid.ScrollIntoView(row);}
-    private IReadOnlyList<TemplateChoice>? Choices(string key)
-    {
-        TemplateChoice[] Named(IEnumerable<string> names)=>new[]{new TemplateChoice("","Conservar")}.Concat(names.Select((n,i)=>new TemplateChoice(i.ToString(),$"{i:000} · {n}"))).ToArray();
-        if(key=="Move")return Named(_project.MoveNames.Take(_project.GameConfiguration.Moves.Length)).Where(c=>c.Value!="0").Select(c=>c.Value==""?c with{Label="Elegir movimiento…"}:c).ToArray();
-        if(key is "Source" or "Target" or "Entry")return new[]{new TemplateChoice("","Elegir Pokémon…")}.Concat(_project.Entries.Where(e=>key=="Entry"||e.Index<=_project.GameConfiguration.MaxSpeciesID).Select(e=>new TemplateChoice(e.Index.ToString(),$"{e.Index:000} · {e.Name}"))).ToArray();
-        return key switch
-        {
-            "Type"=>Named(_project.Types),"Category"=>Named(new[]{"Estado","Físico","Especial"}),"Quality"=>Named(MoveEditorCatalog.QualityNames),"Targeting"=>Named(MoveEditorCatalog.TargetNames),"Inflict"=>Named(MoveEditorCatalog.InflictionNames),"UserStat" or "TargetStat" or "Stat1" or "Stat2" or "Stat3"=>Named(MoveEditorCatalog.StatNames),"ZEffect"=>Named(MoveEditorCatalog.ZEffectNames),"ClearFlags" or "ClearStatEffects"=>new[]{new TemplateChoice("false","No"),new("true","Sí")},
-            "Item"=>Named(_project.ItemNames).Where(c=>c.Value!="0").Select(c=>c.Value==""?c with{Label="Elegir objeto…"}:c).ToArray(),
-            "Method"=>EvolutionMethods(),
-            "Stage"=>ShopChoices(),_=>null
-        };
-    }
-    private TemplateChoice[] EvolutionMethods()
-    {
-        var service=new GameEvolutionService(_project);var field=service.Read(service.Entries[0].Id).SelectMany(g=>g.Fields).First(f=>f.Key=="E0.Method");return field.Choices?.Select(c=>new TemplateChoice(c.Id.ToString(),c.Display)).ToArray()??[];
-    }
-    private TemplateChoice[] ShopChoices()=>_document.ShopLabels;
+    private void AddRow(){if(_document.Kind=="FieldItems")return;Commit();var row=Row(_game.Columns(_document.Kind).ToDictionary(k=>k,_=>""));if(_document.ShopMode=="AppendProgression")row["Stage"]="0";_rows.Add(row);_grid.SelectedItem=row;_grid.ScrollIntoView(row);}
+    private IReadOnlyList<TemplateChoice>? Choices(string key)=>_game.Choices(key,_document);
     private static DataGridTemplateColumn ChoiceColumn(string label,Binding value,IReadOnlyList<TemplateChoice>? choices,double width,Binding? source=null,Binding? tooltip=null)
     {
         var cell=new FrameworkElementFactory(typeof(SearchableTemplateComboBox));cell.SetResourceReference(StyleProperty,"GridComboBox");
@@ -239,7 +218,7 @@ internal sealed class TemplateStudioView : UserControl
     private void AddColumn(string key)
     {
         var binding=new Binding("["+key+"]"){Mode=BindingMode.TwoWay,UpdateSourceTrigger=UpdateSourceTrigger.PropertyChanged,ValidatesOnExceptions=true};
-        string label=key switch{"Move"=>"Movimiento","Entry"=>"Pokémon / forma","Source"=>"Origen","Target"=>"Destino","Method"=>"Método","Argument"=>"Argumento (ID / valor)","Stage"=>"Disponible desde","Slot"=>"Ranura","Item"=>"Objeto","Price"=>"Precio BP","InGameDescription"=>"InGameDescription · español",_=>key};
+        string label=key switch{"Move"=>"Movimiento","Entry"=>"Pokémon / forma","Source"=>"Origen","Target"=>"Destino","Method"=>"Método","Argument"=>"Argumento (ID / valor)","Stage"=>"Disponible desde","Place"=>"Hueco de la tienda","Slot"=>"Ranura","Item"=>"Objeto","Price"=>"Precio BP","InGameDescription"=>"InGameDescription · español",_=>key};
         if(key=="BattlePatch")
         {
             _grid.Columns.Add(ChoiceColumn(label,binding,null,220,new Binding("BattleChoices"),new Binding("BattleDescription")));return;
@@ -254,7 +233,7 @@ internal sealed class TemplateStudioView : UserControl
             var selectorStyle=new Style(typeof(SearchableTemplateComboBox),(Style)FindResource("GridComboBox"));var collapse=new DataTrigger{Binding=new Binding("HasArgumentChoices"),Value=false};collapse.Setters.Add(new Setter(VisibilityProperty,Visibility.Collapsed));selectorStyle.Triggers.Add(collapse);selector.SetValue(StyleProperty,selectorStyle);panel.AppendChild(selector);
             var template=new DataTemplate{VisualTree=panel};_grid.Columns.Add(new DataGridTemplateColumn{Header=label,CellTemplate=template,CellEditingTemplate=template,Width=220});return;
         }
-        var choices=Choices(key);if(choices is not null)_grid.Columns.Add(ChoiceColumn(label,binding,choices,key is "Move" or "Entry" or "Source" or "Target" or "Item" or "Stage"?220:160));
+        var choices=Choices(key);if(choices is not null)_grid.Columns.Add(ChoiceColumn(label,binding,choices,key is "Move" or "Entry" or "Source" or "Target" or "Item" or "Stage"?220:key=="Place"?360:160));
         else if(key=="InGameDescription")
         {
             var edit=new FrameworkElementFactory(typeof(Button));edit.SetBinding(ContentControl.ContentProperty,new Binding("[InGameDescription]"){Converter=DescriptionPreviewConverter.Instance});edit.SetValue(ToolTipProperty,"Abrir el editor ampliado de descripción");edit.SetResourceReference(StyleProperty,"GridButton");edit.SetValue(HorizontalContentAlignmentProperty,System.Windows.HorizontalAlignment.Left);edit.AddHandler(Button.ClickEvent,new RoutedEventHandler(EditDescription));
@@ -262,8 +241,8 @@ internal sealed class TemplateStudioView : UserControl
         }
         else _grid.Columns.Add(new DataGridTextColumn{Header=label,Binding=binding,Width=key=="Notes"?250:110});
     }
-    private void Import(){var dialog=new Microsoft.Win32.OpenFileDialog{Filter="Templates (*.json;*.csv)|*.json;*.csv",Title="Importar "+_kind.Text};if(dialog.ShowDialog(Window.GetWindow(this))==true){string kind=CurrentKind,path=dialog.FileName;_=LoadAsync(()=>AuthoredTemplate.Import(_project,kind,path));}}
-    private void Export(){var d=Capture();d.ValidateShape(_project);var dialog=new Microsoft.Win32.SaveFileDialog{FileName="template-"+d.Kind.ToLowerInvariant(),Filter=d.Kind is "Moves" or "Evolutions" or "Stats"?"Template CSV|*.csv|Template JSON|*.json":"Template JSON|*.json",AddExtension=true};if(dialog.ShowDialog(Window.GetWindow(this))==true){d.Export(dialog.FileName);_status.Text="Template exportado: "+dialog.FileName;}}
+    private void Import(){var dialog=new Microsoft.Win32.OpenFileDialog{Filter="Templates (*.json;*.csv)|*.json;*.csv",Title="Importar "+_kind.Text};if(dialog.ShowDialog(Window.GetWindow(this))==true){string kind=CurrentKind,path=dialog.FileName;_=LoadAsync(()=>_game.Import(kind,path));}}
+    private void Export(){var d=Capture();_game.Validate(d);var dialog=new Microsoft.Win32.SaveFileDialog{FileName="template-"+d.Kind.ToLowerInvariant(),Filter=d.Kind is "Moves" or "Evolutions" or "Stats"?"Template CSV|*.csv|Template JSON|*.json":"Template JSON|*.json",AddExtension=true};if(dialog.ShowDialog(Window.GetWindow(this))==true){d.Export(dialog.FileName,_game.Columns(d.Kind));_status.Text="Template exportado: "+dialog.FileName;}}
     private async Task Execute(bool apply)
     {
         if(_busy)return;AuthoredTemplate d;try{d=Capture();}catch(Exception e){Error(e);return;}
@@ -274,14 +253,13 @@ internal sealed class TemplateStudioView : UserControl
         try
         {
             if(!apply)_seed=System.Security.Cryptography.RandomNumberGenerator.GetInt32(int.MaxValue);
-            int count=await Task.Run(()=>
-            {
-                if(!apply)return d.Run(_project,_seed,true);
-                var payload=AuthoredTemplate.Store(_project,d);payload["Seed"]=_seed;using var block=HistoryBlock.Authored(d,_seed);int changes=d.Run(_project,_seed,false,payload);_project.History.RecordTemplateUse(payload);return changes;
-            });
-            _preview.ItemsSource=d.LastChanges;
-            _status.Text=apply?$"Template aplicado y registrado · {count} cambios. Global Template incluirá el archivo y Batch lo reproducirá al final.":$"Comprobación correcta · {count} cambios. Revisa la pestaña Cambios previstos y pulsa Usar template para aplicarlos.";
-            _validated=apply?null:snapshot;_use.IsEnabled=!apply;
+            var done=await Task.Run(()=>_game.Run(d,_seed,apply));int count=done.Changes.Count;
+            // What a shop sells is part of its choices.
+            if(apply&&count>0&&d.ShopMode=="Slots")LoadDocument(d);
+            _preview.ItemsSource=done.Changes;if(apply&&count>0)Applied?.Invoke();
+            string notes=done.Notes.Count==0?"":"\n"+string.Join("\n",done.Notes);
+            _status.Text=(count==0?"El template no cambia nada: el juego ya tiene esos valores.":apply?$"Template aplicado y registrado · {count} cambios. {_game.AppliedNote}":$"Comprobación correcta · {count} cambios. Revisa la pestaña Cambios previstos y pulsa Usar template para aplicarlos.")+notes;
+            _validated=apply?null:snapshot;_use.IsEnabled=!apply&&count>0;
         }
         catch(Exception e){Invalidate();Error(e);}
         finally{_busy=false;IsEnabled=true;UiProgress.End();}

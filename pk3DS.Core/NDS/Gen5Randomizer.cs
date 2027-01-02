@@ -125,6 +125,8 @@ public sealed record Gen5RandomizerOptions(uint Seed)
     /// <summary>Lucky Egg never appears; nor do the items only collectors buy in Gen5 (relics, Balm Mushroom, rare berries…).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BanLuckyEgg { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool BanCollectorItems { get; init; }
+    /// <summary>The only items a random field or shop may have, from a template; null: every one the game can place.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<int>? ItemPool { get; init; }
     /// <summary>Random shops always sell every evolution item, and every battle item (X Attack…).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ShopEvolutionItems { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ShopBattleItems { get; init; }
@@ -163,6 +165,10 @@ public static class Gen5Randomizer
 
     public static Gen5RandomizerResult Generate(Gen5Data data, Gen5RandomizerOptions options)
     {
+        if (options.TeamVariants != 0)
+            return Gen5Teams.Randomize(data, options);
+        if (options.Trainers != Gen5SpeciesMode.Keep || options.AdjustsTrainers)
+            options = options with { Scope = Gen5Teams.All(data, options.Scope) };
         options = options with { Species = data.Species };
         RejectUnavailable(data.Unavailable, options);
         if (options.StarterItem is not null || options.RandomStarterItem)
@@ -225,7 +231,7 @@ public static class Gen5Randomizer
             if (used && unavailable.TryGetValue(feature, out string? reason))
                 throw new ArgumentException($"{feature}: no disponible en esta ROM ({reason}).", nameof(options));
         if (options.TeamVariants != 0 || options.TeamStyles)
-            throw new ArgumentException("Solo Diamante Brillante y Perla Reluciente admiten varios equipos por entrenador.", nameof(options));
+            throw new ArgumentException("Este juego no admite esa opción de equipos por entrenador.", nameof(options));
         if (options.WildArea == NdsWildArea.Place)
             throw new ArgumentException("Las tablas de este juego no dicen el nombre de cada zona: elige el reemplazo por mapa.", nameof(options));
     }

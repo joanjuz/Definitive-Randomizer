@@ -21,6 +21,8 @@ internal sealed class NdsPreview
     internal object? State { get; init; }
     internal NdsPreview(Guid owner, int revision, string action, uint? seed, Gen5RandomizerResult result, JsonObject recipe)
     { Owner = owner; Revision = revision; Action = action; Seed = seed; Result = result; Recipe = recipe; }
+    /// <summary>The same change under the name of what the player asked for.</summary>
+    internal NdsPreview Named(string action) => new(Owner, Revision, action, Seed, Result, Recipe) { State = State };
 }
 
 /// <summary>
@@ -51,6 +53,8 @@ internal abstract class NdsSession : IDisposable
     internal IReadOnlyList<string> AbilityNames => Source.AbilityNames;
     internal abstract NdsDataSource Source { get; }
 
+    /// <summary>Whether a random pick-up may be this item.</summary>
+    internal virtual bool CanPlace(int item) => Generation == 4 ? Gen4Randomizer.IsMovableItem(item) : Gen5Randomizer.IsMovableItem(item);
     internal abstract IReadOnlyList<NdsCell> Read(NdsSection section);
     /// <summary>How the editor lists an entry whose own name is only a number, with the place of the game where it is. The keys and the recipes keep the number.</summary>
     internal virtual string EntryLabel(NdsSection section, int entry, string name) => name;
@@ -74,6 +78,10 @@ internal abstract class NdsSession : IDisposable
     internal abstract NdsPreview PreviewData(string action, NdsSection section, NdsDataOptions options);
     internal abstract NdsPreview PreviewTweaks(NdsTweakOptions options);
     internal abstract NdsPreview PreviewFields(string table, IReadOnlyDictionary<string, int> edits);
+    /// <summary>The texts of the game: the groups it keeps them in, the files of one and lines of a file changed by hand.</summary>
+    internal abstract IReadOnlyList<(string Key, string Label)> TextGroups { get; }
+    internal abstract IReadOnlyList<GameTextBankFile> TextFiles(string group);
+    internal abstract NdsPreview PreviewText(string file, IReadOnlyDictionary<int, string> lines);
     internal abstract void Apply(NdsPreview preview);
     internal abstract void Reset();
     /// <summary>A second project with the same changes, in memory: a profile is planned on it before it touches this one.</summary>
@@ -100,6 +108,9 @@ internal abstract class NdsSession : IDisposable
     protected static JsonObject TrainersRecipe(string action, Gen5RandomizerOptions species, NdsTrainerOptions tools) => new() { ["Kind"] = "Trainers", ["Action"] = action, ["Options"] = Json(species), ["Tools"] = Json(tools) };
     protected static JsonObject DataRecipe(string action, NdsSection section, NdsDataOptions options) => new() { ["Kind"] = "Data", ["Section"] = section.ToString(), ["Action"] = action, ["Options"] = Json(options) };
     protected static JsonObject TweaksRecipe(NdsTweakOptions options) => new() { ["Kind"] = "Tweaks", ["Options"] = Json(options) };
+    protected static JsonObject TextRecipe(string file, IReadOnlyDictionary<int, string> lines) => new() { ["Kind"] = "Text", ["Action"] = TextAction, ["Bank"] = file,
+        ["Lines"] = new JsonObject(lines.OrderBy(p => p.Key).Select(p => KeyValuePair.Create(p.Key.ToString(System.Globalization.CultureInfo.InvariantCulture), (JsonNode?)JsonValue.Create(p.Value)))) };
+    protected const string TextAction = "Edición manual · Textos";
     protected static JsonObject LearnsetRecipe(string action, IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> sets) => new() { ["Kind"] = "Learnset", ["Action"] = action,
         ["Sets"] = new JsonObject(sets.OrderBy(p => p.Key).Select(p => KeyValuePair.Create(p.Key.ToString(System.Globalization.CultureInfo.InvariantCulture),
             (JsonNode?)new JsonArray(p.Value.Select(m => (JsonNode?)new JsonArray(m.Move, m.Level)).ToArray())))) };
@@ -163,6 +174,7 @@ internal abstract class NdsSession : IDisposable
             "Learnset" => PreviewLearnsets(action, ((JsonObject)op["Sets"]!).ToDictionary(p => int.Parse(p.Key, System.Globalization.CultureInfo.InvariantCulture),
                 p => (IReadOnlyList<NdsLearnsetMove>)((JsonArray)p.Value!).Select(m => new NdsLearnsetMove(m![0]!.GetValue<int>(), m[1]!.GetValue<int>())).ToArray())),
             "Fields" => PreviewFields(op["Table"]!.GetValue<string>(), op["Edits"]!.Deserialize<Dictionary<string, int>>()!),
+            "Text" => PreviewText(op["Bank"]!.GetValue<string>(), ((JsonObject)op["Lines"]!).ToDictionary(p => int.Parse(p.Key, System.Globalization.CultureInfo.InvariantCulture), p => p.Value!.GetValue<string>())),
             // Batch draws a new seed for the random Pickup items too.
             "Tweaks" => PreviewTweaks(Options().Deserialize<NdsTweakOptions>(RecipeJson)!),
             _ => throw new InvalidDataException("Tipo de operación desconocido en el template: " + kind),
@@ -221,6 +233,8 @@ internal abstract class NdsSession : IDisposable
         NdsSection.FieldItems => "Objetos del mapa",
         NdsSection.Items => "Objetos y precios",
         NdsSection.Pickup => "Recogida",
+        NdsSection.Facilities => "Instalaciones de combate",
+        NdsSection.Maps => "Mapas",
         _ => "Tiendas",
     };
 }

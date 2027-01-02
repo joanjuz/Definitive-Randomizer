@@ -70,6 +70,12 @@ public static class Gen7ShopCroLayout
             return false;
         }
 
+        if (regular.MartCount != Gen7ExpandedMartTable.RegularMartCount)
+        {
+            error = "This is the Shop.cro of Sun or Moon.";
+            return false;
+        }
+
         if (!CroRelocationMap.TryCreate(
                 shopCro,
                 out CroRelocationMap map,

@@ -94,7 +94,7 @@ internal static class OptionalTemplateChecks
     {
         int generated=0;
         var view=new BatchToolsView();
-        view.Configure(true,7,false,true,false,()=>true,_=>[1],(_,_,_)=>{generated++;throw new InvalidOperationException("not expected");},_=>{},_=>"",defaultBattlePatches:true,supportsBalance:true);
+        view.Configure(true,7,false,true,false,()=>true,_=>[1],(_,_,_)=>{generated++;throw new InvalidOperationException("not expected");},_=>{},_=>"",defaultBattlePatches:true);
         var window=new Window{Content=view,Width=1100,Height=800,ShowInTaskbar=false,WindowStyle=WindowStyle.None,Left=-20000,Top=-20000};window.Show();
         try
         {

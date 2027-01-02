@@ -40,7 +40,7 @@ internal static class SwitchEditorParityChecks
         {
             string root=SwordShieldChecks.Fixture(temp,"Espada");foreach(var p in files){string path=Path.Combine(root,"romfs",p.Key);Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllBytes(path,p.Value);}
             var editor=new SwordShieldRecordEditor(SwordShieldProject.Open(root),SwordShieldDataSection.Moves);var fields=editor.RandomOptions.SelectMany(g=>g.Fields).ToArray();
-            check(fields.Select(f=>$"{f.Key}/{f.Label}/{f.Value}").SequenceEqual(["Types/Tipos de movimientos/1","Categories/Categoría física/especial (conservar movimientos de estado)/1"]),"SwshMoves_EditorShowsThe3dsChoices");
+            check(fields.Select(f=>$"{f.Key}/{f.Label}/{f.Value}").SequenceEqual(["Types/Tipos de movimientos/1","Categories/Categoría física/especial (conservar movimientos de estado)/1","Power/Potencia (de 20 a 150)/0","Accuracy/Precisión (de 50 a 100)/0","PP/PP (de 5 a 40)/0"]),"SwshMoves_EditorShowsThe3dsChoices");
             var proposal=editor.Preview(EditorValues.Flatten(editor.RandomOptions),editor.Entries.Select(e=>e.Id).ToArray());
             check(proposal.Changes.All(c=>c.Id is not (165 or 174))&&!proposal.Changes.Any(c=>c.Id is 3 or 118&&c.Field=="Categoría"),"SwshMoves_EditorUsesThe3dsRules");
             var metro=editor.PreviewMetronome(editor.Entries.Select(e=>e.Id).ToArray());editor.Apply(metro);
@@ -56,7 +56,7 @@ internal static class SwitchEditorParityChecks
         {
             string root=SwordShieldChecks.Fixture(temp,"Espada");string path=Path.Combine(root,"romfs",SwordShieldDataEditor.EventPath(SwordShieldDataSection.Gifts));Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllBytes(path,SwitchTableChecks.Gift(1));
             var editor=new SwordShieldRecordEditor(SwordShieldProject.Open(root),SwordShieldDataSection.Gifts);
-            check(editor.RandomOptions.Select(g=>g.Name).SequenceEqual(["Especies permitidas","Alcance de randomización"]),"SwshEvents_EditorShowsThe3dsGroups");
+            check(editor.RandomOptions.Select(g=>g.Name).SequenceEqual(["Especies permitidas","Tipos y fuerza de los iniciales","Alcance de randomización"]),"SwshEvents_EditorShowsThe3dsGroups");
             var keys=editor.RandomOptions.SelectMany(g=>g.Fields).Select(f=>f.Key).ToArray();
             check(new[]{"Enabled","BasicStarter","G1","G8","Legends","Events","SimilarBST","BST","NoLegendGifts","ScaleLevels","LevelScale","LevelFlat"}.All(keys.Contains)&&!keys.Contains("LegendToLegend"),"SwshEvents_GiftsShowTheirChoices");
             var labels=editor.RandomOptions.SelectMany(g=>g.Fields).ToDictionary(f=>f.Key);
@@ -79,7 +79,7 @@ internal static class SwitchEditorParityChecks
             string root=SwordShieldChecks.Fixture(temp,"Espada");foreach(var p in SwitchParityChecks.Inputs()){string path=Path.Combine(root,"romfs",p.Key);Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllBytes(path,p.Value);}
             var project=SwordShieldProject.Open(root);var editor=new SwordShieldRecordEditor(project,SwordShieldDataSection.TrainerTeams);
             var names=editor.RandomOptions.Select(g=>g.Name).ToArray();
-            check(names.Take(3).SequenceEqual(["Pokémon y equipos","Estadísticas y movimientos","Clase, regalos e IA"]),"SwshTrainers_EditorShowsThe3dsGroups");
+            check(names.Take(4).SequenceEqual(["Pokémon y equipos","Reglas de los equipos","Estadísticas y movimientos","Clase, regalos e IA"]),"SwshTrainers_EditorShowsThe3dsGroups");
             var fields=editor.RandomOptions.SelectMany(g=>g.Fields).ToDictionary(f=>f.Key);
             check(fields["CHK_G8"].Label=="Generación 8"&&fields["CHK_L"].Label=="Legendarios del juego"&&fields["CHK_MaxDiffPKM"].Label=="IV al máximo"&&fields["CHK_MaxDiffPKM"].Value==1&&fields["CHK_RandomClass"].Value==0
                 &&fields["NUD_Shiny"].Value==3&&fields["CHK_RandomAbilities"].Label=="Randomizar habilidades (1, 2 u oculta)","SwshTrainers_EditorShowsThe3dsLabelsAndDefaults");
@@ -121,7 +121,7 @@ internal static class SwitchEditorParityChecks
         {
             var editor=new SwordShieldRecordEditor(SwordShieldProject.Open(SwordShieldChecks.Fixture(temp,"Espada")),SwordShieldDataSection.Machines);
             check(editor.RandomOptions.Select(g=>g.Name+":"+string.Join(",",g.Fields.Select(f=>f.Label))).SequenceEqual(["Compatibilidad de MT:Compatibilidad garantizada · movimientos aprendidos por nivel,Las evoluciones heredan la compatibilidad",
-                "Compatibilidad de tutores:Compatibilidad garantizada · movimientos aprendidos por nivel,Follow Evolutions · heredar compatibilidad","Randomizar compatibilidad:Randomizar compatibilidad,Probabilidad (%)"]),"SwshMachines_EditorShowsThe3dsCards");
+                "Compatibilidad de tutores:Compatibilidad garantizada · movimientos aprendidos por nivel,Las evoluciones heredan la compatibilidad","Randomizar compatibilidad:Randomizar compatibilidad,Probabilidad (%)"]),"SwshMachines_EditorShowsThe3dsCards");
             var options=EditorValues.Flatten(editor.RandomOptions);
             check(editor.Preview(options,editor.Entries.Select(e=>e.Id).ToArray()).Changes.Count==0,"SwshMachines_NothingCheckedChangesNothing");
         }

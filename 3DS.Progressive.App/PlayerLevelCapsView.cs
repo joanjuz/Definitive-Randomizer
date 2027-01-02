@@ -20,7 +20,7 @@ using DataGridColumnHeader=System.Windows.Controls.Primitives.DataGridColumnHead
 
 namespace ThreeDS.Progressive;
 
-/// <summary>In-app original USUM Player Level Caps event flag / event work editor.</summary>
+/// <summary>In-app Gen 7 Player Level Caps event flag / event work editor.</summary>
 internal sealed class PlayerLevelCapsView : UserControl
 {
     private readonly GamePlayerLevelCapService _service;
@@ -68,14 +68,14 @@ internal sealed class PlayerLevelCapsView : UserControl
         _preset.SelectedValue=0;toolbar.Children.Add(_preset);
         toolbar.Children.Add(new TextBlock{Text="Cap final",Margin=new Thickness(0,8,8,0),
             Foreground=(Brush)FindResource("TextSoft")});
-        _finalCap=new TextBox{Text=LevelCapTable.ResearchFinalCap.ToString(),
+        _finalCap=new TextBox{Text=FinalCap,
             Width=65,Margin=new Thickness(0,0,10,5)};
         toolbar.Children.Add(_finalCap);
         ActionButton(toolbar,"Aplicar preset",()=>
         {
             if(_preset.SelectedValue is not int shift||!byte.TryParse(_finalCap.Text,out var cap))return;
             if(cap<5||cap>100)throw new ArgumentException("El cap final debe estar entre 5 y 100.");
-            Reload(LevelCapPresets.Build(shift,cap));
+            Reload(LevelCapPresets.Build(shift,cap,_service.Defaults));
             _summary!.Text="Preset: "+LevelCapShifts.Describe(shift)+". "+LevelCapPresets.Summarise(GetTable());
         });
         var commands=new WrapPanel();_operations.Children.Add(commands);
@@ -84,8 +84,8 @@ internal sealed class PlayerLevelCapsView : UserControl
         ActionButton(commands,"Guardar template…",SaveTemplate);
         ActionButton(commands,"Valores investigados",()=>
         {
-            _preset.SelectedValue=0;_finalCap.Text=LevelCapTable.ResearchFinalCap.ToString();
-            Reload(LevelCapTable.Default());
+            _preset.SelectedValue=0;_finalCap.Text=FinalCap;
+            Reload(_service.Defaults);
         });
         _summary=new TextBlock{Foreground=(Brush)FindResource("TextSoft"),TextWrapping=TextWrapping.Wrap,
             Margin=new Thickness(0,10,0,6)};
@@ -154,8 +154,9 @@ internal sealed class PlayerLevelCapsView : UserControl
         _operations.IsEnabled=_service.Supported;
         _grid.IsEnabled=_service.Supported;
         prepare.IsEnabled=_service.Supported;
-        if(!_service.Supported)_status.Text="Esta mecánica investigada solo está disponible para Ultra Sun / Ultra Moon.";
+        if(!_service.Supported)_status.Text="Esta mecánica investigada solo está disponible en Sol, Luna, Ultrasol y Ultraluna.";
     }
+    private string FinalCap=>_service.Defaults.Entries[^1].Cap.ToString();
     private static Button ActionButton(Panel panel,string text,Action action)
     {
         var button=new Button{Content=text,Margin=new Thickness(0,0,9,6)};
@@ -199,8 +200,8 @@ internal sealed class PlayerLevelCapsView : UserControl
         var model=JsonSerializer.Deserialize<LevelCapTemplateDto>(
             File.ReadAllText(dialog.FileName),new JsonSerializerOptions{PropertyNameCaseInsensitive=true})
             ??throw new InvalidDataException("Template vacío.");
-        if(!string.Equals(model.Game,"USUM",StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("El template no corresponde a USUM.");
+        if(!string.Equals(model.Game,_service.Family,StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("El template es de otro juego.");
         var table=new LevelCapTable{Entries=model.Entries.Select(e=>
             new LevelCapEntry(e.Label,e.Kind,e.FlagOffset,e.FlagBit,e.Cap)).ToList()};
         if(table.Validate() is {Count:>0} problems)throw new InvalidDataException(problems[0]);
@@ -210,12 +211,12 @@ internal sealed class PlayerLevelCapsView : UserControl
     private void SaveTemplate()
     {
         var dialog=new Microsoft.Win32.SaveFileDialog
-        {Filter="Player Level Caps JSON|*.json",FileName="usum-player-level-caps.json"};
+        {Filter="Player Level Caps JSON|*.json",FileName=_service.Family.ToLowerInvariant()+"-player-level-caps.json"};
         if(dialog.ShowDialog(Window.GetWindow(this))!=true)return;
         var rows=GetTable().Entries;
         var dto=new LevelCapTemplateDto
         {
-            Game="USUM",PresetShift=_preset.SelectedValue is int shift?shift:0,
+            Game=_service.Family,PresetShift=_preset.SelectedValue is int shift?shift:0,
             FinalCap=int.TryParse(_finalCap.Text,out var c)?c:LevelCapTable.ResearchFinalCap,
             Entries=rows.Select(e=>new LevelCapTemplateRowDto(e.Label,e.Kind,
                 e.FlagOffset,e.FlagBit,e.Cap)).ToList()

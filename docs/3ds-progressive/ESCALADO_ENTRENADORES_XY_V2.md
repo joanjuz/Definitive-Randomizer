@@ -2,6 +2,8 @@
 
 Versión 2 de «Escalado según la cronología de la historia» para Pokémon X/Y. Sitúa a cada entrenador en la historia por evidencias (walkthrough, mapas del juego, requisitos de acceso) y no por su nivel original, y calcula el equipo completo dentro de la ventana disponible. Sol/Luna, Ultra Sol/Ultra Luna, Rubí Omega/Zafiro Alfa, Nintendo DS y Espada/Escudo no cambian.
 
+**Versión 3:** la misma, con los diez entrenadores de la Cueva Desenlace en la ventana de Édel, porque la cueva está abierta desde la Ruta 18. Es la de los ajustes nuevos.
+
 ## 1. Diagnóstico de la versión 1
 
 - **Cronología.** `XY.json` se generó con la guía de WikiDex: solo 285 de 747 entrenadores quedaban situados por la guía; el resto se colocaba en la ventana de su **nivel original**. Las zonas a las que se llega más tarde o sin guía (Ruta 12, Bahía Azul, Ruta 13, Ruta 15 y siguientes, arco del Team Flare, Calle Victoria) caían en ventanas equivocadas, y `xy_audit.py` las corregía por zonas. Siete firmas quedaban sin asignar.

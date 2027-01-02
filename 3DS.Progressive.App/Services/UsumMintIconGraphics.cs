@@ -100,16 +100,16 @@ internal static class UsumMintIconGraphics
         if(dataAt+previousEnd!=source.Length)throw new InvalidDataException("Datos adicionales fuera de las entradas gráficas.");
         return new GARC.MemGARC(source).Files;
     }
-    internal static byte[] Append(byte[] original,IReadOnlyList<byte[]> textures)
+    internal static byte[] Append(byte[] original,IReadOnlyList<byte[]> textures,int images=UsumMintIconLayout.OriginalImageCount)
     {
-        var records=ReadArchive(original,UsumMintIconLayout.OriginalImageCount);
+        var records=ReadArchive(original,images);
         if(textures.Count!=21)throw new InvalidDataException("Se requieren exactamente 21 iconos.");
         var outputRecords=records.Concat(textures.Select(Compress)).ToArray();
         string temp=Path.Combine(Path.GetTempPath(),"dgmint-icons-"+Guid.NewGuid().ToString("N"));
         try
         {
             new GARCFile(GARC.PackGARC(outputRecords,GARC.VER_6,4),GARCReference.GARCReference_US.Single(r=>r.Name=="itemicons"),temp).Save();
-            byte[] output=File.ReadAllBytes(temp);var verified=ReadArchive(output,UsumMintIconLayout.InstalledImageCount);
+            byte[] output=File.ReadAllBytes(temp);var verified=ReadArchive(output,images+textures.Count);
             if(!outputRecords.Select((bytes,i)=>bytes.AsSpan().SequenceEqual(verified[i])).All(match=>match))
                 throw new InvalidDataException("No coinciden los registros gráficos tras reconstruir.");
             return output;

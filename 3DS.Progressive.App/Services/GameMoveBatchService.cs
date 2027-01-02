@@ -50,6 +50,7 @@ public sealed partial class GameMoveService
         var config=new System.Text.Json.Nodes.JsonObject{["Action"]=action.ToString(),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
         if(action==BatchAction.Metronome)return new("moves.metronome",config){Potential="exact"};
         config["MoveTypes"]=s.MoveTypes;config["MoveCategories"]=s.MoveCategories;config["TypeCount"]=Types.Count;
+        if(s.MovePower)config["MovePower"]=true;if(s.MoveAccuracy)config["MoveAccuracy"]=true;if(s.MovePp)config["MovePp"]=true;
         return new("moves.randomize",config){Rng=rng??RngContext.Legacy(s.Seed,RngContext.LocalRandom),Potential="exact"};
     }
 

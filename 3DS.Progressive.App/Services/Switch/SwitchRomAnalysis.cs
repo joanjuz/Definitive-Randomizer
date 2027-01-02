@@ -34,7 +34,7 @@ internal sealed class SwitchRomAnalysis:IDisposable
     private static readonly (SwordShieldDataSection Section,string Key,string Title)[] Sections=
     [
         (SwordShieldDataSection.Moves,"moves","Movimientos"),(SwordShieldDataSection.EggMoves,"egg-moves","Movimientos huevo"),(SwordShieldDataSection.Items,"items","Precio de los objetos"),(SwordShieldDataSection.Statics,"statics","Pokémon estáticos"),
-        (SwordShieldDataSection.Gifts,"gifts","Pokémon regalados"),(SwordShieldDataSection.Trades,"trades","Intercambios"),(SwordShieldDataSection.Shops,"shops","Tiendas"),
+        (SwordShieldDataSection.Gifts,"gifts","Pokémon regalados"),(SwordShieldDataSection.Trades,"trades","Intercambios"),(SwordShieldDataSection.Shops,"shops","Tiendas"),(SwordShieldDataSection.Pickup,"pickup","Recogida"),(SwordShieldDataSection.Facilities,"facilities","Instalaciones de combate"),(SwordShieldDataSection.MoveLists,"move-lists","Movimientos de las MT y DT"),(SwordShieldDataSection.Maps,"maps","Mapas"),
     ];
 
     private readonly string _stage=Path.Combine(Path.GetTempPath(),"DefinitiveRandomizer-swsh-analysis-"+Guid.NewGuid().ToString("N"));
@@ -225,8 +225,11 @@ internal sealed class SwitchRomAnalysis:IDisposable
         {
             var (cells,missing)=Pair(Clean.ReadData(section),Mod.ReadData(section),c=>c.Key,c=>new(c.Key,c.Entry,c.Slot,c.Field,c.Value,0),c=>c.Value);Forms(cells,title);Cells[key]=cells;
             var (edits,excluded)=Accepted(cells.Where(c=>c.Old!=c.New).ToArray(),chosen=>Try(p=>p.PreviewData(section,chosen.Select(c=>new SwordShieldDataEdit(c.Key,c.New)).ToArray())));
+            // What the counter of the Pokémon Centers sells by badges is products the clean game does not have.
+            var added=section==SwordShieldDataSection.Shops?SoldByBadges():null;int sold=0;
+            if(added is not null)foreach(var (group,badge) in SwordShieldBadgeShop.Groups.Zip(SwordShieldBadgeShop.Parse(added)))if(badge>=0){sold+=group.Items.Count;missing-=group.Items.Count*(9-badge);}
             if(missing>0)excluded.Add(missing+" valores que el juego limpio no tiene, como Pokémon añadidos a un equipo.");
-            return (edits.Length,edits.Length==0?[]:[Data(section,edits)],excluded);
+            return (edits.Length+sold,[..edits.Length==0?(SwitchRecipeAction[])[]:[Data(section,edits)],..added is null?(SwitchRecipeAction[])[]:[BadgeShop(added)]],excluded);
         });
         foreach(bool items in new[]{false,true})Part(items?"field-items":"encounters",items?"Objetos del suelo":"Pokémon salvajes",()=>
         {
@@ -267,6 +270,8 @@ internal sealed class SwitchRomAnalysis:IDisposable
     internal static SwitchRecipeAction Personal(IEnumerable<SwitchCell> edits)=>new("personal.manual",JsonSerializer.SerializeToElement(edits.Select(c=>new SwitchPersonalEdit(c.Entry,c.Field,c.New)).ToArray()));
     internal static SwitchRecipeAction Data(SwordShieldDataSection section,IEnumerable<SwitchCell> edits)=>
         new("data.manual",JsonSerializer.SerializeToElement(new SwitchDataReplay(section,null,edits.Select(c=>new SwordShieldDataEdit(c.Key,c.New)).ToArray(),null)));
+    internal static SwitchRecipeAction BadgeShop(string badges)=>new("data.random",JsonSerializer.SerializeToElement(new SwitchDataReplay(SwordShieldDataSection.Shops,new(0){BadgeShop=badges},null,null)));
+    internal string? SoldByBadges()=>Clean.SoldByBadges() is null?Mod.SoldByBadges():null;
     internal static SwitchRecipeAction World(bool items,IEnumerable<SwitchCell> edits)=>new("world.manual",JsonSerializer.SerializeToElement(SwitchWorldReplay.Pack(items,
         edits.Select(c=>{var p=c.Key.Split('|');return new SwitchWorldEdit(p[0],p[1],p[2],c.New);}))));
     internal static SwordShieldDataSection SectionOf(string key)=>Sections.First(s=>s.Key==key).Section;

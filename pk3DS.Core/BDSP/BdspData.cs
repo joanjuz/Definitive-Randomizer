@@ -52,12 +52,16 @@ public sealed partial class BdspData
         }
         if (TradesTakeAny)
             changes.AddRange(BdspTrades.Changes(Project.Game));
+        if (HasReminderLevels)
+            changes.AddRange(BdspReminderLevels.Changes(Project.Game));
         if (ItemsReturn)
             changes.AddRange(BdspHeldItems.Changes(Project.Game));
         changes.AddRange(BdspOwnCode.Changes(Project.Game, Extras with { Doubles = HasDoubles, SeveralTeams = HasSeveralTeams, KeyItems = HasKeyItems, SeveralCandies = Extras.EndlessCandy, Counters = Extras.SinglePurchase ? BdspSinglePurchase.Counters(_t) : null }));
         return BdspCodePatch.Write(changes);
     }
     /// <summary>What the patch is for: the pair that flees around the region, and the picture of each starter.</summary>
+    /// <summary>Whether a list has moves that only the reminder offers.</summary>
+    public bool HasReminderLevels => Learnsets().Values.Any(l => l.Any(m => Randomizers.ReminderLevels.IsMarked(m.Level)));
     public bool RoamersChange => !_t.Roamers.SequenceEqual(BdspRoamers.Original);
     public bool StarterPictures => BdspStarterView.Written && StartersChange;
     public bool StartersChange => !Starters().SequenceEqual(BdspStarterView.Original);
@@ -70,6 +74,9 @@ public sealed partial class BdspData
     private bool HasKeyItems => new[] { BdspOwnCode.Cure, BdspOwnCode.Jar, BdspOwnCode.Spray }.Any(i => _t.Peek(P, "ItemTable")["Item"][i]["fld_pocket"].Int == BdspOwnCode.KeyPocket);
     /// <summary>The repellent, the caps, the shiny rolls and the menu of the team.</summary>
     public BdspExtras Extras => _t.Extras;
+    /// <summary>The type chart of the battles as it is now.</summary>
+    public NdsTypeChart TypeChart => NdsTypeChart.FromValues(_t.TypeChart ?? BdspTypeChart.Original);
+    public string? TypeChartProblem => Project.HasMetadata ? null : "la extracción no tiene RomFS/Data/Managed/Metadata/global-metadata.dat";
     /// <summary>Tables of a file that are not the same in both states.</summary>
     public IReadOnlyList<string> Different(BdspData other, string file) => _t.Different(other._t, file);
 
@@ -86,6 +93,15 @@ public sealed partial class BdspData
         var tables = _t.Fork();
         edit(tables);
         return new(Project, tables, _lists, Original);
+    }
+
+    /// <summary>The texts of a language, and lines of them changed by hand (<see cref="BdspTexts"/>).</summary>
+    public IReadOnlyList<GameTextBankFile> TextFiles(string language) => BdspTexts.Files(_t, language);
+    public (BdspData Next, IReadOnlyList<Gen5Change> Changes) WriteText(string file, IReadOnlyDictionary<int, string> lines)
+    {
+        IReadOnlyList<Gen5Change> changes = [];
+        var next = With(t => changes = BdspTexts.Write(t, file, lines));
+        return (next, changes);
     }
 
     /// <summary>The changed files of the game, ready to be written as a mod.</summary>
@@ -107,7 +123,7 @@ public sealed partial class BdspData
 
     internal bool Usable(int move) => _lists.Usable.Contains(move);
     /// <summary>Items the game itself lays on the ground, hides or sells, and the ones a Pokémon can hold in it: they all work.</summary>
-    internal bool Works(int item) => item is not (BdspOwnCode.Jar or BdspOwnCode.Spray or BdspOwnCode.Cure) && (_lists.Given.Contains(item) || NdsTrainerTools.HeldItemIds.Contains(item));
+    public bool Works(int item) => item is not (BdspOwnCode.Jar or BdspOwnCode.Spray or BdspOwnCode.Cure) && (_lists.Given.Contains(item) || NdsTrainerTools.HeldItemIds.Contains(item));
     /// <summary>The place of each item of the field, in the order of the editor; empty when no map has it.</summary>
     internal static IReadOnlyList<string> FieldItemPlaces(BdspTables t, Func<int, string> zone)
     {
@@ -141,8 +157,11 @@ public sealed partial class BdspData
         return [.. Enumerable.Range(0, a.Length / 2).Select(i => new NdsLearnsetMove(a[i * 2 + 1], a[i * 2]))];
     }
     public IReadOnlyDictionary<int, IReadOnlyList<NdsLearnsetMove>> Learnsets() => Enumerable.Range(1, LastSpecies).ToDictionary(s => s, Learnset);
-    /// <summary>Most level-up moves of a species in the original game.</summary>
-    public int LearnsetLimit => Enumerable.Range(1, LastSpecies).Max(s => Original.Learnset(s).Count);
+    /// <summary>
+    /// Most level-up moves of a species. The original ones have up to 31, but the program has no fixed buffer: the reminder collects them in a list
+    /// that grows (CoreParam.CollectRemindableWaza) and counts them in a byte.
+    /// </summary>
+    public int LearnsetLimit => 100;
 
     /// <summary>The last four different moves learned up to a level.</summary>
     internal int[] MovesAt(int species, int level)
@@ -168,8 +187,8 @@ public sealed partial class BdspData
                 if (species is < 1 or > LastSpecies)
                     throw new ArgumentException("Especie desconocida: " + species);
                 if (moves.Count > limit)
-                    throw new ArgumentException($"Este juego admite como máximo {limit} movimientos por nivel por especie (la lista más larga del juego original).");
-                if (moves.Any(m => m.Level is < 0 or > 100 || !Usable(m.Move)))
+                    throw new ArgumentException($"Este juego admite como máximo {limit} movimientos por nivel por especie.");
+                if (moves.Any(m => m.Level != 0 && !Randomizers.ReminderLevels.IsValid(m.Level, false) || !Usable(m.Move)))
                     throw new ArgumentException($"{SpeciesNames[species]}: cada movimiento debe existir en el juego y tener un nivel de 0 (al evolucionar) a 100.");
                 var before = Learnset(species);
                 // One species of the original keeps a move out of order: its list can be written back as it is.

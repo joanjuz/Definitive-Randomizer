@@ -11,12 +11,12 @@ using pk3DS.Core.Maps.Gen6;
 namespace pk3DS.Core.Maps.Gen7;
 
 /// <summary>
-/// Read-only Gen7 adapter (Ultra Sun / Ultra Moon first). The field data is
+/// Gen7 adapter (the four games share every format). The field data is
 /// grouped by world: eleven files per world in the encounter GARC. Slot 1 is
 /// a "BG" pack whose part 0 holds the world textures; slot 2 ("TR") is the
 /// block matrix: u32 width, u32 height, u32 block size (4200), two u32, then
 /// 12-byte records whose first u16 is a block id. Block models live in the
-/// map GARC (a/0/8/6 in USUM) at that id, in world coordinates; block (c, r)
+/// map GARC (a/0/8/6) at that id, in world coordinates; block (c, r)
 /// spans [c·size, (c+1)·size) on X and Z. Static objects (slot 4, "AS") are placed
 /// with the ED part 4 records; events come from the other ED parts (Gen7Events).
 /// </summary>
@@ -574,7 +574,7 @@ public sealed partial class Gen7MapBackend : IMapEditorBackend, IMapResourceProv
 
     public static Gen7MapBackend FromConfig(GameConfig config)
     {
-        if (!config.USUM) throw new NotSupportedException("El adaptador de mapas Gen7 solo admite por ahora Ultra Sol / Ultra Luna.");
+        if (config.Generation != 7) throw new NotSupportedException("El adaptador de mapas Gen7 solo admite Sol, Luna, Ultra Sol y Ultra Luna.");
         var worlds = config.GetlzGARCData("encdata");
         var chunks = new GARC.LazyGARC(System.IO.File.ReadAllBytes(System.IO.Path.Combine(config.RomFS, "a/0/8/6")));
         // The list of areas reads one file of every world.
@@ -585,7 +585,7 @@ public sealed partial class Gen7MapBackend : IMapEditorBackend, IMapResourceProv
         var table = ReadZoneTable(config);
         var names = new Dictionary<int, string>();
         foreach (var z in table.Values.Where(z => z.Listed).OrderBy(z => z.Zone)) names.TryAdd(z.Area, z.Name);
-        return new Gen7MapBackend("Pokémon Ultra Sol / Ultra Luna", worlds.FileCount, W, chunks.FileCount, C, names, table);
+        return new Gen7MapBackend(config.USUM ? "Pokémon Ultra Sol / Ultra Luna" : "Pokémon Sol / Luna", worlds.FileCount, W, chunks.FileCount, C, names, table) { CharacterLimit = config.USUM ? Gen7Nurse.Ultra : Gen7Nurse.SunMoon };
     }
 
     /// <summary>

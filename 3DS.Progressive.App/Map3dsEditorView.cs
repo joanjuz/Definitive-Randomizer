@@ -108,11 +108,11 @@ internal sealed partial class Map3dsEditorView : UserControl
     {
         var config = session.GameConfiguration;
         if (config.XY || config.ORAS) return Gen6MoveReminderProfile.CreateBackend(config);
-        if (config.USUM) return pk3DS.Core.Maps.Gen7.Gen7MapBackend.FromConfig(config);
-        throw new NotSupportedException("El editor de mapas 3DS todavía no admite este juego. Sol/Luna está en desarrollo.");
+        if (config.Generation == 7) return pk3DS.Core.Maps.Gen7.Gen7MapBackend.FromConfig(config);
+        throw new NotSupportedException("El editor de mapas 3DS no admite este juego.");
     }
 
-    internal static bool Supports(GameProjectSession session) => session.GameConfiguration.XY || session.GameConfiguration.ORAS || session.GameConfiguration.USUM;
+    internal static bool Supports(GameProjectSession session) => session.GameConfiguration.XY || session.GameConfiguration.ORAS || session.Generation == 7;
 
     internal Map3dsEditorView(GameProjectSession session) : this(CreateBackend(session), Map3dsMover.For(session)) { }
 
@@ -277,7 +277,7 @@ internal sealed partial class Map3dsEditorView : UserControl
         bool graphics = On("Graphics");
         bool diagnostic = On("Diagnostic");
         _canvas.SetLayers(new Map3dsLayers(On("Cells"), On("Blocks"), On("Npcs"), On("Props"), On("Warps"), On("Triggers"), graphics, diagnostic));
-        _legend.Text = (graphics ? Map3dsCanvas.GraphicNotice : Map3dsCanvas.SchematicNotice) + (diagnostic ? " " + Map3dsCanvas.DiagnosticNotice : "");
+        _legend.Text = (graphics ? Map3dsCanvas.GraphicNotice : _backend.Resources.Legend ?? Map3dsCanvas.SchematicNotice) + (diagnostic ? " " + Map3dsCanvas.DiagnosticNotice : "");
     }
 
     internal void ShowZone(int zone)
@@ -769,7 +769,7 @@ internal sealed partial class Map3dsEditorView : UserControl
         _details.Children.Add(buttons);
         _catchResult = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Res("TextSoft"), Margin = new Thickness(0, 6, 0, 0) };
         _details.Children.Add(_catchResult);
-        _details.Children.Add(new TextBlock { Text = "Solo cambian los permisos de las casillas (y la tabla si no existía; en X/Y, también su hierba normal si falta o está deshabilitada): la hierba nueva no se ve en el juego. " + GameplayNotice,
+        _details.Children.Add(new TextBlock { Text = zones.CatchNote ?? "Solo cambian los permisos de las casillas (y la tabla si no existía; en X/Y, también su hierba normal si falta o está deshabilitada): la hierba nueva no se ve en el juego. " + GameplayNotice,
             TextWrapping = TextWrapping.Wrap, Foreground = Res("TextSoft"), FontSize = 11, Margin = new Thickness(0, 6, 0, 0) });
         _canvas.PickingCell = true;
         CatchSelectionChanged();

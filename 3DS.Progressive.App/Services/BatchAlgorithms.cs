@@ -90,5 +90,9 @@ internal static class BatchAlgorithms
         if (id is 165 or 174) return; // Protect real Struggle / Curse IDs, not selector offsets.
         if (s.MoveCategories && move.Category > 0) move.Category = random.Next(1, 3);
         if (s.MoveTypes) move.Type = random.Next(0, typeCount);
+        // The same ranges as DS: moves without a fixed power, or that never miss, stay.
+        if (s.MovePower && move.Power > 1) move.Power = (byte)(20 + 5 * random.Next(27));
+        if (s.MoveAccuracy && move.Accuracy is > 0 and <= 100) move.Accuracy = (byte)(50 + 5 * random.Next(11));
+        if (s.MovePp) move.PP = (byte)(5 * (1 + random.Next(8)));
     }
 }

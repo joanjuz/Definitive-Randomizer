@@ -10,7 +10,7 @@ internal sealed class UsumMintPoolControl : StackPanel
 {
     internal UsumMintPoolControl(GameProjectSession project,Action? changed=null,bool showStatus=true)
     {
-        if(!project.GameConfiguration.USUM){Visibility=Visibility.Collapsed;return;}
+        if(project.Generation!=7){Visibility=Visibility.Collapsed;return;}
         Margin=new Thickness(0,4,0,10);
         var toggle=new CheckBox{Content=new TextBlock{Text=UsumMintItemPolicy.Label,TextWrapping=TextWrapping.Wrap},IsChecked=project.MintItems.Include,IsEnabled=false};
         System.Windows.Automation.AutomationProperties.SetName(toggle,UsumMintItemPolicy.Label);

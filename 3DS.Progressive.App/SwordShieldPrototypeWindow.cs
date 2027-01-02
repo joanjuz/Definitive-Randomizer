@@ -168,7 +168,7 @@ internal sealed partial class SwordShieldPrototypeWindow : Window
     { if (_busy || !ConfirmDiscard()) return; _formDirty=false;_project?.Reset(); _preview = null; RefreshEntries(); RefreshValue(); }
     private void RefreshJournal()
     {
-        int count=_project is null?0:_project.History.Count+_project.DataHistory.Sum(h=>h.Changes.Count)+_project.GameplayHistory.Sum(h=>h.Changes.Count)+_project.PokeFeurHistory.Sum(h=>h.Changes.Count);
+        int count=_project is null?0:_project.History.Count+_project.DataHistory.Sum(h=>h.Changes.Count)+_project.TextHistory.Sum(h=>h.Changes.Count)+_project.TutorHistory.Sum(h=>h.Changes.Count)+_project.GameplayHistory.Sum(h=>h.Changes.Count)+_project.PokeFeurHistory.Sum(h=>h.Changes.Count);
         _changes.Text=$"{count} cambios registrados. Usa Ver historial completo para consultar o exportar el detalle.";
         if(_project is not null)_changes.Text+="\n"+string.Join("\n",_project.Randomizations.TakeLast(3).Select(h=>$"Semilla {h.Options.Seed} · {h.ChangedValues} valores"));
         if(_preview?.RandomOptions is {} random)_changes.Text+=$"\nRandomización: semilla {random.Seed} · {_preview.EligibleEntries} entradas elegibles · {_preview.ProtectedSpecies.Count} especies protegidas.";

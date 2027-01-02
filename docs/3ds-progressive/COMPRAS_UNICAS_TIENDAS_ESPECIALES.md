@@ -1,5 +1,7 @@
 # Una unidad por objeto en tiendas especiales (USUM)
 
+También en Sol y Luna, con el mismo registro. En X/Y y OR/AS es una mecánica aparte: [MECANICAS_POR_JUEGO.md](MECANICAS_POR_JUEGO.md).
+
 ## Uso
 
 En Tiendas y BP, pulsar **Solo un objeto en tiendas especiales**, revisar la vista previa y aplicar. Es acumulable con los otros botones. También está disponible en el randomizado guiado de USUM.

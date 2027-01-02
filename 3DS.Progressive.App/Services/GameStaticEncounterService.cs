@@ -66,6 +66,11 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
             Field("LegendToLegend","Reemplazar legendarios por legendarios",0,0,1),
             Field("NoLegendGifts","Bloquear legendarios en regalos e intercambios",1,0,1)
         ]),
+        new("Tipos y fuerza de los iniciales",[
+            Field("StarterTypes","Tipos de los iniciales",0,0,3,[new(0,"Cualquiera"),new(1,"Planta, Fuego y Agua"),new(2,"Tres tipos distintos"),new(3,"Los tres del mismo tipo")]),
+            Field("StarterSingleType","Solo especies de un tipo",0,0,1),
+            Field("StarterMinBst","BST mínimo (0 = sin límite)",0,0,800),Field("StarterMaxBst","BST máximo (0 = sin límite)",0,0,800)
+        ],false),
         new("Alcance de randomización",[
             Field("Gifts","Incluir regalos e iniciales",1,0,1),
             Field("Static","Incluir encuentros estáticos y Totems",1,0,1),
@@ -169,6 +174,14 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
     private static readonly byte[] TradePatchedWrapper=[
         0x00,0x00,0x51,0xE3,0x1E,0xFF,0x2F,0x01,0xE5,0x92,0xF4,0xEA
     ];
+    /// <summary>Where the party and box selector asks for the requested species, and the wrapper that skips it when there is none.</summary>
+    private sealed record TradePatch(int HookOffset,int WrapperOffset,byte[] Clean,byte[] Hook,byte[] Wrapper);
+    // The same call in Sun and Moon (one build of the code each, both with these bytes); the wrapper goes in the empty end of the code segment,
+    // away from its start, where the level caps look for room.
+    private static readonly TradePatch SunMoonTrade=new(0x279C68,0x495E20,[0x9D,0x78,0xFD,0xEB],[0x6C,0x70,0x08,0xEB],
+        [0x00,0x00,0x51,0xE3,0x1E,0xFF,0x2F,0x01,0x2D,0x08,0xF5,0xEA]);
+    private TradePatch Trade=>!Config.USUM?SunMoonTrade:Config.Limits.Expanded?new(TradeHookOffset,ExpandedTradeOffset,TradeCleanHook,ExpandedTradeHook,ExpandedTradeWrapper)
+        :new(TradeHookOffset,TradeWrapperOffset,TradeCleanHook,TradePatchedHook,TradePatchedWrapper);
     private string TradeCodePath()
     {
         string dir=Config.ExeFS;
@@ -176,7 +189,7 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
         string[] candidates=[Path.Combine(dir,".code.bin"),Path.Combine(dir,"code.bin")];
         return candidates.FirstOrDefault(File.Exists)
             ??Directory.EnumerateFiles(dir,"*code*.bin").FirstOrDefault()
-            ??throw new FileNotFoundException("Se requiere el code.bin descomprimido de USUM.");
+            ??throw new FileNotFoundException("Se requiere el code.bin descomprimido del juego.");
     }
     private static bool HasBytes(byte[] bytes,int offset,byte[] expected)=>
         offset>=0&&offset+expected.Length<=bytes.Length
@@ -185,11 +198,10 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
     internal bool OpensTrades {private get;init;}
     private bool HasTradePatch()
     {
-        if(!Config.USUM)return false;
-        var data=File.ReadAllBytes(TradeCodePath());
-        return HasBytes(data,TradeHookOffset,TradePatchedHook)
-            &&HasBytes(data,TradeWrapperOffset,TradePatchedWrapper)
-            ||Config.Limits.Expanded&&HasBytes(data,TradeHookOffset,ExpandedTradeHook)&&HasBytes(data,ExpandedTradeOffset,ExpandedTradeWrapper);
+        var data=File.ReadAllBytes(TradeCodePath());var trade=Trade;
+        return HasBytes(data,trade.HookOffset,trade.Hook)&&HasBytes(data,trade.WrapperOffset,trade.Wrapper)
+            // A mod installed over a project that already had the patch of the original game.
+            ||Config.USUM&&HasBytes(data,TradeHookOffset,TradePatchedHook)&&HasBytes(data,TradeWrapperOffset,TradePatchedWrapper);
     }
     // With the USUM Expansion the wrapper goes before the code of the mod, which uses 0x4B9C00.
     private const int ExpandedTradeOffset=pk3DS.Core.Modding.UsumExpansionCode.Trade-pk3DS.Core.Modding.UsumExpansionCode.CodeBase;
@@ -197,23 +209,21 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
     private static readonly byte[] ExpandedTradeWrapper=pk3DS.Core.Modding.UsumExpansionCode.Relocate(TradePatchedWrapper,0x5B9C00,pk3DS.Core.Modding.UsumExpansionCode.Trade,12);
     public EditorProposal PreviewTradeAcceptAny()
     {
-        if(!Config.USUM)throw new NotSupportedException("Accept Any Pokémon solo admite Ultra Sun/Ultra Moon.");
-        bool expanded=Config.Limits.Expanded;int wrapperOffset=expanded?ExpandedTradeOffset:TradeWrapperOffset;
-        byte[] hook=expanded?ExpandedTradeHook:TradePatchedHook,wrapper=expanded?ExpandedTradeWrapper:TradePatchedWrapper;
+        bool expanded=Config.Limits.Expanded;var (hookOffset,wrapperOffset,clean,hook,wrapper)=Trade;string games=Config.USUM?"USUM":"SM";
         string codePath=TradeCodePath();
         byte[] source=File.ReadAllBytes(codePath);
-        if(source.Length<TradeWrapperOffset+TradePatchedWrapper.Length)
+        if(source.Length<(expanded?TradeWrapperOffset:wrapperOffset)+wrapper.Length)
             throw new InvalidDataException("code.bin incompleto para el parche de intercambios.");
         if(expanded&&pk3DS.Core.Modding.UsumExpansionCode.Problem(source,(pk3DS.Core.Modding.UsumExpansionCode.Trade,wrapper)) is {} problem)
             throw new InvalidDataException(problem+" Ningún byte fue escrito.");
-        bool cleanHook=HasBytes(source,TradeHookOffset,TradeCleanHook);
-        bool patchedHook=HasBytes(source,TradeHookOffset,hook);
+        bool cleanHook=HasBytes(source,hookOffset,clean);
+        bool patchedHook=HasBytes(source,hookOffset,hook);
         bool cleanWrapper=HasBytes(source,wrapperOffset,new byte[12]);
         bool patchedWrapper=HasBytes(source,wrapperOffset,wrapper);
         if((!cleanHook&&!patchedHook)||(!cleanWrapper&&!patchedWrapper))
-            throw new InvalidDataException("Firma del hook USUM incompatible o zona code-cave ya utilizada. Ningún byte fue escrito.");
+            throw new InvalidDataException("El code.bin no es el esperado o el hueco del parche ya está ocupado. Ningún byte fue escrito.");
         byte[] patched=(byte[])source.Clone();
-        hook.CopyTo(patched,TradeHookOffset);
+        hook.CopyTo(patched,hookOffset);
         wrapper.CopyTo(patched,wrapperOffset);
         var data=Records();var changes=new List<BatchChange>();
         foreach(var pair in _slots.Where(k=>k.Value.File==4))
@@ -231,8 +241,8 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
             [..Build(data),new FileChange(codePath,source,patched)],changes,
             new Dictionary<string,string>
             {
-                ["Scope"]="Todos los intercambios USUM",
-                ["Patch"]="TradeHook 2843F4 / Wrapper "+wrapperOffset.ToString("X"),
+                ["Scope"]="Todos los intercambios "+games,
+                ["Patch"]="TradeHook "+hookOffset.ToString("X")+" / Wrapper "+wrapperOffset.ToString("X"),
                 ["Integrity"]="Hook original y code-cave comprobados; escritura atómica de los dos archivos"
             }){Capture=new("trades.accept-any",new System.Text.Json.Nodes.JsonObject{["Scope"]="All"}){Potential="exact"}};
     }
@@ -399,7 +409,7 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
             var trade=new EncounterTrade7(bytes);
             trade.Species=v["Species"];trade.Form=v["Form"];trade.Level=v["Level"];
             if(v["Request"]==0&&trade.TradeRequestSpecies!=0&&!OpensTrades&&!HasTradePatch())
-                throw new NotSupportedException("Para aceptar cualquier Pokémon, aplica primero el parche del selector de intercambios USUM.");
+                throw new NotSupportedException("Para aceptar cualquier Pokémon, aplica primero «Intercambios · Aceptar cualquier Pokémon».");
             trade.TradeRequestSpecies=v["Request"];
             if(v["Item"]!=trade.HeldItem)trade.HeldItem=v["Item"];
             trade.Ability=v["Ability"];trade.Nature=v["Nature"];trade.Gender=v["Gender"];
@@ -410,6 +420,10 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
     }
     private int PickFilteredSpecies(int original,int level,bool giftOrTrade,
         IReadOnlyDictionary<string,int> options,Random random)
+    {
+        int[] pool=FilteredPool(original,giftOrTrade,options);return pool[random.Next(pool.Length)];
+    }
+    private int[] FilteredPool(int original,bool giftOrTrade,IReadOnlyDictionary<string,int> options)
     {
         var filter=new SpeciesRandomizer(Config)
         {
@@ -433,7 +447,7 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
             pool=pool.Where(id=>Math.Abs(Config.Personal[id].BST-bst)*100<=bst*tolerance).ToArray();
         }
         if(pool.Length==0)throw new InvalidDataException("Static Encounters: el filtro de generación, BST o legendarios no deja reemplazos válidos.");
-        return pool[random.Next(pool.Length)];
+        return pool;
     }
     // Match the original species-based Force Totem rule, rather than the
     // separate USUM table of encounters used by individual Totem profiles.
@@ -496,6 +510,10 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
         var config=new System.Text.Json.Nodes.JsonObject{["Options"]=HistoryCapture.Options(options),["Scope"]=HistoryCapture.Scope(ids,Entries.Count)};
         return SessionInputs.Prepare(Config,rng,"personal","move","levelup").Credit(HistoryCapture.Seeded("statics.randomize",config,rng,HistoryCapture.Code(Config)));
     }
+    private Random? _draw;
+    private StarterRules.Picker? _starters;
+    internal static StarterRules StarterRulesOf(IReadOnlyDictionary<string,int> o)=>
+        new(o.GetValueOrDefault("StarterTypes"),o.GetValueOrDefault("StarterSingleType")==1,o.GetValueOrDefault("StarterMinBst"),o.GetValueOrDefault("StarterMaxBst"));
     protected override Dictionary<string,int> Randomize(int id,IReadOnlyDictionary<string,int> options,
         Dictionary<string,byte[][]> records,Random random)
     {
@@ -515,7 +533,14 @@ public sealed partial class GameStaticEncounterService : ArchiveProjectEditor, I
                 (Legal.Legendary_USUM.Contains(original)||ExpandedSpecies.Legendaries(Config).Contains(original)||ExpandedSpecies.Mythicals(Config).Contains(original));
             int[] special=(basic?ExpandedSpecies.BasicStarters(Config):forceTotem&&!legendOverride?FinalPool(false,options):[])
                 .Where(s=>s>0&&s<=Config.MaxSpeciesID&&s<Config.Personal.Table.Length).ToArray();
-            values["Species"]=basic||forceTotem&&!legendOverride
+            var rules=StarterRulesOf(options);
+            if(slot.File==0&&slot.Index<3&&rules.Active)
+            {
+                // One generator serves the whole operation: another one is another operation.
+                if(!ReferenceEquals(random,_draw)||_starters is null)(_draw,_starters)=(random,new(rules,s=>Config.Personal[s].Types,s=>Config.Personal[s].BST));
+                values["Species"]=_starters.Pick(0,slot.Index,basic?special:FilteredPool(original,true,options),random.Next);
+            }
+            else values["Species"]=basic||forceTotem&&!legendOverride
                 ?special.Length>0?special[random.Next(special.Length)]:throw new InvalidDataException("No hay especies compatibles en el perfil de iniciales/Totem.")
                 :PickFilteredSpecies(original,values["Level"],slot.File!=1,options,random);
             values["Form"]=PickForm(values["Species"],options.GetValueOrDefault("AllowMega")==1,random);

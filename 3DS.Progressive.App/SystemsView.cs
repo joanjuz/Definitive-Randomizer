@@ -109,28 +109,37 @@ internal sealed class SystemsView : UserControl
     internal void OpenRelearnerForChecks()=>_navigate("UsumRelearner");
     private void BuildMechanics(Panel stack)
     {
-        if(_project.GameConfiguration.XY)
+        if(_project.Generation==6)
         {
-            var mints=Card("Mentas Gen6 · Pokémon X/Y","Instala las 21 mentas de naturaleza y sus iconos corregidos, también sobre datos randomizados.","Vista previa, comprobación del código nativo, integridad CRO/CRR e historial reversible.");
+            var mints=Card("Mentas Gen6","Instala las 21 mentas de naturaleza y sus iconos corregidos, también sobre datos randomizados.","Vista previa, comprobación del código nativo, integridad CRO/CRR e historial reversible.");
             AddButton((StackPanel)mints.Child,"Abrir Mentas Gen6",()=>_navigate("Gen6NatureMints"));stack.Children.Add(mints);
         }
-        if(_project.GameConfiguration.USUM){
-            var mints=Card("Mentas Gen7 — Ultra Sol / Ultra Luna","Instala 21 mentas consumibles y consulta el estado del parche. Cambian la naturaleza real del Pokémon.","Se comprueban huellas de US/UM y recursos; instalación transaccional y deshacer. Después puedes añadirlas manualmente desde Tiendas y BP.");
+        if(_project.Generation==7){
+            var mints=Card("Mentas Gen7","Instala 21 mentas consumibles y consulta el estado del parche. Cambian la naturaleza real del Pokémon.","Se comprueban el juego y sus recursos; instalación transaccional y deshacer. Después puedes añadirlas manualmente desde Tiendas y BP.");
             AddButton((StackPanel)mints.Child,"Abrir Mentas Gen7",()=>_navigate("UsumNatureMints"));stack.Children.Add(mints);
+        }
+        if(BadgeShopView.Supports(_project))
+        {
+            var shop=Card("Tienda por medallas",BadgeShopView.Description(_project),"Añade productos a los inventarios de cada etapa sin quitar ninguno. Queda en el historial como template de tiendas; no cambia tiendas especiales ni BP.");
+            AddButton((StackPanel)shop.Child,"Abrir tienda por medallas",()=>_navigate("BadgeShop"));stack.Children.Add(shop);
         }
         if(_project.GameConfiguration.ORAS)
         {
             var tutors=Card("Tutores BP · ORAS","Qué movimientos enseñan los tutores de ORAS y cuántos BP cuestan, a mano o randomizados.","Edita y randomiza los 60 movimientos de tutor y sus precios. Sincroniza las listas de compatibilidad y la tabla de tienda.");
             AddButton((StackPanel)tutors.Child,"Abrir tutores ORAS",()=>_navigate("Tutor6"));stack.Children.Add(tutors);
         }
+        foreach(var page in CodeTweaksView.For(_project))
+            {
+                var card=Card(page.Title,page.Description,"Se activa y se quita en su página. Solo escribe donde encuentra el código original del juego; queda en el historial y en los perfiles. Después hay que reconstruir la ROM.","Parche de código");
+                AddButton((StackPanel)card.Child,"Abrir "+page.Title,()=>_navigate(page.Section));stack.Children.Add(card);
+            }
         if(ProjectFeatureAvailability.Supports(_project,"RareCandyMultiUse"))
         {
             // Read-only state; install and removal stay in the editor with preview and history.
             var (candyState,candyText)=GameRareCandyMultiUseService.InspectProject(_project);
-            bool candyUsum=_project.GameConfiguration.USUM;
-            var candy=Card(candyUsum?"Caramelos Raros personalizados · Ultra Sol / Ultra Luna":"Caramelos Raros personalizados · Rubí Omega",
+            var candy=Card("Caramelos Raros personalizados · "+GameRareCandyMultiUseService.Games(_project),
                 "Al usar un Caramelo Raro desde la Bolsa, el juego pregunta cuántos quieres usar y los aplica seguidos.",
-                (candyUsum?GameRareCandyMultiUseService.HowItWorksUsum:GameRareCandyMultiUseService.HowItWorks)+" Instalar o retirar se hace en el editor, con vista previa e historial; después hay que reconstruir la ROM.","Parche de código");
+                GameRareCandyMultiUseService.How(_project)+" Instalar o retirar se hace en el editor, con vista previa e historial; después hay que reconstruir la ROM.","Parche de código");
             candy.Name="RareCandyMultiUseCard";
             var candyBox=(StackPanel)candy.Child;
             var candyStatus=new TextBlock{Text=candyText,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,8)};
@@ -141,18 +150,21 @@ internal sealed class SystemsView : UserControl
             stack.Children.Add(candy);
         }
 
-        var cap=Card("Player Level Caps · USUM",
+        var cap=Card("Player Level Caps · "+(_project.GameConfiguration.SM?"Sol y Luna":"USUM"),
             "Pone un nivel máximo a tu equipo que sube a medida que avanzas en la historia.",
-            "21 checkpoints de historia con flags y Event Work. Presets, edición de condiciones, Sync Trainer Caps y parche conjunto Battle.cro + code.bin con preview e historial.","Parche de código");
+            (_project.GameConfiguration.SM?"19":"21")+" checkpoints de historia con flags y Event Work. Presets, edición de condiciones, Sync Trainer Caps y parche conjunto Battle.cro + code.bin con preview e historial.","Parche de código");
         var box=(StackPanel)cap.Child;
         var open=AddButton(box,"Abrir Player Level Caps",()=>_navigate("PlayerCaps"));
-        open.IsEnabled=_project.GameConfiguration.USUM;
-        if(!_project.GameConfiguration.USUM)open.ToolTip="Solo validado para Ultra Sun y Ultra Moon.";
+        open.IsEnabled=ProjectFeatureAvailability.Supports(_project,"PlayerCaps");
         if(ProjectFeatureAvailability.Supports(_project,"PlayerCaps"))stack.Children.Add(cap);
         if(ProjectFeatureAvailability.Supports(_project,"PlayerCapsXY"))
         {
-            var xyCaps=Card("Player Level Caps · X/Y","Límite de nivel de tu equipo según las medallas, sincronizable con Trainer Level Caps.","X e Y originales o randomizados; convive con mentas, Persistent Items y recordador. Disponible en Global Template y Batch.","code.bin + DllBattle.cro");
-            AddButton((StackPanel)xyCaps.Child,"Abrir Player Level Caps X/Y",()=>_navigate("PlayerCapsXY"));stack.Children.Add(xyCaps);
+            bool oras=_project.GameConfiguration.ORAS;string games=oras?"Rubí Omega y Zafiro Alfa originales o randomizados; convive con Persistent Items y Caramelos Raros personalizados.":"X e Y originales o randomizados; convive con mentas, Persistent Items y recordador. Disponible en Global Template y Batch.";
+            var xyCaps=Card("Player Level Caps","Límite de nivel de tu equipo según las medallas, sincronizable con Trainer Level Caps.",games,"code.bin + DllBattle.cro");
+            AddButton((StackPanel)xyCaps.Child,"Abrir Player Level Caps",()=>_navigate("PlayerCapsXY"));stack.Children.Add(xyCaps);
+        }
+        if(ProjectFeatureAvailability.Supports(_project,"TrainerClassesXY"))
+        {
             var classes=Card("Clases de entrenador · X/Y","Recupera las clases originales sin volver a randomizar los equipos.","Solo cambia la clase; con vista previa e historial.","trdata");
             AddButton((StackPanel)classes.Child,"Restaurar clases de entrenador",()=>_navigate("TrainerClassesXY"));stack.Children.Add(classes);
         }
@@ -185,11 +197,11 @@ internal sealed class SystemsView : UserControl
             openSync.IsEnabled=syncState!=GameMegaAbilitySyncService.CardState.Unavailable;
             stack.Children.Add(sync);
         }
-        var patches=Card("USUM Relearner · Cafeterías y aprendizaje",
-            "Permite recordar movimientos desde las cafeterías Pokémon de Ultra Sol y Ultra Luna.",
-            "Modifica code.bin y los textos de la historia de Ultra Sol y Ultra Luna. Se prepara en una copia, con vista previa, comprobación de compatibilidad e historial.","Parche de código");
-        AddButton((StackPanel)patches.Child,"Abrir USUM Relearner",()=>
-            _navigate("UsumRelearner")).IsEnabled=_project.GameConfiguration.USUM;
+        var patches=Card("Recordador de movimientos en las cafeterías",
+            "Permite recordar movimientos desde las cafeterías de los Centros Pokémon.",
+            (_project.GameConfiguration.SM?"Modifica code.bin de Sol y Luna.":"Modifica code.bin y los textos de la historia de Ultra Sol y Ultra Luna.")+" Se prepara en una copia, con vista previa, comprobación de compatibilidad e historial.","Parche de código");
+        AddButton((StackPanel)patches.Child,"Abrir recordador de movimientos",()=>
+            _navigate("UsumRelearner"));
         if(ProjectFeatureAvailability.Supports(_project,"UsumRelearner"))stack.Children.Add(patches);
         var recipes=Card("CRO Recipes · Mecánicas personalizadas",
             "Aplica recetas de mecánicas de combate personalizadas (archivos JSON) con vista previa.",
@@ -220,10 +232,10 @@ internal sealed class SystemsView : UserControl
         var opower=Card("O-Powers · Gen6","Coste, duración y efecto de cada O-Power de XY/ORAS.","Costes, progresión, eficacia, duración y usabilidad de XY/ORAS. Se conservan las referencias de texto y los demás campos. No otorga O-Powers de nivel S o MAX.");
         AddButton((StackPanel)opower.Child,"Abrir O-Powers",()=>_navigate("OPower"));if(ProjectFeatureAvailability.Supports(_project,"OPower"))stack.Children.Add(opower);
         var item=Card("Objetos y economía",
-            "Precios de los objetos y la tabla Fix Economy."+(_project.GameConfiguration.USUM?" En USUM, Persistent Items devuelve los consumibles al terminar el combate.":""),
+            "Precios de los objetos y la tabla Fix Economy."+(GamePersistentItemsService.Supports(_project)?" Persistent Items devuelve los consumibles al terminar el combate.":""),
             "Fix Economy aplica una tabla de precios equilibrados, con vista previa, filtros y guardado verificado.");
         AddButton((StackPanel)item.Child,"Abrir editor de objetos",()=>_navigate("Items"));
-        if(_project.GameConfiguration.USUM)AddButton((StackPanel)item.Child,"Persistent Items · restaurar consumibles tras el combate",()=>_navigate("PersistentItems"));
+        if(GamePersistentItemsService.Supports(_project))AddButton((StackPanel)item.Child,"Persistent Items · restaurar consumibles tras el combate",()=>_navigate("PersistentItems"));
         if(_project.GameConfiguration.XY)AddButton((StackPanel)item.Child,"Persistent Items · conservar objetos tras el combate",()=>_navigate("PersistentItems"));
         stack.Children.Add(item);
     }

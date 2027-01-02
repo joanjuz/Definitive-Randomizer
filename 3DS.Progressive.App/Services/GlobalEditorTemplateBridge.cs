@@ -116,7 +116,7 @@ internal static class GlobalEditorTemplateBridge
         var extension=document.Section("ProgressiveApp") as JsonObject??new();
         var snapshot=extension[key] as JsonObject??new();
         var nativeOptions=editor is GameEncounterService wildShape&&wildShape.SupportsWildTemplate?new JsonObject():snapshot["Options"] as JsonObject??new();
-        foreach(var (name,value) in state.Options)nativeOptions[name]=value;
+        foreach(var (name,value) in state.Options)if(LaterOptions.Unused(name,value))nativeOptions.Remove(name);else nativeOptions[name]=value;
         if(editor is GameEncounterService wildCapture&&wildCapture.SupportsWildTemplate){var templateOptions=state.Options.ToDictionary(p=>p.Key,p=>p.Value);templateOptions["LevelScale"]=Math.Clamp(templateOptions["LevelScale"],10,300);snapshot["Template"]=JsonNode.Parse(wildCapture.CaptureOptions(templateOptions));}
         if(editor is GameFieldItems6Service or GameFieldItemsService)snapshot["Template"]=JsonNode.Parse(state.Template??((IOptionTemplateProjectEditor)editor).CaptureOptions(state.Options));
         snapshot["Options"]=nativeOptions.DeepClone();snapshot["Scope"]=state.Scope;
@@ -197,6 +197,8 @@ internal static class GlobalEditorTemplateBridge
             if(!document.Actions.Any(id=>actions.Contains(id,StringComparer.OrdinalIgnoreCase))||native[key] is not JsonObject snapshot)continue;
             if((snapshot["Scope"]?.GetValue<int>()??0)!=0)
                 throw new InvalidDataException("Batch requiere alcance Todos en "+key+": no puede repetir una selección parcial de registros.");
+            if(key=="Trainers"&&(snapshot["Options"]?[GameTrainerService.TeamsKey]?.GetValue<int>()??1)>1)
+                throw new InvalidDataException("Este Batch no reproduce los equipos distintos de cada líder, rival y jefe: usa un perfil. No se generó ninguna ROM.");
             if(key!="StaticEncounters"||document.Generation==6||NativeBatchGen7StaticBridge.Selected(document)||snapshot["Options"] is not JsonObject options)continue;
             foreach(string flag in new[]{"Species","Gifts","Static","Trades"})
                 if((options[flag]?.GetValue<int>()??1)!=1)

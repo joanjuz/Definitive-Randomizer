@@ -286,7 +286,7 @@ internal sealed class MachineTutorView : UserControl
         var sanityOption=new CheckBox
         {
             Content="Compatibilidad garantizada · movimientos aprendidos por nivel",
-            Margin=new Thickness(0,4,18,4),Foreground=text,
+            Margin=new Thickness(0,4,18,4),Foreground=text,ContentTemplate=(DataTemplate)FindResource("WrappedOptionContent"),
             IsEnabled=_service.CanEditTutorMoves
         };
         var followOption=new CheckBox

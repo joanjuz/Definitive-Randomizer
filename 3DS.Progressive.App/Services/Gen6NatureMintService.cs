@@ -13,7 +13,7 @@ internal sealed record Gen6MintPreview(Gen6MintNativeState State,string Report,E
 
 /// <summary>Experimental XY installer only. Production distribution and WPF remain gated.
 /// Captures detached buffers, verifies immutable members/rows, then commits through history.</summary>
-internal sealed class Gen6NatureMintService(GameProjectSession project,bool allowExperimental=false,
+internal sealed partial class Gen6NatureMintService(GameProjectSession project,bool allowExperimental=false,
     Func<ulong,JsonElement>? resolveProfile=null)
 {
     private readonly Guid _owner=Guid.NewGuid();
@@ -35,7 +35,8 @@ internal sealed class Gen6NatureMintService(GameProjectSession project,bool allo
     }
     private Gen6MintPreview Prepare()
     {
-        if(!project.GameConfiguration.XY)throw new NotSupportedException("Mentas Gen6: solo Pokémon X/Y.");
+        if(project.GameConfiguration.ORAS)return PrepareOras();
+        if(!project.GameConfiguration.XY)throw new NotSupportedException("Mentas Gen6: solo Pokémon X/Y, Rubí Omega y Zafiro Alfa.");
         var config=project.GameConfiguration;
         var snapshots=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
         byte[] Read(string path)

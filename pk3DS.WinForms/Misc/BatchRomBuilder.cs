@@ -772,8 +772,8 @@ internal static class BatchGen7ActionExecutor
 
     private static void RunMoves(Dictionary<string, GlobalRandomizationAction> actions,GlobalRandomizationTemplate template)
     {
-        if(Main.Config.SM&&Has(actions,"moves.balance"))throw new NotSupportedException("El balance Progressive se limita a XY, ORAS y USUM.");
         if(BatchGen6ActionExecutor.TryMasterNative(template,"Moves"))return;
+        if(Main.Config.SM&&Has(actions,"moves.balance"))throw new NotSupportedException("Sol/Luna no tiene un balance incluido: elige un CSV.");
         if (!Has(actions, "moves.balance") && !Has(actions, "moves.randomize") && !Has(actions, "moves.metronome"))
             return;
 

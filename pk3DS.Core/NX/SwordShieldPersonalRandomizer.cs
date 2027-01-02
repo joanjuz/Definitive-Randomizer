@@ -27,6 +27,8 @@ public sealed record SwordShieldRandomOptions(uint Seed, bool Types, bool Abilit
     public int? SameEggChance {get;init;}
     // «Eclosión rápida» of the 3DS editor: one cycle, for every present species. Written only when used: earlier recipes keep their bytes.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool QuickHatch {get;init;}
+    /// <summary>With random types or abilities: every evolved Pokémon takes them from the one it evolves from.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool FollowEvolutions {get;init;}
 }
 public sealed record SwordShieldRandomChange(int Entry, SwordShieldField Field, int Before, int After);
 public sealed class SwordShieldRandomResult
@@ -61,7 +63,7 @@ public static class SwordShieldPersonalRandomizer
             }
         return Array.AsReadOnly(ids.ToArray());
     }
-    public static SwordShieldRandomResult Generate(ReadOnlySpan<byte> draft, ReadOnlySpan<byte> baseline, SwordShieldRandomOptions options)
+    public static SwordShieldRandomResult Generate(ReadOnlySpan<byte> draft, ReadOnlySpan<byte> baseline, SwordShieldRandomOptions options, IEnumerable<(int Source, int Target)>? evolutions = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         var current = new SwordShieldPersonalTable(draft); var original = new SwordShieldPersonalTable(baseline);
@@ -139,6 +141,24 @@ public static class SwordShieldPersonalRandomizer
                 else b = rng.Next(pool.Length);
                 Set(SwordShieldField.Ability1, pool[a]); Set(SwordShieldField.Ability2, pool[b]);
                 Set(SwordShieldField.AbilityHidden, pool[rng.Next(pool.Length)]);
+            }
+        }
+        if (options.FollowEvolutions && (options.Types || options.Abilities))
+        {
+            if (evolutions is null) throw new InvalidDataException("Faltan las evoluciones del juego.");
+            var byIndex = targets.ToDictionary(e => e.Index); var fixedOnes = current.Entries().Where(e => protectedIds.Contains(e.Species)).Select(e => e.Index).ToHashSet();
+            foreach (var (parent, child) in pk3DS.Core.Randomizers.EvolutionInheritance.Order(evolutions))
+            {
+                // A Pokémon whose ability changes its form keeps it, and gives nothing.
+                if (!byIndex.TryGetValue(child, out var own) || fixedOnes.Contains(parent)) continue;
+                var from = new SwordShieldPersonalTable(output).Read(parent);
+                foreach (var field in (SwordShieldField[])[.. options.Types ? new[] { SwordShieldField.Type1, SwordShieldField.Type2 } : [], .. options.Abilities ? new[] { SwordShieldField.Ability1, SwordShieldField.Ability2, SwordShieldField.AbilityHidden } : []])
+                {
+                    int value = from.Values[(int)field], before = own.Values[(int)field];
+                    SwordShieldPersonalTable.WriteValue(output, child, field, value);
+                    changes.RemoveAll(c => c.Entry == child && c.Field == field);
+                    if (before != value) changes.Add(new(child, field, before, value));
+                }
             }
         }
         _ = new SwordShieldPersonalTable(output);

@@ -22,13 +22,17 @@ public interface ILevelUpSource
     IReadOnlyList<PokemonListEntry> Entries {get;}
     IReadOnlyList<MoveChoice> Moves {get;}
     int Generation {get;}
-    /// <summary>Most moves one species may have: 100 on 3DS; on DS the longest list of the game, which loads them into a fixed buffer.</summary>
+    /// <summary>Most moves one species may have: what the game loads on 3DS (25 or 27); on DS the longest list of the game, which loads them into a fixed buffer.</summary>
     int MaxMoves {get;}
+    /// <summary>Gen4 keeps the level in seven bits (<see cref="ReminderLevels"/>).</summary>
+    bool ShortLevels=>false;
     /// <summary>Moves the per-species «Randomizar» may pick (moves the game can use).</summary>
     IReadOnlyList<int> RandomMovePool {get;}
     IReadOnlyList<LevelUpMoveEntry> Read(int species);
     void Save(int species,IReadOnlyList<LevelUpMoveEntry> rows);
     LevelUpBatchPreview PrepareRandomization(LevelUpRandomSettings settings,bool metronome=false);
+    /// <summary>Evolved Pokémon get the level-up moves of their pre-evolutions for the move reminder: at level 1, or at the level of the pre-evolution.</summary>
+    LevelUpBatchPreview PreparePreEvolutions(bool keepLevels=false);
     IReadOnlyDictionary<int,IReadOnlyList<LevelUpMoveEntry>> PreviewLearnsets(LevelUpBatchPreview preview);
     void ApplyRandomization(LevelUpBatchPreview preview);
     string ExportCsv();
@@ -47,7 +51,8 @@ public sealed class GameLevelUpService:ILevelUpSource
     public IReadOnlyList<PokemonListEntry> Entries {get;}
     public IReadOnlyList<MoveChoice> Moves {get;}
     public int Generation=>_config.Generation;
-    public int MaxMoves=>100;
+    // What the editor allows from now on; recorded randomizations keep accepting up to 100, as they were made.
+    public int MaxMoves=>GameLimit;
     public IReadOnlyList<int> RandomMovePool=>Moves.Where(m=>m.Id>0&&m.Id<622&&m.Id is not (165 or 621 or 166 or 226)).Select(m=>m.Id).ToArray();
     public GameLevelUpService(GameProjectSession project)
     {
@@ -89,10 +94,17 @@ public sealed class GameLevelUpService:ILevelUpSource
             if(!Entries.Any(e=>e.Index==species))throw new ArgumentException("No existe el aprendizaje "+species+".");
             // Gen7 keeps the moves learnt on evolving at level 0.
             int first=_config.Generation==7?0:1;
-            if(rows.Length>100||rows.Any(row=>row.Level<first||row.Level>100||row.Move<1||row.Move>=Moves.Count))throw new ArgumentException("El aprendizaje "+species+" tiene niveles o movimientos fuera del catálogo.");
+            if(rows.Length>100||rows.Any(row=>row.Level<first||row.Level!=0&&!ReminderLevels.IsValid(row.Level,false)||row.Move<1||row.Move>=Moves.Count))throw new ArgumentException("El aprendizaje "+species+" tiene niveles o movimientos fuera del catálogo.");
             files[species]=new Learnset6([255,255,255,255]){Moves=rows.Select(r=>r.Move).ToArray(),Levels=rows.Select(r=>r.Level).ToArray()}.Write();
         }
-        return [new FileChange(_path,source,GarcTransaction.Build(source,_config.GetGARCReference("levelup"),files,preserveRecordSize:false))];
+        return [new FileChange(_path,source,GarcTransaction.Build(source,_config.GetGARCReference("levelup"),files,preserveRecordSize:false)),..Reminder(edits.Values.SelectMany(rows=>rows).Select(r=>r.Level))];
+    }
+    /// <summary>The change that makes the move reminder read the rows that are only for it; nothing when there are none or it already does.</summary>
+    private FileChange[] Reminder(IEnumerable<int> levels)
+    {
+        if(!levels.Any(ReminderLevels.IsMarked))return [];
+        string path=GamePlayerLevelCapService.Find(_config.ExeFS,"code.bin",false);byte[] code=File.ReadAllBytes(path),after=pk3DS.Core.Modding.Research.ReminderLevels3ds.Apply(code);
+        return ReferenceEquals(code,after)?[]:[new FileChange(path,code,after)];
     }
     public void Save(int species,IReadOnlyList<LevelUpMoveEntry> rows)
     {
@@ -101,7 +113,7 @@ public sealed class GameLevelUpService:ILevelUpSource
         using var manual=ManualOperationScope.Begin("learnset","learnset:"+species,new{Id=species,Rows=rows},RowChanges(previousRows,rows));
         if(species<=0||!Entries.Any(e=>e.Index==species))throw new ArgumentOutOfRangeException(nameof(species));
         if(rows.Count>100)throw new ArgumentException("No se admiten más de 100 movimientos por especie.");
-        if(rows.Any(row=>row.Level is <1 or >100||row.Move<1||row.Move>=Moves.Count))
+        if(rows.Any(row=>!ReminderLevels.IsValid(row.Level,false)||row.Move<1||row.Move>=Moves.Count))
             throw new ArgumentException("Cada movimiento debe tener un nivel 1–100 y un ID válido.");
         var ordered=rows.OrderBy(r=>r.Level).ToArray();
         byte[][] files=ReadRecords();
@@ -118,7 +130,7 @@ public sealed class GameLevelUpService:ILevelUpSource
         byte[] source=GarcTransaction.ReadUnchanged(_path,_sha);
         byte[] output=GarcTransaction.Build(source,_config.GetGARCReference("levelup"),files,
             preserveRecordSize:false);
-        _project.History.Commit([new FileChange(_path,source,output)],"Level Up Moves",
+        _project.History.Commit([new FileChange(_path,source,output),..Reminder(ordered.Select(r=>r.Level))],"Level Up Moves",
             "Editar movimientos por nivel",
             before==after?[]:[new BatchChange(species,name,"Aprendizaje por nivel",before,after)]);
         _sha=SHA256.HashData(output);
@@ -173,7 +185,14 @@ public sealed class GameLevelUpService:ILevelUpSource
         // sequence stay identical.
         if(!metronome&&(settings.ScalePowerByLevel||settings.PowerCaps is not null)&&!SessionInputs.Refreshes(rng))SessionInputs.Prepare(_config,true,"move");
         // Metronome reads no table: it credits none.
-        var reads=metronome?SessionInputs.Prepare(_config,rng):SessionInputs.Prepare(_config,rng,"personal","move");
+        // The moves of the pre-evolutions are taken out, the own ones change and the ones of now are added again.
+        bool? kept=metronome?null:PreEvolutionMoves.KeepsLevels(sets.Select(Pairs));
+        if(kept is not null)
+        {
+            SessionInputs.Prepare(_config,true,"evolution");
+            foreach(var set in sets){var own=PreEvolutionMoves.Own(Pairs(set));set.Moves=own.Select(m=>m.Move).ToArray();set.Levels=own.Select(m=>m.Level).ToArray();}
+        }
+        var reads=metronome?SessionInputs.Prepare(_config,rng):kept is null?SessionInputs.Prepare(_config,rng,"personal","move"):SessionInputs.Prepare(_config,rng,"personal","move","evolution");int leftOut=0;
         if(metronome)
         {
             for(int i=1;i<sets.Length;i++)
@@ -204,6 +223,9 @@ public sealed class GameLevelUpService:ILevelUpSource
             if(rng is null&&seed is {} start)pk3DS.Core.Util.ReseedRand(start);
             randomizer.Execute();
         }
+        if(kept is {} keep)
+            foreach(var (id,made) in PreEvolutionMoves.Build(Lists(sets),PreEvolutionEdges(files.Length),GameLimit,keep))
+            {sets[id].Moves=made.Moves.Select(m=>m.Move).ToArray();sets[id].Levels=made.Moves.Select(m=>m.Level).ToArray();leftOut+=made.LeftOut;}
         var changes=new List<BatchChange>();
         for(int i=1;i<files.Length;i++)
         {
@@ -217,7 +239,45 @@ public sealed class GameLevelUpService:ILevelUpSource
         byte[] result=GarcTransaction.Build(before,_config.GetGARCReference("levelup"),files,
             preserveRecordSize:false);
         return new LevelUpBatchPreview(before,result,changes,metronome?"Modo Metrónomo (todos)":"Randomizar todos",
-            metronome?null:effective){Capture=Capture(metronome?null:effective,seed,reads,rng)};
+            metronome?null:effective){Capture=Capture(metronome?null:effective,seed,reads,rng),Restored=kept is not null,LeftOut=leftOut};
+    }
+    internal const string PreEvolutionsType="level-up-moves.pre-evolutions",PreEvolutionsAction="Recordar movimientos de las preevoluciones";
+    /// <summary>
+    /// Most level-up moves the game can load for one Pokémon. X/Y and OR/AS read them into a fixed buffer of 0x68 bytes (25 moves and the end
+    /// mark; checked in the code of X and Alpha Sapphire); Gen7 keeps the longest list of the original games, 27. A mod that already has a longer
+    /// list made room for it.
+    /// </summary>
+    internal int GameLimit=>Math.Max(_config.Generation==6?25:27,ReadRecords().Max(r=>new Learnset6(r).Count));
+    public LevelUpBatchPreview PreparePreEvolutions(bool keepLevels=false)
+    {
+        byte[] before=GarcTransaction.ReadUnchanged(_path,_sha);byte[][] files=new GARC.MemGARC(before).Files;
+        // The evolutions and forms on disk now, randomized or edited included.
+        var reads=SessionInputs.Prepare(_config,true,"personal","evolution");
+        // Where the reminder of the game cannot be changed, without the option they go plain at level 1.
+        bool marked=keepLevels||pk3DS.Core.Modding.Research.ReminderLevels3ds.Read(File.ReadAllBytes(GameCodeTweaksService.CodePath(_project))) is not null;
+        var made=PreEvolutionMoves.Build(Lists(files.Select(f=>new Learnset6(f)).ToArray()),PreEvolutionEdges(files.Length),GameLimit,keepLevels,marked:marked);
+        var changes=new List<BatchChange>();
+        foreach(var (id,set) in made.Where(p=>p.Value.Changed))
+        {
+            files[id]=new Learnset6([255,255,255,255]){Moves=set.Moves.Select(m=>m.Move).ToArray(),Levels=set.Moves.Select(m=>m.Level).ToArray()}.Write();
+            changes.Add(new BatchChange(id,Entries.FirstOrDefault(p=>p.Index==id)?.Name??$"Pokémon {id}","Aprendizaje por nivel",$"{set.Moves.Count-set.Added} movimientos",$"{set.Added} de sus preevoluciones"));
+        }
+        return new LevelUpBatchPreview(before,GarcTransaction.Build(before,_config.GetGARCReference("levelup"),files,preserveRecordSize:false),changes,PreEvolutionsAction,null)
+            {LeftOut=made.Values.Sum(v=>v.LeftOut),Program=Reminder(made.Values.SelectMany(v=>v.Moves).Select(m=>m.Level)),Capture=reads.Credit(new(PreEvolutionsType,keepLevels?new System.Text.Json.Nodes.JsonObject{["Scope"]="All",["KeepLevels"]=true}:new System.Text.Json.Nodes.JsonObject{["Scope"]="All"}){Potential="exact"})};
+    }
+    private static IReadOnlyList<(int Move,int Level)> Pairs(Learnset set)=>set.Moves.Select((m,i)=>(m,set.Levels[i])).ToArray();
+    private static Dictionary<int,IReadOnlyList<(int Move,int Level)>> Lists(Learnset[] sets)=>sets.Select((s,i)=>(s,i)).Where(x=>x.i>0).ToDictionary(x=>x.i,x=>Pairs(x.s));
+    private List<(int Source,int Target)> PreEvolutionEdges(int lists)
+    {
+        var personal=_config.Personal.Table;int species=Math.Min(_config.MaxSpeciesID,personal.Length-1);
+        var edges=GameTmCompatibilityService.EvolutionEdges(personal,_config.Evolutions,species).ToList();
+        // A form with its own list that no evolution names (Meowstic ♀…) comes from the same Pokémon as its species.
+        var reached=edges.Select(e=>e.Target).ToHashSet();
+        for(int id=1;id<=species;id++)
+            for(int form=1;form<personal[id].FormeCount;form++)
+                if(personal[id].FormeIndex(id,form) is var index&&index!=id&&index>0&&index<lists&&!reached.Contains(index))
+                    edges.AddRange(edges.Where(e=>e.Target==id&&e.Source!=index).Select(e=>(e.Source,index)).ToArray());
+        return edges;
     }
     private static CapturedOperation Capture(LevelUpRandomSettings? settings,int? seed,SessionInputs reads,RngContext? rng)
     {
@@ -270,7 +330,9 @@ public sealed class GameLevelUpService:ILevelUpSource
         if(!before.AsSpan().SequenceEqual(preview.Original))
             throw new IOException("El GARC cambió desde la vista previa. Vuelve a generar la randomización.");
         // A randomization records its complete options (never its results) so a recipe can replay it.
-        FileChange[] files=[new FileChange(_path,before,preview.Output)];
+        if(preview.Program.Any(f=>!File.ReadAllBytes(f.Path).AsSpan().SequenceEqual(f.Original())))
+            throw new IOException("El código del juego cambió desde la vista previa. Vuelve a generarla.");
+        FileChange[] files=[new FileChange(_path,before,preview.Output),..preview.Program];
         _project.History.Commit(files,
             "Level Up Moves",preview.Action,preview.Changes,
             preview.Settings is {} settings?LevelUpRandomizationRecipe.HistoryParameters(settings):null,
@@ -309,6 +371,12 @@ public sealed record LevelUpBatchPreview(byte[] Original,byte[] Output,
 {
     /// <summary>The source's own proposal (Nintendo DS); the 3DS one is the GARC above.</summary>
     public object? Token {get;init;}
+    /// <summary>Moves of the pre-evolutions that did not fit in the list of the game.</summary>
+    public int LeftOut {get;init;}
+    /// <summary>A randomization that added the moves of the pre-evolutions again.</summary>
+    public bool Restored {get;init;}
     internal CapturedOperation? Capture {get;init;}
+    /// <summary>3DS: the change to the program that goes with the lists.</summary>
+    internal IReadOnlyList<FileChange> Program {get;init;}=[];
     internal bool CanApply=>Changes.Count>0||Capture?.Relevant==true;
 }

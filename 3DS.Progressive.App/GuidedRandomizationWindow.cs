@@ -16,8 +16,11 @@ namespace ThreeDS.Progressive;
 
 internal sealed class GuidedRandomizationWindow:Window
 {
-    private readonly GameProjectSession _project;
-    internal readonly GuidedRandomizationPlan Plan;
+    /// <summary>The 3DS project, whose guide makes a new ROM; null in the games whose changes stack on the open project.</summary>
+    private readonly GameProjectSession? _project;
+    internal readonly GuidedPlan Plan;
+    /// <summary>The guide changed the open project.</summary>
+    internal event Action? Applied;
     private readonly DockPanel _root=new(){Margin=new Thickness(22)};
     private readonly StackPanel _page=new();
     private readonly TextBlock _heading=new(){FontSize=23,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap};
@@ -41,10 +44,11 @@ internal sealed class GuidedRandomizationWindow:Window
     private string _folder="",_baseName="Randomizado";
     private CheckBox? _trim;
     private bool _trimmed=true;
-    internal GuidedRandomizationWindow(GameProjectSession project)
+    internal GuidedRandomizationWindow(GameProjectSession project):this(new GuidedRandomizationPlan(project),project){}
+    internal GuidedRandomizationWindow(GuidedPlan plan,GameProjectSession? project=null)
     {
         Style=(Style)Application.Current.FindResource(typeof(Window));
-        _project=project;Plan=new(project);Title="Randomizado guiado";Width=860;Height=700;MinWidth=360;MinHeight=340;
+        _project=project;Plan=plan;Title="Randomizado guiado";Width=860;Height=700;MinWidth=360;MinHeight=340;
         MaxWidth=Math.Max(360,SystemParameters.WorkArea.Width-32);MaxHeight=Math.Max(340,SystemParameters.WorkArea.Height-32);WindowStartupLocation=WindowStartupLocation.CenterOwner;
         _root.SetResourceReference(System.Windows.Controls.Panel.BackgroundProperty,"Bg");var host=new Grid();host.Children.Add(_root);Content=host;
         var footer=new DockPanel{Margin=new Thickness(0,16,0,0)};DockPanel.SetDock(footer,Dock.Bottom);_root.Children.Add(footer);
@@ -72,8 +76,8 @@ internal sealed class GuidedRandomizationWindow:Window
     internal void ShowSelection()
     {
         _step=-1;_page.Children.Clear();_inputs.Clear();_heading.Text="Elige qué quieres randomizar";
-        _position.Text="Solo aparecerán los pasos que selecciones · "+_project.GameName;
-        Note("Las opciones se guardan durante este recorrido. Puedes volver atrás; los archivos se procesan únicamente al confirmar el resumen final.");
+        _position.Text="Solo aparecerán los pasos que selecciones · "+Plan.Game;
+        Note("Las opciones se guardan durante este recorrido. Puedes volver atrás; los "+(_project is null?"cambios se aplican":"archivos se procesan")+" únicamente al confirmar el resumen final.");
         foreach(var choice in Plan.Choices)
         {
             var check=new CheckBox{Content=new TextBlock{Text=choice.Module.Title,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap},IsChecked=choice.Selected,Margin=new Thickness(0,8,0,4)};
@@ -90,7 +94,7 @@ internal sealed class GuidedRandomizationWindow:Window
         {
             _status.Text="";
             if(_finished){Close();return;}
-            if(_step==_steps.Length&&_step>=0){if(_document?.Actions.Count==0){Close();return;}await RunAsync();return;}
+            if(_step==_steps.Length&&_step>=0){if(!_steps.Any(Plan.Acts)||_document?.Actions.Count==0){Close();return;}if(_project is null)await ApplyAsync();else await RunAsync();return;}
             if(_step<0)
             {
                 _steps=Plan.Choices.Where(choice=>choice.Selected).ToArray();
@@ -146,17 +150,16 @@ internal sealed class GuidedRandomizationWindow:Window
         }
         if(_closed)return;
         _status.Text="";Note(choice.Module.Description);
-        if(choice.Module.Key=="Moves")Note("Elige tipos, categorías o ambos. El aprendizaje se configura en Movimientos por nivel; los templates de balance siguen disponibles en el modo completo.");
-        if(choice.Module.Key=="Evolutions")Note("El asistente usa los motores originales. Los ajustes personalizados y los CSV siguen disponibles en el modo completo.");
+        if(Plan.Hint(choice.Module.Key) is {} hint)Note(hint);
         int index=0;
         foreach(var group in choice.Groups!)
         {
-            if(choice.Module.Key=="Evolutions"&&group.Name=="Ajustes personalizados")continue;
+            if(Plan.Hides(choice,group))continue;
             var body=new StackPanel{Margin=new Thickness(8,10,8,0)};
             foreach(var field in group.Fields)
             {
                 if(field.Key.StartsWith("BST.",StringComparison.Ordinal))continue;
-                if(choice.Module.Key=="LevelUp"&&_project.Generation==7&&field.Key=="CHK_HMs")continue;
+                if(Plan.Hides(choice,group,field))continue;
                 AddField(body,choice,field);
             }
             if(body.Children.Count>0)_page.Children.Add(new Expander{Header=group.Name,Content=body,IsExpanded=index++==0,Margin=new Thickness(0,0,0,10)});
@@ -180,7 +183,7 @@ internal sealed class GuidedRandomizationWindow:Window
         var label=new TextBlock{Text=field.Label,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,5)};
         if(field.Choices is {} choices)
         {
-            if(choice.Module.Key=="Evolutions"&&field.Key=="Operation")choices=choices.Where(item=>item.Id!=0).ToArray();
+            choices=Plan.Offered(choice,field);
             input=new ComboBox{ItemsSource=choices,DisplayMemberPath="Display",SelectedValuePath="Id",SelectedValue=value,MaxDropDownHeight=280};cell.Children.Add(label);
         }
         else if(field.Min==0&&field.Max==1)input=new CheckBox{Content=new TextBlock{Text=field.Label,TextWrapping=TextWrapping.Wrap},IsChecked=value==1};
@@ -229,19 +232,22 @@ internal sealed class GuidedRandomizationWindow:Window
             foreach(var pair in _bstTable.Capture())values[pair.Key]=pair.Value;
             if(choice.Editor is GameEncounterService wild)wild.RestoreRangeOptions(values);
             // Refresh the existing metadata to include added/removed intervals before replay validation.
-            if(choice.Editor is not null)choice.Groups=choice.Editor.RandomOptions;
-            if(choice.Module.Key=="Trainers")
+            if(choice.Editor is GameEncounterService)choice.Groups=choice.Editor.RandomOptions;
+            else
             {
                 var basic=groups.Select(g=>g with {Fields=g.Fields.Where(f=>!f.Key.StartsWith("BST.")).ToArray()}).ToList();
                 basic.Add(new("Rangos Progressive BST",values.Where(p=>p.Key.StartsWith("BST.")).Select(p=>new EditorField(p.Key,p.Key,p.Value,p.Key.EndsWith("FullRandom")?0:0,p.Key.EndsWith("FullRandom")?1:p.Key.EndsWith("Level")?100:1530)).ToArray()));choice.Groups=basic;
             }
         }
         var previous=choice.Values;choice.Values=values;
-        try{if(GuidedRandomizationPlan.HasActions(choice))EditorValues.Validate(choice.Groups??groups,values);}catch{choice.Values=previous;throw;}
+        try{if(Plan.Acts(choice))EditorValues.Validate(choice.Groups??groups,values);}catch{choice.Values=previous;throw;}
     }
     private void ShowSummary()
     {
-        _document=Plan.BuildDocument();_page.Children.Clear();_inputs.Clear();_heading.Text="Revisa tu randomizado";_position.Text=$"{_steps.Length} secciones elegidas · {_document.Actions.Count} acciones · {_project.GameName}";
+        _document=(Plan as GuidedRandomizationPlan)?.BuildDocument();_page.Children.Clear();_inputs.Clear();_heading.Text="Revisa tu randomizado";_position.Text=$"{_steps.Length} secciones elegidas · "+(_document is null?"":_document.Actions.Count+" acciones · ")+Plan.Game;
+        if(_project is null)Note("Las secciones se aplican al proyecto abierto en este orden, y cada una queda en el historial. Después puedes seguir editando y exportar cuando quieras.");
+        else
+        {
         Note("Se generará una ROM y se conservará su proyecto editable usando el constructor actual. La receta y el manifiesto quedarán junto al resultado.");
         _output=new TextBox{Text=_folder};_name=new TextBox{Text=_baseName};
         void Label(string text,FrameworkElement input){var caption=new TextBlock{Text=text,Margin=new Thickness(0,8,0,5)};_page.Children.Add(caption);_page.Children.Add(input);System.Windows.Automation.AutomationProperties.SetLabeledBy(input,caption);}
@@ -249,24 +255,26 @@ internal sealed class GuidedRandomizationWindow:Window
         var browse=new Button{Content="Elegir carpeta…",HorizontalAlignment=System.Windows.HorizontalAlignment.Left,Margin=new Thickness(0,6,0,6)};_page.Children.Add(browse);
         browse.Click+=(_,_)=>{var picker=new Microsoft.Win32.OpenFolderDialog{Title="Carpeta para el randomizado guiado"};if(picker.ShowDialog(this)==true)_output.Text=picker.FolderName;};
         Label("Nombre del randomizado",_name);_trim=new CheckBox{Content="Trimmed .3DS",IsChecked=_trimmed,Margin=new Thickness(0,10,0,14)};_page.Children.Add(_trim);
-        foreach(var choice in _steps.Where(GuidedRandomizationPlan.HasActions))
+        }
+        foreach(var choice in _steps.Where(Plan.Acts))
         {
             var text=new System.Text.StringBuilder();
             foreach(var group in choice.Groups!)
             {
-                if(choice.Module.Key=="Evolutions"&&group.Name=="Ajustes personalizados")continue;
+                if(Plan.Hides(choice,group))continue;
+                // The table of ranges only counts while Progressive BST is on.
+                bool ranges=UsesBstRanges(choice);
                 foreach(var field in group.Fields)
                 {
-                    if(choice.Module.Key=="LevelUp"&&_project.Generation==7&&field.Key=="CHK_HMs")continue;
-                    int value=choice.Values[field.Key];string display=field.Choices?.FirstOrDefault(item=>item.Id==value)?.Name??(field.Min==0&&field.Max==1?(value==1?"Sí":"No"):(value/(decimal)field.Scale).ToString(CultureInfo.InvariantCulture));
-                    text.AppendLine(field.Label+": "+display);
+                    if(Plan.Hides(choice,group,field)||!ranges&&_project is null&&field.Key.StartsWith("BST.",StringComparison.Ordinal))continue;
+                    text.AppendLine(field.Label+": "+Plan.Shown(field,choice.Values[field.Key]));
                 }
             }
             _page.Children.Add(new Expander{Header=choice.Module.Title,IsExpanded=false,Content=new TextBlock{Text=text.ToString(),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(12)},Margin=new Thickness(0,0,0,8)});
         }
-        var skipped=_steps.Where(c=>!GuidedRandomizationPlan.HasActions(c)).ToArray();
+        var skipped=_steps.Where(c=>!Plan.Acts(c)).ToArray();
         if(skipped.Length>0)Note("Sin cambios (se omiten): "+string.Join(", ",skipped.Select(c=>c.Module.Title)));
-        _back.IsEnabled=true;_next.Content=_document.Actions.Count==0?"Cerrar sin cambios":"Generar ROM";_export.Visibility=Visibility.Visible;
+        _back.IsEnabled=true;_next.Content=!_steps.Any(Plan.Acts)||_document?.Actions.Count==0?"Cerrar sin cambios":_project is null?"Aplicar al proyecto":"Generar ROM";_export.Visibility=_project is null?Visibility.Collapsed:Visibility.Visible;
     }
     private void RememberOutput(){if(_output is not null)_folder=_output.Text.Trim();if(_name is not null)_baseName=_name.Text.Trim();if(_trim is not null)_trimmed=_trim.IsChecked==true;}
     private void Export()
@@ -276,9 +284,27 @@ internal sealed class GuidedRandomizationWindow:Window
         if(picker.ShowDialog(this)!=true)return;
         try{File.WriteAllText(picker.FileName,_document.ToJson());_status.Text="Configuración exportada. Se puede reutilizar desde Global Template o Batch.";}catch(Exception ex){_status.Text=ex.Message;}
     }
+    /// <summary>The sections, one after another, on the open project.</summary>
+    internal async Task ApplyAsync()
+    {
+        var plan=(SessionGuidedPlan)Plan;using var interaction=UiProgress.BlockInteraction();_busy=true;_root.IsEnabled=false;_progress.Visibility=Visibility.Visible;_progress.IsIndeterminate=false;UiProgress.Begin("Randomizado guiado…");
+        try
+        {
+            int before=plan.Operations;
+            void Tell(string title,double percent){void Update(){if(_closed)return;_status.Text="Randomizando "+title+"…";_progress.Value=percent;UiProgress.Report(title,percent);}if(Dispatcher.CheckAccess())Update();else Dispatcher.BeginInvoke((Action)Update);}
+            var done=StudioDialog.AutomatedChecks?plan.Run():await Task.Run(()=>plan.Run(Tell));
+            _page.Children.Clear();var failed=done.FirstOrDefault(s=>s.Problem is not null);
+            _heading.Text=failed is null?"Randomizado aplicado":"El randomizado se detuvo";_position.Text=$"{plan.Operations-before} operaciones nuevas en el historial · {Plan.Game}";
+            foreach(var step in done)Note(step.Title+": "+(step.Problem??(step.Changes==0?"sin cambios":step.Changes+" cambios")));
+            int left=_steps.Count(Plan.Acts)-done.Count;
+            _status.Text=failed is null?"Los cambios están en el proyecto abierto. Expórtalo cuando quieras.":"No se pudo randomizar "+failed.Title+". Las secciones anteriores quedan aplicadas: están en el historial."+(left>0?$" Quedaron {left} secciones sin hacer.":"");
+            _finished=true;_next.Content="Cerrar";_back.IsEnabled=false;if(plan.Operations!=before)Applied?.Invoke();
+        }
+        finally{_busy=false;_root.IsEnabled=true;_progress.Visibility=Visibility.Collapsed;UiProgress.End();}
+    }
     private async Task RunAsync()
     {
-        if(_document is null)return;RememberOutput();
+        if(_document is null||_project is null)return;RememberOutput();
         if(!Directory.Exists(_folder))throw new DirectoryNotFoundException("Elige una carpeta de salida existente.");
         if(string.IsNullOrWhiteSpace(_baseName)||_baseName.Contains("..")||_baseName.IndexOfAny(Path.GetInvalidFileNameChars())>=0)throw new ArgumentException("Nombre de salida no válido.");
         string folder=Path.GetFullPath(_folder),root=Path.GetFullPath(_project.ProjectRoot);

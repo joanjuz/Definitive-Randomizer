@@ -335,6 +335,7 @@ No añaden ningún motor. Cada ejecutor abre el staging como proyecto, llama a l
 | `egg-moves.randomize` | movimientos huevo | `Options` (`Hms` obligatoria en Gen6 e inexistente en Gen7), `Scope`, `BannedMoves` | sí | seeded |
 | `level-up-moves.randomize` | Level Up | `Scope` `All`, `Settings` (sin `ScalePowerByLevel`: orden aleatorio, como los registros anteriores; `PowerCaps` opcional, ver abajo), `Exclusions` | sí | seeded |
 | `level-up-moves.metronome` | Level Up | `Scope` `All` | no | exact |
+| `level-up-moves.pre-evolutions` | Level Up (lee evoluciones y Personal); también `code.bin` | `Scope` `All`, `KeepLevels` opcional (solo se escribe si es verdadera: el recordador los ofrece desde el nivel de la preevolución; sin ella, desde el principio). `level-up-moves.randomize` los quita y los vuelve a añadir si las listas los tienen, sin clave propia | no | exact |
 | `trainers.randomize` | `trdata`, `trpoke` | `Controls`, `Scope`, `TemplateSha256` incorporado (reglas, niveles, escalado, movimientos, objetos, exclusiones; `LevelCaps.StoryGuard` opcional en Gen7, ver abajo) | sí | seeded |
 | `encounters.randomize` | `encdata` | `Options` (incluidos los rangos BST), `Scope`; en SM y USUM `TemplateSha256` incorporado, que XY y ORAS no tienen. En SM y USUM, `FormBST=1` (desde 1.1.0-preview.6) vuelve a sortear la forma, hasta 8 veces y si no la forma 0, cuando su BST queda fuera del rango del tramo. Se registra solo cuando vale 1; si falta, equivale a 0, el comportamiento anterior | sí | seeded |
 
@@ -709,6 +710,24 @@ Comprobaciones: `--profile-native-integrity-only` y `--profile-native-review-onl
 - **Composición.** Los parches que comparten `code.bin`, `Battle.cro` o `static.crr` se comprueban de nuevo sobre el staging tras cada unidad; no se reutilizan propuestas del estado inicial ni se resuelven conflictos sobrescribiendo firmas. Una incompatibilidad posterior aborta toda la aplicación. No se añaden órdenes obligatorios.
 
 Comprobaciones: `--profile-native-gameplay-only`, que incluye la revisión `--profile-gameplay-review-only` (fixtures sintéticas; el manifiesto, los perfiles de Multitipo y el motor del recordador de los casos positivos son sustitutos sintéticos por el seam). **Límites.** Caramelos Raros (USUM) y Disfraz necesitan `Bag.cro` y `Battle.cro` originales: solo se prueban sus rechazos, y sus dependencias `FieldBag.cro`/NCCH sin cambios no tienen prueba positiva. El motor real del recordador no se ejecuta en CI. Sin ROM real ni juego; bytes iguales en fixtures sintéticas no acreditan el resultado en una ROM.
+
+## Mecánicas ampliadas a más juegos
+
+Esta sección prevalece sobre las tablas de D4-A, D4-B y D4-C, que describen lo que admitía cada entrega. Una operación solo vale para el juego, o la pareja, que registró su instalador; los perfiles anteriores se leen y aplican igual.
+
+| Tipo | Familias | `Instruction` nuevas | Notas |
+| --- | --- | --- | --- |
+| `patch.code-tweaks` | XY, ORAS, SM, USUM | `3ds.code-tweaks` | estado completo en cada operación: texto, afecto, mochila, obediencia de los intercambiados (XY y ORAS), combates, objetos infinitos, experiencia, `QuickCenter`, `NurseHelp` y, en Gen6, `SinglePurchase` con `Unlimited`; y, solo si se piden, los textos `SecretAbility` y `SecretTrades` (este solo admite «1»: se retira deshaciendo la operación). Lo que no cambia se registra como sin cambios |
+| `patch.player-level-caps` | + ORAS, SM | `oras.player-level-caps` | ORAS: diez niveles. SM: la tabla registrada, como en USUM |
+| `patch.rare-candy` | XY, ORAS (los dos), SM, USUM | `xy.rare-candy-multiuse` | instalar y retirar |
+| `patch.nature-mints`, `patch.nature-mints-icons` | + ORAS, SM | `oras.nature-mints.install`, `oras.nature-mints.icons.install` | SM usa las instrucciones de la séptima generación |
+| `patch.persistent-items` | + ORAS, SM | — | el instalador de cada generación |
+| `patch.move-relearner` | + SM | — | |
+| `map.catch-zone`, `map.trainer-facing`, `map.npc-view`, `map.npc-move`, `map.nurse`, `map.visible-grass`, `map.restore` | + SM | — | mismos límites que en USUM |
+
+`trainers.randomize` admite `Controls.TeamVariants` (2 a 4): los equipos adicionales salen de la semilla `trainer-team/{semilla}/{n}` y el primero es el mismo que sin la opción. La clave solo se escribe cuando se usa.
+
+Comprobaciones: las suites `--profile-*` por familia y `--mechanics3ds-real` con copias de archivos reales. No acreditan el juego.
 
 ## Complementos nativos (P1.4-D4-C)
 

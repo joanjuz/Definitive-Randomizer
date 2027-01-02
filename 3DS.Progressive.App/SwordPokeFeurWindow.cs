@@ -93,7 +93,7 @@ internal sealed class SwordPokeFeurWindow:Window
     }
     // «Mecánicas» as in the other games: a card for each one, and its options in a page of its own. The controls are the same ones from the start,
     // so the preview, the recipes and what is applied do not depend on the page that is open.
-    private readonly record struct Mechanic(string Name,string Description,FrameworkElement Page,CheckBox[] Boxes,TextBlock State,Button Open);
+    private readonly record struct Mechanic(string Name,string Description,FrameworkElement Page,CheckBox[] Boxes,TextBlock State,Button Open,Func<bool>? Active=null);
     private readonly List<Mechanic> _mechanics=[];
     private StackPanel _mechanicsPage=new();
     private FrameworkElement? _mechanicsHub;
@@ -132,12 +132,115 @@ internal sealed class SwordPokeFeurWindow:Window
             var state=new TextBlock{VerticalAlignment=VerticalAlignment.Center,FontWeight=FontWeights.SemiBold};state.SetResourceReference(TextBlock.ForegroundProperty,"TextMain");row.Children.Add(state);
             grid.Children.Add(tile);_mechanics.Add(new(name,description,page,[..card.Select(c=>_features[c])],state,open));
         }
+        TypeChartCard(grid);
+        PageCard(grid,new("Prices","Tienda por medallas","Vende piedras, objetos evolutivos y mentas en los Centros Pokémon según tus medallas.",v=>BdspMechanics.BadgeShop(v,_project.SoldByBadges(),pk3DS.Core.NX.SwordShieldBadgeShop.Groups,[..Enumerable.Range(0,1608).Select(_project.ItemName)],
+            "Conservan su precio, salvo las mentas: cuestan 3000 ₽, porque en el juego no se venden por dinero. Se incluyen al exportar el mod.")),
+            ()=>_project.SoldByBadges() is not null,o=>{_project.SellByBadges(o.BadgeShop!);return "Tiendas cambiadas. Se incluyen al exportar el mod.";});
+        CodeCards(grid);
         ShowMechanic(null);
+    }
+    private sealed record CodeOption(string Name,string Help,Func<SwitchCodeTweaks,bool> Get,Func<SwitchCodeTweaks,bool,SwitchCodeTweaks> Set);
+    /// <summary>The small changes of the program: each page shows what the project has and turns it on or off.</summary>
+    private void CodeCards(TileGrid grid)
+    {
+        void Card(string key,string name,string description,string? note,params CodeOption[] options)=>PageCard(grid,new(key,name,description,v=>
+        {
+            var now=_project.CodeTweaks;_wantedTweaks=now;
+            foreach(var option in options)
+            {
+                var check=new CheckBox{Content=option.Name,IsChecked=option.Get(now),Margin=new Thickness(0,option==options[0]?0:14,0,0)};AutomationProperties.SetName(check,option.Name);
+                // The page only says that something changed; the whole state goes in «_wantedTweaks».
+                v.Add(check,o=>{bool on=check.IsChecked==true;_wantedTweaks=option.Set(_wantedTweaks,on);return on==option.Get(now)?o:o with{PersistentItems=true};});
+                v.Note(option.Help);
+            }
+            if(note is not null)v.Note(note);
+        },Tag:ThreeDS.Progressive.Mechanic.Code),()=>options.Any(o=>o.Get(_project.CodeTweaks)),_=>_project.SetCodeTweaks(_wantedTweaks)?"Aplicado. Se incluye al exportar el mod.":"No hay cambios que aplicar.");
+        Card("Endless","Objetos de uso infinito","Caramelos Raros, repelentes y curas que no se gastan.","Necesitas tener al menos uno en la mochila. Si los vendes o los tiras, se pierden.",
+            new("Caramelo Raro infinito","Al usar Caramelos Raros no se gastan. Los Caramelos Exp. se gastan como siempre.",t=>t.EndlessCandy,(t,on)=>t with{EndlessCandy=on}),
+            new("Repelente infinito","El Repelente, el Superrepelente y el Máximo Repelente no se gastan.",t=>t.EndlessRepel,(t,on)=>t with{EndlessRepel=on}),
+            new("Cura infinita","Restaurar Todo, Revivir Máximo y Elixir Máximo no se gastan fuera de combate. En combate se gastan como siempre.",t=>t.EndlessCure,(t,on)=>t with{EndlessCure=on}));
+        Card("Obedience","Obediencia","Los Pokémon de intercambio te obedecen a cualquier nivel.",null,
+            new CodeOption("Los Pokémon intercambiados siempre obedecen","Los que recibes en un intercambio te hacen caso siempre, tengan el nivel que tengan y sin importar cuántas medallas lleves. Así puedes usarlos hasta el tope de nivel que elijas.",t=>t.TradesObey,(t,on)=>t with{TradesObey=on}));
+        Card("SecretTrades","Intercambio sorpresa","Los personajes no te dicen qué Pokémon te van a dar.","La Cápsula y el Parche Habilidad ya preguntan en este juego sin decir la habilidad nueva.",
+            new CodeOption("No decir qué Pokémon recibes","El diálogo nombra solo el Pokémon que te piden; el que te dan aparece como «Pokémon» y lo descubres al recibirlo. Vale para todos los idiomas del juego.",t=>t.SecretTrades,(t,on)=>t with{SecretTrades=on}));
+        Card("Persistent","Objetos persistentes","Los objetos que se gastan en combate vuelven al terminar.",null,
+            new CodeOption("Objetos persistentes","Las bayas, la Banda Focus y los demás objetos que se gastan o te quitan vuelven al terminar el combate. Lo que consigas de un salvaje con un Pokémon que no llevaba nada te lo quedas.",t=>t.PersistentItems,(t,on)=>t with{PersistentItems=on}));
+        Card("Speed","Texto y combates","Texto instantáneo y combates más rápidos.",null,
+            new("Texto instantáneo","Vale para la velocidad de texto rápida: elígela en las opciones del juego. Las otras dos siguen igual.",t=>t.InstantText,(t,on)=>t with{InstantText=on}),
+            new("Combates más rápidos","Las barras de PS y de experiencia se mueven hasta cuatro veces más rápido y cada mensaje espera la mitad. Los menús y las animaciones de los movimientos no cambian.",t=>t.FastBattles,(t,on)=>t with{FastBattles=on}));
+        Card("QuickCenter","Centro Pokémon rápido","La enfermera cura al equipo sin la animación ni los mensajes de en medio.",null,
+            new CodeOption("Centro Pokémon rápido","La pregunta de antes y la despedida siguen igual.",t=>t.QuickCenter,(t,on)=>t with{QuickCenter=on}));
+        PageCard(grid,new("SinglePurchase","Compra única","Las tiendas especiales venden una sola unidad de cada objeto.",v=>
+        {
+            var now=_project.CodeTweaks;_wantedTweaks=now;const string name="Comprar cada objeto una sola vez";
+            var check=new CheckBox{Content=name,IsChecked=now.SinglePurchase};AutomationProperties.SetName(check,name);
+            v.Add(check,o=>{bool on=check.IsChecked==true;_wantedTweaks=_wantedTweaks with{SinglePurchase=on,UnlimitedItems=on?_wantedTweaks.UnlimitedItems:null};return on==now.SinglePurchase?o:o with{PersistentItems=true};});
+            v.Note("Vale para las tiendas especiales que cobran con dinero. El mostrador principal, las MT, los ingredientes de curri y lo que se paga con PB o vatios siguen igual.");
+            v.Note("La partida recuerda cada objeto comprado, da igual en qué tienda. Si lo vuelves a pedir, te dice que no puedes llevar más.");
+            var free=SwordShieldSinglePurchase.Parse(now.UnlimitedItems);var picker=new BdspSinglePurchasePicker(_project.SoldInSpecialShops(),free,[..Enumerable.Range(0,1608).Select(_project.ItemName)]);
+            v.Note("Marca los objetos que se puedan comprar sin límite:");
+            v.Add(picker,o=>
+            {
+                string? items=SwordShieldSinglePurchase.Text(picker.Boxes.Where(b=>b.Box.IsChecked==true).Select(b=>b.Item));
+                if(items==now.UnlimitedItems||check.IsChecked!=true&&now.SinglePurchase)return o;
+                if(check.IsChecked!=true)throw new ArgumentException("Activa también la compra única: los objetos sin límite son para ella.");
+                _wantedTweaks=_wantedTweaks with{UnlimitedItems=items};return o with{PersistentItems=true};
+            });
+        },Tag:ThreeDS.Progressive.Mechanic.Code),()=>_project.CodeTweaks.SinglePurchase,_=>_project.SetCodeTweaks(_wantedTweaks)?"Aplicado. Se incluye al exportar el mod.":"No hay cambios que aplicar.");
+    }
+    private SwitchCodeTweaks _wantedTweaks=new();
+    /// <summary>The type chart is a patch of the program, not of the runtime: it has its own button and does not need the preview.</summary>
+    private void TypeChartCard(TileGrid grid)
+    {
+        const string name="Tabla de tipos",description="Cambia la eficacia entre tipos: inversa, al azar o casilla a casilla.";
+        var page=new StackPanel{Margin=new Thickness(12,0,12,0)};var tile=HubCard.Create(name,description,tag:null);
+        var row=new WrapPanel();((StackPanel)tile.Child).Children.Add(row);
+        var open=new Button{Content="Abrir",Margin=new Thickness(0,0,12,0)};EditorPresentation.StyleAction(open,EditorPresentation.ActionRole.Secondary);AutomationProperties.SetName(open,"Abrir "+name);row.Children.Add(open);
+        var state=new TextBlock{VerticalAlignment=VerticalAlignment.Center,FontWeight=FontWeights.SemiBold};state.SetResourceReference(TextBlock.ForegroundProperty,"TextMain");row.Children.Add(state);
+        _openTypeChart=()=>{BuildTypeChart(page,name,description);ShowMechanic(name);};open.Click+=(_,_)=>_openTypeChart();
+        grid.Children.Add(tile);_mechanics.Add(new(name,description,page,[],state,open));
+    }
+    /// <summary>A mechanic that changes the files of the game, not the runtime: the same page as in the other games, with its own button.</summary>
+    private void PageCard(TileGrid grid,ThreeDS.Progressive.Mechanic mechanic,Func<bool> active,Func<pk3DS.Core.NDS.NdsTweakOptions,string> apply)
+    {
+        var host=new ContentControl();var tile=HubCard.Create(mechanic.Name,mechanic.Description,tag:mechanic.Tag);
+        var row=new WrapPanel();((StackPanel)tile.Child).Children.Add(row);
+        var open=new Button{Content="Abrir",Margin=new Thickness(0,0,12,0)};EditorPresentation.StyleAction(open,EditorPresentation.ActionRole.Secondary);AutomationProperties.SetName(open,"Abrir "+mechanic.Name);row.Children.Add(open);
+        var state=new TextBlock{VerticalAlignment=VerticalAlignment.Center,FontWeight=FontWeights.SemiBold};state.SetResourceReference(TextBlock.ForegroundProperty,"TextMain");row.Children.Add(state);
+        void Build(string? message=null)
+        {
+            try{host.Content=new MechanicView(mechanic,[],o=>{string done=apply(o);Changed?.Invoke();Build(done);return done;},()=>{ShowMechanic(null);return Task.CompletedTask;},message){Background=System.Windows.Media.Brushes.Transparent};}
+            catch(Exception e)when(e is System.IO.IOException or System.IO.InvalidDataException or NotSupportedException){host.Content=MechanicView.Soft(mechanic.Name+" no disponible: "+MechanicView.Problem(e),8);}
+        }
+        open.Click+=(_,_)=>{Build();ShowMechanic(mechanic.Name);};
+        grid.Children.Add(tile);_mechanics.Add(new(mechanic.Name,mechanic.Description,host,[],state,open,active));
+    }
+    private Action? _openTypeChart;
+    internal TypeChartChoices? TypeChartPage{get;private set;}
+    internal string ApplyTypeChart()
+    {
+        if(TypeChartPage is not {} choices)throw new InvalidOperationException("Abre primero la tabla de tipos.");
+        if(choices.Mode==pk3DS.Core.NDS.NdsTypeChartMode.Keep&&choices.Cells is null)return "Elige una tabla nueva o cambia alguna casilla.";
+        _project.ChangeTypeChart(new(){Mode=choices.Mode,Immunities=choices.KeepImmunities,Cells=choices.Cells,Seed=SwitchSeed.New32()});Changed?.Invoke();
+        return _project.TypeChartHistory[^1].Changes.Count+" relaciones cambiadas. Se incluyen al exportar el mod, en su carpeta del ejecutable.";
+    }
+    private void BuildTypeChart(StackPanel page,string name,string description,string? message=null)
+    {
+        page.Children.Clear();TypeChartPage=null;
+        var back=new Button{Content="← Mecánicas",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(-14,0,0,8)};EditorPresentation.StyleAction(back,EditorPresentation.ActionRole.Tertiary);AutomationProperties.SetName(back,"Volver a Mecánicas");back.Click+=(_,_)=>ShowMechanic(null);page.Children.Add(back);
+        page.Children.Add(new TextBlock{Text=name,FontSize=20,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap});page.Children.Add(MechanicView.Soft(description,6));
+        var inside=new StackPanel();var panel=new Border{Child=inside,Margin=new Thickness(0,14,0,0)};panel.SetResourceReference(StyleProperty,"EditorPanel");page.Children.Add(panel);
+        try{inside.Children.Add(TypeChartPage=new(_project.TypeChart(),SwordShieldProject.TypeChartNames));}
+        catch(Exception e)when(e is System.IO.IOException or System.IO.InvalidDataException or NotSupportedException){inside.Children.Add(MechanicView.Soft("Tabla de tipos no disponible: "+MechanicView.Problem(e),0));return;}
+        var status=MechanicView.Soft(message??"",8);AutomationProperties.SetLiveSetting(status,AutomationLiveSetting.Polite);
+        var apply=new Button{Content="Aplicar tabla de tipos",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,12,0,0)};EditorPresentation.StyleAction(apply,EditorPresentation.ActionRole.Primary);inside.Children.Add(apply);inside.Children.Add(status);
+        apply.Click+=(_,_)=>{try{string done=ApplyTypeChart();if(TypeChartPage!.Mode==pk3DS.Core.NDS.NdsTypeChartMode.Keep&&TypeChartPage.Cells is null)status.Text=done;else BuildTypeChart(page,name,description,done);}catch(Exception e){Error(e);}};
     }
     /// <summary>The page of a mechanic, or the cards.</summary>
     internal void ShowMechanic(string? name)
     {
-        foreach(var m in _mechanics)m.State.Text=m.Boxes.Any(b=>b.IsChecked==true)?"Activada":"";
+        foreach(var m in _mechanics)m.State.Text=(m.Active is {} active?Active(active):m.Boxes.Any(b=>b.IsChecked==true)||m.Boxes.Length==0&&_project.TypeChartChanged)?"Activada":"";
+        static bool Active(Func<bool> f){try{return f();}catch(Exception e)when(e is System.IO.IOException or System.IO.InvalidDataException or NotSupportedException){return false;}}
         _mechanicsPage.Children.Clear();_mechanicsPage.Children.Add(name is null?_mechanicsHub!:_mechanics.First(m=>m.Name==name).Page);
         (_mechanicsPage.Parent as ScrollViewer)?.ScrollToTop();
     }

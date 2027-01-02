@@ -31,6 +31,11 @@ public enum BdspChange
     QuickCenter = 262144,
     NoTrainerBag = 524288,
     EarlyHideaways = 1048576,
+    InstantText = 2097152,
+    TradesObey = 4194304,
+    SecretTrades = 8388608,
+    OpenEvents = 16777216,
+    AnyDay = 33554432,
 }
 
 /// <summary>One of those changes: the mechanic of the window it belongs to, its name and explanation in the window, its line in the history and, when it is in the program, what the instructions of the mod say about it.</summary>
@@ -44,6 +49,12 @@ public sealed record BdspSmallChange(BdspChange Key, string Mechanic, string Tit
         new(BdspChange.NoTrainerBag, "Battle", "Sin mochila contra entrenadores",
             "El menú de los combates contra entrenadores no muestra la mochila, igual que en la Torre Batalla: ni objetos curativos ni potenciadores. Los objetos equipados y los del rival funcionan igual, y contra Pokémon salvajes no cambia nada.",
             "Combates contra entrenadores sin mochila", "la mochila, que no se puede usar contra entrenadores"),
+        new(BdspChange.TradesObey, "Obedience", "Los Pokémon intercambiados siempre obedecen",
+            "Los que recibes en un intercambio te hacen caso siempre, tengan el nivel que tengan y sin importar cuántas medallas lleves. Así puedes usarlos hasta el tope de nivel que elijas.",
+            "Los Pokémon intercambiados siempre obedecen", "la obediencia, que los Pokémon intercambiados mantienen a cualquier nivel"),
+        new(BdspChange.SecretTrades, "Trades", "No decir qué Pokémon recibes",
+            "El diálogo nombra solo el Pokémon que te piden; el que te dan aparece como «Pokémon» y lo descubres al recibirlo. Vale para todos los idiomas del juego.",
+            "Intercambios que no dicen qué Pokémon recibes", ""),
         new(BdspChange.NoExpShare, "Experience", "Quitar el Repartir Experiencia automático",
             "Solo ganan experiencia y puntos de esfuerzo los Pokémon que participan en el combate. Sin marcar, todo el equipo gana la mitad aunque no salga.",
             "Experiencia solo para quien combate", "el reparto de experiencia, que queda solo para quien combate"),
@@ -56,6 +67,9 @@ public sealed record BdspSmallChange(BdspChange Key, string Mechanic, string Tit
         new(BdspChange.FastBattles, "Battle", "Combates al doble de velocidad",
             "Animaciones, mensajes y barras de vida van el doble de rápido. Pulsa la palanca derecha durante un combate para volver a la velocidad normal, y otra vez para acelerar: la elección se guarda con la partida. El sonido suena a su velocidad normal, así que puede quedarse atrás.",
             "Combates al doble de velocidad", "la velocidad de los combates, que es el doble (la palanca derecha, al pulsarla en un combate, la quita y la pone)"),
+        new(BdspChange.InstantText, "Text", "Texto instantáneo",
+            "Cada línea aparece completa. Vale para la velocidad de texto rápida: elígela en las opciones del juego. Las otras dos siguen igual.",
+            "Texto instantáneo con la velocidad rápida", "el texto, que con la velocidad rápida aparece línea a línea de golpe"),
         new(BdspChange.DisguisedUnderground, "Underground", "Ocultar qué Pokémon te espera en el Subsuelo",
             "El Pokémon que ves en la guarida no es el que sale en el combate: se muestra otra especie cualquiera, de tierra o de agua según corresponda. No cambia cuáles pueden salir. Los shiny se muestran tal como son.",
             "Pokémon del Subsuelo con otro aspecto", "el aspecto de los Pokémon de las guaridas, que no es el del combate"),
@@ -69,6 +83,12 @@ public sealed record BdspSmallChange(BdspChange Key, string Mechanic, string Tit
         new(BdspChange.LegendsReturn, "Legends", "Los legendarios vuelven hasta que los captures",
             "Si debilitas a Dialga o Palkia, Uxie, Azelf, Heatran, Regigigas, Giratina o Arceus, reaparecen al salir y volver a entrar, sin esperar a ganar otra vez la Liga. Los del Parque Hansa siguen pidiendo otra losa.",
             "Legendarios que reaparecen", ""),
+        new(BdspChange.OpenEvents, "Events", "Pokémon de evento sin regalo ni partida de otro juego",
+            "La señora y el señor mayor de Pueblo Aromaflor entregan sus Pokémon (Mew y Jirachi en el original) sin partidas de Let's Go ni de Espada o Escudo. Darkrai y Shaymin aparecen sin el Carné Socio ni la Carta Prof. Oak, que se repartieron por internet, y la Flauta Azur de Arceus está en tu habitación sin una partida de Leyendas. Lo que pide la historia sigue igual: ganar la Liga, la Pokédex Nacional y, para Darkrai, ayudar antes al hijo del marinero.",
+            "Pokémon de evento siempre disponibles", ""),
+        new(BdspChange.AnyDay, "Events", "Encuentros de cierto día u hora, siempre",
+            "El Drifloon del Valle Eólico está todos los días, no solo los viernes, y el Rotom de la Vieja Mansión a cualquier hora, no solo de noche. Cada uno se puede combatir una vez al día, como en el original.",
+            "Drifloon todos los días y Rotom a cualquier hora", ""),
         new(BdspChange.QuickHoney, "Wild", "Árboles de miel al instante",
             "El Pokémon está listo nada más untar la miel, sin esperar seis horas: vuelve a mirar el árbol. Si no ha acudido ninguno, puedes untar otra vez en lugar de esperar un día.",
             "Árboles de miel sin espera", "los árboles de miel, que no hacen esperar"),
@@ -100,20 +120,27 @@ public sealed record BdspSmallChange(BdspChange Key, string Mechanic, string Tit
 internal static class BdspTableChanges
 {
     private const string E = BdspProject.Scripts;
-    internal const BdspChange All = BdspChange.LegendsReturn | BdspChange.EarlyHyperTraining | BdspChange.UndergroundBike | BdspChange.QuickCenter | BdspChange.EarlyHideaways;
+    internal const BdspChange All = BdspChange.LegendsReturn | BdspChange.EarlyHyperTraining | BdspChange.UndergroundBike | BdspChange.QuickCenter | BdspChange.EarlyHideaways | BdspChange.SecretTrades | BdspChange.OpenEvents | BdspChange.AnyDay;
     // Where each legendary Pokémon is, and the flag that keeps it away until the League is won again.
     private static readonly (string Script, int Lost)[] Legends =
         [("d05r0114", 1623), ("d05r0115", 1623), ("d05r0116", 1509), ("d16r0103", 1622), ("d17r0104", 1615), ("d20r0106", 1621), ("d28r0103", 1620), ("d29r0103", 1619)];
     private const string Training = "d31r0101", Common = "common_scr";
+    // The scripts that ask for the save of another game, for a gift of the Internet, or for the day or the hour.
+    private static readonly string[] Events = ["t03", "t01r0202", "d05r0116", "c02", "c02r0401", "d30r0101", "d18", "r224"], Days = ["d02", "d25r0106"];
     // The tunnels and the hideaways; the ones after them are the secret bases.
     private static bool IsTunnel(UnityValue zone) => zone["MapType"].Int == 5 && zone["ZoneID"].Int is >= 508 and <= 617;
 
-    internal static void Apply(BdspTables t, BdspChange changes)
+    internal static void Apply(BdspTables t, BdspTables original, BdspChange changes)
     {
         if (changes.HasFlag(BdspChange.LegendsReturn))
             foreach (var (script, lost) in Legends)
                 foreach (var copy in t.Copies(E, script))
                     new BdspScript(copy).LetLegendReturn(lost);
+        foreach (var (change, scripts) in new[] { (BdspChange.OpenEvents, Events), (BdspChange.AnyDay, Days) })
+            if (changes.HasFlag(change))
+                foreach (string script in scripts)
+                    foreach (var copy in t.Copies(E, script))
+                        new BdspScript(copy).AnswerYes(change == BdspChange.AnyDay);
         if (changes.HasFlag(BdspChange.EarlyHyperTraining))
             foreach (var copy in t.Copies(E, Training))
                 new BdspScript(copy).TrainAtAnyLevel();
@@ -122,6 +149,8 @@ internal static class BdspTableChanges
                 zone["Bicycle"].Int = 1;
         if (changes.HasFlag(BdspChange.EarlyHideaways))
             OpenHideaways(t);
+        if (changes.HasFlag(BdspChange.SecretTrades))
+            BdspTrades.Keep(t, original);
         if (changes.HasFlag(BdspChange.QuickCenter))
             foreach (var copy in t.Copies(E, Common))
                 new BdspScript(copy).HealAtOnce();
@@ -151,8 +180,11 @@ internal static class BdspTableChanges
         return Hideaways(t).SelectMany(a => t.Peek(BdspProject.Underground, a)["table"].Items).All(r => r["zukanflag"].Int == 1 && weights[r["monsno"].Int].Take(6).All(w => w.Int > 0));
     }
 
-    internal static BdspChange Found(BdspTables t) =>
+    internal static BdspChange Found(BdspTables t, BdspTables original) =>
+        (BdspTrades.Keeps(t, original) ? BdspChange.SecretTrades : 0) |
         (Legends.All(l => t.PeekCopies(E, l.Script).All(c => new BdspScript(c).LegendReturns(l.Lost))) ? BdspChange.LegendsReturn : 0) |
+        (Events.All(s => t.PeekCopies(E, s).All(c => !new BdspScript(c).Asks(false))) ? BdspChange.OpenEvents : 0) |
+        (Days.All(s => t.PeekCopies(E, s).All(c => !new BdspScript(c).Asks(true))) ? BdspChange.AnyDay : 0) |
         (t.PeekCopies(E, Training).All(c => new BdspScript(c).TrainsAtAnyLevel) ? BdspChange.EarlyHyperTraining : 0) |
         (t.Peek(BdspProject.Settings, "MapInfo")["ZoneData"].Items.Where(IsTunnel).All(z => z["Bicycle"].Int == 1) ? BdspChange.UndergroundBike : 0) |
         (Hideaways(t).All(a => t.Peek(BdspProject.Underground, a)["table"].Items.All(r => r["zukanflag"].Int == 1)) ? BdspChange.EarlyHideaways : 0) |

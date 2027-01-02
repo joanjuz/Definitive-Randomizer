@@ -23,51 +23,49 @@ internal static class USUMTradePatcher
     //
     // The wrapper is intentionally placed before the existing USUM Move
     // Relearner payload area and does not overlap it.
-    private const int HookOffset = 0x2843F4;
-    private const int WrapperOffset = 0x4B9C00;
+    private sealed record Patch(int HookOffset, int WrapperOffset, byte[] CleanHook, byte[] PatchedHook, byte[] PatchedWrapper);
 
-    private static readonly byte[] CleanHook =
-    [
-        0xEA, 0x68, 0xFD, 0xEB,
-    ];
-
-    private static readonly byte[] PatchedHook =
-    [
-        0x01, 0xD6, 0x08, 0xEB,
-    ];
-
-    private static readonly byte[] CleanWrapper = new byte[12];
-
-    private static readonly byte[] PatchedWrapper =
+    private static readonly Patch Ultra = new(0x2843F4, 0x4B9C00, [0xEA, 0x68, 0xFD, 0xEB], [0x01, 0xD6, 0x08, 0xEB],
     [
         0x00, 0x00, 0x51, 0xE3, // cmp r1, #0
         0x1E, 0xFF, 0x2F, 0x01, // bxeq lr
         0xE5, 0x92, 0xF4, 0xEA, // b 0x2DE7A4
-    ];
+    ]);
+
+    // Sun/Moon: the same call at 0x379C68 (setter 0x2D7EE4); the wrapper goes in the empty end of the code segment.
+    private static readonly Patch SunMoon = new(0x279C68, 0x495E20, [0x9D, 0x78, 0xFD, 0xEB], [0x6C, 0x70, 0x08, 0xEB],
+    [
+        0x00, 0x00, 0x51, 0xE3, // cmp r1, #0
+        0x1E, 0xFF, 0x2F, 0x01, // bxeq lr
+        0x2D, 0x08, 0xF5, 0xEA, // b 0x2D7EE4
+    ]);
+
+    private static readonly byte[] CleanWrapper = new byte[12];
 
     public static bool ApplyAcceptAnyPokemon(string exefsPath, GameConfig config)
     {
-        if (!config.USUM)
-            throw new InvalidOperationException("This trade selector patch is only supported for USUM.");
+        if (config.Generation != 7)
+            throw new InvalidOperationException("This trade selector patch is only supported for Sun/Moon and Ultra Sun/Ultra Moon.");
+        var (HookOffset, WrapperOffset, CleanHook, PatchedHook, PatchedWrapper) = config.USUM ? Ultra : SunMoon;
 
         string codePath = GetCodePath(exefsPath);
         byte[] data = File.ReadAllBytes(codePath);
 
         if (data.Length < WrapperOffset + PatchedWrapper.Length)
-            throw new InvalidOperationException("code.bin is too small for the known USUM trade selector patch.");
+            throw new InvalidOperationException("code.bin is too small for the known trade selector patch.");
 
         bool hookClean = Matches(data, HookOffset, CleanHook);
         bool hookPatched = Matches(data, HookOffset, PatchedHook);
         if (!hookClean && !hookPatched)
             throw new InvalidOperationException(
-                $"Unexpected bytes at USUM trade hook 0x{HookOffset:X}. " +
-                "The loaded code.bin does not match the tested USUM build.");
+                $"Unexpected bytes at the trade hook 0x{HookOffset:X}. " +
+                "The loaded code.bin does not match the tested build.");
 
         bool wrapperClean = Matches(data, WrapperOffset, CleanWrapper);
         bool wrapperPatched = Matches(data, WrapperOffset, PatchedWrapper);
         if (!wrapperClean && !wrapperPatched)
             throw new InvalidOperationException(
-                $"The USUM trade code-cave area at 0x{WrapperOffset:X} is already in use. " +
+                $"The trade code-cave area at 0x{WrapperOffset:X} is already in use. " +
                 "No changes were written.");
 
         if (hookPatched && wrapperPatched)

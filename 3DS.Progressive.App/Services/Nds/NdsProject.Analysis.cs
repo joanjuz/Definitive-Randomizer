@@ -29,6 +29,17 @@ internal sealed partial class NdsProject
                 // A table the base does not have either is already marked as unavailable.
                 catch (FileNotFoundException) when (Gen5Feature.OptionalTables.TryGetValue(key, out string? feature) && project.Unavailable.ContainsKey(feature)) { }
                 catch (Exception e) when (e is FileNotFoundException or InvalidDataException) { throw new InvalidDataException($"No se puede leer {path} ({key}) de la ROM: {e.Message}"); }
+            // Values are compared by their place, so a facility with another number of Pokémon or longer teams stays as in the clean game.
+            foreach (var facility in NdsFacility.Of(project.GameCode))
+                foreach (string path in new[] { facility.Trainers, facility.Pokemon })
+                    try
+                    {
+                        byte[] table = rom.ReadFile(path), original = g4 ? project._gen4!.ReadRawFile(path) : project._gen5!.ReadRawFile(path);
+                        if (!Narc.Read(table).Files.Select(x => x.Length).SequenceEqual(Narc.Read(original).Files.Select(x => x.Length)))
+                            throw new InvalidDataException("otro formato");
+                        project._files[path] = table;
+                    }
+                    catch (Exception e) when (e is FileNotFoundException or InvalidDataException) { out1.TryAdd(NdsSection.Facilities, "la ROM guarda de otra forma " + facility.Name); }
             // New trainers belong to scripts a profile does not carry, and tools leave them in other formats: only the ones of the game are read.
             int added = 0;
             foreach (string key in new[] { Gen5Profile.TrainerData, Gen5Profile.TrainerPokemon })

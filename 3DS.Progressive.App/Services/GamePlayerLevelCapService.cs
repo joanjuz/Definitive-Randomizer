@@ -7,7 +7,7 @@ using ThreeDS.Progressive.Models;
 
 namespace ThreeDS.Progressive.Services;
 
-/// <summary>USUM only: faithfully invokes the researched dual-hook installer in memory,
+/// <summary>Sun / Moon and Ultra Sun / Ultra Moon: faithfully invokes the researched dual-hook installer in memory,
 /// then commits Battle.cro + code.bin + history in one validated file transaction.</summary>
 internal sealed class GamePlayerLevelCapService
 {
@@ -19,7 +19,7 @@ internal sealed class GamePlayerLevelCapService
     internal string Status {get;private set;}="";
     internal GamePlayerLevelCapService(GameProjectSession project)
     {
-        _project=project;Supported=project.GameConfiguration.USUM;
+        _project=project;Supported=Supports(project);
         var config=project.GameConfiguration;
         _battlePath=Find(config.RomFS,"Battle.cro",true);
         _codePath=Find(config.ExeFS,"code.bin",false);
@@ -27,6 +27,12 @@ internal sealed class GamePlayerLevelCapService
         _codeHash=File.Exists(_codePath)?SHA256.HashData(File.ReadAllBytes(_codePath)):[];
         RefreshState();
     }
+    internal static bool Supports(GameProjectSession project)=>project.GameConfiguration.USUM||project.GameConfiguration.SM;
+    /// <summary>The researched table of the open game.</summary>
+    internal LevelCapTable Defaults=>_project.GameConfiguration.SM?LevelCapTable.SunMoon():LevelCapTable.Default();
+    /// <summary>What a template of this game says in its «Game» field.</summary>
+    internal string Family=>_project.GameConfiguration.SM?"SM":"USUM";
+    internal static string ScopeOf(string family)=>"Player Level Caps "+family+" · Battle.cro + code.bin";
     internal static string Find(string root,string filename,bool nested)
     {
         if(!Directory.Exists(root))return Path.Combine(root,filename);
@@ -39,7 +45,7 @@ internal sealed class GamePlayerLevelCapService
     }
     private (byte[] Battle,byte[] Code) Read()
     {
-        if(!Supported)throw new NotSupportedException("Player Level Caps solo admite Ultra Sun / Ultra Moon.");
+        if(!Supported)throw new NotSupportedException("Player Level Caps solo admite Sol, Luna, Ultrasol y Ultraluna.");
         if(!File.Exists(_battlePath)||!File.Exists(_codePath))
             throw new FileNotFoundException("Se necesitan Battle.cro y code.bin descomprimido.");
         byte[] battle=GarcTransaction.ReadUnchanged(_battlePath,_battleHash);
@@ -52,7 +58,7 @@ internal sealed class GamePlayerLevelCapService
     }
     internal void RefreshState()
     {
-        if(!Supported){Status="Solo disponible para USUM.";return;}
+        if(!Supported){Status="Solo disponible para Sol, Luna, Ultrasol y Ultraluna.";return;}
         try
         {
             _=Read();
@@ -84,12 +90,14 @@ internal sealed class GamePlayerLevelCapService
             }
             catch(IOException){}
             catch(InvalidDataException){}
-        return LevelCapTable.Default();
+        return Defaults;
     }
     internal LevelCapInstallPreview Preview(LevelCapTable table)
     {
         if(table.Validate() is {Count:>0} problems)
             throw new InvalidDataException("Player Level Caps: "+problems[0]);
+        if(_project.GameConfiguration.SM&&!LevelCapTable.IsSunMoon(table))
+            throw new InvalidDataException("Player Level Caps: la tabla usa condiciones de historia que no son de Sol y Luna.");
         var (battle,code)=Read();
         var install=LevelCapPatch.InstallManaged(battle,code,table);
         if(!install.Success)
@@ -111,7 +119,7 @@ internal sealed class GamePlayerLevelCapService
         foreach(var (path,fingerprint) in proposal.Dependencies)GarcTransaction.ReadUnchanged(path,fingerprint);
         CroPreventiveIntegrity.Verify(_battlePath,proposal.Integrity,proposal.Dependencies);
         foreach(var file in proposal.Files)GarcTransaction.ReadUnchanged(file.Path,file.Fingerprint);
-        var parameters=new Dictionary<string,string>{{"Scope","Player Level Caps USUM · Battle.cro + code.bin"},
+        var parameters=new Dictionary<string,string>{{"Scope",ScopeOf(Family)},
             {"Flags",string.Join(";",proposal.Table.Entries.Select(e=>$"{e.Kind}/{e.FlagOffset:X4}/{e.FlagBit:X4}/Lv{e.Cap}"))}};
         foreach(var (k,v) in proposal.Integrity)parameters[k]=v;
         int count=proposal.Table.Entries.Count;
@@ -133,18 +141,24 @@ internal sealed class GamePlayerLevelCapService
         (153,"Elite Four - Olivia (Mayla)"),(149,"Elite Four - Acerola (Zarala)"),
         (496,"Defeat Champion Hau (Tilo)")
     ];
+    internal static readonly (int Trainer,string Label)[] SunMoonTrainers=
+    [
+        (23,"Defeat Kahuna Hala"),(90,"Defeat Olivia - Mayla"),(235,"Defeat Guzma"),(154,"Defeat Nanu - Denio"),(131,"Defeat Lusamine"),
+        (155,"Defeat Hapu - Hela"),(158,"Defeat Lusamine - Ultra Space"),(152,"Elite Four - Hala"),(153,"Elite Four - Olivia (Mayla)"),
+        (149,"Elite Four - Acerola (Zarala)"),(156,"Elite Four - Kahili"),(129,"Defeat Professor Kukui")
+    ];
     internal LevelCapTable SyncFromTrainerRules(LevelCapTable current,out int updated)
     {
         var trainers=new GameTrainerService(_project).GetRuleRows()
             .Where(x=>x.CapUse).ToDictionary(x=>x.Id,x=>x.Cap>0?x.Cap:x.Ace);
-        return ApplyTrainerLevels(current,trainers,out updated);
+        return ApplyTrainerLevels(current,trainers,out updated,_project.GameConfiguration.SM?SunMoonTrainers:ProvenTrainers);
     }
     /// <summary>Copies the level of each proven trainer (trainer ID → level) into its checkpoint; caps never go backwards.</summary>
-    internal static LevelCapTable ApplyTrainerLevels(LevelCapTable current,IReadOnlyDictionary<int,int> trainers,out int updated)
+    internal static LevelCapTable ApplyTrainerLevels(LevelCapTable current,IReadOnlyDictionary<int,int> trainers,out int updated,(int Trainer,string Label)[]? proven=null)
     {
         var result=current.Entries.ToList();
         updated=0;
-        foreach(var (trainer,label) in ProvenTrainers)
+        foreach(var (trainer,label) in proven??ProvenTrainers)
         {
             if(!trainers.TryGetValue(trainer,out int level))continue;
             int i=result.FindIndex(x=>x.Label==label);

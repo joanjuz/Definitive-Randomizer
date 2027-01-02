@@ -149,6 +149,22 @@ internal sealed class BdspScript(UnityValue table)
         Insert(place, last, [Make((Command, JumpIfFlag), (Flag, PillarCaught), (Text, String(scene + "4_end"))), Make((Command, Load), (Work, Pillar), (Number, PillarAgain))]);
     }
 
+    // ---- events and days ---------------------------------------------------------------------------------------------------------------
+    private const int HasItem = 192, TimeZone = 554, WeekDay = 658, GiftSent = 731, OtherSave = 1027;
+    private const int OakLetter = 452, MemberCard = 454, CardSent = 275, LetterSent = 276, Friday = 5, Night = 3;
+    /// <summary>The questions about another save, a gift of the Internet, the day or the hour, with the variable of the answer and the one wanted.</summary>
+    private IEnumerable<(UnityValue Label, int Index, UnityValue Answer, int Wanted)> Questions(bool day) => All().Select(c => (c.Label, c.Index, c.Args, Id: Id(c.Args))).Where(c => day
+            ? c.Id is WeekDay or TimeZone
+            : c.Id == OtherSave || c.Id == GiftSent && c.Args[1]["argType"].Int == Work && c.Args[1]["data"].Int is CardSent or LetterSent || c.Id == HasItem && IsNumber(c.Args[1]) && Value(c.Args[1]) is OakLetter or MemberCard)
+        .Select(c => (c.Label, c.Index, c.Args[c.Id is GiftSent ? 2 : c.Id is HasItem ? 3 : 1], c.Id switch { WeekDay => Friday, TimeZone => Night, _ => 1 }));
+    internal bool Asks(bool day) => Questions(day).Any();
+    /// <summary>The answer is written in its variable instead of being asked: the rest of the script, with what the story wants, stays.</summary>
+    internal void AnswerYes(bool day)
+    {
+        foreach (var (label, index, answer, wanted) in Questions(day).ToArray())
+            Replace(label, index, Make((Command, Load), (Work, answer["argType"].Int == Work ? answer["data"].Int : throw new InvalidDataException("El guion del evento no tiene la forma esperada.")), (Number, wanted)));
+    }
+
     private (UnityValue Label, int Index, UnityValue Args) LevelCheck() =>
         All().SingleOrDefault(c => c.Label["Label"].Text == "ev_d31r0101_tokkun_02_00" && Id(c.Args) == JumpIf && IsNumber(c.Args[3]) && Value(c.Args[3]) == 100);
     internal bool TrainsAtAnyLevel => LevelCheck().Label is null;
@@ -183,6 +199,34 @@ internal sealed class BdspScript(UnityValue table)
                 throw new InvalidDataException("El guion del Centro Pokémon no tiene la forma esperada.");
             list.RemoveRange(first, last - first);
         }
+    }
+
+    /// <summary>
+    /// A nurse outside a Pokémon Center: she asks, heals and says goodbye with the commands and the messages of the game. The one of the Center also
+    /// works the machine of the counter, which is not there.
+    /// </summary>
+    internal void AddNurse(string label)
+    {
+        if (table["Scripts"].Items.Any(s => s["Label"].Text == label))
+            return;
+        var ask = Commands("ev_heal_p01_ask").Items.Where(c => Args(c).Count > 0).ToArray();
+        var first = Commands("ev_heal_p01").Items.Where(c => Args(c).Count > 0).ToArray();
+        var hello = first.LastOrDefault(c => Id(Args(c)) == Message);
+        var bye = Commands("_pc_kaifuku_no").Items.Where(c => Args(c).Count > 0).ToArray();
+        if (hello is null || Id(Args(first[0])) != 151 || ask.Length < 3 || Id(Args(ask[0])) != 96 || Id(Args(ask[1])) != JumpIf || Id(Args(ask[2])) != JumpIf || Args(ask[1])[4]["argType"].Int != Text || bye.Length == 0 || Id(Args(bye[0])) != Message)
+            throw new InvalidDataException("El guion del Centro Pokémon no tiene la forma esperada.");
+        var yes = ask[1].Clone();
+        Args(yes)[4]["data"].Int = String(label + "_yes");
+        Append(label, [first[0].Clone(), hello.Clone(), ask[0].Clone(), yes, .. ask.Skip(2).Select(c => c.Clone())]);
+        Append(label + "_yes", [Make((Command, Heal)), Make((Command, PlaySound), (Text, String("S_ME051"))), .. bye.Select(c => c.Clone())]);
+    }
+    private void Append(string name, UnityValue[] commands)
+    {
+        var label = table["Scripts"][0].Clone();
+        label["Label"].Text = name;
+        label["Commands"].Items.Clear();
+        label["Commands"].Items.AddRange(commands);
+        table["Scripts"].Items.Add(label);
     }
 
     // ---- starters ----------------------------------------------------------------------------------------------------------------

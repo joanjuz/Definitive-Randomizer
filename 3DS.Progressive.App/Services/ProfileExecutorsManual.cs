@@ -68,9 +68,9 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
                 return c.Problem()??Duplicate(op.Config,e=>Str(e["Field"]));
             case "learnset":
                 if(op.Config["Reordered"] is null)return NoOrder;
-                void Row(ProfileConfigCheck e)=>e.Number("Level",1,100).Number("Move",1,ushort.MaxValue).Number("At",0,99);
+                void Row(ProfileConfigCheck e)=>e.Number("Level",1,356).Number("Move",1,ushort.MaxValue).Number("At",0,99);
                 return c.Number("Record",1,4095).Rows("Added",Row,max:100).Rows("Removed",Row,max:100)
-                    .Rows("Reordered",e=>e.Number("Level",1,100).List("Order",0,99),max:100).Problem()??
+                    .Rows("Reordered",e=>e.Number("Level",1,356).List("Order",0,99),max:100).Problem()??
                     (op.Config["Added"]!.AsArray().Count+op.Config["Removed"]!.AsArray().Count+op.Config["Reordered"]!.AsArray().Count==0?"El aprendizaje no cambia ninguna fila.":null);
             case "typechart":
                 return c.Rows("Edits",e=>e.Number("Record",0,323).Literal("Field","Effectiveness").Value("Value",n=>n is JsonValue v&&v.TryGetValue(out int x)&&x is 0 or 2 or 4 or 8,"debe ser 0, 2, 4 u 8")
@@ -130,13 +130,14 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
             _=>throw new InvalidDataException("Editor sin archivos declarados: "+editor),
         };
     }
-    private static IEnumerable<string> TypeChartFiles(GameProjectSession session)=>
+    internal static IEnumerable<string> TypeChartFiles(GameProjectSession session)=>
         session.Generation==6?[RomFile(session,"DllBattle.cro"),Crr(session)]:CodeFiles(session);
     protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>Kind(op) switch
     {
         "pokemon" or "personal-flags"=>[TablePath(session,"personal")],
         "move"=>[TablePath(session,"move")],
-        "learnset"=>[TablePath(session,"levelup")],
+        // A row that is only for the move reminder needs it to read its level.
+        "learnset"=>new[]{"Added","Removed","Reordered"}.Any(k=>op.Config[k] is JsonArray rows&&rows.Any(r=>pk3DS.Core.Randomizers.ReminderLevels.IsMarked(Int(r!["Level"]))))?[TablePath(session,"levelup"),..CodeFiles(session)]:[TablePath(session,"levelup")],
         GameItemService.PriceKind=>[TablePath(session,"item")],
         "typechart"=>TypeChartFiles(session),
         "machines7"=>[..CodeFiles(session),TablePath(session,"gametext")],
@@ -169,6 +170,8 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
             case "record":
             {
                 var editor=ManualOperations.Editor(session,Str(config["Editor"]),"");int id=Int(config["Record"]);
+                // One of the other teams of a trainer (TrainerTeams3ds) is there once the randomization before this operation has run.
+                if(editor is GameTrainerService{SeveralTeams:true}&&id>=editor.Entries.Count&&id<=pk3DS.Core.Modding.Research.TrainerTeams3ds.MostEntries&&d.Operations.TakeWhile(o=>o.Id!=op.Id).Any(o=>o.Type=="trainers.randomize"&&o.Config["Controls"]?[GameTrainerService.TeamsKey] is not null))return null;
                 if(!editor.Entries.Any(e=>e.Id==id))return "El editor «"+editor.Title+"» no tiene el registro "+id+".";
                 var fields=EditorValues.Flatten(editor.Read(id));
                 return Objects(config["Edits"]).Select(e=>Str(e["Field"])).FirstOrDefault(f=>!fields.ContainsKey(f)) is {} unknown?"El registro "+id+" de «"+editor.Title+"» no tiene el campo «"+unknown+"».":null;
@@ -337,6 +340,7 @@ internal sealed class ProfileRecordEditExecutor:ProfileSecondaryExecutor
             case "record":
             {
                 var editor=ManualOperations.Editor(staged,Str(config["Editor"]),"");int id=Int(config["Record"]);
+                if(!editor.Entries.Any(e=>e.Id==id))throw new ProfileRunException("executor-incompatible","El editor «"+editor.Title+"» no tiene el registro "+id+". No se ha escrito nada.");
                 var values=EditorValues.Flatten(editor.Read(id));
                 foreach(var edit in Objects(config["Edits"])){string field=Str(edit["Field"]);Expect(edit,JsonValue.Create(values[field]));values[field]=Int(edit["Value"]);}
                 editor.Save(id,values);

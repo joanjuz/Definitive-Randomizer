@@ -59,10 +59,40 @@ internal sealed class Map3dsMover(Func<IMapEditorBackend, int, int, int, int, st
         try { return check(); } catch (Exception ex) when (ex is IOException or InvalidDataException) { return false; }
     }
 
+    /// <summary>Brilliant Diamond and Shining Pearl: each change is an edit of the «Mapas» section, with its entry in the history.</summary>
+    internal static Map3dsMover For(Services.Bdsp.BdspSession session, Action changed)
+    {
+        string Write(string action, IReadOnlyDictionary<string, int> edits)
+        {
+            session.Apply(session.PreviewEdits(pk3DS.Core.NDS.NdsSection.Maps, edits).Named("Mapas · " + action));
+            changed();
+            return action;
+        }
+        static pk3DS.Core.BDSP.BdspMapBackend Of(IMapEditorBackend backend) => backend as pk3DS.Core.BDSP.BdspMapBackend ?? throw new InvalidOperationException("El adaptador no admite escritura.");
+        return new((b, zone, index, x, y) => Write($"Personaje movido a ({x}, {y})", Of(b).Move(zone, index, x, y)), () => new pk3DS.Core.BDSP.BdspMapBackend(session.Data),
+            view: (b, zone, index, facing, sight) => Write("Dirección de un personaje", Of(b).Look(zone, index, facing, sight)),
+            addNurse: (b, zone, x, y, facing) => Write($"Enfermera en ({x}, {y})", Of(b).Nurse(zone, x, y, facing)),
+            paintCatch: (b, zone, cells, source) => Write($"Zona de captura de {cells.Count} casillas", Of(b).Paint(zone, cells, source)));
+    }
+
+    /// <summary>Sword and Shield: each change is a manual edit of the «Maps» data section, with its entry in the history.</summary>
+    internal static Map3dsMover For(Services.Switch.SwordShieldProject project, Action changed)
+    {
+        string Write(string action, IReadOnlyList<pk3DS.Core.NX.SwordShieldDataEdit> edits)
+        {
+            project.ApplyData(project.PreviewData(pk3DS.Core.NX.SwordShieldDataSection.Maps, edits));
+            changed();
+            return action;
+        }
+        static pk3DS.Core.NX.SwordShieldMapBackend Of(IMapEditorBackend backend) => backend as pk3DS.Core.NX.SwordShieldMapBackend ?? throw new InvalidOperationException("El adaptador no admite escritura.");
+        return new((b, zone, index, x, y) => Write($"Movido a ({x}, {y})", Of(b).Move(zone, index, x, y)), project.Maps,
+            view: (b, zone, index, facing, sight) => Write("Dirección de un personaje", Of(b).Look(zone, index, facing, sight)));
+    }
+
     internal static Map3dsMover? For(GameProjectSession session)
     {
         var config = session.GameConfiguration;
-        if (config.USUM)
+        if (config.Generation == 7)
         {
             var gen7 = new Map3dsGen7NpcMoveService(session);
             var gen7Catch = new Map3dsGen7CatchZoneService(session);

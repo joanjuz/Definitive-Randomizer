@@ -17,7 +17,7 @@ internal static class NdsItemPools
     private static readonly int[] Battle = [55, 56, 57, 58, 59, 60, 61, 62];
 
     // Items of one species, berries without effect in battle, mail, mulch and scarves; the shards of Black and White buy nothing.
-    private static bool Bad(int i, int generation, bool sequel) => i is 111 or 112 or 135 or 136 or 225 or 236 or 155 or 274 or (>= 95 and <= 98) or (>= 137 and <= 148) or (>= 159 and <= 183)
+    internal static bool Bad(int i, int generation, bool sequel) => i is 111 or 112 or 135 or 136 or 225 or 236 or 155 or 274 or (>= 95 and <= 98) or (>= 137 and <= 148) or (>= 159 and <= 183)
         or (>= 256 and <= 264) || generation == 4 && i is 70 or 71 || generation == 5 && (i is 571 or 575 || !sequel && i is >= 72 and <= 75);
 
     private static bool Overpowered(int i, int generation) => i is MasterBall or 50 or 106 or LuckyEgg or (>= 86 and <= 92)
@@ -29,6 +29,7 @@ internal static class NdsItemPools
         .Where(generation == 5 ? Gen5Randomizer.IsMovableItem : Gen4Randomizer.IsMovableItem)
         .Where(i => !(options.BanBadItems && Bad(i, generation, sequel)) && !(options.BanLuckyEgg && i == LuckyEgg) && !(options.BanCollectorItems && Collector(i, generation)))
         .Where(i => exists is null || exists(i))
+        .Where(i => options.ItemPool is null || options.ItemPool.Contains(i))
         // A Master Ball has no price, so no random shop ever gives it away; the three Wonder Launcher items do nothing outside of it.
         .Where(i => !(generation == 5 && i is >= 592 and <= 615) && !(shop && i == MasterBall))
         .Where(i => !shop || !(options.BanRegularShopItems && Regular.Contains(i)) && !(options.BanOverpoweredShopItems && Overpowered(i, generation))).ToArray();

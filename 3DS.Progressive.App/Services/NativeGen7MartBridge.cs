@@ -3,17 +3,20 @@ using System.Text.Json.Nodes;
 namespace ThreeDS.Progressive.Services;
 
 // Exempt: white list of the single purchase (items with no limit); null keeps the one already in Shop.cro.
-internal sealed record Gen7MartState(bool RandomRegular=false,bool RandomBP=false,bool Candies=false,bool Vitamins=false,bool FreeMega=false,bool BanCapsule=false,bool SpecialsOnly=false,bool ProtectX=true,bool SinglePurchase=false,IReadOnlyList<ushort>? Exempt=null,bool AddMints=false);
+internal sealed record Gen7MartState(bool RandomRegular=false,bool RandomBP=false,bool Candies=false,bool Vitamins=false,bool FreeMega=false,bool BanCapsule=false,bool SpecialsOnly=false,bool ProtectX=true,bool SinglePurchase=false,IReadOnlyList<ushort>? Exempt=null,bool AddMints=false,int Guaranteed=0);
 public static class NativeGen7MartBridge
 {
     internal static readonly string[] ActionIds=["marts.randomize","marts.randomize-bp","marts.add-rare-candies","marts.add-ev-items","marts.free-mega-stones","marts.ban-ability-capsule",GameMartService.SinglePurchaseAction,UsumMintItemPolicy.AddGeneralAction];
     private static readonly string[] Keys=[..ActionIds,"SpecialsOnly","ProtectX"];
+    /// <summary>Written only when used.</summary>
+    private const string GuaranteedKey="Guaranteed";
     private static bool[] Flags(Gen7MartState s)=>[s.RandomRegular,s.RandomBP,s.Candies,s.Vitamins,s.FreeMega,s.BanCapsule,s.SinglePurchase,s.AddMints,s.SpecialsOnly,s.ProtectX];
     internal static Gen7MartState? Read(GlobalTemplateDocument doc)
     {
         var node=doc.Section("ProgressiveApp")?["Gen7Marts"];if(node is null)return null;
-        if(doc.Generation!=7||node is not JsonObject obj||obj["Scope"]?.GetValue<int>()!=0||obj["Options"] is not JsonObject options||(options.Any(p=>!Keys.Contains(p.Key))||Keys.Where(k=>k!=GameMartService.SinglePurchaseAction&&k!=UsumMintItemPolicy.AddGeneralAction).Any(k=>!options.ContainsKey(k))))throw new InvalidDataException("La receta de tiendas requiere Gen7, alcance Todos y opciones completas.");
+        if(doc.Generation!=7||node is not JsonObject obj||obj["Scope"]?.GetValue<int>()!=0||obj["Options"] is not JsonObject options||(options.Any(p=>!Keys.Contains(p.Key)&&p.Key!=GuaranteedKey)||Keys.Where(k=>k!=GameMartService.SinglePurchaseAction&&k!=UsumMintItemPolicy.AddGeneralAction).Any(k=>!options.ContainsKey(k))))throw new InvalidDataException("La receta de tiendas requiere Gen7, alcance Todos y opciones completas.");
         int[] f=Keys.Select(id=>options[id]?.GetValue<int>()??(id==GameMartService.SinglePurchaseAction||id==UsumMintItemPolicy.AddGeneralAction?0:-1)).ToArray();if(f.Any(n=>n is <0 or >1))throw new InvalidDataException("Las opciones de tiendas deben ser 0 o 1.");
+        int guaranteed=options[GuaranteedKey]?.GetValue<int>()??0;if(guaranteed is <0 or >3)throw new InvalidDataException("«Asegurar en las tiendas randomizadas» debe estar entre 0 y 3.");
         IReadOnlyList<ushort>? exempt=null;
         if(obj["SinglePurchaseExempt"] is JsonNode list)
         {
@@ -21,13 +24,13 @@ public static class NativeGen7MartBridge
             exempt=items.Select(n=>(ushort)n!.GetValue<int>()).ToArray();
         }
         if(f[7]==1&&!doc.Game.Equals("USUM",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Las mentas requieren USUM.");
-        return new(f[0]==1,f[1]==1,f[2]==1,f[3]==1,f[4]==1,f[5]==1,f[8]==1,f[9]==1,f[6]==1,exempt,f[7]==1);
+        return new(f[0]==1,f[1]==1,f[2]==1,f[3]==1,f[4]==1,f[5]==1,f[8]==1,f[9]==1,f[6]==1,exempt,f[7]==1,guaranteed);
     }
     internal static void Capture(GlobalTemplateDocument doc,Gen7MartState state)
     {
         if(doc.Generation!=7)throw new InvalidDataException("La receta requiere Gen7.");
-        if((state.SinglePurchase||state.AddMints)&&!doc.Game.Equals("USUM",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Las compras únicas requieren USUM.");
-        var native=doc.Section("ProgressiveApp") as JsonObject??new();var options=new JsonObject();var flags=Flags(state);for(int i=0;i<Keys.Length;i++){if(Keys[i]==UsumMintItemPolicy.AddGeneralAction&&!state.AddMints)continue;options[Keys[i]]=flags[i]?1:0;}
+        if(state.AddMints&&!doc.Game.Equals("USUM",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Añadir las 21 mentas a todas las tiendas requiere Ultra Sol o Ultra Luna. En Sol y Luna, véndelas desde Mecánicas → Tienda por medallas.");
+        var native=doc.Section("ProgressiveApp") as JsonObject??new();var options=new JsonObject();var flags=Flags(state);for(int i=0;i<Keys.Length;i++){if(Keys[i]==UsumMintItemPolicy.AddGeneralAction&&!state.AddMints)continue;options[Keys[i]]=flags[i]?1:0;}if(state.Guaranteed>0)options[GuaranteedKey]=state.Guaranteed;
         var snapshot=native["Gen7Marts"] as JsonObject??new();snapshot["Scope"]=0;snapshot["Options"]=options;
         if(state.Exempt is {Count:>0} exempt)snapshot["SinglePurchaseExempt"]=new JsonArray(exempt.Select(i=>(JsonNode)(int)i).ToArray());else snapshot.Remove("SinglePurchaseExempt");
         native["Gen7Marts"]=snapshot;doc.SetSection("ProgressiveApp",native);
@@ -43,7 +46,6 @@ public static class NativeGen7MartBridge
     }
     internal static MartShopPreview? ValidateSession(GameProjectSession project,GlobalTemplateDocument doc,int seed=1,bool forReplay=true)
     {
-        if(doc.Actions.Contains(GameMartService.SinglePurchaseAction,StringComparer.OrdinalIgnoreCase)&&!project.GameConfiguration.USUM)throw new InvalidDataException("Las compras únicas requieren Ultra Sol / Ultra Luna.");
         UsumMintItemPolicy.ValidateSession(project,doc);if(forReplay)ValidateDocument(doc);var state=Read(doc);if(state is null)return null;
         if(project.Generation!=7)throw new InvalidDataException("Las tiendas requieren SM o USUM.");
         if(!forReplay)return null; // Importing shop options must not build a ROM modification.
@@ -63,7 +65,7 @@ public static class NativeGen7MartBridge
         using var isolated=OperationSeeds.Isolate(rng);
         int Seed(string stream)=>rng.Scheme==RngContext.LegacyScheme?rng.Seed32:rng.Stream(stream).Seed32;
         editor.RecipeState=s;editor.Rng=rng;
-        if(s.RandomRegular)editor.RandomizeShops(false,s.SpecialsOnly,s.ProtectX,Seed(RegularStream));
+        if(s.RandomRegular)editor.RandomizeShops(false,s.SpecialsOnly,s.ProtectX,Seed(RegularStream),guaranteed:s.Guaranteed);
         if(s.RandomBP)editor.RandomizeShops(true,seed:Seed(BpStream));
         if(s.Candies)editor.AddRareCandies();if(s.Vitamins)editor.AddVitamins252();
         if(s.BanCapsule)editor.BanAbilityCapsule(Seed(CapsuleStream));if(s.FreeMega)editor.FreeMegaStoneBP();if(s.SinglePurchase)editor.SinglePurchaseSpecials();if(s.Exempt is not null)editor.SetSinglePurchaseExempt(s.Exempt);if(s.AddMints)editor.AddNatureMints();return editor.Prepare();
@@ -88,7 +90,7 @@ public static class NativeGen7MartBridge
     public static void FinalizeSinglePurchase(string root,bool requested,string json)
     {
         var project=GameProjectSession.Open(root,recoverInterruptedSave:false);
-        if(!project.GameConfiguration.USUM){if(requested)throw new InvalidDataException("Las compras únicas requieren USUM.");return;}
+        if(project.Generation!=7){if(requested)throw new InvalidDataException("Las compras únicas por esta vía requieren Sol, Luna, Ultra Sol o Ultra Luna.");return;}
         using var croMode=CroPreventiveIntegrity.Use(CroIntegrityMode.Legacy);
         var editor=new GameMartService(project);
         if(!requested&&!editor.HasSinglePurchase)return;

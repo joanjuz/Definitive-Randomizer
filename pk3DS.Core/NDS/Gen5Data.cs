@@ -71,6 +71,12 @@ public sealed record Gen5Profile(string GameCode, bool Black, IReadOnlyDictionar
     public int LuckyEggScript { get; init; } = 390;
     public int ItemBallScript { get; init; } = 864;
     public int HiddenItemScript { get; init; } = 865;
+    /// <summary>Overlay with the function the game calls when it has built the team of a trainer (see <see cref="Gen5Teams"/>, which checks it by its code).</summary>
+    public int TeamOverlay => Sequel ? 12 : 10;
+    /// <summary>Overlay of the team screen, also checked by its code (see <see cref="Gen5Battle"/>).</summary>
+    public int TeamScreenOverlay => Sequel ? 165 : 91;
+    /// <summary>Overlay of the Bag screen, checked the same way.</summary>
+    public int BagOverlay => Sequel ? 142 : 70;
     /// <summary>Overlay with the shop lists, or -1 when they are files of the <see cref="ShopItems"/> NARC.</summary>
     public int ShopOverlay { get; init; } = 21;
     /// <summary>Field overlay patched for double battles (UPR-ZX FieldOvlNumber); in Black/White it is also the shop overlay.</summary>
@@ -450,6 +456,7 @@ public sealed class Gen5Data
         return _narcs[key] = NDS.Narc.Read(bytes, _romhack);
     }
 
+    internal bool IsOverlay(int file, IEnumerable<int> overlays) => _rom.Overlays.Any(o => o.FileId == file && overlays.Contains(o.Id));
     public bool RequiresOriginalTables => _requireOriginalTables;
 
     public string PathOf(string key) => Profile.Files[key].Path;
@@ -463,6 +470,14 @@ public sealed class Gen5Data
         if (IsDraft || !_requireOriginalTables && !_romhack)
             throw new InvalidOperationException("Solo se exporta desde una ROM con todas sus tablas originales verificadas o abierta como romhack.");
         _rom.Save(output, result.Files.ToDictionary(p => _rom.File(p.Key).Id, p => p.Value), result.Overlays, result.RecompressOverlays);
+    }
+
+    /// <summary>A plain file (the ones of the battle facilities) with the draft's changes.</summary>
+    public byte[] ReadRawFile(string path)
+    {
+        if (!(Profile.Sequel && path == Gen5BadgeShop.SizesPath) && !NdsFacility.Of(Profile.GameCode).Any(x => path == x.Trainers || path == x.Pokemon))
+            throw new InvalidOperationException("El perfil no usa el archivo " + path + ".");
+        return _draftFiles is not null && _draftFiles.TryGetValue(path, out byte[]? draft) ? (byte[])draft.Clone() : _base is not null ? _base.ReadRawFile(path) : _rom.ReadFile(path);
     }
 
     public IReadOnlyList<string> Text(int file)
@@ -493,7 +508,10 @@ public sealed class Gen5Data
     }
 
     /// <summary>Decompressed copy of a known overlay with the draft's changes; code is only read from the original (CRC32), romhacks included.</summary>
-    public byte[] ReadOverlay(int id) => Overlay(id, KnownOverlays.TryGetValue(id, out uint crc) ? crc : throw new InvalidOperationException("El perfil no usa el overlay " + id + "."));
+    public byte[] ReadOverlay(int id) => id == Profile.TeamOverlay || id == Profile.TeamScreenOverlay || id == Profile.BagOverlay ? Unchecked(id) : Overlay(id, KnownOverlays.TryGetValue(id, out uint crc) ? crc : throw new InvalidOperationException("El perfil no usa el overlay " + id + "."));
+
+    private byte[] Unchecked(int id) => _draftOverlays is not null && _draftOverlays.TryGetValue(id, out byte[]? draft) ? (byte[])draft.Clone() : _base is not null ? _base.Unchecked(id) : _rom.ReadOverlay(id);
+    internal uint OverlayAddress(int id) => _rom.Overlays.First(o => o.Id == id).RamAddress;
 
     /// <summary>Overlay as it is in the ROM, before any draft change (code patches are located in it).</summary>
     internal byte[] OriginalOverlay(int id) => (_base ?? this).ReadOverlay(id);
@@ -557,15 +575,18 @@ public sealed class Gen5Data
         if (Profile.ShopOverlay < 0)
         {
             var files = Narc(Gen5Profile.ShopItems).Files;
-            var shops = Profile.ShopItemSizes.Select((size, shop) => shop >= files.Count || files[shop].Length != size * 2
+            var shops = Profile.ShopItemSizes.Select((size, shop) => shop >= files.Count || files[shop].Length != size * 2 && !(shop < Gen5BadgeShop.Steps.Length && files[shop].Length > size * 2)
                 ? throw new InvalidDataException($"La tienda {shop} no tiene {size} objetos.")
-                : (IReadOnlyList<int>)Enumerable.Range(0, size).Select(i => (int)BinaryPrimitives.ReadUInt16LittleEndian(files[shop].AsSpan(i * 2))).ToArray()).ToArray();
+                : (IReadOnlyList<int>)Enumerable.Range(0, files[shop].Length / 2).Select(i => (int)BinaryPrimitives.ReadUInt16LittleEndian(files[shop].AsSpan(i * 2))).ToArray()).ToArray();
             return Profile.AddedShops ? [.. shops, .. files.Skip(shops.Length).Select(AddedShop)] : shops;
         }
         byte[] overlay = ShopOverlay();
-        return Profile.ShopItemOffsets.Select((offset, shop) => (IReadOnlyList<int>)Enumerable.Range(0, Profile.ShopItemSizes[shop])
-            .Select(i => (int)BinaryPrimitives.ReadUInt16LittleEndian(overlay.AsSpan(offset + i * 2))).ToArray()).ToArray();
+        return Enumerable.Range(0, Profile.ShopItemOffsets.Count).Select(shop => ShopPlace(overlay, shop)).Select(p => (IReadOnlyList<int>)Enumerable.Range(0, p.Size)
+            .Select(i => (int)BinaryPrimitives.ReadUInt16LittleEndian(overlay.AsSpan(p.Offset + i * 2))).ToArray()).ToArray();
     }
+
+    /// <summary>Where a list of the shop overlay is: the ones of the main counter move when products are added by badges.</summary>
+    internal (int Offset, int Size) ShopPlace(byte[] overlay, int shop) => (IsDraft ? Gen5BadgeShop.Place(this, overlay, shop) : null) ?? (Profile.ShopItemOffsets[shop], Profile.ShopItemSizes[shop]);
 
     public IReadOnlyList<string> SpeciesNames() => Text(Profile.SpeciesNamesText);
 
@@ -587,9 +608,14 @@ public sealed class Gen5Data
         var names = Text(Profile.TrainerNamesText);
         var classes = Text(Profile.TrainerClassesText);
         var trainers = new List<Gen5Trainer>();
+        // The other teams of a trainer go after the last one of the game, with their table first.
+        int game = Gen5Teams.GameCount(headers);
+        var extra = Gen5Teams.Owners(headers);
         // Entry 0 is a placeholder in Black/White.
         for (int id = 1; id < headers.Count; id++)
         {
+            if (id == game || id > game && !extra.ContainsKey(id))
+                continue;
             byte[] header = headers[id], team = teams[id];
             // Romhack tools append trainers in other formats: the game never reaches them by its own scripts and they are not edited.
             if (_romhack && header.Length < 20)
@@ -611,8 +637,8 @@ public sealed class Gen5Data
                     BinaryPrimitives.ReadUInt16LittleEndian(team.AsSpan(at + 2)), team[at], team[at + 1] >> 4, team[at + 1] & 0xF, item, moveIds));
             }
             // Name line 0 is blank, so trainer id N uses name line N.
-            trainers.Add(new Gen5Trainer(id, flags, header[1], header[2], id < names.Count ? names[id] : "",
-                header[1] < classes.Count ? classes[header[1]] : "", pokemon));
+            trainers.Add(new Gen5Trainer(id, flags, header[1], header[2], (extra.TryGetValue(id, out var row) ? row.Owner : id) is var named && named < names.Count ? names[named] : "",
+                header[1] < classes.Count ? classes[header[1]] : "", pokemon) { OwnerId = row.Owner, TeamNumber = Math.Max(1, row.Number) });
         }
         return trainers;
     }

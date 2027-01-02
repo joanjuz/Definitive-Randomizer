@@ -19,6 +19,8 @@ public sealed partial class Gen7MapBackend : IMapNurseCreation
     /// <summary>Character pack of an area (slot 3, decompressed).</summary>
     public byte[] CharacterBytes(int area) => (byte[])_world((area * SlotsPerWorld) + CharacterSlot).Clone();
     public const int CharacterSlot = 3;
+    /// <summary>What the areas of this game reach at most.</summary>
+    public Gen7Nurse.Limit CharacterLimit { get; init; } = Gen7Nurse.Ultra;
 
     private Gen7NurseTemplate? _nurse;
     private string? _nurseReason;
@@ -135,7 +137,7 @@ public sealed partial class Gen7MapBackend : IMapNurseCreation
         if (plan is null) return new(false, reason);
         var inv = CultureInfo.InvariantCulture;
         string model = plan.AddsCharacter
-            ? $" El área no carga el modelo de la enfermera: se añadirá a sus modelos de personaje ({plan.Characters} modelos, {plan.CharacterBytes / 1024} KB; el juego llega a {Gen7Nurse.MaxCharacters} y {Gen7Nurse.MaxCharacterBytes / 1024} KB)."
+            ? $" El área no carga el modelo de la enfermera: se añadirá a sus modelos de personaje ({plan.Characters} modelos, {plan.CharacterBytes / 1024} KB; el juego llega a {CharacterLimit.Characters} y {CharacterLimit.Bytes / 1024} KB)."
             : " El área ya carga el modelo de la enfermera.";
         return new(true, $"Se añadirá una enfermera (evento {plan.EventId}) en la casilla {x}, {y}, a altura {plan.Position.Y.ToString("0.#", inv)}, mirando hacia {TrainerDirection(plan.Compass)}; se le habla desde la casilla {Math.Floor(plan.Talk.X / UnitsPerCell)}, {Math.Floor(plan.Talk.Z / UnitsPerCell)}.{model} " +
             $"Cura con la rutina común {Gen7Nurse.HealScript} del juego (la curación de Lylia, con sus frases).");
@@ -352,7 +354,7 @@ public sealed partial class Gen7MapBackend : IMapNurseCreation
         int bytes = ac.Length, characters = names.Count;
         if (adds)
         {
-            try { var withNurse = Gen7Nurse.AddCharacter(ac, t.Character); bytes = withNurse.Length; characters++; }
+            try { var withNurse = Gen7Nurse.AddCharacter(ac, t.Character, CharacterLimit); bytes = withNurse.Length; characters++; }
             catch (InvalidOperationException ex) { return (null, ex.Message); }
         }
         return (new Gen7NursePlan(zone, 0, position, facing, eventId, talk, adds, bytes, characters), "");
@@ -364,7 +366,7 @@ public sealed partial class Gen7MapBackend : IMapNurseCreation
         var t = NurseTemplate ?? throw new InvalidOperationException(NurseSummary);
         var (record, talk, body) = Gen7Nurse.Place(t, plan.Position, plan.Compass, plan.EventId);
         byte[] ed = Gen7Nurse.AddNpc(EventBytes(plan.Area), plan.ZoneFile, record, talk, body);
-        byte[]? ac = plan.AddsCharacter ? Gen7Nurse.AddCharacter(CharacterBytes(plan.Area), t.Character) : null;
+        byte[]? ac = plan.AddsCharacter ? Gen7Nurse.AddCharacter(CharacterBytes(plan.Area), t.Character, CharacterLimit) : null;
         return (ed, ac);
     }
 }

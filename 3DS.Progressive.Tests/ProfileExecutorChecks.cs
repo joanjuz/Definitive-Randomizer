@@ -36,6 +36,8 @@ internal static class ProfileExecutorChecks
     {
         yield return new("moves.randomize","moves",(s,n)=>{var m=new GameMoveService(s);
             m.ApplyMovePreview(m.PreviewMoves(BatchAction.MoveRandomize,new(){MoveTypes=true,MoveCategories=true},m.Entries.Select(e=>e.Id).ToArray(),Seed(n)));});
+        yield return new("moves.randomize","move numbers",(s,n)=>{var m=new GameMoveService(s);
+            m.ApplyMovePreview(m.PreviewMoves(BatchAction.MoveRandomize,new(){MovePower=true,MoveAccuracy=true,MovePp=true},m.Entries.Select(e=>e.Id).ToArray(),Seed(n)));});
         yield return new("moves.metronome","metronome",(s,_)=>{var m=new GameMoveService(s);
             m.ApplyMovePreview(m.PreviewMoves(BatchAction.Metronome,new(),m.Entries.Select(e=>e.Id).ToArray()));});
         yield return new("personal.randomize","pokemon",(s,n)=>s.ApplyPersonalPreview(s.PreviewPersonal(BatchAction.PersonalRandomize,
@@ -53,6 +55,8 @@ internal static class ProfileExecutorChecks
         // P2.2-F: the optional power caps by learn level travel in Settings.PowerCaps.
         yield return new("level-up-moves.randomize","level up caps",(s,n)=>{var l=new GameLevelUpService(s);l.ApplyRandomization(l.PrepareSeededRandomization(LevelUp with {PowerCaps=TrainerMovePowerTable.Default},Seed(n)));});
         yield return new("level-up-moves.metronome","level up metronome",(s,_)=>{var l=new GameLevelUpService(s);l.ApplyRandomization(l.PrepareRandomization(LevelUp,true));});
+        yield return new("level-up-moves.pre-evolutions","pre-evolution moves",(s,_)=>{var l=new GameLevelUpService(s);l.ApplyRandomization(l.PreparePreEvolutions());});
+        yield return new("level-up-moves.pre-evolutions","pre-evolution moves at their level",(s,_)=>{var l=new GameLevelUpService(s);l.ApplyRandomization(l.PreparePreEvolutions(true));});
         yield return new("encounters.randomize","wild",(s,n)=>{var e=new GameEncounterService(s);e.Apply(e.PreviewSeeded(Options(e),All(e),Seed(n)));});
         if(version is GameVersion.SM or GameVersion.USUM)
             yield return new("encounters.randomize","progressive wild",(s,n)=>{var e=new GameEncounterService(s);
@@ -62,6 +66,9 @@ internal static class ProfileExecutorChecks
         if(OperatingSystem.IsWindows())
             yield return new("trainers.randomize","trainers",(s,n)=>{var t=new GameTrainerService(s);var o=Options(t);if(s.Generation==6)o["CHK_StoryMEvos"]=0;
                 t.Apply(t.Preview(o,[1,2],Seed(n)));},Trainers:true);
+        if(OperatingSystem.IsWindows())
+            yield return new("trainers.randomize","trainer team rules",(s,n)=>{var t=new GameTrainerService(s);var o=Options(t,[("GlobalTeams.NoRepeats",1),("GlobalTeams.DiverseTypes",1),("GlobalTeams.ShuffleNames",1),
+                ..s.Generation==7?new[]{("GlobalTeams.RandomNatures",1),("GlobalTeams.RandomEvs",1)}:[]]);if(s.Generation==6)o["CHK_StoryMEvos"]=0;t.Apply(t.Preview(o,[1,2],Seed(n)));},Trainers:true);
     }
 
     internal static Fixture Project(GameVersion version,bool trainers=false)
@@ -72,6 +79,12 @@ internal static class ProfileExecutorChecks
         var records=ModuleChecks.Read(f,"evolution").Select(r=>(byte[])r.Clone()).ToArray();
         BitConverter.GetBytes((ushort)5).CopyTo(records[1],0);BitConverter.GetBytes((ushort)2).CopyTo(records[1],4);
         f.WriteGarc(ModuleChecks.PathFor(f,"evolution"),records,f.Game.GetGARCReference("evolution"));
+        // Its first stage learns a move that the evolution does not, so there is something for the reminder.
+        var learnsets=ModuleChecks.Read(f,"levelup").Select(r=>(byte[])r.Clone()).ToArray();
+        learnsets[1]=[33,0,1,0,45,0,1,0,22,0,7,0,255,255,255,255];
+        f.WriteGarc(ModuleChecks.PathFor(f,"levelup"),learnsets,f.Game.GetGARCReference("levelup"));
+        // The move reminder of the game, which the levels of those moves need.
+        string code=Directory.GetFiles(f.Game.ExeFS,"*code.bin").Single();File.WriteAllBytes(code,[..File.ReadAllBytes(code),..PreEvolutionMovesChecks.Reminder(version is GameVersion.SM or GameVersion.USUM)]);
         return f;
     }
     internal static GameProjectSession Open(Fixture f)=>GameProjectSession.Open(f.Root,recoverInterruptedSave:false);
@@ -105,7 +118,8 @@ internal static class ProfileExecutorChecks
     private static HistoryOperationRecord[] Records(GameProjectSession s)=>s.History.ReadExtended().Effective().Select(e=>e.Operation).ToArray();
     private static string Sha(JsonObject o)=>HistoryCanonical.JsonSha256(o);
 
-    internal static async Task Run(Action<bool,string> check)
+    /// <summary><paramref name="part"/>: one game, or «shared», «review» and «mixed» for what does not depend on it; the parts can run at the same time. Null runs everything.</summary>
+    internal static async Task Run(Action<bool,string> check,string? part=null)
     {
         using var state=new TestState();
         string folder=Path.Combine(Path.GetTempPath(),"dr-c3-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);
@@ -113,15 +127,20 @@ internal static class ProfileExecutorChecks
         File.WriteAllText(csv,"Entry,Pokemon,HP,ATK,DEF,SPA,SPD,SPE\n1,,111,112,113,114,115,116\n25,,99,,,,,\n",Encoding.UTF8);
         try
         {
-            Registry(check);
-            foreach(var version in Versions)
+            bool shared=part is null or "shared" or "review" or "mixed" or "reminder";bool In(string name)=>part is null||part==name;
+            var versions=Versions.Where(v=>part is null||v.ToString()==part).ToArray();
+            if(!shared&&versions.Length==0)throw new ArgumentException("Parte desconocida: "+part);
+            if(In("shared"))Registry(check);
+            foreach(var version in versions)
             {
                 foreach(var item in Cases(version,csv))await Module(version,item,check);
                 await Integration(version,csv,check);
             }
-            await Compatibility(csv,check);
-            await Review(check);
-            await Mixed(check);
+            if(!shared)return;
+            if(In("shared"))await Compatibility(csv,check);
+            if(In("reminder"))foreach(var version in Versions)await Reminder(version,check);
+            if(In("review"))await Review(check);
+            if(In("mixed"))await Mixed(check);
         }
         finally{Directory.Delete(folder,true);}
     }
@@ -167,6 +186,29 @@ internal static class ProfileExecutorChecks
         string removed=op.Config.Select(p=>p.Key).First(k=>k!="Action");
         var missing=ProfileRunner.Plan(Configure(d,o=>o.Remove(removed)),fresh,new());
         check(Has(unknown,"config-invalid")&&Has(missing,"config-invalid")&&Same(unwritten,Files(Open(b))),label+"an unknown or missing option blocks the plan");
+    }
+
+    /// <summary>The moves of the pre-evolutions, and a randomization after them: it takes them out and adds the ones of the new lists, here and in the profile.</summary>
+    private static async Task Reminder(GameVersion version,Action<bool,string> check)
+    {
+        foreach(bool keep in new[]{true,false})
+        {
+            string label=version+(keep?" reminder with levels: ":" reminder from the start: ");
+            using var a=Project(version);using var b=Project(version);var original=Files(Open(a));
+            static (int Move,int Level)[][] Lists(GameProjectSession s){var l=new GameLevelUpService(s);return [..l.Entries.Select(e=>l.Read(e.Index).Select(m=>(m.Move,m.Level)).ToArray())];}
+            static (int Move,int Level)[] Marked((int Move,int Level)[][] lists)=>[..lists.SelectMany(l=>l).Where(m=>ReminderLevels.IsMarked(m.Level))];
+            var added=new GameLevelUpService(Open(a));added.ApplyRandomization(added.PreparePreEvolutions(keep));var first=Lists(Open(a));
+            check(Marked(first).Length>0&&Marked(first).Any(m=>m.Level!=ReminderLevels.First(false))==keep,label+"the lists have them");
+            var random=new GameLevelUpService(Open(a));var preview=random.PrepareSeededRandomization(LevelUp,Seed(7));
+            check(preview.Restored&&preview.Program.Count==0,label+"the randomization adds them again and the program is already changed");
+            random.ApplyRandomization(preview);var second=Lists(Open(a));
+            check(Marked(second).Length>0&&!Marked(second).SequenceEqual(Marked(first))&&new GameLevelUpService(Open(a)).PreparePreEvolutions(keep).Changes.Count==0,label+"they are the ones of the new lists");
+            var metronome=new GameLevelUpService(Open(a));var only=metronome.PrepareRandomization(LevelUp,true);check(!only.Restored&&metronome.PreviewLearnsets(only).Values.All(l=>l.All(m=>m is {Move:118,Level:1})),label+"the Metronome mode leaves none");
+            var d=FromHistory(Open(a));var target=Open(b);var plan=ProfileRunner.Plan(d,target,new());
+            check(d.Operations.Length==2&&plan.Executable,label+"the profile plans"+Why(plan));
+            var report=await ProfileRunner.ExecuteAsync(plan,target);check(Same(Files(Open(a)),Files(Open(b))),label+"the profile gives the editor's bytes");
+            ProfileRunner.Undo(Open(b),report.ApplicationId);check(Same(original,Files(Open(b))),label+"undo brings back the lists and the program");
+        }
     }
 
     // ---- several modules in one profile -------------------------------------------------------------------------------

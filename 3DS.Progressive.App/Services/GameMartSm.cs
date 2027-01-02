@@ -5,28 +5,42 @@ using ThreeDS.Progressive.Models;
 namespace ThreeDS.Progressive.Services;
 public sealed partial class GameMartService
 {
-    internal static readonly byte[] SmRegularSignature=Convert.FromHexString("2D0000003B0000002F0000003D0000000000000000000000FFFFFFFF00000000100000000E0000000000000000000100");
-    internal static readonly byte[] SmBpSignature=[9,11,13,15,17,19,20,21,9,4,8,12,5,4,11,3,10,6,10,6,4,5,7,1];
-    internal static readonly int[] SmRegularCounts=[9,11,13,15,17,19,20,21,9,4,8,12,5,4,11,3,10,6,10,6,4,5,7,1];
+    internal static readonly byte[] SmRegularSignature=SunMoonShops.RegularSignature;
+    internal static readonly byte[] SmBpSignature=SunMoonShops.BpSignature;
+    internal static readonly int[] SmRegularCounts=SunMoonShops.RegularCounts;
     internal static readonly int[] SmBpCounts=[8,7,18,12,21,16];
     private readonly int _smRegularOffset,_smBpOffset;
+    private readonly int[] _smCounts;
+    private readonly bool _canGrow;
+    /// <summary>The presets add products (Ultra Sun and Ultra Moon); in Sun and Moon they keep taking a slot, so earlier recipes give the same.</summary>
     public bool SupportsExpansion=>_project.GameConfiguration.USUM;
-    private static int FindSmTable(byte[] source,byte[] signature,int size)
-    {
-        int found=-1;
-        for(int i=0x5000;i<=source.Length-signature.Length;i++)
-            if(source.AsSpan(i,signature.Length).SequenceEqual(signature))
-            {
-                if(found>=0)throw new InvalidDataException("La firma de tiendas SM es ambigua.");found=i+signature.Length;
-            }
-        if(found<0||(long)found+size>source.Length)throw new InvalidDataException("No se reconoce la tabla de tiendas SM.");return found;
-    }
-    private MartShopPreview PrepareSm()
+    /// <summary>Whether products can be added to a shop and removed from it.</summary>
+    internal bool CanResize=>_canGrow;
+    private static int FindSmTable(byte[] source,byte[] signature,int size)=>SunMoonShops.Find(source,signature,size);
+    private MartShopPreview PrepareSm(CroIntegrityMode mode)
     {
         byte[] output=(byte[])_original.Clone();var changes=new List<BatchChange>();
-        foreach(bool bp in new[]{false,true})
+        Gen7ExpandedMartBuildReport? resized=null;int bpOffset=_smBpOffset;
+        if(RegularShops.Any(shop=>shop.Rows.Count!=_regularBefore[shop.Index].Length))
         {
-            int cursor=bp?_smBpOffset:_smRegularOffset;
+            if(!_canGrow)throw new InvalidDataException("SM requiere conservar el número original de ranuras: "+RegularShops.First(shop=>shop.Rows.Count!=_regularBefore[shop.Index].Length).Name);
+            ushort[][] wanted=[..RegularShops.Select(shop=>shop.Rows.Select(row=>checked((ushort)row.ItemId)).ToArray())];
+            if(!Gen7ExpandedMartTable.TryRebuild(_original,wanted,out output,out resized,out string error))throw new InvalidDataException("No se pudo reconstruir la tabla regular: "+error);
+            bpOffset=(int)resized.CountTableAddress+wanted.Length;
+            if(!output.AsSpan(bpOffset,SmBpCounts.Sum()*4).SequenceEqual(_original.AsSpan(_smBpOffset,SmBpCounts.Sum()*4)))throw new InvalidDataException("Las tiendas BP cambiaron de estructura al reconstruir.");
+            foreach(var shop in RegularShops)
+            {
+                var before=_regularBefore[shop.Index];
+                for(int i=0;i<Math.Max(before.Length,shop.Rows.Count);i++)
+                {
+                    string from=i<before.Length?ItemLabel(before[i]):"(sin ranura)",to=i<shop.Rows.Count?ItemLabel(shop.Rows[i].ItemId):"(ranura eliminada)";
+                    if(from!=to)changes.Add(new(shop.Index,shop.Name,$"Objeto {i+1}",from,to));
+                }
+            }
+        }
+        foreach(bool bp in resized is null?new[]{false,true}:[true])
+        {
+            int cursor=bp?bpOffset:_smRegularOffset;
             foreach(var shop in bp?BpShops:RegularShops)
             {
                 int expected=bp?_bpBefore[shop.Index].Length:_regularBefore[shop.Index].Length;
@@ -47,9 +61,10 @@ public sealed partial class GameMartService
             }
         }
         if(changes.Count>0)output=CroIntegrity.Rebuild(output);
-        var items=PrepareItemPatches();changes.AddRange(items.Changes);int slots=SmRegularCounts.Sum();
-        var report=new Gen7ExpandedMartBuildReport(changes.Count==0,_original.Length,output.Length,slots,slots,(uint)_smRegularOffset,(uint)_smRegularOffset,0,-1,0,0,true);
-        return new((byte[])_original.Clone(),output,changes,report,items.Original,items.Output);
+        var items=PrepareItemPatches();changes.AddRange(items.Changes);int slots=_smCounts.Sum();
+        var report=resized??new Gen7ExpandedMartBuildReport(changes.Count==0,_original.Length,output.Length,slots,slots,(uint)_smRegularOffset,(uint)_smRegularOffset,0,-1,0,0,true);
+        var extra=new List<FileChange>();output=LimitPurchases(output,changes,extra,ref report,mode);
+        return new((byte[])_original.Clone(),output,changes,report,items.Original,items.Output){ExtraFiles=extra};
     }
     /// <summary>Writes an item in its slot; if the shop already sold it in a free one, that one takes what was here.</summary>
     internal static void Place(int[] items,int slot,int item,IReadOnlySet<int> fixedSlots)
@@ -76,7 +91,7 @@ public sealed partial class GameMartService
                 foreach(int id in ringTargets.Where(id=>id>0)){ringSlot=Enumerable.Range(0,baseline.Length).FirstOrDefault(slot=>baseline[slot]==id&&(!_setCandyPrice||slot!=baseline.Length-1),-1);if(ringSlot>=0)break;}
                 if(ringSlot<0)throw new InvalidDataException("No hay una ranura de curación para Megaaro en "+RegularShops[mart].Name);
             }
-            for(int slot=0;slot<proposed[mart].Length;slot++)
+            for(int slot=0;slot<Math.Min(proposed[mart].Length,baseline.Length);slot++)
             {
                 // Presets target the original stock positions even after randomization.
                 // The independent candy preset owns the final slot of these eight shops.

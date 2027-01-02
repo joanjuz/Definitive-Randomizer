@@ -101,7 +101,8 @@ internal static class SwitchEvolutionChecks
             var project=SwordShieldProject.Open(root);
             var editor=new SwordShieldRecordEditor(project,SwordShieldDataSection.Evolutions);
             static string Shape(IReadOnlyList<EditorGroup> groups)=>string.Join("|",groups.Select(g=>g.Name+":"+string.Join(",",g.Fields.Select(f=>$"{f.Key}/{f.Label}/{f.Value}/{f.Min}/{f.Max}/{string.Join(";",f.Choices?.Select(c=>c.Id+"="+c.Name)??[])}"))));
-            check(Shape(editor.RandomOptions.Take(GameEvolutionService.Options.Count).ToArray())==Shape(GameEvolutionService.Options)&&editor.RandomOptions.Count==GameEvolutionService.Options.Count+1&&
+            var shared=GameEvolutionService.Options.Select(g=>g with{Fields=g.Fields.Where(o=>o.Key is not ("EvoFriendship" or "EvoSpecial")).ToArray()}).ToArray();
+            check(Shape(editor.RandomOptions.Take(shared.Length).ToArray())==Shape(shared)&&editor.RandomOptions.Count==GameEvolutionService.Options.Count+1&&
                 editor.RandomOptions[^1].Name=="Evoluciones difíciles"&&editor.RandomOptions[^1].Fields.Where(f=>f.Key.EndsWith("ToLevel",StringComparison.Ordinal)).All(f=>f.Value==0),"SwshEvo_EditorShowsThe3dsOptions");
             // E03/E04: the 3DS «Template de evoluciones» only in this editor; it adds a route and keeps the original one.
             check(editor.TemplateButton=="Template de evoluciones"&&File.Exists(editor.DefaultTemplatePath)==File.Exists(SwitchEvolutionTemplateRealChecks.Csv()),"SwshEvo_TemplateOnlyInEvolutions");

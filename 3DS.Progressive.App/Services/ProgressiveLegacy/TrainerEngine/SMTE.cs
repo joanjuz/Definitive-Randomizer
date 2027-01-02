@@ -131,6 +131,10 @@ public partial class SMTE : Form
     private pk3DS.Core.Randomizers.TrainerMovePowerSettings _movePower;
     // Evolution stages and double battles (template node Stages). Null: not used.
     private TrainerStageSettings _stages;
+    /// <summary>Rules of whole teams for the next run; null when none is on.</summary>
+    internal static pk3DS.Core.Randomizers.TrainerTeamRules TeamRules;
+    /// <summary>«Un tipo por entrenador» with one type for the whole team. Off in runs recorded before it: they drew one for each Pokémon.</summary>
+    internal static bool OneTypeByTeam;
     private static pk3DS.Core.Randomizers.TrainerMovePowerFilter _power;
     /// <summary>Diagnostics of the last randomization with Progressive Move Power (null when the option was off).</summary>
     public static pk3DS.Core.Randomizers.TrainerMovePowerDiagnostics LastMovePowerDiagnostics;
@@ -146,6 +150,8 @@ public partial class SMTE : Form
     private bool StoryGuard;
     private pk3DS.Core.Randomizers.TrainerStoryProfile _story;
     private Dictionary<int, int> _originalAces = [];
+    // New settings use the chronology by access (2); an applied template without a version replays the first one.
+    private int StoryScalingVersion = 2;
     private int PreviousTrainerGap = 2;
     private decimal RegularTrainerCurvePower = 1.6m;
     private const int MinimumTrainerLevel = 1;
@@ -1038,7 +1044,7 @@ public partial class SMTE : Form
             return;
         }
 
-        var candidates = USUMTrainerStoryPoints
+        var candidates = CurrentUSUMStoryPoints
             .Where(entry =>
                 entry.Key > 0 &&
                 entry.Key < Trainers.Length &&
@@ -1571,6 +1577,7 @@ public partial class SMTE : Form
                 ApplyToPreviousTrainers = ApplyCapsToPreviousTrainers,
                 StoryScaling = StoryScaling,
                 StoryGuard = StoryGuard ? true : null,
+                StoryScalingVersion = StoryScalingVersion >= 2 ? StoryScalingVersion : null,
                 PreviousTrainerGap = PreviousTrainerGap,
                 ResetUnlistedTrainers = true,
                 Trainers = LevelCapRules.Where(r => r.Enabled).Select(r => new TrainerLevelCapTemplateEntry
@@ -1721,6 +1728,7 @@ public partial class SMTE : Form
             ApplyCapsToPreviousTrainers = template.LevelCaps.ApplyToPreviousTrainers;
             StoryScaling = template.LevelCaps.StoryScaling == true;
             StoryGuard = template.LevelCaps.StoryGuard == true;
+            StoryScalingVersion = template.LevelCaps.StoryScalingVersion ?? 1;
             PreviousTrainerGap = template.LevelCaps.PreviousTrainerGap;
             CHK_LevelCaps.Checked = template.LevelCaps.Enabled && LevelCapRules.Count > 0;
         }
@@ -3244,6 +3252,36 @@ public partial class SMTE : Form
 
     };
 
+    // Version 2 of the table: trainers that can be reached at another point than the one above (tools/story-chronology, README).
+    internal static readonly Dictionary<int, (USUMTrainerStoryStage Stage, int Order)> USUMAccessStoryPoints = new(USUMTrainerStoryPoints)
+    {
+        // Same battle as 64 and 513.
+        [646] = (USUMTrainerStoryStage.HalaToAraquanid, 120), [211] = (USUMTrainerStoryStage.HalaToAraquanid, 130),
+        // Lapras Paddle, from the second lake of Brooklet Hill and before the trial; the ferry of Heahea City goes back to Melemele.
+        [54] = (USUMTrainerStoryStage.HalaToAraquanid, 540),
+        [34] = (USUMTrainerStoryStage.HalaToAraquanid, 600), [35] = (USUMTrainerStoryStage.HalaToAraquanid, 600), [36] = (USUMTrainerStoryStage.HalaToAraquanid, 600),
+        [37] = (USUMTrainerStoryStage.HalaToAraquanid, 600), [38] = (USUMTrainerStoryStage.HalaToAraquanid, 600), [39] = (USUMTrainerStoryStage.HalaToAraquanid, 600),
+        [509] = (USUMTrainerStoryStage.HalaToAraquanid, 610),
+        // Battle Royal Dome: Royal Avenue opens after Lana's trial.
+        [185] = (USUMTrainerStoryStage.AraquanidToMarowak, 600),
+        // The north of Route 5 is only reached from Route 8, after Kiawe's trial.
+        [96] = (USUMTrainerStoryStage.MarowakToLurantis, 400), [102] = (USUMTrainerStoryStage.MarowakToLurantis, 410), [104] = (USUMTrainerStoryStage.MarowakToLurantis, 420),
+        [571] = (USUMTrainerStoryStage.LurantisToOlivia, 450),
+        // Malie Garden, the bridge: once Guzma is defeated.
+        [461] = (USUMTrainerStoryStage.TogedemaruToMimikyu, 90), [462] = (USUMTrainerStoryStage.TogedemaruToMimikyu, 91), [463] = (USUMTrainerStoryStage.TogedemaruToMimikyu, 92),
+        [460] = (USUMTrainerStoryStage.TogedemaruToMimikyu, 93), [471] = (USUMTrainerStoryStage.TogedemaruToMimikyu, 94),
+        // Route 15 by sea only needs Lapras Paddle, before Acerola's trial.
+        [488] = (USUMTrainerStoryStage.TogedemaruToMimikyu, 510),
+        // Po Town, after Guzma.
+        [566] = (USUMTrainerStoryStage.MimikyuToNanu, 710), [570] = (USUMTrainerStoryStage.MimikyuToNanu, 720),
+        // Nanu in Aether House belongs to Mina's trial.
+        [508] = (USUMTrainerStoryStage.UltraNecrozmaToRibombee, 750),
+        // Ultra Forest: Ultra Warp Ride, once Ultra Necrozma is defeated.
+        [610] = (USUMTrainerStoryStage.UltraNecrozmaToRibombee, 50), [611] = (USUMTrainerStoryStage.UltraNecrozmaToRibombee, 50),
+    };
+
+    private Dictionary<int, (USUMTrainerStoryStage Stage, int Order)> CurrentUSUMStoryPoints => StoryScalingVersion >= 2 ? USUMAccessStoryPoints : USUMTrainerStoryPoints;
+
     private static readonly HashSet<int> USUMOptionalStoryTrainerIDs =
     [
         16, 34, 35, 36, 37, 38, 39, 40,
@@ -3253,11 +3291,13 @@ public partial class SMTE : Form
         395, 427, 465, 466, 468, 474, 476, 509,
         510, 512, 522, 526, 536, 537, 538, 540,
         563, 567, 569, 574, 575, 576,
+        // Only in the chronology by access.
+        460, 461, 462, 463, 471, 566, 570, 571, 610, 611,
     ];
-    private static bool TryGetUSUMTrainerStoryPoint(
+    private bool TryGetUSUMTrainerStoryPoint(
         int trainerID,
         out (USUMTrainerStoryStage Stage, int Order) point)
-        => USUMTrainerStoryPoints.TryGetValue(trainerID, out point);
+        => CurrentUSUMStoryPoints.TryGetValue(trainerID, out point);
 
     private static int CompareUSUMStoryPoint(
         (USUMTrainerStoryStage Stage, int Order) left,
@@ -3440,7 +3480,7 @@ public partial class SMTE : Form
         // every audited main-story position: Regular + Important + Boss.
         // This lets a LevelCap 0 Important/Boss trainer scale according to its
         // real walkthrough position instead of its old ROM level.
-        return USUMTrainerStoryPoints
+        return CurrentUSUMStoryPoints
             .Where(entry =>
                 entry.Value.Stage == stage &&
                 !IsUSUMOptionalStoryTrainer(entry.Key))
@@ -3524,7 +3564,7 @@ public partial class SMTE : Form
         // so early-game trainers are not artificially lowered.
         int minimumAce = int.MaxValue;
 
-        foreach (var entry in USUMTrainerStoryPoints)
+        foreach (var entry in CurrentUSUMStoryPoints)
         {
             if (entry.Value.Stage != stage ||
                 IsUSUMOptionalStoryTrainer(entry.Key) ||
@@ -3976,7 +4016,7 @@ public partial class SMTE : Form
     }
 
 
-    private static bool IsUSUMBeforeKaudan(int trainerID)
+    private bool IsUSUMBeforeKaudan(int trainerID)
     {
         if (!Main.Config.USUM)
             return false;
@@ -4117,7 +4157,7 @@ public partial class SMTE : Form
         var levelCapStages = BuildLevelCapStages();
         // SM chronology: original aces before any change (the first window starts at the lowest), only when the bosses match.
         _originalAces = Enumerable.Range(1, Math.Max(0, Trainers.Length - 1)).Where(id => Trainers[id].Pokemon.Count > 0).ToDictionary(id => id, id => GetAceLevel(Trainers[id]));
-        _story = !Main.Config.USUM && StoryScaling && ApplyCapsToPreviousTrainers ? pk3DS.Core.Randomizers.TrainerStoryProfile.Load("SM") : null;
+        _story = !Main.Config.USUM && StoryScaling && ApplyCapsToPreviousTrainers ? pk3DS.Core.Randomizers.TrainerStoryProfile.Load("SM", StoryScalingVersion) : null;
         if (_story is not null && !_story.Matches(id => _originalAces.TryGetValue(id, out int a) && a > 0 ? a : null))
             _story = null;
 
@@ -4262,10 +4302,13 @@ public partial class SMTE : Form
                 UseItemClause()
                     ? new HashSet<int>()
                     : null;
+            TeamRules?.Start(tr.ID);
+            int teamType = OneTypeByTeam && CHK_TypeTheme.Checked ? Util.Rand.Next(18) : -1;
             // PKM Properties
             for (int p = 0; p < tr.Pokemon.Count; p++)
             {
                 var pk = tr.Pokemon[p];
+                int themeType = -1;
                 if (targetLevel is not null)
                     pk.Level = ApplyLevelTarget(pk.Level, targetLevel, forceExactLevel, trainerAce);
                 else if (CHK_Level.Checked)
@@ -4277,7 +4320,8 @@ public partial class SMTE : Form
                 bool megaAssigned = false;
                 if (CHK_RandomPKM.Checked)
                 {
-                    int Type = CHK_TypeTheme.Checked ? (int)Util.Random32() % 17 : -1;
+                    int Type = teamType >= 0 ? teamType : CHK_TypeTheme.Checked ? (int)Util.Random32() % 17 : -1;
+                    themeType = Type;
                     bool forceMegaSlot = forceMega && p == tr.Pokemon.Count - 1;
 
                     // replaces Megas with another Mega (Dexio and Lysandre in USUM)
@@ -4285,6 +4329,8 @@ public partial class SMTE : Form
                     if ((heldStone && CHK_ReplaceMega.Checked) || forceMegaSlot)
                     {
                         int[] mega = GetRandomMegaForType(Type, CHK_TypeTheme.Checked, out int species);
+                        for (int tries = 0; TeamRules?.Repeats(species) == true && tries < 50; tries++)
+                            mega = GetRandomMegaForType(Type, CHK_TypeTheme.Checked, out species);
                         pk.Species = species;
                         pk.Item = mega[Util.Rand.Next(0, mega.Length)];
                         pk.Form = 0; // allow it to Mega Evolve naturally
@@ -4348,7 +4394,7 @@ public partial class SMTE : Form
 
                 if (forceMega && !CHK_RandomPKM.Checked && p == tr.Pokemon.Count - 1)
                 {
-                    int Type = CHK_TypeTheme.Checked ? (int)Util.Random32() % 17 : -1;
+                    int Type = teamType >= 0 ? teamType : CHK_TypeTheme.Checked ? (int)Util.Random32() % 17 : -1;
                     int[] mega = GetRandomMegaForType(Type, CHK_TypeTheme.Checked, out int species);
                     pk.Species = species;
                     pk.Item = mega[Util.Rand.Next(0, mega.Length)];
@@ -4384,6 +4430,44 @@ public partial class SMTE : Form
                     pk.Species = staged;
                     pk.Form = Randomizer.GetRandomForme(pk.Species, CHK_RandomMegaForm.Checked, true, Main.SpeciesStat);
                 }
+
+                if (TeamRules is not null && (megaAssigned || !CHK_RandomPKM.Checked))
+                    TeamRules.Add(pk.Species);
+                else if (TeamRules is not null)
+                {
+                    bool final = CHK_ForceFullyEvolved.Checked && pk.Level >= NUD_ForceFullyEvolved.Value;
+                    int drawn = pk.Species, drawnForm = pk.Form, type = Math.Max(themeType, -1);
+                    var forms = new Dictionary<int, int>();
+                    int Staged(int s) => evolutionStages is null ? s : _stages.Species(evolutionStages, s, pk.Level, final);
+                    int Again()
+                    {
+                        int s, f = -1;
+                        if (CHK_BST.Checked)
+                        {
+                            var range = SpeciesRandomizer.GetProgressiveBSTRange(pk.Level);
+                            s = rnd.GetRandomSpeciesProgressiveBST(drawn, type, range.MinBST, range.MaxBST);
+                        }
+                        else if (CHK_ProgressiveBST.Checked)
+                            (s, f) = GetProgressiveRandomSpeciesForm(rnd, drawn, drawnForm, type, pk.Level, final);
+                        else
+                            s = rnd.GetRandomSpeciesType(drawn, type);
+                        int now = final && !FinalEvo.Contains(s) ? FinalEvo[Util.Rand.Next(FinalEvo.Length)] : Staged(s);
+                        if (now == s && f >= 0)
+                            forms[s] = f;
+                        return now;
+                    }
+                    int chosen = TeamRules.Starter(tr.ID, p, tr.Pokemon.Count, final, forceMega ? tr.Pokemon.Count - 1 : -1) is int starter ? Staged(starter)
+                        : TeamRules.Fit(drawn, type, Again, rnd.GetAllowedSpeciesPool, s => Main.SpeciesStat[s].BST);
+                    if (chosen != drawn)
+                    {
+                        pk.Species = chosen;
+                        pk.Form = forms.TryGetValue(chosen, out int form) ? form : Randomizer.GetRandomForme(chosen, CHK_RandomMegaForm.Checked, true, Main.SpeciesStat);
+                    }
+                }
+                if (_stages is { RandomNatures: true })
+                    pk.Nature = Util.Rand.Next(25);
+                if (_stages is { RandomEvs: true })
+                    pk.EVs = pk3DS.Core.Randomizers.TrainerSpreads.Evs(Util.Rand.Next);
 
                 // EV spread must use the FINAL randomized species/form.
                 // EV override uses the FINAL randomized species/form.

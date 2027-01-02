@@ -68,6 +68,7 @@ internal static class TrainerStoryChecks
         check(new[]{"ORAS","SM","DP","Pt","HGSS","BW","B2W2","SWSH"}.All(k=>TrainerStoryProfile.Load(k)!.Floors.Count==0),"Story_OtherGamesUnchangedByTheXYAudit");
         check(new[]{"XY","ORAS","SM","DP","Pt","HGSS","BW","B2W2","SWSH"}.All(k=>TrainerStoryProfile.Load(k)!.Version==1),"Story_ShippedProfilesKeepVersion1");
         TrainerStoryV2Checks.Run(check);
+        TrainerStoryAccessChecks.Run(check);
     }
 
     /// <summary>
@@ -77,10 +78,13 @@ internal static class TrainerStoryChecks
     /// </summary>
     internal static void Probe(IReadOnlyList<string> sources,Action<bool,string> check)
     {
-        foreach(string source in sources)
+        foreach(var (source,version) in sources.SelectMany(s=>new[]{(s,1),(s,2)}))
         {
-            var (key,original,scaled)=Directory.Exists(Path.Combine(source,"romfs","bin","trainer"))?Sword(source):ThreeDs(source);
-            var story=TrainerStoryProfile.Load(key)!;
+            var (key,original,scaled)=Directory.Exists(Path.Combine(source,"romfs","bin","trainer"))?Sword(source,version):ThreeDs(source,version);
+            if(key=="USUM"){Usum(original,scaled,version,check);continue;}
+            // X/Y: its second version has a team model of its own (--xy-scaling-report).
+            if(key=="XY"&&version==2)continue;
+            var story=TrainerStoryProfile.Load(key,version)!;
             int? Ace(int id)=>original.TryGetValue(id,out int a)?a:null;
             var regular=story.Points.Where(p=>p.Value.Stage<story.Stages.Count&&!story.IsMilestone(p.Key)&&scaled.ContainsKey(p.Key)).ToArray();
             int BossLevel(int stage)=>story.Stages[stage].Milestones.Where(scaled.ContainsKey).Select(id=>scaled[id]).Min();
@@ -94,17 +98,29 @@ internal static class TrainerStoryChecks
                 foreach(var p in regular.Where(p=>scaled[p.Key]>=BossLevel(p.Value.Stage)).Take(6))Console.WriteLine($"  above #{p.Key} ventana {p.Value.Stage} {original[p.Key]}->{scaled[p.Key]} jefe {BossLevel(p.Value.Stage)}");
                 foreach(var p in story.Points.Where(p=>p.Value.Stage==story.Stages.Count&&original.ContainsKey(p.Key)&&scaled[p.Key]!=original[p.Key]).Take(6))Console.WriteLine($"  postgame #{p.Key} {original[p.Key]}->{scaled[p.Key]}");
             }
-            check(story.Matches(Ace)&&below&&ordered&&postgame&&changed>regular.Length/3,$"Story_Real_ScalingFollowsTheWalkthrough ({key}: {regular.Length} entrenadores, {changed} cambian)");
+            check(story.Matches(Ace)&&below&&ordered&&postgame&&changed>regular.Length/3,$"Story_Real_ScalingFollowsTheWalkthrough ({key} v{version}: {regular.Length} entrenadores, {changed} cambian)");
         }
     }
 
-    private static (string Key,Dictionary<int,int> Original,Dictionary<int,int> Scaled) ThreeDs(string root)
+    private static Dictionary<int,int>? _usum;
+    /// <summary>USUM: the second version of its table only moves the trainers it changes, and those end in the levels of their new part.</summary>
+    private static void Usum(Dictionary<int,int> original,Dictionary<int,int> scaled,int version,Action<bool,string> check)
+    {
+        if(version==1){_usum=scaled;return;}
+        var a=ThreeDS.Progressive.Services.ProgressiveLegacy.SMTE.USUMTrainerStoryPoints;var b=ThreeDS.Progressive.Services.ProgressiveLegacy.SMTE.USUMAccessStoryPoints;
+        var parts=b.Where(p=>!a.TryGetValue(p.Key,out var before)||before.Stage!=p.Value.Stage).Select(p=>p.Value.Stage).Concat(a.Where(p=>b[p.Key].Stage!=p.Value.Stage).Select(p=>p.Value.Stage)).ToHashSet();
+        var outside=scaled.Where(p=>_usum![p.Key]!=p.Value&&!(b.TryGetValue(p.Key,out var at)&&parts.Contains(at.Stage))).Select(p=>p.Key).ToArray();
+        var ordered=b.Where(p=>!original.Keys.All(k=>k!=p.Key)&&scaled.ContainsKey(p.Key)).GroupBy(p=>p.Value.Stage).All(g=>{var boss=new[]{23,90,154,497,508}.ToHashSet();var o=g.Where(p=>!boss.Contains(p.Key)).OrderBy(p=>p.Value.Order).Select(p=>scaled[p.Key]).ToArray();return o.Zip(o.Skip(1)).All(z=>z.First<=z.Second+1);});
+        check(outside.Length==0&&ordered&&scaled[96]>=_usum![96]&&scaled.Count(p=>_usum![p.Key]!=p.Value)>5,$"Story_Real_UsumTableByAccess (fuera de sitio {string.Join(",",outside.Take(8))}; orden {ordered}; cambian {scaled.Count(p=>_usum![p.Key]!=p.Value)}; 96 {_usum![96]}->{scaled[96]}; 185 {_usum[185]}->{scaled[185]}; 508 {_usum[508]}->{scaled[508]})");
+    }
+
+    private static (string Key,Dictionary<int,int> Original,Dictionary<int,int> Scaled) ThreeDs(string root,int version)
     {
         string romfs=Directory.GetDirectories(root).First(d=>Path.GetFileName(d).Contains("rom",StringComparison.OrdinalIgnoreCase)&&Directory.Exists(Path.Combine(d,"a")));
         string exefs=Directory.GetDirectories(root).First(d=>Path.GetFileName(d).Contains("exe",StringComparison.OrdinalIgnoreCase));
         var config=new GameConfig(Directory.EnumerateFiles(Path.Combine(romfs,"a"),"*",SearchOption.AllDirectories).Count(f=>Path.GetFileName(f).Length==1));
         config.Initialize(romfs,exefs,2);
-        string key=config.Version switch{GameVersion.XY=>"XY",GameVersion.ORAS=>"ORAS",GameVersion.SM=>"SM",_=>throw new NotSupportedException("Sin cronología generada para "+config.Version+" (USUM usa su tabla auditada).")};
+        string key=config.Version switch{GameVersion.XY=>"XY",GameVersion.ORAS=>"ORAS",GameVersion.SM=>"SM",_=>"USUM"};
         byte[][] headers=config.GetGARCData("trdata").Files,teams=config.GetGARCData("trpoke").Files;
         Dictionary<int,int> Aces(byte[][] h,byte[][] t)=>Enumerable.Range(1,h.Length-1).Where(i=>t[i].Length>0).ToDictionary(i=>i,i=>config.Generation==7
             ?new TrainerData7(h[i],t[i]).Pokemon.Select(p=>p.Level).DefaultIfEmpty(0).Max():new TrainerData6(h[i],t[i],config.ORAS).Team.Select(p=>(int)p.Level).DefaultIfEmpty(0).Max());
@@ -112,13 +128,13 @@ internal static class TrainerStoryChecks
         var host=new ThreeDS.Progressive.Services.ProgressiveLegacy.TrainerLogicHost(config,headers,teams);
         var values=EditorValues.Flatten(host.Options()).ToDictionary(p=>p.Key,p=>p.Value);
         // Only the levels move: no species, no level boost; Level Caps on with the scaling and the chronology.
-        foreach(var (k,v) in new[]{("CHK_RandomPKM",0),("CHK_Level",0),("CHK_LevelCaps",1),("GlobalCaps.ApplyPrevious",1),("GlobalCaps.Story",1),("GlobalCaps.StoryVersion",1),("GlobalCaps.PreviousGap",2)})
+        foreach(var (k,v) in new[]{("CHK_RandomPKM",0),("CHK_Level",0),("CHK_LevelCaps",1),("GlobalCaps.ApplyPrevious",1),("GlobalCaps.Story",1),("GlobalCaps.StoryVersion",version),("GlobalCaps.PreviousGap",2)})
             if(values.ContainsKey(k))values[k]=v;
         var (h2,t2)=host.Run(values,12345);
         return (key,original,Aces(h2,t2));
     }
 
-    private static (string Key,Dictionary<int,int> Original,Dictionary<int,int> Scaled) Sword(string root)
+    private static (string Key,Dictionary<int,int> Original,Dictionary<int,int> Scaled) Sword(string root,int version)
     {
         var project=SwordShieldProject.Open(root);
         if(project.Identity.TitleId!="0100ABF008968000")throw new NotSupportedException("La cronología de Galar solo se aplica a Espada.");
@@ -126,7 +142,7 @@ internal static class TrainerStoryChecks
         var original=Aces();
         var editor=new SwordShieldRecordEditor(project,SwordShieldDataSection.TrainerTeams);
         var values=EditorValues.Flatten(editor.RandomOptions).ToDictionary(p=>p.Key,p=>p.Value);
-        values["Species"]=0;SwitchParityChecks.NoTrainerExtras(values);values["StoryScaling"]=1;values["StoryGap"]=2;
+        values["Species"]=0;SwitchParityChecks.NoTrainerExtras(values);values["StoryScaling"]=1;values["StoryVersion"]=version;values["StoryGap"]=2;
         editor.Apply(editor.Preview(values,editor.Entries.Select(e=>e.Id).ToArray()));
         return ("SWSH",original,Aces());
     }

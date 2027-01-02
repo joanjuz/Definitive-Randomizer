@@ -19,6 +19,7 @@ internal static class Gen6MintRuntimeDependencies
     internal static ulong Title(GameProjectSession p)
     {
         byte[] h=File.ReadAllBytes(Header(p.ProjectRoot,"ncchheader.bin","HeaderNCCH0.bin","HeaderNCCH.bin"));
+        if(p.GameConfiguration.ORAS)return OrasNatureMints.Profile(RareCandyMultiUsePatch.ReadTitleId(h)??0).TitleId;
         Need(p.GameConfiguration.XY&&h.Length>=0x120&&h.AsSpan(0x100,4).SequenceEqual("NCCH"u8),"Cabecera XY requerida.");
         ulong title=BitConverter.ToUInt64(h,0x118);Need(title is 0x0004000000055D00UL or 0x0004000000055E00UL,"Title ID XY desconocido.");return title;
     }
@@ -47,6 +48,8 @@ internal static class Gen6MintRuntimeDependencies
         Need(code.Length==shape.GetProperty("length").GetInt32(),"Tamaño de ejecutable XY desconocido.");
         // Typed native edits accredited by this contract: Player Level Caps (exact payload/hooks) and the
         // friendship-evolution thresholds. Both are restored to the original words before the complement hash.
+        // The small rule changes in code go back to the original words too.
+        code=pk3DS.Core.Modding.Research.CodeTweaks3ds.OriginalCode(config.ORAS?"ORAS":"XY",code);
         code=NormalizeFriendshipThresholds(Gen6XYPlayerCapsPatch.RevertCodeIfInstalled(code));
         int tm=GameMachine6Service.FindTable(code,false),pickup=Unique(code,GamePickupService.Signature,0x400000)-58;
         var hm=Gen6HmRestriction.Locate(code,false);int stock=GameMart6Service.Find(code,GameMart6Service.CountsXY.Sum()*2);
@@ -190,6 +193,7 @@ internal static class Gen6MintRuntimeDependencies
     /// mint rows of the eight text archives are then checked only when the mints are installed.</param>
     internal static Gen6MintInstallation Capture(GameProjectSession p,bool requireInstalled=true,bool requireMintTextSlots=true)
     {
+        if(p.GameConfiguration.ORAS)return Gen6NatureMintService.CaptureOras(p);
         ulong title=Title(p);var profile=Gen6NatureMintService.Profile(title);var native=profile.GetProperty("native");var pins=profile.GetProperty("sha256");var runtime=native.GetProperty("runtime");
         Need(runtime.GetProperty("title_id").GetString()==title.ToString("X16"),"Perfil de composición de otro título.");
         var snapshots=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);

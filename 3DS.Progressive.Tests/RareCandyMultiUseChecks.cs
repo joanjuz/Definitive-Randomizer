@@ -129,7 +129,7 @@ internal static class RareCandyMultiUseChecks
         }
         Refused(f => Inspect(f, null), "RareCandy_MissingNcchIsRefused", "NCCH");
         Refused(f => Inspect(f, Patch.AlphaSapphireTitleId), "RareCandy_AlphaSapphireIsNotInvestigated", "Zafiro Alfa");
-        Refused(f => Inspect(f, 0x0004000000055D00), "RareCandy_OtherTitlesAreRefused", "solo se admite Rubí Omega");
+        Refused(f => Inspect(f, 0x0004000000055D00), "RareCandy_OtherTitlesAreRefused", "solo se admiten Rubí Omega y Zafiro Alfa");
         Refused(f => Patch.Inspect(OR, null, f.Code, f.Bag, f.Crr, f.Profile), "RareCandy_MissingExHeaderIsRefused", "ExHeader");
         Refused(f => { Set32(f.ExHeader, 0x3C, 0x7F000); return Inspect(f); }, "RareCandy_LargerBssIsRefused", ".bss");
         Refused(f => Patch.Inspect(OR, f.ExHeader, f.Code[..^0x200], f.Bag, f.Crr, f.Profile), "RareCandy_OtherCodeSizeIsRefused", "descomprimido");
@@ -228,14 +228,15 @@ internal static class RareCandyMultiUseChecks
             }
             service = new GameRareCandyMultiUseService(f.Session, files.Profile); service.Save(1, new Dictionary<string, int> { ["Enable"] = 0 });
             File.WriteAllBytes(Path.Combine(f.Session.ProjectRoot, "HeaderNCCH0.bin"), ncch.Select((b, i) => i == 0x118 ? (byte)0x00 : i == 0x119 ? (byte)0xC5 : b).ToArray());
-            check(!GameRareCandyMultiUseService.Supports(f.Session) && !ProjectFeatureAvailability.Supports(f.Session, "RareCandyMultiUse"), "RareCandyService_NotOfferedForAlphaSapphire");
-            try { _ = new GameRareCandyMultiUseService(f.Session, files.Profile); check(false, "RareCandyService_AlphaSapphireIsRefusedWithItsReason"); }
-            catch (InvalidDataException e) { check(e.Message.Contains("Zafiro Alfa") && e.Message.Contains("No se modificó ningún archivo"), "RareCandyService_AlphaSapphireIsRefusedWithItsReason"); }
+            check(GameRareCandyMultiUseService.Supports(f.Session) && ProjectFeatureAvailability.Supports(f.Session, "RareCandyMultiUse"), "RareCandyService_OfferedForAlphaSapphire");
+            // Its files are others: with those of Omega Ruby nothing is written.
+            try { _ = new GameRareCandyMultiUseService(f.Session); check(false, "RareCandyService_AlphaSapphireRefusesTheFilesOfOmegaRuby"); }
+            catch (InvalidDataException e) { check(e.Message.Contains("No se modificó ningún archivo"), "RareCandyService_AlphaSapphireRefusesTheFilesOfOmegaRuby"); }
         }
         foreach (var version in new[] { pk3DS.Core.GameVersion.XY, pk3DS.Core.GameVersion.SM, pk3DS.Core.GameVersion.USUM })
             using (var f = new Fixture(version))
             {
-                // XY and Sun/Moon are not supported; a USUM project without NCCH header or Bag.cro is not offered either.
+                // Without the NCCH header or the files of the Bag nothing is offered.
                 bool refused; try { _ = new GameRareCandyMultiUseService(f.Session); refused = false; } catch (Exception e) when (e is NotSupportedException or FileNotFoundException or InvalidDataException) { refused = true; }
                 check(refused && !ProjectFeatureAvailability.Supports(f.Session, "RareCandyMultiUse"), "RareCandyService_NotOfferedFor" + version);
             }

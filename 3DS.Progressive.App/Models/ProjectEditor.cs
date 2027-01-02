@@ -18,6 +18,12 @@ public sealed class EditorProposal
     internal IReadOnlyList<(string Path,byte[] Fingerprint)> Dependencies {get;}
     internal Services.CapturedOperation? Capture {get;init;}
     internal bool CanApply=>Changes.Count>0||Capture?.Relevant==true;
+    /// <summary>Says with the preview what was left out; every line is shown.</summary>
+    internal EditorProposal Warned(IReadOnlyCollection<string> notes)
+    {
+        if(notes.Count==0)return this;var all=(Dictionary<string,string>)Parameters;
+        all["Warnings"]=string.Join("\n",notes);all["WarningCount"]=notes.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);all["WarningsShown"]="1";return this;
+    }
     internal EditorProposal Captured(Services.CapturedOperation? capture)=>new(Owner,Action,Seed,Files,Changes,Parameters,Dependencies){Capture=capture};
     internal EditorProposal(Guid owner,string action,int seed,IEnumerable<FileChange> files,
         IEnumerable<BatchChange> changes,IReadOnlyDictionary<string,string> parameters,IEnumerable<(string Path,byte[] Fingerprint)>? dependencies=null)
@@ -27,6 +33,8 @@ public interface ITemplateProjectEditor
 {
     string TemplateButton {get;}
     string DefaultTemplatePath {get;}
+    /// <summary>What the template does, said before choosing it.</summary>
+    string TemplateHelp=>"Se conservarán las evoluciones originales y se añadirán o actualizarán las rutas del CSV.";
     EditorProposal PreviewTemplate(string path,IReadOnlyList<int> scope);
 }
 public interface IOptionTemplateProjectEditor
@@ -55,7 +63,7 @@ internal static class EditorValues
             if(!values.TryGetValue(field.Key,out int v))
             {
                 // Recorded before the project had those species: the generation stays out of the draw.
-                if(field.Key is "G8" or "G9")continue;
+                if(field.Key is "G8" or "G9"||LaterOptions.Is(field.Key))continue;
                 throw new ArgumentException($"{field.Label}: debe estar entre {field.Min} y {field.Max}.");
             }
             else if(v<field.Min||v>field.Max)

@@ -41,6 +41,38 @@ public sealed class NdsTypeChart
         Effect = (int[,])from.Effect.Clone();
     }
 
+    /// <summary>A chart from the values of the newer games: a row for each attacking type, with 0, 2, 4 and 8 for ×0, ×½, ×1 and ×2.</summary>
+    public static NdsTypeChart FromValues(byte[] values)
+    {
+        int size = (int)Math.Sqrt(values.Length);
+        if (size * size != values.Length || values.Any(v => v is not (0 or 2 or 4 or 8)))
+            throw new ArgumentException("Tabla de tipos inválida.");
+        var chart = new NdsTypeChart(Enumerable.Range(0, size).ToArray());
+        for (int i = 0; i < values.Length; i++)
+            chart.Effect[i / size, i % size] = values[i] * 25;
+        return chart;
+    }
+    public byte[] ToValues() => [.. Types.SelectMany(a => Types.Select(d => (byte)(Effect[a, d] / 25)))];
+
+    /// <summary>Match-ups set one by one: «attacker:defender:percent» separated by commas, with the type numbers of the game.</summary>
+    public NdsTypeChart WithCells(string? cells)
+    {
+        if (string.IsNullOrEmpty(cells))
+            return this;
+        var next = new NdsTypeChart(this);
+        foreach (string cell in cells.Split(','))
+        {
+            int[] n = [.. cell.Split(':').Select(p => int.TryParse(p, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int v) ? v : -1)];
+            if (n.Length != 3 || !Types.Contains(n[0]) || !Types.Contains(n[1]) || n[2] is not (0 or 50 or 100 or 200))
+                throw new ArgumentException("Casilla de la tabla de tipos no válida: " + cell);
+            next.Effect[n[0], n[1]] = n[2];
+        }
+        return next;
+    }
+    /// <summary>The match-ups of <paramref name="after"/> that differ, as <see cref="WithCells"/> reads them; null when there are none.</summary>
+    public string? CellsTo(NdsTypeChart after) =>
+        string.Join(',', Types.SelectMany(a => Types.Where(d => Effect[a, d] != after.Effect[a, d]).Select(d => $"{a}:{d}:{after.Effect[a, d]}"))) is { Length: > 0 } cells ? cells : null;
+
     /// <summary>Reads the chart of <paramref name="overlay"/>, located in <paramref name="original"/> (the same overlay before any change).</summary>
     public static NdsTypeChart Read(int generation, byte[] overlay, byte[] original)
     {

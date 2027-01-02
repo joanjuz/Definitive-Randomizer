@@ -39,6 +39,7 @@ internal static class WildAreaChecks
             .Select(f=>{string k=f.Key[..^7];return (id,k,f.Value,after[id][f.Key],after[id][k+"Form"],Math.Max(1,after[id][gen7?"Max":k+"Max"]));}));
         int Kinds(IEnumerable<IGrouping<string,(int Id,string Slot,int From,int To,int Form,int Level)>> areas)=>areas.Max(g=>g.Select(s=>(s.To,s.Form)).Distinct().Count());
         string Map((int Id,string Slot,int From,int To,int Form,int Level) s)=>editor.AreaOf(s.Id).Map+"/"+s.From;string Place((int Id,string Slot,int From,int To,int Form,int Level) s)=>editor.AreaOf(s.Id).Place+"/"+s.From;
+        var free2=Made(start);var pool=new pk3DS.Core.Randomizers.SpeciesRandomizer(session.GameConfiguration){G1=true,G2=true,G3=true,G4=true,G5=true,G6=true,G7=gen7,L=false,E=false,rBST=false}.GetAllowedSpeciesPool().ToHashSet();
         // A slot that the game leaves out or this version does not know keeps what it had.
         var free=Slots(Made(start).After).ToArray();check(Kinds(free.GroupBy(Map))>1,game+"wild: by slot, a species has several replacements in a map");
         foreach(var (area,key) in new (int,Func<(int Id,string Slot,int From,int To,int Form,int Level),string>)[]{(1,Map),(2,Place)}.Where(a=>!gen7||a.Item1==1))
@@ -48,6 +49,21 @@ internal static class WildAreaChecks
                 check(Kinds(known.GroupBy(key))==1&&known.Count(s=>s.From!=s.To)>known.Length*9/10,$"{game}wild: one replacement by {(area==1?"map":"place")}{(progressive?", with strength by level":"")} ({known.GroupBy(key).Count()} species in areas, {known.Length} slots)");
                 check(Bytes(Made(options).Proposal).AsSpan().SequenceEqual(Bytes(made.Proposal)),$"{game}wild: the same seed repeats it ({area}, {progressive})");
             }
+        {
+            var options=With(("WildArea",3));var made=Made(options);var slots=Slots(made.After).Where(s=>numbers.ContainsValue(s.From)).ToArray();
+            check(Kinds(slots.GroupBy(s=>s.From.ToString()))==1&&slots.Count(s=>s.From!=s.To)>slots.Length*9/10,$"{game}wild: one replacement in the whole game ({slots.GroupBy(s=>s.From).Count()} species)");
+            check(Bytes(Made(options).Proposal).AsSpan().SequenceEqual(Bytes(made.Proposal)),game+"wild: the same seed repeats it (whole game)");
+            int Different(Dictionary<int,Dictionary<string,int>> after)=>Slots(after).Select(s=>s.To).Distinct().Count();
+            foreach(int progressive in new[]{0,1})
+            {
+                var all=Made(With(("CatchEmAll",1),("Progressive",progressive)));int most=Math.Min(Enumerable.Range(1,session.GameConfiguration.MaxSpeciesID).Count(x=>!Legend(x)),Slots(all.After).Count());
+                check(Different(all.After)>=most&&Different(all.After)>=Different(Made(With(("Progressive",progressive))).After),$"{game}wild: every allowed species appears ({Different(all.After)} of {most}; progressive {progressive})");
+            }
+            bool Legend(int x)=>pool is not null&&!pool.Contains(x);
+            double Themed(Dictionary<int,Dictionary<string,int>> after)=>Slots(after).Where(s=>s.From!=s.To).GroupBy(s=>s.Id).Average(g=>Enumerable.Range(0,18).Max(t=>g.Count(s=>session.GameConfiguration.Personal[s.To].Types.Contains(t))/(double)g.Count()));
+            double themed=Themed(Made(With(("WildThemes",1))).After),mixed=Themed(free2.After);
+            check(themed>.97&&themed>mixed+.2,$"{game}wild: one type by table ({themed:P0} of each table, {mixed:P0} without the option)");
+        }
         if(!gen7)
         {
             var slots=Slots(Made(With(("WildArea",1),("SplitMethods",1))).After).ToArray();check(Kinds(slots.GroupBy(Map)) is >1 and <=3,game+"wild: land, water and fishing apart have up to three");
@@ -113,6 +129,11 @@ internal static class WildAreaChecks
             editor.RestoreOptions(clean);var normal=Levels(Made(With(caps))).ToDictionary(t=>t.Key,t=>t.Value.Length);
             check(marked.Length>3&&marked.All(r=>sizes[r.Id].Length==6&&sizes[r.Id].All(level=>level==37))&&sizes.All(t=>marked.Any(r=>r.Id==t.Key)||t.Value.Length==normal[t.Key])&&marked.All(r=>normal[r.Id]<6),
                 $"{game}trainers: six Pokémon only for the {marked.Length} marked in the cap table");
+            // «Máx. 3»: the strongest one stays, also when «6 Pokémon» is marked; the others keep their team.
+            editor.RestoreOptions(clean);var table=editor.GetRuleRows();foreach(var r in table){r.CapUse=r.Six=r.Max3=false;}
+            var big=table.Where(r=>Size(r.Id)>3&&!before[r.Id].Values.Any(v=>v.Key=="BattleType"&&v.Value==4)).Take(8).ToArray();foreach(var r in big){r.CapUse=r.Max3=true;r.Six=r==big[0];r.Cap=37;}
+            editor.UpdateRuleRows(table,true);var small=Levels(Made(With(caps)));editor.RestoreOptions(clean);
+            check(big.Length>3&&big.All(r=>small[r.Id].Length==3)&&small.All(t=>big.Any(r=>r.Id==t.Key)||t.Value.Length==normal[t.Key]),$"{game}trainers: three Pokémon only for the {big.Length} marked in the cap table");
             check(recipe.Contains("SixTeam",StringComparison.Ordinal)&&!clean.Contains("SixTeam",StringComparison.Ordinal),game+"trainers: the recipe has it only when it is on");
             editor.RestoreOptions(recipe);check(editor.GetRuleRows().Where(r=>r.Six).Select(r=>r.Id).Order().SequenceEqual(marked.Select(r=>r.Id).Order()),game+"trainers: the recorded table brings it back");
         }
@@ -165,10 +186,18 @@ internal static class WildAreaChecks
         int Kinds((string Zone,int From,int To,int Form,int Level)[] rows)=>rows.GroupBy(r=>(r.Zone,r.From)).Max(g=>g.Select(r=>(r.To,r.Form)).Distinct().Count());
         var free=Wild(Made(Zone(0,false)));check(Kinds(free)>1,"Swsh wild: by slot, a species has several replacements in a zone");
         foreach(bool progressive in new[]{false,true}){var made=Made(Zone(1,false,progressive));var rows=Wild(made);check(Kinds(rows)==1&&rows.Count(r=>r.From!=r.To)>rows.Length*9/10,$"Swsh wild: one replacement by zone{(progressive?", with strength by level":"")} ({rows.Length} slots)");check(Same(made,Made(Zone(1,false,progressive))),"Swsh wild: the same seed repeats it");}
+        {
+            SwordShieldGameplayOptions Any(int area,bool all,bool themes,bool progressive=false)=>Zone(area,false,progressive) with{WildCatchEmAll=all,WildTypeThemes=themes};
+            var game=Made(Any(3,false,false));var rows=Wild(game);check(rows.GroupBy(r=>r.From).All(g=>g.Select(r=>(r.To,r.Form)).Distinct().Count()==1)&&game.Changes.Where(c=>c.Field=="Especie").GroupBy(c=>c.Before).All(g=>g.Select(c=>c.After).Distinct().Count()==1)&&Same(game,Made(Any(3,false,false))),$"Swsh wild: one replacement in the whole game ({game.Changes.Where(c=>c.Field=="Especie").Select(c=>c.Before).Distinct().Count()} species)");
+            int most=table.Entries().Where(e=>e.Present&&e.Form==0).Select(e=>e.Species).Distinct().Count();
+            foreach(bool progressive in new[]{false,true}){var whole=Made(Any(0,true,false,progressive));int Count(SwordShieldGameplayResult p)=>p.Changes.Where(c=>c.Field=="Especie").Select(c=>c.After).Distinct().Count();int seen=Count(whole),fit=Math.Min(most,whole.Changes.Count(c=>c.Field=="Especie")),before=Count(Made(Any(0,false,false,progressive)));check(seen>=before&&seen>=fit*98/100,$"Swsh wild: every species appears ({seen} of {most} in {fit} slots, {before} without the option; progressive {progressive})");}
+            double Themed((string Zone,int From,int To,int Form,int Level)[] r)=>r.GroupBy(x=>x.Zone).Average(g=>Enumerable.Range(0,18).Max(t=>g.Count(x=>{var e=table.Read(x.To);return e.Values[(int)SwordShieldField.Type1]==t||e.Values[(int)SwordShieldField.Type2]==t;})/(double)g.Count()));
+            double themed=Themed(Wild(Made(Any(0,false,true)))),mixed=Themed(free);check(themed>.97&&themed>mixed+.2,$"Swsh wild: one type by zone ({themed:P0}, {mixed:P0} without the option)");
+        }
         bool Soon((string Zone,int From,int To,int Form,int Level) r)=>stages.NotBefore(r.To,r.Form,r.Level)!=(r.To,r.Form);
         foreach(int area in new[]{0,1}){var rows=Wild(Made(Zone(area,true)));check(!rows.Any(Soon),$"Swsh wild: nothing evolves too early ({area}; {free.Count(Soon)} without the option)");}
         check(free.Count(Soon)>50,"Swsh wild: without the option there are early evolutions");
-        check(!new[]{"WildArea","NoEarly","MiddleLevel","DoubleScope"}.Any(System.Text.Json.JsonSerializer.Serialize(new SwordShieldGameplayOptions(1){TrainerExtras=new()}).Contains),"Swsh recipes say nothing of the new options while they are off");
+        check(!new[]{"WildArea","NoEarly","MiddleLevel","DoubleScope","CatchEmAll","TypeThemes"}.Any(System.Text.Json.JsonSerializer.Serialize(new SwordShieldGameplayOptions(1){TrainerExtras=new()}).Contains),"Swsh recipes say nothing of the new options while they are off");
     }
 
     internal static void Compatibility(GameEncounterService editor,Action<bool,string> check,string name)

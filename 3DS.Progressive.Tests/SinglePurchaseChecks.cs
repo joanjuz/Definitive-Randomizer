@@ -19,7 +19,7 @@ internal static class SinglePurchaseChecks
         check(NativeGen7MartBridge.Read(legacy) is {SinglePurchase:false,RandomRegular:true},"SinglePurchase_LegacyEightOptionSnapshotRemainsCompatible");
         doc.SelectActions(new HashSet<string>());NativeRecipeCompletion.ReconcileSelection(doc);NativeGen7MartBridge.ValidateDocument(doc);
         check(NativeGen7MartBridge.Read(doc) is {SinglePurchase:false},"SinglePurchase_ActionDeselectionReconcilesSnapshot");
-        foreach(var game in new[]{"SM","XY","ORAS"})reject(()=>NativeGen7MartBridge.Capture(GlobalTemplateDocument.Empty(game,game=="SM"?7:6),new(SinglePurchase:true)),"SinglePurchase_RejectsUnsupportedFamily_"+game);
+        foreach(var game in new[]{"XY","ORAS"})reject(()=>NativeGen7MartBridge.Capture(GlobalTemplateDocument.Empty(game,6),new(SinglePurchase:true)),"SinglePurchase_RejectsUnsupportedFamily_"+game);
     }
     internal static async Task Backend(string root,Action<bool,string> check)
     {

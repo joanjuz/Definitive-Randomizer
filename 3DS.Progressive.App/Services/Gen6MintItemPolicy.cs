@@ -15,9 +15,9 @@ internal sealed class Gen6MintInstallation
     internal Gen6MintInstallation(ulong titleId,Gen6MintItemMap map,IReadOnlyDictionary<string,string> dependencies,Action verifyUnchanged)
     {
         ArgumentNullException.ThrowIfNull(map);ArgumentNullException.ThrowIfNull(dependencies);ArgumentNullException.ThrowIfNull(verifyUnchanged);
-        if(titleId is not (0x0004000000055D00UL or 0x0004000000055E00UL) || dependencies.Count==0 ||
+        if(!Gen6NatureMintPatch.IsXY(titleId)&&!Gen6NatureMintPatch.IsOras(titleId) || dependencies.Count==0 ||
             dependencies.Any(d=>string.IsNullOrWhiteSpace(d.Key)||d.Value is null||d.Value.Length!=64||d.Value.Any(c=>!Uri.IsHexDigit(c))))
-            throw new InvalidDataException("La acreditación Gen6 requiere un título X/Y y dependencias SHA-256 capturadas.");
+            throw new InvalidDataException("La acreditación Gen6 requiere un título de sexta generación y dependencias SHA-256 capturadas.");
         TitleId=titleId;Map=map;
         Dependencies=new System.Collections.ObjectModel.ReadOnlyDictionary<string,string>(new Dictionary<string,string>(dependencies));
         _verifyUnchanged=verifyUnchanged;
@@ -42,10 +42,11 @@ internal sealed class Gen6MintItemPolicy
         _game=game;_generation=generation;
         _captureInstalled=captureInstalled??(()=>throw new InvalidDataException(BlockedReason));
     }
+    private static bool HasMints(string game,int generation)=>IsXY(game,generation)||generation==6&&game.Equals("ORAS",StringComparison.OrdinalIgnoreCase);
     private static bool IsXY(string game,int generation)=>generation==6&&game.Equals("XY",StringComparison.OrdinalIgnoreCase);
     internal Gen6MintInstallation Capture()
     {
-        if(!IsXY(_game,_generation))throw new InvalidDataException("Las mentas Gen6 requieren Pokémon X/Y.");
+        if(!HasMints(_game,_generation))throw new InvalidDataException("Las mentas Gen6 requieren Pokémon X/Y, Rubí Omega o Zafiro Alfa.");
         var evidence=_captureInstalled()??throw new InvalidDataException(BlockedReason);
         evidence.VerifyUnchanged();return evidence;
     }

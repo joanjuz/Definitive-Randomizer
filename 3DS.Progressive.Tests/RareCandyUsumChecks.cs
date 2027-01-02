@@ -41,7 +41,7 @@ internal static class RareCandyUsumChecks
             UsumBagAnchors.MintSites.All(s => !Usum.Ranges.Any(r => s >= r.Start && s < r.End)), "RareCandyUsum_NeverWritesWhatTheMintsNeedAndViceVersa");
         byte[] bag = new byte[0x2000]; "CRO0"u8.CopyTo(bag.AsSpan(0x80));
         check(Usum.Inspect(null, bag, bag, bag).State == RareCandyMultiUseState.NotAccredited, "RareCandyUsum_MissingNcchRefused");
-        check(Usum.Inspect(0x0004000000175E00, bag, bag, bag).Report.Summary.Contains("sin perfil USUM"), "RareCandyUsum_SunMoonRefused");
+        check(Usum.Inspect(0x0004000000055D00, bag, bag, bag).Report.Summary.Contains("sin perfil") && !Usum.Inspect(0x0004000000175E00, bag, bag, bag).Report.CanApply, "RareCandyUsum_OtherGamesRefused");
         check(Usum.Inspect(Usum.UltraSunTitleId, null, bag, bag).Report.Summary.Contains("falta Bag.cro"), "RareCandyUsum_MissingBagRefused");
         check(!Usum.Inspect(Usum.UltraMoonTitleId, bag, bag, bag).Report.CanApply, "RareCandyUsum_UnknownBagRefused");
         reject(() => Usum.Install(Usum.UltraSunTitleId, bag, bag, bag), "RareCandyUsum_InstallRefusesUnknownBag");

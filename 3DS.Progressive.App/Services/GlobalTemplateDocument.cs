@@ -184,7 +184,7 @@ internal sealed class GlobalTemplateDocument
                     notes.Add(entry.Module+" · "+entry.Action+" ("+entry.Id+"): no tiene una acción de receta equivalente y no se incluyó.");
                 continue;
             }
-            if(id is "usum.nature-mints.install" or "usum.nature-mints.icons.install")continue;
+            if(id is "usum.nature-mints.install" or "usum.nature-mints.icons.install" or "oras.nature-mints.install" or "oras.nature-mints.icons.install")continue;
             if(Game.Equals("XY",StringComparison.OrdinalIgnoreCase)&&Generation==6&&id==Gen6NatureMintService.ActionId)
                 id=pk3DS.Core.Modding.Research.Gen6MintExecutionContract.InstallAction;
             // The native X/Y mechanics record their effective parameters flat in the entry (not as ActionParameters): the

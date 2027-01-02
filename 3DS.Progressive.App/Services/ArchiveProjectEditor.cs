@@ -174,10 +174,12 @@ public abstract class ArchiveProjectEditor : IProjectEditor
     }
     /// <summary>What a randomization of this editor ran with, frozen before it draws; null when the editor is not described.</summary>
     private protected virtual CapturedOperation? CaptureRandomization(IReadOnlyDictionary<string,int> options,int[] ids,RngContext rng)=>null;
+    /// <summary>Whether this editor may leave the tables with more or fewer records than they had.</summary>
+    private protected virtual bool Resizes=>false;
     private protected virtual IReadOnlyList<FileChange> Build(Dictionary<string,byte[][]> records)=>_archives.Select(p=>
     {
         byte[] source=GarcTransaction.ReadUnchanged(p.Value.Path,p.Value.Hash);
-        if(p.Key!="encdata")return new FileChange(p.Value.Path,source,GarcTransaction.Build(source,p.Value.Ref,records[p.Key],preserveRecordSize:false));
+        if(p.Key!="encdata")return new FileChange(p.Value.Path,source,GarcTransaction.Build(source,p.Value.Ref,records[p.Key],preserveRecordSize:false,resize:Resizes));
         var lazy=new GARC.LazyGARC(source);
         var physical=Config.Generation==6?Gen6EncounterArchiveOrder.PhysicalOrder(source,records[p.Key]):records[p.Key];
         int[] present=Enumerable.Range(0,physical.Length).Where(i=>physical[i] is not null).ToArray();

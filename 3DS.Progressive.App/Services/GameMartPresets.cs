@@ -81,7 +81,7 @@ public sealed partial class GameMartService
         throw new InvalidDataException("No se encuentra el objeto "+aliases[0]+
         " en el idioma actual. Cambia el idioma de datos a inglés o español y recarga el proyecto.");
 
-    public int RandomizeShops(bool bp,bool specialsOnly=false,bool protectX=true,int? seed=null,IReadOnlyList<int>? customPool=null,IReadOnlySet<int>? banned=null)
+    public int RandomizeShops(bool bp,bool specialsOnly=false,bool protectX=true,int? seed=null,IReadOnlyList<int>? customPool=null,IReadOnlySet<int>? banned=null,int guaranteed=0)
     {
         using var preset=TrackPreset();
         bool mint=MintInclusion??_project.MintItems.Include;
@@ -90,14 +90,25 @@ public sealed partial class GameMartService
             (!_banCapsule||id!=AbilityCapsuleUSUM)).ToArray();
         if(pool.Length==0)throw new InvalidDataException("No hay objetos válidos para randomizar.");
         int used=seed??RandomNumberGenerator.GetInt32(int.MaxValue);
+        if(bp)guaranteed=0;
+        // The products the draw may change; what stays is what they are before it.
+        var places=guaranteed==0?[]:RegularShops.Skip(specialsOnly?8:0).SelectMany(shop=>shop.Rows).Select(row=>(Row:row,Stays:ProtectedItems.Contains(row.ItemId)&&!(mint&&UsumMintItemPolicy.Ids.Contains(row.ItemId))||protectX&&SpeedrunXItems.Contains(row.ItemId))).ToArray();
+        var rng=new Random(used);
         int count=RandomizeSlots(RegularShops,BpShops,pool,
-            new Random(used),bp,specialsOnly,protectX,requireDifferent:customPool is null,
+            rng,bp,specialsOnly,protectX,requireDifferent:customPool is null,
             unprotected:mint?UsumMintItemPolicy.Ids:null);
+        if(guaranteed>0)
+        {
+            var drawn=places.Where(p=>!p.Stays).Select(p=>p.Row).ToArray();
+            int[] wanted=[..ItemPrices.OnlyBuyable(_project.GameConfiguration,pk3DS.Core.Randomizers.GuaranteedShopItems.List(guaranteed,7)).Where(id=>id<_project.ItemNames.Count&&banned?.Contains(id)!=true)];
+            foreach(var (index,item) in pk3DS.Core.Randomizers.GuaranteedShopItems.Place([..drawn.Select(r=>r.ItemId)],places.Where(p=>p.Stays).Select(p=>p.Row.ItemId),wanted,rng.Next))drawn[index].ItemId=item;
+        }
         _mintOperation|=mint;
-        RecipeState=bp?(RecipeState??new()) with{RandomBP=true}:(RecipeState??new()) with{RandomRegular=true,SpecialsOnly=specialsOnly,ProtectX=protectX};
+        RecipeState=bp?(RecipeState??new()) with{RandomBP=true}:(RecipeState??new()) with{RandomRegular=true,SpecialsOnly=specialsOnly,ProtectX=protectX,Guaranteed=guaranteed};
         _presets.Add(bp?"marts.randomize-bp":specialsOnly?"marts.randomize:special-only":"marts.randomize");
         Step(_presets[^1],used,customPool,banned,mint);
         if(!bp)_steps[^1]["ProtectX"]=protectX;
+        if(guaranteed>0)_steps[^1]["Guaranteed"]=guaranteed;
         return count;
     }
 
@@ -157,6 +168,8 @@ public sealed partial class GameMartService
         {
             int count=0;foreach(var shop in RegularShops.Take(8))if(shop.Rows[^1].ItemId!=candy)
             {
+                // A shop that already grew takes one more product; the others give up their last slot, as always.
+                if(shop.Rows.Count!=SmRegularCounts[shop.Index]){if(shop.Rows.All(r=>r.ItemId!=candy)){shop.Rows.Add(new(shop.Rows.Count+1,candy));count++;}continue;}
                 foreach(var row in shop.Rows.Where(r=>r.ItemId==candy))row.ItemId=shop.Rows[^1].ItemId;
                 shop.Rows[^1].ItemId=candy;count++;
             }

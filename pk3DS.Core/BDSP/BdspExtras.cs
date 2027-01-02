@@ -43,7 +43,7 @@ public sealed record BdspExtras
 
     public const int CapCount = 9, MostRolls = 1024, LeastExperience = 10, MostExperience = 1000;
     /// <summary>One Pokémon in how many is shiny with these rolls, each of them one in 4096.</summary>
-    public static int OddsOf(int rolls) => (int)Math.Round(1 / (1 - Math.Pow(4095.0 / 4096, Math.Max(1, rolls))));
+    public static int OddsOf(int rolls, int odds = 4096) => (int)Math.Round(1 / (1 - Math.Pow(1 - 1.0 / odds, Math.Max(1, rolls))));
     /// <summary>The caps as numbers. They cannot go down: a badge never takes levels away.</summary>
     public static int[] Caps(string text)
     {

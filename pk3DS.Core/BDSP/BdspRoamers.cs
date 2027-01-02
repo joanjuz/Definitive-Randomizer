@@ -92,7 +92,7 @@ internal static class BdspCodePatch
             if (BinaryPrimitives.ReadUInt16BigEndian(patch.AsSpan(at + 4)) != 4 || !words.TryAdd((int)BinaryPrimitives.ReadUInt32BigEndian(patch.AsSpan(at)) - Header, BinaryPrimitives.ReadUInt32LittleEndian(patch.AsSpan(at + 6))))
                 return false;
         int[]? pair = null;
-        if (!BdspRoamers.Take(game, words, ref pair) || !BdspStarterView.Take(game, words) || !BdspTrades.Take(game, words) || !BdspHeldItems.Take(game, words, out bool items) || !BdspOwnCode.Take(game, words, out var own) || words.Count > 0)
+        if (!BdspRoamers.Take(game, words, ref pair) || !BdspStarterView.Take(game, words) || !BdspTrades.Take(game, words) || !BdspReminderLevels.Take(game, words) || !BdspHeldItems.Take(game, words, out bool items) || !BdspOwnCode.Take(game, words, out var own) || words.Count > 0)
             return false;
         extras = own;
         itemsReturn = items;
@@ -106,7 +106,7 @@ internal static class BdspCodePatch
         int offset = BinaryPrimitives.ReadInt32LittleEndian(nso.AsSpan(0x10)), size = BinaryPrimitives.ReadInt32LittleEndian(nso.AsSpan(0x18)), packed = BinaryPrimitives.ReadInt32LittleEndian(nso.AsSpan(0x60));
         byte[] text = (nso[0x0C] & 1) != 0 ? Lz4.Decompress(nso.AsSpan(offset, packed), size) : nso.AsSpan(offset, size).ToArray();
         uint Word(int place) => BinaryPrimitives.ReadUInt32LittleEndian(text.AsSpan(place));
-        return BdspRoamers.Matches(game, Word) && BdspStarterView.Matches(game, Word) && BdspTrades.Matches(game, Word) && BdspHeldItems.Matches(game, Word) && BdspOwnCode.Matches(game, Word);
+        return BdspRoamers.Matches(game, Word) && BdspStarterView.Matches(game, Word) && BdspTrades.Matches(game, Word) && BdspReminderLevels.Matches(game, Word) && BdspHeldItems.Matches(game, Word) && BdspOwnCode.Matches(game, Word);
     }
 
     /// <summary>Where the patch goes: next to romfs in the mod folder of Ryujinx, or in the patches folder of Atmosphère.</summary>

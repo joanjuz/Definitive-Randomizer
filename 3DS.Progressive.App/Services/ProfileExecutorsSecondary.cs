@@ -15,9 +15,9 @@ internal static class Profile3dsSecondary
 {
     internal static readonly string[] Types=["machines.randomize","machines.presets","machines.compatibility","tutors.randomize","tutors.presets",
         "tutors.compatibility","shops.randomize","shops.presets","trades.randomize","statics.randomize","statics.totem-bst","statics.totem-level-caps",
-        "statics.gift-baseline","field-items.randomize","pickup.randomize"];
+        "statics.gift-baseline","field-items.randomize","pickup.randomize","type-chart.randomize"];
     internal static ProfileOperationExecutor[] All()=>[new ProfileMachinesExecutor(),new ProfileTutorsExecutor(),new ProfileShopsExecutor(),
-        new ProfileTradesExecutor(),new ProfileStaticsExecutor(),new ProfileFieldItemsExecutor(),new ProfilePickupExecutor()];
+        new ProfileTradesExecutor(),new ProfileStaticsExecutor(),new ProfileFieldItemsExecutor(),new ProfilePickupExecutor(),new ProfileTypeChartExecutor()];
 }
 
 /// <summary>What the secondary editors share: record preconditions, recorded draws, CRO integrity modes and hand edits.</summary>
@@ -267,7 +267,6 @@ internal sealed class ProfileTutorsExecutor:ProfileSecondaryExecutor
 
 internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
 {
-    internal const string SinglePurchase="La compra única (código en Shop.cro y texto en todos los idiomas) solo existe en Ultra Sol y Ultra Luna.";
     private const string Unfaithful="El borrador registrado no se puede reconstruir: ";
     private static readonly string[] Randoms=["marts.randomize","marts.randomize:special-only","marts.randomize-bp","marts.ban-ability-capsule"];
     private static readonly string[] Presets=["marts.add-rare-candies:expanded","marts.add-rare-candies:SM-fixed-slots","marts.add-ev-items:vitamins-252",
@@ -297,13 +296,13 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
         return CroMarker(new ProfileConfigCheck(op.Config).Scope().Flag("IncludeMints")).Object("Options",o=>
         {
             o.Number("Operation",operation,operation).Number("UseChecks",0,0);
-            if(operation==0)o.Number("SpecialOnly",0,1).Number("KeepX",0,1);
+            if(operation==0)o.Number("SpecialOnly",0,1).Number("KeepX",0,1).Number("Guaranteed",0,3,optional:true);
         }).Problem();
     }
     private static string? Draft6(ProfileV2Operation op)
     {
         var c=CroMarker(new ProfileConfigCheck(op.Config).Literal("Kind","shops6").Scope().Flag("IncludeMints")).Object("Options",o=>
-            o.Number("Operation",0,1).Number("SpecialOnly",0,1).Number("KeepX",0,1).Number("UseChecks",0,1).Number("Randomize",0,1).Number("Candies",0,1).Number("EVItems",0,1).Number("BanCapsule",0,1));
+            o.Number("Operation",0,1).Number("SpecialOnly",0,1).Number("KeepX",0,1).Number("UseChecks",0,1).Number("Randomize",0,1).Number("Candies",0,1).Number("EVItems",0,1).Number("BanCapsule",0,1).Number("Guaranteed",0,3,optional:true));
         if(Has(op.Config,"ManualBeforeRules"))c.Object("ManualBeforeRules",m=>Manual(m,e=>e.Number("Shop",1,64).Number("Slot",1,256)
             .Value("Field",n=>n is JsonValue v&&v.TryGetValue(out string? f)&&f is "Item" or "AddSlot" or "RemoveSlot","debe ser Item, AddSlot o RemoveSlot")
             .Number("Value",0,ushort.MaxValue,optional:true).Number("Previous",0,ushort.MaxValue,optional:true),allowEmpty:false));
@@ -346,7 +345,7 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
             else if(Randoms.Contains(action))
             {
                 step.Literal("Action",action).Number("Seed",int.MinValue,int.MaxValue,optional:unseeded).Flag("IncludeMints").List("CustomPool",0,ushort.MaxValue,optional:true).List("Banned",0,ushort.MaxValue,optional:true);
-                if(action is "marts.randomize" or "marts.randomize:special-only")step.Flag("ProtectX");
+                if(action is "marts.randomize" or "marts.randomize:special-only")step.Flag("ProtectX").Number("Guaranteed",1,3,optional:true);
                 if(action=="marts.ban-ability-capsule")step.Number("Draws",0,4096);
             }
             else if(Presets.Contains(action))
@@ -379,7 +378,7 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
     protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>
         session.Generation!=7?[..CodeFiles(session),TablePath(session,"item")]:
         // P1.4-D4-D: with the purchase limit, the message of an exhausted item is added once in every language of the shop text bank.
-        session.GameConfiguration.USUM&&Kind(op.Config)=="shops7"&&Bool(op.Config["SinglePurchase"])?[RomFile(session,"Shop.cro"),TablePath(session,"item"),Crr(session),..SinglePurchaseShopText.Paths(session)]:
+        Kind(op.Config)=="shops7"&&Bool(op.Config["SinglePurchase"])?[RomFile(session,"Shop.cro"),TablePath(session,"item"),Crr(session),..SinglePurchaseShopText.Paths(session)]:
         [RomFile(session,"Shop.cro"),TablePath(session,"item"),Crr(session)];
     protected override string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
@@ -388,8 +387,6 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
         if(gen7)
         {
             _=new GameMartService(session);
-            // The purchase limit (and the white list) exist in Ultra Sun and Ultra Moon only; the editor refuses them elsewhere.
-            if(Bool(op.Config["SinglePurchase"])&&!session.GameConfiguration.USUM)return SinglePurchase;
         }
         else
         {
@@ -474,7 +471,7 @@ internal sealed class ProfileShopsExecutor:ProfileSecondaryExecutor
             {
                 case "manual":Hand(editor,step);break;
                 case "marts.randomize":
-                case "marts.randomize:special-only":editor.RandomizeShops(false,action.EndsWith("special-only",StringComparison.Ordinal),Bool(step["ProtectX"]),Int(step["Seed"]),pool,banned);break;
+                case "marts.randomize:special-only":editor.RandomizeShops(false,action.EndsWith("special-only",StringComparison.Ordinal),Bool(step["ProtectX"]),Int(step["Seed"]),pool,banned,step["Guaranteed"] is {} sure?Int(sure):0);break;
                 case "marts.randomize-bp":editor.RandomizeShops(true,seed:Int(step["Seed"]),customPool:pool,banned:banned);break;
                 case "marts.ban-ability-capsule":editor.BanAbilityCapsule(Int(step["Seed"]),pool,banned);break;
                 case "marts.free-mega-stones":editor.FreeMegaStoneBP();break;
@@ -708,6 +705,23 @@ internal sealed class ProfileFieldItemsExecutor:ProfileSecondaryExecutor
         using var isolated=Isolate(context);
         var rng=Rng(context);
         return Result(context,editor is GameFieldItemsService gen7?gen7.Preview(options,ids,rng):((GameFieldItems6Service)editor).Preview(options,ids,rng));
+    }
+}
+
+internal sealed class ProfileTypeChartExecutor:ProfileSecondaryExecutor
+{
+    internal override IReadOnlyCollection<string> Types=>["type-chart.randomize"];
+    private static pk3DS.Core.NDS.NdsTypeChartMode Mode(JsonObject config)=>Enum.Parse<pk3DS.Core.NDS.NdsTypeChartMode>(Str(config["Mode"]));
+    protected override string? Validate(ProfileV2Operation op)=>
+        new ProfileConfigCheck(op.Config).Value("Mode",n=>n is JsonValue v&&v.TryGetValue(out string? m)&&m is "Inverse" or "Random" or "Balanced" or "KeepIdentities","debe ser Inverse, Random, Balanced o KeepIdentities").Flag("RandomImmunities").Problem()??
+        (Bool(op.Config["RandomImmunities"])!=(Str(op.Config["Mode"])=="Inverse")?"Las inmunidades al azar son de la tabla inversa.":null);
+    protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>ProfileRecordEditExecutor.TypeChartFiles(session);
+    protected override string? Incompatible(ProfileV2Document d,ProfileV2Operation op,ProfileTarget target,GameProjectSession session){_=new GameTypeChartService(session);return null;}
+    protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
+    {
+        var chart=new GameTypeChartService(staged);var config=context.Operation.Config;
+        byte[] table=chart.Randomize(Mode(config),Bool(config["RandomImmunities"]),Rng(context));
+        return Result(context,chart.Drawn,chart.PrepareValues(table).Select(f=>(f.Path,f.Proposed())));
     }
 }
 

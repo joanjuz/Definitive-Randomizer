@@ -208,6 +208,7 @@ internal static class SectionProgress
         ["items.fix-economy"]=("Items","Fix Economy · precios"),
         ["level-up-moves.randomize"]=("LevelUp","Randomizar movimientos por nivel"),
         ["level-up-moves.metronome"]=("LevelUp","Modo Metrónomo · movimientos por nivel"),
+        ["level-up-moves.pre-evolutions"]=("LevelUp","Recordar movimientos de las preevoluciones"),
         ["machines6.edit"]=("MachineTutor","Editar MT y MO"),
         ["machines6.randomize"]=("MachineTutor","Randomizar MT y MO"),
         ["manual-edits.apply"]=("GlobalTemplate","Modificaciones manuales exactas"),
@@ -235,6 +236,7 @@ internal static class SectionProgress
         ["personal.random"]=("Pokemon","Randomizar Pokémon"),
         ["personal.randomize"]=("Pokemon","Randomizar Pokémon"),
         ["pickup.edit"]=("PokemonTools","Editar Pickup"),
+        ["type-chart.randomize"]=("PokemonTools","Randomizar tabla de tipos"),
         ["pickup.randomize"]=("PokemonTools","Randomizar Pickup"),
         ["player.level-caps"]=("Mechanics","Player Level Caps"),
         ["pokemon-stats.apply"]=("Pokemon","Estadísticas Pokémon · template"),
@@ -255,7 +257,7 @@ internal static class SectionProgress
         ["trades.randomize-offers"]=("StaticEncounters","Randomizar ofertas de intercambio"),
         ["trades6.acceptany"]=("Mechanics","Intercambios · aceptar cualquier Pokémon"),
         ["trainers.randomize"]=("Trainers","Randomizar entrenadores"),
-        ["usum.move-relearner"]=("Mechanics","USUM Relearner"),
+        ["usum.move-relearner"]=("Mechanics","Recordador de movimientos"),
         ["usum.ultra-warp-hint"]=("GameText","Pista del Ultraviaje"),
         ["wild-encounters.copy-sos"]=("Encounters","Copiar SOS"),
         ["wild-encounters.modify-levels"]=("Encounters","Niveles de encuentros"),
@@ -306,7 +308,7 @@ internal static class SectionProgress
             _=>type[..Math.Max(0,type.IndexOf('.'))] switch
             {
                 "personal"=>"Pokemon","moves"=>"Moves","level-up-moves"=>"LevelUp","machines" or "tutors"=>"MachineTutor","evolutions"=>"Evolutions",
-                "egg-moves" or "pickup" or "map"=>"PokemonTools","trainers"=>"Trainers","encounters"=>"Encounters","statics"=>"StaticEncounters",
+                "egg-moves" or "pickup" or "type-chart" or "map"=>"PokemonTools","trainers"=>"Trainers","encounters"=>"Encounters","statics"=>"StaticEncounters",
                 "field-items"=>"FieldItems","shops"=>"Marts","patch"=>"Mechanics",_=>null,
             },
         };

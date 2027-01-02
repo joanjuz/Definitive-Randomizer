@@ -25,7 +25,7 @@ internal sealed class BdspWorkspaceView:UserControl
     private static readonly (NdsSection Section,string Route)[] Sections=
     [
         (NdsSection.Pokemon,"Pokemon"),(NdsSection.Moves,"Moves"),(NdsSection.Learnsets,"Learnsets"),(NdsSection.Evolutions,"Evolutions"),(NdsSection.MoveLists,"MoveLists"),(NdsSection.Machines,"Machines"),(NdsSection.EggMoves,"EggMoves"),
-        (NdsSection.Trainers,"Trainers"),(NdsSection.Encounters,"Encounters"),(NdsSection.Statics,"Statics"),(NdsSection.Starters,"Starters"),(NdsSection.Trades,"Trades"),(NdsSection.FieldItems,"FieldItems"),(NdsSection.Shops,"Shops"),(NdsSection.Items,"Items"),(NdsSection.Pickup,"Pickup"),
+        (NdsSection.Trainers,"Trainers"),(NdsSection.Encounters,"Encounters"),(NdsSection.Statics,"Statics"),(NdsSection.Starters,"Starters"),(NdsSection.Trades,"Trades"),(NdsSection.FieldItems,"FieldItems"),(NdsSection.Shops,"Shops"),(NdsSection.Items,"Items"),(NdsSection.Pickup,"Pickup"),(NdsSection.Facilities,"Facilities"),
     ];
     private static string Label(NdsSection section)=>section==NdsSection.MoveLists?"MT":NdsSession.SectionName(section);
     private readonly Window _owner;
@@ -58,8 +58,8 @@ internal sealed class BdspWorkspaceView:UserControl
             AutomationProperties.SetName(b,"Sección BDSP · "+label);b.Click+=async(_,_)=>await NavigateAsync(route);_navigation[route]=(label,b);nav.Children.Add(b);
         }
         void Group(string text){var h=new TextBlock{Text=text,Margin=new Thickness(10,18,0,6),FontSize=11,FontWeight=FontWeights.SemiBold};h.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");nav.Children.Add(h);}
-        Add("Home","Inicio");Group("EDICIÓN");foreach(var (section,route) in Sections)Add(route,Label(section));
-        Group("SISTEMAS");Add(Mechanic.Hub,"Mecánicas");Add("Profiles","Perfiles");Add("Template","Global Template y Batch");Add("History","Historial de cambios");
+        Add("Home","Inicio");Group("EDICIÓN");foreach(var (section,route) in Sections)Add(route,Label(section));Add("Texts","Textos");Add("Maps","Editor de mapas");
+        Group("SISTEMAS");Add(SessionGuide.Route,SessionGuide.Label);Add(Mechanic.Hub,"Mecánicas");Add("Templates","Templates");Add("Profiles","Perfiles");Add("Template","Global Template y Batch");Add("History","Historial de cambios");
         _status.SetResourceReference(TextBlock.ForegroundProperty,"TextSoft");AutomationProperties.SetName(_status,"Estado");AutomationProperties.SetLiveSetting(_status,AutomationLiveSetting.Polite);nav.Children.Add(_status);
         Grid.SetColumn(_page,1);root.Children.Add(_page);Show("Home",HomePage());UpdateStatus();
         if(session is {SaveNote.Length:>0})_status.Text=session.SaveNote;
@@ -67,7 +67,7 @@ internal sealed class BdspWorkspaceView:UserControl
 
     internal IReadOnlyList<PaletteEntry> PaletteEntries(string location)=>[.._navigation.Select(p=>new PaletteEntry(p.Value.Label,location,"Sección de "+location+".",p.Key,()=>_=NavigateAsync(p.Key))),.. Session is null?[]:BdspMechanics.Of(Session).Where(m=>m.Section is null).Select(m=>new PaletteEntry(m.Name,location+" · Mecánicas",m.Description,m.Route,()=>_=NavigateAsync(m.Route)))];
     /// <summary>The shared editors ask before losing what is typed and not saved.</summary>
-    internal bool CanLeave()=>!Busy&&_page.Content switch{RecordEditorView record=>record.PrepareToLeave(),LevelUpView levelUp=>levelUp.ConfirmLeave(),_=>true};
+    internal bool CanLeave()=>!Busy&&_page.Content switch{RecordEditorView record=>record.PrepareToLeave(),LevelUpView levelUp=>levelUp.ConfirmLeave(),TextBankView texts=>texts.ConfirmLeave(),_=>true};
     private void Changed(){UpdateStatus();ContextChanged?.Invoke();}
     /// <summary>Everything changed at once (a template, a profile, undo): the pages are made again when they are opened.</summary>
     private void Replaced(){_pages.Clear();Changed();}
@@ -82,10 +82,13 @@ internal sealed class BdspWorkspaceView:UserControl
         string parent=route.Split('/')[0];foreach(var (key,(_,b)) in _navigation){b.FontWeight=key==parent?FontWeights.Bold:FontWeights.Normal;if(key==parent)b.SetResourceReference(BackgroundProperty,"Selected");else b.ClearValue(BackgroundProperty);}
     }
 
+    /// <summary>Kept while the project is open, so a draft is not lost by looking at another page.</summary>
+    private TemplateStudioView? _templates;
     internal async Task NavigateAsync(string route)
     {
         if(Busy||route==CurrentRoute&&route is not ("Home" or "History")||!CanLeave())return;
         if(Session is null&&route!="Home"){_status.Text="Abre una extracción de Diamante Brillante o Perla Reluciente para editar.";return;}
+        if(route==SessionGuide.Route){SessionGuide.Open(_owner,new NdsGuidedPlan(Session!),()=>{Replaced();_=NavigateAsync("History");});return;}
         try
         {
             FrameworkElement content;
@@ -95,7 +98,15 @@ internal sealed class BdspWorkspaceView:UserControl
                 case var _ when route.StartsWith(Mechanic.Hub+"/",StringComparison.Ordinal)&&BdspMechanics.Of(Session!).FirstOrDefault(m=>m.Route==route) is {} mechanic:content=MechanicPage(mechanic);break;
                 case "Template":content=TemplatePage();break;
                 case "Profiles":content=new NdsProfilesView(Session!,Replaced);break;
+                case "Templates":if(_templates is null){_templates=new TemplateStudioView(new NdsTemplateGame(Session!));_templates.Applied+=Changed;}content=_templates;break;
                 case "History":content=HistoryPage();break;
+                case "Texts":{var view=new TextBankView(TextBankSource.Of(Session!));view.Changed+=Changed;await view.Ready;content=view;break;}
+                case "Maps":
+                {
+                    var open=Session!;SetBusy(true,"Leyendo los mapas…");pk3DS.Core.BDSP.BdspMapBackend maps;
+                    try{maps=await Task.Run(()=>new pk3DS.Core.BDSP.BdspMapBackend(open.Data));}finally{SetBusy(false,null);}
+                    content=new Map3dsEditorView(maps,Map3dsMover.For(open,Changed));break;
+                }
                 case "MoveLists":{var view=new NdsMachineTutorView(Session!);view.Changed+=Changed;content=view;break;}
                 case "Learnsets":{var source=new NdsLevelUpSource(Session!);source.Changed+=Changed;content=new LevelUpView(source);break;}
                 default:

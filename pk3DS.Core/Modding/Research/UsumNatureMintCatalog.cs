@@ -13,6 +13,7 @@ public sealed record UsumNatureMint(int ItemId, int NatureId, string EnglishNatu
 
 public sealed record UsumNatureMintProfile(string Id, string CodeSha256, string BagSha256, bool Moon)
 {
+    public Gen7MintForm Form {get;init;} = Gen7MintForm.Ultra;
     public IReadOnlyDictionary<string,string> TextSlotHashes {get;init;} = UsumNatureMintTextProfile.Hashes;
 }
 
@@ -29,8 +30,14 @@ public static class UsumNatureMintCatalog
     public static IReadOnlyList<UsumNatureMintProfile> Profiles { get; } = Array.AsReadOnly(new[] {
         new UsumNatureMintProfile("US-code-d2e9b4d9", "D2E9B4D91D7B14BCEF0C34D869C1DA60EF85D98B1DF3C34CBC42E42F54CFBA27",BagHash,false),
         new UsumNatureMintProfile("UM-code-a6aa17b6", "A6AA17B6F409264F6ED15D51735E9638D3F44896C0CEC0F05C39940B79FE30E7",BagHash,true) });
+    public static IReadOnlyList<UsumNatureMintProfile> SunMoonProfiles { get; } = Array.AsReadOnly(new[] {
+        new UsumNatureMintProfile("Sun-code-cb563ba5", "CB563BA56ECAEED2A92F91037224AB459C9E1EDA5ECFD5CA6CF3605175B597E3",Gen7MintForm.SunMoon.BagSha256,false){Form=Gen7MintForm.SunMoon,TextSlotHashes=UsumNatureMintTextProfile.SunMoonHashes},
+        new UsumNatureMintProfile("Moon-code-fbe0ce6d", "FBE0CE6DA21542542F49645FFF78BA1B7E5E7CC172CE4DACEEB5C26AB54ADBA1",Gen7MintForm.SunMoon.BagSha256,true){Form=Gen7MintForm.SunMoon,TextSlotHashes=UsumNatureMintTextProfile.SunMoonHashes} });
+    /// <summary>The profile of a title, or null: the NCCH title decides the game, never the file sizes.</summary>
+    public static UsumNatureMintProfile OfTitle(ulong title) => title switch {
+        0x00040000001B5000 => Profiles[0], 0x00040000001B5100 => Profiles[1], 0x0004000000164800 => SunMoonProfiles[0], 0x0004000000175E00 => SunMoonProfiles[1], _ => null };
     public static UsumNatureMintProfile IdentifyCode(byte[] code) => UsumMintCodeDataProfile.Match(code) ?? throw new InvalidDataException(
-        "Tamaño de code.bin incompatible con los perfiles USUM acreditados; se requiere el ejecutable descomprimido.");
+        "Tamaño de code.bin incompatible con los perfiles acreditados; se requiere el ejecutable descomprimido.");
     public static string OriginalItemHash(int id) => id switch {
         113 or 114 or 115 => "8E9DB2EEB35F843F2A351998BEE1752A4E52BA38CD9E430469071CB7F5E69017",
         126 => "6DB65FD59FD356F6729140571B5BCD6BB3B83492A16E1BF0A3884442FC3C8A0E",
@@ -48,6 +55,6 @@ public static class UsumItemPocketTable
         int at=item/2;table[at]=(byte)((item&1)==0?(table[at]&15)|(pocket<<4):(table[at]&240)|pocket);
     }
     private static void Validate(byte[] table,int item) {
-        if(table.Length<480||item<0||item>=table.Length*2)throw new InvalidDataException($"Tabla de bolsillos USUM o ID fuera de límites ({table.Length*2} registros).");
+        if(table.Length<461||item<0||item>=table.Length*2)throw new InvalidDataException($"Tabla de bolsillos o ID fuera de límites ({table.Length*2} registros).");
     }
 }

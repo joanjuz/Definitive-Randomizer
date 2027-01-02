@@ -16,11 +16,11 @@ internal static class HistoryRegistryCapture
     private static readonly string[] Games=["XY","ORAS","SM","USUM"];
     private static readonly Dictionary<string,string> Mechanics=new(StringComparer.Ordinal)
     {
-        [GameXYPlayerCapsService.ActionId]="patch.player-level-caps",
-        [Gen6NatureMintService.ActionId]="patch.nature-mints",["usum.nature-mints.install"]="patch.nature-mints",
-        [Gen6MintIconService.ActionId]="patch.nature-mints-icons",["usum.nature-mints.icons.install"]="patch.nature-mints-icons",
+        [GameXYPlayerCapsService.ActionId]="patch.player-level-caps",[GameXYPlayerCapsService.OrasActionId]="patch.player-level-caps",
+        [Gen6NatureMintService.ActionId]="patch.nature-mints",[Gen6NatureMintService.OrasActionId]="patch.nature-mints",["usum.nature-mints.install"]="patch.nature-mints",
+        [Gen6MintIconService.ActionId]="patch.nature-mints-icons",[Gen6MintIconService.OrasActionId]="patch.nature-mints-icons",["usum.nature-mints.icons.install"]="patch.nature-mints-icons",
         [GameGen6PersistentItemsService.ActionId]="patch.persistent-items",[GameGen6MegaAbilitySyncService.ActionId]="patch.mega-ability-sync",
-        ["usum.rare-candy-multiuse"]="patch.rare-candy",["oras.rare-candy-multiuse"]="patch.rare-candy",
+        ["usum.rare-candy-multiuse"]="patch.rare-candy",["oras.rare-candy-multiuse"]="patch.rare-candy",["xy.rare-candy-multiuse"]="patch.rare-candy",[GameCodeTweaksService.ActionId]="patch.code-tweaks",
         ["usum.disguise-unlock"]="patch.disguise",["usum.multitype-unlock"]="patch.multitype",["usum.rks-unlock"]="patch.alpha-system",
         ["opower.edit"]="patch.o-power",["shiny-rate.apply"]="patch.shiny-rate",["shiny-rate.restore"]="patch.shiny-rate",
         ["catchzones.enable"]="patch.catch-zones",["usum.move-relearner"]="patch.move-relearner",
@@ -29,7 +29,7 @@ internal static class HistoryRegistryCapture
     };
     /// <summary>Mechanics whose journal entry carries no action identifier.</summary>
     private static readonly Dictionary<string,string> Modules=new(StringComparer.Ordinal)
-    {["Persistent Items · USUM"]="patch.persistent-items",["Mega Ability Sync · USUM"]="patch.mega-ability-sync"};
+    {["Persistent Items · USUM"]="patch.persistent-items",["Persistent Items · SM"]="patch.persistent-items",["Persistent Items · ORAS"]="patch.persistent-items",["Mega Ability Sync · USUM"]="patch.mega-ability-sync"};
 
     internal static HistoryOperation? Describe(string root,string game,string module,string action,IReadOnlyDictionary<string,string> parameters,
         IReadOnlyList<BatchChange> changes,IReadOnlyList<FileChange> files)
@@ -59,7 +59,7 @@ internal static class HistoryRegistryCapture
             (action=="Aplicar recetas CRO"?"patch.cro-recipes":null);
         if(type is null)return null;
         string? enable=parameters.GetValueOrDefault("Enable");
-        bool removal=id=="shiny-rate.restore"||id==GameXYPlayerCapsService.ActionId&&enable=="0";
+        bool removal=id=="shiny-rate.restore"||GameXYPlayerCapsService.IsAction(id)&&enable=="0";
         var values=new JsonObject();
         foreach(var pair in parameters.OrderBy(p=>p.Key,StringComparer.Ordinal))
             if(pair.Key is not ("ActionId" or "ManualOperation" or "Seed" or "SeedPolicy")&&!pair.Value.Contains(root,StringComparison.OrdinalIgnoreCase))values[pair.Key]=pair.Value;

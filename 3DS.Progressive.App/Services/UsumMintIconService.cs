@@ -13,6 +13,7 @@ internal sealed class UsumMintIconService(GameProjectSession project,
 {
     private readonly Guid _owner=Guid.NewGuid();
     private IReadOnlyList<UsumMintIconSource> Sources=>sources??UsumMintIconSources.All;
+    private Gen7MintForm Form=>Gen7MintForm.Of(project.GameConfiguration.SM);
     private sealed record Snapshot(string CodePath,byte[] Code,string IconPath,byte[] Archive,
         IReadOnlyList<(string Path,byte[] Fingerprint)> Dependencies);
 
@@ -29,13 +30,13 @@ internal sealed class UsumMintIconService(GameProjectSession project,
             var snapshot=Read();
             if(UsumMintIconLayout.HasMapping(snapshot.Code,true))
             {
-                var records=UsumMintIconGraphics.ReadArchive(snapshot.Archive,UsumMintIconLayout.InstalledImageCount);
+                var records=UsumMintIconGraphics.ReadArchive(snapshot.Archive,Form.Images+Sources.Count);
                 for(int i=0;i<Sources.Count;i++)
-                    if(Hash(UsumMintIconGraphics.Decompress(records[UsumMintIconLayout.OriginalImageCount+i]))!=Sources[i].TextureSha256)
+                    if(Hash(UsumMintIconGraphics.Decompress(records[Form.Images+i]))!=Sources[i].TextureSha256)
                         return new(UsumMintState.Modified,"Un icono de menta cambió externamente; no se sobrescribe.");
                 return new(UsumMintState.Installed,"21 iconos reconocidos. Las tiendas y los demás iconos se conservan.");
             }
-            UsumMintIconGraphics.ReadArchive(snapshot.Archive,UsumMintIconLayout.OriginalImageCount);
+            UsumMintIconGraphics.ReadArchive(snapshot.Archive,Form.Images);
             return new(UsumMintState.NotInstalled,"Iconos no instalados. Se pueden descargar y preparar los 21 iconos de PokéAPI.");
         }
         catch(Exception ex) when(ex is IOException or InvalidDataException or ArgumentException or NotSupportedException)
@@ -54,19 +55,19 @@ internal sealed class UsumMintIconService(GameProjectSession project,
         if(!UsumMintIconLayout.HasMapping(snapshot.Code,false))throw new InvalidDataException("Los iconos ya están instalados o su tabla cambió. Comprueba el estado.");
         if(textures.Count!=21||textures.Select((texture,i)=>Hash(texture)==Sources[i].TextureSha256).Any(valid=>!valid))
             throw new InvalidDataException("Los 21 iconos no coinciden con el perfil de conversión v1.");
-        byte[] archive=UsumMintIconGraphics.Append(snapshot.Archive,textures);
+        byte[] archive=UsumMintIconGraphics.Append(snapshot.Archive,textures,Form.Images);
         byte[] code=UsumMintIconLayout.InstallMapping(snapshot.Code);
         var files=new[]{new FileChange(snapshot.CodePath,snapshot.Code,code),new FileChange(snapshot.IconPath,snapshot.Archive,archive)};
         var proposal=new EditorProposal(_owner,"Instalar iconos de mentas Gen7",0,files,
-            Sources.Select((source,i)=>new BatchChange(source.ItemId,"Menta "+source.Slug,"Icono",UsumMintIconLayout.OriginalImage(source.ItemId).ToString(),(769+i).ToString())),
+            Sources.Select((source,i)=>new BatchChange(source.ItemId,"Menta "+source.Slug,"Icono",UsumMintIconLayout.OriginalImage(source.ItemId,Form).ToString(),(Form.Images+i).ToString())),
             new Dictionary<string,string>{{"ActionId","usum.nature-mints.icons.install"},{"Phase","1.1"},
                 {"Source","PokeAPI/sprites"},{"SourceCommit",UsumMintIconSources.Commit},{"Conversion","RGB5A1-32-area-v1"}},snapshot.Dependencies);
-        return new(UsumMintState.NotInstalled,"21 iconos preparados: 32×32 RGB5A1. Se añaden las imágenes 769–789 sin sustituir imágenes existentes.\n"+
+        return new(UsumMintState.NotInstalled,$"21 iconos preparados: 32×32 RGB5A1. Se añaden las imágenes {Form.Images}–{Form.Images+20} sin sustituir imágenes existentes.\n"+
             string.Join("\n",files.Select(file=>Path.GetRelativePath(project.ProjectRoot,file.Path)))+"\nLas tiendas, precios, textos y el comportamiento de las mentas no cambian.",proposal);
     }
     private Snapshot Read()
     {
-        if(!project.GameConfiguration.USUM)throw new NotSupportedException("Los iconos de mentas requieren Ultra Sol o Ultra Luna.");
+        if(project.Generation!=7)throw new NotSupportedException("Los iconos de mentas requieren Sol, Luna, Ultra Sol o Ultra Luna.");
         if(Sources.Count!=21||!Sources.Select(s=>s.ItemId).SequenceEqual(UsumNatureMintCatalog.Mints.Select(m=>m.ItemId)))
             throw new InvalidDataException("El catálogo de iconos no coincide con las 21 mentas.");
         var config=project.GameConfiguration;
@@ -76,14 +77,14 @@ internal sealed class UsumMintIconService(GameProjectSession project,
             ??throw new InvalidDataException("Falta la identidad NCCH del proyecto.");
         string icons=Path.GetFullPath(Path.Combine(config.RomFS,UsumMintIconLayout.ArchivePath));
         var paths=new List<string>{codes[0],icons,header,Path.Combine(config.RomFS,"Bag.cro"),
-            Path.Combine(config.RomFS,config.GetGARCFileName("item")),Path.Combine(config.RomFS,"a/1/0/3"),Path.Combine(config.RomFS,".crr/static.crr")};
+            Path.Combine(config.RomFS,config.GetGARCFileName("item")),Path.Combine(config.RomFS,Form.PocketPath),Path.Combine(config.RomFS,".crr/static.crr")};
         for(int language=0;language<10;language++)paths.Add(Path.Combine(config.RomFS,config.GetGARCReference("gametext").GetRelativeGARC(language).Reference));
         var contents=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
         foreach(string candidate in paths)
         {
             string path=Path.GetFullPath(candidate);ValidatePath(path);
             if(path.Equals(icons,StringComparison.OrdinalIgnoreCase)&&new FileInfo(path).Length>16*1024*1024)
-                throw new InvalidDataException("El archivo gráfico excede el tamaño admitido para iconos USUM.");
+                throw new InvalidDataException("El archivo gráfico excede el tamaño admitido para iconos.");
             contents.Add(path,File.ReadAllBytes(path));
         }
         var phase1=new UsumNatureMintService(project,identifyCode).Inspect();

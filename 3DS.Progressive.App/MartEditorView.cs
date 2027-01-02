@@ -34,8 +34,8 @@ internal sealed class MartEditorView : UserControl
     private RngContext _previewRng=OperationSeeds.ForLocalEditor();
     // Single purchase white list chosen here; null keeps the one already in Shop.cro.
     private IReadOnlyList<ushort>? _exempt;
-    internal Gen7MartState RememberRecipe()=>new(_recipeSelected[0],_recipeSelected[1],_recipeSelected[2],_recipeSelected[3],_recipeSelected[4],_recipeSelected[5],_specialOnly.IsChecked==true,_protectX.IsChecked==true,_recipeSelected[6],_exempt,_recipeSelected[7]);
-    internal void RestoreRecipe(Gen7MartState s){bool[] flags=[s.RandomRegular,s.RandomBP,s.Candies,s.Vitamins,s.FreeMega,s.BanCapsule,s.SinglePurchase,s.AddMints];for(int i=0;i<flags.Length;i++)SetRecipeSelection(i,flags[i]);_specialOnly.IsChecked=s.SpecialsOnly;_protectX.IsChecked=s.ProtectX;_exempt=s.Exempt;}
+    internal Gen7MartState RememberRecipe()=>new(_recipeSelected[0],_recipeSelected[1],_recipeSelected[2],_recipeSelected[3],_recipeSelected[4],_recipeSelected[5],_specialOnly.IsChecked==true,_protectX.IsChecked==true,_recipeSelected[6],_exempt,_recipeSelected[7],Math.Max(0,_guaranteed.SelectedIndex));
+    internal void RestoreRecipe(Gen7MartState s){bool[] flags=[s.RandomRegular,s.RandomBP,s.Candies,s.Vitamins,s.FreeMega,s.BanCapsule,s.SinglePurchase,s.AddMints];for(int i=0;i<flags.Length;i++)SetRecipeSelection(i,flags[i]);_guaranteed.SelectedIndex=s.Guaranteed;_specialOnly.IsChecked=s.SpecialsOnly;_protectX.IsChecked=s.ProtectX;_exempt=s.Exempt;}
     private readonly GameProjectSession _project;
     private GameMartService _service;
     private MartShopPreview? _pending;
@@ -52,6 +52,7 @@ internal sealed class MartEditorView : UserControl
     private readonly Button _apply;
     private readonly Button _add, _delete;
     private readonly CheckBox _specialOnly = new() { Content = "Solo tiendas especiales" };
+    private readonly ComboBox _guaranteed = MartWorkspace.Guaranteed();
     private readonly CheckBox _protectX = new() { Content = "Conservar objetos X", IsChecked = true };
     private readonly TabControl _tabs = new();
     private readonly MartWorkspace _workspace;
@@ -102,10 +103,10 @@ internal sealed class MartEditorView : UserControl
             slotButton.ToolTip = "Solo en tiendas normales. Las tiendas BP tienen ranuras fijas.";
             ToolTipService.SetShowOnDisabled(slotButton, true);
         }
-        if(!_service.SupportsExpansion)inventory.Visibility=_add.Visibility=_delete.Visibility=Visibility.Collapsed;
+        if(!_service.CanResize)inventory.Visibility=_add.Visibility=_delete.Visibility=Visibility.Collapsed;
         // One panel for every recipe option (and «Restablecer opciones»), with group headings between them.
         var recipes=new StackPanel();options.Children.Add(recipes);
-        MartWorkspace.Heading(recipes, "Opciones de la vista previa y de Global/Batch", first: !_service.SupportsExpansion);
+        MartWorkspace.Heading(recipes, "Opciones de la vista previa y de Global/Batch", first: !_service.CanResize);
         string[] labels=["Randomizar tiendas","Randomizar BP","Caramelos raros",project.GameConfiguration.USUM?"Vitaminas 252 EV":"Objetos de entrenamiento EV","Megapiedras gratis (en BP)","Prohibir Cápsula Habilidad","Solo un objeto en tiendas especiales","21 mentas en stocks generales (0–7)"];
         for(int i=0;i<_recipeFlags.Length;i++)
         {
@@ -117,7 +118,7 @@ internal sealed class MartEditorView : UserControl
             button.ContextMenu=new ContextMenu{Items={remove}};
             SetRecipeSelection(i,i==6&&_service.HasSinglePurchase);
             if(i==7)button.Visibility=project.GameConfiguration.USUM?Visibility.Visible:Visibility.Collapsed;
-            if(i==6){button.Visibility=project.GameConfiguration.USUM?Visibility.Visible:Visibility.Collapsed;button.ToolTip="USUM: una unidad de cada objeto por tienda especial. No afecta a tiendas por pruebas ni BP. Se conserva al guardar y reiniciar; Global/Batch lo aplica a los inventarios finales.";}
+            if(i==6){button.ToolTip="Una unidad de cada objeto por tienda especial. No afecta a tiendas por pruebas ni BP. Se conserva al guardar y reiniciar; Global/Batch lo aplica a los inventarios finales.";}
         }
         MartWorkspace.Caption(recipes, "Pulsa para incluir; botón derecho para quitar.");
         MartWorkspace.Heading(recipes, "Randomización");
@@ -128,6 +129,8 @@ internal sealed class MartEditorView : UserControl
             check.Margin = new Thickness(0, 2, 0, 6);
             recipes.Children.Add(check);
         }
+        MartWorkspace.Caption(recipes, MartWorkspace.GuaranteedLabel);
+        recipes.Children.Add(_guaranteed);
         MartWorkspace.Heading(recipes, "Objetos especiales");
         foreach (int i in new[] { 2, 3, 4, 7 }) recipes.Children.Add(_recipeFlags[i]);
         recipes.Children.Add(new UsumMintPoolControl(project,Dirty));
@@ -135,7 +138,6 @@ internal sealed class MartEditorView : UserControl
         recipes.Children.Add(_recipeFlags[5]);
         recipes.Children.Add(_recipeFlags[6]);
         var whitelist=MartWorkspace.Action(recipes,"Lista blanca de compra única…",EditWhitelist);
-        whitelist.Visibility=project.GameConfiguration.USUM?Visibility.Visible:Visibility.Collapsed;
         whitelist.ToolTip="Objetos que se pueden comprar sin límite aunque esté activa la compra única. Se guarda en Shop.cro y en Global/Batch.";
         var reset=MartWorkspace.Action(recipes,"Restablecer opciones",()=>{for(int i=0;i<_recipeSelected.Length;i++)SetRecipeSelection(i,false);Dirty();Preview();});
         reset.Margin=new Thickness(0,8,0,6);reset.SetResourceReference(StyleProperty,"TertiaryButton");
@@ -215,6 +217,7 @@ internal sealed class MartEditorView : UserControl
         root.Children.Add(_workspace);
         BindShops();
         _specialOnly.Checked+=(_,_)=>Dirty();_specialOnly.Unchecked+=(_,_)=>Dirty();
+        _guaranteed.SelectionChanged+=(_,_)=>Dirty();
         _protectX.Checked+=(_,_)=>Dirty();_protectX.Unchecked+=(_,_)=>Dirty();
     }
 
@@ -225,7 +228,7 @@ internal sealed class MartEditorView : UserControl
         button.SetResourceReference(StyleProperty,selected?"PrimaryButton":"SecondaryButton");
         MartWorkspace.ShowIncluded(button,selected);
         button.ToolTip=selected?"Incluido en la vista previa y en Global/Batch. Botón derecho para quitarlo.":"Añadir a la vista previa sin quitar las otras acciones.";
-        if(index==6)button.ToolTip+=" USUM: una unidad de cada objeto por tienda especial, independiente de otras tiendas. No afecta a tiendas por pruebas ni BP. Una política ya guardada en la ROM permanece instalada.";
+        if(index==6)button.ToolTip+=" Una unidad de cada objeto por tienda especial, independiente de otras tiendas. No afecta a tiendas por pruebas ni BP. Una política ya guardada en la ROM permanece instalada.";
         System.Windows.Automation.AutomationProperties.SetItemStatus(button,selected?"Incluido":"Sin incluir");
     }
 
@@ -275,7 +278,7 @@ internal sealed class MartEditorView : UserControl
             IsReadOnly = true, // The bound child edits directly; no transient DataGrid editor.
             CellTemplate = new DataTemplate { VisualTree = itemSelector }
         });
-        if (!bp && _service.SupportsExpansion)
+        if (!bp && _service.CanResize)
         {
             var removeButton = new FrameworkElementFactory(typeof(Button));
             removeButton.SetValue(Button.ContentProperty, "Quitar");
@@ -341,7 +344,7 @@ internal sealed class MartEditorView : UserControl
         _shopDetail.Text = shop is null ? "" : bp
             ? $"Sede BP · {shop.Rows.Count} objetos · el precio en BP se edita en la tabla"
             : $"Ubicación / progreso en historia · {shop.Rows.Count} ranuras" +
-              (_service.SupportsExpansion ? $" (máximo {pk3DS.Core.Modding.Research.Gen7ExpandedMartTable.MaximumSlotsPerMart})" : "");
+              (_service.CanResize ? $" (máximo {pk3DS.Core.Modding.Research.Gen7ExpandedMartTable.MaximumSlotsPerMart})" : "");
     }
 
     private void BindShops()

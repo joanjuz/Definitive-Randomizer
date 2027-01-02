@@ -46,8 +46,20 @@ public sealed class TrainerStageSettings
     /// <summary>Double battles in 0: every trainer, 1: bosses, 2: bosses and important ones, 3: the rest.</summary>
     public int DoubleFor { get; set; }
 
+    // What a whole team has to meet (TrainerTeamRules), and random natures and EVs of Gen7. Written only when used.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NoRepeats { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool DiverseTypes { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool LocalSpecies { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RivalStarter { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RandomNatures { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool RandomEvs { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ShuffleNames { get; set; }
+
     [JsonIgnore]
-    public bool IsDefault => !NoEarlyEvolutions && MiddleLevel == 0 && DoubleFor == 0;
+    public pk3DS.Core.Randomizers.TrainerTeamOptions Team => new(NoRepeats, DiverseTypes, LocalSpecies, RivalStarter);
+
+    [JsonIgnore]
+    public bool IsDefault => !NoEarlyEvolutions && MiddleLevel == 0 && DoubleFor == 0 && !Team.Active && !RandomNatures && !RandomEvs && !ShuffleNames;
 
     public bool Doubles(bool boss, bool important) => DoubleFor switch { 1 => boss, 2 => boss || important, 3 => !boss && !important, _ => true };
 
@@ -162,6 +174,7 @@ public sealed class TrainerLevelCapsTemplate
     public bool? StoryScaling { get; set; }
     // Version of the story scaling: 2 is the X/Y chronology placed by evidence (XY.v2) with its team model. Null in templates
     // captured before it existed: they replay version 1, so older recipes keep their results.
+    // The last version of each game (X/Y 3, the others 2) places every trainer where it can first be reached.
     public int? StoryScalingVersion { get; set; }
     // X/Y: power of the curve inside each story window. Null in templates captured before it was saved: they replay the
     // historical 1.6, the only value those recipes could use.
@@ -446,8 +459,8 @@ public static class TrainerRandomizerTemplateFile
             var caps = template.LevelCaps;
             if (caps.PreviousTrainerGap < 0 || caps.PreviousTrainerGap > 20)
                 throw new InvalidDataException("PreviousTrainerGap must be between 0 and 20.");
-            if (caps.StoryScalingVersion is not null and not (1 or 2))
-                throw new InvalidDataException("StoryScalingVersion must be 1 or 2.");
+            if (caps.StoryScalingVersion is not null and not (1 or 2 or 3))
+                throw new InvalidDataException("StoryScalingVersion must be 1, 2 or 3.");
             if (caps.CurvePower is not null and (< 0.5m or > 4m))
                 throw new InvalidDataException("CurvePower must be between 0.5 and 4.");
 

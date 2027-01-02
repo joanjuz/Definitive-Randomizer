@@ -54,6 +54,18 @@ dotnet 3DS.Progressive.Tests.dll --trainer-dump <extracción 1.3.0> dumps/BD.jso
 python bdsp_chronology.py dumps/BD.json ../../pk3DS.Core/Story/BDSP.json informe.tsv
 ```
 
+## Cronología por accesibilidad (`<juego>.v2.json`)
+
+`access_chronology.py` pone a cada entrenador en el primer punto de la historia en que se puede llegar a él. Parte del walkthrough de Bulbapedia y de los mapas del volcado, y aplica las reglas de `access_rules.py`: qué abre cada lugar y por qué. Una regla gana a la guía y al mapa. Los jefes y los caps se copian de `<juego>.json`, que no se modifica.
+
+```
+python access_chronology.py DP dumps/D.json --report informe.txt
+```
+
+- **Juegos:** DP, Pt, HGSS, BW, B2W2, ORAS, SM, SWSH y BDSP. La tabla de USUM está en `SMTE` (`USUMAccessStoryPoints`) y `XY.v3.json` es la versión 2 con la Cueva Desenlace en su sitio.
+- **Salida:** el JSON y `provenance/<juego>.csv`, con la etapa anterior, la fuente y el motivo de cada entrenador.
+- **Informe:** lista lo que conviene revisar: niveles muy por debajo o por encima de su ventana y combates de la guía sin entrenador.
+
 ## Uso
 
 ```

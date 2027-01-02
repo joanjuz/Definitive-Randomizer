@@ -87,6 +87,14 @@ public sealed class TrainerStoryProfile
         return stream is null ? null : Parse(stream);
     }
 
+    /// <summary>
+    /// The chronologies of a game by version: 1, the first one; the last, every trainer at the earliest point of the story where it can be
+    /// reached (X/Y had another one in between). Recipes without a version were made with the first and keep their results.
+    /// </summary>
+    public static TrainerStoryProfile? Load(string key, int version) =>
+        version <= 1 ? Load(key) : Load(key + ".v" + Math.Min(version, LatestVersion(key))) ?? Load(key);
+    public static int LatestVersion(string key) => key == "XY" ? 3 : 2;
+
     public static TrainerStoryProfile Parse(Stream stream)
     {
         using var document = JsonDocument.Parse(stream);

@@ -26,7 +26,7 @@ internal sealed class UsumNatureMintService(GameProjectSession project,Func<byte
     private UsumMintPreview Prepare(string? trialRoot=null)
     {
         var config=project.GameConfiguration;
-        if(!config.USUM)throw new NotSupportedException("Mentas Gen7 únicamente admite Ultra Sol y Ultra Luna.");
+        if(project.Generation!=7)throw new NotSupportedException("Las mentas Gen7 solo existen en Sol, Luna, Ultra Sol y Ultra Luna.");
         var dependencies=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
         var snapshots=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
         string TrialPath(string path)=>Path.Combine(trialRoot!,Path.GetRelativePath(project.ProjectRoot,path));
@@ -39,16 +39,16 @@ internal sealed class UsumNatureMintService(GameProjectSession project,Func<byte
         string header=new[]{"ncchheader.bin","HeaderNCCH0.bin","HeaderNCCH.bin"}.Select(name=>Path.Combine(project.ProjectRoot,name)).FirstOrDefault(File.Exists)
             ??throw new InvalidDataException("Falta la cabecera NCCH del proyecto para acreditar el título.");
         byte[] ncch=Read(header);
-        if(ncch.Length<0x160||!ncch.AsSpan(0x100,4).SequenceEqual("NCCH"u8)||BitConverter.ToUInt64(ncch,0x118) is not (0x00040000001b5000UL or 0x00040000001b5100UL))
-            throw new InvalidDataException("La identidad NCCH no corresponde a Ultra Sol/Ultra Luna.");
-        bool moon=BitConverter.ToUInt64(ncch,0x118)==0x00040000001b5100UL;
-        var profile=identifyCode is null?UsumNatureMintCatalog.Profiles.Single(p=>p.Moon==moon):identifyCode(code);
-        if(profile.Moon!=moon)throw new InvalidDataException("La identidad NCCH no coincide con el perfil de Ultra Sol/Ultra Luna.");
-        if(identifyCode is null&&code.Length!=5914624)throw new InvalidDataException("Se requiere code.bin USUM descomprimido.");
+        var titled=ncch.Length<0x160||!ncch.AsSpan(0x100,4).SequenceEqual("NCCH"u8)?null:UsumNatureMintCatalog.OfTitle(BitConverter.ToUInt64(ncch,0x118));
+        if(titled is null||titled.Form==Gen7MintForm.SunMoon!=config.SM)throw new InvalidDataException("La identidad NCCH no corresponde a "+(config.SM?"Sol/Luna.":"Ultra Sol/Ultra Luna."));
+        var form=titled.Form;
+        var profile=identifyCode is null?titled:identifyCode(code);
+        if(profile.Form!=form||form==Gen7MintForm.Ultra&&profile.Moon!=titled.Moon)throw new InvalidDataException("La identidad NCCH no coincide con el perfil de mentas de este juego.");
+        if(identifyCode is null&&code.Length!=form.CodeLength)throw new InvalidDataException("Se requiere el code.bin descomprimido de este juego.");
         string exheader=new[]{"exheader.bin","DecryptedExHeader.bin"}.Select(name=>Path.Combine(project.ProjectRoot,name)).FirstOrDefault(File.Exists)
             ??throw new InvalidDataException("Falta el exheader para comprobar las direcciones del runtime.");
-        UsumMintCodeDataProfile.ValidateMemoryLayout(Read(exheader),moon);
-        if(identifyCode is null)UsumMintCodeDataProfile.ValidateNativeDependencies(code,moon);
+        UsumMintCodeDataProfile.ValidateMemoryLayout(Read(exheader),titled.Moon,form==Gen7MintForm.SunMoon);
+        if(identifyCode is null)UsumMintCodeDataProfile.ValidateNativeDependencies(code,titled);
         string bagPath=Path.Combine(config.RomFS,"Bag.cro");byte[] bag=Read(bagPath);
         var state=UsumNatureMintPatch.Inspect(bag,profile);
         if(state.State is UsumMintState.Incompatible or UsumMintState.Modified)return new(state.State,state.Detail,null);
@@ -56,9 +56,9 @@ internal sealed class UsumNatureMintService(GameProjectSession project,Func<byte
         var files=new List<FileChange>();
         string itemPath=Path.Combine(config.RomFS,config.GetGARCFileName("item"));byte[] itemSource=Read(itemPath);
         var items=new GARC.MemGARC(itemSource).Files;
-        // 960 in the original game; an enlarged one keeps its own count in every table.
-        int count=config.Limits.Expanded?config.Limits.Item+1:960;
-        if(items.Length!=count)throw new InvalidDataException($"La tabla USUM de objetos no tiene {count} entradas.");
+        // 960 in Ultra Sun and Ultra Moon, 921 in Sun and Moon; an enlarged one keeps its own count in every table.
+        int count=form==Gen7MintForm.Ultra&&config.Limits.Expanded?config.Limits.Item+1:form.Items;
+        if(items.Length!=count)throw new InvalidDataException($"La tabla de objetos no tiene {count} entradas.");
         foreach(var mint in UsumNatureMintCatalog.Mints){
             var record=items[mint.ItemId];
             if(installed){if(!record.AsSpan(2).SequenceEqual(ItemRecord().AsSpan(2)))return Modified("Propiedades de la menta #"+mint.ItemId+" modificadas externamente.");}
@@ -67,9 +67,9 @@ internal sealed class UsumNatureMintService(GameProjectSession project,Func<byte
             if(!installed)items[mint.ItemId]=ItemRecord();
         }
         if(!installed)files.Add(new(itemPath,itemSource,GarcTransaction.Build(itemSource,config.GetGARCReference("item"),items)));
-        string pocketPath=Path.Combine(config.RomFS,"a/1/0/3");byte[] pocketSource=Read(pocketPath);
+        string pocketPath=Path.Combine(config.RomFS,form.PocketPath);byte[] pocketSource=Read(pocketPath);
         var pocketArchive=new GARC.MemGARC(pocketSource);var pockets=pocketArchive.Files;
-        if(pockets.Length<1||pockets[0].Length!=count/2)throw new InvalidDataException($"Falta la tabla de bolsillos USUM ({count/2} bytes).");
+        if(pockets.Length<1||pockets[0].Length!=(count+1)/2)throw new InvalidDataException($"Falta la tabla de bolsillos ({(count+1)/2} bytes).");
         foreach(var mint in UsumNatureMintCatalog.Mints){
             int pocket=UsumItemPocketTable.Read(pockets[0],mint.ItemId);
             if(installed&&pocket!=1)return Modified("Bolsillo de una menta modificado externamente.");
@@ -84,19 +84,20 @@ internal sealed class UsumNatureMintService(GameProjectSession project,Func<byte
             var reference=config.GetGARCReference("gametext").GetRelativeGARC(language);
             string path=Path.Combine(config.RomFS,reference.Reference);byte[] source=Read(path);
             var records=new GARC.MemGARC(source).Files;
-            if(records.Length<=92)throw new InvalidDataException("Banco de textos USUM incompleto.");
-            string[] natures=new TextFile(config,records[92],config.RemapCharacters).Lines;
-            foreach(int bank in new[]{39,40,41,42}){
+            if(records.Length<=form.NatureBank)throw new InvalidDataException("Banco de textos incompleto.");
+            string[] natures=new TextFile(config,records[form.NatureBank],config.RemapCharacters).Lines;
+            for(int kind=39;kind<=42;kind++){
+                int bank=form.FirstTextBank+kind-39;
                 string[] lines=new TextFile(config,records[bank],config.RemapCharacters).Lines;
-                if(lines.Length!=count&&lines.Length!=960||natures.Length!=26)throw new InvalidDataException("Textos de objetos/naturalezas fuera del perfil USUM.");
+                if(lines.Length!=count&&lines.Length!=form.Items||natures.Length!=26)throw new InvalidDataException("Textos de objetos/naturalezas fuera del perfil.");
                 if(!installed){
-                    string key=language+":"+bank;
+                    string key=language+":"+kind;
                     string hash=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("\0",UsumNatureMintCatalog.Mints.Select(m=>lines[m.ItemId])))));
                     if(!profile.TextSlotHashes.TryGetValue(key,out string? expectedHash)||hash!=expectedHash)
                         throw new InvalidDataException("Las entradas de texto reservadas cambiaron: idioma "+language+", banco "+bank+". No se sobrescriben textos desconocidos.");
                 }
                 foreach(var mint in UsumNatureMintCatalog.Mints){
-                    string expected=bank==39?Description(mint,language):Name(mint,natures,language,bank);
+                    string expected=kind==39?Description(mint,language):Name(mint,natures,language,kind);
                     if(installed){if(lines[mint.ItemId]!=expected)return Modified("Texto de menta modificado: idioma "+language+", banco "+bank);}
                     else {
                         lines[mint.ItemId]=expected;
@@ -106,9 +107,9 @@ internal sealed class UsumNatureMintService(GameProjectSession project,Func<byte
             }
             var messages=new TextFile(config,records[1],config.RemapCharacters).Lines;
             string message=language==6?"¡Cambió la naturaleza de\\n[VAR PKNICK(0000)]!":"[VAR PKNICK(0000)]'s Nature changed!";
-            if(installed){if(messages.Length!=160||messages[159]!=message)return Modified("Mensaje de bolsa modificado externamente.");}
+            if(installed){if(messages.Length!=form.MessageId+1||messages[form.MessageId]!=message)return Modified("Mensaje de bolsa modificado externamente.");}
             else {
-                if(messages.Length!=159)throw new InvalidDataException("El mensaje 159 de bolsa ya está ocupado; no se sobrescribe.");
+                if(messages.Length!=form.MessageId)throw new InvalidDataException("El mensaje "+form.MessageId+" de bolsa ya está ocupado; no se sobrescribe.");
                 records[1]=UsumMintTextRows.Patch(config,records[1],[..messages,message]);
                 files.Add(new(path,source,GarcTransaction.Build(source,reference,records,preserveRecordSize:false)));
             }
@@ -127,7 +128,7 @@ internal sealed class UsumNatureMintService(GameProjectSession project,Func<byte
         }
         if(installed){
             var verified=(identifyCode??UsumNatureMintCatalog.IdentifyCode)(code);
-            if(verified.Moon!=moon)throw new InvalidDataException("El ejecutable no corresponde a la identidad NCCH.");
+            if(verified.Form!=form||form==Gen7MintForm.Ultra&&verified.Moon!=titled.Moon)throw new InvalidDataException("El ejecutable no corresponde a la identidad NCCH.");
             return new(UsumMintState.Installed,profile.Id+" · "+state.Detail+"\nLos precios son editables. Abre Tiendas y BP para añadirlas.",null,dependencies.Select(d=>(d.Key,d.Value)).ToArray());
         }
         if(trialRoot is not null)throw new InvalidDataException("La copia temporal no reconoce las 21 mentas instaladas.");
@@ -189,6 +190,14 @@ internal sealed class UsumNatureMintService(GameProjectSession project,Func<byte
         if(!full.StartsWith(root+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new IOException("Archivo fuera del proyecto.");
         for(string? at=full;at is not null&&at.Length>=root.Length;at=Path.GetDirectoryName(at))
             if((File.GetAttributes(at)&FileAttributes.ReparsePoint)!=0)throw new IOException("No se permiten enlaces en los archivos de instalación.");
+    }
+    /// <summary>The profile a project's mints are recorded with: by its title, or by the test seam.</summary>
+    internal static UsumNatureMintProfile ProfileOf(GameProjectSession project,Func<byte[],UsumNatureMintProfile>? identifyCode)
+    {
+        var config=project.GameConfiguration;
+        if(identifyCode is not null||config.USUM)return (identifyCode??UsumNatureMintCatalog.IdentifyCode)(File.ReadAllBytes(Directory.GetFiles(config.ExeFS).Single(p=>Path.GetFileName(p) is "code.bin" or ".code.bin")));
+        byte[] header=File.ReadAllBytes(new[]{"ncchheader.bin","HeaderNCCH0.bin","HeaderNCCH.bin"}.Select(name=>Path.Combine(project.ProjectRoot,name)).First(File.Exists));
+        return UsumNatureMintCatalog.OfTitle(BitConverter.ToUInt64(header,0x118))??throw new InvalidDataException("La identidad NCCH no corresponde a un juego con mentas.");
     }
     internal static byte[] ItemRecord()
     {

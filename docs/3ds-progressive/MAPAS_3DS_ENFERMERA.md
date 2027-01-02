@@ -10,6 +10,8 @@
   - **Segunda versión**, con la máquina: pendiente de prueba.
 - Sol / Luna y los juegos de DS no tienen esta función.
 
+**Sol y Luna:** mismo mecanismo que Ultra Sol / Ultra Luna, sin prueba en el juego. Un área con el máximo de modelos se rechaza.
+
 ## Qué hace
 
 El botón «Añadir enfermera» de la barra del mapa coloca en la zona abierta una enfermera de Centro Pokémon. Al hablar con ella, ejecuta el mismo script que las enfermeras de los Centros: saluda, pregunta, cura al equipo y se despide.

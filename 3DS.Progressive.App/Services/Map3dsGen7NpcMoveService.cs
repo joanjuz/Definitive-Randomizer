@@ -27,7 +27,7 @@ internal sealed class Map3dsGen7NpcMoveService
     internal Map3dsGen7NpcMoveService(GameProjectSession project)
     {
         var config = project.GameConfiguration;
-        if (!config.USUM) throw new NotSupportedException("Mover NPC en Gen7 solo está verificado en Ultra Sol / Ultra Luna.");
+        if (config.Generation != 7) throw new NotSupportedException("Mover NPC en Gen7 solo está verificado en Sol, Luna, Ultra Sol y Ultra Luna.");
         _project = project;
         _path = Path.Combine(config.RomFS, config.GetGARCFileName("encdata"));
         _reference = config.GetGARCReference("encdata");
@@ -49,7 +49,7 @@ internal sealed class Map3dsGen7NpcMoveService
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         var parameters = new Dictionary<string, string>
         {
-            { "ActionId", ActionId }, { "Game", "USUM" }, { "Area", area.ToString(inv) }, { "LocalZone", r.Zone.ToString(inv) }, { "Row", r.Row.ToString(inv) },
+            { "ActionId", ActionId }, { "Game", _project.GameConfiguration.USUM ? "USUM" : "SM" }, { "Area", area.ToString(inv) }, { "LocalZone", r.Zone.ToString(inv) }, { "Row", r.Row.ToString(inv) },
             { "From", from }, { "To", to }, { "Gameplay", "not tested" },
         };
         string restoreKey = Convert.ToHexString(SHA256.HashData(encoded));
@@ -78,7 +78,7 @@ internal sealed class Map3dsGen7NpcMoveService
         var changes = new[] { new BatchChange(area, $"Área {area:000}", $"Entrenador zona {r.Zone} fila {r.Row} · orientación", from, to, "trainer.facing") };
         var parameters = new Dictionary<string, string>
         {
-            { "ActionId", ViewActionId }, { "Game", "USUM" }, { "Area", area.ToString(inv) }, { "LocalZone", r.Zone.ToString(inv) }, { "Row", r.Row.ToString(inv) },
+            { "ActionId", ViewActionId }, { "Game", _project.GameConfiguration.USUM ? "USUM" : "SM" }, { "Area", area.ToString(inv) }, { "LocalZone", r.Zone.ToString(inv) }, { "Row", r.Row.ToString(inv) },
             { "From", view.Facing.ToString("0.###", inv) }, { "To", facing.ToString("0.###", inv) }, { "Gameplay", "not tested" },
         };
         string restoreKey = Convert.ToHexString(SHA256.HashData(encoded));
@@ -157,7 +157,7 @@ internal sealed class Map3dsGen7NpcMoveService
         for (int i = 0; i < after.Length; i++)
             if (i != member && !after[i].AsSpan().SequenceEqual(before[i])) throw new InvalidDataException("La reconstrucción cambió otro archivo de campo. No se restauró nada.");
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        var parameters = new Dictionary<string, string> { { "ActionId", ActionId + ".restore" }, { "Game", "USUM" }, { "Area", area.ToString(inv) } };
+        var parameters = new Dictionary<string, string> { { "ActionId", ActionId + ".restore" }, { "Game", _project.GameConfiguration.USUM ? "USUM" : "SM" }, { "Area", area.ToString(inv) } };
         byte[] current = before[member];
         var capture = HistoryRecords.Restoration(_project.History, parameters, key, [HistoryRecords.Member(_project.History.ProjectRoot, _path, member, current.Length > 0 && current[0] == 0x11 ? Decompress(current) : current)]);
         return new EditorProposal(_owner, $"Restaurar eventos del área {area:000} antes del último cambio", 0, [new FileChange(_path, source, output)],

@@ -326,14 +326,14 @@ internal abstract class AnalysisTable(string key,string title)
         }
         internal override IReadOnlyList<FileChange> Prepare(GameProjectSession s,AnalysisValues edits)
         {
-            bool open=s.GameConfiguration.USUM&&edits.Records.Values.Any(r=>r.GetValueOrDefault("Request")=="0");
+            bool open=edits.Records.Values.Any(r=>r.GetValueOrDefault("Request")=="0");
             var editor=new GameStaticEncounterService(s){OpensTrades=open};var files=editor.PrepareValues(Numbers(edits));
             if(!open)return files;
             var code=Code(s).Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
             return [..files,..editor.PreviewTradeAcceptAny().Files.Where(f=>code.Contains(Path.GetFullPath(f.Path)))];
         }
         // The scene of the first choice names the three starters in every language.
-        internal override IEnumerable<string> Files(GameProjectSession s)=>[Table(s,"encounterstatic"),..GameStaticEncounterService.StarterTextFiles(s.GameConfiguration),..s.GameConfiguration.USUM?Code(s):[]];
+        internal override IEnumerable<string> Files(GameProjectSession s)=>[Table(s,"encounterstatic"),..GameStaticEncounterService.StarterTextFiles(s.GameConfiguration),..Code(s)];
         internal override string NameOf(GameProjectSession s,int id)=>new GameStaticEncounterService(s).Entries.FirstOrDefault(e=>e.Id==id)?.Name??base.NameOf(s,id);
     }
     /// <summary>The Gen7 shops: 1–28 normal ones (<c>item,item</c>) and from 101 the ones of Battle Points (<c>item:price,item:price</c>).</summary>

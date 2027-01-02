@@ -98,17 +98,17 @@ internal static class LevelGuide
                 var totem=new StoryTotem(entry,name,(int)stage,entry switch{4=>"US",9=>"UM",_=>null});
                 if(stage==Stage.KommooToUltraNecrozma)ceiling=totem;else totems.Add(totem);
             }
-        return new("USUM","tabla auditada de historia USUM (USUMTrainerStoryPoints)",stages,
-            SMTE.USUMTrainerStoryPoints.ToDictionary(x=>x.Key,x=>((int)x.Value.Stage,x.Value.Order,true)),
+        return new("USUM","tabla auditada de historia USUM (USUMAccessStoryPoints)",stages,
+            SMTE.USUMAccessStoryPoints.ToDictionary(x=>x.Key,x=>((int)x.Value.Stage,x.Value.Order,true)),
             SMTE.UPRZXImportantTrainers_USUM.ToHashSet(),SMTE.UPRZXBossTrainers_USUM.ToHashSet(),totems,
             "En el orden de la historia (ventanas de la tabla USUM).",ceiling,[new(229,"Tótem del postgame",(int)Stage.Postgame,"US"),new(231,"Tótem del postgame",(int)Stage.Postgame,"UM")]);
     }
 
     internal static StoryModel Model(string family)=>family switch
     {
-        "XY"=>FromProfile("XY","XY.v2",RSTE.UPRZXImportantTrainers_XY,RSTE.UPRZXBossTrainers_XY,[],"X e Y no tienen tótems."),
-        "ORAS"=>FromProfile("ORAS","ORAS",RSTE.UPRZXImportantTrainers_ORAS,RSTE.UPRZXBossTrainers_ORAS,[],"Rubí Omega y Zafiro Alfa no tienen tótems."),
-        "SM"=>FromProfile("SM","SM",SMTE.UPRZXImportantTrainers_SM,SMTE.UPRZXBossTrainers_SM,SunMoonTotems,
+        "XY"=>FromProfile("XY","XY.v3",RSTE.UPRZXImportantTrainers_XY,RSTE.UPRZXBossTrainers_XY,[],"X e Y no tienen tótems."),
+        "ORAS"=>FromProfile("ORAS","ORAS.v2",RSTE.UPRZXImportantTrainers_ORAS,RSTE.UPRZXBossTrainers_ORAS,[],"Rubí Omega y Zafiro Alfa no tienen tótems."),
+        "SM"=>FromProfile("SM","SM.v2",SMTE.UPRZXImportantTrainers_SM,SMTE.UPRZXBossTrainers_SM,SunMoonTotems,
             "Orden de las pruebas según la tabla de encuentros estáticos: la cronología de Sol y Luna no sitúa a los tótems entre los entrenadores."),
         "USUM"=>Usum(),
         _=>throw new NotSupportedException("La guía de niveles solo admite X/Y, Rubí Omega/Zafiro Alfa, Sol/Luna y Ultra Sol/Ultra Luna."),
@@ -291,7 +291,11 @@ internal static class LevelGuide
                     var state=Gen6XYPlayerCapsPatch.Inspect(code,File.ReadAllBytes(cro),exheader,out int[]? caps);
                     return XyCaps(state,caps);
                 }
-                case "USUM":
+                case "ORAS":
+                {
+                    var read=new GameXYPlayerCapsService(project).Inspect();return XyCaps(read.State,read.Caps,true);
+                }
+                case "SM" or "USUM":
                 {
                     var streams=new List<FileStream>();
                     try
@@ -312,13 +316,14 @@ internal static class LevelGuide
     private const string NoCaps="No hay topes de nivel del jugador instalados en este proyecto.";
 
     /// <summary>X/Y: the caps table read by the patch's own inspector (one cap per badge count).</summary>
-    internal static LevelGuideCaps XyCaps(Gen6XYPlayerCapsPatch.State state,int[]? caps)
+    internal static LevelGuideCaps XyCaps(Gen6XYPlayerCapsPatch.State state,int[]? caps,bool oras=false)
     {
+        var points=GameXYPlayerCapsService.PointsOf(oras);
         if(state==Gen6XYPlayerCapsPatch.State.Partial)return new(false,["Player Level Caps está instalado a medias: los topes no se pueden leer. Deshazlo desde el historial."]);
         if(state==Gen6XYPlayerCapsPatch.State.Original||caps is null)return new(false,[NoCaps]);
-        var lines=new List<string>{"Instalado (X/Y). El tope depende de las medallas y se aplica a la experiencia y al Caramelo Raro."};
-        for(int i=0;i<caps.Length&&i<GameXYPlayerCapsService.Milestones.Length;i++)
-            lines.Add($"  {(i<8?$"{i} medalla{(i==1?"":"s")}":i==8?"8 medallas":"Alto Mando vencido"),-20} · hasta {GameXYPlayerCapsService.Milestones[i].Label,-11} · tope Nv. {caps[i]}");
+        var lines=new List<string>{"Instalado ("+(oras?"OR/AS":"X/Y")+"). El tope depende de las medallas y se aplica a la experiencia y al Caramelo Raro."};
+        for(int i=0;i<caps.Length&&i<points.Length;i++)
+            lines.Add($"  {(i<8?$"{i} medalla{(i==1?"":"s")}":i==8?"8 medallas":"Alto Mando vencido"),-20} · hasta {points[i].Label,-11} · tope Nv. {caps[i]}");
         return new(true,lines);
     }
 

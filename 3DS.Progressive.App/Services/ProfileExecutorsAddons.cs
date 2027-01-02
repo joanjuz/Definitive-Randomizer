@@ -15,9 +15,9 @@ namespace ThreeDS.Progressive.Services;
 internal static class Profile3dsAddons
 {
     internal static readonly string[] Types=["patch.player-level-caps","patch.nature-mints","patch.nature-mints-icons","patch.persistent-items",
-        "patch.alpha-system","patch.mega-ability-sync"];
+        "patch.alpha-system","patch.mega-ability-sync","patch.code-tweaks"];
     internal static ProfileOperationExecutor[] All()=>[new ProfilePlayerLevelCapsExecutor(),new ProfileNatureMintsExecutor(),new ProfileNatureMintIconsExecutor(),
-        new ProfilePersistentItemsExecutor(),new ProfileAlphaSystemExecutor(),new ProfileMegaAbilitySyncExecutor()];
+        new ProfilePersistentItemsExecutor(),new ProfileAlphaSystemExecutor(),new ProfileMegaAbilitySyncExecutor(),new ProfileCodeTweaksExecutor()];
 }
 
 /// <summary>
@@ -100,7 +100,7 @@ internal abstract class ProfileAddonExecutor:ProfileGameplayExecutor
 }
 
 /// <summary>
-/// <c>patch.player-level-caps</c>. X/Y: <see cref="GameXYPlayerCapsService"/> installs, updates (<c>enabled</c>, the ten recorded caps) or removes
+/// <c>patch.player-level-caps</c>. X/Y and OR/AS: <see cref="GameXYPlayerCapsService"/> installs, updates (<c>enabled</c>, the ten recorded caps) or removes
 /// (<c>removed</c>); its composition contract and its own rebuild of the CRO hashes and static.crr are the installer's, unchanged. Ultra Sun and
 /// Ultra Moon: <see cref="GamePlayerLevelCapService"/> with the table the history recorded (<c>Settings.Table</c>, read by
 /// <see cref="PlayerLevelCapRecipe"/>), never the defaults of today, under the recorded CRO mode; it records the table explicitly, whatever
@@ -108,12 +108,18 @@ internal abstract class ProfileAddonExecutor:ProfileGameplayExecutor
 /// </summary>
 internal sealed class ProfilePlayerLevelCapsExecutor:ProfileAddonExecutor
 {
-    internal const string Gen7="Instalar Player Level Caps",Gen7Scope="Player Level Caps USUM · Battle.cro + code.bin";
+    internal const string Gen7="Instalar Player Level Caps";
     internal override IReadOnlyCollection<string> Types=>["patch.player-level-caps"];
     protected override IReadOnlyDictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>> Instructions=>new Dictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>>
     {
-        [GameXYPlayerCapsService.ActionId]=(c,o)=>
-        {
+        [GameXYPlayerCapsService.ActionId]=ByBadges,[GameXYPlayerCapsService.OrasActionId]=ByBadges,
+        [Gen7]=(c,o)=>c.Literal("State","applied")
+            .Object("Parameters",p=>{p.Value("Scope",n=>IsText(n,t=>t==GamePlayerLevelCapService.ScopeOf("USUM")||t==GamePlayerLevelCapService.ScopeOf("SM")),"debe ser el alcance registrado").Text("Flags");CroParameters(p);})
+            .Object("Settings",s=>s.Value("Table",n=>Table(n) is not null,"debe ser la tabla de puntos registrada")
+                .Value(CroPreventiveIntegrity.Key,n=>IsText(n,t=>t==CroPreventiveIntegrity.Preventive),"solo puede ser «preventive»",optional:true)),
+    };
+    private static void ByBadges(ProfileConfigCheck c,ProfileV2Operation o)
+    {
             bool removed=Marker(o.Config["State"])=="removed";
             c.Value("State",n=>IsText(n,t=>t is "enabled" or "removed"),"debe ser «enabled» (instalar o actualizar) o «removed» (retirar)").Object("Parameters",p=>
             {
@@ -121,13 +127,8 @@ internal sealed class ProfilePlayerLevelCapsExecutor:ProfileAddonExecutor
                 if(removed)p.Literal("Caps","");
                 else p.Value("Caps",n=>IsText(n,t=>XYCaps(t) is not null),"debe ser la tabla de diez caps registrada");
             });
-        },
-        [Gen7]=(c,o)=>c.Literal("State","applied")
-            .Object("Parameters",p=>{p.Literal("Scope",Gen7Scope).Text("Flags");CroParameters(p);})
-            .Object("Settings",s=>s.Value("Table",n=>Table(n) is not null,"debe ser la tabla de puntos registrada")
-                .Value(CroPreventiveIntegrity.Key,n=>IsText(n,t=>t==CroPreventiveIntegrity.Preventive),"solo puede ser «preventive»",optional:true)),
-    };
-    private static bool IsXY(ProfileV2Operation op)=>Instruction(op)==GameXYPlayerCapsService.ActionId;
+    }
+    private static bool IsXY(ProfileV2Operation op)=>GameXYPlayerCapsService.IsAction(Instruction(op));
     /// <summary>The ten caps exactly as the installer wrote them («12,25,…»), or null.</summary>
     internal static int[]? XYCaps(string text)
     {
@@ -147,7 +148,8 @@ internal sealed class ProfilePlayerLevelCapsExecutor:ProfileAddonExecutor
         var config=session.GameConfiguration;
         if(IsXY(op))
         {
-            if(!config.XY)return [];
+            if(!GameXYPlayerCapsService.Supports(session))return [];
+            if(config.ORAS)return [GamePlayerLevelCapService.Find(config.ExeFS,"code.bin",false),..new[]{Exheader(session),Ncch(session)}.OfType<string>(),..Cros(session),Crr(session)];
             try{return [Gen6MintRuntimeDependencies.CodePath(session),..new[]{Exheader(session),Ncch(session)}.OfType<string>(),..Cros(session),Crr(session)];}
             catch(InvalidDataException){return [];}
         }
@@ -157,13 +159,14 @@ internal sealed class ProfilePlayerLevelCapsExecutor:ProfileAddonExecutor
     {
         if(IsXY(op))
         {
-            if(!session.GameConfiguration.XY)return "La instrucción de Player Level Caps X/Y no corresponde a este juego.";
+            if(!GameXYPlayerCapsService.Supports(session)||Instruction(op)!=GameXYPlayerCapsService.ActionOf(session))return "La instrucción de Player Level Caps se registró en otro juego.";
             // The installer reports no CRO mode: it always rebuilds the CRO hashes and static.crr itself.
-            if(op.Cro is not null)return "Player Level Caps X/Y no admite un modo CRO/CRR: su instalador reconstruye siempre la integridad.";
+            if(op.Cro is not null)return "Player Level Caps no admite un modo CRO/CRR: su instalador reconstruye siempre la integridad.";
             // Its composition contract (title, ExHeader, code, CROs, CRR, the Rare Candy record): what the installer would refuse is refused now.
             _=new GameXYPlayerCapsService(session).Inspect();return null;
         }
-        if(!session.GameConfiguration.USUM)return "Player Level Caps de Gen7 solo admite Ultra Sol y Ultra Luna.";
+        if(!GamePlayerLevelCapService.Supports(session))return "Player Level Caps de Gen7 solo admite Sol, Luna, Ultra Sol y Ultra Luna.";
+        if(Str(Parameters(op)["Scope"])!=GamePlayerLevelCapService.ScopeOf(new GamePlayerLevelCapService(session).Family))return "La tabla de Player Level Caps se registró en otro juego.";
         return CroConflict(op);
     }
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
@@ -185,7 +188,7 @@ internal sealed class ProfilePlayerLevelCapsExecutor:ProfileAddonExecutor
             if(proposal.Files.Count==0)return false;
             service.Apply(proposal);return true;
         },()=>proposal is {Files.Count:0}?Envelope(op,staged,removed?"removed":"enabled",new JsonObject{["Caps"]=caps is null?"":string.Join(",",caps),["Enable"]=removed?"0":"1"}):null,
-        removed?"Player Level Caps X/Y ya estaba retirado: no se escribe nada.":"Player Level Caps X/Y ya tenía esa tabla: no se escribe nada.",read);
+        removed?"Player Level Caps ya estaba retirado: no se escribe nada.":"Player Level Caps ya tenía esa tabla: no se escribe nada.",read);
     }
     private ProfileUnitResult RunGen7(ProfileUnitContext context,GameProjectSession staged)
     {
@@ -210,7 +213,7 @@ internal sealed class ProfilePlayerLevelCapsExecutor:ProfileAddonExecutor
         {
             if(proposal is not {} p||p.Files.Any(f=>f.Changed))return null;
             // What the installer would record for this table and mode (its parameters, and its table as the manual operation serializes it).
-            var parameters=new Dictionary<string,string>{["Scope"]=Gen7Scope,["Flags"]=string.Join(";",table.Entries.Select(e=>$"{e.Kind}/{e.FlagOffset:X4}/{e.FlagBit:X4}/Lv{e.Cap}"))};
+            var parameters=new Dictionary<string,string>{["Scope"]=GamePlayerLevelCapService.ScopeOf(service.Family),["Flags"]=string.Join(";",table.Entries.Select(e=>$"{e.Kind}/{e.FlagOffset:X4}/{e.FlagBit:X4}/Lv{e.Cap}"))};
             foreach(var (k,v) in p.Integrity)parameters[k]=v;
             var settings=JsonSerializer.SerializeToNode(new{Table=table})!.AsObject();
             if(mode==CroIntegrityMode.Preventive)settings[CroPreventiveIntegrity.Key]=CroPreventiveIntegrity.Preventive;
@@ -232,6 +235,7 @@ internal sealed class ProfileNatureMintsExecutor:ProfileAddonExecutor
     {
         [Usum]=(c,o)=>c.Literal("State","applied").Object("Parameters",p=>p.Text("Profile").Literal("Semantics","RealNature").Literal("Phase","1")),
         [Gen6NatureMintService.ActionId]=(c,o)=>c.Literal("State","applied").Object("Parameters",p=>(ProfilePortable.Declared(o)?p:p.Text("Profile")).Literal("ProductionEnabled","false").Literal("Semantics","RealNature")),
+        [Gen6NatureMintService.OrasActionId]=(c,o)=>c.Literal("State","applied").Object("Parameters",p=>(ProfilePortable.Declared(o)?p:p.Text("Profile")).Literal("Semantics","RealNature")),
     };
     internal static Func<byte[],UsumNatureMintProfile>? Identity=>ProfileAddonSeam.Current?.Mints;
     /// <summary>What the installer writes: the item table, the pockets, the ten text banks, Bag.cro and static.crr.</summary>
@@ -239,21 +243,21 @@ internal sealed class ProfileNatureMintsExecutor:ProfileAddonExecutor
     {
         var config=session.GameConfiguration;
         var text=config.GetGARCReference("gametext");
-        if(config.XY)return [Path.Combine(config.RomFS,config.GetGARCFileName("item")),..Enumerable.Range(0,8).Select(l=>Path.Combine(config.RomFS,text.GetRelativeGARC(l).Reference)),..Cros(session),Crr(session)];
-        if(!config.USUM)return [];
-        return [Path.Combine(config.RomFS,config.GetGARCFileName("item")),Path.Combine(config.RomFS,"a/1/0/3"),
+        if(session.Generation==6)return [Path.Combine(config.RomFS,config.GetGARCFileName("item")),..Enumerable.Range(0,8).Select(l=>Path.Combine(config.RomFS,text.GetRelativeGARC(l).Reference)),..Cros(session),Crr(session)];
+        if(session.Generation!=7)return [];
+        return [Path.Combine(config.RomFS,config.GetGARCFileName("item")),Path.Combine(config.RomFS,Gen7MintForm.Of(config.SM).PocketPath),
             ..Enumerable.Range(0,10).Select(l=>Path.Combine(config.RomFS,text.GetRelativeGARC(l).Reference)),Path.Combine(config.RomFS,"Bag.cro"),Crr(session)];
     }
-    protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>(Instruction(op)==Usum)==session.GameConfiguration.USUM?Written(session):[];
+    protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>(Instruction(op)==Usum)==(session.Generation==7)?Written(session):[];
     protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
         if(Instruction(op)!=Usum)
         {
-            if(!session.GameConfiguration.XY)return "La instrucción de mentas X/Y no corresponde a este juego.";
+            if(!Matches(op,session))return "Estas mentas se guardaron para otro juego.";
             var state=new Gen6NatureMintService(session,true).Inspect();
-            return state.State is Gen6MintNativeState.Original or Gen6MintNativeState.Installed?null:"Las mentas X/Y no se pueden instalar: "+state.Report;
+            return state.State is Gen6MintNativeState.Original or Gen6MintNativeState.Installed?null:"Las mentas no se pueden instalar: "+state.Report;
         }
-        return session.GameConfiguration.USUM?null:"Las mentas Gen7 solo existen en Ultra Sol y Ultra Luna.";
+        return session.Generation==7?null:"Las mentas Gen7 solo existen en Sol, Luna, Ultra Sol y Ultra Luna.";
     }
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
     {
@@ -276,15 +280,18 @@ internal sealed class ProfileNatureMintsExecutor:ProfileAddonExecutor
             }
             read.AddRange(InStage(context,preview.Proposal!.Dependencies));
             service.Apply(preview);return true;
-        },()=>installed?Envelope(op,staged,"applied",new JsonObject{["Phase"]="1",["Profile"]=(Identity??UsumNatureMintCatalog.IdentifyCode)(File.ReadAllBytes(code)).Id,["Semantics"]="RealNature"}):null,
+        },()=>installed?Envelope(op,staged,"applied",new JsonObject{["Phase"]="1",["Profile"]=UsumNatureMintService.ProfileOf(staged,Identity).Id,["Semantics"]="RealNature"}):null,
         "Las mentas Gen7 ya estaban instaladas: no se escribe nada.",read);
     }
+    /// <summary>X/Y and Omega Ruby/Alpha Sapphire have their own instruction: the native code is not the same.</summary>
+    internal static bool Matches(ProfileV2Operation op,GameProjectSession session)=>session.GameConfiguration.ORAS?Instruction(op) is Gen6NatureMintService.OrasActionId or Gen6MintIconService.OrasActionId
+        :session.GameConfiguration.XY&&Instruction(op) is Gen6NatureMintService.ActionId or Gen6MintIconService.ActionId;
     private ProfileUnitResult RunXY(ProfileUnitContext context,GameProjectSession staged)
     {
         var op=context.Operation;var service=new Gen6NatureMintService(staged,true);
         var preview=service.Inspect();bool installed=preview.State==Gen6MintNativeState.Installed;
         if(preview.State is not (Gen6MintNativeState.Original or Gen6MintNativeState.Installed)||!installed&&preview.Proposal is null)
-            throw new ProfileRunException("executor-incompatible","Las mentas X/Y no se pueden instalar sobre el estado que dejan las operaciones anteriores: "+preview.Report+" No se ha escrito nada.");
+            throw new ProfileRunException("executor-incompatible","Las mentas no se pueden instalar sobre el estado que dejan las operaciones anteriores: "+preview.Report+" No se ha escrito nada.");
         var read=new List<(string Path,byte[] Fingerprint)>();
         return Diverted(context,staged,()=>
         {
@@ -295,8 +302,8 @@ internal sealed class ProfileNatureMintsExecutor:ProfileAddonExecutor
             }
             read.AddRange(InStage(context,proposal.Dependencies));
             service.Apply(preview);return true;
-        },()=>installed?Envelope(op,staged,"applied",new JsonObject{["Profile"]="XY-"+Gen6MintRuntimeDependencies.Title(staged).ToString("X16",Invariant)+"-experiment-v1",["ProductionEnabled"]="false",["Semantics"]="RealNature"}):null,
-        "Las mentas X/Y ya estaban instaladas: no se escribe nada.",read);
+        },()=>installed?Envelope(op,staged,"applied",staged.GameConfiguration.ORAS?new JsonObject{["Profile"]=OrasNatureMints.Profile(Gen6MintRuntimeDependencies.Title(staged)).Id,["Semantics"]="RealNature"}:new JsonObject{["Profile"]="XY-"+Gen6MintRuntimeDependencies.Title(staged).ToString("X16",Invariant)+"-experiment-v1",["ProductionEnabled"]="false",["Semantics"]="RealNature"}):null,
+        "Las mentas ya estaban instaladas: no se escribe nada.",read);
     }
 }
 
@@ -316,24 +323,25 @@ internal sealed class ProfileNatureMintIconsExecutor:ProfileAddonExecutor
     {
         [Usum]=(c,o)=>c.Literal("State","applied").Object("Parameters",Texts(("Phase","1.1"),("Source","PokeAPI/sprites"),("SourceCommit",UsumMintIconSources.Commit),("Conversion",UsumConversion))),
         [Gen6MintIconService.ActionId]=(c,o)=>c.Literal("State","applied").Object("Parameters",Texts(("Source","PokeAPI/sprites"),("SourceCommit",UsumMintIconSources.Commit),("Conversion",XYConversion))),
+        [Gen6MintIconService.OrasActionId]=(c,o)=>c.Literal("State","applied").Object("Parameters",Texts(("Source","PokeAPI/sprites"),("SourceCommit",UsumMintIconSources.Commit),("Conversion",XYConversion))),
     };
     private static IReadOnlyList<UsumMintIconSource> Sources=>ProfileAddonSeam.Current?.IconSources??UsumMintIconSources.All;
     private static string Cache=>ProfileAddonSeam.Current?.IconCache??UsumMintIconDownload.DefaultCache;
     protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)
     {
         var config=session.GameConfiguration;
-        if(Instruction(op)!=Usum)return config.XY?[Gen6MintRuntimeDependencies.CodePath(session),Path.Combine(config.RomFS,Gen6MintIconService.ArchivePath)]:[];
-        if(!config.USUM)return [];
+        if(Instruction(op)!=Usum)return config.Generation==6?[Gen6MintRuntimeDependencies.CodePath(session),Path.Combine(config.RomFS,Gen6MintIconService.Of(session).Archive)]:[];
+        if(session.Generation!=7)return [];
         return [..Directory.GetFiles(config.ExeFS).Where(p=>Path.GetFileName(p) is "code.bin" or ".code.bin"),Path.Combine(config.RomFS,UsumMintIconLayout.ArchivePath)];
     }
     protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
         if(Instruction(op)!=Usum)
         {
-            if(!session.GameConfiguration.XY)return "La instrucción de iconos de mentas X/Y no corresponde a este juego.";
+            if(!ProfileNatureMintsExecutor.Matches(op,session))return "Estos iconos de mentas se guardaron para otro juego.";
             return Available(Gen6MintIconService.DefaultSources)?null:Missing.TrimEnd();
         }
-        if(!session.GameConfiguration.USUM)return "Los iconos de mentas Gen7 solo existen en Ultra Sol y Ultra Luna.";
+        if(session.Generation!=7)return "Los iconos de mentas Gen7 solo existen en Sol, Luna, Ultra Sol y Ultra Luna.";
         try{_=UsumMintIconDownload.LoadLocal(Cache,Sources);return null;}
         catch(Exception e)when(e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
         {return "Los iconos de mentas no tienen sus 21 imágenes locales acreditadas: "+e.Message;}
@@ -397,7 +405,7 @@ internal sealed class ProfileNatureMintIconsExecutor:ProfileAddonExecutor
 /// <summary>
 /// <c>patch.persistent-items</c>. X/Y: <see cref="GameGen6PersistentItemsService"/> (the production, composed installer), installed or removed; its
 /// title (<c>TitleId</c>) and its <c>SourceSHA256</c>/<c>ResultSHA256</c> are computed by the run on the stage, and must be the recorded ones (they
-/// are never copied from the operation). Its own rebuild of the CRO hashes and static.crr is the installer's. Ultra Sun and Ultra Moon:
+/// are never copied from the operation). Its own rebuild of the CRO hashes and static.crr is the installer's. The other 3DS games:
 /// <see cref="GamePersistentItemsService"/>, install only, under the recorded CRO mode.
 /// </summary>
 internal sealed class ProfilePersistentItemsExecutor:ProfileAddonExecutor
@@ -415,14 +423,14 @@ internal sealed class ProfilePersistentItemsExecutor:ProfileAddonExecutor
                 .Value("SourceSHA256",n=>IsText(n,t=>Hex(t,64)),"debe ser un SHA-256 en hexadecimal en mayúsculas")
                 .Value("ResultSHA256",n=>IsText(n,t=>Hex(t,64)),"debe ser un SHA-256 en hexadecimal en mayúsculas"));
         },
-        [Usum]=(c,o)=>c.Literal("State","applied").Object("Parameters",p=>{p.Literal("Game","USUM");CroParameters(p);}),
+        [Usum]=(c,o)=>c.Literal("State","applied").Object("Parameters",p=>{p.Value("Game",n=>IsText(n,GamePersistentItemsService.Families.Contains),"debe ser «SM», «ORAS» o «USUM»");CroParameters(p);}),
     };
     private static bool IsXY(ProfileV2Operation op)=>Instruction(op)==GameGen6PersistentItemsService.ActionId;
     protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)
     {
         var config=session.GameConfiguration;
         if(IsXY(op))return config.XY?[..Cros(session),Crr(session)]:[];
-        return config.USUM?[GamePlayerLevelCapService.Find(config.RomFS,"Battle.cro",true),Crr(session)]:[];
+        return GamePersistentItemsService.Supports(session)?[GamePlayerLevelCapService.Find(config.RomFS,GamePersistentItemsService.CroOf(config),true),Crr(session)]:[];
     }
     protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
     {
@@ -436,7 +444,7 @@ internal sealed class ProfilePersistentItemsExecutor:ProfileAddonExecutor
             var inspection=GameGen6PersistentItemsService.Inspect(session);
             return inspection.Allowed?null:inspection.Reason;
         }
-        if(!config.USUM)return "La instrucción de Persistent Items USUM no corresponde a este juego.";
+        if(!GamePersistentItemsService.Supports(session))return "La instrucción de Persistent Items no corresponde a este juego.";
         _=new GamePersistentItemsService(session);return null;
     }
     protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
@@ -454,6 +462,49 @@ internal sealed class ProfilePersistentItemsExecutor:ProfileAddonExecutor
             "Persistent Items ya estaba habilitado: no se escribe nada.");
     }
     internal static JsonObject Instructed(JsonObject config,string action){config["Instruction"]=action;return config;}
+}
+
+/// <summary>
+/// <c>patch.code-tweaks</c>: the rule changes of <see cref="GameCodeTweaksService"/> that the history recorded, on or off, over whatever the stage has;
+/// the ones it does not name stay as they are. Under the recorded CRO mode when it changes the battle module.
+/// </summary>
+internal sealed class ProfileCodeTweaksExecutor:ProfileAddonExecutor
+{
+    internal override IReadOnlyCollection<string> Types=>["patch.code-tweaks"];
+    protected override IReadOnlyDictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>> Instructions=>new Dictionary<string,Action<ProfileConfigCheck,ProfileV2Operation>>
+    {
+        [GameCodeTweaksService.ActionId]=(c,o)=>c.Literal("State","applied").Object("Parameters",p=>
+        {
+            foreach(string key in GameCodeTweaksService.Keys)
+                if(key==CodeTweaks3ds.Exp)p.Value(key,n=>IsText(n,t=>int.TryParse(t,NumberStyles.None,Invariant,out int v)&&v is >=CodeTweaks3ds.LeastExperience and <=600&&v.ToString(Invariant)==t),"debe ser un porcentaje entre 10 y 600, como texto",optional:true);
+                else if(key==GameSecretTexts.Trades)p.Value(key,n=>IsText(n,t=>t=="1"),"debe ser «1»: los diálogos recuperan el nombre al deshacer la operación",optional:true);
+                else p.Value(key,n=>IsText(n,t=>t is "0" or "1"),"debe ser «1» (activar) o «0» (retirar)",optional:true);
+            p.Value(GameCodeTweaksService.UnlimitedKey,n=>IsText(n,t=>{try{return Gen6SinglePurchase.Text(Gen6SinglePurchase.Parse(t))==t;}catch(InvalidDataException){return false;}}),"debe ser una lista de números de objeto en orden, como «50,79»",optional:true);
+            CroParameters(p);
+        }),
+    };
+    private static string? Unlimited(ProfileV2Operation op)=>Parameters(op)[GameCodeTweaksService.UnlimitedKey] is {} list?Str(list):null;
+    private static Dictionary<string,int> Wanted(ProfileV2Operation op)=>GameCodeTweaksService.Keys.Where(k=>Parameters(op)[k] is not null).ToDictionary(k=>k,k=>int.Parse(Str(Parameters(op)[k]),NumberStyles.None,Invariant),StringComparer.Ordinal);
+    protected override IEnumerable<string> Files(ProfileV2Operation op,GameProjectSession session)=>[GameCodeTweaksService.CodePath(session),GameCodeTweaksService.BattlePath(session),Crr(session),
+        ..Parameters(op)[GameCodeTweaksService.Center] is null?Array.Empty<string>():[GameCodeTweaksService.ScriptsPath(session)],
+        ..Wanted(op).Keys.Any(GameSecretTexts.IsText)?GameSecretTexts.Paths(session,GameCodeTweaksService.FamilyOf(session)!):[]];
+    protected override string? Native(ProfileV2Operation op,ProfileTarget target,GameProjectSession session)
+    {
+        if(!GameCodeTweaksService.Supports(session))return "Este juego no tiene estas mecánicas de código.";
+        var wanted=Wanted(op);
+        if(!GameCodeTweaksService.SupportsSinglePurchase(session)&&(wanted.ContainsKey(CodeTweaks3ds.Single)||Unlimited(op) is not null))return "En este juego la compra única está en las tiendas, no en las mecánicas de código.";
+        if(!GameCodeTweaksService.SupportsObedience(session)&&wanted.ContainsKey(CodeTweaks3ds.Obey))return "En este juego la obediencia está en «Obediencia y formas Mega», no en las mecánicas de código.";
+        if(wanted.Count==0&&Unlimited(op) is null)return "La operación no dice qué mecánica cambia.";
+        var service=new GameCodeTweaksService(session);
+        if(wanted.TryGetValue(CodeTweaks3ds.Exp,out int percent)&&percent>service.MostExperience)return $"En este juego la experiencia llega hasta el {service.MostExperience} %.";
+        var blocked=service.State(wanted.Keys.Any(GameSecretTexts.IsText)).Blocked;
+        return wanted.Where(w=>blocked.ContainsKey(w.Key)).Select(w=>blocked[w.Key]).FirstOrDefault();
+    }
+    protected override ProfileUnitResult Run(ProfileUnitContext context,GameProjectSession staged)
+    {
+        var op=context.Operation;using var scope=CroPreventiveIntegrity.Use(RecordedMode(op));var service=new GameCodeTweaksService(staged);var wanted=Wanted(op);
+        return Proposal(context,staged,()=>service.Change(wanted,Unlimited(op)),service.Apply,()=>[],p=>Envelope(op,staged,"applied",(JsonObject)Parameters(op).DeepClone()),"Las mecánicas de código ya estaban así: no se escribe nada.");
+    }
 }
 
 /// <summary>

@@ -40,7 +40,7 @@ public sealed partial class GameMoveService
     }
     private BatchPreview PreviewMoveTemplate(BatchSettings settings, IReadOnlyList<int> scope, bool builtInRules = false)
     {
-        if(!SupportsProgressiveBalance&&settings.TemplatePath is null)throw new InvalidOperationException("El balance de movimientos Progressive está disponible en XY, ORAS y USUM; no en Sol/Luna.");
+        if(!SupportsProgressiveBalance&&settings.TemplatePath is null)throw new InvalidOperationException("Sol/Luna no tiene un balance incluido: elige un CSV.");
         int[] ids = scope.Distinct().Order().ToArray();
         byte[] moveSource = GarcTransaction.ReadUnchanged(_path, _sha);
         byte[][] outer = new GARC.MemGARC(moveSource).Files;

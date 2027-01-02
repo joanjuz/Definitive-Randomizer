@@ -3,6 +3,8 @@
 
 Fecha: 2026-10-22. Rama: feature/switch-swsh-prototype.
 
+El estado actual de las mecánicas está en [MECANICAS_POR_JUEGO.md](MECANICAS_POR_JUEGO.md); lo que sigue describe esta iteración.
+
 ## Alcance real de esta iteración
 
 Se sustituyó la navegación hacia tablas genéricas reducidas por proveedores de datos NX que implementan el contrato IProjectEditor utilizado por la aplicación 3DS. Los datos se mantienen como overlays de sesión y Exportar mod genera su salida; la extracción de entrada permanece en lectura. Esta entrega avanza la paridad funcional y visual, pero no declara implementadas todas las capacidades de 3DS.

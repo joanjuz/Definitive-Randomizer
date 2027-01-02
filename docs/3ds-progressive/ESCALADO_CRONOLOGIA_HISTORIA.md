@@ -43,6 +43,33 @@ USUM sigue usando su tabla manual.
 
 **X/Y, versión 2:** la cronología de Kalos situada por evidencias (walkthrough de Bulbapedia, mapas del juego y requisitos de acceso) y su modelo de equipo están en [ESCALADO_ENTRENADORES_XY_V2.md](ESCALADO_ENTRENADORES_XY_V2.md). Las plantillas sin versión siguen usando lo descrito aquí.
 
+## Cronología por accesibilidad (2026-12-31)
+
+La cronología de arriba sitúa a muchos entrenadores donde la guía los visita, o por su nivel. La nueva pone a **cada entrenador en el primer punto de la historia en que se puede llegar a él**: aunque la guía vuelva más tarde a una ruta, sus entrenadores tienen el nivel del momento en que se abre. Los de la Escuela de Entrenadores de Diamante Brillante y Perla Reluciente, por ejemplo, van antes del rival de la Ruta 203.
+
+- **Datos:** `pk3DS.Core/Story/<juego>.v2.json` (X/Y: `XY.v3.json`; Ultra Sol/Ultra Luna: `SMTE.USUMAccessStoryPoints`). Los jefes y los caps son los mismos. La procedencia de cada entrenador está en `tools/story-chronology/provenance/<juego>.csv`.
+- **Fuentes:** el orden de combates del walkthrough de Bulbapedia, sus artículos de cada lugar (qué hace falta para entrar: medalla, MO, montura, alguien que se aparta), los mapas de cada juego y, para lo que queda, WikiDex.
+- **El nivel original no decide** dónde va un entrenador con lugar conocido. Solo ordena las revanchas y los registros sin lugar, que son opcionales y no cuentan en las posiciones de su ventana.
+- **Los entrenadores de un gimnasio** van con su líder.
+
+| Juego | Entrenadores | Con lugar conocido | Pasan a antes | Pasan a después | Pasan al postgame |
+|---|---|---|---|---|---|
+| Diamante/Perla | 670 | 487 | 55 | 102 | 64 |
+| Platino | 742 | 508 | 45 | 167 | 12 |
+| HeartGold/SoulSilver | 737 | 513 | 70 | 62 | 155 |
+| Negro/Blanco | 586 | 452 | 75 | 42 | 2 |
+| Negro 2/Blanco 2 | 813 | 611 | 52 | 111 | 46 |
+| Rubí Omega/Zafiro Alfa | 834 | 507 | 16 | 130 | 30 |
+| Sol/Luna | 382 | 307 | 2 | 79 | 1 |
+| Espada | 405 | 241 | 26 | 37 | 0 |
+| Diamante Brillante/Perla Reluciente | 705 | 554 | 34 | 0 | 0 |
+
+- **X/Y:** la versión 2 ya seguía el acceso. La 3 solo mueve la Cueva Desenlace, abierta desde la Ruta 18 y que figuraba como postgame.
+- **Ultra Sol/Ultra Luna:** la tabla auditada cambia 14 puestos y añade 12 entrenadores que no tenía. El caso más claro es el norte de la Ruta 5, al que solo se llega desde la Ruta 8, después de la prueba de Kiawe.
+- **Escudo** sigue sin cronología.
+
+**Elección:** «Cronología de la historia», junto a la opción de escalado. Los ajustes nuevos usan la de accesibilidad. Una plantilla, un perfil o un historial sin versión usan la que tenían y dan el mismo resultado: la versión solo se guarda cuando no es la primera (`StoryScalingVersion` en 3DS, `StoryVersion` en DS y Switch). Los perfiles oficiales conservan la cronología con la que se calibraron. La guía de niveles ordena por accesibilidad.
+
 ## Cómo se aplica
 
 La opción visible es «Escalado según la cronología de la historia (WikiDex)», en «Política global de Level Caps» (Espada: «Niveles de entrenadores»). Está activada por defecto y actúa junto a «Escalado progresivo de entrenadores sin cap».

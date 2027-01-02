@@ -188,7 +188,7 @@ internal static class NavigationRedesignChecks
             &&SectionProgress.RouteForOperation("record.edit",Config("{\"Kind\":\"record\",\"Editor\":\"GameItemService\"}"))=="Items"&&SectionProgress.RouteForOperation("template.csv",Config("{\"TemplateKind\":\"Moves\"}"))=="Moves"
             &&SectionProgress.RouteForOperation("patch.persistent-items",new())=="Mechanics"&&SectionProgress.RouteForOperation("map.catch-zone",new())=="PokemonTools","Changes_EveryKindOfOperationHasItsSection");
         check(ProfileOperationRegistry.Default.All.Where(t=>t.Executable&&t.Platforms.Contains("3ds")&&t.Id is not ("record.edit" or "template.csv" or "template.authored" or "analysis.values")&&!t.Id.StartsWith("legacy-",StringComparison.Ordinal))
-            .All(t=>SectionProgress.RouteForOperation(t.Id,new()) is string route&&SectionCatalog.Find(route) is {Hub:null}),"Changes_NoOperationIsLeftWithoutASection");
+            .Where(t=>!(SectionProgress.RouteForOperation(t.Id,new()) is string route&&SectionCatalog.Find(route) is {Hub:null})).Select(t=>t.Id).ToArray() is var homeless&&homeless.Length==0,"Changes_NoOperationIsLeftWithoutASection"+(homeless.Length==0?"":": "+string.Join(", ",homeless)));
         check(ThreeDS.Progressive.Services.RomAnalysis.AnalysisTable.All.All(t=>SectionProgress.RouteForOperation("analysis.values",new(){["Table"]=t.Key}) is not null)&&ManualOperations.RecordEditors
             .All(e=>SectionProgress.RouteForOperation("record.edit",new(){["Kind"]="record",["Editor"]=e}) is not null),"Changes_EveryTableAndEditorHasItsSection");
     }
